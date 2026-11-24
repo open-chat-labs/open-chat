@@ -103,6 +103,7 @@
     import OfflineStrip from "@openchat/ui/src/lib/components/OfflineStrip.svelte";
     import { ToastFloors } from "./toastFloors.svelte";
     import Toasts from "./Toasts.svelte";
+    import PinSheet from "./PinSheet.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -791,6 +792,8 @@
         <!-- a share from another app, for the chat the user picks -->
         <AppShareSheet {overlays} />
         <FullScreenRingAlert {overlays} />
+        <!-- the client's PIN prompt, over whatever asked for it (N10b) -->
+        <PinSheet {overlays} />
     </div>
 {:else if location.area === "signed_out"}
     <div class="outside">

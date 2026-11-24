@@ -63,21 +63,15 @@
         RECIPIENT_NAME_MAX,
     } from "@src/logic/wallet/addressBook";
     import { recipientToSave } from "@src/utils/savedRecipient";
-    import { sendInDirectChat } from "@src/logic/cryptoTransfer/cryptoTransferForm.svelte";
     import {
-        acceptsAddress,
         chainRoutes,
         oneSecChains,
-        ownAccounts,
-        sendAnswer,
         sendCost,
         sendMinimum,
-        sendNetworks,
-        sendPlan,
-        type BtcWithdrawal,
         type Minters,
     } from "@src/logic/wallet/walletSend";
-    import { CkbtcWithdrawalInfoRequests } from "@src/utils/ckbtcWithdrawalInfo";
+    import { sendFromWallet, walletAddressCheck } from "@src/logic/wallet/walletSendFlow";
+    import { BtcWithdrawalFees } from "@src/logic/wallet/btcWithdrawalFees.svelte";
     import type { AddressNetwork } from "@src/utils/cryptoAddress";
     import { pinNumberErrorMessageStore } from "@src/stores/pinNumber";
     import { sharedLinkText } from "../share/share.adapter";
@@ -101,7 +95,7 @@
         searchContacts,
         sendContacts,
         walletRecipients,
-    } from "./wallet.adapter";
+    } from "@src/logic/wallet/walletFlows";
     import {
         activityExplorerUrl,
         allActivityPage,
@@ -120,7 +114,7 @@
     import { canPayWith, SWAP_MIN_FEES, SwapForm } from "@src/logic/wallet/swapForm.svelte";
     import { TokenState } from "@src/logic/wallet/walletState.svelte";
     import { amountUnits } from "@src/logic/wallet/walletSend";
-    import { swapAnswer, swapQuoteView, swapStepIndex } from "./swap.adapter";
+    import { swapAnswer, swapQuoteView, swapStepIndex } from "@src/logic/wallet/swapQuote";
     import QrScanDialog from "./QrScanDialog.svelte";
     import SavedAddressPicker from "./SavedAddressPicker.svelte";
     import { walletRequests } from "./walletRequests.svelte";
@@ -395,28 +389,18 @@
     // a Bitcoin send's minter fee and minimum, asked each time Send opens while BTC is held (Send
     // may pick BTC itself when opened without a token), and again 10 s after a failure; only the
     // latest answer counts (#9638), and none from an earlier opening
-    let btcWithdrawal = $state<BtcWithdrawal>();
-    let btcRetry: ReturnType<typeof setTimeout> | undefined;
-    const btcInfo = new CkbtcWithdrawalInfoRequests(
-        (amount) => client.getCkbtcMinterWithdrawalInfo(amount),
-        (info) => (btcWithdrawal = { fee: info.feeEstimate, minimum: info.minWithdrawalAmount }),
-        500,
-        () => {
-            if (sendingBtc) btcRetry = setTimeout(() => btcInfo.now(0n), 10_000);
-        },
+    const btcFeesInfo = new BtcWithdrawalFees((amount) =>
+        client.getCkbtcMinterWithdrawalInfo(amount),
     );
+    const btcWithdrawal = $derived(btcFeesInfo.current);
     const btcToken = $derived(
         [...$enhancedCryptoLookup.values()].find((t) => t.symbol === BTC_SYMBOL),
     );
     const sendingBtc = $derived(sending && btcToken !== undefined && btcToken.balance > 0n);
     $effect(() => {
         if (!sendingBtc) return;
-        untrack(() => btcInfo.now(0n));
-        return () => {
-            clearTimeout(btcRetry);
-            btcInfo.cancel();
-            btcWithdrawal = undefined;
-        };
+        untrack(() => btcFeesInfo.start());
+        return () => btcFeesInfo.stop();
     });
     // a Bitcoin address costs the approval on top, and the minter takes its fee from what arrives
     // (#10827). The design's other route, ckBTC to that address, can't reach it (the ledger only
@@ -525,33 +509,23 @@
         return minimum === undefined ? 0 : wholeTokens(minimum, token.decimals);
     }
 
-    // the user's own wallet for a token, in each form, worked out once per token and user
-    const ownWallets = $derived.by(() => {
-        const owner = {
-            cryptoAccount: $currentUserStore.cryptoAccount,
-            userId: $currentUserIdStore,
-            principal: () => client.OcIdentityPrincipal,
-        };
-        const bySymbol = new Map<string, string[]>();
-        return (symbol: string): string[] => {
-            let own = bySymbol.get(symbol);
-            if (own === undefined) {
-                own = ownAccounts(symbol, owner);
-                bySymbol.set(symbol, own);
-            }
-            return own;
-        };
-    });
-
-    // never the user's own wallet, nor an account of a MultiUser user id, and only on a network
-    // the send can reach (the token by its ledger: two can share a symbol)
-    function checkAddress(address: string, symbol: string, ledger: string): boolean {
+    // never the user's own wallet (worked out once per token and user), nor an account of a
+    // MultiUser user id, and only on a network the send can reach (the token by its ledger: two
+    // can share a symbol)
+    const addressCheck = $derived(
+        walletAddressCheck(
+            {
+                cryptoAccount: $currentUserStore.cryptoAccount,
+                userId: $currentUserIdStore,
+                principal: () => client.OcIdentityPrincipal,
+            },
+            (a) => client.isAccountOfMultiUserCanisterUserId(a),
+        ),
+    );
+    function checkAddress(address: string, _symbol: string, ledger: string): boolean {
         const token = $cryptoLookup.get(ledger);
         if (token === undefined) return false;
-        return acceptsAddress(address, sendNetworks(token), {
-            ownAccounts: ownWallets(symbol),
-            isUserIdAccount: (a) => client.isAccountOfMultiUserCanisterUserId(a),
-        });
+        return addressCheck(address, token);
     }
 
     // One send per confirm (WalletSend can't confirm again while this runs): to a person a
@@ -564,39 +538,32 @@
     ): Promise<ReturnType<typeof sentTransaction> | false> {
         const token = enhancedCryptoLookup.value.get(x.token);
         if (token === undefined) throw new Error(`no token ${x.token} to send`);
-        const plan = sendPlan(
+        const answer = await sendFromWallet(
+            client,
+            token,
+            token.balance,
             {
                 amountText: x.amountText,
                 max: x.max,
                 userId: x.person ? x.userId : undefined,
                 to: x.to,
                 network: x.network,
+                memo: x.memo,
             },
-            token,
-            token.balance,
             minters(token),
         );
-        if (plan === undefined) throw new Error("nothing to send");
-        if (plan.kind === "too_small") {
-            const amount = formatTokens(plan.minimum, token.decimals);
-            toastStore.showFailureToast(i18nKey("minimumAmount", { amount, symbol: token.symbol }));
-            throw new Error("under the minimum");
-        }
-        const outcome =
-            plan.kind === "transfer"
-                ? await sendInDirectChat(client, token, plan.userId, plan.amount, x.memo ?? "")
-                : await client.withdraw({
-                      ledger: token.ledger,
-                      symbol: token.symbol,
-                      route: plan.route,
-                      to: plan.to,
-                      amount: plan.amount,
-                      fee: plan.fee,
-                  });
-        const answer = sendAnswer(outcome);
         switch (answer.kind) {
+            case "nothing":
+                throw new Error("nothing to send");
+            case "too_small": {
+                const amount = formatTokens(answer.minimum, token.decimals);
+                toastStore.showFailureToast(
+                    i18nKey("minimumAmount", { amount, symbol: token.symbol }),
+                );
+                throw new Error("under the minimum");
+            }
             case "sent": {
-                const blockIndex = outcome.kind === "sent" ? outcome.blockIndex : undefined;
+                const blockIndex = answer.blockIndex;
                 if (blockIndex !== undefined && hasTransactionHistory(token)) {
                     void histories.watchFor(token.ledger, token.index, blockIndex, {
                         signal: closed.signal,
