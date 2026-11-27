@@ -1308,6 +1308,12 @@
 ## 2026-11-27 — ThreadLink: the faces' pictures (#10645), by hand
 - `ThreadLink`: `faces` takes image URLs as well as CSS backgrounds, as `CallEvent`'s faces do: a URL (http(s), data, blob or a path) covers its face, on `--surface-3` while it loads. `ChatBubble`'s `threadFaces` and `GroupMessage.threadFaces` say so. `meta.json` updated.
 - Used by the app: a thread's link shows the pictures of those in it, and their avatar colour without one, as the old trees' thread summary shows their avatars (pass 8 drew the colours only).
+
+## 2026-11-27 — ConversationHeader: its buttons one size up (#10643), by hand
+- `IconButton`: `size` (optional, default `md`, 34px as before); `lg` is `--control-lg` (40px) with a 20px icon (17px at md). Not for `overlay`.
+- `ConversationHeader`: the voice and video calls, the actions (pins), the kebab and the panel toggle are 40px (the toggle's icon 20px), where they were 34px; the header's height doesn't change (the 42px avatar sets it). `global.css`: a narrow header's call slot is `--control-lg` wide to match.
+- `meta.json` updated (`IconButton.size`).
+- Used by the app: the web conversation's header, at the user's request (v3 web UI polish, #10637).
 - Not in the design export: to take back to it.
 
 ## 2026-11-27 — NavRail: communities reordered by drag and drop (#10642), by hand
