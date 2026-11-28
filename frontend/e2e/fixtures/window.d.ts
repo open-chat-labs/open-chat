@@ -17,6 +17,12 @@ declare global {
                 ): Promise<{ kind: string; chatId?: GroupId }>;
                 setSelectedChat(chatId: GroupId, ...rest: unknown[]): Promise<void>;
                 isPreviewing(chatId: GroupId): boolean;
+                changeRole(
+                    chatId: GroupId,
+                    userId: string,
+                    newRole: number,
+                    oldRole: number,
+                ): Promise<boolean>;
             };
         };
         /** The app's last call to `setSelectedChat`, where a spec records it */

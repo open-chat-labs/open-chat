@@ -10,16 +10,22 @@ export async function createPrivateGroup(
     owner: User,
     name: string,
     invitees: string[],
+    permissions: Record<string, unknown> = {},
 ): Promise<string> {
     const outcome = await owner.page.evaluate(
-        async ({ name, invitees }) => {
+        async ({ name, invitees, permissions }) => {
             const client = window.__ocTest!.client;
-            const candidate = { ...client.createCandidateGroup("group", false), name };
+            const blank = client.createCandidateGroup("group", false);
+            const candidate = {
+                ...blank,
+                name,
+                permissions: { ...(blank.permissions as object), ...permissions },
+            };
             return client.createGroup(candidate, invitees);
         },
-        { name, invitees },
+        { name, invitees, permissions },
     );
-    expect(outcome.kind).toBe("created");
+    expect(outcome.kind, JSON.stringify(outcome)).toBe("created");
     return outcome.chatId!.groupId;
 }
 
@@ -32,8 +38,9 @@ export async function groupOfTwo(
     member: User,
     memberId: string,
     name: string,
+    permissions: Record<string, unknown> = {},
 ): Promise<string> {
-    const groupId = await createPrivateGroup(owner, name, [memberId]);
+    const groupId = await createPrivateGroup(owner, name, [memberId], permissions);
     await openGroup(member, groupId);
     await member.page.getByRole("button", { name: /^Join/ }).first().click();
     await expect(member.page.getByRole("textbox", { name: /message/i })).toBeVisible();
