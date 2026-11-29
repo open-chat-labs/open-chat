@@ -144,6 +144,27 @@ export async function usersCreated() {
     return metrics.users_created;
 }
 
+/**
+ * Sends `icp` (a decimal string or number) of the local ledger's test ICP to the account id
+ * `account`, from the replica's own dfx identity, which the NNS install gave the ledger's ICP.
+ */
+export function sendIcp(account, icp) {
+    dfx(
+        [
+            "ledger",
+            "--network",
+            `http://127.0.0.1:${replicaPort}`,
+            "transfer",
+            account,
+            "--amount",
+            Number(icp).toFixed(8),
+            "--memo",
+            "0",
+        ],
+        { stdio: ["ignore", "ignore", "inherit"] },
+    );
+}
+
 export function portInUse(port) {
     return new Promise((resolve) => {
         const socket = net.connect(port, "127.0.0.1");

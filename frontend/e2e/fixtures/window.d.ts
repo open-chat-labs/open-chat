@@ -10,6 +10,7 @@ declare global {
                     kind: string;
                     userId?: string;
                     cryptoAccount?: string;
+                    diamondStatus?: { kind: string };
                 }>;
                 diamondMembershipFees(): Promise<{ token: string; lifetime: bigint }[]>;
                 payForDiamondMembership(
@@ -28,6 +29,10 @@ declare global {
                 ): Promise<{ kind: string; chatId?: GroupId }>;
                 setSelectedChat(chatId: GroupId, ...rest: unknown[]): Promise<void>;
                 isPreviewing(chatId: GroupId): boolean;
+                refreshAccountBalance(
+                    ledger: string,
+                    allowCached?: boolean,
+                ): Promise<bigint | undefined>;
                 createCommunity(
                     candidate: {
                         community: Record<string, unknown>;

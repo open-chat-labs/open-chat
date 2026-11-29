@@ -1,9 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { freshUsername, newUser, passkeyOf, signUp, userIdOf, type User } from "../fixtures/users";
-import { replicaDir, replicaPort } from "./replica.mjs";
+import { sendIcp } from "./replica.mjs";
 
 // One sign-up per pool user, each saved as <i>.json: { username, userId, passkey, diamond }. The
 // first OC_E2E_DIAMOND_COUNT are made Diamond members: public groups and communities need one.
@@ -26,22 +25,7 @@ async function makeDiamond(user: User) {
         return { account: me.cryptoAccount!, price: icp.lifetime.toString() };
     });
     // the price and the transfer fee, with room to spare
-    const icp = (Number(BigInt(price)) / 1e8 + 1).toFixed(8);
-    execFileSync(
-        "dfx",
-        [
-            "ledger",
-            "--network",
-            `http://127.0.0.1:${replicaPort}`,
-            "transfer",
-            account,
-            "--amount",
-            icp,
-            "--memo",
-            "0",
-        ],
-        { cwd: replicaDir, stdio: ["ignore", "ignore", "inherit"] },
-    );
+    sendIcp(account, Number(BigInt(price)) / 1e8 + 1);
     const paid = await user.page.evaluate(
         async ({ ledger, price }) =>
             (
