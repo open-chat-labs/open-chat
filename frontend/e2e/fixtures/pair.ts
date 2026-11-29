@@ -1,3 +1,4 @@
+import { ownReplica } from "../replica/replica.mjs";
 import { test as base } from "./users";
 import {
     contextOptions,
@@ -26,7 +27,9 @@ export const test = base.extend<object, { pair: Pair }>({
                     newUser(browser, contextOptions(workerInfo), label, tree),
                 ),
             );
-            await Promise.all([signInPooled(a), signInPooled(b)]);
+            // a is a Diamond member on the suite's replica: a worker's specs make more groups than
+            // the 5 a basic member may (MaxGroupsCreated), and a is their owner
+            await Promise.all([signInPooled(a, { diamond: ownReplica }), signInPooled(b)]);
             const [idA, idB] = await Promise.all([userIdOf(a), userIdOf(b)]);
             await use({ a, b, idA: idA!, idB: idB!, nameA: a.username!, nameB: b.username! });
             await Promise.all([a.context.close(), b.context.close()]);

@@ -6,7 +6,18 @@ declare global {
     interface Window {
         __ocTest?: {
             client: {
-                getCurrentUser(): Promise<{ kind: string; userId?: string }>;
+                getCurrentUser(): Promise<{
+                    kind: string;
+                    userId?: string;
+                    cryptoAccount?: string;
+                }>;
+                diamondMembershipFees(): Promise<{ token: string; lifetime: bigint }[]>;
+                payForDiamondMembership(
+                    ledger: string,
+                    duration: "lifetime",
+                    recurring: boolean,
+                    expectedPriceE8s: bigint,
+                ): Promise<{ kind: string }>;
                 createCandidateGroup(
                     level: "group",
                     embeddedContent: boolean,

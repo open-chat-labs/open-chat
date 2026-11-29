@@ -40,8 +40,8 @@ export type Users = {
     tree: Tree;
     /** A new person with an empty authenticator, in this project's browser. */
     add(label: string): Promise<User>;
-    /** A new person, signed in (signInPooled). */
-    signedIn(label: string): Promise<User>;
+    /** A new person, signed in (signInPooled); `diamond` for a Diamond member. */
+    signedIn(label: string, options?: { diamond?: boolean }): Promise<User>;
 };
 
 // a test's or a worker's info: both say which project it's running in
@@ -151,16 +151,25 @@ export async function signIn(user: User, passkey: Credential): Promise<void> {
 }
 
 /** A user from the e2e replica's pool (replica/pool.mjs). */
-type PoolUser = { username: string; userId: string; passkey: Credential };
+type PoolUser = { username: string; userId: string; passkey: Credential; diamond?: boolean };
 
 /**
  * Signs `user` in as a pool user no other test in this run has, which is much cheaper than a
  * sign-up: the pool's user canisters already exist. Once the pool is used up, or when the suite
- * isn't on its own replica, signs them up instead.
+ * isn't on its own replica, signs them up instead. `diamond` asks for one of the pool's Diamond
+ * members (public groups, communities), which only the suite's replica has.
  */
-export async function signInPooled(user: User): Promise<void> {
-    const pooled: PoolUser | undefined = ownReplica ? lease(poolDir, leasesDir) : undefined;
+export async function signInPooled(user: User, { diamond = false } = {}): Promise<void> {
+    const pooled: PoolUser | undefined = ownReplica
+        ? lease(poolDir, leasesDir, { diamond })
+        : undefined;
     if (pooled === undefined) {
+        if (diamond) {
+            throw new Error(
+                "No Diamond member left in the pool: the suite's replica has them (npm run seed, " +
+                    "OC_E2E_DIAMOND_COUNT), its own replica doesn't",
+            );
+        }
         user.username = freshUsername(`e2e${user.label}`);
         await signUp(user, user.username);
         return;
@@ -224,9 +233,9 @@ export const test = base.extend<{ users: Users; noViteReload: void }>({
         await use({
             tree,
             add,
-            async signedIn(label) {
+            async signedIn(label, options) {
                 const user = await add(label);
-                await signInPooled(user);
+                await signInPooled(user, options);
                 return user;
             },
         });

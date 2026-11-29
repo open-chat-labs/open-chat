@@ -10,6 +10,7 @@ const CREATE = "a group made in the app reaches the person invited to it";
 const RENAME = "a group's new name reaches its members";
 const LEAVE = "someone who leaves a group is gone from it, and from its members";
 const DELETE = "a group its owner deletes is gone from its members' chats";
+const PUBLIC = "a public group a Diamond member makes can be found and joined by anyone";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -210,7 +211,7 @@ export const rows = [
             "components/home/ChatListSearch.svelte:120",
             "components_mobile/home/ChatListSearch.svelte:91",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(PUBLIC),
     },
     {
         id: "group-join-public",
@@ -219,7 +220,7 @@ export const rows = [
             "components/home/PreviewFooter.svelte:86",
             "components_mobile/home/PreviewFooter.svelte:72",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(PUBLIC),
     },
     {
         id: "group-join-invited",

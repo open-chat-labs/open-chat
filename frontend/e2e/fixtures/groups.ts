@@ -2,25 +2,46 @@ import { expect } from "@playwright/test";
 import { openGroup } from "./routes";
 import type { User } from "./users";
 
+async function createGroup(
+    owner: User,
+    name: string,
+    invitees: string[],
+    settings: { public?: boolean; permissions?: Record<string, unknown> },
+): Promise<string> {
+    const outcome = await owner.page.evaluate(
+        async ({ name, invitees, settings }) => {
+            const client = window.__ocTest!.client;
+            const blank = client.createCandidateGroup("group", false);
+            const candidate = {
+                ...blank,
+                name,
+                public: settings.public ?? false,
+                permissions: { ...(blank.permissions as object), ...settings.permissions },
+            };
+            return client.createGroup(candidate, invitees);
+        },
+        { name, invitees, settings },
+    );
+    expect(outcome.kind, JSON.stringify(outcome)).toBe("created");
+    return outcome.chatId!.groupId;
+}
+
 /**
  * Creates a private group owned by `owner`, inviting `invitees`, through the owner's client: the
  * setup for specs about something else. Creating a group through the UI is its own spec.
  */
-export async function createPrivateGroup(
+export function createPrivateGroup(
     owner: User,
     name: string,
     invitees: string[],
+    permissions: Record<string, unknown> = {},
 ): Promise<string> {
-    const outcome = await owner.page.evaluate(
-        async ({ name, invitees }) => {
-            const client = window.__ocTest!.client;
-            const candidate = { ...client.createCandidateGroup("group", false), name };
-            return client.createGroup(candidate, invitees);
-        },
-        { name, invitees },
-    );
-    expect(outcome.kind).toBe("created");
-    return outcome.chatId!.groupId;
+    return createGroup(owner, name, invitees, { permissions });
+}
+
+/** Creates a public group owned by `owner`, a Diamond member, through the owner's client. */
+export function createPublicGroup(owner: User, name: string): Promise<string> {
+    return createGroup(owner, name, [], { public: true });
 }
 
 /**
