@@ -48,7 +48,8 @@ export type Users = {
 type ProjectInfo = Pick<TestInfo, "project">;
 
 export function treeOf(info: ProjectInfo): Tree {
-    return info.project.name.endsWith("mobile") ? "mobile" : "desktop";
+    // v3-store is v3 mobile, as an app store build runs it
+    return /(mobile|store)$/.test(info.project.name) ? "mobile" : "desktop";
 }
 
 // the project's device, for a context the test makes itself

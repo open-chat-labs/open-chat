@@ -10,7 +10,11 @@ import { canisterIdsPath, ownReplica, replicaPort } from "./replica/replica.mjs"
 //
 // The app talks to the suite's own replica, restored from a snapshot before each run
 // (replica/replica.mjs). OC_E2E_REPLICA=dev uses the developer's replica instead.
-const port = Number(process.env.OC_E2E_PORT ?? 5090);
+// OC_E2E_STORE=true builds the app as an app store build (OC_APP_STORE=true, utils/features.ts) on
+// its own port, and runs only the store rules (v3-store). The rest of the time v3-store's tests
+// are listed (for parity:ledger) but skip themselves
+const storeBuild = process.env.OC_E2E_STORE === "true";
+const port = Number(process.env.OC_E2E_PORT ?? (storeBuild ? 5096 : 5090));
 const baseURL = localUrl(process.env.OC_E2E_URL ?? `http://localhost:${port}`);
 const devServer = process.env.OC_E2E_DEV === "true";
 const restoresReplica = ownReplica ? ["replica"] : [];
@@ -36,19 +40,36 @@ export default defineConfig({
         ...(ownReplica
             ? [{ name: "replica", testDir: "./replica", testMatch: /restore\.setup\.ts/ }]
             : []),
-        // src/web: a desktop viewport. A test for one tree only is tagged @desktop-only or @mobile-only, so
-        // that `playwright test --list` (parity:ledger) shows where each test runs
+        ...(storeBuild
+            ? []
+            : [
+                  // src/web: a desktop viewport. A test for one tree only is tagged @desktop-only or
+                  // @mobile-only, so that `playwright test --list` (parity:ledger) shows where each
+                  // test runs
+                  {
+                      name: "v3-desktop",
+                      use: {
+                          browserName: "chromium" as const,
+                          viewport: { width: 1400, height: 900 },
+                      },
+                      grepInvert: /@mobile-only/,
+                      testIgnore: /store\.spec\.ts/,
+                      dependencies: restoresReplica,
+                  },
+                  // src/native in a phone's browser: touch, no hover, a phone's width
+                  {
+                      name: "v3-mobile",
+                      use: { ...devices["Pixel 7"] },
+                      grepInvert: /@desktop-only/,
+                      testIgnore: /store\.spec\.ts/,
+                      dependencies: restoresReplica,
+                  },
+              ]),
+        // src/native as an app store build runs it: the store rules (specs/store.spec.ts)
         {
-            name: "v3-desktop",
-            use: { browserName: "chromium", viewport: { width: 1400, height: 900 } },
-            grepInvert: /@mobile-only/,
-            dependencies: restoresReplica,
-        },
-        // src/native in a phone's browser: touch, no hover, a phone's width
-        {
-            name: "v3-mobile",
+            name: "v3-store",
             use: { ...devices["Pixel 7"] },
-            grepInvert: /@desktop-only/,
+            testMatch: /store\.spec\.ts/,
             dependencies: restoresReplica,
         },
     ],
@@ -66,7 +87,10 @@ export default defineConfig({
                   OC_DEV_PORT: String(port),
                   OC_E2E: "true",
                   OC_E2E_BUNDLE: String(!devServer),
-                  OC_VITE_CACHE_DIR: "node_modules/.vite-e2e",
+                  OC_APP_STORE: String(storeBuild),
+                  OC_VITE_CACHE_DIR: storeBuild
+                      ? "node_modules/.vite-e2e-store"
+                      : "node_modules/.vite-e2e",
                   ...(ownReplica
                       ? {
                             OC_REPLICA_PORT: String(replicaPort),

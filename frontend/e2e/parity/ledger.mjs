@@ -26,17 +26,19 @@ const e2e = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const PROJECTS = { desktop: "v3-desktop", mobile: "v3-mobile" };
 
 /**
- * Checks `rows` against `testsByProject` (project → the titles of the tests that run in it).
- * Returns the rows' problems, each { id, tree, problem }, and the acknowledged differences.
+ * Checks `rows` against `testsByProject` (project → the titles of the tests that run in it), each
+ * tree's in its project: PROJECTS, or the ledger file's own `projects` (the store build's rules are
+ * tested in v3-store). Returns the rows' problems, each { id, tree, problem }, and the acknowledged
+ * differences.
  */
-export function ledgerReport(rows, testsByProject) {
+export function ledgerReport(rows, testsByProject, projects = PROJECTS) {
     const problems = [];
     const differences = [];
     const seen = new Set();
     for (const row of rows) {
         if (seen.has(row.id)) problems.push({ id: row.id, tree: "-", problem: "duplicate id" });
         seen.add(row.id);
-        for (const [tree, project] of Object.entries(PROJECTS)) {
+        for (const [tree, project] of Object.entries(projects)) {
             const entry = row[tree];
             if (typeof entry === "string") {
                 if (!testsByProject.get(project)?.has(entry)) {
@@ -87,8 +89,8 @@ async function main() {
     const tests = listTests();
     let failed = false;
     for (const file of files) {
-        const { rows } = await import(pathToFileURL(path.join(dir, file)).href);
-        const { problems, differences } = ledgerReport(rows, tests);
+        const { rows, projects } = await import(pathToFileURL(path.join(dir, file)).href);
+        const { problems, differences } = ledgerReport(rows, tests, projects);
         console.log(`${file}: ${rows.length} capabilities, ${problems.length} problems`);
         for (const p of problems) console.log(`    ${p.id.padEnd(28)} ${p.tree}  ${p.problem}`);
         for (const d of differences) {
