@@ -52,4 +52,16 @@ describe("the capability ledger (#10550)", () => {
         ]);
         expect(differences.map((d) => `${d.id} ${d.tree}`)).toEqual(["renamed mobile"]);
     });
+
+    test("a ledger's own projects are where its rows' tests are looked for (the store build's)", () => {
+        const rows = [
+            { id: "s1", capability: "c", legacy: [], desktop: { missing: "x" }, mobile: "t" },
+        ];
+        const tests = new Map([["v3-store", new Set(["t"])]]);
+        const store = { desktop: "v3-desktop", mobile: "v3-store" };
+        expect(ledgerReport(rows, tests, store).problems.map((p) => p.tree)).toEqual(["desktop"]);
+        expect(ledgerReport(rows, tests).problems.map((p) => p.problem)).toContain(
+            'no test "t" in v3-mobile',
+        );
+    });
 });
