@@ -53,8 +53,9 @@ export async function groupOfTwo(
     member: User,
     memberId: string,
     name: string,
+    permissions: Record<string, unknown> = {},
 ): Promise<string> {
-    const groupId = await createPrivateGroup(owner, name, [memberId]);
+    const groupId = await createPrivateGroup(owner, name, [memberId], permissions);
     await openGroup(member, groupId);
     await member.page.getByRole("button", { name: /^Join/ }).first().click();
     await expect(member.page.getByRole("textbox", { name: /message/i })).toBeVisible();

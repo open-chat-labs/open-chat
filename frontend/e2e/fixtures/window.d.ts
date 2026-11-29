@@ -36,6 +36,12 @@ declare global {
                     defaultChannels: string[],
                     invitees: string[],
                 ): Promise<{ kind: string; id?: { kind: "community"; communityId: string } }>;
+                changeRole(
+                    chatId: GroupId,
+                    userId: string,
+                    newRole: number,
+                    oldRole: number,
+                ): Promise<boolean>;
                 sendContent(
                     context: { chatId: GroupId },
                     content: Record<string, unknown>,
