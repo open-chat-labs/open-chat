@@ -1,0 +1,251 @@
+// Signing up and signing in (#10550 phase 3): every way into an account, making the account after
+// signing in some other way, and the steps around them. The signed-in side has rows in the profile
+// ledger: the sign-in methods listed (profile-signin-methods), linking and unlinking one
+// (profile-signin-link), a code for another device (profile-link-device), Discord / Telegram
+// (profile-bridged), deleting the account (profile-delete-account) and signing out
+// (profile-sign-out); signing in again for a forgotten PIN is wallet-pin-forgot, and a credential
+// gate's Internet Identity is gate-join-credential. Legacy refs are under frontend/app/src.
+
+const NOT_YET = { untested: "not yet" };
+// the user's decision: the local sign_in_with_email canister sends no email, so it stays by hand
+const EMAIL_BY_HAND = {
+    untested: "manual: the local sign_in_with_email canister has no email sender",
+};
+const PASSKEY_ONLY = {
+    missing:
+        "the start offers a passkey or a linking code only, as v2's did (GAPS.md: other accounts sign in on the website)",
+};
+
+const SIGN_UP_AND_IN =
+    "a new user signs up with a passkey and signs back in with it on another device";
+const II =
+    "someone new signs up with Internet Identity, and signs back in with it on another device @desktop-only";
+
+const both = (entry) => ({ desktop: entry, mobile: entry });
+
+export const rows = [
+    // ── passkeys ──
+    {
+        id: "auth-passkey-signup",
+        capability:
+            "Create an account: pick a username, and the account is made with a new passkey",
+        legacy: [
+            "components/onboard/ModeSelection.svelte:24",
+            "components/onboard/SignUp.svelte:64",
+            "components_mobile/onboard/OnboardModal.svelte:169",
+            "components_mobile/onboard/SignUp.svelte:70",
+        ],
+        ...both(SIGN_UP_AND_IN),
+    },
+    {
+        id: "auth-passkey-signin",
+        capability: "Sign in with a passkey, on another device too, reaching the same account",
+        legacy: [
+            "components/onboard/SignIn.svelte:95",
+            "components_mobile/onboard/OnboardModal.svelte:56",
+        ],
+        ...both(SIGN_UP_AND_IN),
+    },
+    {
+        id: "auth-passkey-no-account",
+        capability: "Signing in with a passkey that has no account goes on to making the account",
+        legacy: [
+            "components/home/Home.svelte:694",
+            "components_mobile/onboard/OnboardModal.svelte:60",
+        ],
+        ...both(NOT_YET),
+    },
+
+    // ── the sign-up form ──
+    {
+        id: "auth-signup-email",
+        capability: "Give a recovery email when signing up, or leave it out",
+        legacy: [
+            "components/onboard/SignUp.svelte:160",
+            "components_mobile/onboard/SignUp.svelte:147",
+        ],
+        ...both(NOT_YET),
+    },
+    {
+        id: "auth-signup-referrer",
+        capability: "Name who referred you when signing up, searching for them",
+        legacy: [
+            "components/onboard/SignUp.svelte:175",
+            "components_mobile/onboard/SignUp.svelte:160",
+        ],
+        ...both(NOT_YET),
+    },
+    {
+        id: "auth-signup-referral-link",
+        capability:
+            "Signing up from someone's referral link names them as the referrer, and the account is theirs to count",
+        legacy: [
+            "components/onboard/SignUp.svelte:99",
+            "components_mobile/onboard/SignUp.svelte:101",
+        ],
+        desktop: NOT_YET,
+        mobile: {
+            untested:
+                "not yet (in a phone's browser from the URL; the apps don't get the link's ref before sign-in: GAPS.md)",
+        },
+    },
+    {
+        id: "auth-signup-referral-refused",
+        capability:
+            "A referral code the backend turns down: told so, and signing up goes on without it",
+        legacy: [
+            "components/onboard/SignUp.svelte:137",
+            "components_mobile/onboard/SignUp.svelte:126",
+        ],
+        ...both({
+            untested:
+                "not yet (the form says why, and trying again goes without it; no proceed / cancel prompt: GAPS.md)",
+        }),
+    },
+    {
+        id: "auth-signup-terms",
+        capability: "Agree to the terms before the account is made, with the terms a click away",
+        legacy: [
+            "components/onboard/SignUp.svelte:186",
+            "components_mobile/onboard/SignUp.svelte:176",
+        ],
+        desktop: {
+            untested:
+                "not yet (creating the account is agreeing; the terms open in a new tab: GAPS.md)",
+        },
+        mobile: {
+            untested:
+                'not yet (Welcome\'s "By continuing you agree"; the terms open on the website)',
+        },
+    },
+    {
+        id: "auth-signup-walk-away",
+        capability:
+            "Walking away part way through signing up leaves nobody signed in, not an identity without an account",
+        legacy: [
+            "components/onboard/OnboardModal.svelte:30",
+            "components/onboard/OnboardModal.svelte:98",
+        ],
+        ...both(NOT_YET),
+    },
+
+    // ── other ways to sign in ──
+    {
+        id: "auth-ii",
+        capability: "Sign in with Internet Identity, in its own window",
+        legacy: [
+            "components/onboard/SignIn.svelte:107",
+            "components/home/profile/ChooseSignInOption.svelte:93",
+        ],
+        desktop: II,
+        mobile: PASSKEY_ONLY,
+    },
+    {
+        id: "auth-nfid",
+        capability: "Sign in with NFID (legacy), sign-in only, in its own window",
+        legacy: [
+            "components/home/profile/ChooseSignInOption.svelte:35",
+            "components/onboard/SignIn.svelte:107",
+        ],
+        desktop: {
+            untested:
+                "not yet (the local OC_NFID_URL has no query, so the window's URL is invalid: build_dev.sh)",
+        },
+        mobile: PASSKEY_ONLY,
+    },
+    {
+        id: "auth-eth",
+        capability:
+            "Sign in with an Ethereum wallet, picking the wallet, by signing the SIWE message",
+        legacy: ["components/onboard/SignIn.svelte:131", "components/home/SigninWithEth.svelte:29"],
+        desktop: NOT_YET,
+        mobile: PASSKEY_ONLY,
+    },
+    {
+        id: "auth-sol",
+        capability: "Sign in with a Solana wallet, picking the wallet, by signing the SIWS message",
+        legacy: ["components/onboard/SignIn.svelte:137", "components/home/SigninWithSol.svelte:41"],
+        desktop: NOT_YET,
+        mobile: PASSKEY_ONLY,
+    },
+    {
+        id: "auth-email-link",
+        capability:
+            "Sign in with an emailed link: the link's page takes the code shown, and the page that asked signs in",
+        legacy: [
+            "components/onboard/SignIn.svelte:78",
+            "components/landingpages/HomePage.svelte:16",
+            "components/SignInWithMagicLink.svelte:43",
+        ],
+        desktop: EMAIL_BY_HAND,
+        mobile: PASSKEY_ONLY,
+    },
+    {
+        id: "auth-external-signup",
+        capability:
+            "Someone new who signs in another way (Internet Identity, a wallet, an emailed link) then makes the account: username, recovery email, referrer",
+        legacy: ["components/home/Home.svelte:694", "components/onboard/OnboardModal.svelte:84"],
+        desktop: II,
+        mobile: PASSKEY_ONLY,
+    },
+    {
+        id: "auth-linked-signin",
+        capability: "Sign in with a method linked to the account, reaching that account",
+        legacy: [
+            "components/home/profile/LinkedAuthAccounts.svelte:108",
+            "components/home/profile/LinkAccounts.svelte:181",
+        ],
+        desktop: NOT_YET,
+        mobile: { untested: "not yet (a passkey linked on the website)" },
+    },
+    {
+        id: "auth-linking-code",
+        capability:
+            "Sign in on a phone with the code from the website's profile (Link a device), making a passkey there",
+        legacy: ["components_mobile/onboard/OnboardModal.svelte:73"],
+        desktop: { missing: "not built; v1 had none either (difference to decide)" },
+        mobile: NOT_YET,
+    },
+
+    // ── around the sign-in ──
+    {
+        id: "auth-restrict-methods",
+        capability: "A link with ?auth= offers only the sign-in methods it names",
+        legacy: ["components/onboard/SignIn.svelte:38"],
+        desktop: NOT_YET,
+        mobile: PASSKEY_ONLY,
+    },
+    {
+        id: "auth-last-method",
+        capability: "The way you last signed in is offered first",
+        legacy: [
+            "components/home/profile/ChooseSignInOption.svelte:49",
+            "components/home/profile/ChooseSignInOption.svelte:105",
+        ],
+        desktop: NOT_YET,
+        mobile: PASSKEY_ONLY,
+    },
+    {
+        id: "auth-language",
+        capability: "Pick the app's language before signing in",
+        legacy: ["components/onboard/OnboardModal.svelte:90"],
+        desktop: {
+            untested: "not yet (Landing's language menu; none in the sign-in dialog: GAPS.md)",
+        },
+        mobile: { untested: "not yet (Welcome's language sheet)" },
+    },
+    {
+        id: "auth-guest",
+        capability:
+            "Look around as a guest, and be asked to sign in when something needs an account, carrying on once signed in",
+        legacy: [
+            "components/home/Home.svelte:350",
+            "components_mobile/onboard/OnboardModal.svelte:91",
+        ],
+        desktop: NOT_YET,
+        mobile: {
+            missing:
+                "no guest mode: signed out, every page is the start (GAPS.md, native notes §3.1)",
+        },
+    },
+];

@@ -38,8 +38,11 @@ export type User = {
 
 export type Users = {
     tree: Tree;
-    /** A new person with an empty authenticator, in this project's browser. */
-    add(label: string): Promise<User>;
+    /**
+     * A new person with an empty authenticator, in this project's browser; `options` add to the
+     * project's browser context options.
+     */
+    add(label: string, options?: BrowserContextOptions): Promise<User>;
     /** A new person, signed in (signInPooled); a Diamond member, or a platform moderator, if asked. */
     signedIn(label: string, options?: { diamond?: boolean; moderator?: boolean }): Promise<User>;
 };
@@ -241,8 +244,13 @@ export const test = base.extend<{ users: Users; noViteReload: void }>({
     users: async ({ browser }, use, testInfo) => {
         const made: User[] = [];
         const tree = treeOf(testInfo);
-        const add = async (label: string) => {
-            const user = await newUser(browser, contextOptions(testInfo), label, tree);
+        const add = async (label: string, options?: BrowserContextOptions) => {
+            const user = await newUser(
+                browser,
+                { ...contextOptions(testInfo), ...options },
+                label,
+                tree,
+            );
             made.push(user);
             return user;
         };

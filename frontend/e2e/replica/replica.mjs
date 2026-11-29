@@ -41,7 +41,10 @@ export const poolDir = path.join(seedSnapshot, "pool");
 export const leasesDir = path.join(snapshotsDir, "run", "leases");
 export const canisterIdsPath = path.join(seedSnapshot, "local", "canister_ids.json");
 
-/** `{ wasmCommit, poolSize, usersCreated, createdAt }`, or undefined if there's no seed snapshot. */
+/**
+ * `{ wasmCommit, poolSize, diamondCount, moderatorCount, internetIdentity, bots, usersCreated,
+ * createdAt }`, or undefined if there's no seed snapshot.
+ */
 export function seedMeta() {
     const file = path.join(seedSnapshot, "meta.json");
     return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : undefined;
@@ -186,6 +189,53 @@ export function addPlatformModerator(userId) {
     if (!/variant \{ (Success|2_241_809_827) \}/.test(answer)) {
         throw new Error(`Making ${userId} a platform moderator: ${answer}`);
     }
+}
+
+/** Internet Identity's canister, at the id the NNS install gives it. */
+export const INTERNET_IDENTITY = "qhbym-qaaaa-aaaaa-aaafq-cai";
+
+/**
+ * The Internet Identity build the seed installs, CAPTCHA off: the "test" flavour II's own e2e suite
+ * runs, with real passkeys and the local replica's root key. dfx's bundled build asks for a CAPTCHA
+ * it can't be told not to, and signs every identity with one fixed key (II_DUMMY_AUTH), so two
+ * identities can't be told apart. Later releases don't fit: from March 2026 the pages are a
+ * separate frontend canister, and from July they call a system API (`msg_caller_info_signer_size`)
+ * the e2e replica's PocketIC doesn't have. Download internet_identity_test.wasm.gz, checking it
+ * against the hash in the release notes, from
+ * https://github.com/dfinity/internet-identity/releases/tag/release-2026-02-28
+ */
+export const internetIdentityWasm =
+    process.env.OC_E2E_II_WASM ??
+    path.join(snapshotsDir, "ii-release-2026-02-28", "internet_identity_test.wasm.gz");
+
+/**
+ * Reinstalls Internet Identity from `internetIdentityWasm`, with no CAPTCHA, so a spec can create an
+ * identity. Its controller is the anonymous principal, as the NNS install leaves it. Returns false,
+ * changing nothing, when the wasm isn't there.
+ */
+export function installInternetIdentity() {
+    if (!existsSync(internetIdentityWasm)) {
+        console.warn(`Internet Identity keeps its CAPTCHA: no ${internetIdentityWasm}`);
+        return false;
+    }
+    dfx([
+        "canister",
+        "--network",
+        `http://127.0.0.1:${replicaPort}`,
+        "--identity",
+        "anonymous",
+        "install",
+        INTERNET_IDENTITY,
+        "--mode",
+        "reinstall",
+        "--yes",
+        "--wasm",
+        internetIdentityWasm,
+        "--argument",
+        "(opt record { captcha_config = opt record { max_unsolved_captchas = 50 : nat64; " +
+            "captcha_trigger = variant { Static = variant { CaptchaDisabled } } } })",
+    ]);
+    return true;
 }
 
 export function portInUse(port) {

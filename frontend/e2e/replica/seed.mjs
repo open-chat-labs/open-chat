@@ -27,6 +27,7 @@ import { fileURLToPath } from "node:url";
 import { installBots, publishBot, registeredBotIds } from "./bots.mjs";
 import {
     addPlatformModerator,
+    installInternetIdentity,
     baseSnapshot,
     checkOutReplica,
     replicaDir,
@@ -73,6 +74,7 @@ try {
     });
 
     const bots = await installBots();
+    const internetIdentity = installInternetIdentity();
 
     const log = path.join(snapshotsDir, "seed-app.log");
     console.log(`Building the app to sign the pool up through (log: ${log})`);
@@ -144,6 +146,7 @@ try {
         poolSize,
         diamondCount,
         moderatorCount,
+        internetIdentity,
         bots: botIds,
         usersCreated: created,
         createdAt: new Date().toISOString(),
