@@ -1,7 +1,8 @@
 import { expectMessage, sendText } from "../fixtures/messages";
 import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
 import { openGroup } from "../fixtures/routes";
-import { expect, test, userIdOf } from "../fixtures/users";
+import { expect, test } from "../fixtures/pair";
+import { userIdOf, type User } from "../fixtures/users";
 
 test("someone invited to a private group joins it, and the members see what they send", async ({
     users,
@@ -67,4 +68,126 @@ test("a group joined just before a reload opens as a member, not a preview", asy
     );
     expect(previewing).toBe(false);
     await expect(guest.page.getByRole("textbox", { name: /message/i })).toBeVisible();
+});
+
+const unique = (label: string) =>
+    `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
+/**
+ * The chat list's row for the group named `name`: its name first (after "Private"), so not
+ * OpenChatBot's row, whose invite message names the group.
+ */
+function chatRow(user: User, name: string) {
+    return user.page.getByRole("button", { name: new RegExp(`^(Private )?${name}`) });
+}
+
+/** Opens the open group's details: desktop's Manage dialog, a phone's details screen. */
+async function openGroupDetails(user: User) {
+    if (user.tree === "desktop") {
+        await user.page.getByRole("main").getByRole("button", { name: "More options" }).click();
+        await user.page.getByRole("menuitem", { name: /^(Manage group|Group details)$/ }).click();
+    } else {
+        await user.page.getByRole("button", { name: "Group details" }).click();
+    }
+}
+
+test("someone who leaves a group is gone from it, and from its members", async ({ pair }) => {
+    const { a, b, idB } = pair;
+    const name = unique("leaving");
+    const groupId = await groupOfTwo(a, b, idB, name);
+
+    if (b.tree === "desktop") {
+        await b.page.getByRole("main").getByRole("button", { name: "More options" }).click();
+        await b.page.getByRole("menuitem", { name: "Leave group" }).click();
+        await b.page.getByRole("dialog").getByRole("button", { name: "Leave group" }).click();
+    } else {
+        await openGroupDetails(b);
+        await b.page.getByRole("button", { name: "Leave group" }).click();
+    }
+
+    // the header counts the members (a timeline line wouldn't show: a join and a leave close together
+    // cancel out, in every tree). B's page is left alone meanwhile: a phone's Leave waits out an Undo
+    await openGroup(a, groupId);
+    await expect(a.page.getByText(/\b1 member\b/)).toBeVisible();
+
+    await b.page.goto("/");
+    await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toBeVisible();
+    await expect(chatRow(b, name)).toHaveCount(0);
+});
+
+test("a group its owner deletes is gone from its members' chats", async ({ pair }) => {
+    const { a, b, idB } = pair;
+    const name = unique("deleting");
+    const groupId = await groupOfTwo(a, b, idB, name);
+    await openGroup(a, groupId);
+
+    await openGroupDetails(a);
+    if (a.tree === "desktop") {
+        await a.page.getByRole("button", { name: "Delete group" }).click();
+        await a.page.getByPlaceholder(name).fill(name);
+        await a.page
+            .getByRole("dialog")
+            .getByRole("button", { name: "Delete", exact: true })
+            .click();
+    } else {
+        await a.page.getByRole("button", { name: "Delete group" }).click();
+    }
+
+    // A's page is left alone: a phone's Delete waits out an Undo
+    await b.page.goto("/");
+    await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toBeVisible();
+    await expect(chatRow(b, name)).toHaveCount(0, { timeout: 60_000 });
+});
+
+test("a group's new name reaches its members", async ({ pair }) => {
+    const { a, b, idB } = pair;
+    const groupId = await groupOfTwo(a, b, idB, unique("old name"));
+    const renamed = unique("new name");
+    await openGroup(a, groupId);
+
+    await openGroupDetails(a);
+    if (a.tree === "desktop") {
+        // its name box has no name of its own: it's Overview's first
+        await a.page.getByRole("dialog").getByRole("textbox").first().fill(renamed);
+        await a.page.getByRole("dialog").getByRole("button", { name: "Save changes" }).click();
+    } else {
+        await a.page.getByRole("button", { name: "Edit group" }).click();
+        await a.page.getByRole("textbox", { name: "Name" }).fill(renamed);
+        await a.page.getByRole("button", { name: "Save changes" }).click();
+    }
+
+    await openGroup(b, groupId);
+    await expect(b.page.getByText(renamed).first()).toBeVisible();
+});
+
+test("a group made in the app reaches the person invited to it", async ({ pair }) => {
+    const { a, b, nameB } = pair;
+    const name = unique("made here");
+    await a.page.goto("/");
+
+    if (a.tree === "desktop") {
+        await a.page.getByRole("button", { name: "More options" }).first().click();
+        await a.page.getByRole("menuitem", { name: "Create new group" }).click();
+        await a.page.getByPlaceholder("Group name").fill(name);
+        await a.page.getByRole("dialog").getByRole("tab", { name: "Invite" }).click();
+        await a.page.getByPlaceholder("Search people by name or @handle").fill(nameB);
+        await a.page
+            .getByRole("dialog")
+            .getByRole("button", { name: new RegExp(`^${nameB}`) })
+            .click();
+        await expect(a.page.getByRole("dialog")).toContainText(/Invited\s*·\s*1/i);
+        await a.page.getByRole("button", { name: "Create group" }).click();
+    } else {
+        await a.page.getByRole("button", { name: "Chats options" }).click();
+        await a.page.getByRole("menuitem", { name: "New group" }).click();
+        await a.page.getByPlaceholder("Search name or @username").fill(nameB);
+        await a.page.getByText(nameB).first().click();
+        await a.page.getByRole("button", { name: "Next" }).click();
+        await a.page.getByPlaceholder("Group name").fill(name);
+        await a.page.getByRole("button", { name: "Create group" }).click();
+    }
+
+    // an invite comes as OpenChatBot's message, naming the group
+    await b.page.goto("/");
+    await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toContainText(name);
 });
