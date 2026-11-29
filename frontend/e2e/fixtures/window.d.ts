@@ -23,6 +23,10 @@ declare global {
                     newRole: number,
                     oldRole: number,
                 ): Promise<boolean>;
+                sendContent(
+                    context: { chatId: GroupId },
+                    content: Record<string, unknown>,
+                ): Promise<{ kind: string }>;
             };
         };
         /** The app's last call to `setSelectedChat`, where a spec records it */
