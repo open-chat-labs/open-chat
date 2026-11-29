@@ -40,8 +40,8 @@ export type Users = {
     tree: Tree;
     /** A new person with an empty authenticator, in this project's browser. */
     add(label: string): Promise<User>;
-    /** A new person, signed in (signInPooled); `diamond` for a Diamond member. */
-    signedIn(label: string, options?: { diamond?: boolean }): Promise<User>;
+    /** A new person, signed in (signInPooled); a Diamond member, or a platform moderator, if asked. */
+    signedIn(label: string, options?: { diamond?: boolean; moderator?: boolean }): Promise<User>;
 };
 
 // a test's or a worker's info: both say which project it's running in
@@ -158,7 +158,13 @@ export async function signIn(user: User, passkey: Credential): Promise<void> {
 }
 
 /** A user from the e2e replica's pool (replica/pool.mjs). */
-type PoolUser = { username: string; userId: string; passkey: Credential; diamond?: boolean };
+type PoolUser = {
+    username: string;
+    userId: string;
+    passkey: Credential;
+    diamond?: boolean;
+    moderator?: boolean;
+};
 
 /**
  * Signs `user` in as a pool user no other test in this run has, which is much cheaper than a
@@ -166,15 +172,18 @@ type PoolUser = { username: string; userId: string; passkey: Credential; diamond
  * isn't on its own replica, signs them up instead. `diamond` asks for one of the pool's Diamond
  * members (public groups, communities), which only the suite's replica has.
  */
-export async function signInPooled(user: User, { diamond = false } = {}): Promise<void> {
+export async function signInPooled(
+    user: User,
+    { diamond = false, moderator = false } = {},
+): Promise<void> {
     const pooled: PoolUser | undefined = ownReplica
-        ? lease(poolDir, leasesDir, { diamond })
+        ? lease(poolDir, leasesDir, { diamond, moderator })
         : undefined;
     if (pooled === undefined) {
-        if (diamond) {
+        if (diamond || moderator) {
             throw new Error(
-                "No Diamond member left in the pool: the suite's replica has them (npm run seed, " +
-                    "OC_E2E_DIAMOND_COUNT), its own replica doesn't",
+                `No ${diamond ? "Diamond member" : "platform moderator"} left in the pool: the ` +
+                    "suite's replica has them (npm run seed), a developer's own replica doesn't",
             );
         }
         user.username = freshUsername(`e2e${user.label}`);

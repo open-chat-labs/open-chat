@@ -7,6 +7,8 @@
 //   OC_E2E_DIAMOND_COUNT  of them, how many to make lifetime Diamond members (20): each worker's
 //                         pair owner (a basic member may create only 5 groups), public groups and
 //                         communities
+//   OC_E2E_MODERATOR_COUNT  of the rest, how many to make platform moderators (10): reports,
+//                         suspensions and freezes need one
 //   OC_E2E_WASMS       the commit whose wasms to deploy (the latest master build's)
 
 import { execFileSync, spawn } from "node:child_process";
@@ -18,11 +20,13 @@ import {
     readdirSync,
     renameSync,
     rmSync,
+    writeFileSync,
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { installBots, publishBot, registeredBotIds } from "./bots.mjs";
 import {
+    addPlatformModerator,
     baseSnapshot,
     checkOutReplica,
     replicaDir,
@@ -40,6 +44,8 @@ import {
 const e2eDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const poolSize = Number(process.env.OC_E2E_POOL_SIZE ?? 100);
 const diamondCount = Number(process.env.OC_E2E_DIAMOND_COUNT ?? 20);
+// platform moderators, made from the pool users after the Diamond members
+const moderatorCount = Number(process.env.OC_E2E_MODERATOR_COUNT ?? 10);
 // the app the pool signs up through, beside the suite's own (5090)
 const appPort = 5091;
 
@@ -113,6 +119,13 @@ try {
     if (diamonds !== diamondCount) {
         throw new Error(`Made ${diamonds} of ${diamondCount} Diamond members`);
     }
+    for (let i = diamondCount; i < diamondCount + moderatorCount; i++) {
+        const file = path.join(poolDir, `${i}.json`);
+        const user = JSON.parse(readFileSync(file, "utf8"));
+        console.log(`Making ${user.username} a platform moderator`);
+        addPlatformModerator(user.userId);
+        writeFileSync(file, JSON.stringify({ ...user, moderator: true }));
+    }
     // published by the user id each was registered as (pool.seed.ts), which isn't its canister's
     const botIds = registeredBotIds(Object.keys(bots));
     if (Object.keys(botIds).length !== Object.keys(bots).length) {
@@ -130,6 +143,7 @@ try {
         wasmCommit,
         poolSize,
         diamondCount,
+        moderatorCount,
         bots: botIds,
         usersCreated: created,
         createdAt: new Date().toISOString(),

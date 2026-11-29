@@ -6,6 +6,9 @@
 
 const NAME = "a new display name reaches the people you chat with";
 
+const SUSPEND =
+    "someone a moderator suspends can't send, and is told their account is suspended @desktop-only";
+
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -121,7 +124,7 @@ export const rows = [
             "components/home/profile/ViewUserProfileModal.svelte:165",
             "components_mobile/home/profile/ViewUserProfileModal.svelte:136",
         ],
-        desktop: { untested: "not yet" },
+        desktop: SUSPEND,
         mobile: { missing: "no native screen for it (GAPS.md)" },
     },
     {

@@ -165,6 +165,29 @@ export function sendIcp(account, icp) {
     );
 }
 
+/**
+ * Makes the user a platform moderator, as OpenChat's governance principal (the replica's dfx
+ * identity, locally). Throws unless user_index says it did.
+ */
+export function addPlatformModerator(userId) {
+    const ids = JSON.parse(
+        readFileSync(path.join(replicaDir, ".dfx", "local", "canister_ids.json"), "utf8"),
+    );
+    const answer = dfx([
+        "canister",
+        "--network",
+        `http://127.0.0.1:${replicaPort}`,
+        "call",
+        ids.user_index.local,
+        "add_platform_moderator",
+        `(record { user_id = principal "${userId}" })`,
+    ]);
+    // Success's Candid hash: dfx can't name the variant without the interface
+    if (!/variant \{ (Success|2_241_809_827) \}/.test(answer)) {
+        throw new Error(`Making ${userId} a platform moderator: ${answer}`);
+    }
+}
+
 export function portInUse(port) {
     return new Promise((resolve) => {
         const socket = net.connect(port, "127.0.0.1");

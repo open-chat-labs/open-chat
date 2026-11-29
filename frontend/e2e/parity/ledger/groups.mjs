@@ -12,6 +12,8 @@ const LEAVE = "someone who leaves a group is gone from it, and from its members"
 const DELETE = "a group its owner deletes is gone from its members' chats";
 const PUBLIC = "a public group a Diamond member makes can be found and joined by anyone";
 
+const FREEZE = "a group a moderator freezes is frozen for its members @desktop-only";
+
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -339,7 +341,7 @@ export const rows = [
             "components/home/CurrentChatMenu.svelte:614",
             "components_mobile/home/CurrentChatMenu.svelte:194",
         ],
-        desktop: { untested: "not yet (needs a platform moderator)" },
+        desktop: FREEZE,
         mobile: { missing: "no moderator freeze in the native tree" },
     },
 ];

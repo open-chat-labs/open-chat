@@ -11,6 +11,7 @@ const MENU_ITEMS = {
     pin: { desktop: "Pin", mobile: "Pin" },
     unpin: { desktop: "Unpin", mobile: "Unpin" },
     tip: { desktop: "Tip", mobile: "Tip" },
+    report: { desktop: "Report", mobile: "Report" },
 } satisfies Record<string, Record<Tree, string>>;
 
 export type MessageMenuItem = keyof typeof MENU_ITEMS;
