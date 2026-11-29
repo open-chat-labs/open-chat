@@ -21,6 +21,10 @@ const SIGN_UP_AND_IN =
 const II =
     "someone new signs up with Internet Identity, and signs back in with it on another device @desktop-only";
 
+const ETH =
+    "someone new signs up with an Ethereum wallet, and signs back in with it on another device @desktop-only";
+const SOL =
+    "someone new signs up with a Solana wallet, and signs back in with it on another device @desktop-only";
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -158,14 +162,14 @@ export const rows = [
         capability:
             "Sign in with an Ethereum wallet, picking the wallet, by signing the SIWE message",
         legacy: ["components/onboard/SignIn.svelte:131", "components/home/SigninWithEth.svelte:29"],
-        desktop: NOT_YET,
+        desktop: ETH,
         mobile: PASSKEY_ONLY,
     },
     {
         id: "auth-sol",
         capability: "Sign in with a Solana wallet, picking the wallet, by signing the SIWS message",
         legacy: ["components/onboard/SignIn.svelte:137", "components/home/SigninWithSol.svelte:41"],
-        desktop: NOT_YET,
+        desktop: SOL,
         mobile: PASSKEY_ONLY,
     },
     {

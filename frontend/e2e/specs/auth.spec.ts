@@ -1,4 +1,5 @@
 import {
+    createAccount,
     freshUsername,
     passkeyOf,
     signIn,
@@ -8,6 +9,7 @@ import {
     expect,
 } from "../fixtures/users";
 import { internetIdentityContext, signInWithInternetIdentity } from "../fixtures/internetIdentity";
+import { ethereumWallet, signInWithWallet, solanaWallet } from "../fixtures/wallets";
 import { ownReplica, seedMeta } from "../replica/replica.mjs";
 
 test("a new user signs up with a passkey and signs back in with it on another device", async ({
@@ -35,10 +37,7 @@ test("someone new signs up with Internet Identity, and signs back in with it on 
 
     // a new identity has no account yet
     const username = freshUsername("ii");
-    const dialog = first.page.getByRole("dialog", { name: "Create your account" });
-    await dialog.getByPlaceholder("Choose a username").fill(username);
-    await expect(dialog.getByRole("status")).toHaveText("Available");
-    await dialog.getByRole("button", { name: "Continue" }).click();
+    await createAccount(first, username);
     await expect.poll(() => userIdOf(first), { timeout: 90_000 }).not.toBeUndefined();
     const userId = await userIdOf(first);
 
@@ -51,3 +50,35 @@ test("someone new signs up with Internet Identity, and signs back in with it on 
     ).toBeVisible();
     await expect(second.page.getByRole("dialog", { name: "Create your account" })).toHaveCount(0);
 });
+
+for (const [chain, wallet, a] of [
+    ["Ethereum", ethereumWallet, "an"],
+    ["Solana", solanaWallet, "a"],
+] as const) {
+    test(`someone new signs up with ${a} ${chain} wallet, and signs back in with it on another device @desktop-only`, async ({
+        users,
+    }) => {
+        // a throwaway key, in both browsers
+        const key = wallet();
+        const first = await users.add("first");
+        await key.install(first);
+        await signInWithWallet(first, chain, key);
+
+        // a new wallet has no account yet
+        const username = freshUsername(chain.slice(0, 3).toLowerCase());
+        await createAccount(first, username);
+        await expect.poll(() => userIdOf(first), { timeout: 90_000 }).not.toBeUndefined();
+        const userId = await userIdOf(first);
+
+        const second = await users.add("second");
+        await key.install(second);
+        await signInWithWallet(second, chain, key);
+        await expect.poll(() => userIdOf(second), { timeout: 90_000 }).toBe(userId);
+        await expect(
+            second.page.getByRole("button", { name: new RegExp(`@${username}$`) }),
+        ).toBeVisible();
+        await expect(second.page.getByRole("dialog", { name: "Create your account" })).toHaveCount(
+            0,
+        );
+    });
+}

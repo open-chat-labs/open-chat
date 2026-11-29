@@ -112,15 +112,23 @@ export function freshUsername(prefix: string): string {
 }
 
 /** Signs a new user up with a passkey, through the tree's own sign-up, and waits for the app. */
+/**
+ * Desktop's "Create your account": opened by "Create account", or by signing in with a method
+ * whose identity has no account yet.
+ */
+export async function createAccount(user: User, username: string): Promise<void> {
+    const dialog = user.page.getByRole("dialog", { name: "Create your account" });
+    await dialog.getByPlaceholder("Choose a username").fill(username);
+    await expect(dialog.getByRole("status")).toHaveText("Available");
+    await dialog.getByRole("button", { name: "Continue" }).click();
+}
+
 export async function signUp(user: User, username: string): Promise<void> {
     const page = user.page;
     if (user.tree === "desktop") {
         await page.goto("/home");
         await page.getByRole("button", { name: "Create account" }).first().click();
-        const dialog = page.getByRole("dialog", { name: "Create your account" });
-        await dialog.getByPlaceholder("Choose a username").fill(username);
-        await expect(dialog.getByRole("status")).toHaveText("Available");
-        await dialog.getByRole("button", { name: "Continue" }).click();
+        await createAccount(user, username);
         await page.waitForURL("**/chats**", { timeout: 90_000 });
     } else {
         await page.goto("/");
