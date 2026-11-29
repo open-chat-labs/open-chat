@@ -21,6 +21,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { installBots, publishBot, registeredBotIds } from "./bots.mjs";
 import {
     baseSnapshot,
     checkOutReplica,
@@ -65,6 +66,8 @@ try {
         stdio: "inherit",
     });
 
+    const bots = await installBots();
+
     const log = path.join(snapshotsDir, "seed-app.log");
     console.log(`Building the app to sign the pool up through (log: ${log})`);
     app = spawn("npm", ["run", "dev:native"], {
@@ -98,6 +101,7 @@ try {
             OC_E2E_POOL_DIR: poolDir,
             OC_E2E_POOL_SIZE: String(poolSize),
             OC_E2E_DIAMOND_COUNT: String(diamondCount),
+            OC_E2E_BOTS: JSON.stringify(bots),
         },
         stdio: "inherit",
     });
@@ -109,6 +113,15 @@ try {
     if (diamonds !== diamondCount) {
         throw new Error(`Made ${diamonds} of ${diamondCount} Diamond members`);
     }
+    // published by the user id each was registered as (pool.seed.ts), which isn't its canister's
+    const botIds = registeredBotIds(Object.keys(bots));
+    if (Object.keys(botIds).length !== Object.keys(bots).length) {
+        throw new Error(`Registered ${JSON.stringify(botIds)} of ${JSON.stringify(bots)}`);
+    }
+    for (const [name, id] of Object.entries(botIds)) {
+        console.log(`Publishing ${name} (${id})`);
+        publishBot(id);
+    }
     // more than the pool if a sign-up was retried; each run checks its restore against this
     const created = await usersCreated();
 
@@ -117,6 +130,7 @@ try {
         wasmCommit,
         poolSize,
         diamondCount,
+        bots: botIds,
         usersCreated: created,
         createdAt: new Date().toISOString(),
     });
