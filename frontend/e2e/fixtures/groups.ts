@@ -6,16 +6,35 @@ async function createGroup(
     owner: User,
     name: string,
     invitees: string[],
-    settings: { public?: boolean; permissions?: Record<string, unknown> },
+    settings: {
+        public?: boolean;
+        permissions?: Record<string, unknown>;
+        gateConfig?: Record<string, unknown>;
+    },
 ): Promise<string> {
     const outcome = await owner.page.evaluate(
         async ({ name, invitees, settings }) => {
             const client = window.__ocTest!.client;
+            // a gate's amounts come as strings of e8s: bigints back
+            const e8s = (value: unknown): unknown =>
+                Array.isArray(value)
+                    ? value.map(e8s)
+                    : value !== null && typeof value === "object"
+                      ? Object.fromEntries(
+                            Object.entries(value).map(([k, v]) => [
+                                k,
+                                ["amount", "fee", "minBalance"].includes(k) && typeof v === "string"
+                                    ? BigInt(v)
+                                    : e8s(v),
+                            ]),
+                        )
+                      : value;
             const blank = client.createCandidateGroup("group", false);
             const candidate = {
                 ...blank,
                 name,
                 public: settings.public ?? false,
+                ...(settings.gateConfig ? { gateConfig: e8s(settings.gateConfig) } : {}),
                 permissions: { ...(blank.permissions as object), ...settings.permissions },
             };
             return client.createGroup(candidate, invitees);
@@ -39,9 +58,20 @@ export function createPrivateGroup(
     return createGroup(owner, name, invitees, { permissions });
 }
 
-/** Creates a public group owned by `owner`, a Diamond member, through the owner's client. */
-export function createPublicGroup(owner: User, name: string): Promise<string> {
-    return createGroup(owner, name, [], { public: true });
+/**
+ * Creates a public group owned by `owner`, a Diamond member, through the owner's client, gated by
+ * `gate` if given (its amounts as strings of e8s, since a bigint can't cross into the page: see
+ * `gates.ts`).
+ */
+export function createPublicGroup(
+    owner: User,
+    name: string,
+    gate?: Record<string, unknown>,
+): Promise<string> {
+    return createGroup(owner, name, [], {
+        public: true,
+        gateConfig: gate && { gate, expiry: undefined },
+    });
 }
 
 /**
