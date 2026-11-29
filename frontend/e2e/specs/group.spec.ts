@@ -1,5 +1,5 @@
 import { expectMessage, sendText } from "../fixtures/messages";
-import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
+import { createPrivateGroup, createPublicGroup, groupOfTwo } from "../fixtures/groups";
 import { openGroup } from "../fixtures/routes";
 import { expect, test } from "../fixtures/pair";
 import { userIdOf, type User } from "../fixtures/users";
@@ -190,4 +190,34 @@ test("a group made in the app reaches the person invited to it", async ({ pair }
     // an invite comes as OpenChatBot's message, naming the group
     await b.page.goto("/");
     await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toContainText(name);
+});
+
+test("a public group a Diamond member makes can be found and joined by anyone", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { b } = pair;
+    const name = unique("open to all");
+    const groupId = await createPublicGroup(owner, name);
+
+    // by the name's unique part: the group index takes terms of 20 characters at most
+    const term = name.split(" ").pop()!;
+    await b.page.goto("/");
+    if (b.tree === "desktop") {
+        await b.page.getByPlaceholder("Search conversations").fill(term);
+    } else {
+        await b.page.getByRole("button", { name: "Search chats, people and groups" }).click();
+        await b.page.getByPlaceholder("Search chats, people and groups").fill(term);
+    }
+    await b.page
+        .getByRole("button", { name: new RegExp(name) })
+        .first()
+        .click();
+    await b.page.getByRole("button", { name: /^Join/ }).first().click();
+
+    const text = unique("found it");
+    await sendText(b, text);
+    await openGroup(owner, groupId);
+    await expectMessage(owner, text);
 });

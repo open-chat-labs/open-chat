@@ -4,14 +4,17 @@ import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { lease } from "./pool.mjs";
 
-function pool(size: number) {
+function pool(size: number, diamonds = 0) {
     const root = mkdtempSync(path.join(tmpdir(), "oc-e2e-pool-"));
     const poolDir = path.join(root, "pool");
     const leasesDir = path.join(root, "leases");
     mkdirSync(poolDir);
     mkdirSync(leasesDir);
     for (let i = 0; i < size; i++) {
-        writeFileSync(path.join(poolDir, `${i}.json`), JSON.stringify({ username: `user${i}` }));
+        writeFileSync(
+            path.join(poolDir, `${i}.json`),
+            JSON.stringify({ username: `user${i}`, diamond: i < diamonds }),
+        );
     }
     return { poolDir, leasesDir };
 }
@@ -22,5 +25,18 @@ describe("the e2e replica's user pool", () => {
         const names = Array.from({ length: 12 }, () => lease(poolDir, leasesDir)?.username);
         expect(new Set(names).size).toBe(12);
         expect(lease(poolDir, leasesDir)).toBeUndefined();
+    });
+
+    test("a Diamond lease gives only Diamond users, and a plain lease never gives one", () => {
+        const { poolDir, leasesDir } = pool(6, 2);
+        const plain = Array.from({ length: 4 }, () => lease(poolDir, leasesDir));
+        expect(plain.every((u) => u?.diamond === false)).toBe(true);
+        expect(lease(poolDir, leasesDir)).toBeUndefined();
+
+        const diamonds = Array.from({ length: 2 }, () =>
+            lease(poolDir, leasesDir, { diamond: true }),
+        );
+        expect(diamonds.every((u) => u?.diamond === true)).toBe(true);
+        expect(lease(poolDir, leasesDir, { diamond: true })).toBeUndefined();
     });
 });

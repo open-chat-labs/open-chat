@@ -3,11 +3,22 @@
 // saves their passkeys with the replica's state. Run it again when the canisters change; the suite
 // warns when backend/ has moved on since the snapshot's wasms.
 //
-//   OC_E2E_POOL_SIZE   users to sign up (100)
+//   OC_E2E_POOL_SIZE      users to sign up (100)
+//   OC_E2E_DIAMOND_COUNT  of them, how many to make lifetime Diamond members (20): each worker's
+//                         pair owner (a basic member may create only 5 groups), public groups and
+//                         communities
 //   OC_E2E_WASMS       the commit whose wasms to deploy (the latest master build's)
 
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, openSync, readdirSync, renameSync, rmSync } from "node:fs";
+import {
+    existsSync,
+    mkdirSync,
+    openSync,
+    readFileSync,
+    readdirSync,
+    renameSync,
+    rmSync,
+} from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -27,6 +38,7 @@ import {
 
 const e2eDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const poolSize = Number(process.env.OC_E2E_POOL_SIZE ?? 100);
+const diamondCount = Number(process.env.OC_E2E_DIAMOND_COUNT ?? 20);
 // the app the pool signs up through, beside the suite's own (5090)
 const appPort = 5091;
 
@@ -77,7 +89,7 @@ try {
     rmSync(next, { recursive: true, force: true });
     const poolDir = path.join(next, "pool");
     mkdirSync(poolDir, { recursive: true });
-    console.log(`Signing up ${poolSize} users`);
+    console.log(`Signing up ${poolSize} users, ${diamondCount} of them Diamond members`);
     execFileSync("npx", ["playwright", "test", "-c", "replica/seed.config.ts"], {
         cwd: e2eDir,
         env: {
@@ -85,11 +97,18 @@ try {
             OC_E2E_URL: appUrl,
             OC_E2E_POOL_DIR: poolDir,
             OC_E2E_POOL_SIZE: String(poolSize),
+            OC_E2E_DIAMOND_COUNT: String(diamondCount),
         },
         stdio: "inherit",
     });
     const signedUp = readdirSync(poolDir).length;
     if (signedUp !== poolSize) throw new Error(`Signed up ${signedUp} of ${poolSize} users`);
+    const diamonds = readdirSync(poolDir).filter(
+        (f) => JSON.parse(readFileSync(path.join(poolDir, f), "utf8")).diamond,
+    ).length;
+    if (diamonds !== diamondCount) {
+        throw new Error(`Made ${diamonds} of ${diamondCount} Diamond members`);
+    }
     // more than the pool if a sign-up was retried; each run checks its restore against this
     const created = await usersCreated();
 
@@ -97,6 +116,7 @@ try {
     writeMeta(next, {
         wasmCommit,
         poolSize,
+        diamondCount,
         usersCreated: created,
         createdAt: new Date().toISOString(),
     });
