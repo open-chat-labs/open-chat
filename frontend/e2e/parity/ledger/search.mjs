@@ -7,6 +7,8 @@ const CHATS =
     "the chat list's search finds a group by its name, and leaves out the chats it doesn't match";
 const IN_CHAT = "searching a chat finds its messages and steps between them @mobile-only";
 
+const EXPLORE = "a community a Diamond member makes can be found in Explore and joined";
+
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -65,6 +67,6 @@ export const rows = [
             "components/home/communities/explore/Explore.svelte:136",
             "components_mobile/home/communities/explore/Explore.svelte:300",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(EXPLORE),
     },
 ];
