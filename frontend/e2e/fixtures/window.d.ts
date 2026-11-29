@@ -28,6 +28,14 @@ declare global {
                 ): Promise<{ kind: string; chatId?: GroupId }>;
                 setSelectedChat(chatId: GroupId, ...rest: unknown[]): Promise<void>;
                 isPreviewing(chatId: GroupId): boolean;
+                createCommunity(
+                    candidate: {
+                        community: Record<string, unknown>;
+                        rules: Record<string, unknown>;
+                    },
+                    defaultChannels: string[],
+                    invitees: string[],
+                ): Promise<{ kind: string; id?: { kind: "community"; communityId: string } }>;
                 changeRole(
                     chatId: GroupId,
                     userId: string,
