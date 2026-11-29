@@ -24,6 +24,8 @@ npm run seed        # OpenChat and the user pool, about 15 minutes. Again when t
 
 `seed:base` needs 8080 because the NNS extension installs nowhere else. Stop your replica with `dfx stop` and start it again afterwards with `dfx start --background`. Leave out `--clean` and it keeps its state. `seed` deploys the latest master wasms on the base snapshot. Set `OC_E2E_WASMS=<commit>` for others, `OC_E2E_POOL_SIZE` for a different pool, and `OC_E2E_DIAMOND_COUNT` for a different number of Diamond members. A Diamond member is funded with test ICP from the replica's own dfx identity, which the NNS install gave the ledger's ICP, and pays for lifetime Diamond in the app. When `backend/` has changed since the snapshot's wasms, the suite warns you to run `seed` again.
 
+`seed` also makes `OC_E2E_MODERATOR_COUNT` (10) pool users platform moderators, and installs the sample bots from `../open-chat-bots` when that checkout is there. For the Internet Identity sign-in test it reinstalls Internet Identity with the "test" build of [release-2026-02-28](https://github.com/dfinity/internet-identity/releases/tag/release-2026-02-28), CAPTCHA off. Download `internet_identity_test.wasm.gz` from that release into `ii-release-2026-02-28/` in the snapshots directory (`../oc-e2e-snapshots` beside the checkout, or `OC_E2E_SNAPSHOTS_DIR`) (or point `OC_E2E_II_WASM` at it), checking its SHA-256 against the release notes. Without it the seed keeps dfx's own Internet Identity, which asks for a CAPTCHA, and the test is skipped.
+
 Then:
 
 ```sh
