@@ -1,0 +1,100 @@
+import { balanceGate, diamondGate, paymentGate } from "../fixtures/gates";
+import { createPublicGroup } from "../fixtures/groups";
+import { composer } from "../fixtures/messages";
+import { fundIcp, icpBalance } from "../fixtures/money";
+import { expect, test } from "../fixtures/pair";
+import { openGroup } from "../fixtures/routes";
+import type { User } from "../fixtures/users";
+
+// Access gates (#10550 phase 3): who a gated group lets in. The backend decides every gate
+// (gated_groups); these check each tree's join flow against it. Gated groups here are public, so
+// their owners are Diamond members.
+
+const unique = (label: string) =>
+    `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
+/** The preview's join button: "Join group" when the gates are met, "Review and join" when not. */
+function joinButton(user: User, name: string) {
+    const scope =
+        user.tree === "desktop"
+            ? user.page.getByRole("region", { name: new RegExp(`^Previewing ${name}`) })
+            : user.page;
+    return scope.getByRole("button", { name: /^(Join group|Review and join)$/ });
+}
+
+/** The requirements dialog a gated join opens: desktop's (named "Join community", even for a group), a phone's sheet. */
+function requirements(user: User, name: string) {
+    return user.page.getByRole("dialog", {
+        name: user.tree === "desktop" ? "Join community" : `Join ${name}`,
+    });
+}
+
+/** The dialog's action: pay (and join), or join when nothing's paid. */
+function joinAction(user: User, name: string) {
+    return requirements(user, name).getByRole("button", {
+        name: /^(Pay .*and join|Join group|Join community)$/,
+    });
+}
+
+test("a Diamond-gated group lets a Diamond member in and holds others back", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { a, b } = pair; // a is a Diamond member, b isn't
+    const name = unique("diamonds only");
+    const groupId = await createPublicGroup(owner, name, diamondGate);
+
+    await openGroup(a, groupId);
+    await expect(joinButton(a, name)).toHaveText("Join group");
+    await joinButton(a, name).click();
+    await expect(composer(a)).toBeVisible();
+
+    await openGroup(b, groupId);
+    await expect(joinButton(b, name)).toHaveText("Review and join");
+    await joinButton(b, name).click();
+    await expect(requirements(b, name).getByRole("button", { name: "Get Diamond" })).toBeVisible();
+    const action = joinAction(b, name);
+    if (b.tree === "desktop") await expect(action).toHaveAttribute("aria-disabled", "true");
+    else await expect(action).toBeDisabled();
+});
+
+test("a payment gate charges the joiner its price and pays the owner 98%", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { b } = pair;
+    await fundIcp(b, 2);
+    const name = unique("pay to join");
+    const groupId = await createPublicGroup(owner, name, paymentGate(1));
+    const [joinerBefore, ownerBefore] = await Promise.all([icpBalance(b), icpBalance(owner)]);
+
+    await openGroup(b, groupId);
+    await joinButton(b, name).click();
+    await joinAction(b, name).click();
+    await expect(composer(b)).toBeVisible();
+
+    // the joiner pays exactly the price; the owner's 98% is paid out a few seconds later
+    await expect.poll(() => icpBalance(b)).toBe(joinerBefore - 100_000_000n);
+    await expect.poll(() => icpBalance(owner), { timeout: 60_000 }).toBe(ownerBefore + 98_000_000n);
+});
+
+test("a token balance gate refuses someone short of it, and admits them once they hold it", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    // their own person, holding nothing yet
+    const joiner = await users.signedIn("joiner");
+    const name = unique("holders only");
+    const groupId = await createPublicGroup(owner, name, balanceGate(2));
+
+    await openGroup(joiner, groupId);
+    await joinButton(joiner, name).click();
+    await expect(joiner.page.getByText("Access gate not met").first()).toBeVisible();
+
+    await fundIcp(joiner, 3);
+    await openGroup(joiner, groupId);
+    await joinButton(joiner, name).click();
+    await expect(composer(joiner)).toBeVisible();
+});
