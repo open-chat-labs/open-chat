@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { lease } from "./pool.mjs";
 
-function pool(size: number, diamonds = 0) {
+function pool(size: number, diamonds = 0, moderators: number[] = []) {
     const root = mkdtempSync(path.join(tmpdir(), "oc-e2e-pool-"));
     const poolDir = path.join(root, "pool");
     const leasesDir = path.join(root, "leases");
@@ -13,7 +13,11 @@ function pool(size: number, diamonds = 0) {
     for (let i = 0; i < size; i++) {
         writeFileSync(
             path.join(poolDir, `${i}.json`),
-            JSON.stringify({ username: `user${i}`, diamond: i < diamonds }),
+            JSON.stringify({
+                username: `user${i}`,
+                diamond: i < diamonds,
+                moderator: moderators.includes(i),
+            }),
         );
     }
     return { poolDir, leasesDir };
@@ -38,5 +42,21 @@ describe("the e2e replica's user pool", () => {
         );
         expect(diamonds.every((u) => u?.diamond === true)).toBe(true);
         expect(lease(poolDir, leasesDir, { diamond: true })).toBeUndefined();
+    });
+
+    test("a moderator lease gives only platform moderators, and no other lease gives one", () => {
+        const { poolDir, leasesDir } = pool(5, 1, [3, 4]);
+        const others = [
+            lease(poolDir, leasesDir, { diamond: true }),
+            ...Array.from({ length: 2 }, () => lease(poolDir, leasesDir)),
+        ];
+        expect(others.every((u) => u?.moderator === false)).toBe(true);
+        expect(lease(poolDir, leasesDir)).toBeUndefined();
+
+        const moderators = Array.from({ length: 2 }, () =>
+            lease(poolDir, leasesDir, { moderator: true }),
+        );
+        expect(moderators.every((u) => u?.moderator === true)).toBe(true);
+        expect(lease(poolDir, leasesDir, { moderator: true })).toBeUndefined();
     });
 });
