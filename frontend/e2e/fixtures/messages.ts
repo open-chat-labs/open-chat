@@ -10,6 +10,7 @@ const MENU_ITEMS = {
     thread: { desktop: "Reply in thread", mobile: "Reply in thread" },
     pin: { desktop: "Pin", mobile: "Pin" },
     unpin: { desktop: "Unpin", mobile: "Unpin" },
+    tip: { desktop: "Tip", mobile: "Tip" },
 } satisfies Record<string, Record<Tree, string>>;
 
 export type MessageMenuItem = keyof typeof MENU_ITEMS;
