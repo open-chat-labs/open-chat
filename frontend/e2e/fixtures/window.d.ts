@@ -29,6 +29,13 @@ declare global {
                 ): Promise<{ kind: string; chatId?: GroupId }>;
                 setSelectedChat(chatId: GroupId, ...rest: unknown[]): Promise<void>;
                 isPreviewing(chatId: GroupId): boolean;
+                registerWebhook(
+                    chatId: GroupId,
+                    name: string,
+                    avatarUrl: string | undefined,
+                ): Promise<{ id: string; secret: string } | undefined>;
+                getBotDefinition(endpoint: string): Promise<{ kind: string }>;
+                registerBot(principal: string, bot: Record<string, unknown>): Promise<boolean>;
                 refreshAccountBalance(
                     ledger: string,
                     allowCached?: boolean,

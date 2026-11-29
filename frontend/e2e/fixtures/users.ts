@@ -148,6 +148,12 @@ export async function signIn(user: User, passkey: Credential): Promise<void> {
             .click();
     }
     await expect.poll(() => userIdOf(user), { timeout: 90_000 }).not.toBeUndefined();
+    // and the app has loaded their chats: a call through the client before then can fail (a group
+    // created within 200ms of signing in sometimes was), which no person could make that soon.
+    // Every user has OpenChatBot's chat
+    await expect(page.getByRole("button", { name: /^OpenChatBot \d/ })).toBeVisible({
+        timeout: 60_000,
+    });
 }
 
 /** A user from the e2e replica's pool (replica/pool.mjs). */
