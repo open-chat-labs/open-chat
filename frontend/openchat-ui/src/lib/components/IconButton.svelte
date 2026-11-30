@@ -145,9 +145,11 @@
       box-shadow: inset 0 0 0 1px var(--line-2);
     }
 
+    /* the hover tint over the button's own surface: on its own it's see-through, and a cover is
+       under it */
     &:hover,
     &.hover {
-      background: var(--btn-hover);
+      background: linear-gradient(var(--btn-hover), var(--btn-hover)), var(--card-2);
     }
 
     .icon {
