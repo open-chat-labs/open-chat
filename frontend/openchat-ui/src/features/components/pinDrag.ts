@@ -11,6 +11,15 @@ export function dragStarted(dy: number): boolean {
 }
 
 /**
+ * Whether a press on a pin still holds, from a pointer event's `buttons`: the primary button is
+ * down. A press let go where the rows didn't hear it (moved off sideways, released over the
+ * content) shows up as a move with it up, and is over: a hover never becomes a drag.
+ */
+export function pressHeld(buttons: number): boolean {
+  return (buttons & 1) === 1;
+}
+
+/**
  * The index the dragged row takes in the list, from where its centre is now (`centre`) and where
  * every row's centre rests (`mids`, in order, the dragged one's included at `from`): it goes after
  * each other row whose centre it has passed.
@@ -58,4 +67,13 @@ export function autoScrollStep(y: number, top: number, bottom: number): number {
   const intoBottom = y - (bottom - SCROLL_EDGE);
   if (intoBottom > 0) return Math.round(SCROLL_MAX * Math.min(1, intoBottom / SCROLL_EDGE));
   return 0;
+}
+
+/**
+ * The list's scroll position after this frame's `step`, kept within `maxScroll`, its range when the
+ * drag began. The dragged pin's offset adds to the list's overflow, so without the bound each step
+ * would make room for the next, and the list would scroll on into blank space.
+ */
+export function autoScrolled(scrollTop: number, step: number, maxScroll: number): number {
+  return Math.max(0, Math.min(maxScroll, scrollTop + step));
 }

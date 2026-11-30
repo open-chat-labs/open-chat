@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { autoScrollStep, dragStarted, dropIndex, moveItem, SCROLL_EDGE, SCROLL_MAX, shiftFor } from './pinDrag';
+import { autoScrolled, autoScrollStep, dragStarted, dropIndex, moveItem, pressHeld, SCROLL_EDGE, SCROLL_MAX, shiftFor } from './pinDrag';
 
 // five rows 42px tall, 14px apart: centres 21, 77, 133, 189, 245
 const PITCH = 56;
@@ -99,5 +99,40 @@ describe('autoScrollStep', () => {
     expect(autoScrollStep(top, top, bottom)).toBe(-SCROLL_MAX);
     expect(autoScrollStep(top - 80, top, bottom)).toBe(-SCROLL_MAX);
     expect(autoScrollStep(bottom + 80, top, bottom)).toBe(SCROLL_MAX);
+  });
+});
+
+describe('pressHeld', () => {
+  test('a press holds while the primary button is down, with or without others', () => {
+    expect(pressHeld(1)).toBe(true);
+    expect(pressHeld(1 | 2)).toBe(true);
+  });
+
+  test('let go (a hover), or only another button down, it is over', () => {
+    expect(pressHeld(0)).toBe(false);
+    expect(pressHeld(2)).toBe(false);
+    expect(pressHeld(4)).toBe(false);
+  });
+});
+
+describe('autoScrolled', () => {
+  test('moves by the step within the range', () => {
+    expect(autoScrolled(100, 12, 711)).toBe(112);
+    expect(autoScrolled(100, -12, 711)).toBe(88);
+  });
+
+  test('stops at the end of the range the list had when the drag began', () => {
+    expect(autoScrolled(705, 12, 711)).toBe(711);
+    expect(autoScrolled(711, 12, 711)).toBe(711);
+    // even if the dragged pin has made the list taller meanwhile
+    expect(autoScrolled(900, 12, 711)).toBe(711);
+  });
+
+  test('stops at the top', () => {
+    expect(autoScrolled(5, -12, 711)).toBe(0);
+  });
+
+  test('a list that does not scroll stays put', () => {
+    expect(autoScrolled(0, 12, 0)).toBe(0);
   });
 });

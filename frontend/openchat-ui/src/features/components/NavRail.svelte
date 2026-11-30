@@ -31,7 +31,7 @@
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
   import type { MenuItem } from '../../lib/types';
   import { barJumps, barPlacement, type BarClip, type ListView } from './railBar';
-  import { autoScrollStep, dragStarted, dropIndex, moveItem, shiftFor } from './pinDrag';
+  import { autoScrolled, autoScrollStep, dragStarted, dropIndex, moveItem, pressHeld, shiftFor } from './pinDrag';
 
   // nav item keys → canonical names in lib/icons.js
   const ICONS = { messages: 'messages', bell: 'bell', wallet: 'wallet', chit: 'zap', heart: 'heart' };
@@ -230,6 +230,7 @@
   let dragClick = false;
   let dragMids: number[] = [];
   let dragStartScroll = 0;
+  let dragMaxScroll = 0;
   let dragY = 0;
   let dragFrame = 0;
 
@@ -245,6 +246,11 @@
 
   function onPinPointerMove(e: PointerEvent) {
     if (!press || e.pointerId !== press.pointerId) return;
+    if (!drag && !pressHeld(e.buttons)) {
+      // released somewhere the rows didn't hear it (off the rail, sideways): a hover isn't a drag
+      press = null;
+      return;
+    }
     dragY = e.clientY;
     if (!drag) {
       if (!dragStarted(e.clientY - press.startY) || !pinList) return;
@@ -264,6 +270,8 @@
     });
     const pitch = dragMids.length > 1 ? dragMids[1] - dragMids[0] : 0;
     dragStartScroll = pinList.scrollTop;
+    // the list's own range, before the dragged pin's offset adds to its overflow
+    dragMaxScroll = Math.max(0, pinList.scrollHeight - pinList.clientHeight);
     drag = { from: p.from, to: p.from, dy: 0, pitch };
     pinMenu = null;
     dragFrame = requestAnimationFrame(dragTick);
@@ -282,8 +290,9 @@
     if (!drag || !pinList) return;
     const box = pinList.getBoundingClientRect();
     const step = autoScrollStep(dragY, box.top, box.bottom);
-    if (step !== 0) {
-      pinList.scrollTop += step;
+    const next = autoScrolled(pinList.scrollTop, step, dragMaxScroll);
+    if (next !== pinList.scrollTop) {
+      pinList.scrollTop = next;
       updateDrag();
     }
     trackBar();
@@ -479,11 +488,19 @@
         endDrag(false);
       }
     };
+    // a press let go anywhere before it became a drag (it isn't captured until then) is over
+    const released = (e: PointerEvent) => {
+      if (press && !drag && e.pointerId === press.pointerId) press = null;
+    };
     document.addEventListener('pointerdown', away, true);
     document.addEventListener('keydown', escape, true);
+    document.addEventListener('pointerup', released, true);
+    document.addEventListener('pointercancel', released, true);
     return () => {
       document.removeEventListener('pointerdown', away, true);
       document.removeEventListener('keydown', escape, true);
+      document.removeEventListener('pointerup', released, true);
+      document.removeEventListener('pointercancel', released, true);
       cancelAnimationFrame(dragFrame);
     };
   });
