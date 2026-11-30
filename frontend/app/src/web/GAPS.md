@@ -166,9 +166,12 @@ design export needs. Each entry says where it came up.
     fading in only if that takes over a second (`Spinner`'s `delay`, at the user's request; the web's
     start-up gate, `appGate`, does the same; by hand, EXPORT-LOG 2026-11-21), or an error with Retry
     at once if that load fails (`identityLoadFailedStore`, #10562). The marketing pages (Landing,
-    Learn, the terms and privacy policy) open on the website in the default browser (`openOnWeb`):
-    Welcome's links do, and the app sent to one opens it there and steps back (the start or the
-    chats when it was the first page), as a deep link to one already did.
+    Learn, the terms and privacy policy) open on the website in the default browser in the apps
+    (`openOnWeb`): Welcome's links do, and the app sent to one opens it there and steps back (the
+    start or the chats when it was the first page), as a deep link to one already did. In a phone's
+    browser they load in the tab, and `selectLayout` gives them to the desktop site (the web tree),
+    which shows them at any width; leaving them for the app loads the native tree again
+    (`loadsAnotherTree`, #10718).
   - **Signed out, the shell's events**: done (N4). The Android app queues its events until
     `svelteReady`, which both trees send only once someone is signed in (`setupNativeApp`). What a
     signed-out screen needs is the screen's own: the window insets (`followWindowInsets`, sent at
@@ -288,10 +291,11 @@ design export needs. Each entry says where it came up.
   - **Mobile web**: the start's screens are a stack of their own, not history entries, so the
     browser's Back leaves the start rather than going back a screen. Signing in there is a passkey
     or a linking code only, as in the apps; an Internet Identity, email or wallet account signs in
-    from Landing (/home), whose sign-in is the web's AuthDialog. A linking code there makes the
+    from Landing (/home, the web tree's even on a phone), whose sign-in is the web's AuthDialog,
+    and goes on into the native tree. A linking code there makes the
     browser's passkey (new in the client, alongside the native app's): try it with a real code.
   - **Terms and Privacy** open outside the app in the apps (landing paths); on mobile web they're
-    the web's pages, which are a placeholder there too (ROUTES.md decision 5).
+    the web tree's Learn doc pages, loaded in the tab (ROUTES.md decision 5).
   - **Small phones** are taken as no taller than 700px (the notes' 375 × 667): the proof cards at
     78% and a 32px headline, a 104px avatar on Pick a username.
   - **The proof cards' text** is fixed sample copy, translated, with the vote's question on one

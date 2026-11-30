@@ -36,6 +36,11 @@
     import { shareQuery } from "../features/app/dialogs";
     import RouteEffects from "@src/core/RouteEffects.svelte";
     import { askToSignInForThisPage, GUEST_HOME } from "@src/logic/auth/guestPass";
+    import {
+        loadsAnotherTree,
+        STARTUP_LAYOUT_CONTEXT,
+        type StartupLayout,
+    } from "@src/utils/layout";
 
     let { children }: { children: Snippet } = $props();
 
@@ -44,8 +49,17 @@
     // the page (path and query) the last route showed, so a move to a fragment of it is told apart
     let shownPage: string | undefined;
 
+    const startup = getContext<StartupLayout | undefined>(STARTUP_LAYOUT_CONTEXT);
+
     function parsePathParams(fn: (ctx: PageJS.Context) => RouteParams) {
         return (ctx: PageJS.Context, next: () => void) => {
+            // a phone's browser shows the website's pages here and the app in the native tree, so
+            // going from one to the other loads the page (loadsAnotherTree); page.js adds no entry
+            if (startup !== undefined && loadsAnotherTree(startup, ctx.pathname)) {
+                ctx.handled = false;
+                window.location.assign(ctx.canonicalPath);
+                return;
+            }
             // a move to a fragment of the page showing (Landing's nav) isn't a new route: the
             // browser scrolls there, and the page stays as it is (movesToFragment)
             if (movesToFragment(shownPage, ctx)) return;

@@ -101,6 +101,7 @@ function layoutInputs(
         canHover: pointer.hover,
         nativeApp,
         override,
+        websitePage: false,
     };
 }
 
