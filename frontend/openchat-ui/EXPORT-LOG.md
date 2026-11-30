@@ -1352,3 +1352,8 @@
 - `PanelCover`'s actions (the user profile dialog's close, and the DM, group and info panels' cover buttons) and `IconButton`'s `overlay` variant turned see-through on hover: their solid `--card-2` gave way to `--btn-hover` alone, a light tint that on a cover's image is next to nothing, so the button all but went (#10667). On hover they now lay `--btn-hover` over their own `--card-2`, the tint the other dialogs' close buttons show (`DialogShell`'s ghost `IconButton` on the card), as `ProfileDialog`'s cover buttons already did.
 - No props changed: no `meta.json` change.
 - Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+
+## 2026-11-30 — ChatListHeader: the chats and a community the same height, by hand
+- `ChatListHeader`: a community's header is as tall as the chats' (54px, the design's chats header), so switching between the two doesn't move the panel (#10745). It was 58px: the community's 38px picture set its row, where the chats' is the kebab's 34px. The picture keeps its size and takes the row's 34px, as the kebab does (#10643), standing 2px into the header's padding above and below. Both kinds take the taller of the kebab and the community's name and meta line, so at a larger text size (where the two lines outgrow 34px) they still match. No props change, so `meta.json` is unchanged.
+- Used by the app: the web's chat list (`ChatsScreen`, through `ChatListPanel`). Not the native tree's.
+- Not in the design export: its community header is 58px.

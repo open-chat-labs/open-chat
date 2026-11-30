@@ -3599,6 +3599,12 @@ design export needs. Each entry says where it came up.
   threads panel's Back / Close (`ThreadPanel`), the list of threads' Back (`ThreadList`) and the
   chat list's kebab, a community's included (`ChatListHeader`, whose height stays as designed:
   the button takes back the 6px it grew). No other header changes.
+- **The chat list's header, one height** (#10745, by hand, EXPORT-LOG 2026-11-30, to take back to
+  the design export): a community's header (`ChatListHeader`) is 54px, as the chats' is, where the
+  design's is 58px (its 38px picture set the row), so switching between the two doesn't move the
+  search or the list. The picture keeps its size and stands 2px into the padding, as the kebab
+  does. At a larger text size, where the community's two lines outgrow the kebab, both kinds take
+  their height, so they still match (60.5px at the largest).
 - **Sticky date** (`features/conversation`, L2): as web/05 says ("Date pills stick: the date of
   the messages at the top of the window stays pinned at the top of the conversation while
   scrolling"), the list (a thread's too) pins the day of the messages at its top, in the inline
