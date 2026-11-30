@@ -3753,6 +3753,7 @@
         "requested": "Examen demandé. Un modérateur réexaminera la décision et votre compte sera rétabli s'il a été suspendu par erreur."
     },
     "suspendedNotice": {
+        "seeWhy": "Voir pourquoi",
         "appealDeleted": "Vous pouvez faire appel de cette suspension en écrivant à {email}, faute de quoi votre compte sera supprimé le {date}.",
         "appealUnsuspended": "Vous pouvez faire appel de cette suspension en écrivant à {email}. La suspension de votre compte sera levée le {date}.",
         "intro": "Votre compte a été suspendu.",

@@ -2,7 +2,8 @@
     import { currentUserStore, type OpenChat } from "@client";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
-    import { i18nKey } from "../i18n/i18n";
+    import { i18nKey, interpolate } from "../i18n/i18n";
+    import { SuspensionReview, suspensionNotice } from "@src/logic/moderation/suspension.svelte";
     import Markdown from "@src/core/Markdown.svelte";
     import Button from "./Button.svelte";
     import ModalContent from "./ModalContent.svelte";
@@ -16,37 +17,16 @@
 
     let { onClose }: Props = $props();
 
-    let contesting = $state(false);
-    let contestOutcome: "requested" | "failed" | undefined = $state(undefined);
-
-    // The GDPR Art 22 safeguard: sanctions applied by automated moderation can be contested,
-    // which queues the decision for priority human review
-    function contest() {
-        if (contesting || contestOutcome === "requested") return;
-        contesting = true;
-        client.contestModerationSanction().then((success) => {
-            contesting = false;
-            contestOutcome = success ? "requested" : "failed";
-        });
-    }
+    const review = new SuspensionReview(client);
 
     function buildNoticeText(): string {
-        const suspensionDetails = $currentUserStore.suspensionDetails!;
-        const actionDate = new Date(Number(suspensionDetails.action.timestamp));
-        const appealKey =
-            suspensionDetails.action.kind === "delete_action"
-                ? "suspendedNotice.appealDeleted"
-                : "suspendedNotice.appealUnsuspended";
-        const appeal = $_(appealKey, {
-            values: { email: "safety@openchatlabs.org", date: actionDate.toLocaleString() },
-        });
-
+        const notice = suspensionNotice($currentUserStore.suspensionDetails!);
         return `${$_("suspendedNotice.intro")}
 
 ${$_("suspendedNotice.reason")}
-"${suspensionDetails.reason}"
+"${notice.reason}"
 
-${appeal}`;
+${interpolate($_, notice.appeal)}`;
     }
 </script>
 
@@ -58,13 +38,14 @@ ${appeal}`;
         <Markdown text={buildNoticeText()} />
         <div class="contest">
             <Translatable resourceKey={i18nKey("suspendedContest.info")} />
-            <Button loading={contesting} disabled={contesting} onClick={contest}>
+            <Button
+                loading={review.state === "requesting"}
+                disabled={!review.canRequest}
+                onClick={() => review.request()}>
                 <Translatable resourceKey={i18nKey("suspendedContest.button")} />
             </Button>
-            {#if contestOutcome === "requested"}
-                <Translatable resourceKey={i18nKey("suspendedContest.requested")} />
-            {:else if contestOutcome === "failed"}
-                <Translatable resourceKey={i18nKey("suspendedContest.failed")} />
+            {#if review.outcome !== undefined}
+                <Translatable resourceKey={review.outcome} />
             {/if}
         </div>
     {/snippet}

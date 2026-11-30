@@ -79,11 +79,14 @@
         commands,
         onPickCommand,
         onSignIn,
+        onSuspension,
     }: {
         // what stands in for the composer where the reader can't send
         block: EntryBlock | undefined;
         // a guest's Sign in, where that's why they can't send
         onSignIn: () => void;
+        // a suspended user's suspension notice, where that's why they can't send
+        onSuspension: () => void;
         // a preview's bar (Join, Back), shown for a "preview" block (8b)
         preview: ComponentProps<typeof CommunityPreviewBar> | undefined;
         // the chat's draft, read once when the composer mounts
@@ -226,12 +229,21 @@
     </div>
 {:else if blocked !== undefined}
     <div class="blocked">
-        <!-- a guest's offers to sign in (the design's "Composer → Sign in prompt") -->
+        <!-- a guest's offers to sign in (the design's "Composer → Sign in prompt"); a suspended
+             user's opens their suspension notice -->
         <Banner
             tone={blocked.tone}
             text={$_(blocked.key)}
-            actionLabel={blocked.signIn ? $_("login") : ""}
-            actionHandler={blocked.signIn ? onSignIn : undefined} />
+            actionLabel={blocked.signIn
+                ? $_("login")
+                : blocked.suspension
+                  ? $_("suspendedNotice.seeWhy")
+                  : ""}
+            actionHandler={blocked.signIn
+                ? onSignIn
+                : blocked.suspension
+                  ? onSuspension
+                  : undefined} />
     </div>
 {:else}
     <div class="entry" onpaste={paste}>

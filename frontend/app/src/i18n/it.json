@@ -3753,6 +3753,7 @@
         "requested": "Revisione richiesta. Un moderatore esaminerà la decisione e il tuo account verrà ripristinato se è stato sospeso per errore."
     },
     "suspendedNotice": {
+        "seeWhy": "Scopri perché",
         "appealDeleted": "Puoi presentare ricorso contro questa sospensione scrivendo a {email}, altrimenti il tuo account verrà eliminato il {date}.",
         "appealUnsuspended": "Puoi presentare ricorso contro questa sospensione scrivendo a {email}. La sospensione del tuo account verrà revocata il {date}.",
         "intro": "Il tuo account è stato sospeso.",

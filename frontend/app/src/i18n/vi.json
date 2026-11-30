@@ -3753,6 +3753,7 @@
         "requested": "Đã gửi yêu cầu xem xét. Một người kiểm duyệt sẽ xem xét lại quyết định và tài khoản của bạn sẽ được khôi phục nếu bị đình chỉ nhầm."
     },
     "suspendedNotice": {
+        "seeWhy": "Xem lý do",
         "appealDeleted": "Bạn có thể khiếu nại việc đình chỉ này bằng cách gửi email tới {email}, nếu không tài khoản của bạn sẽ bị xóa vào {date}.",
         "appealUnsuspended": "Bạn có thể khiếu nại việc đình chỉ này bằng cách gửi email tới {email}. Tài khoản của bạn sẽ được gỡ đình chỉ vào {date}.",
         "intro": "Tài khoản của bạn đã bị đình chỉ.",

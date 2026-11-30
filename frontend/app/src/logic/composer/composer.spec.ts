@@ -688,6 +688,7 @@ describe("what stands in for the entry", () => {
         expect(entryBlockBanner({ kind: "suspended" })).toEqual({
             key: "accountSuspended",
             tone: "warning",
+            suspension: true,
         });
         expect(entryBlockBanner({ kind: "blocked" })).toEqual({
             key: "userIsBlocked",
@@ -719,6 +720,13 @@ describe("what stands in for the entry", () => {
             entryBlockBanner({ kind: "read_only", key: "readOnlyThread" }).signIn,
         ).toBeUndefined();
         expect(entryBlockBanner({ kind: "suspended" }).signIn).toBeUndefined();
+    });
+
+    // #10716 invariant 1: the suspended user's way to their suspension notice (reason, end, review)
+    test("offers a suspended user their suspension notice, and nobody else", () => {
+        expect(entryBlockBanner({ kind: "suspended" }).suspension).toBe(true);
+        expect(entryBlockBanner({ kind: "recipient_suspended" }).suspension).toBeUndefined();
+        expect(entryBlockBanner({ kind: "anonymous" }).suspension).toBeUndefined();
     });
 });
 
