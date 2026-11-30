@@ -746,6 +746,7 @@ import { communityPreviewOriginStore, type CommunityPreviewFrom } from "./stores
 import { currentTip, tipResult } from "./utils/tip";
 import { cryptoTransferResult } from "./utils/cryptoTransfer";
 import {
+    authProviderUrl,
     emailLinkFailure,
     isOwnPrincipal,
     linkedPrincipalProvider,
@@ -1701,7 +1702,7 @@ export class OpenChat {
 
     getAuthClientOptions(provider: AuthProvider): AuthClientLoginOptions {
         return {
-            identityProvider: this.buildAuthProviderUrl(provider),
+            identityProvider: authProviderUrl(provider, this.config),
             maxTimeToLive: SESSION_TIMEOUT_NANOS,
             derivationOrigin: this.config.iiDerivationOrigin,
         };
@@ -1713,12 +1714,13 @@ export class OpenChat {
 
     // Signs in through the auth client's window (Internet Identity, NFID): "loaded" once the
     // identity has loaded, "closed" if the window gave up (closed, or its own error), "load_failed"
-    // if the identity it gave couldn't be loaded
-    #loginWithAuthClient(): Promise<"loaded" | "closed" | "load_failed"> {
+    // if the identity it gave couldn't be loaded, "failed" if the window couldn't be opened
+    async #loginWithAuthClient(): Promise<"loaded" | "closed" | "load_failed" | "failed"> {
         this.updateIdentityState({ kind: "logging_in" });
         const authProvider = selectedAuthProviderStore.value!;
-        return new Promise((resolve) => {
-            this.#authClient.then((c) => {
+        try {
+            const c = await this.#authClient;
+            return await new Promise((resolve) => {
                 c.login({
                     ...this.getAuthClientOptions(authProvider),
                     onSuccess: () =>
@@ -1742,7 +1744,11 @@ export class OpenChat {
                     },
                 });
             });
-        });
+        } catch (err) {
+            this.updateIdentityState({ kind: "anon" });
+            this.logError("Unable to open the auth client's window", err);
+            return "failed";
+        }
     }
 
     /**
@@ -1773,6 +1779,9 @@ export class OpenChat {
                 case "auth_client": {
                     const login = await this.#loginWithAuthClient();
                     if (login === "closed") return { kind: "cancelled" };
+                    if (login === "failed") {
+                        return { kind: "failed", reason: i18nKey("loginDialog.unexpectedError") };
+                    }
                     if (login === "load_failed") return signInOutcome(identityStateStore.value);
                     break;
                 }
@@ -1808,20 +1817,6 @@ export class OpenChat {
             return { kind: "cancelled" };
         }
         return signInOutcome(identityStateStore.value);
-    }
-
-    buildAuthProviderUrl(authProvider: AuthProvider): string | undefined {
-        switch (authProvider) {
-            case AuthProvider.II:
-                return this.config.internetIdentityUrl;
-            case AuthProvider.NFID:
-                return (
-                    this.config.nfidUrl +
-                    "&applicationLogo=" +
-                    encodeURIComponent("https://oc.app/apple-touch-icon.png") +
-                    "#authorize"
-                );
-        }
     }
 
     // function buildWindowOpenerFeatures(authProvider: AuthProvider): string {
