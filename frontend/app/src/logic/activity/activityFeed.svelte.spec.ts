@@ -1,4 +1,10 @@
-import type { MessageActivityEvent, MessageActivityFeedResponse, OpenChat } from "@client";
+import {
+    anonymousUser,
+    currentUserStore,
+    type MessageActivityEvent,
+    type MessageActivityFeedResponse,
+    type OpenChat,
+} from "@client";
 import { activityFeedState } from "./activity.svelte";
 import { ActivityFeedLoad, markActivityRead } from "./activityFeed.svelte";
 
@@ -54,6 +60,11 @@ describe("the activity feed's loading", () => {
 });
 
 describe("marking the feed read", () => {
+    // a user of their own per test: what's been marked is the signed-in user's
+    let users = 0;
+    const signIn = (userId: string) => currentUserStore.set({ ...anonymousUser(), userId });
+    beforeEach(() => signIn(`user${++users}`));
+
     test("marks up to the time given, and resolves when it stuck", async () => {
         const mark = vi.fn(async () => true);
         // the summary's read-up-to time is still the server's: it isn't what says it worked
@@ -73,5 +84,31 @@ describe("marking the feed read", () => {
         await markActivityRead({ markActivityFeedRead: mark }, undefined, 1n);
         await markActivityRead({ markActivityFeedRead: mark }, 3n, 3n);
         expect(mark).not.toHaveBeenCalled();
+    });
+
+    // #10709 invariants 1 and 2: marking never moves the read-up-to time backwards, so an event
+    // once read stays read after a reload. The summary's read-up-to time stays the server's until
+    // the next sync, so it can't be what stops opening an older event after a newer one.
+    test("never sends a time below one already marked", async () => {
+        const mark = vi.fn(async () => true);
+        await markActivityRead({ markActivityFeedRead: mark }, 10n, 1n);
+        await markActivityRead({ markActivityFeedRead: mark }, 5n, 1n);
+        expect(mark.mock.calls).toEqual([[10n]]);
+    });
+
+    test("a mark that failed doesn't stop the same mark again", async () => {
+        const fails = vi.fn(async () => false);
+        await expect(markActivityRead({ markActivityFeedRead: fails }, 10n, 1n)).rejects.toThrow();
+        const mark = vi.fn(async () => true);
+        await markActivityRead({ markActivityFeedRead: mark }, 10n, 1n);
+        expect(mark).toHaveBeenCalledWith(10n);
+    });
+
+    test("another user's marks don't hold back yours", async () => {
+        const mark = vi.fn(async () => true);
+        await markActivityRead({ markActivityFeedRead: mark }, 10n, 1n);
+        signIn("someone else");
+        await markActivityRead({ markActivityFeedRead: mark }, 5n, 1n);
+        expect(mark).toHaveBeenLastCalledWith(5n);
     });
 });

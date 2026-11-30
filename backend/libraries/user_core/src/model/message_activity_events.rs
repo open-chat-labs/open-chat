@@ -55,8 +55,9 @@ impl MessageActivityEvents {
         self.last_updated = now;
     }
 
+    // Never moves backwards, so that marking an older event read can't make newer ones unread
     pub fn mark_read_up_to(&mut self, read_up_to: TimestampMillis, now: TimestampMillis) {
-        self.read_up_to = read_up_to;
+        self.read_up_to = self.read_up_to.max(read_up_to);
         self.last_updated = now;
     }
 
@@ -282,6 +283,23 @@ mod tests {
         assert_eq!(summary.unread_count, 5);
         assert_eq!(summary.latest_event_timestamp, 200);
         assert_eq!(events.last_updated(), 300);
+    }
+
+    // #10709 invariant 1: marking activity read never moves the read-up-to time backwards
+    #[test]
+    fn mark_read_up_to_never_moves_backwards() {
+        init_stable_memory_map();
+        let mut events = MessageActivityEvents::default();
+
+        for i in 1..=20u32 {
+            events.push(random_event(i, MessageActivity::QuoteReply, i as u64 * 10), i as u64 * 10);
+        }
+        events.mark_read_up_to(150, 300);
+        events.mark_read_up_to(100, 400);
+
+        let summary = events.summary();
+        assert_eq!(summary.read_up_to, 150);
+        assert_eq!(summary.unread_count, 5);
     }
 
     fn random_event(message_index: u32, activity: MessageActivity, timestamp: TimestampMillis) -> MessageActivityEvent {
