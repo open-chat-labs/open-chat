@@ -114,16 +114,32 @@ export function pollVoteChange(
     return undefined;
 }
 
-/** The most answers a poll can have. */
+// The poll limits every builder uses. The backend's are in types/src/polls.rs (PollConfig::validate).
+
+/** The most answers a poll can have (the backend's MAX_POLL_OPTIONS). */
 export const MAX_POLL_ANSWERS = 10;
-/** The longest a poll's question can be. */
+/**
+ * The longest a poll's question can be, in characters. The builders' own limit: the backend takes
+ * up to 10,000 characters of a message's text.
+ */
 export const MAX_POLL_QUESTION_LENGTH = 250;
-/** The longest a poll's answer can be (the mobile app's, and the new UI's). */
-export const MAX_POLL_ANSWER_LENGTH = 75;
+/**
+ * The longest a poll's answer can be, in bytes of UTF-8, not characters: the backend's
+ * MAX_POLL_OPTION_LENGTH, measured with Rust's `str::len`. An emoji takes 4 bytes, a Chinese or
+ * Japanese character 3.
+ */
+export const MAX_POLL_ANSWER_BYTES = 100;
+
+const utf8 = new TextEncoder();
+
+/** An answer's length as the backend measures it against `MAX_POLL_ANSWER_BYTES`. */
+export function pollAnswerBytes(answer: string): number {
+    return utf8.encode(answer).length;
+}
 
 /**
  * A poll's answers as they'll be sent: trimmed, with the empty ones dropped. They're valid when
- * there are 2 to 10 of them, none too long, and no two the same ignoring case.
+ * there are 2 to 10 of them, none over `MAX_POLL_ANSWER_BYTES`, and no two the same ignoring case.
  */
 export function pollAnswers(answers: string[]): { answers: string[]; valid: boolean } {
     const filled = answers.map((a) => a.trim()).filter((a) => a !== "");
@@ -133,7 +149,7 @@ export function pollAnswers(answers: string[]): { answers: string[]; valid: bool
         valid:
             filled.length >= 2 &&
             filled.length <= MAX_POLL_ANSWERS &&
-            filled.every((a) => a.length <= MAX_POLL_ANSWER_LENGTH) &&
+            filled.every((a) => pollAnswerBytes(a) <= MAX_POLL_ANSWER_BYTES) &&
             unique.size === filled.length,
     };
 }

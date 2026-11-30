@@ -509,7 +509,7 @@
       dialog = '';
     }} />
   {:else if dialog === 'poll'}
-    <PollBuilderDialog onClose={() => (dialog = '')} onPublish={() => {
+    <PollBuilderDialog limits={S.pollLimits} onClose={() => (dialog = '')} onPublish={() => {
         dialog = '';
       }} />
   {:else if dialog === 'puzzle'}

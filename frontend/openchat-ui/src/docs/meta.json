@@ -17422,6 +17422,17 @@
         "doc": "Show the live preview beside the form on wide screens."
       },
       {
+        "name": "limits",
+        "type": "PollLimits",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
         "name": "onPublish",
         "type": "(poll: PollDraft) => Promise<unknown> | void",
         "default": null,
@@ -19800,6 +19811,17 @@
         "required": false,
         "componentDefault": "50",
         "doc": ""
+      },
+      {
+        "name": "measure",
+        "type": "(value: string) => number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "(v: string) => v.length",
+        "doc": "How a row's length is counted against maxLength; characters by default."
       },
       {
         "name": "itemLabel",

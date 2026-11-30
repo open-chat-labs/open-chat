@@ -1,6 +1,6 @@
 import type { PollContent } from "@shared";
 import {
-    MAX_POLL_ANSWER_LENGTH,
+    MAX_POLL_ANSWER_BYTES,
     newPollContent,
     percentageOfVote,
     pollAnswers,
@@ -84,14 +84,26 @@ describe("a new poll", () => {
         expect(newPollContent(built, 0).config.text).toBe("Lunch?");
     });
 
-    test("it takes 2 to 10 answers, each unique ignoring case and at most 75 characters", () => {
+    test("it takes 2 to 10 answers, each unique ignoring case", () => {
         expect(pollAnswers(["a"]).valid).toBe(false);
         expect(pollAnswers(["a", "b"]).valid).toBe(true);
         expect(pollAnswers(["a", " A "]).valid).toBe(false);
         expect(pollAnswers(Array.from({ length: 10 }, (_, i) => `${i}`)).valid).toBe(true);
         expect(pollAnswers(Array.from({ length: 11 }, (_, i) => `${i}`)).valid).toBe(false);
-        expect(pollAnswers(["a", "b".repeat(MAX_POLL_ANSWER_LENGTH)]).valid).toBe(true);
-        expect(pollAnswers(["a", "b".repeat(MAX_POLL_ANSWER_LENGTH + 1)]).valid).toBe(false);
+    });
+
+    // #10707 invariant 1: any answer the builders accept, the backend accepts. It refuses one over
+    // 100 bytes of UTF-8 (types/src/polls.rs measures with str::len), not 100 characters.
+    test("an answer is at most 100 bytes of UTF-8, as the backend counts it", () => {
+        expect(MAX_POLL_ANSWER_BYTES).toBe(100);
+        expect(pollAnswers(["a", "b".repeat(100)]).valid).toBe(true);
+        expect(pollAnswers(["a", "b".repeat(101)]).valid).toBe(false);
+        // 4 bytes each: 25 fit, 26 don't
+        expect(pollAnswers(["a", "😀".repeat(25)]).valid).toBe(true);
+        expect(pollAnswers(["a", "😀".repeat(26)]).valid).toBe(false);
+        // 3 bytes each: 34 is 102 bytes
+        expect(pollAnswers(["a", "投".repeat(33)]).valid).toBe(true);
+        expect(pollAnswers(["a", "投".repeat(34)]).valid).toBe(false);
     });
 
     test("its end is stamped from when it's sent; one with no duration never ends", () => {

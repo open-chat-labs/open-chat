@@ -19,6 +19,17 @@
     /** Now + durationMs at the moment Publish was pressed. */
     endsAt: number;
   }
+
+  /** What the backend accepts in a poll, from the host. */
+  export interface PollLimits {
+    /** The longest question, in characters. */
+    questionMax: number;
+    /** The most answers. */
+    answersMax: number;
+    /** The longest answer, measured by `answerLength`. */
+    answerMax: number;
+    answerLength: (answer: string) => number;
+  }
 </script>
 
 <script lang="ts">
@@ -31,8 +42,6 @@
   import Toggle from '../../lib/components/Toggle.svelte';
   import { getI18n, useT } from '../../lib/i18n';
 
-  const Q_MAX = 250;
-  const A_MAX = 75;
   // [label resource key, length in ms]
   const DURATIONS: [string, number][] = [
     ['ui.pollBuilderDialog.durations.hour1', 3600e3],
@@ -47,12 +56,13 @@
     z?: number;
     /** Show the live preview beside the form on wide screens. */
     preview?: boolean;
+    limits: PollLimits;
     /** Reject to keep the dialog open with an error. */
     onPublish?: (poll: PollDraft) => Promise<unknown> | void;
     onClose?: () => void;
   }
 
-  let { z = 80, preview = true, onPublish, onClose }: Props = $props();
+  let { z = 80, preview = true, limits, onPublish, onClose }: Props = $props();
   const t = useT();
   const i18n = getI18n();
   // dates in the host's locale; plain 'en' keeps the day-month order and 24-hour clock
@@ -93,7 +103,8 @@
   const filled = $derived(clean.filter(Boolean));
   const isDup = (x: string, i: number) => !!x && clean.findIndex((y) => y.toLowerCase() === x.toLowerCase()) !== i;
   const hasDup = $derived(clean.some(isDup));
-  const ok = $derived(!!question.trim() && filled.length >= 2 && !hasDup);
+  const tooLong = $derived(filled.some((x) => limits.answerLength(x) > limits.answerMax));
+  const ok = $derived(!!question.trim() && filled.length >= 2 && !hasDup && !tooLong);
   const end = $derived(new Date(Date.now() + DURATIONS[duration][1]));
   const reason = $derived(
     !question.trim()
@@ -102,10 +113,12 @@
         ? t('ui.pollBuilderDialog.addTwoAnswers')
         : hasDup
           ? t('ui.pollBuilderDialog.answersDifferent')
-          : t('ui.pollBuilderDialog.ready', {
-              date: end.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' }),
-              time: end.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }),
-            }),
+          : tooLong
+            ? t('ui.pollBuilderDialog.answerTooLong')
+            : t('ui.pollBuilderDialog.ready', {
+                date: end.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' }),
+                time: end.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }),
+              }),
   );
 
   const settings = $derived([
@@ -219,18 +232,18 @@
               value={question}
               oninput={(e) => {
                 grow(e.currentTarget);
-                question = e.currentTarget.value.slice(0, Q_MAX);
+                question = e.currentTarget.value.slice(0, limits.questionMax);
               }}
               placeholder={t('ui.pollBuilderDialog.questionPlaceholder')}
               aria-label={t('ui.pollBuilderDialog.questionLabel')}
             ></textarea>
-            {#if Q_MAX - question.length <= 40}<span class="left">{Q_MAX - question.length}</span>{/if}
+            {#if limits.questionMax - question.length <= 40}<span class="left">{limits.questionMax - question.length}</span>{/if}
           </div>
         </div>
         <div class="section">
-          <div class="label-row"><span class="label">{t('ui.pollBuilderDialog.answers')}</span><span class="hint">{filled.length < 2 ? t('ui.pollBuilderDialog.atLeastTwo') : t('ui.pollBuilderDialog.answersCount', { count: filled.length, max: 10 })}</span></div>
+          <div class="label-row"><span class="label">{t('ui.pollBuilderDialog.answers')}</span><span class="hint">{filled.length < 2 ? t('ui.pollBuilderDialog.atLeastTwo') : t('ui.pollBuilderDialog.answersCount', { count: filled.length, max: limits.answersMax })}</span></div>
           <div class="answers">
-            <SortableInputList values={answers} onChange={(vals) => (answers = [...vals, ''])} min={2} max={10} maxLength={A_MAX} itemLabel="ui.pollBuilderDialog.answer" label="ui.pollBuilderDialog.answersLabel" />
+            <SortableInputList values={answers} onChange={(vals) => (answers = [...vals, ''])} min={2} max={limits.answersMax} maxLength={limits.answerMax} measure={limits.answerLength} itemLabel="ui.pollBuilderDialog.answer" label="ui.pollBuilderDialog.answersLabel" />
           </div>
         </div>
         <div class="section durations-section">
