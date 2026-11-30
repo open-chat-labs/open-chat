@@ -8,8 +8,11 @@
         usersLoadingStore,
         anonUserStore,
         blockedUsersStore,
+        botState,
         chatIdentifierToString,
         chatIdentifiersEqual,
+        currentUserIdStore,
+        directChatBotsStore,
         favouritesStore,
         platformModeratorStore,
         selectedChatPinnedMessagesStore,
@@ -20,7 +23,7 @@
     } from "@client";
     import ConversationHeader from "@openchat/ui/src/features/components/ConversationHeader.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
-    import { getContext } from "svelte";
+    import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { interpolateNewUi } from "@src/i18n/i18n";
     import type { MiddleRegion, ScreenProps } from "../app/screens";
@@ -35,6 +38,10 @@
     import { activeVideoCall } from "@src/stores/video";
     import CallView from "../call/CallView.svelte";
     import { headerCall } from "../call/call.adapter";
+    import {
+        DirectBotInstallPrompt,
+        uninstalledDirectBot,
+    } from "@src/logic/bots/directBotInstall";
 
     let { context: screen }: ScreenProps<Extract<MiddleRegion, { kind: "conversation" }>> =
         $props();
@@ -140,6 +147,25 @@
                           : undefined,
               }),
     );
+
+    // a DM with a bot not installed for the user asks them to install it first, once per chat, as
+    // the old trees do (#10721): it can't take their messages until then
+    const botToInstall = $derived(
+        uninstalledDirectBot(chat, botState.externalBots, $directChatBotsStore),
+    );
+    const installPrompt = new DirectBotInstallPrompt();
+    $effect(() => {
+        const key = chat === undefined ? undefined : chatIdentifierToString(chat.id);
+        const bot = installPrompt.toAsk(key, botToInstall);
+        if (bot === undefined) return;
+        untrack(() =>
+            screen.dialogs.open({
+                kind: "bot",
+                location: { kind: "direct_chat", userId: $currentUserIdStore },
+                bot,
+            }),
+        );
+    });
 
     function onCall() {
         if (chat === undefined || !call.show) return;

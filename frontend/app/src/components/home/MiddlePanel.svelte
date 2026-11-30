@@ -17,6 +17,7 @@
         type MultiUserChat,
     } from "@client";
     import { tick } from "svelte";
+    import { uninstalledDirectBot } from "@src/logic/bots/directBotInstall";
     import { fade } from "svelte/transition";
     import { activeVideoCall, type ActiveVideoCall } from "../../stores/video";
     import { currentTheme } from "../../theme/themes";
@@ -40,11 +41,10 @@
         return botState.externalBots.get($selectedChatSummaryStore.them.userId)?.id;
     });
 
-    let uninstalledBotId = $derived.by(() => {
-        return botId !== undefined && $directChatBotsStore.get(botId) === undefined
-            ? botId
-            : undefined;
-    });
+    let uninstalledBotId = $derived(
+        uninstalledDirectBot($selectedChatSummaryStore, botState.externalBots, $directChatBotsStore)
+            ?.id,
+    );
 
     let installingBot = $state(false);
     trackedEffect("installing-bot", () => {
