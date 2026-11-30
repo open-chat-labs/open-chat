@@ -1,5 +1,12 @@
 import { i18nKey, type OptionUpdate, type ResourceKey, type WebhookDetails } from "@shared";
 
+/**
+ * The webhook name lengths the group canister's register_webhook accepts
+ * (`validate_username_custom(&args.name, 3, 15, ..)`). Every webhook dialog takes its bounds from here.
+ */
+export const WEBHOOK_NAME_MIN_LENGTH = 3;
+export const WEBHOOK_NAME_MAX_LENGTH = 15;
+
 /** What an edit to a webhook changes: its name, and its avatar set, replaced or removed. */
 export type WebhookChanges = { name?: string; avatar: OptionUpdate<string> };
 

@@ -7,6 +7,8 @@
         chatIdentifiersEqual,
         selectedChatSummaryStore,
         selectedChatWebhooksStore,
+        WEBHOOK_NAME_MAX_LENGTH,
+        WEBHOOK_NAME_MIN_LENGTH,
         webhookFailure,
         type OpenChat,
     } from "@client";
@@ -99,6 +101,8 @@
             ? null
             : { id: original.id, name: original.name, url, avatarUrl: original.avatarUrl ?? null }}
         groupName={chat.name}
+        nameMin={WEBHOOK_NAME_MIN_LENGTH}
+        nameMax={WEBHOOK_NAME_MAX_LENGTH}
         {takenNames}
         onSave={save}
         onRegenerate={original === undefined ? undefined : regenerate}

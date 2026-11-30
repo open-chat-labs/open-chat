@@ -15,6 +15,8 @@
         OpenChat,
         publish,
         validBotComponentName,
+        WEBHOOK_NAME_MAX_LENGTH,
+        WEBHOOK_NAME_MIN_LENGTH,
         webhookFailure,
         type FullWebhookDetails,
         type MultiUserChat,
@@ -47,7 +49,7 @@
     let nameDirty = $derived(original.name !== webhook.name);
     let avatarDirty = $derived(original.avatarUrl !== webhook.avatarUrl);
     let dirty = $derived(nameDirty || avatarDirty);
-    let name_errors = $derived(validBotComponentName(webhook.name, 3));
+    let name_errors = $derived(validBotComponentName(webhook.name, WEBHOOK_NAME_MIN_LENGTH));
     let valid = $derived(name_errors.length === 0);
     let url = $derived(client.webhookUrl(webhook, chat.id));
     let ctaText = $derived.by(() => {
@@ -198,8 +200,8 @@
                         onImageSelected={avatarSelected} />
 
                     <Input
-                        minlength={3}
-                        maxlength={15}
+                        minlength={WEBHOOK_NAME_MIN_LENGTH}
+                        maxlength={WEBHOOK_NAME_MAX_LENGTH}
                         disabled={busy}
                         error={name_errors.length > 0}
                         bind:value={webhook.name}

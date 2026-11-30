@@ -681,6 +681,8 @@ export const samples: Record<string, Record<string, unknown>> = {
     dialogMode: 'edit',
     webhook: { id: 'wh-ci', name: 'ci_builds', color: 'blue', url: 'https://oc.app/webhook/eypkj-sqjl7-lhksa-5j6vq/155810f3b90cb851aa633fc4aa435482' },
     takenNames: ['ci_builds', 'monitoring_alerts'],
+    nameMin: 3,
+    nameMax: 15,
     onSave: () => wait(500),
     onRegenerate: async () => {
       await wait(500);
