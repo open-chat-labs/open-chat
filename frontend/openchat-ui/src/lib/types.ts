@@ -404,6 +404,8 @@ export type PickerEmojiItem =
       char: string;
       /** Literal text: its name, for its accessible name. */
       name: string;
+      /** The host's: the emoji without its skin tone, where `char` has one (what the host counts its use by). */
+      base?: string;
     }
   | {
       kind: 'image';

@@ -1,11 +1,19 @@
 import { customEmojis, type CustomEmoji } from "@client";
 import { customEmojiMatching } from "@src/logic/composer/customEmoji";
-import { rankEmojiSuggestions, type RankedEmoji } from "@src/logic/composer/emojiSuggest";
 import type { SuggestedEmoji } from "@src/utils/emojiCategories";
 import { emojiSuggesting } from "@src/utils/emojis";
 
 // The emoji the composer suggests for the ":name" being typed (#10704), found with the picker's
 // search as each name comes (no pause: the emoji data is on the device by then, or on its way).
+// They're ranked where it's known which custom emoji are locked (rankEmojiSuggestions, by the
+// composer's adapter), so a pack bought re-ranks them.
+
+/** What the search found for a name: the custom emoji, and the others (the emoji data's). */
+export type FoundEmoji = {
+    query: string;
+    custom: CustomEmoji[];
+    native: SuggestedEmoji[];
+};
 
 /** Where they're found: the picker's (custom emoji by code, the emoji data's search). */
 export type EmojiSuggestionSource = {
@@ -20,7 +28,7 @@ const SHARED: EmojiSuggestionSource = {
 
 export class EmojiSuggestions {
     /** What was found for the name last asked for, once it's in; undefined while there's no name. */
-    found = $state.raw<(RankedEmoji & { query: string }) | undefined>();
+    found = $state.raw<FoundEmoji | undefined>();
 
     readonly #source: EmojiSuggestionSource;
     // the search running: one started later, or the name gone, drops what an earlier one finds
@@ -46,7 +54,7 @@ export class EmojiSuggestions {
             console.warn("Couldn't search the emoji", err);
         }
         if (run !== this.#run) return;
-        this.found = { query, ...rankEmojiSuggestions(query, custom, native) };
+        this.found = { query, custom, native };
     }
 
     /** The composer's gone: a search on its way is dropped. */

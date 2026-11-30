@@ -29,21 +29,16 @@ function source(found: Record<string, SuggestedEmoji[]>): EmojiSuggestionSource 
 }
 
 const chars = (s: EmojiSuggestions) =>
-    s.found?.items.map((i) => (i.kind === "native" ? i.emoji.char : i.emoji.code));
+    s.found && [...s.found.custom.map((e) => e.code), ...s.found.native.map((e) => e.char)];
 
 describe("the emoji the composer suggests", () => {
-    test("are found for each name, custom ones and the others, with the one named exactly that", async () => {
-        const s = new EmojiSuggestions(
-            source({ par: [native("🎉", "tada")], tada: [native("🎉", "tada")] }),
-        );
+    test("are found for each name, custom ones and the others", async () => {
+        const s = new EmojiSuggestions(source({ par: [native("🎉", "tada")] }));
         await s.search("par");
         expect(s.found?.query).toBe("par");
         expect(chars(s)).toEqual(["popular_party", "🎉"]);
-        expect(s.found?.exact).toBeUndefined();
-        await s.search("party");
-        expect(s.found?.exact?.kind).toBe("custom");
         await s.search("tada");
-        expect(s.found?.exact?.kind).toBe("native");
+        expect(chars(s)).toEqual([]);
     });
 
     test("for a name that's been replaced are dropped", async () => {

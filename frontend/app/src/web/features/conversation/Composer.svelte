@@ -270,7 +270,7 @@
     function emojiPicked(item: PickerEmojiItem) {
         if (item.kind !== "char") return;
         emojiSections.picked(item.char);
-        countEmojiPicked(emojiBase(item.char));
+        countEmojiPicked(item.base ?? emojiBase(item.char));
     }
 
     // the emoji without its skin tone, which its use is counted by

@@ -6,7 +6,8 @@ import type {
 } from "@openchat/ui/src/lib/types";
 import { PremiumItem, type CustomEmoji } from "@client";
 import { customEmojiText, type CustomEmojiPack } from "@src/logic/composer/customEmoji";
-import type { EmojiSuggestion, RankedEmoji } from "@src/logic/composer/emojiSuggest";
+import { rankEmojiSuggestions, type EmojiSuggestion } from "@src/logic/composer/emojiSuggest";
+import type { FoundEmoji } from "@src/logic/composer/emojiSuggestions.svelte";
 import { EMOJI_CATEGORIES, type PickerEmoji } from "@src/utils/emojiCategories";
 
 // The composer's emoji picker's emoji (the library's EmojiPicker `source`): Recent, the custom
@@ -116,11 +117,12 @@ function matches(input: ComposerEmojiInput): PickerEmojiItem[] | undefined {
 
 /**
  * The emoji suggested for the ":name" being typed (the library's MessageComposer
- * `emojiSuggestions`), as found (EmojiSuggestions): a custom one from a pack not bought yet is
- * locked, with the pack's price (`price`, translated) to show beside it.
+ * `emojiSuggestions`), as found (EmojiSuggestions), best first (rankEmojiSuggestions): a custom
+ * one from a pack not bought yet is locked, after the others at each step, with the pack's price
+ * (`price`, translated) to show beside it.
  */
 export function composerEmojiSuggestions(
-    found: (RankedEmoji & { query: string }) | undefined,
+    found: FoundEmoji | undefined,
     packs: readonly CustomEmojiPack[],
     price: (chit: number) => string,
 ): ComposerEmojiSuggestions | undefined {
@@ -132,15 +134,20 @@ export function composerEmojiSuggestions(
         const custom = customItem(s.emoji, cost !== undefined);
         return cost === undefined ? custom : { ...custom, lockedNote: price(cost) };
     };
+    const ranked = rankEmojiSuggestions(found.query, found.custom, found.native, (e) =>
+        locked.has(e.premiumItem),
+    );
     return {
         query: found.query,
-        items: found.items.map(item),
-        exact: found.exact === undefined ? undefined : item(found.exact),
+        items: ranked.items.map(item),
+        exact: ranked.exact === undefined ? undefined : item(ranked.exact),
     };
 }
 
+// one in a skin tone says what it's without one, which its use is counted by
 function charItem(emoji: PickerEmoji): PickerEmojiItem {
-    return { kind: "char", char: emoji.char, name: emoji.name };
+    const item: PickerEmojiItem = { kind: "char", char: emoji.char, name: emoji.name };
+    return emoji.base === emoji.char ? item : { ...item, base: emoji.base };
 }
 
 function customItem(emoji: CustomEmoji, locked: boolean): PickerEmojiItem & { kind: "image" } {
