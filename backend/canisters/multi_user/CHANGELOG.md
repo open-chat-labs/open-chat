@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+### Fixed
+
+- Marking the activity feed read never moves its read-up-to time backwards ([#10733](https://github.com/open-chat-labs/open-chat/pull/10733))
+
 ## [[2.0.2238](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2238-multi_user)] - 2026-11-16
 
 ### Changed
