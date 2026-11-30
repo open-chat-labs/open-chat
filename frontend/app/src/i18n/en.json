@@ -3050,6 +3050,7 @@
     },
     "suspendedNotice": {
         "intro": "Your account has been suspended.",
+        "seeWhy": "See why",
         "reason": "Reason:",
         "appealDeleted": "You can appeal this suspension by emailing {email}, otherwise your account will be deleted on {date}.",
         "appealUnsuspended": "You can appeal this suspension by emailing {email}. Your account will be unsuspended on {date}."

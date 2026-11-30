@@ -2080,6 +2080,7 @@
                 <Composer
                     {block}
                     onSignIn={() => askToSignIn(client)}
+                    onSuspension={() => screen.dialogs.open({ kind: "suspended" })}
                     preview={preview === undefined
                         ? undefined
                         : {

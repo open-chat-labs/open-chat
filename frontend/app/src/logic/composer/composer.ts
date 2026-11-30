@@ -175,16 +175,18 @@ export function chatEntryState(
 /**
  * What stands in for the entry where the reader can't send, in the old footers' words: a banner's
  * text (a resource key) and tone. A preview's shows only while its bar (Join) isn't known. A
- * guest's offers to sign in (`signIn`): the composer's Sign in prompt.
+ * guest's offers to sign in (`signIn`): the composer's Sign in prompt. A suspended user's opens
+ * their suspension notice (`suspension`): why, until when, and a human review.
  */
 export function entryBlockBanner(block: EntryBlock): {
     key: string;
     tone: "info" | "warning";
     signIn?: true;
+    suspension?: true;
 } {
     switch (block.kind) {
         case "suspended":
-            return { key: "accountSuspended", tone: "warning" };
+            return { key: "accountSuspended", tone: "warning", suspension: true };
         case "frozen":
             return { key: "chatFrozen", tone: "warning" };
         // TODO(design): no words for it in the design or the old trees (they said read-only)

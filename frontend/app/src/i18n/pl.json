@@ -3753,6 +3753,7 @@
         "requested": "Prośba o weryfikację została wysłana. Moderator zweryfikuje decyzję, a Twoje konto zostanie przywrócone, jeśli zawieszono je przez pomyłkę."
     },
     "suspendedNotice": {
+        "seeWhy": "Zobacz dlaczego",
         "appealDeleted": "Od tego zawieszenia możesz się odwołać, pisząc na adres {email}, w przeciwnym razie Twoje konto zostanie usunięte w dniu {date}.",
         "appealUnsuspended": "Od tego zawieszenia możesz się odwołać, pisząc na adres {email}. Zawieszenie Twojego konta zostanie zniesione w dniu {date}.",
         "intro": "Twoje konto zostało zawieszone.",
