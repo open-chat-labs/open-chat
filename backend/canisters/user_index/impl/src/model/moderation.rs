@@ -92,7 +92,10 @@ pub fn post_moderation_alert(alert: ModerationAlert, state: &mut RuntimeState) {
         message_id: channel_message_id,
         report,
     };
-    state.push_event_to_community(community_id, community_canister::UserIndexEvent::SendModerationReport(args));
+    state.push_event_to_community(
+        community_id,
+        community_canister::UserIndexEvent::SendModerationReport(Box::new(args)),
+    );
 }
 
 // Posts a plain-text OC-bot notice into the internal moderation channel: for alarms which

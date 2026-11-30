@@ -40,7 +40,7 @@ fn c2c_user_index_impl(args: Args, state: &mut RuntimeState) -> Response {
                 UserIndexEvent::ModerationHardDelete(ev) => c2c_moderation_hard_delete_impl(ev, state),
                 UserIndexEvent::SetUserSuspended(ev) => c2c_set_user_suspended_impl(ev, state),
                 UserIndexEvent::SendModerationNotice(ev) => c2c_send_moderation_notice_impl(ev, state).into(),
-                UserIndexEvent::SendModerationReport(ev) => c2c_send_moderation_report_impl(ev, state).into(),
+                UserIndexEvent::SendModerationReport(ev) => c2c_send_moderation_report_impl(*ev, state).into(),
                 UserIndexEvent::UpdateModerationReportStatus(ev) => c2c_update_moderation_report_status_impl(ev, state).into(),
             };
         }

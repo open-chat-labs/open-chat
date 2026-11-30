@@ -57,7 +57,7 @@ pub enum UserIndexEvent {
     ModerationHardDelete(ModerationHardDelete),
     SetUserSuspended(SetUserSuspended),
     SendModerationNotice(SendModerationNotice),
-    SendModerationReport(SendModerationReport),
+    SendModerationReport(Box<SendModerationReport>),
     UpdateModerationReportStatus(UpdateModerationReportStatus),
 }
 
