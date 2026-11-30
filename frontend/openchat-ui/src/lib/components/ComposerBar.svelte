@@ -67,6 +67,9 @@
     emoji?: ComposerProps['emoji'];
     onEmojiPicked?: ComposerProps['onEmojiPicked'];
     onLockedEmoji?: ComposerProps['onLockedEmoji'];
+    /** The ":name" being typed and the emoji suggested for it, passed to the composer (see MessageComposer). */
+    onEmojiQuery?: ComposerProps['onEmojiQuery'];
+    emojiSuggestions?: ComposerProps['emojiSuggestions'];
   }
 
   let {

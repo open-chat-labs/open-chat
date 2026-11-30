@@ -1,5 +1,5 @@
 import type { CustomEmoji, NativeEmoji, SkinTone } from "emoji-picker-element/shared";
-import { pickerEmoji } from "./emojiCategories";
+import { pickerEmoji, suggestedEmoji } from "./emojiCategories";
 
 function emoji(unicode: string, version: number, skins?: NativeEmoji["skins"]): NativeEmoji {
     return { annotation: `name of ${unicode}`, group: 1, name: unicode, order: 1, version, unicode, skins };
@@ -32,6 +32,16 @@ describe("the emoji a picker shows", () => {
         const custom: CustomEmoji = { name: "party", shortcodes: ["party"], url: "x.png" };
         expect(pickerEmoji([custom, emoji("😀", 1)], 14, DEFAULT).map((e) => e.char)).toEqual([
             "😀",
+        ]);
+    });
+});
+
+describe("the emoji the composer suggests", () => {
+    test("are those a picker shows, with their shortcodes in lower case", () => {
+        const thumbs: NativeEmoji = { ...emoji("👍", 1), shortcodes: ["ThumbsUp", "+1"] };
+        expect(suggestedEmoji([thumbs, emoji("🫨", 15), emoji("😀", 1)], 14, DEFAULT)).toEqual([
+            { char: "👍", base: "👍", name: "name of 👍", shortcodes: ["thumbsup", "+1"] },
+            { char: "😀", base: "😀", name: "name of 😀", shortcodes: [] },
         ]);
     });
 });

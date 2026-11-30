@@ -1,8 +1,9 @@
 <!-- The rich-text editor (RichTextEditor, the old trees' own) in the new trees' MessageComposer, through
      its `editor` seam: the composer drives it (ComposerEditor) and gets its markdown as the draft.
      The composer's own lists stand in for the editor's pickers: its mention list (the "@word" the
-     editor reports; the one picked put in as a mention, sent as `@UserId`), and no ":word" emoji
-     list. A custom emoji picked from the composer's picker goes in as one (`insertEmoji`). `Editor` is the loaded component (RichTextEditorLoad), so the editor's chunk stays out of
+     editor reports; the one picked put in as a mention, sent as `@UserId`), and its emoji
+     suggestions (the ":name" the editor reports; the one picked put in its place, a custom one as
+     one). A custom emoji picked from the composer's picker goes in as one (`insertEmoji`). `Editor` is the loaded component (RichTextEditorLoad), so the editor's chunk stays out of
      the initial one. -->
 <script lang="ts">
     import { customEmojis, type UserOrUserGroup } from "@client";
@@ -50,6 +51,14 @@
                 const custom = customEmojis.get(code);
                 if (custom !== undefined) ed.insertEmoji(custom);
             },
+            pickEmoji: (emoji) => {
+                if (emoji.kind === "char") {
+                    ed.pickEmojiQuery({ kind: "native", unicode: emoji.char });
+                    return;
+                }
+                const custom = customEmojis.get(emoji.code);
+                if (custom !== undefined) ed.pickEmojiQuery(custom);
+            },
         };
         return args.register(driven);
     }
@@ -76,6 +85,17 @@
         onblur={() => args.onBlur()}
         onMentionQuery={(m) =>
             args.onMention(m === undefined ? undefined : { start: m.from, query: m.query })}
+        onEmojiQuery={(q) =>
+            args.onEmojiQuery(
+                q === undefined
+                    ? undefined
+                    : {
+                          start: q.from,
+                          query: q.query,
+                          closed: q.closed,
+                          anchor: { left: q.left, top: q.top },
+                      },
+            )}
         plainTextChunks
         onReady={() => (made = true)} />
 </div>
