@@ -3606,7 +3606,7 @@ design export needs. Each entry says where it came up.
   list keeps the reading position: at the bottom it comes into view (the messages above slide up
   for it, and back down as it goes); scrolled up, it's below, out of view, and nothing visible
   moves. It shows only after the latest message: while newer messages are still to load
-  (`moreNewMessagesAvailable`, after a jump back), a DM's typing goes to the composer's strip. In a group or channel (and any thread) the strip
+  (`moreNewMessagesAvailable`, after a jump back), a DM's typing goes to the composer's strip. A DM no one has written in yet has none to load (`newerMessagesToLoad`: the client's placeholder for it says its latest event is 0, which never loads, so the client says there's more; #10665), so its typing is the bubble. In a group or channel (and any thread) the strip
   resting on the composer (`ComposerBar`), as before. The strip rises 18px over the list, so
   wherever it's the placement the list's footer always ends with 18px of room for it
   (`.typing-room`, #10646): it covers that, not the newest message, and nothing moves as it

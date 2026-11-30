@@ -2,6 +2,7 @@ import {
     chatIdentifiersEqual,
     chatIdentifierToString,
     isPreviewing,
+    isUninitialisedDirectChat,
     type ChatIdentifier,
     type ChatSummary,
 } from "@client";
@@ -167,4 +168,19 @@ export function typingPlacement(
         !newerMessagesToLoad
         ? "bubble"
         : "strip";
+}
+
+/**
+ * Whether newer messages than those loaded are still to load, for where a DM's typing shows
+ * (`typingPlacement`): the client's `moreNewMessagesAvailable`, but none in a DM no one has written
+ * in yet (the server's side of it is the client's placeholder, `isUninitialisedDirectChat`). That
+ * placeholder says its latest event is 0, which is never loaded as there's none, so the client
+ * would say there's more to load.
+ */
+export function newerMessagesToLoad(
+    serverChat: ChatSummary | undefined,
+    moreNewMessagesAvailable: () => boolean,
+): boolean {
+    if (serverChat !== undefined && isUninitialisedDirectChat(serverChat)) return false;
+    return moreNewMessagesAvailable();
 }

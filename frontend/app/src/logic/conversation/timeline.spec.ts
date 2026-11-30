@@ -7,6 +7,7 @@ import {
     OpenAtUnread,
     othersTyping,
     typingPlacement,
+    newerMessagesToLoad,
 } from "./timeline";
 
 const group = (groupId: string): ChatIdentifier => ({ kind: "group_chat", groupId });
@@ -162,5 +163,28 @@ describe("where who's typing shows", () => {
         expect(typingPlacement("direct_chat", undefined, true)).toBe("strip");
         expect(typingPlacement("direct_chat", undefined, false)).toBe("bubble");
         expect(typingPlacement("group_chat", undefined, false)).toBe("strip");
+    });
+});
+
+describe("whether newer messages are still to load", () => {
+    const dm = {
+        kind: "direct_chat",
+        id: { kind: "direct_chat", userId: "them" },
+        latestEventIndex: 0,
+        latestMessage: undefined,
+    } as ChatSummary;
+
+    test("is the client's say", () => {
+        const loaded = { ...dm, latestEventIndex: 7 } as ChatSummary;
+        expect(newerMessagesToLoad(loaded, () => true)).toBe(true);
+        expect(newerMessagesToLoad(loaded, () => false)).toBe(false);
+        expect(newerMessagesToLoad(undefined, () => true)).toBe(true);
+    });
+
+    test("is none in a DM no one has written in yet, so who's typing is its bubble", () => {
+        expect(newerMessagesToLoad(dm, () => true)).toBe(false);
+        expect(typingPlacement("direct_chat", undefined, newerMessagesToLoad(dm, () => true))).toBe(
+            "bubble",
+        );
     });
 });
