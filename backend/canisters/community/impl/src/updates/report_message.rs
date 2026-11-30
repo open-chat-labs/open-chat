@@ -68,6 +68,7 @@ fn build_c2c_args(args: &Args, state: &RuntimeState) -> OCResult<(c2c_report_mes
             already_deleted: args.delete,
             is_public: channel.chat.is_public.value && state.data.is_public.value,
             csam: args.csam,
+            reason: args.reason,
         },
         member.user(),
         state.data.group_index_canister_id,

@@ -10,7 +10,7 @@ use tracing::error;
 use types::{BlobReference, Milliseconds};
 use types::{
     Chat, MessageContentInitial, MessageId, MessageIndex, ModerationCategories, ModerationReportContent,
-    ModerationReportStatus, SuspensionDuration, TextContent, TimestampMillis, UserId,
+    ModerationReportStatus, ReportReason, SuspensionDuration, TextContent, TimestampMillis, UserId,
 };
 
 const MAX_EXCERPT_LENGTH: usize = 500;
@@ -26,6 +26,8 @@ pub struct ModerationAlert {
     pub sender: UserId,
     // Empty if the alert was triggered by the automated moderation pipeline rather than a report
     pub reporters: Vec<UserId>,
+    // The reasons the reporters gave, each once
+    pub reasons: Vec<ReportReason>,
     pub categories: ModerationCategories,
     pub classification_failed: bool,
     pub auto_sanctioned: bool,
@@ -61,6 +63,7 @@ pub fn post_moderation_alert(alert: ModerationAlert, state: &mut RuntimeState) {
         message_id: alert.message_id,
         sender: alert.sender,
         reporters: alert.reporters,
+        reasons: alert.reasons,
         flagged_categories: alert.categories.bits(),
         classification_failed: alert.classification_failed,
         auto_sanctioned: alert.auto_sanctioned,

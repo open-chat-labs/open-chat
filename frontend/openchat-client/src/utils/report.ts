@@ -1,27 +1,6 @@
-import { i18nKey, type ResourceKey } from "@shared";
+import { i18nKey, type ReportReason, type ResourceKey } from "@shared";
 
 // Reporting a message to the platform's moderators: why, as both old report dialogs offered it.
-
-/** Why a message is reported. */
-export type ReportReason =
-    | "threat"
-    | "child"
-    | "nonConsensual"
-    | "sexual"
-    | "selfHarm"
-    | "violence"
-    | "scam";
-
-/** The reasons offered, in the order they're listed. */
-export const REPORT_REASONS: readonly ReportReason[] = [
-    "threat",
-    "child",
-    "nonConsensual",
-    "sexual",
-    "selfHarm",
-    "violence",
-    "scam",
-];
 
 /** A reason as the report dialog lists it. */
 export function reportReasonText(reason: ReportReason): ResourceKey {

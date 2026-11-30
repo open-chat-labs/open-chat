@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use ts_export::ts_export;
-use types::{MessageId, MessageIndex, UnitResult, UserId};
+use types::{MessageId, MessageIndex, ReportReason, UnitResult, UserId};
 
 #[ts_export(user, report_message)]
 #[derive(Serialize, Deserialize, Debug)]
@@ -13,6 +13,10 @@ pub struct Args {
     // is applied immediately, ahead of the human verdict
     #[serde(default)]
     pub csam: bool,
+    // Why the reporter reported the message. Optional so that older clients can still report
+    #[serde(default)]
+    #[ts(optional)]
+    pub reason: Option<ReportReason>,
 }
 
 pub type Response = UnitResult;

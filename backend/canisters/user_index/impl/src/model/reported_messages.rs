@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use types::{
     BlobReference, Chat, MessageContent, MessageContentInitial, MessageId, MessageIndex, ModerationReportResolution,
-    ModerationReportStatus, TextContent, TimestampMillis, UserId,
+    ModerationReportStatus, ReportReason, TextContent, TimestampMillis, UserId,
 };
 use user_index_canister::resolve_moderation_report::ModerationVerdict;
 use utils::migrated_user_ids::MigratedUserIds;
@@ -47,6 +47,9 @@ impl ReportedMessages {
             }
 
             let new_reporter = message.reports.insert(args.reporter, args.timestamp).is_none();
+            if new_reporter && let Some(reason) = args.reason {
+                message.reasons.insert(args.reporter, reason);
+            }
             let new_assertion = args.csam && !message.csam_asserted_by.contains(&args.reporter);
 
             if !new_reporter && !new_assertion {
@@ -77,6 +80,7 @@ impl ReportedMessages {
                 sender: args.sender,
                 already_deleted: args.already_deleted,
                 reports: HashMap::from([(args.reporter, args.timestamp)]),
+                reasons: args.reason.map(|r| HashMap::from([(args.reporter, r)])).unwrap_or_default(),
                 outcome: None,
                 moderation_channel_message_id: None,
                 blob_references: Vec::new(),
@@ -228,6 +232,7 @@ impl ReportedMessages {
             // No message was ever created - there is nothing to delete or restore
             already_deleted: true,
             reports: HashMap::new(),
+            reasons: HashMap::new(),
             outcome: Some(ReportOutcome::Automated(AutomatedOutcome {
                 timestamp: now,
                 flagged_categories: types::ModerationCategories::SEXUAL_MINORS.bits(),
@@ -461,6 +466,7 @@ impl ReportedMessages {
                 sender: args.sender,
                 already_deleted: false,
                 reports: HashMap::new(),
+                reasons: HashMap::new(),
                 outcome: Some(outcome),
                 moderation_channel_message_id: None,
                 blob_references: args.blob_references,
@@ -649,6 +655,7 @@ pub struct AddReportArgs {
     pub reporter: UserId,
     pub already_deleted: bool,
     pub csam: bool,
+    pub reason: Option<ReportReason>,
     pub timestamp: TimestampMillis,
 }
 
@@ -717,6 +724,10 @@ pub struct ReportedMessage {
     pub sender: UserId,
     pub already_deleted: bool,
     pub reports: HashMap<UserId, TimestampMillis>,
+    // The reason each reporter gave, where they gave one (reports made before reasons were sent,
+    // and reports from older clients, have none)
+    #[serde(default)]
+    pub reasons: HashMap<UserId, ReportReason>,
     pub outcome: Option<ReportOutcome>,
     // The id of the alert message posted into the internal moderation channel
     #[serde(default)]
@@ -794,6 +805,14 @@ pub enum DetectionSource {
 }
 
 impl ReportedMessage {
+    // The reasons the reporters gave, each once, for the moderators' alert
+    pub fn reasons_given(&self) -> Vec<ReportReason> {
+        let mut reasons: Vec<_> = self.reasons.values().copied().collect();
+        reasons.sort();
+        reasons.dedup();
+        reasons
+    }
+
     pub fn automated_timestamp(&self) -> Option<TimestampMillis> {
         match &self.outcome {
             Some(ReportOutcome::Automated(a)) => Some(a.timestamp),
@@ -1321,8 +1340,55 @@ mod tests {
             reporter: Principal::from_text("27eue-hyaaa-aaaaf-aaa4a-cai").unwrap().into(),
             already_deleted: false,
             csam: false,
+            reason: None,
             timestamp: 1706107415000,
         }
+    }
+
+    // Invariant 1 of #10717: the reason a reporter picks is stored with the report, for each
+    // reporter, and the moderators' alert lists each reason once
+    #[test]
+    fn each_reporters_reason_is_stored_with_the_report() {
+        let mut reported_messages = ReportedMessages::default();
+        let reporter = |b: u8| -> UserId { Principal::from_slice(&[b; 10]).into() };
+        let args = |r: u8, reason: Option<ReportReason>| AddReportArgs {
+            reporter: reporter(r),
+            reason,
+            ..dummy_report_args()
+        };
+
+        let AddReportResult::New(index) = reported_messages.add_report(args(1, Some(ReportReason::Scam))) else {
+            panic!("Expected AddReportResult::New");
+        };
+        reported_messages.add_report(args(2, Some(ReportReason::Threat)));
+        reported_messages.add_report(args(3, Some(ReportReason::Scam)));
+        // an older client's report, with no reason
+        reported_messages.add_report(args(4, None));
+        // a repeat report doesn't change the reason given
+        reported_messages.add_report(args(1, Some(ReportReason::Violence)));
+
+        let report = reported_messages.get(index).unwrap();
+        assert_eq!(report.reasons.get(&reporter(1)), Some(&ReportReason::Scam));
+        assert_eq!(report.reasons.get(&reporter(2)), Some(&ReportReason::Threat));
+        assert_eq!(report.reasons.get(&reporter(4)), None);
+        assert_eq!(report.reasons_given(), vec![ReportReason::Threat, ReportReason::Scam]);
+
+        // what the moderators' reported_messages query returns
+        let json = serde_json::to_value(report).unwrap();
+        assert_eq!(json["reasons"][reporter(1).to_string()], "Scam");
+    }
+
+    // Reports stored before reasons were sent still load after the upgrade, with none
+    #[test]
+    fn a_report_stored_without_reasons_loads_with_none() {
+        let mut reported_messages = ReportedMessages::default();
+        reported_messages.add_report(dummy_report_args());
+        let mut json = serde_json::to_value(reported_messages.get(0).unwrap()).unwrap();
+        json.as_object_mut().unwrap().remove("reasons");
+
+        let report: ReportedMessage = serde_json::from_value(json).unwrap();
+
+        assert!(report.reasons.is_empty());
     }
 
     fn dummy_outcome() -> AutomatedOutcome {
@@ -1351,6 +1417,7 @@ mod report_status_tests {
             sender: Principal::anonymous().into(),
             already_deleted: false,
             reports: HashMap::new(),
+            reasons: HashMap::new(),
             outcome: None,
             moderation_channel_message_id: None,
             blob_references: Vec::new(),

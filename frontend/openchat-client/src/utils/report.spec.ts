@@ -1,4 +1,5 @@
-import { REPORT_REASONS, isCsamReport, reportReasonText } from "./report";
+import { REPORT_REASONS } from "@shared";
+import { isCsamReport, reportReasonText } from "./report";
 
 describe("a report's reason", () => {
     // invariant 1 (#10117)

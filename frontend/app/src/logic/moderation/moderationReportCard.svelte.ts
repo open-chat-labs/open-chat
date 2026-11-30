@@ -75,9 +75,7 @@ export class ModerationReportCard {
     // soon as the report changes (whatever it changes to: the service may have failed before
     // opening a marker) and after a bounded time regardless, so a genuine return to Due is never
     // hidden
-    #filingStarted = $state.raw<{ at: number; on: ModerationReportContent } | undefined>(
-        undefined,
-    );
+    #filingStarted = $state.raw<{ at: number; on: ModerationReportContent } | undefined>(undefined);
     // The report a stale attempt was cleared on: the Clear button stays away until it changes
     #clearedOn = $state.raw<ModerationReportContent | undefined>(undefined);
 

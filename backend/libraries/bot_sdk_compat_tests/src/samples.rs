@@ -14,8 +14,8 @@ use types::{
     NnsProposal, P2PSwapAccepted, P2PSwapCancelled, P2PSwapCompleted, P2PSwapContent, P2PSwapReserved, P2PSwapStatus,
     PendingCryptoTransaction, PollConfig, PollContent, PollVotes, PriceChartContent, PriceChartSeries, PriceChartSource,
     PriceChartToken, PrizeContent, PrizeWinnerContent, Proposal, ProposalContent, ProposalDecisionStatus, ProposalRewardStatus,
-    ReportedMessage, SnsProposal, Tally, TextContent, ThumbnailData, TokenInfo, TotalVotes, UserId, VideoCallContent,
-    VideoCallType, VideoContent, certified, icrc1, icrc2, nns,
+    ReportReason, ReportedMessage, SnsProposal, Tally, TextContent, ThumbnailData, TokenInfo, TotalVotes, UserId,
+    VideoCallContent, VideoCallType, VideoContent, certified, icrc1, icrc2, nns,
 };
 
 /// One value of every kind of content OpenChat sends bots, and of every variant within them, with
@@ -511,6 +511,15 @@ fn moderation_reports() -> Vec<ModerationReportContent> {
         message_id: max::<u64>().into(),
         sender: user_id(1),
         reporters: vec![user_id(2)],
+        reasons: every(vec![
+            ReportReason::Threat,
+            ReportReason::ChildSexualAbuse,
+            ReportReason::NonConsensualSexual,
+            ReportReason::Sexual,
+            ReportReason::SelfHarm,
+            ReportReason::Violence,
+            ReportReason::Scam,
+        ]),
         flagged_categories: max(),
         classification_failed: true,
         auto_sanctioned: true,

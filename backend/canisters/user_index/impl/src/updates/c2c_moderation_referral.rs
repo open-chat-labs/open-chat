@@ -57,6 +57,7 @@ pub(crate) fn c2c_moderation_referral_impl(mut args: Args, state: &mut RuntimeSt
             message_id: args.message_id,
             sender: args.sender,
             reporters: Vec::new(),
+            reasons: Vec::new(),
             categories,
             classification_failed: false,
             auto_sanctioned: false,

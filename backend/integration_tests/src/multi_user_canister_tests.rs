@@ -3740,6 +3740,7 @@ fn reporting_a_message_deletes_it_from_the_reporters_copy_only() {
             message_id,
             delete: true,
             csam: false,
+            reason: None,
         },
     );
     assert!(matches!(response, UnitResult::Success), "{response:?}");

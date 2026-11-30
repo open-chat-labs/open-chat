@@ -148,6 +148,7 @@ import type {
     RehydratedMessagePreview,
     RegisterPollVoteResponse,
     RegisterProposalVoteResponse,
+    ReportReason,
     ManageNeuronResponse,
     RegisterUserResponse,
     RegistryValue,
@@ -4704,6 +4705,7 @@ export class OpenChatAgent extends EventTarget {
         messageId: bigint,
         deleteMessage: boolean,
         csam: boolean,
+        reason: ReportReason,
     ): Promise<boolean> {
         if (offline()) return Promise.resolve(false);
 
@@ -4714,6 +4716,7 @@ export class OpenChatAgent extends EventTarget {
                 messageId,
                 deleteMessage,
                 csam,
+                reason,
             );
         } else if (chatId.kind === "group_chat") {
             return this._groupClient.reportMessage(
@@ -4722,6 +4725,7 @@ export class OpenChatAgent extends EventTarget {
                 messageId,
                 deleteMessage,
                 csam,
+                reason,
             );
         } else {
             return this.userClient.reportMessage(
@@ -4730,6 +4734,7 @@ export class OpenChatAgent extends EventTarget {
                 messageId,
                 deleteMessage,
                 csam,
+                reason,
             );
         }
     }

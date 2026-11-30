@@ -876,6 +876,10 @@ pub struct ModerationReportContent {
     pub sender: UserId,
     // Empty if the alert was triggered by the automated moderation pipeline
     pub reporters: Vec<UserId>,
+    // The reasons the reporters gave, each once (reports made before reasons were sent gave none)
+    #[serde(default)]
+    #[ts(as = "Option<Vec<ReportReason>>", optional)]
+    pub reasons: Vec<ReportReason>,
     pub flagged_categories: u32,
     // Distinguishes "the classifier found nothing" (false, no flagged categories) from "the
     // classifier could not check this content" (true - API failure after retries): a failed
@@ -958,6 +962,19 @@ pub enum ModerationReportStatus {
 pub struct ModerationReportResolution {
     pub moderator: UserId,
     pub timestamp: TimestampMillis,
+}
+
+// Why a user reported a message, as they picked it from the report dialog's list
+#[ts_export]
+#[derive(CandidType, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ReportReason {
+    Threat,
+    ChildSexualAbuse,
+    NonConsensualSexual,
+    Sexual,
+    SelfHarm,
+    Violence,
+    Scam,
 }
 
 #[ts_export]

@@ -20,7 +20,12 @@ export async function fetchFileAccessLog(
 ): Promise<VaultAccessLogEntry[]> {
     const acc: VaultAccessLogEntry[] = [];
     for (let page = 0; page < MAX_PAGES; page++) {
-        const resp = await client.vaultLog(ref.canisterId, BigInt(acc.length), PAGE_SIZE, ref.blobId);
+        const resp = await client.vaultLog(
+            ref.canisterId,
+            BigInt(acc.length),
+            PAGE_SIZE,
+            ref.blobId,
+        );
         if (resp.kind !== "success") throw new Error(resp.kind);
         acc.push(...resp.entries.map((e) => ({ ...e, canisterId: ref.canisterId })));
         if (resp.entries.length === 0 || BigInt(acc.length) >= resp.total) return acc;

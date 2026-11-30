@@ -1,16 +1,10 @@
 import type { NcaPriority, NcaReporterContact, OpenChat } from "@client";
-import {
-    contactValid,
-    outsideNcaBusinessHours,
-    startAutomatedFiling,
-} from "../../utils/ncaFiling";
+import { contactValid, outsideNcaBusinessHours, startAutomatedFiling } from "../../utils/ncaFiling";
 
 export type FilingMode = "auto" | "manual";
 
 /** How a submit went, for the dialog to act on; undefined when it failed (shown in the form) or didn't run. */
-export type FilingOutcome =
-    | { kind: "filed"; portalReference: string }
-    | { kind: "started" };
+export type FilingOutcome = { kind: "filed"; portalReference: string } | { kind: "started" };
 
 type FilingClient = Pick<OpenChat, "recordAuthorityReportFiled" | "authorityReportToken">;
 

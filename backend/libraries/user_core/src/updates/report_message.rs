@@ -26,6 +26,7 @@ pub fn build_report(user: &User, args: &Args, my_user_id: UserId) -> OCResult<c2
         already_deleted: args.delete,
         is_public: false,
         csam: args.csam,
+        reason: args.reason,
     })
 }
 
