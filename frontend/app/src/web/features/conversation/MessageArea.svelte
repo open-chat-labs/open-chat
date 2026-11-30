@@ -70,7 +70,6 @@
         selectedCommunityUserGroupsStore,
         selectedThreadDraftMessageStore,
         suspendedUserStore,
-        swapAcceptCost,
         swapActions,
         ownGroupAvatarUrl,
         ownUserAvatarUrl,
@@ -309,6 +308,7 @@
     import { claimPrizeFromClick } from "@src/logic/prize/prizeClaim";
     import { interpolateNewUi } from "@i18n/i18n";
     import { VoicePlayer } from "@src/logic/conversation/voicePlayer.svelte";
+    import { SwapAcceptCheck } from "@src/logic/conversation/swapAccept.svelte";
     import { RowCache } from "@src/logic/conversation/rowCache";
     import { profileClickedEvent } from "@src/web-components/profileLink";
     import { isJoining, type JoinTarget } from "@src/logic/join/joinFlow.svelte";
@@ -1694,13 +1694,15 @@
 
     // accepting someone's swap offer (Diamond only: anyone else is offered the upgrade, as in the
     // old trees) or cancelling your own, once confirmed; only while it's open (swapActions). The
-    // accept pays from the OpenChat wallet; the client asks for the PIN
-    let swapping = $state<{
-        context: MessageContext;
-        msg: Message;
-        content: P2PSwapContent;
-        action: "accept" | "cancel";
-    }>();
+    // accept pays from the OpenChat wallet, checked against its balance fetched as the accept
+    // opens (SwapAcceptCheck); the client asks for the PIN
+    let swapping = $state<
+        {
+            context: MessageContext;
+            msg: Message;
+            content: P2PSwapContent;
+        } & ({ action: "accept"; check: SwapAcceptCheck } | { action: "cancel" })
+    >();
 
     function startSwap(
         context: MessageContext,
@@ -1718,7 +1720,14 @@
             publish("upgrade");
             return;
         }
-        swapping = { context, msg, content, action };
+        if (action === "accept") {
+            const { ledger, fee } = content.token1;
+            const check = new SwapAcceptCheck(client, ledger, content.token1Amount, fee);
+            void check.fetch();
+            swapping = { context, msg, content, action, check };
+        } else {
+            swapping = { context, msg, content, action };
+        }
     }
 
     async function settleSwap() {
@@ -2193,8 +2202,9 @@
 {#if swapping !== undefined}
     {@const content = swapping.content}
     {#if swapping.action === "accept"}
-        {@const cost = swapAcceptCost(content.token1Amount, content.token1.fee)}
-        {@const short = ($cryptoBalanceStore.get(content.token1.ledger) ?? 0n) < cost.total}
+        {@const check = swapping.check}
+        {@const cost = check.cost}
+        {@const short = check.funds === "short"}
         {@const amount = client.formatTokens(cost.total, content.token1.decimals)}
         {@const fees = client.formatTokens(cost.fees, content.token1.decimals)}
         <ConfirmDialog
@@ -2216,7 +2226,7 @@
                       },
                   })}
             confirmLabel={$_("p2pSwap.accept")}
-            disabled={short}
+            disabled={!check.canAccept}
             onConfirm={settleSwap}
             onClose={() => (swapping = undefined)}
         />

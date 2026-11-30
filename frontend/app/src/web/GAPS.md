@@ -3683,7 +3683,7 @@ design export needs. Each entry says where it came up.
   (`swapActions` in `@client`); a non-Diamond reader's Accept opens the Diamond dialog. Both ask
   first in `ConfirmDialog` (no design for it: `TODO(design)`), the accept with what it costs
   (`swapAcceptCost`, shared with the old accept modals) and held back when the OpenChat wallet
-  can't cover it. The accept pays from the OpenChat wallet only: the old modals' external wallet
+  can't cover it, by its balance fetched as the accept opens (`SwapAcceptCheck`). The accept pays from the OpenChat wallet only: the old modals' external wallet
   (an approval popup) and a MultiUser user's own wallet aren't offered yet. The old trees' details
   view (the escrow transfers, `P2PSwapProgress`) and who took it aren't shown. The offer's message
   shows as plain text under the card (`SwapOffer` takes `caption` and `canAct` by hand: no action
