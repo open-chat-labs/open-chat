@@ -505,10 +505,7 @@ export class OpenChatAgent extends EventTarget {
         );
         this._identityClient = new IdentityClient(identity, this._agent, config.identityCanister);
         this._dataClient = new DataClient(identity, this._agent, config);
-        this._exchangeRateClient =
-            config.priceServiceUrl !== ""
-                ? new PriceServiceClient(config.priceServiceUrl)
-                : new IcpSwapClient();
+        this._exchangeRateClient = exchangeRateClient(config.priceServiceUrl);
         this._localUserIndexClient = new LocalUserIndexClient(identity, this._agent, this._chatsDb);
         this._ledgerClient = new LedgerClient(identity, this._agent);
         this._ledgerIndexClient = new LedgerIndexClient(identity, this._agent);
@@ -6208,4 +6205,10 @@ export interface ExchangeRateClient {
     // The token's or coin's prices over the last 7 days, oldest first. Undefined if they couldn't be
     // loaded
     priceHistory(subject: PriceSubject): Promise<PriceHistory | undefined>;
+}
+
+// OpenChat's price service when its URL is set, otherwise ICPSwap. A missing URL falls back to
+// ICPSwap the same as an empty one, rather than failing to build the agent (#10435)
+export function exchangeRateClient(priceServiceUrl: string | undefined): ExchangeRateClient {
+    return priceServiceUrl ? new PriceServiceClient(priceServiceUrl) : new IcpSwapClient();
 }
