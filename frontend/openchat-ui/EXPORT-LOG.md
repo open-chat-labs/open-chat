@@ -1339,4 +1339,4 @@
 - New icons in `lib/icons.js` (and `icons.css`, `export-manifest.json`'s count, 163), line style as the rest: `paw`, `coffee`, `lightbulb` (for the animals, food and objects categories).
 - Used by the app: the web composer's picker (Recent `clock`, the OC Bots pack `bot`, Popular `star`, then `emoji`, `person`, `paw`, `coffee`, `globe`, `trophy`, `lightbulb`, `hash`, `flag`).
 - Not in the design export.
-
+- Also: a host's emoji (`source`, the composer's picker) are drawn a size up, 27px (an image 31px), in its wider cells; the reaction picker keeps 22px (the user's call, 2026-11-30).

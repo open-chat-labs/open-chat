@@ -150,7 +150,7 @@
   }
 </script>
 
-<div class="picker" role="dialog" aria-label={t('ui.emojiPicker.title')} onkeydown={onKey} style:--emoji-columns={columns}>
+<div class="picker" class:hosted={source !== undefined} role="dialog" aria-label={t('ui.emojiPicker.title')} onkeydown={onKey} style:--emoji-columns={columns}>
   <div class="top">
     {#if onBack}
       <span class="back" onclick={onBack} role="button" tabindex="0" aria-label={t('ui.emojiPicker.backToActions')} data-tip={t('ui.common.back')}><span class="back-icon"></span></span>
@@ -377,6 +377,18 @@
     height: 26px;
     object-fit: contain;
     pointer-events: none;
+  }
+
+  // a host's own emoji (the composer's picker: wider cells) a size up from the reactions' 22px
+  .hosted .grid {
+    .cell {
+      font-size: 27px;
+    }
+
+    .image {
+      width: 31px;
+      height: 31px;
+    }
   }
 
   // a host's section, drawn only once it's scrolled near (thousands of emoji)
