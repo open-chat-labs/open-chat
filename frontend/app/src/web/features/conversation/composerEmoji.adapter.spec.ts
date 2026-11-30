@@ -2,7 +2,11 @@ import { PremiumItem, type CustomEmoji } from "@client";
 import type { CustomEmojiPack } from "@src/logic/composer/customEmoji";
 import { EMOJI_CATEGORIES } from "@src/utils/emojiCategories";
 import { describe, expect, test, vi } from "vitest";
-import { composerEmojiSource, type ComposerEmojiInput } from "./composerEmoji.adapter";
+import {
+    composerEmojiSource,
+    composerEmojiSuggestions,
+    type ComposerEmojiInput,
+} from "./composerEmoji.adapter";
 
 const robot: CustomEmoji = {
     kind: "custom",
@@ -142,5 +146,70 @@ describe("composerEmojiSource", () => {
             composerEmojiSource(input({ customMatches: [robot], query: "rob", ...lastSearch }))
                 .matches,
         ).toEqual([expect.objectContaining({ kind: "image", code: "bots_robot" })]);
+    });
+});
+
+describe("composerEmojiSuggestions", () => {
+    const thumbs = { char: "👍", base: "👍", name: "thumbs up", shortcodes: ["thumbsup"] };
+    const fire = { char: "🔥", base: "🔥", name: "fire", shortcodes: ["fire"] };
+    const popularFire: CustomEmoji = { ...cat, code: "popular_fire" };
+    const packs = [pack(robot, true), pack(cat, false)];
+    const price = (chit: number) => `${chit} CHIT`;
+
+    test("none while there's no name", () => {
+        expect(composerEmojiSuggestions(undefined, packs, price)).toBeUndefined();
+    });
+
+    test("the emoji found: the user's custom ones, the others, then those from a pack not bought yet, with its price", () => {
+        const found = composerEmojiSuggestions(
+            { query: "yes", custom: [robot, cat], native: [thumbs] },
+            packs,
+            price,
+        );
+        expect(found?.query).toBe("yes");
+        expect(found?.items).toEqual([
+            expect.objectContaining({ kind: "image", code: "popular_cat", locked: false }),
+            { kind: "char", char: "👍", name: "thumbs up" },
+            expect.objectContaining({
+                kind: "image",
+                code: "bots_robot",
+                locked: true,
+                lockedNote: "10 CHIT",
+            }),
+        ]);
+        expect(found?.items[0]).not.toHaveProperty("lockedNote");
+    });
+
+    test("a locked custom emoji named the same doesn't stand in for the one that's the user's (:fire:)", () => {
+        const locked = [pack(popularFire, true)];
+        const found = composerEmojiSuggestions(
+            { query: "fire", custom: [popularFire], native: [fire] },
+            locked,
+            price,
+        );
+        expect(found?.items.map((i) => (i.kind === "char" ? i.char : i.code))).toEqual([
+            "🔥",
+            "popular_fire",
+        ]);
+        expect(found?.exact).toEqual({ kind: "char", char: "🔥", name: "fire" });
+        // bought, it's the user's: first, and the one ":fire:" puts in
+        const owned = composerEmojiSuggestions(
+            { query: "fire", custom: [popularFire], native: [fire] },
+            [pack(popularFire, false)],
+            price,
+        );
+        expect(owned?.exact).toEqual(
+            expect.objectContaining({ kind: "image", code: "popular_fire" }),
+        );
+    });
+
+    test("an emoji in a skin tone says what it is without one", () => {
+        const toned = { char: "👍🏽", base: "👍", name: "thumbs up", shortcodes: ["thumbsup"] };
+        const found = composerEmojiSuggestions(
+            { query: "thu", custom: [], native: [toned] },
+            [],
+            price,
+        );
+        expect(found?.items).toEqual([{ kind: "char", char: "👍🏽", name: "thumbs up", base: "👍" }]);
     });
 });

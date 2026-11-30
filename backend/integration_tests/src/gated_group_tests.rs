@@ -5,6 +5,7 @@ use crate::{TestEnv, User, client};
 use candid::Principal;
 use constants::DAY_IN_MS;
 use icrc_ledger_types::icrc1::account::Account;
+use oc_error_codes::OCErrorCode;
 use pocket_ic::PocketIc;
 use pocket_ic::common::rest::RawMessageId;
 use std::ops::Deref;
@@ -13,7 +14,7 @@ use test_case::test_case;
 use testing::rng::{random_principal, random_string};
 use types::{
     AccessGate, AccessGateConfig, AccessGateNonComposite, CanisterId, ChannelId, CompositeGate, GateCheckFailedReason,
-    PaymentGate, Rules, SnsNeuronGate, TokenBalanceGate,
+    OptionUpdate, PaymentGate, Rules, SnsNeuronGate, TokenBalanceGate,
 };
 
 #[test_case(true, false; "diamond_member")]
@@ -599,6 +600,75 @@ fn sns_neuron_gate_counts_neurons_listing(gated: Gated, neurons: Neurons) {
 
     // The canister runs a heartbeat, which later tests drawing this env needn't pay for
     client::stop_canister(env, *controller, governance_canister_id);
+}
+
+// Invariant (#10706): a payment gate below the minimum price (100 transfer fees) can't be saved by
+// any client. Creating a group with one is refused, as is updating a group to a composite gate
+// holding one.
+#[test]
+fn payment_gate_below_minimum_price_is_refused() {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let owner = client::register_diamond_user(env, canister_ids, *controller);
+    let fee = 10_000;
+    let below_minimum = payment_gate(canister_ids.icp_ledger, 100 * fee - 1, fee);
+    let name = random_string();
+
+    let response = client::user::create_group(
+        env,
+        owner.principal,
+        owner.canister(),
+        &multi_user_canister::create_group::Args {
+            is_public: true,
+            name: name.clone(),
+            description: format!("{name}_description"),
+            avatar: None,
+            history_visible_to_new_joiners: true,
+            permissions_v2: None,
+            rules: Rules::default(),
+            events_ttl: None,
+            gate_config: Some(below_minimum.into()),
+            messages_visible_to_non_members: None,
+        },
+    );
+    assert!(
+        matches!(&response, multi_user_canister::create_group::Response::Error(e) if e.matches_code(OCErrorCode::InvalidAccessGate)),
+        "{response:?}"
+    );
+
+    let (group, _) = create_gated(env, &owner, &Gated::Group, AccessGate::DiamondMember);
+    let response = client::group::update_group_v2(
+        env,
+        owner.principal,
+        group,
+        &group_canister::update_group_v2::Args {
+            gate_config: OptionUpdate::SetToSome(
+                AccessGate::Composite(CompositeGate {
+                    inner: vec![
+                        AccessGateNonComposite::DiamondMember,
+                        AccessGateNonComposite::Payment(PaymentGate {
+                            ledger_canister_id: canister_ids.icp_ledger,
+                            amount: 100 * fee - 1,
+                            fee,
+                        }),
+                    ],
+                    and: false,
+                })
+                .into(),
+            ),
+            ..Default::default()
+        },
+    );
+    assert!(
+        matches!(&response, group_canister::update_group_v2::Response::Error(e) if e.matches_code(OCErrorCode::InvalidAccessGate)),
+        "{response:?}"
+    );
 }
 
 fn payment_gate(ledger_canister_id: CanisterId, amount: u128, fee: u128) -> AccessGate {

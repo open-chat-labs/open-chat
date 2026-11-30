@@ -45,6 +45,7 @@
         candidateCommunityFromCreate,
         candidateFromCreate,
         communityPermissionsValue,
+        createGatesProblem,
     } from "./settings.adapter";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "create_group" }>> = $props();
@@ -91,6 +92,11 @@
 
     // the dialog keeps the form and says it failed when these reject
     async function create(result: CreateGroupResult) {
+        const problem = createGatesProblem(result, lookups);
+        if (problem) {
+            toastStore.showFailureToast(problem);
+            throw new Error("not created");
+        }
         const [avatar, banner] = await Promise.all([
             result.avatarFile ? cropCentred(result.avatarFile, AVATAR_SIZE) : undefined,
             result.coverFile ? cropCentred(result.coverFile, BANNER_SIZE) : undefined,

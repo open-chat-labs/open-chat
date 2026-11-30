@@ -71,6 +71,7 @@
         "minimumBalanceInfo2": "Benutzer können nur beitreten, wenn sie mindestens {n} {token} Token in ihrer Wallet haben",
         "minimumBalanceN": "Mindestguthaben von {n} Token",
         "minimumChitEarned": "Mindestens verdientes CHIT",
+        "minimumPrice": "Der Preis muss mindestens {n} {token} betragen",
         "minimumTokenBalance": "Mindestguthaben {token}",
         "minStake": "Mindesteinsatz (Token)",
         "minStakeN": "Mindesteinsatz {n} Token",

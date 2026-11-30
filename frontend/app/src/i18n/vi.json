@@ -71,6 +71,7 @@
         "minimumBalanceInfo2": "Người dùng chỉ có thể tham gia nếu họ có ít nhất mã thông báo {n} {token} trong ví của mình",
         "minimumBalanceN": "Số dư tối thiểu của mã thông báo {n}",
         "minimumChitEarned": "Số CHIT tối thiểu kiếm được",
+        "minimumPrice": "Giá phải ít nhất là {n} {token}",
         "minimumTokenBalance": "Số dư tối thiểu {token}",
         "minStake": "Cổ phần tối thiểu (token)",
         "minStakeN": "Cổ phần tối thiểu {n} mã thông báo",

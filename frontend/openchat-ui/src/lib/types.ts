@@ -329,12 +329,24 @@ export interface ComposerEditor {
   insertMention(mention: ComposerMention): void;
   /** Puts in an image emoji picked (a custom emoji, by its code) at the caret, focused, as one; without it, its text. */
   insertEmoji?(code: string): void;
+  /** Puts the emoji picked from the composer's emoji suggestions (a character, or an image emoji by its code) in place
+   *  of the ":name" (or ":name:") at the caret, focused. Without it, the editor gets no suggestions. */
+  pickEmoji?(emoji: { kind: 'char'; char: string } | { kind: 'image'; code: string }): void;
 }
 
 /** The "@word" being typed in a host's editor: where its "@" is (the editor's position) and what's typed after it. */
 export interface ComposerEditorMention {
   start: number;
   query: string;
+}
+
+/** The ":name" being typed in a host's editor (emojiQuery's rules): where its ":" is (the editor's position), what's
+ *  typed after it, whether a second ":" closed it, and where that ":" is drawn (the viewport's px), for the strip. */
+export interface ComposerEditorEmojiQuery {
+  start: number;
+  query: string;
+  closed: boolean;
+  anchor: { left: number; top: number };
 }
 
 /** What MessageComposer hands its `editor` snippet. */
@@ -354,6 +366,9 @@ export interface ComposerEditorArgs {
   onBlur: () => void;
   /** The "@word" at the caret as it changes; undefined once there's none. */
   onMention: (mention: ComposerEditorMention | undefined) => void;
+  /** The ":name" at the caret as it changes (emojiQuery's `emojiQueryAt`, none in code); undefined once there's none.
+   *  Only for an editor that can `pickEmoji`. */
+  onEmojiQuery: (query: ComposerEditorEmojiQuery | undefined) => void;
   /** The editor is made: the composer drives it through `editor` until the returned function is called. */
   register: (editor: ComposerEditor) => () => void;
 }
@@ -389,6 +404,8 @@ export type PickerEmojiItem =
       char: string;
       /** Literal text: its name, for its accessible name. */
       name: string;
+      /** The host's: the emoji without its skin tone, where `char` has one (what the host counts its use by). */
+      base?: string;
     }
   | {
       kind: 'image';
@@ -401,6 +418,9 @@ export type PickerEmojiItem =
       text: string;
       /** Not the user's to use yet: drawn dimmed, and picking it is the host's (MessageComposer's `onLockedEmoji`). */
       locked: boolean;
+      /** Literal text: with `locked`, what unlocking it costs (its pack's price), where it's shown on its own (the
+       *  composer's emoji suggestions). */
+      lockedNote?: string;
     };
 
 /** A section of a host's emoji in EmojiPicker: a heading over its emoji, and a button on the category bar. */
@@ -435,6 +455,17 @@ export interface EmojiPickerSource {
   onOpen: () => void;
   /** Translated: the category bar's accessible name. */
   categoriesLabel: string;
+}
+
+/** The emoji the composer suggests for the ":name" being typed (MessageComposer's `onEmojiQuery`), as the host found
+ *  them. */
+export interface ComposerEmojiSuggestions {
+  /** The name they're for (without the ":"). */
+  query: string;
+  /** Best first; the strip shows them all (8 or so). */
+  items: PickerEmojiItem[];
+  /** The one named exactly that, if there's one: typing ":name:" puts it in (unless it's locked). */
+  exact?: PickerEmojiItem;
 }
 
 /** A bot command the composer offers for the "/" typed at the start of the draft. */

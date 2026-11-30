@@ -416,7 +416,13 @@ async fn try_transfer_from(
     this_canister_id: CanisterId,
     now: TimestampMillis,
 ) -> CheckIfPassesGateResult {
-    let amount = gate.amount - 2 * gate.fee;
+    // A gate saved before the minimum price was enforced may not cover the two fees
+    let Some(amount) = gate.transfer_from_amount() else {
+        return CheckIfPassesGateResult::Failed(GateCheckFailedReason::PaymentFailed(TransferFromError::GenericError {
+            error_code: 0,
+            message: "The gate's price doesn't cover the transfer fees".to_string(),
+        }));
+    };
     let transfer_args = TransferFromArgs {
         spender_subaccount: Some(ledger_utils::spender_subaccount(user.principal)),
         from: user.into(),

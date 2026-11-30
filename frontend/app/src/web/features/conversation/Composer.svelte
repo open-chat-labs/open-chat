@@ -17,7 +17,9 @@
      custom emoji packs and every emoji the device draws, by category, with a search (the old
      picker's, from the same emoji data: EmojiSections, composerEmoji.adapter); a custom emoji goes
      in as one, and one from a pack not bought yet offers to buy it (PremiumItemDialog), then goes
-     in. Mount it once per chat (keyed). -->
+     in. A ":name" typed suggests emoji in a strip over it (#10704: EmojiSuggestions, with the
+     picker's search; composerEmoji.adapter); a locked one picked there offers to buy its pack too,
+     then goes in the name's place. Mount it once per chat (keyed). -->
 <script lang="ts">
     import CommunityPreviewBar from "@openchat/ui/src/features/components/CommunityPreviewBar.svelte";
     import Banner from "@openchat/ui/src/lib/components/Banner.svelte";
@@ -42,9 +44,10 @@
     import ComposerRichText from "@src/core/richText/ComposerRichText.svelte";
     import { customEmojiMatching, customEmojiPacks } from "@src/logic/composer/customEmoji";
     import { EmojiSections } from "@src/logic/composer/emojiSections.svelte";
+    import { EmojiSuggestions } from "@src/logic/composer/emojiSuggestions.svelte";
     import { countEmojiPicked } from "@src/utils/emojis";
     import PremiumItemDialog from "../profile/PremiumItemDialog.svelte";
-    import { composerEmojiSource } from "./composerEmoji.adapter";
+    import { composerEmojiSource, composerEmojiSuggestions } from "./composerEmoji.adapter";
     import { RichTextEditorLoad } from "@src/core/richText/richTextEditorLoad.svelte";
     import { untrack, type ComponentProps } from "svelte";
     import { _ } from "svelte-i18n";
@@ -252,12 +255,22 @@
         }),
     );
 
+    // ---- the emoji suggested for the ":name" being typed, found as each name comes
+
+    const suggestions = new EmojiSuggestions();
+    $effect(() => () => suggestions.dispose());
+    const emojiSuggestions = $derived(
+        composerEmojiSuggestions(suggestions.found, emojiPacks, (chit) =>
+            $_("premiumItem.priceTooltip", { values: { price: chit.toLocaleString() } }),
+        ),
+    );
+
     // a character picked counts towards Recent and the emoji data's favourites (as the old
     // pickers); custom emoji aren't kept in Recent, which the native tree shares
     function emojiPicked(item: PickerEmojiItem) {
         if (item.kind !== "char") return;
         emojiSections.picked(item.char);
-        countEmojiPicked(emojiBase(item.char));
+        countEmojiPicked(item.base ?? emojiBase(item.char));
     }
 
     // the emoji without its skin tone, which its use is counted by
@@ -270,19 +283,28 @@
     }
 
     // a custom emoji from a pack not bought yet: buy the pack, then it goes in
-    let buyingEmoji = $state<{ code: string; item: PremiumItem }>();
+    // (picked from the suggestions, it goes in the ":name"'s place)
+    let buyingEmoji = $state<{ code: string; item: PremiumItem; suggested: boolean }>();
     // the editor in the text box, while it's there, for an emoji bought to go in
     let textEditor: ComposerEditor | undefined;
 
-    function lockedEmoji(item: PickerEmojiItem & { kind: "image" }) {
+    function lockedEmoji(item: PickerEmojiItem & { kind: "image" }, from: "picker" | "suggestion") {
         const custom = customEmojis.get(item.code);
-        if (custom !== undefined) buyingEmoji = { code: custom.code, item: custom.premiumItem };
+        if (custom !== undefined)
+            buyingEmoji = {
+                code: custom.code,
+                item: custom.premiumItem,
+                suggested: from === "suggestion",
+            };
     }
 
     function boughtEmoji() {
-        const code = buyingEmoji?.code;
+        const bought = buyingEmoji;
         buyingEmoji = undefined;
-        if (code !== undefined) textEditor?.insertEmoji?.(code);
+        if (bought === undefined) return;
+        if (bought.suggested && textEditor?.pickEmoji !== undefined)
+            textEditor.pickEmoji({ kind: "image", code: bought.code });
+        else textEditor?.insertEmoji?.(bought.code);
     }
 
     function withEditorHandle(args: ComposerEditorArgs): ComposerEditorArgs {
@@ -416,6 +438,8 @@
             {emoji}
             onEmojiPicked={emojiPicked}
             onLockedEmoji={lockedEmoji}
+            onEmojiQuery={(query) => void suggestions.search(query)}
+            {emojiSuggestions}
             editor={richText.component === undefined ? undefined : richTextField} />
         {#snippet richTextField(args: ComposerEditorArgs)}
             {#if richText.component !== undefined}
