@@ -4,12 +4,23 @@
      layout.ts and the container queries below, both on the shell's own width. Screens fill the
      regions through snippets; the shell only places them. -->
 <script lang="ts">
+    import { configKeys } from "@shared";
     import { modal } from "@openchat/ui/src/lib/behaviours/modal";
     import { useT } from "@openchat/ui/src/lib/i18n";
     import { untrack, type Snippet } from "svelte";
+    import { _ } from "svelte-i18n";
     import { bottomAnchorFor } from "./bottomAnchors.svelte";
     import { ColumnMotion } from "./columnMotion.svelte";
     import { narrowColumn } from "./layout";
+    import {
+        clampLeftWidth,
+        defaultLeftWidth,
+        draggedLeftWidth,
+        keyedLeftWidth,
+        leftPanelLimits,
+        readLeftWidth,
+        writeLeftWidth,
+    } from "./leftPanel";
     import { clearShellWidth, currentShellLayout, setShellWidth } from "./viewport.svelte";
 
     type Props = {
@@ -42,10 +53,12 @@
 
     // the shell's content width, the one its container queries see, for the layout code
     let shell: HTMLDivElement;
+    let shellWidth = $state(0);
     $effect(() => {
-        const observer = new ResizeObserver(([entry]) =>
-            setShellWidth(entry.contentBoxSize?.[0]?.inlineSize ?? entry.contentRect.width),
-        );
+        const observer = new ResizeObserver(([entry]) => {
+            shellWidth = entry.contentBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
+            setShellWidth(shellWidth);
+        });
         observer.observe(shell);
         return () => {
             observer.disconnect();
@@ -53,6 +66,64 @@
         };
     });
     const narrow = $derived(narrowColumn(currentShellLayout(), left !== undefined, narrowView));
+
+    // The left column's width (leftPanel.ts): its edge is dragged, or moved from the keyboard,
+    // between limits that keep the middle usable, and the width is kept in this browser. With
+    // none kept it's the CSS's own default. A kept width the island has no room for now is drawn
+    // narrower, and stays kept as it is.
+    const storage = () => localStorage;
+    let keptWidth = $state<number | undefined>(
+        readLeftWidth(storage, configKeys.webLeftPanelWidth),
+    );
+    let islandWidth = $state(0);
+    const defaultWidth = $derived(defaultLeftWidth(shellWidth));
+    const limits = $derived(leftPanelLimits(islandWidth, defaultWidth));
+    const leftWidth = $derived(clampLeftWidth(keptWidth ?? defaultWidth, limits));
+    // only once the shell and the island are measured, so it never shows at a no-room limit
+    const leftStyle = $derived(
+        keptWidth !== undefined && islandWidth > 0 && shellWidth > 0 && !narrow
+            ? `${leftWidth}px`
+            : undefined,
+    );
+    let drag = $state<{ pointerId: number; startX: number; startWidth: number } | undefined>();
+
+    function isRtl(el: HTMLElement): boolean {
+        return getComputedStyle(el).direction === "rtl";
+    }
+
+    function keep(width: number | undefined) {
+        keptWidth = width;
+        writeLeftWidth(storage, configKeys.webLeftPanelWidth, width);
+    }
+
+    function onEdgeDown(e: PointerEvent & { currentTarget: HTMLElement }) {
+        if (e.button !== 0 || drag !== undefined) return;
+        // no text selected as it moves
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag = { pointerId: e.pointerId, startX: e.clientX, startWidth: leftWidth };
+    }
+
+    // it follows the pointer, and is kept once it's let go
+    function onEdgeMove(e: PointerEvent & { currentTarget: HTMLElement }) {
+        if (drag === undefined || drag.pointerId !== e.pointerId) return;
+        const rtl = isRtl(e.currentTarget);
+        keptWidth = draggedLeftWidth(drag.startWidth, drag.startX, e.clientX, limits, rtl);
+    }
+
+    function onEdgeUp(e: PointerEvent) {
+        if (drag === undefined || drag.pointerId !== e.pointerId) return;
+        drag = undefined;
+        if (keptWidth !== undefined) keep(keptWidth);
+    }
+
+    function onEdgeKey(e: KeyboardEvent & { currentTarget: HTMLElement }) {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        const width = keyedLeftWidth(e.key, leftWidth, limits, isRtl(e.currentTarget));
+        if (width === undefined) return;
+        e.preventDefault();
+        keep(width);
+    }
 
     // The right column opens and closes with motion: docked, it grows from nothing (taking its gap
     // with it) and pushes the island over while it fades in; as a modal, the panel rises in over
@@ -81,7 +152,12 @@
 <!-- the window: it scrolls the shell when the window is smaller than the shell's minimum, so the
      page itself never does -->
 <div class="frame">
-    <div class="shell" bind:this={shell} data-rail={railMode} data-narrow={narrow}>
+    <div
+        class="shell"
+        bind:this={shell}
+        data-rail={railMode}
+        data-narrow={narrow}
+        data-resizing={drag !== undefined || undefined}>
         <!-- below the pushRail breakpoint the slot keeps the collapsed rail's width, so the expanded
          rail floats over the island (NavRail's own contract). The rail scrolls on short windows. -->
         <div class="rail" data-rail-slot>
@@ -95,11 +171,33 @@
         </div>
         <div class="shell-row">
             <!-- the left column and the middle share one panel, the left's border the only divider -->
-            <div class="island">
+            <div class="island" bind:clientWidth={islandWidth}>
                 {#if left}
-                    <div class="left">
+                    <div class="left" style:width={leftStyle}>
                         {@render left()}
                     </div>
+                    {#if !narrow}
+                        <!-- its edge: drag it, or focus it and use ← → Home End; a double click
+                         goes back to the default width -->
+                        <div
+                            class="left-edge"
+                            class:dragging={drag !== undefined}
+                            role="separator"
+                            aria-orientation="vertical"
+                            aria-label={$_("leftPanelResize")}
+                            aria-valuenow={leftWidth}
+                            aria-valuemin={limits.min}
+                            aria-valuemax={limits.max}
+                            tabindex="0"
+                            onpointerdown={onEdgeDown}
+                            onpointermove={onEdgeMove}
+                            onpointerup={onEdgeUp}
+                            onpointercancel={onEdgeUp}
+                            onlostpointercapture={onEdgeUp}
+                            ondblclick={() => keep(undefined)}
+                            onkeydown={onEdgeKey}>
+                        </div>
+                    {/if}
                 {/if}
                 <!-- the toasts and the achievement toast play at its foot (bottomAnchors) -->
                 <main class="middle" {@attach bottomAnchorFor("middle")}>
@@ -255,6 +353,51 @@
         flex: 1;
         min-width: 0;
         overflow: hidden;
+    }
+
+    /* the left column's edge: no width of its own, a 6px hit area across the column's border, and
+       a 2px accent line over that border while it's hovered, focused or dragged (no motion) */
+    .left-edge {
+        position: relative;
+        z-index: var(--z-base);
+        flex: none;
+        width: 0;
+        outline: none;
+        cursor: col-resize;
+        touch-action: none;
+
+        &::before,
+        &::after {
+            content: "";
+            position: absolute;
+            inset-block: 0;
+        }
+
+        &::before {
+            inset-inline-start: -3px;
+            width: 6px;
+        }
+
+        /* centred on the column's 1px border, just before it */
+        &::after {
+            inset-inline-start: -1.5px;
+            width: 2px;
+            background: var(--accent);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        &:hover::after,
+        &:focus-visible::after,
+        &.dragging::after {
+            opacity: 1;
+        }
+    }
+
+    /* while it's dragged the pointer keeps its look anywhere, and nothing gets selected */
+    .shell[data-resizing] {
+        cursor: col-resize;
+        user-select: none;
     }
 
     @container (min-width: 1200px) {

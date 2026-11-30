@@ -67,6 +67,8 @@ export const configKeys = {
     minLogLevel: "openchat_min_log_level",
     webRightColumnOpen: "openchat_web_right_column_open",
     webRailExpanded: "openchat_web_rail_expanded",
+    // the web shell's left column, as wide as the user dragged it (px)
+    webLeftPanelWidth: "openchat_web_left_panel_width",
     unrulyColours: "openchat_unruly_colours",
     webAccent: "openchat_web_accent",
     // "Switch to desktop site / mobile site": read by selectLayout (main.ts) and, by its literal

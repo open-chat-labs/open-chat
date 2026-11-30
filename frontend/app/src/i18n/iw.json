@@ -1624,6 +1624,7 @@
         "upgraded_to_diamond": "שדרג לחברות Diamond",
         "voted_on_poll": "הצביעו על סקר"
     },
+    "leftPanelResize": "שינוי גודל הרשימה",
     "leave": "לעזוב",
     "leaveGroup": "עזוב את {level}",
     "leftGroup": "עזבת בהצלחה את הקבוצה",

@@ -1624,6 +1624,7 @@
         "upgraded_to_diamond": "升级为钻石会员",
         "voted_on_poll": "投票"
     },
+    "leftPanelResize": "调整列表宽度",
     "leave": "退出",
     "leaveGroup": "离开{level}",
     "leftGroup": "您已退出该群聊",

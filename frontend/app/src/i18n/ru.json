@@ -1624,6 +1624,7 @@
         "upgraded_to_diamond": "Повышение статуса до Diamond",
         "voted_on_poll": "Проголосовать в опросе"
     },
+    "leftPanelResize": "Изменить ширину списка",
     "leave": "Выйти",
     "leaveGroup": "Покинуть {level}",
     "leftGroup": "Вы успешно покинули группу",

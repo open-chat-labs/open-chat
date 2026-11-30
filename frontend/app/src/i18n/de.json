@@ -1624,6 +1624,7 @@
         "upgraded_to_diamond": "Upgrade zur Diamond-Mitgliedschaft",
         "voted_on_poll": "Bei einer Umfrage abstimmen"
     },
+    "leftPanelResize": "Größe der Liste ändern",
     "leave": "Verlassen",
     "leaveGroup": "Verlasse {level}",
     "leftGroup": "Sie haben die Gruppe erfolgreich verlassen",
