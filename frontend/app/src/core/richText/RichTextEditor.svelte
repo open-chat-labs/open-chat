@@ -33,6 +33,7 @@
         type UserOrUserGroup,
     } from "@client";
     import { getContext, onDestroy, onMount, type Snippet } from "svelte";
+    import { emojiQueryAt } from "@openchat/ui/src/lib/emojiQuery";
     import { CustomEmojiExtension } from "./customEmojiExtension";
     import { markdownToDoc, nodeToMarkdown } from "./markdownConversion";
     import { GroupMentionExtension, UserMentionExtension } from "./mentionExtension";
@@ -56,6 +57,11 @@
     // and what's typed after it
     type MentionQuery = { query: string; from: number };
 
+    // The ":name" being typed at the caret (the library's emojiQuery rules, none in code), for a
+    // host with its own emoji suggestions: where its ":" is, what's typed after it, whether a second
+    // ":" closed it, and where its ":" is drawn (the viewport's px)
+    type EmojiQuery = { from: number; query: string; closed: boolean; left: number; top: number };
+
     interface Props {
         placeholder?: string;
         autofocus?: boolean;
@@ -73,6 +79,9 @@
         // The "@word" at the caret as it changes (undefined once there's none), for a host's own
         // mention list; it puts the one picked in with `insertMention`
         onMentionQuery?: (query: MentionQuery | undefined) => void;
+        // The ":name" at the caret as it changes (undefined once there's none), for a host's own
+        // emoji suggestions; it puts the one picked in with `pickEmojiQuery`
+        onEmojiQuery?: (query: EmojiQuery | undefined) => void;
         // Attributes for the editable element (aria), as they change
         attributes?: Record<string, string>;
         // The editor is made and its methods work
@@ -97,6 +106,7 @@
         mentionPicker,
         emojiPicker,
         onMentionQuery,
+        onEmojiQuery,
         attributes,
         onReady,
         plainTextChunks = false,
@@ -181,6 +191,59 @@
             mentionSuggestion = undefined;
         }
         reportMention();
+        reportEmojiQuery();
+    }
+
+    let emojiQuery: EmojiQuery | undefined;
+    function reportEmojiQuery() {
+        if (onEmojiQuery === undefined) return;
+        const next = emojiQueryAtCaret();
+        const same =
+            next?.from === emojiQuery?.from &&
+            next?.query === emojiQuery?.query &&
+            next?.closed === emojiQuery?.closed &&
+            next?.left === emojiQuery?.left &&
+            next?.top === emojiQuery?.top;
+        emojiQuery = next;
+        if (!same) onEmojiQuery(next);
+    }
+
+    // the caret's block's text up to it, a mention or custom emoji as one character (as each is one
+    // position) and a line break as one
+    function emojiQueryAtCaret(): EmojiQuery | undefined {
+        const { selection } = editor.state;
+        const head = selection.$from;
+        if (!selection.empty || !head.parent.isTextblock) return undefined;
+        const before = head.parent.textBetween(0, head.parentOffset, undefined, (leaf) =>
+            leaf.type.name === "hardBreak" ? "\n" : "\ufffc",
+        );
+        const inCode = head.parent.type.spec.code === true || editor.isActive("code");
+        const at = emojiQueryAt(before, before.length, inCode);
+        if (at === undefined) return undefined;
+        const from = head.start() + at.start;
+        try {
+            const { left, top } = editor.view.coordsAtPos(from);
+            return { from, query: at.query, closed: at.closed, left, top };
+        } catch {
+            return undefined;
+        }
+    }
+
+    // An emoji picked from a host's suggestions, in place of the ":name" at the caret (or at the
+    // caret, if it's gone)
+    export function pickEmojiQuery(emoji: SelectedEmoji): void {
+        if (!editor) return;
+        const at = emojiQuery;
+        if (at === undefined) {
+            insertEmoji(emoji);
+            return;
+        }
+        editor
+            .chain()
+            .focus()
+            .deleteRange({ from: at.from, to: editor.state.selection.from })
+            .insertContent(emojiToContent(emoji))
+            .run();
     }
 
     let reportedMention: MentionQuery | undefined;

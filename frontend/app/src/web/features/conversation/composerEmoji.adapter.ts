@@ -1,10 +1,12 @@
 import type {
+    ComposerEmojiSuggestions,
     EmojiPickerSource,
     PickerEmojiItem,
     PickerEmojiSection,
 } from "@openchat/ui/src/lib/types";
 import { PremiumItem, type CustomEmoji } from "@client";
 import { customEmojiText, type CustomEmojiPack } from "@src/logic/composer/customEmoji";
+import type { EmojiSuggestion, RankedEmoji } from "@src/logic/composer/emojiSuggest";
 import { EMOJI_CATEGORIES, type PickerEmoji } from "@src/utils/emojiCategories";
 
 // The composer's emoji picker's emoji (the library's EmojiPicker `source`): Recent, the custom
@@ -112,11 +114,36 @@ function matches(input: ComposerEmojiInput): PickerEmojiItem[] | undefined {
     return [...custom, ...found.map(charItem)];
 }
 
+/**
+ * The emoji suggested for the ":name" being typed (the library's MessageComposer
+ * `emojiSuggestions`), as found (EmojiSuggestions): a custom one from a pack not bought yet is
+ * locked, with the pack's price (`price`, translated) to show beside it.
+ */
+export function composerEmojiSuggestions(
+    found: (RankedEmoji & { query: string }) | undefined,
+    packs: readonly CustomEmojiPack[],
+    price: (chit: number) => string,
+): ComposerEmojiSuggestions | undefined {
+    if (found === undefined) return undefined;
+    const locked = new Map(packs.filter((p) => p.locked).map((p) => [p.item, p.price]));
+    const item = (s: EmojiSuggestion): PickerEmojiItem => {
+        if (s.kind === "native") return charItem(s.emoji);
+        const cost = locked.get(s.emoji.premiumItem);
+        const custom = customItem(s.emoji, cost !== undefined);
+        return cost === undefined ? custom : { ...custom, lockedNote: price(cost) };
+    };
+    return {
+        query: found.query,
+        items: found.items.map(item),
+        exact: found.exact === undefined ? undefined : item(found.exact),
+    };
+}
+
 function charItem(emoji: PickerEmoji): PickerEmojiItem {
     return { kind: "char", char: emoji.char, name: emoji.name };
 }
 
-function customItem(emoji: CustomEmoji, locked: boolean): PickerEmojiItem {
+function customItem(emoji: CustomEmoji, locked: boolean): PickerEmojiItem & { kind: "image" } {
     return {
         kind: "image",
         code: emoji.code,

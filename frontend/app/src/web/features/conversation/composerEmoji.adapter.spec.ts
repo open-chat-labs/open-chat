@@ -2,7 +2,11 @@ import { PremiumItem, type CustomEmoji } from "@client";
 import type { CustomEmojiPack } from "@src/logic/composer/customEmoji";
 import { EMOJI_CATEGORIES } from "@src/utils/emojiCategories";
 import { describe, expect, test, vi } from "vitest";
-import { composerEmojiSource, type ComposerEmojiInput } from "./composerEmoji.adapter";
+import {
+    composerEmojiSource,
+    composerEmojiSuggestions,
+    type ComposerEmojiInput,
+} from "./composerEmoji.adapter";
 
 const robot: CustomEmoji = {
     kind: "custom",
@@ -142,5 +146,44 @@ describe("composerEmojiSource", () => {
             composerEmojiSource(input({ customMatches: [robot], query: "rob", ...lastSearch }))
                 .matches,
         ).toEqual([expect.objectContaining({ kind: "image", code: "bots_robot" })]);
+    });
+});
+
+describe("composerEmojiSuggestions", () => {
+    const thumbs = { char: "👍", base: "👍", name: "thumbs up", shortcodes: ["thumbsup"] };
+    const packs = [pack(robot, true), pack(cat, false)];
+    const price = (chit: number) => `${chit} CHIT`;
+
+    test("none while there's no name", () => {
+        expect(composerEmojiSuggestions(undefined, packs, price)).toBeUndefined();
+    });
+
+    test("the emoji found, a custom one from a pack not bought yet locked with its price", () => {
+        const found = composerEmojiSuggestions(
+            {
+                query: "ro",
+                items: [
+                    { kind: "custom", emoji: robot },
+                    { kind: "custom", emoji: cat },
+                    { kind: "native", emoji: thumbs },
+                ],
+                exact: { kind: "native", emoji: thumbs },
+            },
+            packs,
+            price,
+        );
+        expect(found?.query).toBe("ro");
+        expect(found?.items).toEqual([
+            expect.objectContaining({
+                kind: "image",
+                code: "bots_robot",
+                locked: true,
+                lockedNote: "10 CHIT",
+            }),
+            expect.objectContaining({ kind: "image", code: "popular_cat", locked: false }),
+            { kind: "char", char: "👍", name: "thumbs up" },
+        ]);
+        expect(found?.items[1]).not.toHaveProperty("lockedNote");
+        expect(found?.exact).toEqual({ kind: "char", char: "👍", name: "thumbs up" });
     });
 });

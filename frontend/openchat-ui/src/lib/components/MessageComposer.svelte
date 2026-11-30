@@ -12,7 +12,10 @@
      --composer-pad, --composer-btn and --composer-btn-radius.
      A host's own editor (a rich-text one) can stand in for the textarea (`editor`): the composer drives it through
      ComposerEditor and keeps the draft as the text it gives; without one, or until it's given, the textarea.
-     The emoji picker shows the host's emoji where it gives them (`emoji`: every emoji, its custom ones), else its own set. -->
+     The emoji picker shows the host's emoji where it gives them (`emoji`: every emoji, its custom ones), else its own set.
+     A ":name" typed (two characters or more, not mid-word, in a URL or in code) asks the host for emoji
+     (`onEmojiQuery`), suggested in a strip over the ":" (`emojiSuggestions`; ← → or ↑ ↓ to move, Enter or Tab to
+     pick, Esc to close); ":name:" typed in full puts in the one named that. -->
 <script lang="ts">
   import { onMount, tick, untrack, type Snippet } from 'svelte';
   import type {
@@ -22,7 +25,9 @@
     ComposerContext,
     ComposerEditor,
     ComposerEditorArgs,
+    ComposerEditorEmojiQuery,
     ComposerEditorMention,
+    ComposerEmojiSuggestions,
     ComposerGif,
     ComposerGifs,
     ComposerMention,
@@ -40,6 +45,8 @@
   import { deleteBackward, insertAt, type TextEdit } from '../textEdit';
   import { asksForGifs } from '../gifAsk';
   import { insertMention, mentionAt } from '../mentionQuery';
+  import { emojiQueryAt, insertEmojiAt, stripLeft, suggestionsFor } from '../emojiQuery';
+  import { textareaPoint } from '../textareaPoint';
 
   type AttachKind = ComposerAttachKind;
 
@@ -171,8 +178,15 @@
     emoji?: EmojiPickerSource;
     /** With `emoji`: one of them was put in at the caret (the host keeps its recent ones). */
     onEmojiPicked?: (item: PickerEmojiItem) => void;
-    /** With `emoji`: a locked one was picked (not put in; the picker closes): the host offers to unlock it. */
-    onLockedEmoji?: (item: PickerEmojiItem & { kind: 'image' }) => void;
+    /** A locked one was picked (not put in) from the picker (it closes) or the emoji suggestions (`from`): the host
+     *  offers to unlock it. Unlocked from a suggestion, the host's editor's `pickEmoji` puts it in the ":name"'s place. */
+    onLockedEmoji?: (item: PickerEmojiItem & { kind: 'image' }, from: 'picker' | 'suggestion') => void;
+    /** The ":name" being typed at the caret, without the ":", as it changes (and as ":name:" closes it); undefined
+     *  once there's none. With it, the composer suggests emoji for it (a host's editor needs `pickEmoji`). */
+    onEmojiQuery?: (query: string | undefined) => void;
+    /** The emoji to suggest, as the host found them for a name it was given: a strip over the ":" (← → or ↑ ↓ to move,
+     *  Enter or Tab to pick, Esc to close); a pick goes in the ":name"'s place. */
+    emojiSuggestions?: ComposerEmojiSuggestions;
   }
 
   let {
@@ -225,6 +239,8 @@
     emoji,
     onEmojiPicked,
     onLockedEmoji,
+    onEmojiQuery,
+    emojiSuggestions,
   }: Props = $props();
   const t = useT();
 
@@ -234,6 +250,8 @@
   let hostEditor = $state<ComposerEditor>();
   // the "@word" at its caret, as it says
   let editorMention = $state<ComposerEditorMention>();
+  // the ":name" at its caret, as it says
+  let editorEmoji = $state<ComposerEditorEmojiQuery>();
   // a textarea with the focus as the host's editor takes its place hands the focus on
   let focusEditor = false;
   $effect.pre(() => {
@@ -384,6 +402,7 @@
       if (hostEditor === ed) {
         hostEditor = undefined;
         editorMention = undefined;
+        editorEmoji = undefined;
       }
     };
   }
@@ -530,6 +549,115 @@
     return true;
   }
 
+  // emoji suggestions: the ":name" at the caret goes to the host, which finds the emoji for it, shown in a strip over
+  // the ":"
+  const emojiListId = `${uid}-emoji`;
+  // where the strip's first emoji sits from its left edge: its padding and half a cell, less half a ":"
+  const STRIP_INSET = 18;
+  let emojiIndex = $state(0);
+  // Esc closes the strip for that ":name" (until it's gone)
+  let dismissedEmojiAt = $state<number | undefined>(undefined);
+  const suggestsEmoji = $derived(!!onEmojiQuery && (!hostEditor || !!hostEditor.pickEmoji));
+  const emojiAt = $derived(
+    !focused || !suggestsEmoji ? undefined : hostEditor ? editorEmoji : emojiQueryAt(draft, Math.min(caret, draft.length)),
+  );
+  const emojiItems = $derived(emojiAt && !emojiAt.closed ? suggestionsFor(emojiAt.query, emojiSuggestions) : []);
+  const emojiOpen = $derived(
+    !!emojiAt && emojiItems.length > 0 && !menu && !voice && !commandOpen && !mentionOpen && dismissedEmojiAt !== emojiAt.start,
+  );
+  const activeEmoji = $derived(Math.min(emojiIndex, emojiItems.length - 1));
+  const activeEmojiItem = $derived(emojiOpen ? emojiItems[activeEmoji] : undefined);
+
+  // the ":name" last seen open, and one just closed by its second ":" (typed, not pasted or come back to): the one
+  // named that goes in once the host has found it
+  let openEmoji: { start: number; query: string } | undefined;
+  let closedEmoji = $state<{ start: number; query: string }>();
+  let reportedEmoji: string | undefined = undefined;
+  $effect(() => {
+    const at = emojiAt;
+    if (at && !at.closed) openEmoji = { start: at.start, query: at.query };
+    else if (at && openEmoji?.start === at.start && openEmoji.query === at.query) {
+      openEmoji = undefined;
+      closedEmoji = { start: at.start, query: at.query };
+    } else if (!at) openEmoji = undefined;
+    const query = at?.query;
+    if (query === reportedEmoji) return;
+    reportedEmoji = query;
+    emojiIndex = 0;
+    if (query === undefined) dismissedEmojiAt = undefined;
+    untrack(() => onEmojiQuery?.(query));
+  });
+  $effect(() => {
+    const closed = closedEmoji;
+    if (!closed) return;
+    const at = emojiAt;
+    if (!at?.closed || at.start !== closed.start || at.query !== closed.query) {
+      closedEmoji = undefined;
+      return;
+    }
+    const found = emojiSuggestions;
+    // the host's still looking
+    if (found?.query.toLowerCase() !== closed.query.toLowerCase()) return;
+    closedEmoji = undefined;
+    const exact = found.exact;
+    if (exact && !(exact.kind === 'image' && exact.locked)) untrack(() => pickSuggestion(exact));
+  });
+
+  function pickSuggestion(item: PickerEmojiItem) {
+    const at = emojiAt;
+    if (!at) return;
+    if (item.kind === 'image' && item.locked) {
+      onLockedEmoji?.(item, 'suggestion');
+      return;
+    }
+    if (hostEditor?.pickEmoji) hostEditor.pickEmoji(item.kind === 'char' ? { kind: 'char', char: item.char } : { kind: 'image', code: item.code });
+    else void editDraft((d, _start, end) => insertEmojiAt(d, at.start, end, item.kind === 'char' ? item.char : item.text), true);
+    onEmojiPicked?.(item);
+  }
+
+  // the strip's keys, while it's open: true when the key was the strip's
+  function emojiKey(e: KeyboardEvent): boolean {
+    if (!emojiOpen || !emojiAt || e.isComposing) return false;
+    const n = emojiItems.length;
+    switch (e.key) {
+      case 'ArrowRight':
+      case 'ArrowDown':
+      case 'ArrowLeft':
+      case 'ArrowUp':
+        // word and line moves stay the text box's
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return false;
+        emojiIndex = (activeEmoji + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+        void tick().then(() => document.getElementById(`${emojiListId}-${activeEmoji}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+        break;
+      case 'Enter':
+      case 'Tab':
+        if (e.shiftKey) return false;
+        pickSuggestion(emojiItems[activeEmoji]);
+        break;
+      case 'Escape':
+        dismissedEmojiAt = emojiAt.start;
+        e.stopPropagation();
+        break;
+      default:
+        return false;
+    }
+    e.preventDefault();
+    return true;
+  }
+
+  // where the strip goes in the composer: over the ":" (the host's editor says where it's drawn; the textarea's is
+  // measured), inside the composer's width; without it, where the other lists go
+  let stripWidth = $state(0);
+  const stripAt = $derived.by(() => {
+    if (!emojiOpen || !emojiAt) return undefined;
+    const anchor = hostEditor ? editorEmoji?.anchor : input ? textareaPoint(input, emojiAt.start) : undefined;
+    if (!anchor || !root) return undefined;
+    const box = root.getBoundingClientRect();
+    return { left: stripLeft(anchor.left - box.left, STRIP_INSET, stripWidth, box.width), bottom: box.bottom - anchor.top + 6 };
+  });
+
+  const emojiKeyOf = (item: PickerEmojiItem) => (item.kind === 'char' ? item.char : item.code);
+
   // the composer's own emoji picker: at the caret, focusing the field
   function insert(text: string) {
     if (hostEditor) hostEditor.insertText(text, true);
@@ -542,7 +670,7 @@
     if (item.kind === 'char') insert(item.char);
     else if (item.locked) {
       menu = null;
-      onLockedEmoji?.(item);
+      onLockedEmoji?.(item, 'picker');
       return;
     } else if (hostEditor?.insertEmoji) hostEditor.insertEmoji(item.code);
     else insert(item.text);
@@ -1044,6 +1172,7 @@
   function fieldKey(e: KeyboardEvent) {
     if (commandKey(e)) return;
     if (mentionKey(e)) return;
+    if (emojiKey(e)) return;
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && (enterSends || e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       send();
@@ -1056,18 +1185,21 @@
     minHeight: 22,
     maxHeight: 160,
     aria: {
-      ...(onMentionQuery || onCommandQuery ? { 'aria-autocomplete': 'list' } : {}),
+      ...(onMentionQuery || onCommandQuery || onEmojiQuery ? { 'aria-autocomplete': 'list' } : {}),
       ...(commandOpen
         ? { 'aria-controls': commandListId, 'aria-activedescendant': `${commandListId}-${activeCommand}` }
         : mentionOpen
           ? { 'aria-controls': mentionListId, 'aria-activedescendant': `${mentionListId}-${activeMention}` }
-          : {}),
+          : emojiOpen
+            ? { 'aria-controls': emojiListId, 'aria-activedescendant': `${emojiListId}-${activeEmoji}` }
+            : {}),
     },
     onText: (next: string) => (draft = next),
     onKeydown: fieldKey,
     onFocus: () => (focused = true),
     onBlur: () => (focused = false),
     onMention: (m: ComposerEditorMention | undefined) => (editorMention = m),
+    onEmojiQuery: (q: ComposerEditorEmojiQuery | undefined) => (editorEmoji = q),
     register: registerEditor,
   });
 
@@ -1160,6 +1292,47 @@
           {#if m.handle !== m.name}<span class="mention-handle">@{m.handle}</span>{/if}
         </div>
       {/each}
+    </div>
+  {/if}
+  {#if emojiOpen}
+    <!-- TODO(design): no emoji suggestions in the design; a strip over the ":", drawn as the composer's other popups.
+         The text box keeps the focus (and the keys: aria-activedescendant); the name after the emoji is the
+         highlighted one's (with its price while it's locked) -->
+    <div
+      class="popup emoji-strip"
+      data-composer-popup
+      bind:offsetWidth={stripWidth}
+      style:left={stripAt ? `${stripAt.left}px` : undefined}
+      style:bottom={stripAt ? `${stripAt.bottom}px` : undefined}
+    >
+      <div class="suggestions" id={emojiListId} role="listbox" aria-orientation="horizontal" aria-label={t('ui.messageComposer.emoji')}>
+        {#each emojiItems as item, i (emojiKeyOf(item))}
+          <div
+            class="suggestion"
+            class:on={i === activeEmoji}
+            class:locked={item.kind === 'image' && item.locked}
+            id="{emojiListId}-{i}"
+            role="option"
+            tabindex="-1"
+            aria-selected={i === activeEmoji}
+            aria-label={item.kind === 'image' && item.locked && item.lockedNote ? `${item.name}, ${item.lockedNote}` : item.name}
+            title={item.name}
+            onmousedown={(e) => e.preventDefault()}
+            onmousemove={() => (emojiIndex = i)}
+            onclick={() => pickSuggestion(item)}
+          >
+            {#if item.kind === 'char'}{item.char}{:else}<img class="suggestion-image" src={item.url} alt="" draggable="false" />{/if}
+          </div>
+        {/each}
+      </div>
+      {#if activeEmojiItem}
+        <span class="suggestion-name" aria-hidden="true"
+          ><span class="suggestion-label">{activeEmojiItem.name}</span
+          >{#if activeEmojiItem.kind === 'image' && activeEmojiItem.locked && activeEmojiItem.lockedNote}<span class="suggestion-lock"
+              ><span class="lock-icon"></span>{activeEmojiItem.lockedNote}</span
+            >{/if}</span
+        >
+      {/if}
     </div>
   {/if}
   {#if menu === 'picker'}
@@ -1366,9 +1539,15 @@
               syncCaret();
             }}
             onblur={() => (focused = false)}
-            aria-autocomplete={onMentionQuery || onCommandQuery ? 'list' : undefined}
-            aria-controls={commandOpen ? commandListId : mentionOpen ? mentionListId : undefined}
-            aria-activedescendant={commandOpen ? `${commandListId}-${activeCommand}` : mentionOpen ? `${mentionListId}-${activeMention}` : undefined}
+            aria-autocomplete={onMentionQuery || onCommandQuery || onEmojiQuery ? 'list' : undefined}
+            aria-controls={commandOpen ? commandListId : mentionOpen ? mentionListId : emojiOpen ? emojiListId : undefined}
+            aria-activedescendant={commandOpen
+              ? `${commandListId}-${activeCommand}`
+              : mentionOpen
+                ? `${mentionListId}-${activeMention}`
+                : emojiOpen
+                  ? `${emojiListId}-${activeEmoji}`
+                  : undefined}
             placeholder={t(att ? attachedPlaceholder : placeholder)}
             aria-label={t(att ? attachedPlaceholder : placeholder)}
           ></textarea>
@@ -1527,6 +1706,100 @@
     font: var(--weight-regular) var(--text-xs) / 1.2 var(--font-sans);
     color: var(--ink-4);
     @include truncate;
+  }
+
+  // emoji suggestions: one row of emoji over the ":" being typed, the highlighted one's name after them
+  .emoji-strip {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    box-shadow:
+      inset 0 0 0 1px var(--line-2),
+      var(--shadow-panel);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: emoji-strip-in 0.12s ease-out;
+    }
+  }
+
+  @keyframes emoji-strip-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  .suggestions {
+    flex: 0 1 auto;
+    display: flex;
+    gap: var(--space-2);
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .suggestion {
+    flex: none;
+    @include flex-center;
+    width: var(--control-sm);
+    height: var(--control-sm);
+    border-radius: var(--radius-sm);
+    font-size: text-size(20px);
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+
+    &.on {
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--accent) 50%, transparent);
+    }
+
+    // a host's emoji that isn't the user's to use yet, as the picker draws it
+    &.locked {
+      opacity: 0.5;
+    }
+  }
+
+  .suggestion-image {
+    width: text-size(22px);
+    height: text-size(22px);
+    object-fit: contain;
+    pointer-events: none;
+  }
+
+  .suggestion-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    padding-inline-end: var(--space-6);
+    font: var(--weight-regular) text-size(12px) / 1.2 var(--font-sans);
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  .suggestion-label {
+    min-width: 0;
+    max-width: 160px;
+    @include truncate;
+  }
+
+  .suggestion-lock {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    color: var(--ink-4);
+  }
+
+  .lock-icon {
+    @include icon(lock, 11px, var(--ink-4), $flex: null);
   }
 
   // a command's row: its name and parameters over what it does
