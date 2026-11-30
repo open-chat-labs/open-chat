@@ -19,6 +19,8 @@
 >
 
 <style lang="scss">
+  @use '../styles/mixins' as *;
+
   // on the text's line height, so its line doesn't move as the text comes in
   .skeleton-text {
     position: relative;
@@ -32,16 +34,12 @@
     vertical-align: middle;
   }
 
-  // Skeleton's first line: tokens --skeleton-base / --skeleton-sheen, keyframes oc-shimmer (stopped under reduced
-  // motion by tokens.css)
+  // Skeleton's first line, with its shimmer (a still tint under reduced motion)
   .bar {
     width: 100%;
     height: 11px;
     border-radius: 6px;
-    background: var(--skeleton-base);
-    background-image: var(--skeleton-sheen);
-    background-size: 200% 100%;
-    animation: oc-shimmer 1.4s ease-in-out infinite;
+    @include skeleton-shimmer;
   }
 
   .label {

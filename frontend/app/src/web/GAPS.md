@@ -2782,6 +2782,18 @@ design export needs. Each entry says where it came up.
   its specs put single-line labels at `line-height: 1`; a tighter line than the font's own
   (about 1.3) clips once the text is cut with an ellipsis. Labels at 1.2 still lose up to a
   pixel off an accented capital (Ś, É) or a Vietnamese stacked accent.
+- **Skeletons while data loads** (#10705, by hand, EXPORT-LOG 2026-11-30), to take back to the
+  design export: one shimmer for every skeleton (the `skeleton-shimmer` mixin: `Skeleton`,
+  `SkeletonText`, `Avatar`'s `loading`, `DataTable`'s rows), a still tint under reduced motion
+  (the global reduced-motion rule left the sheen standing at one end of each bar); `Skeleton`'s
+  `message` variant (a message run: avatar, name, bubble); `SKELETON_DELAY_MS` (300ms), the
+  delay a list's skeleton waits before fading in, so a load from the cache never shows it.
+  `ChatListPanel` shows its skeleton while `loading` even with no rows yet, where it showed the
+  "No chats" empty state; the web list is loading until the user's chats are first in and, in a
+  community, until that community is (`chatListLoading`: a community being previewed showed "No
+  conversations yet" while it loaded). The design has no loading states for the conversation:
+  `TODO(design)`.
+  The audit of every web screen's loading state is on #10705.
 
 ## App
 
@@ -3603,6 +3615,13 @@ design export needs. Each entry says where it came up.
   others' runs do (display name, else username; once per run, at its start, in `--ink-3`), and
   no name in a DM, where neither side has one (`showsSenderName` in `logic/conversation/messageRow`,
   L2, at the user's request; web/05 doesn't say, and the design's "You" gives way to the name).
+- **Messages loading** (#10705): a chat whose first messages are still on their way (none in the
+  cache) shows the message skeleton over its list until ChatEventList has them; a chat not known
+  yet (a channel whose community is loading) shows it in the list's place, and so does a thread
+  until its replies start to come in (both were a spinner). Each waits `SKELETON_DELAY_MS` first,
+  so a chat opened from the cache shows none (`messagesLoading`). Older messages loading as the
+  list is scrolled up still show nothing: ChatEventList loads them well before the top and doesn't
+  say when it's loading them.
 - **The header's buttons, one size up** (#10643, by hand, EXPORT-LOG 2026-11-27, to take back to
   the design export): `ConversationHeader`'s calls, pins, kebab and panel toggle are 38px
   (`--control-header`, a new token at the user's call of 2026-11-30, `IconButton`'s new `size="lg"`, a 20px icon) where the design has 34px

@@ -2925,6 +2925,7 @@
       "loadingActivity": "Loading activity",
       "loadingChats": "Loading chats",
       "loadingMembers": "Loading members",
+      "loadingMessages": "Loading messages",
       "loadingTokens": "Loading tokens"
     },
     "sortableInputList": {

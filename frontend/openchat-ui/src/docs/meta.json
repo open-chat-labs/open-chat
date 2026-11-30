@@ -8129,9 +8129,9 @@
   },
   {
     "name": "Skeleton",
-    "source": "lib/Skeleton.dc.html",
+    "source": "lib/Skeleton.dc.html (by hand, 2026-11-30: the message variant, the shared shimmer)",
     "hash": "a4b6cf89",
-    "description": "",
+    "description": "Loading placeholder rows shaped like the real lists (chat, member, token, activity, message), with the shared shimmer (the `skeleton-shimmer` mixin; a still tint under reduced motion). `delay` keeps it invisible that long, then fades it in, so a quick load never shows it; lists use `SKELETON_DELAY_MS` (300ms, `skeleton.ts`).",
     "preview": {
       "width": 380,
       "height": 420
@@ -8146,12 +8146,13 @@
           "chat",
           "token",
           "activity",
-          "member"
+          "member",
+          "message"
         ],
         "section": null,
         "required": false,
         "componentDefault": "'chat'",
-        "doc": ""
+        "doc": "The list it stands in for: chat, member, token, activity, or message (MessageGroup's runs: a 34px avatar, a name over a bubble)."
       },
       {
         "name": "count",
@@ -8173,7 +8174,7 @@
         "section": null,
         "required": false,
         "componentDefault": "''",
-        "doc": "Overrides the announced label."
+        "doc": "Resource key (or literal text) for the accessible name; defaults per variant."
       },
       {
         "name": "delay",
@@ -8184,7 +8185,7 @@
         "section": null,
         "required": false,
         "componentDefault": "0",
-        "doc": "ms it stays invisible before fading in (0: shown at once)."
+        "doc": "ms it stays invisible before fading in (0: shown at once); lists use SKELETON_DELAY_MS."
       }
     ],
     "group": "library"

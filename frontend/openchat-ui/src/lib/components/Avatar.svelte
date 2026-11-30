@@ -79,13 +79,9 @@
     object-fit: cover;
   }
 
-  // Skeleton's shimmer (tokens --skeleton-base / --skeleton-sheen, keyframes oc-shimmer; tokens.css stops it under
-  // reduced motion)
+  // Skeleton's shimmer (a still tint under reduced motion)
   .loading {
-    background: var(--skeleton-base);
-    background-image: var(--skeleton-sheen);
-    background-size: 200% 100%;
-    animation: oc-shimmer 1.4s ease-in-out infinite;
+    @include skeleton-shimmer;
   }
 
   // TODO(design): the suspended look (the dimming, the mark) isn't in the design export

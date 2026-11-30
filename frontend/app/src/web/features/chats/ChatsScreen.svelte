@@ -61,6 +61,7 @@
         unsentFor,
     } from "@src/logic/chats/unsentMessages";
     import Markdown from "@src/core/Markdown.svelte";
+    import { chatListLoading } from "./chatListLoading";
     import type { MenuItem } from "@openchat/ui/src/lib/types";
     import { interpolateNewUi } from "@i18n/i18n";
     import { now } from "@src/stores/time";
@@ -493,7 +494,13 @@
         scrollThreads
         {threadCount}
         threadsAction={() => navigate(withQueryStringFlag("threads"), "overlay")}
-        loading={!$chatsInitialisedStore}
+        loading={chatListLoading(
+            $chatsInitialisedStore,
+            scope.kind === "community"
+                ? { kind: "community", communityId: scope.id.communityId }
+                : { kind: "other" },
+            community?.id.communityId,
+        )}
     >
         <!-- the latest message's markdown, on one line, as the old trees' rows render it -->
         {#snippet previewText(text: string)}

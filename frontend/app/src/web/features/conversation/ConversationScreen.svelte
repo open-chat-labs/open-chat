@@ -22,7 +22,7 @@
         type OpenChat,
     } from "@client";
     import ConversationHeader from "@openchat/ui/src/features/components/ConversationHeader.svelte";
-    import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
+    import MessagesSkeleton from "./MessagesSkeleton.svelte";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { interpolateNewUi } from "@src/i18n/i18n";
@@ -217,7 +217,8 @@
 </script>
 
 {#if chat === undefined}
-    <div class="state"><Spinner /></div>
+    <!-- the chat isn't known yet (a channel whose community is still loading): its messages to come -->
+    <div class="state"><MessagesSkeleton /></div>
 {:else}
     <MessageArea {chat} thread={undefined} {screen}>
         {#snippet frame(list, composer)}
@@ -289,8 +290,8 @@
 
 <style lang="scss">
     .state {
-        display: grid;
-        place-items: center;
+        display: flex;
+        flex-direction: column;
         height: 100%;
     }
 </style>

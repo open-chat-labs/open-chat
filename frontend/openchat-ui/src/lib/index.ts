@@ -70,6 +70,7 @@ export { default as ShareBar } from './components/ShareBar.svelte';
 export { default as SideCard } from './components/SideCard.svelte';
 export { default as Skeleton } from './components/Skeleton.svelte';
 export { default as SkeletonText } from './components/SkeletonText.svelte';
+export { SKELETON_DELAY_MS } from './components/skeleton';
 export { default as SnapFloat } from './components/SnapFloat.svelte';
 export { default as SortableInputList } from './components/SortableInputList.svelte';
 export { default as Spinner } from './components/Spinner.svelte';

@@ -1384,3 +1384,12 @@
 - `ProfileDialog`: a chat setting `emoticons` ("Turn emoticons into emoji", under Chats after Enter to send; on by default), and `chatText` (optional): literal text in place of a chat setting's own title and hint, for a host's translation. New strings `ui.profileDialog.chats.emoticons`, `emoticonsHint`. `meta.json` updated (the three props).
 - Used by the app: the web composer and the web Profile dialog (#10740). Not the native tree's (it doesn't pass `convertEmoticons`).
 - Not in the design export.
+
+## 2026-11-30 — skeletons: one shimmer, a message skeleton, a delay (#10705), by hand
+- `_mixins.scss`: `skeleton-shimmer($delay)`, the one loading shimmer (`--skeleton-base` with `--skeleton-sheen` sweeping across, keyframes `oc-shimmer`). Under reduced motion it's the tint alone, still: the global reduced-motion rule cut the animation to one frame, which left the sheen's gradient standing at one end of each bar. `Skeleton`, `SkeletonText`, `Avatar`'s `loading` and `DataTable`'s loading rows use it, in place of their own copies.
+- `Skeleton`: `variant="message"`, a message run as `MessageGroup` draws it on the web (a 34px avatar at the top, a short name line over a bubble at `--radius-lg`, one-line and two-line bubbles of varied widths), read as "Loading messages" (`ui.skeleton.loadingMessages`, new).
+- `skeleton.ts` (new): `SKELETON_DELAY_MS` (300ms), how long a list's skeleton stays invisible before fading in (`Skeleton`'s `delay`), so a load from the cache never shows it; exported from the package entry.
+- `ChatListPanel`: while `loading`, its skeleton shows even with no rows yet (it showed the "No chats" empty state on a first load), after `SKELETON_DELAY_MS`.
+- Docs: the message skeleton in General's Skeleton section. `meta.json` updated (`Skeleton`).
+- Used by the app: the web chat list, and a conversation's or thread's first messages loading (v3 web UI polish, #10705). The native tree's activity skeleton gets the still tint under reduced motion too.
+- Not in the design export: to take back to it.

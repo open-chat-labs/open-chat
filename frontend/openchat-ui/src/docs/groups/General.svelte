@@ -266,6 +266,7 @@
     <Frame label="member" style="flex-direction: column; flex-wrap: nowrap" align="stretch"><Skeleton variant="member" count={3} /></Frame>
     <Frame label="token" style="flex-direction: column; flex-wrap: nowrap" align="stretch"><Skeleton variant="token" count={3} /></Frame>
     <Frame label="activity" style="flex-direction: column; flex-wrap: nowrap" align="stretch"><Skeleton variant="activity" count={3} /></Frame>
+    <Frame label="message" style="flex-direction: column; flex-wrap: nowrap" align="stretch"><Skeleton variant="message" count={3} /></Frame>
   </div>
   <div class="grid2">
     <Frame label="a name still loading (SkeletonText, Avatar loading)" style="flex-direction: column; flex-wrap: nowrap" align="stretch"

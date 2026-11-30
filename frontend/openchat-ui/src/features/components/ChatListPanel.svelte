@@ -17,6 +17,7 @@
   import Field from '../../lib/components/Field.svelte';
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
   import Skeleton from '../../lib/components/Skeleton.svelte';
+  import { SKELETON_DELAY_MS } from '../../lib/components/skeleton';
   import { SEARCH_TABS, searchSections, searchTabBadges } from '../../lib/searchTabs';
 
   const SECTION_ORDER = ['', 'Pinned', 'Chats'];
@@ -316,13 +317,14 @@
         </div>
       {/if}
     {/key}
-  {:else if shown.length > 0}
+  {:else if loading || shown.length > 0}
+    <!-- loading: the skeleton, even with no rows yet (not the empty state: a first load has none) -->
     <div class="list">
       {#if showThreads && scrollThreads}
         {@render threads()}
       {/if}
       {#if loading}
-        <Skeleton variant="chat" count={7} />
+        <Skeleton variant="chat" count={7} delay={SKELETON_DELAY_MS} />
       {:else}
         {#each listSections as section, i}
           <div class="section" class:first={i === 0}>
