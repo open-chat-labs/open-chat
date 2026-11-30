@@ -1,6 +1,8 @@
 import { i18nKey } from "@src/i18n/i18n";
 import { reactiveValue } from "@src/utils/reactiveValue";
 import {
+    allChatsStore,
+    communitiesStore,
     currentUserIdStore,
     FIND_MEMBERS_DELAY_MS,
     inviteLinkUrl,
@@ -482,9 +484,20 @@ export class MemberManagement {
         return this.client.canDemote(this.collection.id, from, to);
     }
 
+    // the viewer's role now, from the store the client's permission checks read: the collection
+    // passed in is a snapshot, which a change to the viewer's own role leaves behind
+    #myRole(): MemberRole {
+        const now =
+            this.collection.kind === "community"
+                ? communitiesStore.value.get(this.collection.id)
+                : allChatsStore.value.get(this.collection.id);
+        return (now ?? this.collection).membership.role;
+    }
+
     /** The role changes, removal and blocking offered for a member with `role` (`memberActions`). */
     actionsFor(role: MemberRole, isMe: boolean): MemberActions {
         return memberActions(role, isMe, {
+            myRole: this.#myRole(),
             promote: (from, to) => this.canPromote(from, to),
             demote: (from, to) => this.canDemote(from, to),
             remove: this.canRemoveMembers(),

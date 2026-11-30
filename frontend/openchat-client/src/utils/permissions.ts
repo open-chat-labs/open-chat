@@ -17,6 +17,14 @@ export function isPermitted(role: MemberRole, permissionRole: PermissionRole): b
     return role >= permissionRole;
 }
 
+/**
+ * Whether `role` is at least `other`'s rank: the backend's is_same_or_senior. You change the role of,
+ * remove or block only members you're at least the rank of, and give no role above your own.
+ */
+export function isSameOrSenior(role: MemberRole, other: MemberRole): boolean {
+    return role !== ROLE_NONE && role >= other;
+}
+
 export function roleAsText(role: MemberRole): string {
     switch (role) {
         case ROLE_OWNER:
