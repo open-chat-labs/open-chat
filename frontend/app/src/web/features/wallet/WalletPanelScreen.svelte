@@ -25,6 +25,7 @@
     import { panelSettings, supportedCount } from "@src/logic/wallet/walletTokens";
     import { walletCatalogue } from "@src/logic/wallet/walletCatalogue.svelte";
     import { walletRequests } from "./walletRequests.svelte";
+    import { walletListLoading } from "./walletListLoading";
 
     // the region says only that it's the wallet: the selected token is the URL's
     let { context }: ScreenProps<Extract<LeftRegion, { kind: "wallet" }>> = $props();
@@ -94,6 +95,11 @@
     balanceHidden={$hideTokenBalances}
     onBalanceHiddenChange={(hidden) => hideTokenBalances.set(hidden)}
     onRefresh={refresh}
+    loading={walletListLoading(
+        tokens.length,
+        balances.loading,
+        tokens.some((t) => t.held > 0),
+    )}
     balancesLoading={balances.loading}
     ratesLoading={!$exchangeRatesTriedStore}
     onRemoveToken={(ledger) => client.removeTokenFromWallet(ledger)}

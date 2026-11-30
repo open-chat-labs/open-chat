@@ -22601,7 +22601,7 @@
         "section": null,
         "required": false,
         "componentDefault": "false",
-        "doc": ""
+        "doc": "The tokens are still loading: the list shows the token skeleton (after SKELETON_DELAY_MS) in place of the rows, small balances and Supported tokens (by hand, 2026-11-30: the delay)."
       },
       {
         "name": "balancesLoading",

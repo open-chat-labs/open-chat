@@ -2905,7 +2905,9 @@ design export needs. Each entry says where it came up.
   catalogue (`cryptoTokensSorted`: every token it can receive, or holds). The panel lists what you
   own, folds what's under the wallet's minimum value into "small balances", and ends with
   Supported tokens (the token picker); with nothing owned, its card is empty, the first few
-  supported tokens are listed under "View all", and the middle is the welcome. Any token has a
+  supported tokens are listed under "View all", and the middle is the welcome. Until the tokens
+  are known, and while the first balances come with nothing held yet, the list shows its token
+  skeleton (`walletListLoading`, #10705; it was blank). Any token has a
   page, at zero if you don't hold it. The token page's history is the token's index canister's,
   a page at a time (`TransactionHistoryState`); a row opens the transaction on the token's
   explorer. Copy ledger ID from either kebab copies through `WalletMain` (`panelRequests`). The
