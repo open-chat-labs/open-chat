@@ -411,6 +411,8 @@ export interface PickerEmojiSection {
   label: string;
   /** What its category button shows. */
   icon: PickerEmojiItem;
+  /** An icon key (`--icon-<key>`) its category button shows in place of `icon`, as a line icon. */
+  glyph?: string;
   /** Literal text after the heading, with a lock (a locked pack's price); none for a section that's the user's. */
   lockedNote?: string;
   /** Its emoji, in order (none yet while the source is loading). */

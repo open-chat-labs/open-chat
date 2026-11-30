@@ -1,15 +1,28 @@
-import type { CustomEmoji } from "@client";
 import type {
     EmojiPickerSource,
     PickerEmojiItem,
     PickerEmojiSection,
 } from "@openchat/ui/src/lib/types";
+import { PremiumItem, type CustomEmoji } from "@client";
 import { customEmojiText, type CustomEmojiPack } from "@src/logic/composer/customEmoji";
 import { EMOJI_CATEGORIES, type PickerEmoji } from "@src/utils/emojiCategories";
 
 // The composer's emoji picker's emoji (the library's EmojiPicker `source`): Recent, the custom
 // emoji packs, then every emoji the device draws by category (EmojiSections'), and what a search
 // found, custom emoji first (as the old trees' search).
+
+// the category bar's line icons (the library's), in place of an emoji each
+const CATEGORY_GLYPHS: Record<(typeof EMOJI_CATEGORIES)[number]["name"], string> = {
+    smileys: "emoji",
+    people: "person",
+    animals: "paw",
+    food: "coffee",
+    travel: "globe",
+    activities: "trophy",
+    objects: "lightbulb",
+    symbols: "hash",
+    flags: "flag",
+};
 
 /** What the picker shows, as the app has it. */
 export type ComposerEmojiInput = {
@@ -45,6 +58,7 @@ export function composerEmojiSource(input: ComposerEmojiInput): EmojiPickerSourc
             id: "recent",
             label: labels.recent,
             icon: { kind: "char", char: "🕘", name: labels.recent },
+            glyph: "clock",
             items: input.recent.map((char) => ({ kind: "char", char, name: char })),
         },
         ...input.packs.map(
@@ -52,6 +66,7 @@ export function composerEmojiSource(input: ComposerEmojiInput): EmojiPickerSourc
                 id: `pack-${pack.item}`,
                 label: pack.name,
                 icon: customItem(pack.emoji[0], pack.locked),
+                glyph: pack.item === PremiumItem.BotEmojis ? "bot" : "star",
                 lockedNote: pack.locked ? labels.price(pack.price) : undefined,
                 items: pack.emoji.map((e) => customItem(e, pack.locked)),
             }),
@@ -61,6 +76,7 @@ export function composerEmojiSource(input: ComposerEmojiInput): EmojiPickerSourc
                 id: category.name,
                 label: labels.categories[category.name],
                 icon: { kind: "char", char: category.icon, name: labels.categories[category.name] },
+                glyph: CATEGORY_GLYPHS[category.name],
                 items: (input.categories[i] ?? []).map(charItem),
             }),
         ),

@@ -169,7 +169,9 @@
           class:on={!searching && (shown ?? source.sections[0].id) === section.id}
           aria-label={section.label}
           title={section.label}
-          onclick={() => goTo(section.id)}>{@render emoji(section.icon)}</button
+          class:glyphed={section.glyph !== undefined}
+          onclick={() => goTo(section.id)}
+          >{#if section.glyph}<span class="glyph" style:mask="var(--icon-{section.glyph}) center/contain no-repeat"></span>{:else}{@render emoji(section.icon)}{/if}</button
         >
       {/each}
     </div>
@@ -433,6 +435,27 @@
     &:hover {
       background: var(--overlay-2);
       opacity: 0.85;
+    }
+
+    // a line icon, the rail's way: ink-3, ink on hover, the accent while its section is in view
+    &.glyphed {
+      filter: none;
+      opacity: 1;
+      color: var(--ink-3);
+
+      &:hover {
+        color: var(--ink);
+      }
+
+      &.on {
+        color: var(--accent);
+      }
+    }
+
+    .glyph {
+      width: 18px;
+      height: 18px;
+      background: currentColor;
     }
 
     &.on {

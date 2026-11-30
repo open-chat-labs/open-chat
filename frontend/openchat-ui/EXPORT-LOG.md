@@ -1333,3 +1333,10 @@
 - New types `PickerEmojiItem`, `PickerEmojiSection`, `EmojiPickerSource`. `meta.json` updated for the three components.
 - Used by the app: the web composer's picker (#10638, #10639, #10640): Recent, OpenChat's custom emoji packs, then every emoji by category from the old pickers' emoji data, searched there too.
 - Not in the design export: its picker has a small fixed set, no category bar, no custom emoji, and is 360 × 400px.
+
+## 2026-11-30 — EmojiPicker: line icons on the category bar; three new icons, by hand
+- `PickerEmojiSection.glyph` (optional): an icon key the category button shows as a line icon in place of its emoji (`--ink-3`, `--ink` on hover, `--accent` while its section is in view), instead of a greyed-out emoji (the user's call, 2026-11-30: "emoji looking disabled are weird"). A section without one shows its emoji as before.
+- New icons in `lib/icons.js` (and `icons.css`, `export-manifest.json`'s count, 163), line style as the rest: `paw`, `coffee`, `lightbulb` (for the animals, food and objects categories).
+- Used by the app: the web composer's picker (Recent `clock`, the OC Bots pack `bot`, Popular `star`, then `emoji`, `person`, `paw`, `coffee`, `globe`, `trophy`, `lightbulb`, `hash`, `flag`).
+- Not in the design export.
+
