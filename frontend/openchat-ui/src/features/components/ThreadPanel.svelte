@@ -49,7 +49,7 @@
     onAttach?: (kind: 'media' | 'file' | 'poll' | 'prize' | 'crypto' | 'swap' | 'memeFighter') => void;
     asModal?: boolean;
     onClose?: () => void;
-    /** Back and Close's size: `md` (34px, the default) or `lg` (40px, the web's, beside its conversation header). */
+    /** Back and Close's size: `md` (34px, the default) or `lg` (38px, the web's, beside its conversation header). */
     buttonSize?: 'md' | 'lg';
     /** The host's own list of the replies, in place of `replies` / `newReplies`; it scrolls itself. */
     list?: Snippet;

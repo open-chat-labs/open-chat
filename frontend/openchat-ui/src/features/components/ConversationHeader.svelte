@@ -419,8 +419,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: var(--control-lg);
-    height: var(--control-lg);
+    width: var(--control-header);
+    height: var(--control-header);
     border-radius: var(--radius-md);
     background: transparent;
     cursor: pointer;

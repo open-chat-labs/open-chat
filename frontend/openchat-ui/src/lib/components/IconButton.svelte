@@ -15,7 +15,7 @@
     variant?: 'surface' | 'ghost' | 'accent' | 'overlay';
     state?: 'default' | 'hover' | 'focus' | 'active';
     pressed?: boolean;
-    /** md: 34px (--control-md), the default; lg: 40px (--control-lg), a 20px icon, where the button stands alone in a header. Not for `overlay`. */
+    /** md: 34px (--control-md), the default; lg: 38px (--control-header), a 20px icon, where the button stands alone in a header. Not for `overlay`. */
     size?: 'md' | 'lg';
     label?: string;
     onClick?: () => void;
@@ -120,11 +120,11 @@
     }
   }
 
-  /* one size up (--control-lg), the icon in proportion */
+  /* one size up (--control-header), the icon in proportion */
   .box.lg,
   .button.lg {
-    width: var(--control-lg);
-    height: var(--control-lg);
+    width: var(--control-header);
+    height: var(--control-header);
   }
 
   .button.lg .icon {

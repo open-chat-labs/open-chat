@@ -225,7 +225,7 @@
     position: relative;
     display: flex;
     /* the 40px button (one size up) takes no more height than the 34px one did: the header stays as designed */
-    margin-block: calc((var(--control-md) - var(--control-lg)) / 2);
+    margin-block: calc((var(--control-md) - var(--control-header)) / 2);
   }
 
   .menu-button {

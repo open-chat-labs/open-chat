@@ -3564,8 +3564,8 @@ design export needs. Each entry says where it came up.
   no name in a DM, where neither side has one (`showsSenderName` in `logic/conversation/messageRow`,
   L2, at the user's request; web/05 doesn't say, and the design's "You" gives way to the name).
 - **The header's buttons, one size up** (#10643, by hand, EXPORT-LOG 2026-11-27, to take back to
-  the design export): `ConversationHeader`'s calls, pins, kebab and panel toggle are 40px
-  (`--control-lg`, `IconButton`'s new `size="lg"`, a 20px icon) where the design has 34px
+  the design export): `ConversationHeader`'s calls, pins, kebab and panel toggle are 38px
+  (`--control-header`, a new token at the user's call of 2026-11-30, `IconButton`'s new `size="lg"`, a 20px icon) where the design has 34px
   (`--control-md`), at the user's request. The header keeps its height (the 42px avatar sets it).
   The middle's stand-in toolbar (`MiddleToolbar`) matches, and so, at the user's call, do the
   threads panel's Back / Close (`ThreadPanel`), the list of threads' Back (`ThreadList`) and the

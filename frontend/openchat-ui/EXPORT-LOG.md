@@ -1310,8 +1310,8 @@
 - Used by the app: a thread's link shows the pictures of those in it, and their avatar colour without one, as the old trees' thread summary shows their avatars (pass 8 drew the colours only).
 
 ## 2026-11-27 — the headers' buttons one size up (#10643), by hand
-- `IconButton`: `size` (optional, default `md`, 34px as before); `lg` is `--control-lg` (40px) with a 20px icon (17px at md). Not for `overlay`.
-- `ConversationHeader`: the voice and video calls, the actions (pins), the kebab and the panel toggle are 40px (the toggle's icon 20px), where they were 34px; the header's height doesn't change (the 42px avatar sets it). `global.css`: a narrow header's call slot is `--control-lg` wide to match.
+- `IconButton`: `size` (optional, default `md`, 34px as before); `lg` is a new token, `--control-header` (38px, the user's call of 2026-11-30, down from `--control-lg`'s 40px), with a 20px icon (17px at md). Not for `overlay`.
+- `ConversationHeader`: the voice and video calls, the actions (pins), the kebab and the panel toggle are 38px (the toggle's icon 20px), where they were 34px; the header's height doesn't change (the 42px avatar sets it). `global.css`: a narrow header's call slot is `--control-lg` wide to match.
 - `ThreadPanel`'s Back and Close take a new `buttonSize` (`md` by default, so native's thread screen keeps 34px; the web passes `lg`, the user's call of 2026-11-30); `ThreadList`'s Back and `ChatListHeader`'s kebab (a community's too) are `size="lg"` as well, to match. `ThreadPanel` and `ThreadList` keep their heights (66px, and the host's `headerHeight`); `ChatListHeader`'s kebab takes back the 6px it grew (`margin-block` of (`--control-md` − `--control-lg`) / 2), so that header stays 54px (58px with a community).
 - `meta.json` updated (`IconButton.size`).
 - Used by the app: the web conversation's header, the threads panel, the list of threads and the chat list's header, at the user's request (v3 web UI polish, #10637).
