@@ -20551,14 +20551,14 @@
       },
       {
         "name": "root",
-        "type": "{ author: string; color: string; text: string; time: string }",
+        "type": "{ author: string; color: string; avatar?: string; text: string; time: string }",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": ""
+        "doc":"The root's author, their colour, and their picture (`avatar`, an image URL) over it where they have one."
       },
       {
         "name": "replies",
@@ -20591,7 +20591,7 @@
         "section": null,
         "required": false,
         "componentDefault": "[]",
-        "doc": "Participant colours (first four shown)."
+        "doc": "Participants, as colour names or image URLs (their pictures): first four shown."
       },
       {
         "name": "following",

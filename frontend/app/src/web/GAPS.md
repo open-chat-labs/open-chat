@@ -1930,6 +1930,10 @@ design export needs. Each entry says where it came up.
   The link's faces take image URLs too (by hand, EXPORT-LOG 2026-11-27, #10645), so those in a
   thread show their own pictures, as the old trees' thread summary does, and their colour without
   one (`threadFaces` in `logic/conversation/messageRow`; pass 8 drew colours only).
+  `ThreadPanel`'s "N people" faces take image URLs as well as colour names, and its root card's
+  `root.avatar` (optional) a picture over `root.color` (by hand, EXPORT-LOG 2026-11-30, #10664), so
+  the thread panel shows the same faces (`threadSummaryProps` in `logic/threads/threadRows`; the
+  web's and the native thread screen alike).
 - **A group's sender name** (by hand, EXPORT-LOG 2026-11-07), to take back to the design export:
   `MessageGroup`'s name above a run is as wide as the name (at the inline start, truncated past
   the column), not stretched across it, so only the name opens the profile.

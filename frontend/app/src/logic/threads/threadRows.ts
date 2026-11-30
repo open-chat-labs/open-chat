@@ -16,29 +16,37 @@ import type { Swatch } from "@src/logic/swatch";
 
 /** What the thread panel says about the thread above its replies. */
 export type ThreadSummaryProps = {
-    root: { author: string; color: string; text: string; time: string };
-    /** Those in the thread, as their swatches. */
+    root: { author: string; color: string; avatar?: string; text: string; time: string };
+    /** Those in the thread, each their picture (an image URL) where they have one, else their swatch. */
     faces: string[];
     replyCount: number;
 };
 
 /**
- * The thread's root as the panel's card shows it (who wrote it, its text with its mentions as the
- * @names typed, when), the colours of those in the thread, and how many replies it has.
+ * The thread's root as the panel's card shows it (who wrote it, with their picture over their
+ * colour, its text with its mentions as the @names typed, when), those in the thread (each their
+ * picture where they have one, else their colour, as the thread link under a message shows them:
+ * `threadFaces`), and how many replies it has.
  */
 export function threadSummaryProps(
     root: EventWrapper<Message>,
-    ctx: Pick<ConversationContext, "userName" | "contentText" | "mentionsAsTyped" | "date">,
+    ctx: Pick<
+        ConversationContext,
+        "userName" | "contentText" | "mentionsAsTyped" | "date" | "avatar"
+    >,
 ): ThreadSummaryProps {
     const msg = root.event;
     return {
         root: {
             author: ctx.userName(msg.sender),
             color: senderColor(msg.sender),
+            avatar: ctx.avatar(msg.sender),
             text: ctx.mentionsAsTyped(ctx.contentText(msg.content)),
             time: ctx.date(root.timestamp),
         },
-        faces: [...(msg.thread?.participantIds ?? [])].map(senderColor),
+        faces: [...(msg.thread?.participantIds ?? [])].map(
+            (userId) => ctx.avatar(userId) ?? senderColor(userId),
+        ),
         replyCount: msg.thread?.numberOfReplies ?? 0,
     };
 }

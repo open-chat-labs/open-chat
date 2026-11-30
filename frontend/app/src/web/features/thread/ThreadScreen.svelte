@@ -8,6 +8,7 @@
     import {
         allUsersStore,
         i18nKey,
+        ownUserAvatarUrl,
         selectedChatSummaryStore,
         selectedChatWebhooksStore,
         userGroupSummariesStore,
@@ -52,6 +53,9 @@
         threadSummaryProps(root, {
             userName: (userId) =>
                 client.displayName(findUser(userId, $allUsersStore, $selectedChatWebhooksStore)),
+            // their own pictures, as the conversation's rows have them (conversationContext)
+            avatar: (userId) =>
+                ownUserAvatarUrl(findUser(userId, $allUsersStore, $selectedChatWebhooksStore)),
             contentText: (content) => client.getContentAsText($_, content),
             // every community's groups, as the conversation's own rows (conversationContext)
             mentionsAsTyped: typedMentions({

@@ -1,5 +1,6 @@
 import type { ChatSummary, EventWrapper, Message, ThreadPreview } from "@client";
 import { describe, expect, test, vi } from "vitest";
+import { senderColor } from "@src/logic/conversation/messageRow";
 import { threadListGroups, threadSummaryProps, type ThreadListContext } from "./threadRows";
 
 function message(messageIndex: number, sender: string, fields: Partial<Message> = {}) {
@@ -31,6 +32,8 @@ const words = {
         content.kind === "text_content" ? content.text : content.kind,
     mentionsAsTyped: (text: string) => text.replace(/@UserId\((\w+)\)/g, "@$1"),
     date: (timestamp: bigint) => `d${timestamp}`,
+    // bob has a picture, alice doesn't
+    avatar: (id: string) => (id === "bob" ? "https://pics/bob.png" : undefined),
 };
 
 const mentioning = (text: string) =>
@@ -51,6 +54,30 @@ describe("threadSummaryProps", () => {
         expect(props.root).toMatchObject({ author: "Alice Smith", text: "m4", time: "d4" });
         expect(props.faces).toHaveLength(2);
         expect(props.replyCount).toBe(3);
+    });
+
+    test("those in the thread show their pictures, and their colour without one", () => {
+        const props = threadSummaryProps(
+            message(4, "alice", {
+                thread: {
+                    participantIds: new Set(["alice", "bob"]),
+                    followedByMe: true,
+                    numberOfReplies: 3,
+                    latestEventIndex: 2,
+                    latestEventTimestamp: 9n,
+                },
+            }),
+            words,
+        );
+        expect(props.faces).toEqual([senderColor("alice"), "https://pics/bob.png"]);
+    });
+
+    test("the root's card has its author's picture over their colour", () => {
+        expect(threadSummaryProps(message(4, "bob"), words).root).toMatchObject({
+            color: senderColor("bob"),
+            avatar: "https://pics/bob.png",
+        });
+        expect(threadSummaryProps(message(4, "alice"), words).root.avatar).toBeUndefined();
     });
 
     test("the root's mentions are the @names typed", () => {
