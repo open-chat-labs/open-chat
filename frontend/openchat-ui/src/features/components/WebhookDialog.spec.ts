@@ -34,7 +34,7 @@ describe('WebhookDialog', () => {
 
   function open(props: Record<string, unknown>) {
     const onCancel = vi.fn();
-    app = mount(WebhookDialog, { target, props: { groupName: 'Devs', onCancel, ...props } });
+    app = mount(WebhookDialog, { target, props: { groupName: 'Devs', nameMin: 3, nameMax: 15, onCancel, ...props } });
     flushSync();
     return { onCancel, layer: target.querySelector('.layer')! };
   }

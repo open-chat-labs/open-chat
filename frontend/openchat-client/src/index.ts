@@ -201,7 +201,12 @@ export {
     type LeaveOrDeleteOutcome,
 } from "./utils/leaveOrDelete";
 export { type UserGroupSaveOutcome } from "./utils/userGroups";
-export { webhookFailure, type WebhookSaveOutcome } from "./utils/webhook";
+export {
+    WEBHOOK_NAME_MAX_LENGTH,
+    WEBHOOK_NAME_MIN_LENGTH,
+    webhookFailure,
+    type WebhookSaveOutcome,
+} from "./utils/webhook";
 export {
     memberDisplayNameResult,
     profileChanges,

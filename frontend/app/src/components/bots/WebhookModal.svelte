@@ -7,6 +7,8 @@
         mobileWidth,
         OpenChat,
         validBotComponentName,
+        WEBHOOK_NAME_MAX_LENGTH,
+        WEBHOOK_NAME_MIN_LENGTH,
         webhookFailure,
         type FullWebhookDetails,
         type MultiUserChatIdentifier,
@@ -45,7 +47,7 @@
     let nameDirty = $derived(webhook.original.name !== webhook.current.name);
     let avatarDirty = $derived(webhook.original.avatarUrl !== webhook.current.avatarUrl);
     let dirty = $derived(nameDirty || avatarDirty);
-    let name_errors = $derived(validBotComponentName(webhook.current.name, 3));
+    let name_errors = $derived(validBotComponentName(webhook.current.name, WEBHOOK_NAME_MIN_LENGTH));
     let valid = $derived(name_errors.length === 0);
     let url = $derived(client.webhookUrl(webhook.current, chatId));
 
@@ -164,8 +166,8 @@
                     rules={step !== "registered" ? i18nKey("webhook.nameRules") : undefined}
                 ></Legend>
                 <ValidatingInput
-                    minlength={3}
-                    maxlength={15}
+                    minlength={WEBHOOK_NAME_MIN_LENGTH}
+                    maxlength={WEBHOOK_NAME_MAX_LENGTH}
                     disabled={step === "registered"}
                     invalid={name_errors.length > 0}
                     placeholder={i18nKey("webhook.namePlaceholder")}

@@ -23439,6 +23439,28 @@
         "doc": ""
       },
       {
+        "name": "nameMin",
+        "type": "number",
+        "default": 3,
+        "editor": "int",
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "The name lengths the backend accepts."
+      },
+      {
+        "name": "nameMax",
+        "type": "number",
+        "default": 15,
+        "editor": "int",
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
         "name": "takenNames",
         "type": "string[]",
         "default": null,
