@@ -49,6 +49,8 @@
     onAttach?: (kind: 'media' | 'file' | 'poll' | 'prize' | 'crypto' | 'swap' | 'memeFighter') => void;
     asModal?: boolean;
     onClose?: () => void;
+    /** Back and Close's size: `md` (34px, the default) or `lg` (38px, the web's, beside its conversation header). */
+    buttonSize?: 'md' | 'lg';
     /** The host's own list of the replies, in place of `replies` / `newReplies`; it scrolls itself. */
     list?: Snippet;
     /** The host's own composer, in place of the panel's (`onSend`, `onGif`, `onVoice` and `onAttach` are then unused). */
@@ -73,6 +75,7 @@
     onAttach,
     asModal = false,
     onClose,
+    buttonSize = 'md',
     list,
     composer,
     replyCount,
@@ -137,11 +140,11 @@
 <div class="thread">
   <div class="header" class:modal={asModal}>
     {#if !asModal}
-      <div class="icon-slot"><IconButton label="ui.threadPanel.backToDetails" variant="ghost" icon="back" onClick={() => onClose?.()} /></div>
+      <div class="icon-slot"><IconButton label="ui.threadPanel.backToDetails" variant="ghost" size={buttonSize} icon="back" onClick={() => onClose?.()} /></div>
     {/if}
     <span class="heading"><span class="title">{t('ui.threadPanel.title')}</span><span class="chat">{chatName}</span></span>
     {#if asModal}
-      <div class="icon-slot"><IconButton label="ui.threadPanel.closeThread" variant="ghost" icon="close" onClick={() => onClose?.()} /></div>
+      <div class="icon-slot"><IconButton label="ui.threadPanel.closeThread" variant="ghost" size={buttonSize} icon="close" onClick={() => onClose?.()} /></div>
     {/if}
   </div>
   <div class="summary">

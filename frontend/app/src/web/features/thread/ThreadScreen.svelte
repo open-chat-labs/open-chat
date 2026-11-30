@@ -118,6 +118,7 @@
                     onJump={jump}
                     asModal={modal}
                     onClose={close}
+                    buttonSize="lg"
                     {list}
                     {composer}
                 />

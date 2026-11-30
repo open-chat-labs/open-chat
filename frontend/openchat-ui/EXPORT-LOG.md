@@ -1310,6 +1310,14 @@
 - Used by the app: a thread's link shows the pictures of those in it, and their avatar colour without one, as the old trees' thread summary shows their avatars (pass 8 drew the colours only).
 - Not in the design export: to take back to it.
 
+## 2026-11-27 — the headers' buttons one size up (#10643), by hand
+- `IconButton`: `size` (optional, default `md`, 34px as before); `lg` is a new token, `--control-header` (38px, the user's call of 2026-11-30, down from `--control-lg`'s 40px), with a 20px icon (17px at md). Not for `overlay`.
+- `ConversationHeader`: the voice and video calls, the actions (pins), the kebab and the panel toggle are 38px (the toggle's icon 20px), where they were 34px; the header's height doesn't change (the 42px avatar sets it). `global.css`: a narrow header's call slot is `--control-header` wide to match.
+- `ThreadPanel`'s Back and Close take a new `buttonSize` (`md` by default, so native's thread screen keeps 34px; the web passes `lg`, the user's call of 2026-11-30); `ThreadList`'s Back and `ChatListHeader`'s kebab (a community's too) are `size="lg"` as well, to match. `ThreadPanel` and `ThreadList` keep their heights (66px, and the host's `headerHeight`); `ChatListHeader`'s kebab takes back the 4px it grew (`margin-block` of (`--control-md` − `--control-header`) / 2), so that header stays 54px (58px with a community).
+- `meta.json` updated (`IconButton.size`).
+- Used by the app: the web conversation's header, the threads panel, the list of threads and the chat list's header, at the user's request (v3 web UI polish, #10637).
+- Not in the design export: to take back to it.
+
 ## 2026-11-27 — NavRail: communities reordered by drag and drop (#10642), by hand
 - `NavRail`: `onReorderPins` (optional), `(ids: string[]) => void`. With it (and not for a guest, and with two or more pins) the user reorders the pins: a pointer press that moves 5px becomes a drag (`pinDrag.ts`, with its spec: the drop index from the pin's centre, the room the others make, the edge auto-scroll). The dragged pin follows the pointer on `--overlay-1` with `--shadow-panel` on its picture, the others slide a row to make room (`--duration-base`, none under reduced motion), the list scrolls while the pin is held within 36px of its edges (no further than its range when the drag began, which the dragged pin's offset would otherwise stretch), the accent bar follows an active pin, and Esc or a lost pointer puts it back. The click that ends a drag isn't a pick, and a press let go before it became a drag (moved off sideways, released elsewhere) is over, so a later hover never drags. Touch doesn't drag (it scrolls the list).
 - From the keyboard: Move up / Move down (`ui.navRail.moveUp` / `moveDown`, arrow icons) after the host's own items in a pin's menu (right-click, Shift+F10; a pin has a menu now whenever it can move), and Alt+↑ / Alt+↓ on a focused pin, which keeps the focus.
