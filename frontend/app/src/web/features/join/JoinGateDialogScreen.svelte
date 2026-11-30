@@ -50,7 +50,13 @@
     let held: JoinGateProps | undefined;
     const gateProps = $derived.by(() => {
         if (evaluation.gate === undefined) return held;
-        held = joinGateProps(evaluation.gate, evaluation.leaves, $enhancedCryptoLookup, text);
+        held = joinGateProps(
+            evaluation.gate,
+            evaluation.leaves,
+            $enhancedCryptoLookup,
+            text,
+            evaluation.paymentShortfalls,
+        );
         return held;
     });
     const depositAddress = $derived(
@@ -83,6 +89,9 @@
             case "incomplete":
                 if (recorded.balanceShort) {
                     toastStore.showFailureToast(i18nKey("access.paymentLeavesBalanceShort"));
+                }
+                if (recorded.paymentsShort) {
+                    toastStore.showFailureToast(i18nKey("access.paymentsExceedBalance"));
                 }
                 throw new Error("the requirements aren't met");
             case "next_level":

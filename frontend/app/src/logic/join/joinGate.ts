@@ -21,8 +21,10 @@ export type GateChoice = {
 
 export type GateChoiceResult =
     // the gate isn't met yet: nothing moves on, and nothing of the choice is kept. `balanceShort`:
-    // a payment chosen comes out of a balance the gate also asks for, leaving it short
-    | { kind: "incomplete"; balanceShort: boolean }
+    // a payment chosen comes out of a balance the gate also asks for, leaving it short.
+    // `paymentsShort`: the wallet can't cover a payment chosen alongside the join's other payments
+    // on its ledger (GateEvaluation's paymentShortfalls), so nothing is approved or charged
+    | { kind: "incomplete"; balanceShort: boolean; paymentsShort: boolean }
     // this level's gate is met, and the next level's is up (a gated channel in a gated community)
     | { kind: "next_level" }
     // every level is met: join with this
@@ -40,16 +42,22 @@ export function recordGateChoice(
     approvalFee: (ledger: string) => bigint | undefined,
 ): GateChoiceResult {
     const gate = evaluation.gate;
-    if (gate === undefined) return { kind: "incomplete", balanceShort: false };
+    if (gate === undefined)
+        return { kind: "incomplete", balanceShort: false, paymentsShort: false };
     const any = isCompositeGate(gate) && gate.operator === "or";
     const leaves = evaluation.leaves;
     const rollBack = evaluation.checkpoint();
     const paidLedgers = new Set<string>();
+    const shortfalls = evaluation.paymentShortfalls;
 
     for (const leaf of leaves) {
         if (leaf.kind !== "payment_gate" || !choice.paid.includes(leaf.originalIndex)) continue;
         const fee = approvalFee(leaf.ledgerCanister);
         if (fee === undefined) continue;
+        if (evaluation.needs(leaf) && shortfalls.has(leaf.originalIndex)) {
+            rollBack();
+            return { kind: "incomplete", balanceShort: false, paymentsShort: true };
+        }
         evaluation.approvePayment(leaf, {
             ledger: leaf.ledgerCanister,
             amount: leaf.amount,
@@ -71,7 +79,7 @@ export function recordGateChoice(
                 paidLedgers.has(l.ledgerCanister),
         );
         rollBack();
-        return { kind: "incomplete", balanceShort };
+        return { kind: "incomplete", balanceShort, paymentsShort: false };
     }
     const gateCheck = evaluation.next();
     return gateCheck === undefined ? { kind: "next_level" } : { kind: "ready", gateCheck };
