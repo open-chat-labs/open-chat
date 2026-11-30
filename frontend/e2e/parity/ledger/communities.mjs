@@ -7,6 +7,10 @@
 
 const FIND = "a community a Diamond member makes can be found in Explore and joined";
 const LEAVE = "someone who leaves a community is gone from its members";
+const CREATE =
+    "a community made in the app's dialog opens once, and pressing Create again makes no second one";
+const CREATE_CHANNEL =
+    "a channel made in the app's dialog opens once, and pressing Create again makes no second one";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -27,7 +31,7 @@ export const rows = [
             "components_mobile/home/communities/createOrUpdate/CommunityInfo.svelte:178",
             "components_mobile/home/communities/createOrUpdate/CommunityInfo.svelte:232",
         ],
-        desktop: DIAMOND,
+        desktop: CREATE,
         mobile: { missing: NO_CREATE },
     },
     {
@@ -190,7 +194,7 @@ export const rows = [
             "components_mobile/home/communities/CommunityMenu.svelte:92",
             "components_mobile/home/communities/details/CommunitySummary.svelte:260",
         ],
-        desktop: NOT_YET,
+        desktop: CREATE_CHANNEL,
         mobile: { missing: "no New channel; Manage's Channels is a placeholder (GAPS.md)" },
     },
     {

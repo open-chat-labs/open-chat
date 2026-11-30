@@ -96,3 +96,55 @@ test("someone who leaves a community is gone from its members", async ({ users, 
     await owner.page.goto(`/community/${communityId}`);
     await expect(owner.page.getByText(/\b1 member\b/).first()).toBeVisible();
 });
+
+test(
+    "a community made in the app's dialog opens once, and pressing Create again makes no second one",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const name = unique("made here");
+        await owner.page.goto("/");
+        await owner.page.getByRole("button", { name: "Create a community" }).click();
+        const dialog = owner.page.getByRole("dialog");
+        await dialog.getByPlaceholder("Community name").fill(name);
+        // at once, as the dialog is still checking the name
+        const create = dialog.getByRole("button", { name: /^(Create community|Creating…)$/ });
+        await create.click();
+        // and again while the first press is creating, if the dialog is still there
+        await create.click({ timeout: 1_000 }).catch(() => {});
+
+        // making a community installs its canister, which a busy replica takes its time over
+        await expect(owner.page).toHaveURL(/\/community\/[^/]+/, { timeout: 90_000 });
+        await expect(owner.page.getByRole("dialog")).toHaveCount(0);
+        // the server's communities, in the rail once the page loads again
+        await owner.page.goto("/");
+        await expect(owner.page.getByRole("button", { name, exact: true })).toHaveCount(1);
+    },
+);
+
+test(
+    "a channel made in the app's dialog opens once, and pressing Create again makes no second one",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const communityId = await createCommunity(owner, unique("with a new channel"));
+        const channel = `room-${Date.now().toString(36)}`;
+        await owner.page.goto(`/community/${communityId}`);
+        await owner.page.getByRole("button", { name: "More options" }).first().click();
+        await owner.page.getByRole("menuitem", { name: "New channel" }).click();
+        const dialog = owner.page.getByRole("dialog");
+        await dialog.getByPlaceholder("channel-name").fill(channel);
+        // at once, as the dialog is still checking the name
+        const create = dialog.getByRole("button", { name: /^(Create channel|Creating…)$/ });
+        await create.click();
+        // and again while the first press is creating, if the dialog is still there
+        await create.click({ timeout: 1_000 }).catch(() => {});
+
+        await expect(owner.page.getByRole("dialog")).toHaveCount(0);
+        // the new channel open, not the community's #general
+        await expect(owner.page.getByRole("main").getByText(`#${channel}`)).toBeVisible();
+        // the server's channels, once the page loads again
+        await owner.page.goto(`/community/${communityId}`);
+        await expect(owner.page.getByText(`#${channel}`, { exact: true })).toHaveCount(1);
+    },
+);
