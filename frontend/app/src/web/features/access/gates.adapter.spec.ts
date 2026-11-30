@@ -154,6 +154,36 @@ describe("the gates adapter", () => {
         expect(gatesProblem(enough, config, lookups)).toBeUndefined();
     });
 
+    // #10706 invariant 4: an old cheap payment kept unchanged in an edited composite gate still
+    // saves, and saves as it was
+    test("an untouched cheap payment in an edited composite gate doesn't stop the save", () => {
+        const cheap = {
+            kind: "payment_gate" as const,
+            ledgerCanister: icp.ledger,
+            amount: 20_000n,
+            fee: 10_000n,
+        };
+        const config: AccessGateConfig = {
+            gate: {
+                kind: "composite_gate",
+                operator: "or",
+                gates: [cheap, { kind: "diamond_gate" }],
+            },
+            expiry: undefined,
+        };
+        const state = gatesState(config, lookups);
+        const edited = {
+            ...state,
+            rules: state.rules.map((r) => (r.type === "diamond" ? { ...r, type: "lifetime" } : r)),
+        };
+        expect(gatesProblem(edited, config, lookups)).toBeUndefined();
+        expect(gateConfig(edited, config, lookups).gate).toEqual({
+            kind: "composite_gate",
+            operator: "or",
+            gates: [cheap, { kind: "lifetime_diamond_gate" }],
+        });
+    });
+
     // 4a invariant 3: never shows a unique-person gate, and keeps a dormant one on the way back
     test("never shows a unique-person gate, and writing back keeps a dormant one", () => {
         const config: AccessGateConfig = {
