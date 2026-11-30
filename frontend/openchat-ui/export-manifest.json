@@ -11,7 +11,7 @@
   },
   "icons": {
     "source": "lib/icons.js",
-    "count": 160
+    "count": 163
   },
   "components": {
     "ActivityRow": {

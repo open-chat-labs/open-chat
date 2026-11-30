@@ -1325,3 +1325,18 @@
 - `meta.json` updated.
 - Used by the app: the web tree's rail, which saves the order with the client's `updateCommunityIndexes` (#10642).
 - Not in the design export.
+
+## 2026-11-27 — EmojiPicker and MessageComposer: the host's emoji, and a bigger picker, by hand
+- `EmojiPicker`: `source` (optional, `EmojiPickerSource`), the host's emoji in place of the picker's own 56: by section (`PickerEmojiSection`: a heading, an optional locked note with a lock, its emoji), with a category bar under the search (a button per section, greyed but the one in view; a click goes to it, out of a search), and what the host's search finds for what's typed (`onQuery`; "No emoji for …" once it's found none). An emoji (`PickerEmojiItem`) is a character or an image of the host's (a custom emoji: its code, URL and plain text), which may be `locked` (drawn at half opacity). A pick is `onPickItem`'s; one listener serves the grid's cells. `onOpen` tells the host the picker opened, to get its emoji then. Sections are drawn as they scroll near (`content-visibility`), so going to one re-aims for a few frames as those before it are drawn. `columns` (optional, default 8): emoji in a row. Without `source`, as before (the reaction picker).
+- `MessageComposer`: `emoji` (the picker's `source`), `onEmojiPicked` (one was put in) and `onLockedEmoji` (a locked one was picked: not put in, the picker closes, the host offers to unlock it). A character goes in as before; an image emoji through the host editor's new `ComposerEditor.insertEmoji(code)` (optional), or as its text in the textarea. With `emoji`, the picker has 10 columns. `ComposerBar`: the three, passed on.
+- `MessageComposer`'s emoji / GIF picker is bigger: `--composer-picker-w` (480px, new token) wide, as the composer allows (about 450px in the web's narrowest window, 919px), and `--composer-picker-h` (520px, new token) high, but never taller than the window less 180px (the chat's header and the composer). It was 360 × 400px.
+- New types `PickerEmojiItem`, `PickerEmojiSection`, `EmojiPickerSource`. `meta.json` updated for the three components.
+- Used by the app: the web composer's picker (#10638, #10639, #10640): Recent, OpenChat's custom emoji packs, then every emoji by category from the old pickers' emoji data, searched there too.
+- Not in the design export: its picker has a small fixed set, no category bar, no custom emoji, and is 360 × 400px.
+
+## 2026-11-30 — EmojiPicker: line icons on the category bar; three new icons, by hand
+- `PickerEmojiSection.glyph` (optional): an icon key the category button shows as a line icon in place of its emoji (`--ink-3`, `--ink` on hover, `--accent` while its section is in view), instead of a greyed-out emoji (the user's call, 2026-11-30: "emoji looking disabled are weird"). A section without one shows its emoji as before.
+- New icons in `lib/icons.js` (and `icons.css`, `export-manifest.json`'s count, 163), line style as the rest: `paw`, `coffee`, `lightbulb` (for the animals, food and objects categories).
+- Used by the app: the web composer's picker (Recent `clock`, the OC Bots pack `bot`, Popular `star`, then `emoji`, `person`, `paw`, `coffee`, `globe`, `trophy`, `lightbulb`, `hash`, `flag`).
+- Not in the design export.
+- Also: a host's emoji (`source`, the composer's picker) are drawn a size up, 27px (an image 31px), in its wider cells; the reaction picker keeps 22px (the user's call, 2026-11-30).
