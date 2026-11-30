@@ -3692,6 +3692,28 @@
         "required": false,
         "componentDefault": null,
         "doc": "Passed to the composer."
+      },
+      {
+        "name": "onEmojiQuery",
+        "type": "ComposerProps['onEmojiQuery']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The \":name\" being typed, passed to the composer (see MessageComposer)."
+      },
+      {
+        "name": "emojiSuggestions",
+        "type": "ComposerProps['emojiSuggestions']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The emoji suggested for it, passed to the composer (see MessageComposer)."
       }
     ],
     "group": "library"
@@ -16760,14 +16782,36 @@
       },
       {
         "name": "onLockedEmoji",
-        "type": "(item: PickerEmojiItem & { kind: 'image' }) => void",
+        "type": "(item: PickerEmojiItem & { kind: 'image' }, from: 'picker' | 'suggestion') => void",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": "undefined",
-        "doc": "With `emoji`: a locked one was picked (not put in; the picker closes): the host offers to unlock it."
+        "doc": "A locked one was picked (not put in) from the picker (it closes) or the emoji suggestions (`from`): the host offers to unlock it. Unlocked from a suggestion, the host's editor's `pickEmoji` puts it in the \":name\"'s place."
+      },
+      {
+        "name": "onEmojiQuery",
+        "type": "(query: string | undefined) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "undefined",
+        "doc": "The \":name\" being typed at the caret (2 to 32 letters, digits, \"_\" or \"-\"; not mid-word, in a URL or in code), without the \":\", as it changes (and as \":name:\" closes it); undefined once there's none. With it, the composer suggests emoji for it (a host's editor needs `pickEmoji`)."
+      },
+      {
+        "name": "emojiSuggestions",
+        "type": "ComposerEmojiSuggestions",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "undefined",
+        "doc": "The emoji to suggest, as the host found them for a name it was given: a strip over the \":\" (← → or ↑ ↓ to move, Enter or Tab to pick, Esc to close; a locked one dimmed, its price beside the strip while it's highlighted); a pick goes in the \":name\"'s place, and \":name:\" typed in full puts in `exact`."
       }
     ],
     "group": "library"

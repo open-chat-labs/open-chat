@@ -3923,8 +3923,14 @@ design export needs. Each entry says where it came up.
 
   - /register_webhook's description has no words (`bots.register_webhook.desc`), in the old trees
     too.
-- **Composer, not yet** (5c, left for later pieces of it):
-  - the emoji autocomplete (`:smile`) both old editors had (`EmojiAutocompleter`).
+- **Composer: emoji suggestions** (#10704, 2026-11-30): the old editors' emoji autocomplete
+  (`EmojiAutocompleter`, a full-width list over the composer) is a strip of up to 8 over the ":"
+  instead (the user's call), with the picker's search and custom emoji, and differs from it on
+  purpose: it needs 2 characters after the ":" (the old one 1: ":D" then Enter picked an emoji
+  rather than sending, and the emoji data's search finds nothing for one), and it isn't offered
+  mid-word (`abc:de`, `10:30`), after "::", in a URL or in code (the old one was); ← → move as
+  well as ↑ ↓, Tab picks as Enter does, and ":name:" typed in full puts that one in. Locked packs'
+  emoji show (dimmed, with the price), as the new picker's do; the old list left them out.
 - **The "+" builders** (5d, `features/builders`): each a local dialog the composer's "+" menu
   opens (`build` in the conversation), offered where the chat lets the reader send what it makes
   (`composerBuilders`, `@src/logic/composer`), not in a bot DM, and not the payments in the

@@ -45,6 +45,29 @@ export function pickerEmoji(
     });
 }
 
+/** An emoji as the composer suggests it for a ":name" typed: as a picker shows it, with its shortcodes. */
+export type SuggestedEmoji = PickerEmoji & {
+    /** Its names to type (":thumbsup:"), in lower case. */
+    shortcodes: readonly string[];
+};
+
+/** Emoji as the composer's suggestions show them: those a picker shows (pickerEmoji), with their shortcodes. */
+export function suggestedEmoji(
+    emoji: readonly Emoji[],
+    supported: number,
+    tone: SkinTone,
+): SuggestedEmoji[] {
+    const shortcodes = new Map(
+        emoji
+            .filter(isNative)
+            .map((e) => [e.unicode, (e.shortcodes ?? []).map((s) => s.toLowerCase())]),
+    );
+    return pickerEmoji(emoji, supported, tone).map((e) => ({
+        ...e,
+        shortcodes: shortcodes.get(e.base) ?? [],
+    }));
+}
+
 function isNative(emoji: Emoji): emoji is NativeEmoji {
     return "unicode" in emoji;
 }

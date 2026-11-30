@@ -8,7 +8,12 @@ import {
     customEmojis as allCustomEmojis,
     premiumItemsStore,
 } from "@client";
-import { pickerEmoji, type PickerEmoji } from "./emojiCategories";
+import {
+    pickerEmoji,
+    suggestedEmoji,
+    type PickerEmoji,
+    type SuggestedEmoji,
+} from "./emojiCategories";
 
 const emojiSet = new Set<string>();
 const emojiRegex = /^\p{Extended_Pictographic}$/u;
@@ -248,6 +253,16 @@ export async function emojiMatching(query: string): Promise<PickerEmoji[]> {
         db.getPreferredSkinTone(),
     ]);
     return pickerEmoji(found, getEmojiSupportLevel(), tone);
+}
+
+/** The emoji whose names or keywords match a ":name" typed, as the composer suggests them (the picker's search). */
+export async function emojiSuggesting(query: string): Promise<SuggestedEmoji[]> {
+    const db = getEmojiDatabase();
+    const [found, tone] = await Promise.all([
+        db.getEmojiBySearchQuery(query),
+        db.getPreferredSkinTone(),
+    ]);
+    return suggestedEmoji(found, getEmojiSupportLevel(), tone);
 }
 
 /** Counts an emoji picked (by its base, without a skin tone) towards the frequently used. */
