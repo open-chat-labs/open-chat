@@ -20539,6 +20539,20 @@
         "doc": ""
       },
       {
+        "name": "buttonSize",
+        "type": "'md' | 'lg'",
+        "default": "md",
+        "editor": "enum",
+        "options": [
+          "md",
+          "lg"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "'md'",
+        "doc": "Back and Close's size: md (34px, the default) or lg (40px), as the web gives it beside its conversation header."
+      },
+      {
         "name": "onClose",
         "type": "() => void",
         "default": null,
