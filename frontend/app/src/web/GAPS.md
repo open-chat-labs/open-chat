@@ -1861,7 +1861,8 @@ design export needs. Each entry says where it came up.
   `canClaim` and passes the click to `onClaim` by hand: the design offers Claim to everyone and
   gives no click, which `claimPrize` refuses. Claim shows only where `prizeView` (`@client`, shared
   with the old trees) offers it: not the sender's, not in a DM, not while previewing or lapsed, not
-  once claimed, ended or all taken, not to a reader who misses a requirement. A prize carries no
+  once claimed, ended or all taken, not to a reader who misses a requirement, and never in an app
+  store build (`disableClaimPrizeFeature`, as the old mobile tree). A prize carries no
   amount, so a win says "You won". While a claim is on its way (the old trees' `claimsStore`)
   the card shows "Claiming…" with a spinner in place of Claim
   (`PrizeMessage`'s `claiming`, by hand), and its confetti fires once the claim has won, not on
