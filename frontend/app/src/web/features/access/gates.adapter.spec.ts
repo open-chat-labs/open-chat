@@ -1,6 +1,7 @@
 import type { AccessGateConfig, CryptocurrencyDetails, NervousSystemDetails } from "@client";
 import { describe, expect, test } from "vitest";
-import { gateConfig, gatesState, type GateLookups } from "./gates.adapter";
+import { i18nKey } from "@src/i18n/i18n";
+import { gateConfig, gatesProblem, gatesState, type GateLookups } from "./gates.adapter";
 
 const icp = { ledger: "icp-ledger", symbol: "ICP", name: "ICP", decimals: 8, transferFee: 10_000n };
 const eth = {
@@ -128,6 +129,29 @@ describe("the gates adapter", () => {
             amount: 250_000_000n,
             fee: icp.transferFee,
         });
+    });
+
+    // #10706 invariant 3: the web refuses to save a payment gate priced below 100 transfer fees,
+    // rather than leaving it out. A gate saved under the minimum before stays savable untouched.
+    test("a new or changed price below the minimum stops the save, an untouched one doesn't", () => {
+        const config: AccessGateConfig = {
+            gate: {
+                kind: "payment_gate",
+                ledgerCanister: icp.ledger,
+                amount: 20_000n,
+                fee: 10_000n,
+            },
+            expiry: undefined,
+        };
+        const state = gatesState(config, lookups);
+        expect(gatesProblem(state, config, lookups)).toBeUndefined();
+
+        const cheap = { ...state, rules: state.rules.map((r) => ({ ...r, a: "0.0099" })) };
+        expect(gatesProblem(cheap, config, lookups)).toEqual(
+            i18nKey("access.minimumPrice", { n: "0.01", token: "ICP" }),
+        );
+        const enough = { ...state, rules: state.rules.map((r) => ({ ...r, a: "0.01" })) };
+        expect(gatesProblem(enough, config, lookups)).toBeUndefined();
     });
 
     // 4a invariant 3: never shows a unique-person gate, and keeps a dormant one on the way back

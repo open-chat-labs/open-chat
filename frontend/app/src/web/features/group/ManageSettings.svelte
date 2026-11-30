@@ -51,7 +51,7 @@
     import { AVATAR_SIZE, BANNER_SIZE, cropCentred, type CroppedImage } from "@src/utils/imageCrop";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
-    import { gateAssets, type GateLookups } from "../access/gates.adapter";
+    import { gateAssets, gatesProblem, type GateLookups } from "../access/gates.adapter";
     import type { GroupSettingsTab } from "../app/dialogs";
     import {
         candidateCommunityFromSettings,
@@ -104,6 +104,9 @@
             nameLength: [MIN_NAME_LENGTH, MAX_NAME_LENGTH],
             isPublic: () => editor.candidate.public,
             save: (all, images) => {
+                const problem =
+                    all.gates && gatesProblem(all.gates, editor.original.gateConfig, lookups);
+                if (problem) return Promise.resolve({ kind: "failed", message: problem });
                 editor.candidateGroup = candidateFromSettings(
                     all,
                     editor.original,
@@ -126,6 +129,9 @@
             nameLength: [MIN_COMMUNITY_NAME, MAX_COMMUNITY_NAME],
             isPublic: () => editor.candidate.public,
             save: (all, images) => {
+                const problem =
+                    all.gates && gatesProblem(all.gates, editor.original.gateConfig, lookups);
+                if (problem) return Promise.resolve({ kind: "failed", message: problem });
                 const { community, rules } = candidateCommunityFromSettings(
                     all,
                     original(),

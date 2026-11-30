@@ -71,6 +71,7 @@
         "minimumBalanceInfo2": "उपयोगकर्ता केवल तभी शामिल हो सकते हैं जब उनके वॉलेट में कम से कम {n} {token} टोकन हों",
         "minimumBalanceN": "{n} टोकन का न्यूनतम शेष",
         "minimumChitEarned": "न्यूनतम अर्जित CHIT",
+        "minimumPrice": "मूल्य कम से कम {n} {token} होना चाहिए",
         "minimumTokenBalance": "न्यूनतम {token} शेष",
         "minStake": "न्यूनतम हिस्सेदारी (टोकन)",
         "minStakeN": "न्यूनतम हिस्सेदारी {n} टोकन",

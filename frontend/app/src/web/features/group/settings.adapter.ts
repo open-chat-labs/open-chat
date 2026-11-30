@@ -11,6 +11,7 @@ import {
     type CommunityPermissions,
     type DataContent,
     type MessagePermissions,
+    type ResourceKey,
 } from "@client";
 import { durationMs } from "@openchat/ui/src/features/components/GroupSettingsDialog.svelte";
 import type {
@@ -19,7 +20,7 @@ import type {
     GroupRole,
     GroupSettings,
 } from "@openchat/ui/src/lib/types";
-import { gateConfig, gatesState, type GateLookups } from "../access/gates.adapter";
+import { gateConfig, gatesProblem, gatesState, type GateLookups } from "../access/gates.adapter";
 
 // A group or channel being edited (UpdateGroupState's candidate), or a community (UpdateCommunityState's),
 // to GroupSettingsDialog's value, and the dialog's save back to a candidate. What the dialog has no place for (tips, adding members,
@@ -226,6 +227,17 @@ function settingsFromCreate(result: CreateGroupResult): GroupSettings {
         rules: { ...result.rules, newVersion: false },
         permissions: result.permissions,
     };
+}
+
+/** Why CreateGroupDialog's gates can't be saved (gatesProblem); undefined when they can. */
+export function createGatesProblem(
+    result: CreateGroupResult,
+    lookups: GateLookups,
+): ResourceKey | undefined {
+    const { gates } = settingsFromCreate(result);
+    return gates === null
+        ? undefined
+        : gatesProblem(gates, { gate: { kind: "no_gate" }, expiry: undefined }, lookups);
 }
 
 /**

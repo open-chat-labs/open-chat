@@ -1,4 +1,10 @@
-import { editableGates, gateWithHidden, type AccessGateConfig, type ActiveLeafGate } from "@client";
+import {
+    editableGates,
+    gateWithHidden,
+    type AccessGateConfig,
+    type ActiveLeafGate,
+    type ResourceKey,
+} from "@client";
 import type { GateAsset } from "@openchat/ui/src/features/components/AccessGates.svelte";
 import type { AccessGateRule, AccessGatesState } from "@openchat/ui/src/lib/types";
 import {
@@ -11,6 +17,7 @@ import {
     neuronGateOf,
     neuronGateText,
     paymentGateOf,
+    paymentPriceProblem,
     type GateLookups,
 } from "@src/logic/access/gateValues";
 
@@ -136,6 +143,36 @@ export function gatesState(config: AccessGateConfig, lookups: GateLookups): Acce
 const sameRule = (a: AccessGateRule, b: AccessGateRule) =>
     a.type === b.type && a.asset === b.asset && a.a === b.a && a.b === b.b;
 
+// The gate a rule left as it was came from, in `original`; undefined for a new or changed rule
+function untouchedGate(
+    rule: AccessGateRule,
+    original: AccessGateConfig,
+    lookups: GateLookups,
+): ActiveLeafGate | undefined {
+    const { shown } = editableGates(original.gate);
+    const before = gatesState(original, lookups);
+    const index = before.rules.findIndex((r) => r.id === rule.id);
+    return index >= 0 && sameRule(before.rules[index], rule) ? shown[index] : undefined;
+}
+
+/**
+ * Why AccessGates' state can't be saved: a new or changed payment gate priced below the minimum
+ * (which `gateConfig` would otherwise leave out). Undefined when it can.
+ */
+export function gatesProblem(
+    state: AccessGatesState,
+    original: AccessGateConfig,
+    lookups: GateLookups,
+): ResourceKey | undefined {
+    for (const rule of state.rules) {
+        if (rule.type !== "payment" || untouchedGate(rule, original, lookups)) continue;
+        const token = lookups.tokens.get(rule.asset);
+        const problem = token && paymentPriceProblem(token, rule.a);
+        if (problem) return problem;
+    }
+    return undefined;
+}
+
 /**
  * The gate config AccessGates' state makes, from the `original` it was opened with. Rules left as
  * they were are their original gates; an incomplete rule is left out (AccessGates' `complete`
@@ -146,13 +183,10 @@ export function gateConfig(
     original: AccessGateConfig,
     lookups: GateLookups,
 ): AccessGateConfig {
-    const { shown } = editableGates(original.gate);
     const before = gatesState(original, lookups);
-    const gates = state.rules.flatMap((rule) => {
-        const index = before.rules.findIndex((r) => r.id === rule.id);
-        if (index >= 0 && sameRule(before.rules[index], rule)) return [shown[index]];
-        return toGate(rule, lookups) ?? [];
-    });
+    const gates = state.rules.flatMap(
+        (rule) => untouchedGate(rule, original, lookups) ?? toGate(rule, lookups) ?? [],
+    );
     const gate = gateWithHidden(gates, state.joiner === "Any" ? "or" : "and", original.gate);
 
     let expiry: bigint | undefined = undefined;

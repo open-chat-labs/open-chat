@@ -71,6 +71,7 @@
         "minimumBalanceInfo2": "Gli utenti possono partecipare solo se hanno almeno {n} token {token} nel proprio portafoglio",
         "minimumBalanceN": "Saldo minimo di token {n}",
         "minimumChitEarned": "CHIT minimo guadagnato",
+        "minimumPrice": "Il prezzo deve essere di almeno {n} {token}",
         "minimumTokenBalance": "Saldo minimo {token}",
         "minStake": "Puntata minima (token)",
         "minStakeN": "Puntata minima {n} gettoni",

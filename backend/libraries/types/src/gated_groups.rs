@@ -294,12 +294,18 @@ impl AccessGateConfig {
 
 impl AccessGate {
     pub fn validate(&self) -> bool {
-        if let AccessGate::Composite(g) = self
-            && (g.inner.is_empty() || g.inner.len() > 10)
-        {
-            return false;
+        match self {
+            AccessGate::Composite(g) => {
+                !g.inner.is_empty()
+                    && g.inner.len() <= 10
+                    && g.inner.iter().all(|i| match i {
+                        AccessGateNonComposite::Payment(p) => p.meets_minimum_price(),
+                        _ => true,
+                    })
+            }
+            AccessGate::Payment(p) => p.meets_minimum_price(),
+            _ => true,
         }
-        true
     }
 
     pub fn is_payment_gate(&self) -> bool {
@@ -342,6 +348,21 @@ pub struct PaymentGate {
     pub ledger_canister_id: CanisterId,
     pub amount: u128,
     pub fee: u128,
+}
+
+impl PaymentGate {
+    /// The lowest price a payment gate may be saved with, in the ledger's transfer fees
+    pub const MIN_PRICE_IN_FEES: u128 = 100;
+
+    pub fn meets_minimum_price(&self) -> bool {
+        self.amount >= self.fee.saturating_mul(Self::MIN_PRICE_IN_FEES)
+    }
+
+    /// The amount pulled from the joiner: the price less the approval's fee and the transfer's fee.
+    /// None when the price doesn't cover those two fees.
+    pub fn transfer_from_amount(&self) -> Option<u128> {
+        self.amount.checked_sub(self.fee.saturating_mul(2))
+    }
 }
 
 #[ts_export]
@@ -397,5 +418,53 @@ impl VerifiedCredentialGateArgs {
             credential_jwts.push(self.credential_jwt.clone());
         }
         credential_jwts
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FEE: u128 = 10_000;
+
+    fn payment_gate(amount: u128) -> PaymentGate {
+        PaymentGate {
+            ledger_canister_id: CanisterId::from_slice(&[1; 10]),
+            amount,
+            fee: FEE,
+        }
+    }
+
+    fn config(gate: AccessGate) -> AccessGateConfig {
+        AccessGateConfig { gate, expiry: None }
+    }
+
+    // Invariant (#10706): a payment gate below the minimum price can't be saved. Every endpoint that
+    // saves a gate (create/update group, community and channel) refuses a config that fails `validate`.
+    #[test]
+    fn payment_gate_below_minimum_price_is_invalid() {
+        let below = payment_gate(PaymentGate::MIN_PRICE_IN_FEES * FEE - 1);
+        let at = payment_gate(PaymentGate::MIN_PRICE_IN_FEES * FEE);
+
+        assert!(!config(AccessGate::Payment(below.clone())).validate(false));
+        assert!(config(AccessGate::Payment(at.clone())).validate(false));
+
+        let composite = |p: PaymentGate| {
+            config(AccessGate::Composite(CompositeGate {
+                inner: vec![AccessGateNonComposite::DiamondMember, AccessGateNonComposite::Payment(p)],
+                and: false,
+            }))
+        };
+        assert!(!composite(below).validate(false));
+        assert!(composite(at).validate(false));
+    }
+
+    // Invariant (#10706): the gate payout never underflows. A gate priced under the two fees the join
+    // costs (approval and transfer) has no amount to transfer, rather than one that wraps.
+    #[test]
+    fn payment_gate_transfer_amount_never_underflows() {
+        assert_eq!(payment_gate(2 * FEE - 1).transfer_from_amount(), None);
+        assert_eq!(payment_gate(2 * FEE).transfer_from_amount(), Some(0));
+        assert_eq!(payment_gate(100 * FEE).transfer_from_amount(), Some(98 * FEE));
     }
 }
