@@ -1277,6 +1277,8 @@
     "enterCaption": "Geben Sie eine Bildunterschrift ein",
     "enterInviteCode": "Geben Sie Ihren Einladungscode ein",
     "enterMessage": "Gib eine Nachricht ein...",
+    "emoticonsToEmoji": "Emoticons in Emoji umwandeln",
+    "emoticonsToEmojiHint": "Aus <3 oder :) wird ❤️ oder 🙂. Drücke direkt danach die Rücktaste, um deine Eingabe zu behalten.",
     "enterToSend": "Sende Nachricht mit Eingabetaste",
     "errorBlurb": "Leider ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie, OpenChat neu zu laden.",
     "errorEditingMessage": "Beim Bearbeiten Ihrer Nachricht ist ein unerwarteter Fehler aufgetreten",

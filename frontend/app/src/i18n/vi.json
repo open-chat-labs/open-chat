@@ -1277,6 +1277,8 @@
     "enterCaption": "Nhập chú thích",
     "enterInviteCode": "Nhập mã để tham gia",
     "enterMessage": "Nhập tin nhắn...",
+    "emoticonsToEmoji": "Chuyển biểu tượng cảm xúc dạng chữ thành emoji",
+    "emoticonsToEmojiHint": "Gõ <3 hoặc :) sẽ thành ❤️ hoặc 🙂. Nhấn Backspace ngay sau đó để giữ nguyên nội dung đã gõ.",
     "enterToSend": "Nhấn Enter để gửi",
     "errorBlurb": "Chúng tôi đang khắc phục sự cố, xin các bạn thông cảm. Hãy thử tải lại OpenChat.",
     "errorEditingMessage": "Đã xảy ra sự cố khi chỉnh sửa tin nhắn của bạn. Xin vui lòng thông cảm",

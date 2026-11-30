@@ -56,6 +56,7 @@
     import { ProfileForm } from "@src/logic/profile/profileForm.svelte";
     import {
         chitPopup,
+        convertEmoticons,
         dclickReply,
         disableChit,
         enterSend,
@@ -221,6 +222,7 @@
 
     const storedChatSettings: AppChatSettings = $derived({
         enterSend: $enterSend,
+        convertEmoticons: $convertEmoticons,
         doubleClickReply: $dclickReply,
         notificationsGranted: $notificationStatus === "granted",
         lowBandwidth: $lowBandwidth,
@@ -234,6 +236,10 @@
         ringtone: $selectedRingtone,
     });
     const chatSettings = $derived(chatSettingsProps(storedChatSettings));
+    // the settings the library has no translation of, in the app's locale
+    const chatText = $derived({
+        emoticons: { title: $_("emoticonsToEmoji"), hint: $_("emoticonsToEmojiHint") },
+    });
 
     function toggleModerationFlag(flag: ModerationFlag): Promise<unknown> {
         return client.setModerationFlags($moderationFlagsEnabledStore ^ flag);
@@ -254,6 +260,9 @@
             switch (key) {
                 case "enterSends":
                     enterSend.set(next.enterSends);
+                    break;
+                case "emoticons":
+                    convertEmoticons.set(next.emoticons);
                     break;
                 case "doubleClick":
                     dclickReply.set(next.doubleClick);
@@ -617,6 +626,7 @@
     {engagement}
     reported={stats.reported}
     {chatSettings}
+    {chatText}
     themePref={themePrefOf($themeType)}
     accentPref={$accentStore}
     fontSize={fontSizeOf($fontScaleStore)}

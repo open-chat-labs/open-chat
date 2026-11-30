@@ -1376,3 +1376,11 @@
 - Its specs (reply after an edit; edit A → edit B → cancel) now expect the empty box. `meta.json` updated (`text`'s doc).
 - Used by the app: the web and native composers, whose drafts empty as an edit ends too (the client's `draftAfter`).
 - Not in the design export (it puts back the draft from before the edit).
+
+## 2026-11-30 — MessageComposer: text emoticons turn into emoji, by hand
+- `MessageComposer`: `convertEmoticons` (optional, off by default): a text emoticon typed ("<3", ":)") turns into its emoji once a space, ". , ! ?" or Enter to send follows it, as a word of its own (whitespace or the start before it) and not in code; never pasted text (only typed `insertText` input). Backspace or Ctrl/⌘+Z straight after (nothing changed since) puts the emoticon back as typed, and that one isn't turned again. `ComposerBar`: the prop, passed on.
+- The table and the rules (`emoticons.ts`, new, with specs): `EMOTICONS` (`<3` ❤️, `</3` 💔, `:)` `:-)` 🙂, `:(` `:-(` 🙁, `;)` `;-)` 😉, `:D` `:-D` 😄, `:P` `:-P` `:p` 😛, `:O` `:o` 😮, `:'(` 😢, `:|` 😐, `:*` 😘, `xD` `XD` 😆, `o/` 👋; `B)` and `^^` left out as too likely to be text), `endsEmoticon`, `emoticonAt` (reusing `emojiQuery.ts`'s `inCodeText`), `replaceEmoticon`, `revertEmoticon`, `undoesEmoticon`.
+- The host's editor: `ComposerEditorArgs.emoticons` (it turns the ones typed in it itself) and `ComposerEditor.convertEmoticon` (optional: the one at the caret, as Enter sends).
+- `ProfileDialog`: a chat setting `emoticons` ("Turn emoticons into emoji", under Chats after Enter to send; on by default), and `chatText` (optional): literal text in place of a chat setting's own title and hint, for a host's translation. New strings `ui.profileDialog.chats.emoticons`, `emoticonsHint`. `meta.json` updated (the three props).
+- Used by the app: the web composer and the web Profile dialog (#10740). Not the native tree's (it doesn't pass `convertEmoticons`).
+- Not in the design export.

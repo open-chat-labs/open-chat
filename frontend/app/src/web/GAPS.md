@@ -3977,6 +3977,14 @@ design export needs. Each entry says where it came up.
   mid-word (`abc:de`, `10:30`), after "::", in a URL or in code (the old one was); ← → move as
   well as ↑ ↓, Tab picks as Enter does, and ":name:" typed in full puts that one in. Locked packs'
   emoji show (dimmed, with the price), as the new picker's do; the old list left them out.
+- **Composer: emoticons to emoji** (#10740, 2026-11-30): new, not in the old trees. A text
+  emoticon typed ("<3", ":)"; the table is `@openchat/ui`'s `emoticons.ts`) turns into its emoji
+  once a space, ". , ! ?" or Enter to send follows it, as a word of its own and not in code;
+  never pasted text. Backspace or Ctrl/⌘+Z straight after puts it back as typed. `B)` and `^^`
+  are left out as too likely to be meant as text. The setting (Profile → Chats, on by default) is
+  per browser (`convertEmoticons`, localStorage), as Enter to send is. Not on native: its
+  composer doesn't pass `convertEmoticons` (a phone keyboard has its own emoji and composition
+  input this hasn't been tried with).
 - **The "+" builders** (5d, `features/builders`): each a local dialog the composer's "+" menu
   opens (`build` in the conversation), offered where the chat lets the reader send what it makes
   (`composerBuilders`, `@src/logic/composer`), not in a bot DM, and not the payments in the

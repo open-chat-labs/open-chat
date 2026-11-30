@@ -47,6 +47,7 @@ const profile: PublicProfile = {
 
 const settings: AppChatSettings = {
     enterSend: true,
+    convertEmoticons: false,
     doubleClickReply: false,
     notificationsGranted: true,
     lowBandwidth: false,
@@ -115,6 +116,7 @@ describe("the profile dialog's props", () => {
         const props = chatSettingsProps(settings);
         expect(props.ringtone).toBe("twostep");
         expect(props.doubleClick).toBe(false);
+        expect(props.emoticons).toBe(false);
         expect(props.activeSpeaker).toBe(false);
         expect(ringtoneKeyOf("twostep")).toBe("garage");
         expect(ringtoneKeyOf("siren")).toBe("siren");
@@ -130,6 +132,7 @@ describe("the profile dialog's props", () => {
             "lowBandwidth",
         ]);
         expect(changedChatSettings(settings, shown)).toEqual([]);
+        expect(changedChatSettings(settings, { ...shown, emoticons: true })).toEqual(["emoticons"]);
     });
 
     test("picking the default ringtone replaces one the app no longer has", () => {

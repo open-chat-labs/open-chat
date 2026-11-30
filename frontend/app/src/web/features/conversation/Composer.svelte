@@ -71,6 +71,7 @@
         notice,
         placeholder,
         enterSends,
+        convertEmoticons,
         autofocus,
         onDraft,
         onStartTyping,
@@ -129,6 +130,8 @@
         notice: { text: string; tone: "info" | "warning" } | undefined;
         placeholder: string;
         enterSends: boolean;
+        // text emoticons typed ("<3", ":)") turn into emoji (the user's setting)
+        convertEmoticons: boolean;
         // the text box takes focus as the composer mounts (it's keyed by chat, so on each chat opened)
         autofocus: boolean;
         // an empty or blank draft is no draft
@@ -413,6 +416,7 @@
             bannerTone={notice?.tone ?? "info"}
             {placeholder}
             {enterSends}
+            {convertEmoticons}
             {autofocus}
             {onInput}
             onSend={send}

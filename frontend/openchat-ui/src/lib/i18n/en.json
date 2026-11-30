@@ -2517,6 +2517,8 @@
         "cameraOnHint": "Your camera is live as soon as you join a call.",
         "doubleClick": "Double-click to reply or edit",
         "doubleClickHint": "Double-click someone else’s message to reply, or your own to edit it.",
+        "emoticons": "Turn emoticons into emoji",
+        "emoticonsHint": "Typing <3 or :) puts in ❤️ or 🙂. Press Backspace straight after to keep what you typed.",
         "enterSends": "Enter key sends message",
         "enterSendsHint": "Use Shift + Enter for a new line.",
         "groupCalls": "VIDEO CALLS",

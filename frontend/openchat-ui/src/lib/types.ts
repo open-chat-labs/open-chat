@@ -332,6 +332,10 @@ export interface ComposerEditor {
   /** Puts the emoji picked from the composer's emoji suggestions (a character, or an image emoji by its code) in place
    *  of the ":name" (or ":name:") at the caret, focused. Without it, the editor gets no suggestions. */
   pickEmoji?(emoji: { kind: 'char'; char: string } | { kind: 'image'; code: string }): void;
+  /** With `ComposerEditorArgs.emoticons`: the emoticon ending at the caret (emoticons' rules) turned into its emoji, as
+   *  Enter sends. The editor turns the ones typed itself (finished with a space or ". , ! ?"; Backspace or undo straight
+   *  after takes one back). */
+  convertEmoticon?(): void;
 }
 
 /** The "@word" being typed in a host's editor: where its "@" is (the editor's position) and what's typed after it. */
@@ -369,6 +373,9 @@ export interface ComposerEditorArgs {
   /** The ":name" at the caret as it changes (emojiQuery's `emojiQueryAt`, none in code); undefined once there's none.
    *  Only for an editor that can `pickEmoji`. */
   onEmojiQuery: (query: ComposerEditorEmojiQuery | undefined) => void;
+  /** Text emoticons typed ("<3", ":)") turn into emoji as they're finished (emoticons.ts: the table and the rules; never
+   *  pasted text), and Backspace or undo straight after takes one back. */
+  emoticons: boolean;
   /** The editor is made: the composer drives it through `editor` until the returned function is called. */
   register: (editor: ComposerEditor) => () => void;
 }

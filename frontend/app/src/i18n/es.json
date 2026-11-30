@@ -1277,6 +1277,8 @@
     "enterCaption": "Introduce un título",
     "enterInviteCode": "Introduce tu código de invitación",
     "enterMessage": "Introduce un mensaje...",
+    "emoticonsToEmoji": "Convertir emoticonos en emoji",
+    "emoticonsToEmojiHint": "Al escribir <3 o :) se pone ❤️ o 🙂. Pulsa Retroceso justo después para conservar lo que escribiste.",
     "enterToSend": "Presiona Intro para envíar el mensaje",
     "errorBlurb": "Lo sentimos, encontramos un error inesperado. Vuelve a cargar OpenChat.",
     "errorEditingMessage": "Ocurrió un error inesperado al editar tu mensaje",

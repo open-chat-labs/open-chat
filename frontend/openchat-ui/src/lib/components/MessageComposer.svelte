@@ -18,7 +18,9 @@
      pick, Esc to close); ":name:" typed in full puts in the one named that.
      `layout` 'stacked' puts the text the full width on top and the + / emoji / mic / Send in a toolbar row under it;
      'auto' does that once the draft needs a second line, and goes back to one row only once it's empty (composerLayout).
-     The text box is the same element either way (grid placement), so its caret, selection and focus stay. -->
+     The text box is the same element either way (grid placement), so its caret, selection and focus stay.
+     With `convertEmoticons`, a text emoticon typed ("<3", ":)") turns into its emoji once a space, ". , ! ?" or Enter to
+     send follows it (emoticons.ts); Backspace or Ctrl/⌘+Z straight after takes it back. -->
 <script lang="ts">
   import { onMount, tick, untrack, type Snippet } from 'svelte';
   import type {
@@ -49,6 +51,7 @@
   import { asksForGifs } from '../gifAsk';
   import { insertMention, mentionAt } from '../mentionQuery';
   import { emojiQueryAt, insertEmojiAt, stripLeft, suggestionsFor } from '../emojiQuery';
+  import { endsEmoticon, moveKept, replaceEmoticon, revertEmoticon, undoesEmoticon, type EmoticonReplaced } from '../emoticons';
   import { textareaPoint } from '../textareaPoint';
   import { composerStacked, measuresMultiLine, oneLineHeight, type ComposerLayout } from '../composerLayout';
 
@@ -96,6 +99,10 @@
     onInput?: (text: string) => void;
     /** Whether Enter sends (Shift+Enter a new line); off, Enter is a new line and Ctrl/⌘+Enter sends. */
     enterSends?: boolean;
+    /** Text emoticons typed ("<3", ":)") turn into emoji once a space, ". , ! ?" or Enter to send follows them, as a
+     *  word of their own and not in code (emoticons.ts: the table and the rules); never pasted text. Backspace or
+     *  Ctrl/⌘+Z straight after takes one back, and it stays as typed. */
+    convertEmoticons?: boolean;
     /** Whether the text box takes focus when the composer mounts, unless a dialog is open (key the composer to focus it again). */
     autofocus?: boolean;
     /** Send the text. A promise keeps the draft until it resolves; rejected, it stays with an error; resolved `false`,
@@ -203,6 +210,7 @@
     text = '',
     onInput,
     enterSends = true,
+    convertEmoticons = false,
     autofocus = false,
     onSend,
     onAttach,
@@ -416,6 +424,7 @@
   // the draft set from outside the text box (an edit's text, emptied after a send): the host's editor takes it too
   function setDraft(next: string) {
     draft = next;
+    keptEmoticons = [];
     hostEditor?.setText(next);
   }
 
@@ -448,6 +457,7 @@
   async function editDraft(edit: (text: string, start: number, end: number) => TextEdit, focus: boolean) {
     const el = input;
     const next = edit(draft, el ? el.selectionStart : draft.length, el ? el.selectionEnd : draft.length);
+    keptEmoticons = moveKept(keptEmoticons, draft, next.text);
     draft = next.text;
     await tick();
     if (el) {
@@ -694,6 +704,50 @@
   });
 
   const emojiKeyOf = (item: PickerEmojiItem) => (item.kind === 'char' ? item.char : item.code);
+
+  // emoticons: in the textarea, one just finished (a space or ". , ! ?" typed after it) turns into its emoji; the host's
+  // editor turns its own (`ComposerEditorArgs.emoticons`). Never pasted text. Backspace or Ctrl/⌘+Z straight after
+  // takes it back, and that one stays as typed.
+  let emoticon: EmoticonReplaced | undefined;
+  // where the ones taken back start, moved with each edit (the draft set from outside starts over)
+  let keptEmoticons: number[] = [];
+
+  function emoticonTyped(e: Event) {
+    if (!convertEmoticons || !(e instanceof InputEvent) || e.inputType !== 'insertText' || e.isComposing) return;
+    const typed = e.data ?? '';
+    const el = input;
+    if (!el || el.selectionStart !== el.selectionEnd || !endsEmoticon(typed)) return;
+    const r = replaceEmoticon(draft, el.selectionEnd, typed.length, keptEmoticons);
+    if (!r) return;
+    emoticon = r;
+    void editDraft(() => r, false);
+  }
+
+  // Backspace or undo with nothing changed since one turned into its emoji: the emoticon back, as typed
+  function emoticonKey(e: KeyboardEvent): boolean {
+    const r = emoticon;
+    const el = input;
+    if (!r || hostEditor || !el || e.isComposing || !undoesEmoticon(e)) return false;
+    if (draft !== r.text || el.selectionStart !== r.caret || el.selectionEnd !== r.caret) return false;
+    emoticon = undefined;
+    e.preventDefault();
+    void editDraft(() => revertEmoticon(r), false);
+    keptEmoticons = [...keptEmoticons, r.start];
+    return true;
+  }
+
+  // Enter sends: an emoticon ending at the caret turns into its emoji first
+  function emoticonAtSend() {
+    if (!convertEmoticons) return;
+    if (hostEditor) {
+      hostEditor.convertEmoticon?.();
+      return;
+    }
+    const el = input;
+    if (!el || el.selectionStart !== el.selectionEnd) return;
+    const r = replaceEmoticon(draft, el.selectionEnd, 0, keptEmoticons);
+    if (r) draft = r.text;
+  }
 
   // the composer's own emoji picker: at the caret, focusing the field
   function insert(text: string) {
@@ -1206,8 +1260,10 @@
     if (commandKey(e)) return;
     if (mentionKey(e)) return;
     if (emojiKey(e)) return;
+    if (emoticonKey(e)) return;
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && (enterSends || e.ctrlKey || e.metaKey)) {
       e.preventDefault();
+      emoticonAtSend();
       send();
     }
   }
@@ -1233,6 +1289,7 @@
     onBlur: () => (focused = false),
     onMention: (m: ComposerEditorMention | undefined) => (editorMention = m),
     onEmojiQuery: (q: ComposerEditorEmojiQuery | undefined) => (editorEmoji = q),
+    emoticons: convertEmoticons,
     register: registerEditor,
   });
 
@@ -1560,9 +1617,11 @@
             rows="1"
             value={draft}
             oninput={(e) => {
+              keptEmoticons = moveKept(keptEmoticons, draft, e.currentTarget.value);
               draft = e.currentTarget.value;
               syncCaret();
               grow();
+              emoticonTyped(e);
             }}
             onkeydown={fieldKey}
             onkeyup={syncCaret}

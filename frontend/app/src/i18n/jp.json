@@ -1277,6 +1277,8 @@
     "enterCaption": "キャプションを入力する",
     "enterInviteCode": "招待コードを入力してください",
     "enterMessage": "メッセージを入力してください...",
+    "emoticonsToEmoji": "顔文字を絵文字に変換する",
+    "emoticonsToEmojiHint": "<3 や :) と入力すると ❤️ や 🙂 になります。直後に Backspace キーを押すと入力したままになります。",
     "enterToSend": "Enterキーでメッセージを送信する",
     "errorBlurb": "申し訳ありません。予期せぬエラーが発生しました。OpenChatを再読み込みしてください",
     "errorEditingMessage": "メッセージの編集で予期せぬエラーが発生しました",

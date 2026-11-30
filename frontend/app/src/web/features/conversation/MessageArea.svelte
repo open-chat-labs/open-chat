@@ -207,6 +207,7 @@
     import { fileFromDataTransferItems } from "@src/utils/datatransfer";
     import {
         confirmMessageDeletion,
+        convertEmoticons,
         dclickReply,
         disableChit,
         enterSend,
@@ -2112,6 +2113,7 @@
                     {notice}
                     {placeholder}
                     enterSends={$enterSend}
+                    convertEmoticons={$convertEmoticons}
                     autofocus={focusEntryOnOpen($screenWidth, isTouchOnlyDevice)}
                     onDraft={(text) => localUpdates.draftMessages.setTextContent(context, text)}
                     onStartTyping={() => client.startTyping(chat.id, me, rootIndex)}

@@ -14,6 +14,9 @@ export const chitPopup = new LocalStorageBoolStore(configKeys.chitPopup, true);
 export const hideChitIcon = new LocalStorageBoolStore(configKeys.hideChitIcon, false);
 export const disableChit = new LocalStorageBoolStore(configKeys.disableChit, false);
 export const enterSend = new LocalStorageBoolStore(configKeys.enterSend, !isTouchDevice);
+// the new web composer turns text emoticons typed ("<3", ":)") into emoji (#10740); per browser, as
+// Enter to send is
+export const convertEmoticons = new LocalStorageBoolStore(configKeys.convertEmoticons, true);
 export const lowBandwidth = new LocalStorageBoolStore(configKeys.lowBandwidth, false);
 export const utcMode = new LocalStorageBoolStore(configKeys.utcMode, false);
 export const videoCameraOn = new LocalStorageBoolStore(configKeys.videoCameraOn, true);

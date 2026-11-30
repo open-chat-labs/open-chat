@@ -8,6 +8,7 @@ export const configKeys = {
     lastCryptoSent: "openchat_lastcryptosent_v2",
     fontSize: "openchat_font_size",
     enterSend: "openchat_entersend",
+    convertEmoticons: "openchat_convert_emoticons",
     chitPopup: "openchat_chit_popup",
     hideChitIcon: "openchat_hide_chit_icon",
     disableChit: "openchat_disable_chit",

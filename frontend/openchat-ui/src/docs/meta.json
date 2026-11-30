@@ -3191,6 +3191,17 @@
         "doc": "Whether Enter sends (Shift+Enter a new line); off, Enter is a new line and Ctrl/⌘+Enter sends."
       },
       {
+        "name": "convertEmoticons",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Text emoticons typed turn into emoji, passed to the composer (see MessageComposer)."
+      },
+      {
         "name": "autofocus",
         "type": "boolean",
         "default": null,
@@ -16313,6 +16324,17 @@
         "doc": "Whether Enter sends (Shift+Enter a new line); off, Enter is a new line and Ctrl/⌘+Enter sends."
       },
       {
+        "name": "convertEmoticons",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Text emoticons typed (\"<3\", \":)\") turn into emoji once a space, \". , ! ?\" or Enter to send follows them, as a word of their own and not in code (emoticons.ts: the table and the rules); never pasted text. Backspace or Ctrl/⌘+Z straight after takes one back, and it stays as typed."
+      },
+      {
         "name": "autofocus",
         "type": "boolean",
         "default": null,
@@ -18587,6 +18609,17 @@
         "required": false,
         "componentDefault": "{}",
         "doc": ""
+      },
+      {
+        "name": "chatText",
+        "type": "Partial<Record<Exclude<keyof ChatSettings, 'ringtone'>, { title: string; hint: string }>>",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "{}",
+        "doc": "Literal text (the host's translation) in place of a chat setting's own title and hint."
       },
       {
         "name": "themePref",

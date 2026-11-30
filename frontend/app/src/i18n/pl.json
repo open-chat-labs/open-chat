@@ -1277,6 +1277,8 @@
     "enterCaption": "Wprowadź podpis",
     "enterInviteCode": "Wpisz swój kod zaproszenia",
     "enterMessage": "Wpisz wiadomość...",
+    "emoticonsToEmoji": "Zamieniaj emotikony na emoji",
+    "emoticonsToEmojiHint": "Wpisanie <3 lub :) wstawia ❤️ lub 🙂. Naciśnij Backspace zaraz potem, aby zachować to, co wpisano.",
     "enterToSend": "Klawisz Enter wysyła wiadomość",
     "errorBlurb": "Przepraszamy, napotkaliśmy nieoczekiwany błąd. Spróbuj ponownie załadować OpenChat.",
     "errorEditingMessage": "Wystąpił nieoczekiwany błąd podczas edytowania Twojej wiadomości",
