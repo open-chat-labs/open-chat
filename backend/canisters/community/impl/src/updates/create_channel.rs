@@ -160,7 +160,7 @@ fn create_channel_impl(
     if args
         .gate_config
         .as_ref()
-        .map(|g| !g.validate(state.data.test_mode))
+        .map(|g| !g.validate(None, state.data.test_mode))
         .unwrap_or_default()
     {
         return Err(OCErrorCode::InvalidAccessGate.into());

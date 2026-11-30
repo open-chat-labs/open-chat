@@ -52,7 +52,12 @@ pub fn prepare(
         })
     } else if let Err(error) = validate_avatar(args.avatar.as_ref()) {
         Err(OCErrorCode::AvatarTooBig.with_json(&error))
-    } else if args.gate_config.as_ref().map(|g| !g.validate(test_mode)).unwrap_or_default() {
+    } else if args
+        .gate_config
+        .as_ref()
+        .map(|g| !g.validate(None, test_mode))
+        .unwrap_or_default()
+    {
         Err(OCErrorCode::InvalidAccessGate.into())
     } else {
         Ok(c2c_create_group::Args {

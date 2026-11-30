@@ -25,7 +25,15 @@ fn update_channel_impl(mut args: Args, state: &mut RuntimeState) -> OCResult<Suc
     }
 
     if let OptionUpdate::SetToSome(gate_config) = &args.gate_config
-        && !gate_config.validate(state.data.test_mode)
+        && !gate_config.validate(
+            state
+                .data
+                .channels
+                .get(&args.channel_id)
+                .and_then(|c| c.chat.gate_config.value.as_ref())
+                .map(|g| g.gate()),
+            state.data.test_mode,
+        )
     {
         return Err(OCErrorCode::InvalidAccessGate.into());
     }
