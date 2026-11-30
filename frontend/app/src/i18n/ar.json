@@ -71,6 +71,7 @@
         "minimumBalanceInfo2": "لا يمكن للمستخدمين الانضمام إلا إذا كان لديهم على الأقل {n} {token} رمز في محفظتهم",
         "minimumBalanceN": "الحد الأدنى لرصيد {n} من الرموز",
         "minimumChitEarned": "الحد الأدنى من CHIT المكتسبة",
+        "minimumPrice": "يجب أن يكون السعر {n} {token} على الأقل",
         "minimumTokenBalance": "الحد الأدنى للرصيد {token}",
         "minStake": "الحد الأدنى للرهان (الرموز)",
         "minStakeN": "الحد الأدنى للرهان {n} من الرموز",

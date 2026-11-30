@@ -71,6 +71,7 @@
         "minimumBalanceInfo2": "Użytkownicy mogą dołączyć tylko wtedy, gdy mają w portfelu co najmniej tokenów {n} {token}",
         "minimumBalanceN": "Minimalne saldo tokenów {n}",
         "minimumChitEarned": "Minimalna zdobyta liczba CHIT",
+        "minimumPrice": "Cena musi wynosić co najmniej {n} {token}",
         "minimumTokenBalance": "Minimalne saldo {token}",
         "minStake": "Minimalna stawka (tokeny)",
         "minStakeN": "Tokeny o minimalnej stawce {n}",

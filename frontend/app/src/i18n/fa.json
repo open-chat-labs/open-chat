@@ -71,6 +71,7 @@
         "minimumBalanceInfo2": "کاربران تنها در صورتی می توانند به آن بپیوندند که حداقل نشانه {n} {token} در کیف پول خود داشته باشند",
         "minimumBalanceN": "حداقل موجودی توکن {n}",
         "minimumChitEarned": "حداقل CHIT کسب شده",
+        "minimumPrice": "قیمت باید حداقل {n} {token} باشد",
         "minimumTokenBalance": "حداقل موجودی {token}",
         "minStake": "حداقل سهم (توکن ها)",
         "minStakeN": "حداقل سهم {n} توکن",

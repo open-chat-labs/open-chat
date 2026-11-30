@@ -71,6 +71,7 @@
         "minimumBalanceInfo2": "Users can only join if they have at least {n} {token} tokens in their wallet",
         "minimumBalanceN": "Minimum balance of {n} tokens",
         "minimumChitEarned": "Minimum CHIT earned",
+        "minimumPrice": "The price must be at least {n} {token}",
         "minimumTokenBalance": "Minimum {token} balance",
         "minStake": "Min stake (tokens)",
         "minStakeN": "Min stake {n} tokens",

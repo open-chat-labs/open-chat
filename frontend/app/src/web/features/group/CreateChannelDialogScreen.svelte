@@ -36,7 +36,7 @@
     import { gateAssets } from "../access/gates.adapter";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
     import { invitePerson } from "./group.adapter";
-    import { candidateFromCreate } from "./settings.adapter";
+    import { candidateFromCreate, createGatesProblem } from "./settings.adapter";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "new_channel" }>> = $props();
 
@@ -82,6 +82,11 @@
 
     // the dialog keeps the form and says it failed when this rejects
     async function create(result: CreateGroupResult) {
+        const problem = createGatesProblem(result, lookups);
+        if (problem) {
+            toastStore.showFailureToast(problem);
+            throw new Error("not created");
+        }
         const blank = client.createCandidateGroup("channel", result.embedded);
         if (blank === undefined) throw new Error("not in a community");
         const avatar = result.avatarFile

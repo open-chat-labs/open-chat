@@ -71,6 +71,7 @@
         "minimumBalanceInfo2": "用户只有钱包中至少有 {n} {token} 代币才能加入",
         "minimumBalanceN": "{n} 代币的最低余额",
         "minimumChitEarned": "获得的最低 CHIT",
+        "minimumPrice": "价格必须至少为 {n} {token}",
         "minimumTokenBalance": "最低 {token} 余额",
         "minStake": "最小股份（代币）",
         "minStakeN": "最小质押 {n} 个代币",

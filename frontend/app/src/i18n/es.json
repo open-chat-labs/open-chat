@@ -71,6 +71,7 @@
         "minimumBalanceInfo2": "Los usuarios solo pueden unirse si tienen al menos {n} {token} tokens en su billetera",
         "minimumBalanceN": "Saldo mínimo de tokens {n}",
         "minimumChitEarned": "CHIT mínimo ganado",
+        "minimumPrice": "El precio debe ser de al menos {n} {token}",
         "minimumTokenBalance": "Saldo mínimo de {token}",
         "minStake": "Apuesta mínima (tokens)",
         "minStakeN": "Apuesta mínima {n} tokens",

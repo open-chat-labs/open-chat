@@ -71,6 +71,7 @@
         "minimumBalanceInfo2": "משתמשים יכולים להצטרף רק אם יש להם לפחות {n} {token} אסימונים בארנק שלהם",
         "minimumBalanceN": "יתרה מינימלית של {n} אסימונים",
         "minimumChitEarned": "מינימום צבירת CHIT",
+        "minimumPrice": "המחיר חייב להיות לפחות {n} {token}",
         "minimumTokenBalance": "יתרה מינימלית של {token}",
         "minStake": "הימור מינימלי (אסימונים)",
         "minStakeN": "אסימוני הימור מינימליים של {n}",
