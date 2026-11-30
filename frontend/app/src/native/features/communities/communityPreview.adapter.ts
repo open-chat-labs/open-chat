@@ -7,7 +7,7 @@ import {
     type ReadonlyMap,
     type ResourceKey,
 } from "@client";
-import { gateLeaves } from "@src/logic/access/gateEvaluation.svelte";
+import { gateLeaves, paymentShortfalls } from "@src/logic/access/gateEvaluation.svelte";
 import { durationParts, ttlDurationId } from "@src/logic/chats/disappearingMessages";
 import { sheetRows, type SheetRow, type SheetRowState } from "../join/joinSheet.adapter";
 
@@ -43,7 +43,12 @@ export function requirementCard(
     store: boolean,
 ): RequirementCard {
     const leaves = gateLeaves(gate).map((leaf) => ({ ...leaf, satisfied: meets(leaf) }));
-    const rows = sheetRows(leaves, tokens, false, store).map((row) => ({
+    const shortfalls = paymentShortfalls(
+        gate,
+        leaves,
+        (ledger) => tokens.get(ledger)?.balance ?? 0n,
+    );
+    const rows = sheetRows(leaves, tokens, shortfalls, false, store).map((row) => ({
         ...row,
         status: i18nKey(STATUS[row.state]),
     }));

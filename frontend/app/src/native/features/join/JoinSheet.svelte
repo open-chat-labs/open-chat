@@ -80,7 +80,13 @@
         if (gate === undefined) return held;
         held = {
             gate,
-            rows: sheetRows(evaluation.leaves, $enhancedCryptoLookup, neuronConfirmed, appStoreBuild),
+            rows: sheetRows(
+                evaluation.leaves,
+                $enhancedCryptoLookup,
+                evaluation.paymentShortfalls,
+                neuronConfirmed,
+                appStoreBuild,
+            ),
         };
         return held;
     });
@@ -149,6 +155,7 @@
             switch (recorded.kind) {
                 case "incomplete":
                     if (recorded.balanceShort) toast($_("access.paymentLeavesBalanceShort"));
+                    if (recorded.paymentsShort) toast($_("access.paymentsExceedBalance"));
                     return;
                 case "next_level":
                     neuronConfirmed = false;

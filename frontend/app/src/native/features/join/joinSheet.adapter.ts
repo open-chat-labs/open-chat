@@ -48,15 +48,16 @@ export type SheetRow = {
 function tokenRow(
     leaf: Extract<EvaluatedLeafGate, { kind: "payment_gate" | "token_balance_gate" }>,
     token: EnhancedTokenDetails,
+    shortfalls: ReadonlyMap<number, bigint>,
 ): SheetRow {
     const pay = leaf.kind === "payment_gate";
     const needed = pay ? leaf.amount : leaf.minBalance;
     const amount = formatTokens(needed, token.decimals);
     const values = { amount, symbol: token.symbol };
     const state: SheetRowState = pay
-        ? token.balance >= needed
-            ? "pay"
-            : "short"
+        ? shortfalls.has(leaf.originalIndex)
+            ? "short"
+            : "pay"
         : leaf.satisfied
           ? "met"
           : "short";
@@ -82,12 +83,15 @@ function tokenRow(
 
 /**
  * The rows for a gate's leaves (GateEvaluation's), with the user's tokens and their balances. A
- * store build (`appStoreBuild`) moves no crypto and sells no Diamond, as v2's store build: a payment
- * can't be met in it, and a Diamond row doesn't offer Get Diamond.
+ * payment is short when it's in `shortfalls` (GateEvaluation's paymentShortfalls: the payments on
+ * a ledger counted together). A store build (`appStoreBuild`) moves no crypto and sells no
+ * Diamond, as v2's store build: a payment can't be met in it, and a Diamond row doesn't offer Get
+ * Diamond.
  */
 export function sheetRows(
     leaves: EvaluatedLeafGate[],
     tokens: ReadonlyMap<string, EnhancedTokenDetails>,
+    shortfalls: ReadonlyMap<number, bigint>,
     neuronConfirmed: boolean,
     store: boolean,
 ): SheetRow[] {
@@ -107,7 +111,7 @@ export function sheetRows(
             // falls through
             case "token_balance_gate": {
                 const token = tokens.get(leaf.ledgerCanister);
-                if (token !== undefined) return tokenRow(leaf, token);
+                if (token !== undefined) return tokenRow(leaf, token, shortfalls);
                 break;
             }
             case "neuron_gate": {

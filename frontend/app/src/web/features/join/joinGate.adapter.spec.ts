@@ -58,6 +58,7 @@ describe("the join gate dialog's props", () => {
             ],
             tokens,
             text,
+            new Map(),
         );
 
         expect(props.community).toEqual({ name: "DAO" });
@@ -72,10 +73,33 @@ describe("the join gate dialog's props", () => {
         expect(props.tokens).toMatchObject([{ symbol: "ICP", held: 2.5 }]);
     });
 
+    // #10714 invariant 1: a payment the wallet can't cover alongside the join's other payments on
+    // its ledger shows as short, so the dialog doesn't offer the join
+    test("a payment short of the ledger's other payments says by how much", () => {
+        const pay = (amount: bigint, i: number) =>
+            leaf({ kind: "payment_gate", ledgerCanister: icp, amount, fee: 0n }, i);
+        const props = joinGateProps(
+            gate(),
+            [pay(150_000_000n, 0), pay(150_000_000n, 1)],
+            tokens,
+            text,
+            new Map([
+                [0, 50_000_000n],
+                [1, 50_000_000n],
+            ]),
+        );
+        expect(props.gates).toMatchObject([{ short: 0.5 }, { short: 0.5 }]);
+    });
+
     test("an 'or' gate is one of any", () => {
         expect(
-            joinGateProps(gate({ operator: "or" } as Partial<EnhancedAccessGate>), [], tokens, text)
-                .rule,
+            joinGateProps(
+                gate({ operator: "or" } as Partial<EnhancedAccessGate>),
+                [],
+                tokens,
+                text,
+                new Map(),
+            ).rule,
         ).toBe("any");
     });
 
@@ -85,6 +109,7 @@ describe("the join gate dialog's props", () => {
             [leaf({ kind: "chit_earned_gate", minEarned: 500 }, 0, true)],
             tokens,
             text,
+            new Map(),
         );
 
         expect(props.gates).toEqual([
@@ -106,6 +131,7 @@ describe("the join gate dialog's props", () => {
             [leaf({ kind: "payment_gate", ledgerCanister: "unknown", amount: 1n, fee: 0n }, 0)],
             tokens,
             text,
+            new Map(),
         );
 
         expect(props.gates).toMatchObject([{ kind: "other", met: false }]);
@@ -114,7 +140,7 @@ describe("the join gate dialog's props", () => {
 
     test("re-checked every so many days for a gate that expires", () => {
         const expiry = BigInt(30 * 24 * 60 * 60 * 1000);
-        expect(joinGateProps(gate({ expiry }), [], tokens, text).recheckDays).toBe(30);
+        expect(joinGateProps(gate({ expiry }), [], tokens, text, new Map()).recheckDays).toBe(30);
     });
 
     test("the dialog's payments come back as the leaves they're for", () => {

@@ -5,7 +5,7 @@ import {
     type LeafGate,
     type PaymentGate,
 } from "@client";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { GateEvaluation } from "../access/gateEvaluation.svelte";
 import { otherRequirement, recordGateChoice } from "./joinGate";
 
@@ -38,6 +38,16 @@ function indexOf(evaluation: GateEvaluation, amount: bigint): number {
 }
 
 describe("recording the join gate dialog's choice", () => {
+    // a wallet that covers every payment below, unless a test says otherwise
+    beforeEach(() => {
+        cryptoBalanceStore.setBalance(icp, 1_000_000_000_000_000_000n);
+        cryptoBalanceStore.setBalance(chat, 1_000_000_000_000_000_000n);
+    });
+    afterEach(() => {
+        cryptoBalanceStore.setBalance(icp, 0n);
+        cryptoBalanceStore.setBalance(chat, 0n);
+    });
+
     // 8b invariant 3: the payment approved for a gate is the gate's own bigint amount, never a
     // value rebuilt from the dialog's number
     test("the payment approved for a gate is the gate's own bigint amount", () => {
@@ -69,6 +79,7 @@ describe("recording the join gate dialog's choice", () => {
         expect(recordGateChoice(evaluation, { paid: [], neuronConfirmed: false }, fee)).toEqual({
             kind: "incomplete",
             balanceShort: false,
+            paymentsShort: false,
         });
         expect(recordGateChoice(evaluation, { paid: [0], neuronConfirmed: false }, fee)).toEqual({
             kind: "next_level",
@@ -150,12 +161,11 @@ describe("recording the join gate dialog's choice", () => {
         expect(recordGateChoice(evaluation, { paid: [0], neuronConfirmed: false }, fee)).toEqual({
             kind: "incomplete",
             balanceShort: false,
+            paymentsShort: false,
         });
     });
 
     describe("a payment out of a balance the gate also asks for", () => {
-        afterEach(() => cryptoBalanceStore.setBalance(chat, 0n));
-
         // pay 10 CHAT + hold 50 CHAT with 55: paying leaves 45, so the gate isn't met
         test("leaves nothing approved, and says the balance is what falls short", () => {
             cryptoBalanceStore.setBalance(chat, 55n);
@@ -174,6 +184,7 @@ describe("recording the join gate dialog's choice", () => {
             expect(recordGateChoice(evaluation, { paid, neuronConfirmed: false }, fee)).toEqual({
                 kind: "incomplete",
                 balanceShort: true,
+                paymentsShort: false,
             });
             // nothing kept: the balance counts in full again, and the payment is still to choose
             expect(evaluation.balanceAfterCurrentCommitments(chat, 55n)).toBe(55n);
@@ -189,6 +200,77 @@ describe("recording the join gate dialog's choice", () => {
                 approvalFee: 100_000n,
             });
         });
+    });
+});
+
+// #10714: two payments on one ledger are paid from one balance, so they're counted together
+describe("payments on one ledger", () => {
+    afterEach(() => cryptoBalanceStore.setBalance(icp, 0n));
+
+    const both = () =>
+        new GateEvaluation(client, [
+            enhanced({
+                kind: "composite_gate",
+                operator: "and",
+                gates: [payment(100n), payment(50n)],
+            }),
+        ]);
+
+    // invariant 1: a join with several payment gates is only offered when the balance covers all
+    // of them together, per ledger. A payment's amount includes its fees (the approval's and the
+    // transfer's), so the sum is what the join costs.
+    test("an 'all' gate's payments are short unless the balance covers them together", () => {
+        cryptoBalanceStore.setBalance(icp, 149n);
+        expect(both().paymentShortfalls).toEqual(
+            new Map([
+                [0, 1n],
+                [1, 1n],
+            ]),
+        );
+
+        cryptoBalanceStore.setBalance(icp, 150n);
+        expect(both().paymentShortfalls.size).toBe(0);
+    });
+
+    test("an 'any' gate's payment needs only its own amount", () => {
+        cryptoBalanceStore.setBalance(icp, 100n);
+        const evaluation = new GateEvaluation(client, [
+            enhanced({
+                kind: "composite_gate",
+                operator: "or",
+                gates: [payment(100n), payment(150n)],
+            }),
+        ]);
+        expect(evaluation.paymentShortfalls).toEqual(new Map([[1, 50n]]));
+    });
+
+    test("a channel's payment counts the community's payment on the same ledger", () => {
+        cryptoBalanceStore.setBalance(icp, 149n);
+        const evaluation = new GateEvaluation(client, [
+            enhanced(payment(100n)),
+            enhanced(payment(50n), "channel"),
+        ]);
+        expect(recordGateChoice(evaluation, { paid: [0], neuronConfirmed: false }, fee)).toEqual({
+            kind: "next_level",
+        });
+        expect(evaluation.paymentShortfalls).toEqual(new Map([[0, 1n]]));
+    });
+
+    // invariant 2: a joiner is never charged for a join the backend then refuses for lack of
+    // funds. Nothing is approved (the approval is what charges them) when the payments don't fit.
+    test("a choice the balance can't cover approves nothing", () => {
+        cryptoBalanceStore.setBalance(icp, 149n);
+        const evaluation = both();
+
+        expect(recordGateChoice(evaluation, { paid: [0, 1], neuronConfirmed: false }, fee)).toEqual(
+            { kind: "incomplete", balanceShort: false, paymentsShort: true },
+        );
+        expect(evaluation.balanceAfterCurrentCommitments(icp, 149n)).toBe(149n);
+
+        cryptoBalanceStore.setBalance(icp, 150n);
+        expect(
+            recordGateChoice(evaluation, { paid: [0, 1], neuronConfirmed: false }, fee),
+        ).toMatchObject({ kind: "ready" });
     });
 });
 

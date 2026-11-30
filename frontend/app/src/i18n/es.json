@@ -88,6 +88,7 @@
         "paymentDistributionMessage": "De esto, el 98 % va a los propietarios de {level} y el 2 % a la tesorería de OpenChat SNS.",
         "paymentFailed": "Pago fallido",
         "paymentLeavesBalanceShort": "El pago se descuenta de tu saldo, que quedaría por debajo del saldo mínimo requerido. Recarga e inténtalo de nuevo.",
+        "paymentsExceedBalance": "Tu billetera no tiene suficiente para hacer todos estos pagos juntos. Recarga e inténtalo de nuevo.",
         "predefinedCredentialIssuer": "Emisor de credenciales predefinido",
         "previewGatedHint": "Unirse tiene {count, plural, one {# requisito} other {# requisitos}}; los verás antes de que se cobre nada.",
         "previewHint": "Únete para enviar mensajes.",
