@@ -2926,6 +2926,8 @@
       "loadingChats": "Loading chats",
       "loadingMembers": "Loading members",
       "loadingMessages": "Loading messages",
+      "loadingPinned": "Loading pinned messages",
+      "loadingThreads": "Loading threads",
       "loadingTokens": "Loading tokens"
     },
     "sortableInputList": {

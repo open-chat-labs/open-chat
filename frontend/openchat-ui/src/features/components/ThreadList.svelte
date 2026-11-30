@@ -3,6 +3,8 @@
   import { useT } from '../../lib/i18n';
   import IconButton from '../../lib/components/IconButton.svelte';
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
+  import Skeleton from '../../lib/components/Skeleton.svelte';
+  import { SKELETON_DELAY_MS } from '../../lib/components/skeleton';
 
   interface Thread {
     author: string;
@@ -31,10 +33,13 @@
     header?: boolean;
     /** The groups are a community's channels: each headed "#name", without the mark or the count (the native list). */
     channelHeads?: boolean;
+    /** The threads are still loading: the list shows the thread skeleton (after SKELETON_DELAY_MS), not that there are
+        none. The header and the filter stay. */
+    loading?: boolean;
     onBack?: () => void;
   }
 
-  let { scopeLabel = 'ui.threadList.scopeChats', groups, headerHeight = '54px', header = true, channelHeads = false, onBack }: Props = $props();
+  let { scopeLabel = 'ui.threadList.scopeChats', groups, headerHeight = '54px', header = true, channelHeads = false, loading = false, onBack }: Props = $props();
   const t = useT();
 
   let filter = $state(0);
@@ -79,7 +84,9 @@
         {/each}
       </div>
     {/each}
-    {#if shown.length === 0}
+    {#if loading && shown.length === 0}
+      <Skeleton variant="thread" count={6} delay={SKELETON_DELAY_MS} />
+    {:else if shown.length === 0}
       <span class="empty">{t(filter === 1 ? 'ui.threadList.caughtUp' : 'ui.threadList.empty')}</span>
     {/if}
   </div>

@@ -1400,4 +1400,12 @@
 - `ConversationHeader`: `loading` (optional), for a chat that isn't there yet. The avatar (in `kind`'s shape), the name and the line under it are the shimmer, at the same height; the name area opens nothing; no statuses, badge, chevron, calls, actions or menu show, since the chat decides which it has. They appear at the end of the row when it comes, and nothing else moves. The panel toggle shows when given.
 - `meta.json` updated (the three).
 - Used by the app: the web chat list's community header while the community loads, and a conversation still loading, both while their screens' code loads and while their data does (v3 web UI polish, #10705). The app draws the real composer under the loading header, inert.
+
+## 2026-11-30 — skeletons for members, pinned messages, threads and activity (#10705), by hand
+- `Skeleton`: `variant="thread"`, `ThreadList`'s rows (a 28px face at the top, the author with the time at the end, the reply, a short count line), read as "Loading threads" (`ui.skeleton.loadingThreads`, new).
+- `ThreadList`: `loading` (optional): while it has no rows, the list shows the thread skeleton under the header and the filter, where it said there were none.
+- `GroupPanel`: `membersLoading` now also shows the member skeleton in the members page's list while it has no rows (it was the quick panel's online list only); `pinnedLoading` (optional, new): the pinned view shows four message runs of skeleton (`ui.skeleton.loadingPinned`, new) in place of "Nothing pinned".
+- `GroupPanel`'s member skeletons, `ActivityPanel`'s and `ThreadList`'s wait `SKELETON_DELAY_MS` before fading in.
+- Docs: the thread skeleton in General's Skeleton section. `meta.json` updated (`Skeleton`, `GroupPanel`, `ThreadList`).
+- Used by the app: the web group panel (members, pinned), the list of threads and the activity feed (#10705). The native tree's thread list doesn't pass `loading`, so it's as before.
 - Not in the design export: to take back to it.

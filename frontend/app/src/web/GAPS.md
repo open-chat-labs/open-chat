@@ -2406,6 +2406,10 @@ design export needs. Each entry says where it came up.
   - the conversation header's pin icon (shown when the chat has pinned messages) opens the
     pinned view; the old one also marked unread pins with a dot, and the header's extra icons have
     no accessible label (`ConversationHeader` takes none).
+  - loading (#10705): until the chat's or community's details are in (`membersLoading`), the
+    online list and the members page show the member skeleton (`GroupPanel`'s `membersLoading`,
+    which the app didn't pass: the list was empty); until the pinned messages are, the pinned view
+    shows the message skeleton (`pinnedLoading`, by hand), where it said "Nothing pinned".
 
 - **DM panel** (4a, `features/dm`): `DmPanel` in the right column for a DM. Changes apply at once
   (the old desktop panel had a Save button); turning disappearing messages on starts at a day,
@@ -4487,8 +4491,8 @@ design export needs. Each entry says where it came up.
     a row never marks its thread read on sight (`threadReadOnSight`, which the old cards use, needs
     the replies on screen, 4c invariant 6): opening the thread reads it. Unfollowing is in the
     open thread (Following) and in a message's menu. The library needs both actions on a row.
-  - **No loading state in `ThreadList`**: the first load shows a spinner in place of the whole list
-    (`TODO(design)`); a reload keeps the list up (the old lists' `initialised` was a const false,
+  - **Loading**: the first load shows `ThreadList`'s skeleton under its header and filter (`loading`,
+    by hand, #10705; it was a spinner in place of the whole list); a reload keeps the list up (the old lists' `initialised` was a const false,
     so theirs went to a spinner on every reload: fixed in `logic/threads/threadPreviews`).
   - **No group avatars in the list**: a chat's mark and a root author's face are swatches
     (`swatchFor`, see Swatches); `followOnly` (followed without replying) isn't known to the client.
