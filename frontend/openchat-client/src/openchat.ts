@@ -7842,34 +7842,41 @@ export class OpenChat {
     /**
      * Sends a message whose content a builder made (a poll, a Meme Fighter meme), replying to the
      * draft's reply, and settles as `sendMessage` does: once it shows in the chat, or when it's
-     * refused before that. The rest of the draft (its text, a payment staged) is left as it was.
-     * Only the new UIs send this way, so one refused for the rules asks for them (`RulesRefusedSend`).
+     * refused before that. Content that can't be kept as failed with Retry (a poll) settles on the
+     * backend's answer instead, so a refusal reaches the builder, which still holds it (#10707).
+     * The rest of the draft (its text, a payment staged) is left as it was. Only the new UIs send
+     * this way, so one refused for the rules asks for them (`RulesRefusedSend`).
      */
     sendContent(
         messageContext: MessageContext,
         content: MessageContent,
     ): Promise<SendMessageOutcome> {
-        return this.#postOnce(messageContext, async (hooks) =>
-            this.#sendWithContent(
-                messageContext,
-                content,
-                false,
-                [],
-                false,
-                undefined,
-                undefined,
-                hooks,
-                "clear_reply",
-                "prompt",
-            ),
+        return this.#postOnce(
+            messageContext,
+            async (hooks) =>
+                this.#sendWithContent(
+                    messageContext,
+                    content,
+                    false,
+                    [],
+                    false,
+                    undefined,
+                    undefined,
+                    hooks,
+                    "clear_reply",
+                    "prompt",
+                ),
+            canRetryMessage(content) ? "shown" : "answered",
         );
     }
 
     // One send at a time from a chat or thread (a second is `busy`), settled as soon as the message
-    // shows in the chat, or when it's refused before that. Never rejects.
+    // shows in the chat (`shown`), or once the backend has answered (`answered`), or when it's
+    // refused before that. Never rejects.
     async #postOnce(
         messageContext: MessageContext,
         send: (hooks: SendHooks) => Promise<SendMessageResponse>,
+        settleWhen: "shown" | "answered" = "shown",
     ): Promise<SendMessageOutcome> {
         const key = messageContextToString(messageContext);
         if (this.#sendsBeingPosted.has(key)) return { kind: "busy" };
@@ -7878,17 +7885,22 @@ export class OpenChat {
             return await new Promise<SendMessageOutcome>((settle) => {
                 let rulesDeclined = false;
                 send({
-                    posted: () => settle({ kind: "posted" }),
+                    posted: () => {
+                        if (settleWhen === "shown") settle({ kind: "posted" });
+                    },
                     rulesDeclined: () => (rulesDeclined = true),
                 }).then(
-                    // settled already if it was posted; otherwise it was refused before posting
+                    // settled already if it was shown and that was enough; otherwise it was
+                    // delivered, or refused before posting or by the backend
                     (resp) =>
                         settle(
-                            resp.kind === "message_throttled"
-                                ? { kind: "throttled" }
-                                : rulesDeclined
-                                  ? { kind: "rules_declined" }
-                                  : { kind: "failed" },
+                            resp.kind === "success" || resp.kind === "transfer_success"
+                                ? { kind: "posted" }
+                                : resp.kind === "message_throttled"
+                                  ? { kind: "throttled" }
+                                  : rulesDeclined
+                                    ? { kind: "rules_declined" }
+                                    : { kind: "failed" },
                         ),
                     (err) => {
                         // the user dismissed the PIN prompt

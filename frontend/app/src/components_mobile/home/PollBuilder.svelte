@@ -13,7 +13,7 @@
     } from "component-lib";
     import {
         allowsVoteChange,
-        MAX_POLL_ANSWER_LENGTH as MAX_ANSWER_LENGTH,
+        MAX_POLL_ANSWER_BYTES as MAX_ANSWER_LENGTH,
         MAX_POLL_ANSWERS as MAX_ANSWERS,
         MAX_POLL_QUESTION_LENGTH as MAX_QUESTION_LENGTH,
         newPollContent,

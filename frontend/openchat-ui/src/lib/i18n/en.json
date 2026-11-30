@@ -2309,6 +2309,7 @@
       "addTwoAnswers": "Add at least two answers",
       "answer": "Answer",
       "answerN": "Answer {n}",
+      "answerTooLong": "One of the answers is too long",
       "answers": "Answers",
       "answersCount": "{count} of {max}",
       "answersDifferent": "Answers must be different",

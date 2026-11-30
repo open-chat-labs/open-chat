@@ -3,9 +3,13 @@
 import {
     formatTokens,
     generatePrizes,
+    MAX_POLL_ANSWER_BYTES,
+    MAX_POLL_ANSWERS,
+    MAX_POLL_QUESTION_LENGTH,
     ONE_DAY,
     ONE_HOUR,
     ONE_WEEK,
+    pollAnswerBytes,
     prizeCosts,
     swapOfferCosts,
     walletApprovalFee,
@@ -20,7 +24,10 @@ import {
     type TokenExchangeRates,
     type UserSummary,
 } from "@client";
-import type { PollDraft } from "@openchat/ui/src/features/components/PollBuilderDialog.svelte";
+import type {
+    PollDraft,
+    PollLimits,
+} from "@openchat/ui/src/features/components/PollBuilderDialog.svelte";
 import type { PrizeToken } from "@openchat/ui/src/features/components/PrizeBuilderDialog.svelte";
 import type {
     CryptoMember,
@@ -35,6 +42,14 @@ import { displayDecimals, wholeTokens } from "@src/logic/wallet/walletTokens";
 
 /** A library resource key (or the app's) with its values, in the app's language. */
 export type Translate = (key: string, values?: Record<string, string | number>) => string;
+
+/** The client's poll limits, as `PollBuilderDialog` takes them: an answer counted in bytes. */
+export const pollLimits: PollLimits = {
+    questionMax: MAX_POLL_QUESTION_LENGTH,
+    answersMax: MAX_POLL_ANSWERS,
+    answerMax: MAX_POLL_ANSWER_BYTES,
+    answerLength: pollAnswerBytes,
+};
 
 /**
  * A poll as `PollBuilderDialog` publishes it, as `newPollContent` takes it: public votes are a poll

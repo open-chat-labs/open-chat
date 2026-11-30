@@ -47,6 +47,7 @@ import {
 } from "@shared";
 import type { OpenChatConfig } from "./config";
 import { OpenChat } from "./openchat";
+import { newPollContent } from "./utils/polls";
 import {
     currentUserStore,
     eventsStore,
@@ -352,6 +353,56 @@ describe("sending from the composer", () => {
             rulesPrompt()?.resolve(false);
             expect(await settled(result)).toEqual({ kind: "rules_declined" });
             expect(sent).toHaveLength(0);
+        });
+
+        // #10707 invariant 2: a poll the backend refuses is never removed from the builder
+        // silently. A refused poll can't be kept in the chat as failed (there's no Retry for it),
+        // so the send settles on the backend's answer and a refusal reaches the builder, which
+        // keeps the poll and says it couldn't be published.
+        describe("a poll, which can't be kept as failed", () => {
+            const poll = newPollContent(
+                {
+                    question: "Lunch?",
+                    answers: ["Pizza", "Tacos"],
+                    durationMs: undefined,
+                    anonymous: true,
+                    showVotesBeforeEndDate: true,
+                    allowMultipleVotesPerUser: false,
+                    allowUserToChangeVote: true,
+                },
+                0,
+            );
+            let subscriber: { onResult: (r: unknown) => void } | undefined;
+
+            beforeEach(() => {
+                subscriber = undefined;
+                startChatVisit(chatId);
+                vi.spyOn(WorkerAgent.prototype, "stream").mockImplementation(((
+                    req: WorkerRequest,
+                ) => {
+                    if (req.kind === "sendMessage") sent.push(req);
+                    return { subscribe: (s: typeof subscriber) => (subscriber = s) };
+                }) as never);
+            });
+
+            function answer(response: unknown) {
+                const req = sent[0];
+                subscriber?.onResult([response, req.kind === "sendMessage" && req.event.event]);
+            }
+
+            test("fails when the backend refuses it", async () => {
+                const result = client.sendContent(context, poll);
+                expect(await settled(result)).toBe("pending");
+                answer({ kind: "error", code: 0, message: "OptionTooLong(100)" });
+                expect(await settled(result)).toEqual({ kind: "failed" });
+            });
+
+            test("is posted once the backend has it", async () => {
+                const result = client.sendContent(context, poll);
+                expect(await settled(result)).toBe("pending");
+                answer({ kind: "success", timestamp: 1n, messageIndex: 0, eventIndex: 1 });
+                expect(await settled(result)).toEqual({ kind: "posted" });
+            });
         });
     });
 
