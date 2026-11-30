@@ -519,6 +519,9 @@ function demoClaimHistory(runLength: number, insuredDays: string[]) {
   return out;
 }
 
+// PollBuilderDialog's limits as the app passes the backend's: up to 10 answers of 100 bytes each
+export const pollLimits = { questionMax: 250, answersMax: 10, answerMax: 100, answerLength: (a: string) => new TextEncoder().encode(a).length };
+
 export const samples: Record<string, Record<string, unknown>> = {
   CreateGroupDialog: {
     gateTokens,
@@ -677,10 +680,13 @@ export const samples: Record<string, Record<string, unknown>> = {
   SortableInputList: { values: ['Pizza', 'Tacos', 'Sushi'] },
   Countdown: { to: Date.now() + 3 * 3600e3 + 12 * 60e3 },
   MiniCall: { start: Date.now() - 754000 },
+  PollBuilderDialog: { limits: pollLimits },
   WebhookDialog: {
     dialogMode: 'edit',
     webhook: { id: 'wh-ci', name: 'ci_builds', color: 'blue', url: 'https://oc.app/webhook/eypkj-sqjl7-lhksa-5j6vq/155810f3b90cb851aa633fc4aa435482' },
     takenNames: ['ci_builds', 'monitoring_alerts'],
+    nameMin: 3,
+    nameMax: 15,
     onSave: () => wait(500),
     onRegenerate: async () => {
       await wait(500);

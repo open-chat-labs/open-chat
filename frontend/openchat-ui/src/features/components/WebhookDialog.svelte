@@ -37,7 +37,6 @@
   type Colour = WebhookColour;
 
   const VALID = /^[A-Za-z0-9_]+$/;
-  const NAME_MAX = 30;
   const LEAVE_MS = 170;
 
   interface Webhook {
@@ -53,6 +52,9 @@
     /** The webhook being edited (edit mode). */
     webhook?: Webhook | null;
     groupName: string;
+    /** The name lengths the backend accepts. */
+    nameMin: number;
+    nameMax: number;
     /** Names already used by webhooks in this chat (the one being edited may be included). */
     takenNames?: string[];
     /** Register (no id) or update a webhook. The dialog closes when this resolves and keeps the form if it rejects. */
@@ -64,7 +66,7 @@
     onCancel?: () => void;
   }
 
-  let { dialogMode = 'register', webhook = null, groupName, takenNames = [], onSave, onRegenerate, onDelete, onCancel }: Props = $props();
+  let { dialogMode = 'register', webhook = null, groupName, nameMin, nameMax, takenNames = [], onSave, onRegenerate, onDelete, onCancel }: Props = $props();
   const t = useT();
 
   let nameEdit = $state<string | null>(null);
@@ -98,7 +100,7 @@
   const url = $derived(urlEdit ?? webhook?.url ?? '');
   const photo = $derived(photoEdit ?? (photoRemoved ? null : (webhook?.avatarUrl ?? null)));
   const taken = $derived(!!name && name.toLowerCase() !== webhook?.name.toLowerCase() && takenNames.some((n) => n.toLowerCase() === name.toLowerCase()));
-  const valid = $derived(VALID.test(name) && !taken);
+  const valid = $derived(VALID.test(name) && name.length >= nameMin && name.length <= nameMax && !taken);
   const invalid = $derived(name.length > 0 && !VALID.test(name));
 
   async function save() {
@@ -209,8 +211,8 @@
           <div class="field-group">
             <span class="caption">{t('ui.webhookDialog.nameCaption')}</span>
             <div class="field" class:invalid>
-              <input value={name} oninput={(e) => (nameEdit = e.currentTarget.value.slice(0, NAME_MAX))} placeholder={t('ui.webhookDialog.namePlaceholder')} maxlength="30" />
-              <span class="left">{NAME_MAX - name.length}</span>
+              <input value={name} oninput={(e) => (nameEdit = e.currentTarget.value.slice(0, nameMax))} placeholder={t('ui.webhookDialog.namePlaceholder')} maxlength={nameMax} />
+              <span class="left">{nameMax - name.length}</span>
             </div>
             <span class="hint" class:invalid={invalid || taken}>
               {t(invalid ? 'ui.webhookDialog.nameInvalid' : taken ? 'ui.webhookDialog.nameTaken' : 'ui.webhookDialog.nameHint')}

@@ -201,7 +201,12 @@ export {
     type LeaveOrDeleteOutcome,
 } from "./utils/leaveOrDelete";
 export { type UserGroupSaveOutcome } from "./utils/userGroups";
-export { webhookFailure, type WebhookSaveOutcome } from "./utils/webhook";
+export {
+    WEBHOOK_NAME_MAX_LENGTH,
+    WEBHOOK_NAME_MIN_LENGTH,
+    webhookFailure,
+    type WebhookSaveOutcome,
+} from "./utils/webhook";
 export {
     memberDisplayNameResult,
     profileChanges,
@@ -253,12 +258,13 @@ export { formatTimeRemaining } from "./utils/time";
 export {
     allowsVoteChange,
     getVotersForAnswer,
-    MAX_POLL_ANSWER_LENGTH,
+    MAX_POLL_ANSWER_BYTES,
     MAX_POLL_ANSWERS,
     MAX_POLL_QUESTION_LENGTH,
     newPollContent,
     newPollVotes,
     percentageOfVote,
+    pollAnswerBytes,
     pollAnswers,
     pollVoteChange,
     pollView,

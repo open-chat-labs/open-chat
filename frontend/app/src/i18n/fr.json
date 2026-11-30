@@ -88,6 +88,7 @@
         "paymentDistributionMessage": "Sur cette somme, 98 % vont au(x) propriétaire(s) {level} et 2 % à la trésorerie d&#39;OpenChat SNS.",
         "paymentFailed": "Paiement échoué",
         "paymentLeavesBalanceShort": "Le paiement est prélevé sur votre solde, qui passerait alors sous le solde minimum requis. Rechargez et réessayez.",
+        "paymentsExceedBalance": "Votre portefeuille ne contient pas assez pour effectuer tous ces paiements ensemble. Rechargez-le et réessayez.",
         "predefinedCredentialIssuer": "Émetteur d'identifiants prédéfini",
         "previewGatedHint": "Rejoindre a {count, plural, one {# condition} other {# conditions}} ; vous les verrez avant tout prélèvement.",
         "previewHint": "Rejoignez pour envoyer des messages.",
@@ -3753,6 +3754,7 @@
         "requested": "Examen demandé. Un modérateur réexaminera la décision et votre compte sera rétabli s'il a été suspendu par erreur."
     },
     "suspendedNotice": {
+        "seeWhy": "Voir pourquoi",
         "appealDeleted": "Vous pouvez faire appel de cette suspension en écrivant à {email}, faute de quoi votre compte sera supprimé le {date}.",
         "appealUnsuspended": "Vous pouvez faire appel de cette suspension en écrivant à {email}. La suspension de votre compte sera levée le {date}.",
         "intro": "Votre compte a été suspendu.",

@@ -42,7 +42,7 @@ test("a reported message reaches the platform moderators", async ({ users, pair 
     expect(ours).toEqual([["Scam"]]);
 });
 
-test("someone a moderator suspends can't send, and is told their account is suspended @desktop-only", async ({
+test("someone a moderator suspends can't send, is told why, and can ask for a human review @desktop-only", async ({
     users,
 }) => {
     const [moderator, suspended] = await Promise.all([
@@ -64,6 +64,14 @@ test("someone a moderator suspends can't send, and is told their account is susp
     await expect(suspended.page.getByText("Account suspended").first()).toBeVisible({
         timeout: 60_000,
     });
+
+    // #10716: the banner opens the notice, with the reason, and a review request gets an answer
+    // (a moderator's own suspension has no automated decision to review, so it may be refused)
+    await suspended.page.getByRole("button", { name: "See why" }).click();
+    const notice = suspended.page.getByRole("dialog", { name: "Account suspended" });
+    await expect(notice.getByText("e2e: spam")).toBeVisible();
+    await notice.getByRole("button", { name: "Request human review" }).click();
+    await expect(notice.getByText(/Review requested|No reviewable sanction/)).toBeVisible();
 });
 
 test("a group a moderator freezes is frozen for its members @desktop-only", async ({

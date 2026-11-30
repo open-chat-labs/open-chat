@@ -322,15 +322,17 @@
     const asked = value.trim();
     if (!checkName || !asked) return;
     nameState = { name: asked, result: 'pending' };
-    nameTimer = setTimeout(async () => {
-      let result: NameCheck | null;
-      try {
-        result = await checkName(asked, kind);
-      } catch {
-        result = null; // can't tell; the host still validates on create
-      }
-      if (name.trim() === asked) nameState = result ? { name: asked, result } : null;
-    }, 400);
+    nameTimer = setTimeout(() => checkNameNow(asked), 400);
+  }
+  async function checkNameNow(asked: string) {
+    if (!checkName) return;
+    let result: NameCheck | null;
+    try {
+      result = await checkName(asked, kind);
+    } catch {
+      result = null; // can't tell; the host still validates on create
+    }
+    if (name.trim() === asked) nameState = result ? { name: asked, result } : null;
   }
   const nameResult = $derived(nameState?.name === name.trim() ? nameState.result : null);
   const nameTaken = $derived(nameResult === 'taken' || nameResult === 'invalid');
@@ -574,6 +576,12 @@
   async function create() {
     // a pending create can't be repeated or dismissed; its result decides what happens next
     if (flow.locked) return;
+    // pressed while the name is still to be checked: check it now, then carry on
+    if (nameResult === 'pending') {
+      clearTimeout(nameTimer);
+      await checkNameNow(name.trim());
+      if (flow.locked) return;
+    }
     // pressing Create without a name sends the user back to the field that needs it
     if (!nameOk || nameTaken || nameResult === 'pending' || (isEmb && !urlOk)) {
       nameTouched = true;

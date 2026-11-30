@@ -116,7 +116,7 @@ import { areOnSameDay } from "../utils/date";
 import { distinctBy, groupWhile, toRecordFiltered } from "../utils/list";
 import { rtcConnectionsManager } from "../utils/rtcConnectionsManager";
 import { formatTokens } from "./cryptoFormatter";
-import { hasOwnerRights, isPermitted } from "./permissions";
+import { hasOwnerRights, isPermitted, isSameOrSenior } from "./permissions";
 import { messageFlagsRestricted, messageRestricted } from "./restrictedContent";
 import { routeForScope } from "./routes";
 import { prizeWithYourClaim } from "./prizes";
@@ -1351,12 +1351,12 @@ export function canChangeRoles(
         return false;
     }
 
-    switch (newRole) {
-        case ROLE_OWNER:
-            return hasOwnerRights(chat.membership.role);
-        default:
-            return isPermitted(chat.membership.role, chat.permissions.changeRoles);
-    }
+    const myRole = chat.membership.role;
+    return (
+        isSameOrSenior(myRole, currRole) &&
+        isSameOrSenior(myRole, newRole) &&
+        isPermitted(myRole, chat.permissions.changeRoles)
+    );
 }
 
 export function canRemoveMembers(chat: ChatSummary): boolean {

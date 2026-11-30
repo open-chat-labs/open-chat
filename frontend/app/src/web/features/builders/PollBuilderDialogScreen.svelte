@@ -1,7 +1,7 @@
 <!-- The composer's "+" → Poll (5d): PollBuilderDialog, published at once as the old builders did
      (sendContent, replying to the draft's reply), its end stamped as it's sent. The dialog waits
-     for the poll to show in the chat, and keeps it with an error if it was refused (the rules
-     turned down, throttled, a send already on its way). -->
+     for the backend to take the poll, and keeps it with an error if it was refused (by the
+     backend, the rules turned down, throttled, a send already on its way). -->
 <script lang="ts">
     import { newPollContent, type OpenChat } from "@client";
     import PollBuilderDialog, {
@@ -9,7 +9,7 @@
     } from "@openchat/ui/src/features/components/PollBuilderDialog.svelte";
     import { getContext } from "svelte";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
-    import { newPoll } from "./builders.adapter";
+    import { newPoll, pollLimits } from "./builders.adapter";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "poll_builder" }>> = $props();
 
@@ -25,4 +25,4 @@
     }
 </script>
 
-<PollBuilderDialog onPublish={publish} {onClose} />
+<PollBuilderDialog limits={pollLimits} onPublish={publish} {onClose} />

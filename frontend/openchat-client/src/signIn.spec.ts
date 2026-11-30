@@ -163,6 +163,19 @@ describe("signing in", () => {
         expect(selectedAuthProviderStore.value).toBe(AuthProvider.II);
     });
 
+    /** #10719 invariant 1: a throw from the auth client's login (an invalid URL, say) fails the
+     * sign-in with a message, back to anonymous, rather than leaving it waiting for ever. */
+    test("a throw from the auth client's window fails, with a message", async () => {
+        const logError = vi.spyOn(client, "logError").mockImplementation(() => {});
+        authWindow.end = () => {
+            throw new TypeError("Invalid URL");
+        };
+        const outcome = await client.signIn({ kind: "auth_client", provider: "nfid" });
+        expect(outcome.kind === "failed" && outcome.reason.key).toBe("loginDialog.unexpectedError");
+        expect(identityStateStore.value.kind).toBe("anon");
+        expect(logError).toHaveBeenCalledOnce();
+    });
+
     /** Invariant 4: a sign-in given up settles cancelled, even if its identity goes on to load. */
     test("given up, it's cancelled whatever the identity comes to", async () => {
         let finish!: () => void;

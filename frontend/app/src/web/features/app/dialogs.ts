@@ -98,7 +98,7 @@ export type LocalDialog =
     | { kind: "convert_group"; chatId: GroupChatIdentifier }
     | {
           kind: "bot";
-          /** Where it is, or would be, installed: a group, or a community (a channel's bots are its community's). */
+          /** Where it is, or would be, installed: a group, a community (a channel's bots are its community's), or the user's direct chats. */
           location: BotInstallationLocation;
           bot: ExternalBotLike;
       }
@@ -123,6 +123,8 @@ export type LocalDialog =
       }
     // the wallet's settings: its token list, the transfer PIN and the display currency (6d)
     | { kind: "wallet_settings" }
+    // a suspended user's suspension notice: why, until when, and asking for a human review
+    | { kind: "suspended" }
     // the requirements joining a group, channel or community has (`gates`, a level at a time),
     // paid for and met before the join is carried on (8b); `name` is what "You joined …" names
     | { kind: "join_gate"; target: JoinTarget; gates: EnhancedAccessGate[]; name: string }
@@ -303,6 +305,9 @@ export const dialogs: Dialogs = {
 
     // the wallet's settings (6d)
     wallet_settings: () => import("../wallet/WalletSettingsDialogScreen.svelte"),
+
+    // a suspended user's suspension notice, from the composer's "Account suspended" (#10716)
+    suspended: () => import("../profile/SuspendedDialogScreen.svelte"),
 
     // the requirements to join a group, channel or community, paid for and met (8b)
     join_gate: () => import("../join/JoinGateDialogScreen.svelte"),

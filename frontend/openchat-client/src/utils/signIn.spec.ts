@@ -1,5 +1,6 @@
 import { AuthProvider, ErrorCode } from "@shared";
 import {
+    authProviderUrl,
     isOwnPrincipal,
     linkedPrincipalProvider,
     linkedSignInProviders,
@@ -273,5 +274,33 @@ describe("a sign-in with a linking code that didn't go through", () => {
         expect(linkingCodeFailure({ message: "offline" })).toMatchObject(
             reason("native.auth.errors.default"),
         );
+    });
+});
+
+// #10719 invariant 1: an invalid URL made the auth client throw, so the sign-in never ended
+describe("the NFID window's URL", () => {
+    const urls = (nfidUrl: string) => ({ internetIdentityUrl: "https://id.ai", nfidUrl });
+    const logo = "applicationLogo=https%3A%2F%2Foc.app%2Fapple-touch-icon.png";
+
+    test("adds the logo to the query the base already has", () => {
+        expect(
+            authProviderUrl(
+                AuthProvider.NFID,
+                urls("https://nfid.one/authenticate/?applicationName=OpenChat"),
+            ),
+        ).toBe(`https://nfid.one/authenticate/?applicationName=OpenChat&${logo}#authorize`);
+    });
+
+    test("is a valid URL from a bare base, as local builds have", () => {
+        const url = authProviderUrl(
+            AuthProvider.NFID,
+            urls("http://qhbym-qaaaa-aaaaa-aaafq-cai.localhost:8080"),
+        );
+        expect(url).toBe(`http://qhbym-qaaaa-aaaaa-aaafq-cai.localhost:8080/?${logo}#authorize`);
+        expect(() => new URL(url!)).not.toThrow();
+    });
+
+    test("Internet Identity's is its URL as configured", () => {
+        expect(authProviderUrl(AuthProvider.II, urls("https://nfid.one"))).toBe("https://id.ai");
     });
 });

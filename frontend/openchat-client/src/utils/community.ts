@@ -12,14 +12,13 @@ import {
     type MemberRole,
     type ResourceKey,
     ROLE_NONE,
-    ROLE_OWNER,
     stripSuspendedGate,
     type UpdateCommunityOutcome,
     type UpdateCommunityResponse,
 } from "@shared";
 import { hasAccessGateChanged } from "./group.svelte";
 import { mergeKeepingOnlyChanged } from "./object";
-import { hasOwnerRights, isPermitted } from "./permissions";
+import { hasOwnerRights, isPermitted, isSameOrSenior } from "./permissions";
 
 export function canChangeRoles(
     { membership, permissions }: CommunitySummary,
@@ -30,12 +29,11 @@ export function canChangeRoles(
         return false;
     }
 
-    switch (newRole) {
-        case ROLE_OWNER:
-            return hasOwnerRights(membership.role);
-        default:
-            return isPermitted(membership.role, permissions.changeRoles);
-    }
+    return (
+        isSameOrSenior(membership.role, currRole) &&
+        isSameOrSenior(membership.role, newRole) &&
+        isPermitted(membership.role, permissions.changeRoles)
+    );
 }
 
 export function canEditCommunity({ membership, permissions }: CommunitySummary): boolean {

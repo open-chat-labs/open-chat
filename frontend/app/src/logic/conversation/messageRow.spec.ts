@@ -595,6 +595,22 @@ describe("prizes", () => {
         });
     });
 
+    // #10715 invariant 1: both trees build their prize cards here
+    test("in an app store build, never offer Claim", async () => {
+        expect(messageRow(prize("icp"), "sent", ctx).message).toMatchObject({ canClaim: true });
+        vi.stubEnv("OC_APP_STORE", "true");
+        vi.resetModules();
+        try {
+            const store = await import("./messageRow");
+            expect(store.messageRow(prize("icp"), "sent", ctx).message).toMatchObject({
+                canClaim: false,
+            });
+        } finally {
+            vi.unstubAllEnvs();
+            vi.resetModules();
+        }
+    });
+
     const sending = () =>
         message({
             content: {

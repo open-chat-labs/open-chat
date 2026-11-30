@@ -88,6 +88,7 @@
         "paymentDistributionMessage": "Di questo, l&#39;98% va ai proprietari di {level} e il 2% alla tesoreria di OpenChat SNS.",
         "paymentFailed": "Pagamento fallito",
         "paymentLeavesBalanceShort": "Il pagamento viene detratto dal tuo saldo, che scenderebbe sotto il saldo minimo richiesto. Ricarica e riprova.",
+        "paymentsExceedBalance": "Il tuo portafoglio non contiene abbastanza per effettuare tutti questi pagamenti insieme. Ricarica e riprova.",
         "predefinedCredentialIssuer": "Emittente di credenziali predefinite",
         "previewGatedHint": "Per unirti ci sono {count, plural, one {# requisito} other {# requisiti}}; li vedrai prima che venga addebitato qualcosa.",
         "previewHint": "Unisciti per inviare messaggi.",
@@ -3753,6 +3754,7 @@
         "requested": "Revisione richiesta. Un moderatore esaminerà la decisione e il tuo account verrà ripristinato se è stato sospeso per errore."
     },
     "suspendedNotice": {
+        "seeWhy": "Scopri perché",
         "appealDeleted": "Puoi presentare ricorso contro questa sospensione scrivendo a {email}, altrimenti il tuo account verrà eliminato il {date}.",
         "appealUnsuspended": "Puoi presentare ricorso contro questa sospensione scrivendo a {email}. La sospensione del tuo account verrà revocata il {date}.",
         "intro": "Il tuo account è stato sospeso.",

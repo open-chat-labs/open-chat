@@ -88,6 +88,7 @@
         "paymentDistributionMessage": "Davon gehen 98 % an den/die Eigentümer von {level} und 2 % an die Kasse von OpenChat SNS.",
         "paymentFailed": "Bezahlung fehlgeschlagen",
         "paymentLeavesBalanceShort": "Die Zahlung wird von deinem Guthaben abgebucht, das danach unter dem erforderlichen Mindestguthaben läge. Lade auf und versuche es erneut.",
+        "paymentsExceedBalance": "Dein Wallet enthält nicht genug, um alle diese Zahlungen zusammen zu leisten. Lade auf und versuche es erneut.",
         "predefinedCredentialIssuer": "Vordefinierter Anmeldeinformationsaussteller",
         "previewGatedHint": "Der Beitritt hat {count, plural, one {# Voraussetzung} other {# Voraussetzungen}}; du siehst sie, bevor etwas abgebucht wird.",
         "previewHint": "Tritt bei, um Nachrichten zu senden.",
@@ -3753,6 +3754,7 @@
         "requested": "Überprüfung angefordert. Ein Moderator wird die Entscheidung prüfen und Ihr Konto wird wiederhergestellt, wenn es irrtümlich gesperrt wurde."
     },
     "suspendedNotice": {
+        "seeWhy": "Grund anzeigen",
         "appealDeleted": "Sie können gegen diese Sperrung Widerspruch einlegen, indem Sie eine E-Mail an {email} senden; andernfalls wird Ihr Konto am {date} gelöscht.",
         "appealUnsuspended": "Sie können gegen diese Sperrung Widerspruch einlegen, indem Sie eine E-Mail an {email} senden. Ihr Konto wird am {date} entsperrt.",
         "intro": "Ihr Konto wurde gesperrt.",

@@ -6,9 +6,9 @@
      library's Field, with its clear ×, as Invite people's), whose placeholder follows the tab.
      Members: the search (a large group holds only its first page of members, so it finds the others
      as the web's panel does), Invite people for someone who may invite, then the members in role
-     sections (Owners, Admins, Moderators, Members). The ⋯ on a member below you offers the roles up
-     to your own where your role meets "Change member roles", and Remove and Block where it meets
-     "Remove / block members" (@client's memberMenu); Block only in a public group, as the backend
+     sections (Owners, Admins, Moderators, Members). The ⋯ on a member at or below your rank offers
+     the roles up to your own where your role meets "Change member roles", and Remove and Block where
+     it meets "Remove / block members" (@client's memberMenu); Block only in a public group, as the backend
      blocks in no other (a channel's blocking is its community's); with neither, it says so in a
      toast. Lapsed: their ⋯ removes them from the group; Blocked: theirs
      unblocks them; both under "Remove / block members" (listedUserMenu). Removing, blocking and

@@ -2,10 +2,12 @@
     import {
         allowsVoteChange,
         iconSize,
+        MAX_POLL_ANSWER_BYTES,
         MAX_POLL_ANSWERS as MAX_ANSWERS,
         MAX_POLL_QUESTION_LENGTH as MAX_QUESTION_LENGTH,
         mobileWidth,
         newPollContent,
+        pollAnswerBytes,
         type PollContent,
         type ResourceKey,
     } from "@client";
@@ -79,6 +81,7 @@
             trimmed !== undefined &&
             trimmed.length > 0 &&
             trimmed.length <= MAX_ANSWER_LENGTH &&
+            pollAnswerBytes(trimmed) <= MAX_POLL_ANSWER_BYTES &&
             !poll.pollAnswers.has(trimmed.toUpperCase())
         );
     }

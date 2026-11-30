@@ -26,6 +26,26 @@ export function signInProvider(method: SignInMethod): AuthProvider {
     }
 }
 
+/**
+ * The auth client window's URL for a provider: Internet Identity's as configured, NFID's with
+ * OpenChat's logo added to whatever query its base has (a local build's is a bare URL).
+ */
+export function authProviderUrl(
+    provider: AuthProvider,
+    urls: { internetIdentityUrl: string; nfidUrl: string },
+): string | undefined {
+    switch (provider) {
+        case AuthProvider.II:
+            return urls.internetIdentityUrl;
+        case AuthProvider.NFID: {
+            const url = new URL(urls.nfidUrl);
+            url.searchParams.set("applicationLogo", "https://oc.app/apple-touch-icon.png");
+            url.hash = "authorize";
+            return url.toString();
+        }
+    }
+}
+
 /** Why an emailed sign-in link couldn't be sent, in the app's words. */
 export function emailLinkFailure(kind: string): ResourceKey {
     switch (kind) {

@@ -17,7 +17,7 @@ import {
     type UserLookup,
     type UserSummary,
 } from "@shared";
-import { roleAsText } from "./permissions";
+import { isSameOrSenior, roleAsText } from "./permissions";
 
 /** The members whose user is held, each with their display name in the chat or community. */
 export function knownMembers(users: UserLookup, members: Iterable<Member>): FullMember[] {
@@ -84,8 +84,12 @@ export function roleChangeFailureMessage(
     });
 }
 
-/** What the viewer may do to a member, as the chat's or community's permissions allow. */
+/**
+ * What the viewer may do to a member, as the chat's or community's permissions allow: `myRole` is
+ * the viewer's role, `promote` and `demote` the client's canPromote / canDemote.
+ */
 export type MemberPermissions = {
+    myRole: MemberRole;
     promote: (from: MemberRole, to: MemberRole) => boolean;
     demote: (from: MemberRole, to: MemberRole) => boolean;
     remove: boolean;
@@ -104,15 +108,17 @@ export type MemberActions = {
 };
 
 /**
- * The role changes, removal and blocking offered for a member: exactly what the permissions
- * allow, except that on your own row you can only step down (never promote yourself, make
- * yourself owner, or remove or block yourself).
+ * The role changes, removal and blocking offered for a member: exactly what the backend allows.
+ * Role changes are canChangeRoles' (no role above your own, no change to anyone above you); removing
+ * and blocking need the permission and your rank to be at least theirs. On your own row you can
+ * only step down (never promote yourself, make yourself owner, or remove or block yourself).
  */
 export function memberActions(
     role: MemberRole,
     isMe: boolean,
     can: MemberPermissions,
 ): MemberActions {
+    const outranked = !isSameOrSenior(can.myRole, role);
     return {
         canPromoteToOwner: !isMe && can.promote(role, ROLE_OWNER),
         canPromoteToAdmin: !isMe && can.promote(role, ROLE_ADMIN),
@@ -120,8 +126,8 @@ export function memberActions(
         canPromoteToModerator: !isMe && can.promote(role, ROLE_MODERATOR),
         canDemoteToModerator: can.demote(role, ROLE_MODERATOR),
         canDemoteToMember: can.demote(role, ROLE_MEMBER),
-        canRemoveMember: !isMe && can.remove,
-        canBlockUser: !isMe && can.block,
+        canRemoveMember: !isMe && !outranked && can.remove,
+        canBlockUser: !isMe && !outranked && can.block,
     };
 }
 
@@ -136,9 +142,8 @@ export function memberRoleChoices(actions: MemberActions): MemberRole[] {
 }
 
 // A group's or channel's members by role, and what the ⋯ on each offers (the native design's
-// Members screen, plan 10): role items up to your own role, and only where your role meets "Change
-// member roles"; Remove (and Block) only where it meets "Remove / block members"; with neither, the
-// ⋯ says why. What the permissions allow is `memberActions`', as the web's panel has it.
+// Members screen, plan 10): what `memberActions` allows, as the web's panel has it; with nothing
+// allowed, the ⋯ says why.
 
 /** A role section of the members list, highest first: Owners, Admins, Moderators, Members. */
 export type MemberSectionId = "owners" | "admins" | "moderators" | "members";
@@ -184,29 +189,31 @@ function sectionRole(role: MemberRole): MemberRole {
 
 /** What a member's ⋯ offers you. */
 export type MemberMenu =
-    // no ⋯: your own row, or someone at or above your role
+    // no ⋯: your own row, someone above your role, or you're a plain member
     | { kind: "none" }
     // a ⋯ that says, in a toast, that your role can't do anything to them here
     | { kind: "not_allowed" }
-    // the roles you can give them (up to your own), and whether you can remove or block them
+    // the roles you can give them, and whether you can remove or block them
     | { kind: "actions"; roles: MemberRole[]; remove: boolean; block: boolean };
 
 /**
- * Whether a member's row has a ⋯ for you with `myRole`: only members below you do. It's
- * `memberMenu`'s "none" without the permissions, cheap enough for every row of a large group; the
- * menu itself is worked out when it's opened.
+ * Whether a member's row has a ⋯ for you with `myRole`: members at or below your rank do (the
+ * backend lets you act on them), unless you're a plain member. It's `memberMenu`'s "none" without
+ * the permissions, cheap enough for every row of a large group; the menu itself is worked out when
+ * it's opened.
  */
 export function memberHasMenu(
     myRole: MemberRole,
     member: { role: MemberRole; isMe: boolean },
 ): boolean {
-    return !member.isMe && compareRoles(member.role, myRole) < 0;
+    return (
+        !member.isMe && compareRoles(myRole, ROLE_MEMBER) > 0 && isSameOrSenior(myRole, member.role)
+    );
 }
 
 /**
- * A member's ⋯, for you with `myRole`: only on members below you; the role choices `actions`
- * allows that aren't above your own role (several owners are allowed, so an owner can make
- * another); remove and block as `actions` allows them.
+ * A member's ⋯, for you with `myRole`: where `memberHasMenu` allows one, the role choices, remove
+ * and block as `actions` allows them.
  */
 export function memberMenu(
     myRole: MemberRole,
@@ -214,7 +221,7 @@ export function memberMenu(
     actions: MemberActions,
 ): MemberMenu {
     if (!memberHasMenu(myRole, member)) return { kind: "none" };
-    const roles = memberRoleChoices(actions).filter((role) => compareRoles(role, myRole) <= 0);
+    const roles = memberRoleChoices(actions);
     const remove = actions.canRemoveMember;
     const block = actions.canBlockUser;
     if (roles.length === 0 && !remove && !block) return { kind: "not_allowed" };

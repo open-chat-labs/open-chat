@@ -1,4 +1,5 @@
 import {
+    currentUserIdStore,
     formatTokens,
     ownUserAvatarUrl,
     type BridgedUserSummary,
@@ -136,10 +137,17 @@ export class ActivityFeedLoad {
     }
 }
 
+// The latest time the signed-in user has marked the feed read up to, kept with whose it is (signing
+// out doesn't reload the page). The summary's read-up-to time stays the server's until the next
+// sync, so without it opening an older event after a newer one sent a lower time, and the newer
+// one was unread again after a reload (#10709).
+let marked: { userId: string; upTo: bigint } | undefined;
+
 /**
  * Marks the feed read up to `upTo` (`readUpTo`: the server's read-up-to time). The client undoes a
  * mark that failed and says so, and a mark that didn't stick rejects here, for the feed to roll its
- * own back and say so. Nothing to do (no time, or one already read) resolves at once.
+ * own back and say so. Nothing to do (no time, or one already read or marked) resolves at once, so
+ * the read-up-to time never moves backwards.
  *
  * It used to check the summary store's read-up-to time after the mark instead, which stays the
  * server's until the next sync: a mark that worked was taken for one that hadn't ("Couldn't update
@@ -150,8 +158,14 @@ export async function markActivityRead(
     upTo: bigint | undefined,
     readUpTo: bigint,
 ): Promise<void> {
-    if (upTo === undefined || upTo <= readUpTo) return;
+    const me = currentUserIdStore.value;
+    const markedUpTo = marked?.userId === me ? marked.upTo : 0n;
+    if (upTo === undefined || upTo <= readUpTo || upTo <= markedUpTo) return;
+    const previous = marked;
+    marked = { userId: me, upTo };
     if (!(await client.markActivityFeedRead(upTo))) {
+        // unless a later mark has moved it on since
+        if (marked?.userId === me && marked.upTo === upTo) marked = previous;
         throw new Error("markActivityFeedRead");
     }
 }

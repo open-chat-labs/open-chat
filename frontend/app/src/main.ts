@@ -19,6 +19,7 @@ import {
     writeNativeCssVariables,
 } from "./theme/themes";
 import { linkFonts } from "./utils/fonts";
+import { isLandingPagePath } from "./utils/landingPagePaths";
 import {
     isNewTree,
     layoutOverrideOf,
@@ -61,6 +62,7 @@ const layoutInputs: LayoutInputs = {
     canHover: matchesMedia("(hover: hover)"),
     nativeApp: isTauriApp(),
     override: storedLayoutOverride(),
+    websitePage: isLandingPagePath(window.location.pathname),
 };
 const layout = selectLayout(layoutInputs);
 const startupLayout: StartupLayout = { layout, inputs: layoutInputs };

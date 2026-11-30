@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest";
 import en from "../../../app/src/i18n/en.json";
-import { webhookChanges, webhookFailure } from "./webhook";
+import {
+    WEBHOOK_NAME_MAX_LENGTH,
+    WEBHOOK_NAME_MIN_LENGTH,
+    webhookChanges,
+    webhookFailure,
+} from "./webhook";
 
 const original = { id: "w", name: "alerts", avatarUrl: "data:image/png;base64,AAA" };
 
@@ -29,5 +34,13 @@ describe("a webhook edit", () => {
         for (const what of ["register", "update", "regenerate"] as const) {
             expect(words(webhookFailure(what).key)).toEqual(expect.any(String));
         }
+    });
+});
+
+describe("webhook name bounds", () => {
+    // #10710: any name the dialogs accept is one register_webhook accepts, so the bounds are the
+    // backend's 3 to 15 (group/impl/src/updates/register_webhook.rs)
+    test("are register_webhook's: 3 to 15 characters", () => {
+        expect([WEBHOOK_NAME_MIN_LENGTH, WEBHOOK_NAME_MAX_LENGTH]).toEqual([3, 15]);
     });
 });

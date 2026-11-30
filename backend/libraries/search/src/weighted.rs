@@ -184,4 +184,18 @@ mod tests {
 
         assert!(doc1.calculate_score(&query) > doc2.calculate_score(&query));
     }
+
+    // #10713: the group index refuses a term over 20 bytes, so the website sends a long term's
+    // first 20 bytes. That start, cut mid-word, still has to find the name it came from.
+    #[test]
+    fn the_first_20_bytes_of_a_long_name_match_it() {
+        // one word, so its cut start is the whole query
+        let name = "OpenChatDevelopersAndFriends";
+        let mut doc = Document::default();
+        doc.add_field(name.to_string(), 5.0, true);
+
+        let query = Query::parse(name[..20].to_string());
+
+        assert!(doc.calculate_score(&query) > 0);
+    }
 }

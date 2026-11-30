@@ -88,6 +88,7 @@
         "paymentDistributionMessage": "其中，98% 归 {level} 所有者所有，2% 归 OpenChat SNS 金库。",
         "paymentFailed": "支付失败",
         "paymentLeavesBalanceShort": "付款将从您的余额中扣除，扣除后余额将低于所需的最低余额。请充值后重试。",
+        "paymentsExceedBalance": "您的钱包余额不足以同时支付所有这些款项。请充值后重试。",
         "predefinedCredentialIssuer": "预定义凭证颁发者",
         "previewGatedHint": "加入需要满足 {count} 项条件；在扣款之前你会看到它们。",
         "previewHint": "加入后即可发送消息。",
@@ -3753,6 +3754,7 @@
         "requested": "已请求复核。版主将复核该决定，如果暂停有误，您的账户将被恢复。"
     },
     "suspendedNotice": {
+        "seeWhy": "查看原因",
         "appealDeleted": "您可以通过发送邮件至 {email} 对此暂停提出申诉，否则您的账户将于 {date} 被删除。",
         "appealUnsuspended": "您可以通过发送邮件至 {email} 对此暂停提出申诉。您的账户将于 {date} 解除暂停。",
         "intro": "您的账户已被暂停。",

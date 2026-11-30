@@ -15,6 +15,8 @@
     symbol?: string;
     ledger?: string;
     amount?: number;
+    /** pay: how much the wallet is short of this payment, counting the join's other payments on its ledger (the host's figure). Without it, the amount less the token's `held`. */
+    short?: number;
     /** neuron, other: title, detail and (neuron) the confirmation wording — resource keys (or literal text). */
     label?: string;
     detail?: string;
@@ -108,7 +110,8 @@
   const rows = $derived(
     gates.map((g) => {
       if (g.kind === 'pay' || g.kind === 'balance') {
-        const sym = g.symbol ?? '', amount = g.amount ?? 0, have = held(sym), tk = token(sym), ok = have >= amount;
+        const sym = g.symbol ?? '', amount = g.amount ?? 0, have = held(sym), tk = token(sym);
+        const short = g.short ?? Math.max(0, amount - have), ok = short <= 0;
         const pay = g.kind === 'pay';
         return {
           gate: g,
@@ -117,7 +120,7 @@
           title: t(pay ? 'ui.joinGateDialog.payAmount' : 'ui.joinGateDialog.holdAmount', { amount: fmt(amount), symbol: sym }),
           detail: t('ui.joinGateDialog.youHave', { amount: fmt(have, 2), symbol: sym }),
           state: (ok ? (pay ? 'pay' : 'met') : 'short') as GateState,
-          short: ok ? 0 : amount - have,
+          short: ok ? 0 : short,
           free: !pay,
         };
       }

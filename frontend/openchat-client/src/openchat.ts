@@ -741,12 +741,14 @@ import {
     swapUnconfirmed,
     swapMinimumOut,
 } from "./utils/swap";
+import { searchTermToSend } from "./utils/searchTerm";
 import { joinGroupFailureMessage, postLoginJoin } from "./utils/join";
 import { rulesAgreedOnJoining, rulesToAccept } from "./utils/rulesOnJoining";
 import { communityPreviewOriginStore, type CommunityPreviewFrom } from "./stores/previewOrigin";
 import { currentTip, tipResult } from "./utils/tip";
 import { cryptoTransferResult } from "./utils/cryptoTransfer";
 import {
+    authProviderUrl,
     emailLinkFailure,
     isOwnPrincipal,
     linkedPrincipalProvider,
@@ -1702,7 +1704,7 @@ export class OpenChat {
 
     getAuthClientOptions(provider: AuthProvider): AuthClientLoginOptions {
         return {
-            identityProvider: this.buildAuthProviderUrl(provider),
+            identityProvider: authProviderUrl(provider, this.config),
             maxTimeToLive: SESSION_TIMEOUT_NANOS,
             derivationOrigin: this.config.iiDerivationOrigin,
         };
@@ -1714,12 +1716,13 @@ export class OpenChat {
 
     // Signs in through the auth client's window (Internet Identity, NFID): "loaded" once the
     // identity has loaded, "closed" if the window gave up (closed, or its own error), "load_failed"
-    // if the identity it gave couldn't be loaded
-    #loginWithAuthClient(): Promise<"loaded" | "closed" | "load_failed"> {
+    // if the identity it gave couldn't be loaded, "failed" if the window couldn't be opened
+    async #loginWithAuthClient(): Promise<"loaded" | "closed" | "load_failed" | "failed"> {
         this.updateIdentityState({ kind: "logging_in" });
         const authProvider = selectedAuthProviderStore.value!;
-        return new Promise((resolve) => {
-            this.#authClient.then((c) => {
+        try {
+            const c = await this.#authClient;
+            return await new Promise((resolve) => {
                 c.login({
                     ...this.getAuthClientOptions(authProvider),
                     onSuccess: () =>
@@ -1743,7 +1746,11 @@ export class OpenChat {
                     },
                 });
             });
-        });
+        } catch (err) {
+            this.updateIdentityState({ kind: "anon" });
+            this.logError("Unable to open the auth client's window", err);
+            return "failed";
+        }
     }
 
     /**
@@ -1774,6 +1781,9 @@ export class OpenChat {
                 case "auth_client": {
                     const login = await this.#loginWithAuthClient();
                     if (login === "closed") return { kind: "cancelled" };
+                    if (login === "failed") {
+                        return { kind: "failed", reason: i18nKey("loginDialog.unexpectedError") };
+                    }
                     if (login === "load_failed") return signInOutcome(identityStateStore.value);
                     break;
                 }
@@ -1809,20 +1819,6 @@ export class OpenChat {
             return { kind: "cancelled" };
         }
         return signInOutcome(identityStateStore.value);
-    }
-
-    buildAuthProviderUrl(authProvider: AuthProvider): string | undefined {
-        switch (authProvider) {
-            case AuthProvider.II:
-                return this.config.internetIdentityUrl;
-            case AuthProvider.NFID:
-                return (
-                    this.config.nfidUrl +
-                    "&applicationLogo=" +
-                    encodeURIComponent("https://oc.app/apple-touch-icon.png") +
-                    "#authorize"
-                );
-        }
     }
 
     // function buildWindowOpenerFeatures(authProvider: AuthProvider): string {
@@ -7843,34 +7839,41 @@ export class OpenChat {
     /**
      * Sends a message whose content a builder made (a poll, a Meme Fighter meme), replying to the
      * draft's reply, and settles as `sendMessage` does: once it shows in the chat, or when it's
-     * refused before that. The rest of the draft (its text, a payment staged) is left as it was.
-     * Only the new UIs send this way, so one refused for the rules asks for them (`RulesRefusedSend`).
+     * refused before that. Content that can't be kept as failed with Retry (a poll) settles on the
+     * backend's answer instead, so a refusal reaches the builder, which still holds it (#10707).
+     * The rest of the draft (its text, a payment staged) is left as it was. Only the new UIs send
+     * this way, so one refused for the rules asks for them (`RulesRefusedSend`).
      */
     sendContent(
         messageContext: MessageContext,
         content: MessageContent,
     ): Promise<SendMessageOutcome> {
-        return this.#postOnce(messageContext, async (hooks) =>
-            this.#sendWithContent(
-                messageContext,
-                content,
-                false,
-                [],
-                false,
-                undefined,
-                undefined,
-                hooks,
-                "clear_reply",
-                "prompt",
-            ),
+        return this.#postOnce(
+            messageContext,
+            async (hooks) =>
+                this.#sendWithContent(
+                    messageContext,
+                    content,
+                    false,
+                    [],
+                    false,
+                    undefined,
+                    undefined,
+                    hooks,
+                    "clear_reply",
+                    "prompt",
+                ),
+            canRetryMessage(content) ? "shown" : "answered",
         );
     }
 
     // One send at a time from a chat or thread (a second is `busy`), settled as soon as the message
-    // shows in the chat, or when it's refused before that. Never rejects.
+    // shows in the chat (`shown`), or once the backend has answered (`answered`), or when it's
+    // refused before that. Never rejects.
     async #postOnce(
         messageContext: MessageContext,
         send: (hooks: SendHooks) => Promise<SendMessageResponse>,
+        settleWhen: "shown" | "answered" = "shown",
     ): Promise<SendMessageOutcome> {
         const key = messageContextToString(messageContext);
         if (this.#sendsBeingPosted.has(key)) return { kind: "busy" };
@@ -7879,17 +7882,22 @@ export class OpenChat {
             return await new Promise<SendMessageOutcome>((settle) => {
                 let rulesDeclined = false;
                 send({
-                    posted: () => settle({ kind: "posted" }),
+                    posted: () => {
+                        if (settleWhen === "shown") settle({ kind: "posted" });
+                    },
                     rulesDeclined: () => (rulesDeclined = true),
                 }).then(
-                    // settled already if it was posted; otherwise it was refused before posting
+                    // settled already if it was shown and that was enough; otherwise it was
+                    // delivered, or refused before posting or by the backend
                     (resp) =>
                         settle(
-                            resp.kind === "message_throttled"
-                                ? { kind: "throttled" }
-                                : rulesDeclined
-                                  ? { kind: "rules_declined" }
-                                  : { kind: "failed" },
+                            resp.kind === "success" || resp.kind === "transfer_success"
+                                ? { kind: "posted" }
+                                : resp.kind === "message_throttled"
+                                  ? { kind: "throttled" }
+                                  : rulesDeclined
+                                    ? { kind: "rules_declined" }
+                                    : { kind: "failed" },
                         ),
                     (err) => {
                         // the user dismissed the PIN prompt
@@ -9648,7 +9656,7 @@ export class OpenChat {
     searchGroups(searchTerm: string, maxResults = 10): Promise<GroupSearchResponse> {
         return this.#worker.send({
             kind: "searchGroups",
-            searchTerm,
+            searchTerm: searchTermToSend(searchTerm),
             flags: appStoreBuild
                 ? moderationFlagsEnabledStore.value & ModerationFlags.UnderReview
                 : moderationFlagsEnabledStore.value,
@@ -9704,7 +9712,7 @@ export class OpenChat {
         }
         return this.#worker.send({
             kind: "exploreBots",
-            searchTerm,
+            searchTerm: searchTermToSend(searchTerm),
             pageIndex,
             pageSize,
             location,
@@ -9722,7 +9730,7 @@ export class OpenChat {
         return this.#worker
             .send({
                 kind: "exploreCommunities",
-                searchTerm,
+                searchTerm: searchTermToSend(searchTerm),
                 pageIndex,
                 pageSize,
                 flags: appStoreBuild ? flags & ModerationFlags.UnderReview : flags,
@@ -9748,7 +9756,7 @@ export class OpenChat {
             .send({
                 kind: "exploreChannels",
                 id,
-                searchTerm,
+                searchTerm: searchTermToSend(searchTerm),
                 pageIndex,
                 pageSize,
             })

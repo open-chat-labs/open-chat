@@ -115,7 +115,10 @@ page load (`selectLayout`): below 768px a v3 build serves the old mobile UI unti
 tree after it, as the web tree is for desktop widths only (10b; the narrow pass was dropped on
 2026-11-14). The shell's minimum width (919px, from Fix Brief - App Shell Layout) keeps the single
 column from showing: a window between 768px and 919px, or one narrowed after load, scrolls the shell
-sideways instead, and below 768px it's offered a reload into the phone layout.
+sideways instead, and below 768px it's offered a reload into the phone layout. The marketing pages
+are the exception: in a browser that gets the native tree they're this tree's at any width, since
+the native tree has no screen for them, and going between them and the app loads the page
+(`loadsAnotherTree`, #10718).
 
 ## In-app routes
 

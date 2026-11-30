@@ -1,4 +1,5 @@
 import {
+    cryptoBalanceStore,
     type AccessGate,
     type EnhancedAccessGate,
     type EnhancedTokenDetails,
@@ -6,7 +7,7 @@ import {
 } from "@client";
 import { GateEvaluation } from "@src/logic/access/gateEvaluation.svelte";
 import { recordGateChoice } from "@src/logic/join/joinGate";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { sheetChoice, sheetRows } from "./joinSheet.adapter";
 
 const icp = "ryjl3-tyaaa-aaaaa-aaaba-cai";
@@ -39,18 +40,26 @@ function sheet(
     diamondMember = false,
     store = false,
 ) {
+    // the wallet's balances, as the client keeps them (the tokens' and the evaluation's)
+    cryptoBalanceStore.setBalance(icp, balances.icp ?? 0n);
+    cryptoBalanceStore.setBalance(chat, balances.chat ?? 0n);
     const evaluation = new GateEvaluation(client(diamondMember), [enhanced(gate)]);
     const tokens = new Map([
         [icp, token(icp, "ICP", balances.icp ?? 0n)],
         [chat, token(chat, "CHAT", balances.chat ?? 0n)],
     ]);
-    const rows = sheetRows(evaluation.leaves, tokens, false, store);
+    const rows = sheetRows(evaluation.leaves, tokens, evaluation.paymentShortfalls, false, store);
     const gateNow = evaluation.gate;
     if (gateNow === undefined) throw new Error("no gate");
     return { evaluation, rows, ...sheetChoice(gateNow, rows, false) };
 }
 
 describe("the requirements sheet (#10375)", () => {
+    afterEach(() => {
+        cryptoBalanceStore.setBalance(icp, 0n);
+        cryptoBalanceStore.setBalance(chat, 0n);
+    });
+
     test("invariant 3: Join approves the gate's own amount for each payment the sheet shows, and nothing else", () => {
         // more digits than a number holds exactly
         const amount = 12_345_678_901_234_567n;
@@ -90,6 +99,19 @@ describe("the requirements sheet (#10375)", () => {
         expect(sheet(pay(300_000_000n), { icp: 299_999_999n }).ready).toBe(false);
         expect(sheet(diamond, {}).ready).toBe(false);
         expect(sheet(diamond, {}).rows[0].getDiamond).toBe(true);
+    });
+
+    // #10714 invariant 1: the payments on one ledger are counted together
+    test("Join can't be pressed while the balance covers only one of two payments on a ledger", () => {
+        const both: AccessGate = {
+            kind: "composite_gate",
+            operator: "and",
+            gates: [pay(300_000_000n), pay(200_000_000n)],
+        };
+        const short = sheet(both, { icp: 499_999_999n });
+        expect(short.rows.map((r) => r.state)).toEqual(["short", "short"]);
+        expect(short.ready).toBe(false);
+        expect(sheet(both, { icp: 500_000_000n }).ready).toBe(true);
     });
 
     test("invariant 8: a store build's sheet never offers Get Diamond, and never pays", () => {
