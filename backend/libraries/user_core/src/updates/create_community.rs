@@ -56,7 +56,12 @@ pub fn prepare(
         Err(OCErrorCode::AvatarTooBig.with_json(&error))
     } else if let Err(error) = validate_banner(args.banner.as_ref()) {
         Err(OCErrorCode::BannerTooBig.with_json(&error))
-    } else if args.gate_config.as_ref().map(|g| !g.validate(test_mode)).unwrap_or_default() {
+    } else if args
+        .gate_config
+        .as_ref()
+        .map(|g| !g.validate(None, test_mode))
+        .unwrap_or_default()
+    {
         Err(OCErrorCode::InvalidAccessGate.into())
     } else if !default_channels_valid(&args.default_channels) {
         Err(OCErrorCode::InvalidChannelName.into())

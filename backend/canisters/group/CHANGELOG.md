@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - A Meme Fighter permission set for the first time is saved, not dropped; only known custom permission subtypes are added ([#10588](https://github.com/open-chat-labs/open-chat/pull/10588))
 - Refuse to save a payment gate priced under 100 of its ledger's transfer fees ([#10736](https://github.com/open-chat-labs/open-chat/pull/10736))
 - A payment gate priced under its 2 transfer fees fails the join without a transfer, instead of the amount wrapping ([#10736](https://github.com/open-chat-labs/open-chat/pull/10736))
+- An edit that keeps a payment gate leaf priced under 100 fees unchanged saves, instead of failing with `InvalidAccessGate` ([#10747](https://github.com/open-chat-labs/open-chat/pull/10747))
 
 ## [[2.0.2236](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2236-group)] - 2026-11-16
 
