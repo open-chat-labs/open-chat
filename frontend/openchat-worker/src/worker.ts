@@ -790,6 +790,7 @@ const handlers: Handlers = {
             payload.messageId,
             payload.deleteMessage,
             payload.csam,
+            payload.reason,
         ),
     approveTransfer: (payload, agent) =>
         agent.approveTransfer(

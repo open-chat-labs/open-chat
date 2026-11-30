@@ -1,5 +1,11 @@
-import type { ModerationReportContent, OpenChat, VaultFileInfoResponse } from "@client";
+import {
+    REPORT_REASONS,
+    type ModerationReportContent,
+    type OpenChat,
+    type VaultFileInfoResponse,
+} from "@client";
 import { describe, expect, test } from "vitest";
+import en from "../../i18n/en.json";
 import {
     OPTIMISTIC_ATTEMPT_MS,
     STALE_ATTEMPT_MS,
@@ -14,12 +20,11 @@ import {
     reportIsCsamish,
     reportMessageUrl,
     reportPeople,
+    reportReasons,
     shownAuthorityReport,
 } from "./moderationReport";
 
-function moderationReport(
-    fields: Partial<ModerationReportContent> = {},
-): ModerationReportContent {
+function moderationReport(fields: Partial<ModerationReportContent> = {}): ModerationReportContent {
     return {
         kind: "moderation_report_content",
         reportIndex: 7n,
@@ -186,9 +191,7 @@ describe("the filing state shown", () => {
             kind: "attempting",
             startedAt: 1000n,
         });
-        expect(shownAuthorityReport(due, undefined, 1000, 1000 + OPTIMISTIC_ATTEMPT_MS)).toBe(
-            due,
-        );
+        expect(shownAuthorityReport(due, undefined, 1000, 1000 + OPTIMISTIC_ATTEMPT_MS)).toBe(due);
         const filed = { kind: "filed" as const, portalReference: "x" };
         expect(shownAuthorityReport(filed, undefined, 1000, 1010)).toBe(filed);
         expect(shownAuthorityReport(undefined, undefined, 1000, 1010)).toBeUndefined();
@@ -224,5 +227,21 @@ describe("the hashes to copy", () => {
             "file 1: sha256 h1 (image/png, 10 bytes)",
             "file 5: photodna hash abc",
         ]);
+    });
+});
+
+describe("why it was reported", () => {
+    // #10717 invariant 2: every reason the report dialog offers maps to one the card can show
+    test("shows every reason the report dialog offers, in its words", () => {
+        const report = en.report as Record<string, string>;
+        for (const reason of REPORT_REASONS) {
+            const [key] = reportReasons(moderationReport({ reasons: [reason] }));
+            expect(key.key).toBe(`report.${reason}`);
+            expect(report[reason]).toBeTruthy();
+        }
+    });
+
+    test("shows none for a report without reasons", () => {
+        expect(reportReasons(moderationReport())).toEqual([]);
     });
 });

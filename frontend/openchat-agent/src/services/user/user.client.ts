@@ -74,6 +74,7 @@ import {
     type UpdatesResponse,
     type Verification,
     type WalletConfig,
+    type ReportReason,
 } from "@shared";
 import type { AgentConfig } from "../../config";
 import {
@@ -202,6 +203,7 @@ import {
     undeleteMessageSuccess,
     unitResult,
     apiOgPreview,
+    apiReportReason,
 } from "../common/chatMappersV2";
 import { DataClient } from "../data/data.client";
 import {
@@ -1116,6 +1118,7 @@ export class UserClient
         messageId: bigint,
         deleteMessage: boolean,
         csam: boolean,
+        reason: ReportReason,
     ): Promise<boolean> {
         return this.update(
             "report_message",
@@ -1124,6 +1127,7 @@ export class UserClient
                 message_id: messageId,
                 delete: deleteMessage,
                 csam,
+                reason: apiReportReason(reason),
                 thread_root_message_index: threadRootMessageIndex,
             },
             isSuccess,

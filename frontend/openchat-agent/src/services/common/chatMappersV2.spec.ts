@@ -5,7 +5,7 @@ import type {
     PendingCryptocurrencyTransfer,
     PriceChartContent,
 } from "@shared";
-import { encodeIcrcAccount } from "@shared";
+import { encodeIcrcAccount, REPORT_REASONS } from "@shared";
 import { describe, expect, test } from "vitest";
 import type {
     MessageContent as TMessageContent,
@@ -18,6 +18,7 @@ import {
     apiExternalBotPermissions,
     apiMaybeAccessGate,
     apiMessageContent,
+    apiReportReason,
     createGroupSuccess,
     groupDetailsUpdatesResponse,
     apiPendingCryptoTransaction,
@@ -25,6 +26,7 @@ import {
     formatIcrcAccount,
     messageContent,
     pendingCryptoTransfer,
+    reportReason,
     sendMessageSuccess,
     transferFrom,
 } from "./chatMappersV2";
@@ -427,5 +429,46 @@ describe("a new group", () => {
             canisterId: { kind: "group_chat", groupId: recipient },
             localUserIndex: ledger,
         });
+    });
+});
+
+describe("report reasons", () => {
+    // #10717 invariant 1: the reason the reporter picks is sent, and reads back as the same reason
+    // on the moderators' card
+    test("every reason offered is sent as its own canister reason and reads back the same", () => {
+        const sent = REPORT_REASONS.map(apiReportReason);
+        expect(new Set(sent).size).toBe(REPORT_REASONS.length);
+        expect(sent.map(reportReason)).toEqual([...REPORT_REASONS]);
+    });
+
+    test("the moderators' card carries the reporters' reasons", () => {
+        const sender = Principal.fromText(recipient).toUint8Array();
+        const content = messageContent(
+            {
+                ModerationReport: {
+                    report_index: 1n,
+                    chat_id: { Group: sender },
+                    thread_root_message_index: undefined,
+                    message_index: 2,
+                    message_id: 3n,
+                    sender,
+                    reporters: [sender],
+                    reasons: ["Scam", "Threat"],
+                    flagged_categories: 0,
+                    auto_sanctioned: false,
+                    content_excerpt: undefined,
+                    blob_references: [],
+                    media_matches: [],
+                    is_blocked_attempt: false,
+                    reported_at: 4n,
+                    status: "Pending",
+                },
+            } as TMessageContent,
+            "user-1",
+        );
+        expect(content.kind === "moderation_report_content" && content.reasons).toEqual([
+            "scam",
+            "threat",
+        ]);
     });
 });

@@ -120,6 +120,7 @@ pub(crate) fn c2c_csam_upload_detected_impl(matches: Vec<CsamUploadMatch>, state
                         message_id: attempt_report.message_id,
                         sender: user_id,
                         reporters: Vec::new(),
+                        reasons: Vec::new(),
                         categories: types::ModerationCategories::SEXUAL_MINORS,
                         classification_failed: false,
                         auto_sanctioned: sanction_applied,

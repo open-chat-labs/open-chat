@@ -14,7 +14,8 @@ use testing::rng::{random_from_u128, random_principal, random_string};
 use types::{
     BlobReference, ChannelId, ChatEvent, ChatId, CommunityId, EventIndex, FileContent, Hash, ImageContent,
     MediaScanBlobOutcome, MediaScanConfig, MediaScanMatch, MediaScanProvider, MediaScanVerdict, MessageContent,
-    MessageContentInitial, ModerationReportContent, ModerationReportStatus, SuspensionAction, ThumbnailData, UnitResult,
+    MessageContentInitial, ModerationReportContent, ModerationReportStatus, ReportReason, SuspensionAction, ThumbnailData,
+    UnitResult,
 };
 use user_index_canister::propose_protected_action::ProtectedAction;
 use user_index_canister::resolve_moderation_report::ModerationVerdict;
@@ -182,6 +183,7 @@ fn report_then_upheld_as_csam_verdict_applies_sanction() {
             message_id,
             delete: false,
             csam: false,
+            reason: None,
         },
     );
     assert!(matches!(report_response, UnitResult::Success));
@@ -419,6 +421,7 @@ fn repeat_reports_of_same_message_attach_to_a_single_report() {
                 message_id,
                 delete: false,
                 csam: false,
+                reason: Some(ReportReason::Scam),
             },
         )
     };
@@ -446,6 +449,8 @@ fn repeat_reports_of_same_message_attach_to_a_single_report() {
     let reports = get_moderation_reports(env, &test_data);
     assert_eq!(reports.len(), 1);
     assert_eq!(reports[0].reporters, vec![test_data.reporter.user_id]);
+    // Invariant 1 of #10717: the reason the reporter picked reaches the moderators' alert
+    assert_eq!(reports[0].reasons, vec![ReportReason::Scam]);
 }
 
 #[test]
@@ -527,6 +532,7 @@ fn escalated_media_report_upheld_as_csam_vaults_evidence() {
             message_id,
             delete: false,
             csam: false,
+            reason: None,
         },
     );
     assert!(matches!(report_response, UnitResult::Success));
@@ -883,6 +889,7 @@ fn csam_asserted_report_applies_auto_sanction_and_dismissal_reverses() {
             message_id,
             delete: false,
             csam: true,
+            reason: None,
         },
     );
     assert!(matches!(report_response, UnitResult::Success));
@@ -1020,6 +1027,7 @@ fn csam_asserted_media_report_quarantines_immediately() {
             message_id,
             delete: false,
             csam: true,
+            reason: None,
         },
     );
     assert!(matches!(report_response, UnitResult::Success));
@@ -1223,6 +1231,7 @@ fn shared_blob_evidence_survives_dismissal_of_a_sibling_report() {
                 message_id: *message_id,
                 delete: false,
                 csam: true,
+                reason: None,
             },
         );
         assert!(matches!(report_response, UnitResult::Success));
@@ -1368,6 +1377,7 @@ fn media_report_dismissal_releases_the_vault() {
             message_id,
             delete: false,
             csam: true,
+            reason: None,
         },
     );
     assert!(matches!(report_response, UnitResult::Success));
@@ -1554,6 +1564,7 @@ fn a_moderator_can_resolve_their_own_csam_assertion_only_by_upholding_it_as_csam
             message_id,
             delete: false,
             csam: true,
+            reason: None,
         },
     );
     tick_many(env, 10);
@@ -1647,6 +1658,7 @@ fn moderator_cannot_resolve_a_report_against_their_own_message() {
             message_id,
             delete: false,
             csam: false,
+            reason: None,
         },
     );
     assert!(matches!(report_response, UnitResult::Success));
@@ -3765,6 +3777,7 @@ fn reporter_asserted_pin_blocks_without_sanction() {
             message_id,
             delete: false,
             csam: true,
+            reason: None,
         },
     );
     tick_many(env, 10);
@@ -4111,6 +4124,7 @@ fn machine_detection_in_user_report_still_sanctions_attempts() {
             message_id,
             delete: false,
             csam: false,
+            reason: None,
         },
     );
     tick_many(env, 5);
@@ -4329,6 +4343,7 @@ fn unsanctioned_attempt_notices_are_throttled() {
             message_id,
             delete: false,
             csam: true,
+            reason: None,
         },
     );
     tick_many(env, 10);
@@ -5390,6 +5405,7 @@ fn legal_hold_blocks_destruction_of_vaulted_evidence() {
             message_id,
             delete: false,
             csam: false,
+            reason: None,
         },
     );
     tick_many(env, 10);
@@ -5514,6 +5530,7 @@ fn clearing_a_hold_which_would_release_evidence_requires_two_operators() {
             message_id,
             delete: false,
             csam: true,
+            reason: None,
         },
     );
     tick_many(env, 10);
@@ -5672,6 +5689,7 @@ fn a_holds_protection_extends_to_sibling_reports_sharing_the_blob() {
                 message_id: *message_id,
                 delete: false,
                 csam: true,
+                reason: None,
             },
         );
         assert!(matches!(report_response, UnitResult::Success));
@@ -6369,6 +6387,7 @@ fn setup_automated_filing(env: &mut PocketIc, canister_ids: &CanisterIds, test_d
             message_id,
             delete: false,
             csam: false,
+            reason: None,
         },
     );
     assert!(matches!(report_response, UnitResult::Success));

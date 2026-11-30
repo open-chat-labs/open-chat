@@ -24,7 +24,11 @@ describe("the vault access log", () => {
     test("never silently truncates: a bucket that never ends is a failure", async () => {
         const client = {
             vaultLog: async (): Promise<VaultLogResponse> =>
-                ({ kind: "success", entries: [entry(0, 0n)], total: 1_000_000n }) as VaultLogResponse,
+                ({
+                    kind: "success",
+                    entries: [entry(0, 0n)],
+                    total: 1_000_000n,
+                }) as VaultLogResponse,
         };
         await expect(fetchFileAccessLog(client, { canisterId: "b", blobId: 1n })).rejects.toThrow();
     });

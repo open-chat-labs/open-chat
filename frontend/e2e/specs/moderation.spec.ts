@@ -33,9 +33,13 @@ test("a reported message reaches the platform moderators", async ({ users, pair 
     await report.getByRole("button", { name: "Report", exact: true }).click();
     await expect(b.page.getByText(/reported/i).first()).toBeVisible();
 
-    // a new report, about this group
+    // a new report, about this group, with the reason picked (#10717)
     await expect.poll(() => reports(moderator)).not.toBe(before);
     expect(await reports(moderator)).toContain(groupId);
+    const ours = (JSON.parse(await reports(moderator)) as { reasons?: object }[])
+        .filter((r) => JSON.stringify(r).includes(groupId))
+        .map((r) => Object.values(r.reasons ?? {}));
+    expect(ours).toEqual([["Scam"]]);
 });
 
 test("someone a moderator suspends can't send, is told why, and can ask for a human review @desktop-only", async ({

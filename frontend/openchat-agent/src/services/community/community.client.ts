@@ -48,6 +48,7 @@ import type {
     PinMessageResponse,
     RegisterPollVoteResponse,
     RegisterProposalVoteResponse,
+    ReportReason,
     RemoveMemberResponse,
     ResetInviteCodeResponse,
     RulesBeforeJoiningResponse,
@@ -236,6 +237,7 @@ import {
     updateGroupSuccess,
     videoCallParticipantsSuccess,
     webhookDetails,
+    apiReportReason,
 } from "../common/chatMappersV2";
 import { DataClient } from "../data/data.client";
 import { apiOptionalGroupPermissions, apiUpdatedRules } from "../group/mappersV2";
@@ -1505,6 +1507,7 @@ export class CommunityClient
         messageId: bigint,
         deleteMessage: boolean,
         csam: boolean,
+        reason: ReportReason,
     ): Promise<boolean> {
         return this.update(
             chatId.communityId,
@@ -1515,6 +1518,7 @@ export class CommunityClient
                 message_id: messageId,
                 delete: deleteMessage,
                 csam,
+                reason: apiReportReason(reason),
             },
             (resp) => resp === "Success",
             CommunityReportMessageArgs,

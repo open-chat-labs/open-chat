@@ -876,6 +876,10 @@ pub struct ModerationReportContent {
     pub sender: UserId,
     // Empty if the alert was triggered by the automated moderation pipeline
     pub reporters: Vec<UserId>,
+    // The reasons the reporters gave, each once (reports made before reasons were sent gave none)
+    #[serde(default)]
+    #[ts(as = "Option<Vec<ReportReason>>", optional)]
+    pub reasons: Vec<ReportReason>,
     pub flagged_categories: u32,
     // Distinguishes "the classifier found nothing" (false, no flagged categories) from "the
     // classifier could not check this content" (true - API failure after retries): a failed
@@ -958,6 +962,19 @@ pub enum ModerationReportStatus {
 pub struct ModerationReportResolution {
     pub moderator: UserId,
     pub timestamp: TimestampMillis,
+}
+
+// Why a user reported a message, as they picked it from the report dialog's list
+#[ts_export]
+#[derive(CandidType, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ReportReason {
+    Threat,
+    ChildSexualAbuse,
+    NonConsensualSexual,
+    Sexual,
+    SelfHarm,
+    Violence,
+    Scam,
 }
 
 #[ts_export]
@@ -1547,5 +1564,53 @@ mod tests {
             notification_text(&format!("Hi @UserId({known}) and @UserId({unknown})"), &mentioned),
             format!("Hi @julian and @UserId({unknown})")
         );
+    }
+
+    // Invariant 3 of #10717: moderation report cards stored before the upgrade (the community's
+    // chat events) and queued moderation reports (the UserIndex's event queue) still deserialize,
+    // with no reasons. Both are stored with this msgpack encoding
+    #[test]
+    fn a_moderation_report_stored_without_reasons_loads_with_none() {
+        let user: UserId = Principal::from_slice(&[1; 10]).into();
+        let report = ModerationReportContent {
+            report_index: Some(1),
+            chat_id: Chat::Group(Principal::from_slice(&[2; 10]).into()),
+            thread_root_message_index: None,
+            message_index: 3.into(),
+            message_id: 4u64.into(),
+            sender: user,
+            reporters: vec![user],
+            reasons: vec![ReportReason::Scam],
+            flagged_categories: 0,
+            classification_failed: false,
+            auto_sanctioned: false,
+            content_excerpt: None,
+            blob_references: Vec::new(),
+            media_matches: Vec::new(),
+            is_blocked_attempt: false,
+            reported_at: 5,
+            status: ModerationReportStatus::Pending,
+            authority_report: None,
+        };
+        let content = MessageContent::ModerationReport(report);
+
+        // the same content as it was encoded before `reasons` existed
+        let mut value: rmpv::Value =
+            rmpv::decode::read_value(&mut msgpack::serialize_then_unwrap(&content).as_slice()).unwrap();
+        let rmpv::Value::Map(variant) = &mut value else {
+            panic!("{value:?}")
+        };
+        let rmpv::Value::Map(fields) = &mut variant[0].1 else {
+            panic!("{variant:?}")
+        };
+        fields.retain(|(key, _)| key.as_str() != Some("reasons"));
+        let mut bytes = Vec::new();
+        rmpv::encode::write_value(&mut bytes, &value).unwrap();
+
+        let MessageContent::ModerationReport(decoded) = msgpack::deserialize_then_unwrap::<MessageContent>(&bytes) else {
+            panic!("Expected a moderation report");
+        };
+        assert!(decoded.reasons.is_empty());
+        assert_eq!(decoded.reporters, vec![user]);
     }
 }

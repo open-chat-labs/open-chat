@@ -107,6 +107,7 @@ fn add_report(args: &Args, state: &mut RuntimeState) -> Result<ReportAction, Res
         already_deleted: args.already_deleted,
         reporter: args.reporter,
         csam,
+        reason: args.reason,
         timestamp: state.env.now(),
     };
     match state.data.reported_messages.add_report(add_report_args) {
@@ -197,6 +198,7 @@ fn csam_assertion_alert(report_index: u64, report: &ReportedMessage, now: Timest
         message_id: report.message_id,
         sender: report.sender,
         reporters: report.reports.keys().copied().collect(),
+        reasons: report.reasons_given(),
         categories: ModerationCategories::SEXUAL_MINORS,
         classification_failed: false,
         auto_sanctioned: true,
@@ -377,6 +379,7 @@ fn handle_moderation_result(
                 message_id: reported_message.message_id,
                 sender: reported_message.sender,
                 reporters: reported_message.reports.keys().copied().collect(),
+                reasons: reported_message.reasons_given(),
                 categories,
                 classification_failed,
                 auto_sanctioned: is_csam,
@@ -427,7 +430,7 @@ mod tests {
     use super::*;
     use crate::model::reported_messages::ReportedMessages;
     use candid::Principal;
-    use types::{Chat, MessageContent, TextContent};
+    use types::{Chat, MessageContent, ReportReason, TextContent};
 
     // Invariant 2 of #10393: the alert posted when a CSAM assertion escalates a report that has no
     // alert (a legacy FlaggedOnly outcome) includes the excerpt stored when it was classified
@@ -443,6 +446,7 @@ mod tests {
             reporter: Principal::from_slice(&[3; 10]).into(),
             already_deleted: false,
             csam: false,
+            reason: Some(ReportReason::Sexual),
             timestamp: 1,
         }) else {
             panic!("Expected AddReportResult::New");
@@ -469,5 +473,7 @@ mod tests {
         let alert = csam_assertion_alert(index, reported_messages.get(index).unwrap(), 3);
 
         assert_eq!(alert.content_excerpt.as_deref(), Some("the reported text"));
+        // Invariant 1 of #10717: the moderators' alert shows the reason the reporter picked
+        assert_eq!(alert.reasons, vec![ReportReason::Sexual]);
     }
 }

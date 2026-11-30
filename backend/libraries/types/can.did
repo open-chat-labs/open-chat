@@ -324,6 +324,7 @@ type ModerationReportContent = record {
     message_id : MessageId;
     sender : UserId;
     reporters : vec UserId;
+    reasons : vec ReportReason;
     flagged_categories : nat32;
     classification_failed : bool;
     auto_sanctioned : bool;
@@ -334,6 +335,16 @@ type ModerationReportContent = record {
     reported_at : TimestampMillis;
     status : ModerationReportStatus;
     authority_report : opt AuthorityReportState;
+};
+
+type ReportReason = variant {
+    Threat;
+    ChildSexualAbuse;
+    NonConsensualSexual;
+    Sexual;
+    SelfHarm;
+    Violence;
+    Scam;
 };
 
 type ModerationReportStatus = variant {

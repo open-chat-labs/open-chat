@@ -32,6 +32,7 @@ import type {
     PublicGroupSummaryResponse,
     RegisterPollVoteResponse,
     RegisterProposalVoteResponse,
+    ReportReason,
     RemoveMemberResponse,
     ResetInviteCodeResponse,
     RulesBeforeJoiningResponse,
@@ -176,6 +177,7 @@ import {
     videoCallParticipantsSuccess,
     webhookDetails,
     apiOgPreview,
+    apiReportReason,
 } from "../common/chatMappersV2";
 import { publicSummarySuccess } from "../common/publicSummaryMapperV2";
 import { DataClient } from "../data/data.client";
@@ -968,6 +970,7 @@ export class GroupClient
         messageId: bigint,
         deleteMessage: boolean,
         csam: boolean,
+        reason: ReportReason,
     ): Promise<boolean> {
         return this.update(
             groupId,
@@ -977,6 +980,7 @@ export class GroupClient
                 message_id: messageId,
                 delete: deleteMessage,
                 csam,
+                reason: apiReportReason(reason),
             },
             isSuccess,
             GroupReportMessageArgs,

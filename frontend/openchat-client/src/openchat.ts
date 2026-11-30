@@ -309,6 +309,7 @@ import {
     type ReadonlyMap,
     type Referral,
     type RegisterProposalVoteResponse,
+    type ReportReason,
     type RegisterUserResponse,
     type RehydratedMessagePreview,
     type RejectReason,
@@ -443,7 +444,7 @@ import {
     rulesRefusal,
     type RulesRefusal,
 } from "./utils/rulesRefusal";
-import { isCsamReport, type ReportReason } from "./utils/report";
+import { isCsamReport } from "./utils/report";
 import {
     failedCopy,
     keepsLaterMessagesBelow,
@@ -12133,6 +12134,7 @@ export class OpenChat {
                 messageId,
                 deleteMessage,
                 csam: isCsamReport(reason),
+                reason,
             })
             .catch(() => false);
     }

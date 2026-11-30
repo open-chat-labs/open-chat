@@ -12916,6 +12916,7 @@ dependencies = [
  "oc_error_codes",
  "rand 0.10.2",
  "range-set",
+ "rmpv",
  "serde",
  "serde_bytes",
  "sha2 0.11.0",

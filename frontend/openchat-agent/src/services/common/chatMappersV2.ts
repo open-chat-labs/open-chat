@@ -92,6 +92,7 @@ import type {
     ModerationReportContent,
     ModerationReportStatus,
     ReportedMessageContent,
+    ReportReason,
     SearchGroupChatResponse,
     SendMessageResponse,
     SenderContext,
@@ -197,6 +198,7 @@ import type {
     CallParticipant as TCallParticipant,
     Chat as TChat,
     ModerationReportContent as TModerationReportContent,
+    ReportReason as TReportReason,
     ModerationReportStatus as TModerationReportStatus,
     ChatEvent as TChatEvent,
     ChatMetrics as TChatMetrics,
@@ -875,6 +877,27 @@ export function messageContent(value: TMessageContent, sender: string): MessageC
     return { kind: "unsupported_content" };
 }
 
+// A reason as the canisters name it (types::ReportReason), for each reason the dialogs offer
+const API_REPORT_REASONS: Record<ReportReason, TReportReason> = {
+    threat: "Threat",
+    child: "ChildSexualAbuse",
+    nonConsensual: "NonConsensualSexual",
+    sexual: "Sexual",
+    selfHarm: "SelfHarm",
+    violence: "Violence",
+    scam: "Scam",
+};
+
+export function apiReportReason(reason: ReportReason): TReportReason {
+    return API_REPORT_REASONS[reason];
+}
+
+export function reportReason(value: TReportReason): ReportReason | undefined {
+    return (Object.keys(API_REPORT_REASONS) as ReportReason[]).find(
+        (r) => API_REPORT_REASONS[r] === value,
+    );
+}
+
 function moderationReportContent(value: TModerationReportContent): ModerationReportContent {
     return {
         kind: "moderation_report_content",
@@ -885,6 +908,7 @@ function moderationReportContent(value: TModerationReportContent): ModerationRep
         messageId: toBigInt64(value.message_id),
         sender: principalBytesToString(value.sender),
         reporters: value.reporters.map(principalBytesToString),
+        reasons: (value.reasons ?? []).flatMap((r) => reportReason(r) ?? []),
         flaggedCategories: value.flagged_categories,
         classificationFailed: value.classification_failed ?? false,
         isBlockedAttempt: value.is_blocked_attempt ?? false,

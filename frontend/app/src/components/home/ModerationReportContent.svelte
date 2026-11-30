@@ -27,6 +27,7 @@
         reportIsCsam,
         reportMessageUrl,
         reportPeople,
+        reportReasons,
     } from "@src/logic/moderation/moderationReport";
     import { ModerationReportCard } from "@src/logic/moderation/moderationReportCard.svelte";
 
@@ -57,6 +58,7 @@
     let attemptIsStale = $derived(card.attemptIsStale);
     let canOpenFiling = $derived(card.canOpenFiling);
     let people = $derived(reportPeople(content, (id) => $allUsersStore.get(id)?.username));
+    let reasons = $derived(reportReasons(content));
     let moderator = $derived(people.moderator);
     let sender = $derived(people.sender);
     let reporters = $derived(people.reporters);
@@ -114,6 +116,19 @@
                     {/if}
                 </Body>
             </Row>
+            {#if reasons.length > 0}
+                <Row gap="md">
+                    <Body uppercase colour="textSecondary" width={{ size: "6rem" }}>
+                        <Translatable resourceKey={i18nKey("report.reason")} />
+                    </Body>
+                    <Body>
+                        {#each reasons as reason, i (reason.key)}
+                            {#if i > 0};{/if}
+                            <Translatable resourceKey={reason} />
+                        {/each}
+                    </Body>
+                </Row>
+            {/if}
             {#if categories.length > 0}
                 <Row gap="md">
                     <Body uppercase colour="textSecondary" width={{ size: "6rem" }}>

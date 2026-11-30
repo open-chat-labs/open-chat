@@ -34,6 +34,7 @@
         reportIsCsamish,
         reportMessageUrl,
         reportPeople,
+        reportReasons,
     } from "@src/logic/moderation/moderationReport";
     import { ModerationReportCard } from "@src/logic/moderation/moderationReportCard.svelte";
     import { ncaReporterUrl } from "@src/utils/ncaFiling";
@@ -63,6 +64,8 @@
     const gate = card.gate;
 
     const people = $derived(reportPeople(content, (id) => $allUsersStore.get(id)?.username));
+    // why the reporters reported it, as the report dialog listed each reason (#10717)
+    const reasons = $derived(reportReasons(content));
     const csam = $derived(reportIsCsam(content));
     const csamish = $derived(reportIsCsamish(content));
     const categories = $derived(flaggedCategoryNames(content.flaggedCategories));
@@ -128,6 +131,10 @@
                     ? $_("moderationReport.pipeline")
                     : people.reporters.join(", ")}
             </dd>
+            {#if reasons.length > 0}
+                <dt>{$_("report.reason")}</dt>
+                <dd>{reasons.map((r) => interpolateNewUi($_, r)).join("; ")}</dd>
+            {/if}
             {#if categories.length > 0}
                 <dt>{$_("moderationReport.categories")}</dt>
                 <dd class="pills">

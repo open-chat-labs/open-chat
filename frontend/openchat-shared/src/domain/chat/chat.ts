@@ -858,6 +858,27 @@ export const BlockedContentSchema = Type.Object({
 });
 export type BlockedContent = Static<typeof BlockedContentSchema>;
 
+/** Why a message is reported. */
+export type ReportReason =
+    | "threat"
+    | "child"
+    | "nonConsensual"
+    | "sexual"
+    | "selfHarm"
+    | "violence"
+    | "scam";
+
+/** The reasons the report dialogs offer, in the order they're listed. */
+export const REPORT_REASONS: readonly ReportReason[] = [
+    "threat",
+    "child",
+    "nonConsensual",
+    "sexual",
+    "selfHarm",
+    "violence",
+    "scam",
+];
+
 export type ModerationReportContent = {
     kind: "moderation_report_content";
     reportIndex: bigint | undefined;
@@ -867,6 +888,8 @@ export type ModerationReportContent = {
     messageId: bigint;
     sender: string;
     reporters: string[];
+    // The reasons the reporters gave, each once. Optional for cached content that pre-dates it
+    reasons?: ReportReason[];
     flaggedCategories: number;
     classificationFailed: boolean;
     authorityReport: AuthorityReportState | undefined;

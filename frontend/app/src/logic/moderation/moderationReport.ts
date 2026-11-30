@@ -1,10 +1,12 @@
 import {
     MODERATION_CATEGORY_NAMES,
+    reportReasonText,
     routeForMessage,
     type AuthorityReportState,
     type MediaScanMatch,
     type ModerationReportContent,
     type OpenChat,
+    type ResourceKey,
 } from "@client";
 
 // What a moderation report card (`moderation_report_content`, in the moderation channel) shows
@@ -106,7 +108,9 @@ export function canOpenFiling(
     isModerator: boolean,
     ncaReporterUrl: string,
 ): boolean {
-    return content.reportIndex !== undefined && (isOperator || (ncaReporterUrl !== "" && isModerator));
+    return (
+        content.reportIndex !== undefined && (isOperator || (ncaReporterUrl !== "" && isModerator))
+    );
 }
 
 /**
@@ -189,6 +193,14 @@ export function reportPeople(
         reporters: content.reporters.map((r) => username(r) ?? r),
         moderator: moderatorId ? (username(moderatorId) ?? moderatorId) : undefined,
     };
+}
+
+/**
+ * Why the reporters reported it, each reason as the report dialog listed it: none for the
+ * pipeline's own reports, or reports made before reasons were sent.
+ */
+export function reportReasons(content: ModerationReportContent): ResourceKey[] {
+    return (content.reasons ?? []).map(reportReasonText);
 }
 
 /**

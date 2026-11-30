@@ -23,3 +23,6 @@ sha2.workspace = true
 subenum = { workspace = true }
 ts_export = { path = "../ts_export" }
 ts-rs.workspace = true
+
+[dev-dependencies]
+rmpv = { workspace = true }

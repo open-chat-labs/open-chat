@@ -32,6 +32,7 @@ import type {
 } from "./bots";
 import type {
     AcceptedRules,
+    ReportReason,
     StoredFailedMessage,
     AcceptP2PSwapResponse,
     AddHotGroupExclusionResponse,
@@ -2509,6 +2510,7 @@ type ReportMessage = {
     messageId: bigint;
     deleteMessage: boolean;
     csam: boolean;
+    reason: ReportReason;
     kind: "reportMessage";
 };
 

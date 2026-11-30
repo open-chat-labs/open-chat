@@ -96,6 +96,18 @@ variants!(
 );
 variants!(types::MediaScanProvider, [PhotoDna]);
 variants!(
+    types::ReportReason,
+    [
+        Threat,
+        ChildSexualAbuse,
+        NonConsensualSexual,
+        Sexual,
+        SelfHarm,
+        Violence,
+        Scam
+    ]
+);
+variants!(
     types::EncryptedMessageContentType,
     [Text, Image, Video, Audio, File, Crypto, Giphy, Custom]
 );
