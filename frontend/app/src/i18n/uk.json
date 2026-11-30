@@ -71,6 +71,7 @@
         "minimumBalanceInfo2": "Користувачі можуть приєднатися, лише якщо вони мають принаймні {n} {token} токенів у своєму гаманці",
         "minimumBalanceN": "Мінімальний баланс {n} токенів",
         "minimumChitEarned": "Мінімальний зароблений CHIT",
+        "minimumPrice": "Ціна має бути не меншою за {n} {token}",
         "minimumTokenBalance": "Мінімальний баланс {token}",
         "minStake": "Мінімальна ставка (токени)",
         "minStakeN": "Мінімальна ставка {n} токенів",

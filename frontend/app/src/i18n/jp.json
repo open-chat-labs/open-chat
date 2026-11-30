@@ -71,6 +71,7 @@
         "minimumBalanceInfo2": "ユーザーはウォレットに少なくとも {n} {token} トークンがある場合にのみ参加できます",
         "minimumBalanceN": "{n} トークンの最小残高",
         "minimumChitEarned": "獲得した最低CHIT",
+        "minimumPrice": "価格は {n} {token} 以上にしてください",
         "minimumTokenBalance": "最低 {token} 残高",
         "minStake": "最小ステーク (トークン)",
         "minStakeN": "最小ステーク {n} トークン",

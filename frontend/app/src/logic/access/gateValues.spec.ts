@@ -9,8 +9,10 @@ import {
     neuronGateText,
     parseGateAmount,
     paymentGateOf,
+    paymentPriceProblem,
     type GateLookups,
 } from "./gateValues";
+import { i18nKey } from "@src/i18n/i18n";
 
 const icp = {
     ledger: "icp-ledger",
@@ -50,6 +52,20 @@ describe("a gate's values", () => {
             fee: 10_000n,
         });
         expect(paymentGateOf(icp, "")).toBeUndefined();
+    });
+
+    // #10706 invariant 3: both trees' gate builders refuse a price below the minimum, 100 transfer
+    // fees, before saving, and say what the minimum is
+    test("a payment gate below 100 transfer fees isn't made, and says the minimum", () => {
+        // ICP's fee is 0.0001, so the minimum is 0.01
+        expect(paymentGateOf(icp, "0.0099")).toBeUndefined();
+        expect(paymentGateOf(icp, "0.01")?.amount).toBe(1_000_000n);
+        expect(paymentPriceProblem(icp, "0.0099")).toEqual(
+            i18nKey("access.minimumPrice", { n: "0.01", token: "ICP" }),
+        );
+        expect(paymentPriceProblem(icp, "0.01")).toBeUndefined();
+        // nothing typed yet isn't a price to complain about
+        expect(paymentPriceProblem(icp, "")).toBeUndefined();
     });
 
     test("a minimum balance gate needs an amount", () => {

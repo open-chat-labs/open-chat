@@ -7,8 +7,10 @@ import {
     type NeuronGate,
     type PaymentGate,
     type ReadonlyMap,
+    type ResourceKey,
     type TokenBalanceGate,
 } from "@client";
+import { i18nKey } from "@src/i18n/i18n";
 import { getNeuronGateBindings, getPaymentGateBindings } from "@src/utils/access";
 
 // The values an access gate's editor shows and reads back: a token amount typed in its units, a
@@ -35,12 +37,38 @@ export function parseGateAmount(text: string, decimals: number): bigint | undefi
     return replacementText === "" || amount <= 0n ? undefined : amount;
 }
 
-/** A payment gate for `token` and the amount typed, or undefined when it isn't an amount. */
+/**
+ * The lowest price a payment gate may have: 100 of the token's transfer fees, as the group and
+ * community canisters require. Joining costs the joiner two fees, and the owner is paid from the rest.
+ */
+export function minPaymentGateAmount(token: CryptocurrencyDetails): bigint {
+    return token.transferFee * 100n;
+}
+
+/**
+ * A payment gate for `token` and the amount typed, or undefined when it isn't an amount at or above
+ * the minimum price.
+ */
 export function paymentGateOf(token: CryptocurrencyDetails, text: string): PaymentGate | undefined {
     const amount = parseGateAmount(text, token.decimals);
-    return amount === undefined
+    return amount === undefined || amount < minPaymentGateAmount(token)
         ? undefined
         : { kind: "payment_gate", ledgerCanister: token.ledger, amount, fee: token.transferFee };
+}
+
+/** Why the price typed can't be saved: it's below the minimum. Undefined otherwise. */
+export function paymentPriceProblem(
+    token: CryptocurrencyDetails,
+    text: string,
+): ResourceKey | undefined {
+    const amount = parseGateAmount(text, token.decimals);
+    const min = minPaymentGateAmount(token);
+    return amount !== undefined && amount < min
+        ? i18nKey("access.minimumPrice", {
+              n: gateAmountText(min, token.decimals),
+              token: token.symbol,
+          })
+        : undefined;
 }
 
 /** A minimum balance gate for `token` and the amount typed, or undefined when it isn't one. */

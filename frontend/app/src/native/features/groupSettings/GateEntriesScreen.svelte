@@ -33,7 +33,9 @@
         neuronGateText,
         parseGateAmount,
         paymentGateOf,
+        paymentPriceProblem,
     } from "@src/logic/access/gateValues";
+    import { interpolateNewUi } from "@i18n/i18n";
     import { gateLabel } from "@src/utils/access";
     import { onDestroy, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
@@ -268,6 +270,13 @@
         });
     });
 
+    // a price below the minimum, which Add / Save can't take: what the minimum is
+    const priceProblem = $derived.by(() => {
+        if (kind !== "payment_gate" || asset === undefined) return undefined;
+        const token = lookups.tokens.get(asset);
+        return token && paymentPriceProblem(token, amount);
+    });
+
     const delays = $derived(dissolveOptions(days, t));
     const changing = $derived(held?.entry.editing !== undefined);
 
@@ -445,6 +454,9 @@
                 </span>
                 {#if worth !== ""}
                     <span class="worth">{worth}</span>
+                {/if}
+                {#if priceProblem !== undefined}
+                    <span class="problem">{interpolateNewUi($_, priceProblem)}</span>
                 {/if}
             </div>
             {#if neuron}
@@ -779,6 +791,12 @@
         padding-inline-start: var(--space-4);
         font: var(--weight-medium) text-size(12.5px) / 1 var(--font-mono);
         color: var(--ink-3);
+    }
+
+    .problem {
+        padding-inline-start: var(--space-4);
+        font: var(--weight-medium) text-size(12.5px) / 1.3 var(--font-sans);
+        color: var(--status-danger);
     }
 
     .chips {
