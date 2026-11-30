@@ -92,10 +92,29 @@ describe("the emoji a picker offers", () => {
         expect(from.matching).toHaveBeenCalledTimes(1);
         expect(from.matching).toHaveBeenCalledWith("fox");
         expect(sections.matches).toEqual([emoji("🦊")]);
+        expect(sections.matchesFor).toBe("fox");
 
         sections.search("  ");
         await vi.advanceTimersByTimeAsync(EMOJI_SEARCH_DELAY_MS);
         expect(sections.matches).toBeUndefined();
+        expect(sections.matchesFor).toBeUndefined();
+    });
+
+    test("say what the results are for while the next search waits to run", async () => {
+        const from = source({ fox: [emoji("🦊")], cat: [emoji("🐱")] });
+        const sections = new EmojiSections("me", memory(), from);
+        sections.search("fox");
+        await vi.advanceTimersByTimeAsync(EMOJI_SEARCH_DELAY_MS);
+        sections.search("cat");
+        // the last results stay, still marked as the last query's
+        expect(sections.matches).toEqual([emoji("🦊")]);
+        expect(sections.matchesFor).toBe("fox");
+        await vi.advanceTimersByTimeAsync(EMOJI_SEARCH_DELAY_MS);
+        expect(sections.matches).toEqual([emoji("🐱")]);
+        expect(sections.matchesFor).toBe("cat");
+
+        sections.clearSearch();
+        expect(sections.matchesFor).toBeUndefined();
     });
 
     test("drop a search on its way once it's cleared", async () => {

@@ -3,9 +3,10 @@ import { EMOJI_CATEGORIES, type PickerEmoji } from "@src/utils/emojiCategories";
 import { emojiInCategory, emojiMatching } from "@src/utils/emojis";
 
 // The emoji a picker offers (native plan 07 "Emoji tab"): Recent, as kept on the device for the
-// user, then every emoji the phone draws, by category; and those matching a search. The composer's
-// emoji panel and the reaction sheet each make one as they open (EmojiGrid shows it), so both read
-// and keep the same Recent.
+// user, then every emoji the phone draws, by category; and those matching a search. The native
+// composer's emoji panel and reaction sheet each make one as they open (EmojiGrid shows it), so both
+// read and keep the same Recent; so does the web composer's emoji picker (its emoji, for the
+// library's EmojiPicker: web/features/conversation/composerEmoji).
 
 /** How long typing pauses before the search runs. */
 export const EMOJI_SEARCH_DELAY_MS = 250;
@@ -39,6 +40,9 @@ export class EmojiSections {
     failed = $state(false);
     /** What the search found; undefined while there's no search. */
     matches = $state.raw<PickerEmoji[] | undefined>();
+    /** What `matches` were found for (trimmed): they stay while the next search waits to run, so a
+     *  picker that mustn't show the last search's results for a changed query checks this. */
+    matchesFor = $state<string | undefined>();
 
     readonly #userId: string;
     readonly #storage: RecentStorage | undefined;
@@ -93,11 +97,15 @@ export class EmojiSections {
         const q = query.trim();
         if (q === "") {
             this.matches = undefined;
+            this.matchesFor = undefined;
             return;
         }
         try {
             const found = await this.#source.matching(q);
-            if (run === this.#run) this.matches = found;
+            if (run === this.#run) {
+                this.matches = found;
+                this.matchesFor = q;
+            }
         } catch (err) {
             console.warn("Couldn't search the emoji", err);
         }
@@ -108,6 +116,7 @@ export class EmojiSections {
         clearTimeout(this.#timer);
         this.#run += 1;
         this.matches = undefined;
+        this.matchesFor = undefined;
     }
 
     /** The picker's gone: a search on its way is dropped. */

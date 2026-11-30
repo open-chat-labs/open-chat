@@ -162,8 +162,9 @@ export async function signIn(user: User, passkey: Credential): Promise<void> {
     await expect.poll(() => userIdOf(user), { timeout: 90_000 }).not.toBeUndefined();
     // and the app has loaded their chats: a call through the client before then can fail (a group
     // created within 200ms of signing in sometimes was), which no person could make that soon.
-    // Every user has OpenChatBot's chat
-    await expect(page.getByRole("button", { name: /^OpenChatBot \d/ })).toBeVisible({
+    // Every user has OpenChatBot's chat. Its row's name goes on with the last message's time, or
+    // "Yesterday" or a date once the seed is older, which tells it from other OpenChatBot buttons
+    await expect(page.getByRole("button", { name: /^OpenChatBot \S/ })).toBeVisible({
         timeout: 60_000,
     });
 }

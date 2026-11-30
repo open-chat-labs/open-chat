@@ -1,12 +1,15 @@
 <!-- A bot's details, installing it, changing its permissions or removing it (BotDialog), in a group
-     or a community. The permissions are the bot's own, listed with the app's words
+     or a community, or for the user's direct chat with it. The permissions are the bot's own, listed with the app's words
      (botPermissions), and what's granted is exactly what was toggled on (grantedFromDialog),
      saved through BotInstall as the old installer did. -->
 <script lang="ts">
     import {
         allUsersStore,
         anonUserStore,
+        chatListScopeStore,
+        directChatBotsStore,
         permissionsToGrant,
+        routeForScope,
         selectedChatSummaryStore,
         selectedCommunitySummaryStore,
         selectedChatBotsStore,
@@ -24,6 +27,7 @@
     import type { DialogProps, LocalDialog } from "../app/dialogs";
     import { botPermissions, commandNeeds, grantedFromDialog, grantedKeys } from "./bot.adapter";
     import { swatchFor } from "@src/logic/swatch";
+    import { navigate } from "@src/utils/navigation";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "bot" }>> = $props();
 
@@ -34,9 +38,12 @@
 
     // what it has now, if it's installed here
     const installed = $derived(
-        (location.kind === "community" ? $selectedCommunityBotsStore : $selectedChatBotsStore).get(
-            bot.id,
-        ),
+        (location.kind === "community"
+            ? $selectedCommunityBotsStore
+            : location.kind === "direct_chat"
+              ? $directChatBotsStore
+              : $selectedChatBotsStore
+        ).get(bot.id),
     );
 
     const permissions = $derived(
@@ -73,16 +80,22 @@
         granted: installed === undefined ? undefined : grantedKeys(installed),
     });
 
-    // the bot rights where it's installed; a guest has none
-    const canManage = $derived(!$anonUserStore && client.canManageBots(location));
+    // the bot rights where it's installed; a guest has none. A user installs a bot in their own
+    // direct chats
+    const canManage = $derived(
+        !$anonUserStore && (location.kind === "direct_chat" || client.canManageBots(location)),
+    );
 
-    // the group's or community's name
+    // the group's or community's name; a DM's install says "this group", as the old trees' installer
+    // says "Install bot into group" there. TODO(design): a DM's own words
     const place = $derived(
         location.kind === "community"
             ? ($selectedCommunitySummaryStore?.name ?? "")
-            : $selectedChatSummaryStore?.kind === "group_chat"
-              ? $selectedChatSummaryStore.name
-              : "",
+            : location.kind === "direct_chat"
+              ? undefined
+              : $selectedChatSummaryStore?.kind === "group_chat"
+                ? $selectedChatSummaryStore.name
+                : "",
     );
 
     // the dialog stays open and says it failed when these reject
@@ -96,6 +109,16 @@
             toastStore.showFailureToast(outcome.message);
             throw new Error("not saved");
         }
+    }
+
+    // a DM's bot left uninstalled leaves the DM, as the old trees' installer does: it can't take
+    // messages (#10721)
+    function close() {
+        if (location.kind === "direct_chat" && installed === undefined) {
+            client.removeChat({ kind: "direct_chat", userId: bot.id });
+            navigate(routeForScope($chatListScopeStore));
+        }
+        onClose();
     }
 
     async function remove() {
@@ -114,5 +137,5 @@
     {canManage}
     onInstall={save}
     onRemove={remove}
-    onCancel={onClose}
+    onCancel={close}
 />

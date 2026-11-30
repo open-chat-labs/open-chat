@@ -16,6 +16,7 @@ import {
     composerSwapOffer,
     composerTransfer,
     newPoll,
+    pollLimits,
     prizeChoices,
     prizeDefaults,
     prizeDurationIndex,
@@ -144,6 +145,13 @@ describe("a poll from the builder", () => {
             newPollContent(newPoll({ ...draft, ...d }), 0).config;
         expect(config({ canChange: false }).allowUserToChangeVote).toBe(false);
         expect(config({ canChange: false, multiple: true }).allowUserToChangeVote).toBe(true);
+    });
+
+    // #10707 invariant 1: the dialog measures an answer as the backend does, in bytes of UTF-8
+    test("measures an answer in bytes, as the backend does", () => {
+        const fits = (answer: string) => pollLimits.answerLength(answer) <= pollLimits.answerMax;
+        expect(fits("😀".repeat(25))).toBe(true);
+        expect(fits("😀".repeat(26))).toBe(false);
     });
 });
 

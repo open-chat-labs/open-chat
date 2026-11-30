@@ -89,6 +89,7 @@
         "paymentDistributionMessage": "このうち 98% は {level} の所有者に、2% は OpenChat SNS の財務省に寄付されます。",
         "paymentFailed": "支払いに失敗しました",
         "paymentLeavesBalanceShort": "支払いは残高から差し引かれるため、必要な最低残高を下回ってしまいます。チャージしてもう一度お試しください。",
+        "paymentsExceedBalance": "ウォレットの残高が、これらの支払いをまとめて行うには足りません。チャージしてもう一度お試しください。",
         "predefinedCredentialIssuer": "事前定義された認証情報発行者",
         "previewGatedHint": "参加には {count} 件の条件があります。請求される前に確認できます。",
         "previewHint": "参加するとメッセージを送信できます。",
@@ -3754,6 +3755,7 @@
         "requested": "審査を請求しました。モデレーターが決定を審査し、誤って停止されていた場合はアカウントが復元されます。"
     },
     "suspendedNotice": {
+        "seeWhy": "理由を見る",
         "appealDeleted": "{email} 宛にメールを送信してこの停止に異議を申し立てることができます。申し立てがない場合、あなたのアカウントは {date} に削除されます。",
         "appealUnsuspended": "{email} 宛にメールを送信してこの停止に異議を申し立てることができます。あなたのアカウントは {date} に停止解除されます。",
         "intro": "あなたのアカウントは停止されました。",

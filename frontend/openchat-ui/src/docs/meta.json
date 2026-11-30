@@ -3659,6 +3659,39 @@
         "required": false,
         "componentDefault": null,
         "doc": "The host's own editor in place of the text box, passed to the composer (see MessageComposer)."
+      },
+      {
+        "name": "emoji",
+        "type": "ComposerProps['emoji']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The host's emoji for the picker, passed to the composer (see MessageComposer)."
+      },
+      {
+        "name": "onEmojiPicked",
+        "type": "ComposerProps['onEmojiPicked']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Passed to the composer."
+      },
+      {
+        "name": "onLockedEmoji",
+        "type": "ComposerProps['onLockedEmoji']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Passed to the composer."
       }
     ],
     "group": "library"
@@ -4635,6 +4668,20 @@
         "required": false,
         "componentDefault": "false",
         "doc": ""
+      },
+      {
+        "name": "size",
+        "type": "'md' | 'lg'",
+        "default": "md",
+        "editor": "enum",
+        "options": [
+          "md",
+          "lg"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "'md'",
+        "doc": "md: 34px (--control-md), the default; lg: 38px (--control-header), a 20px icon, where the button stands alone in a header. Not for `overlay`."
       },
       {
         "name": "label",
@@ -12249,6 +12296,39 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "source",
+        "type": "EmojiPickerSource",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The host's emoji in place of the picker's own set: by section, with a category bar under the search to go to one, and what the host's search found."
+      },
+      {
+        "name": "onPickItem",
+        "type": "(item: PickerEmojiItem) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "With `source`: one of its emoji picked."
+      },
+      {
+        "name": "columns",
+        "type": "number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "8",
+        "doc": "Emoji in a row (a wider surface takes more)."
       }
     ],
     "group": "library"
@@ -16655,6 +16735,39 @@
         "required": false,
         "componentDefault": "undefined",
         "doc": "The host's own editor in the textarea's place (a rich-text one), once it can be shown: it registers itself (ComposerEditor) and gives the text as it changes. Without it, the textarea."
+      },
+      {
+        "name": "emoji",
+        "type": "EmojiPickerSource",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "undefined",
+        "doc": "The host's emoji for the emoji picker (every emoji, its custom ones), in place of the picker's own set."
+      },
+      {
+        "name": "onEmojiPicked",
+        "type": "(item: PickerEmojiItem) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "undefined",
+        "doc": "With `emoji`: one of them was put in at the caret (the host keeps its recent ones)."
+      },
+      {
+        "name": "onLockedEmoji",
+        "type": "(item: PickerEmojiItem & { kind: 'image' }) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "undefined",
+        "doc": "With `emoji`: a locked one was picked (not put in; the picker closes): the host offers to unlock it."
       }
     ],
     "group": "library"
@@ -17154,6 +17267,17 @@
         "doc": "The picked community, by id."
       },
       {
+        "name": "onReorderPins",
+        "type": "(ids: string[]) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Lets the user reorder the pins (drag and drop, or Move up / Move down in a pin's menu, or Alt+↑ / Alt+↓): the pins' ids in their new order. The rail keeps that order until the host passes new pins. Not for a guest."
+      },
+      {
         "name": "footItems",
         "type": "RailFootItem[]",
         "default": null,
@@ -17420,6 +17544,17 @@
         "required": false,
         "componentDefault": "true",
         "doc": "Show the live preview beside the form on wide screens."
+      },
+      {
+        "name": "limits",
+        "type": "PollLimits",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": ""
       },
       {
         "name": "onPublish",
@@ -19802,6 +19937,17 @@
         "doc": ""
       },
       {
+        "name": "measure",
+        "type": "(value: string) => number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "(v: string) => v.length",
+        "doc": "How a row's length is counted against maxLength; characters by default."
+      },
+      {
         "name": "itemLabel",
         "type": "string",
         "default": "Answer",
@@ -20490,6 +20636,20 @@
         "required": false,
         "componentDefault": "false",
         "doc": ""
+      },
+      {
+        "name": "buttonSize",
+        "type": "'md' | 'lg'",
+        "default": "md",
+        "editor": "enum",
+        "options": [
+          "md",
+          "lg"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "'md'",
+        "doc": "Back and Close's size: md (34px, the default) or lg (38px), as the web gives it beside its conversation header."
       },
       {
         "name": "onClose",
@@ -23432,6 +23592,28 @@
         "type": "string",
         "default": "The Awesome Group",
         "editor": "text",
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
+        "name": "nameMin",
+        "type": "number",
+        "default": 3,
+        "editor": "int",
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "The name lengths the backend accepts."
+      },
+      {
+        "name": "nameMax",
+        "type": "number",
+        "default": 15,
+        "editor": "int",
         "options": null,
         "section": null,
         "required": true,

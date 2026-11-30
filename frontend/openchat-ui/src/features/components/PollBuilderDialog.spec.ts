@@ -2,6 +2,8 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import PollBuilderDialog from './PollBuilderDialog.svelte';
 
+const limits = { questionMax: 250, answersMax: 10, answerMax: 100, answerLength: (a: string) => a.length };
+
 const deferred = () => {
   let resolve!: () => void, reject!: (e: unknown) => void;
   const promise = new Promise<void>((res, rej) => {
@@ -37,7 +39,7 @@ describe('PollBuilderDialog publish', () => {
   function open(onPublish: () => Promise<void>) {
     const onClose = vi.fn();
     const publish = vi.fn(onPublish);
-    app = mount(PollBuilderDialog, { target, props: { onPublish: publish, onClose } });
+    app = mount(PollBuilderDialog, { target, props: { limits, onPublish: publish, onClose } });
     flushSync();
     type(target.querySelector('textarea')!, 'Lunch?');
     const answers = () => [...target.querySelectorAll<HTMLInputElement>('input[data-sortable-input]')];

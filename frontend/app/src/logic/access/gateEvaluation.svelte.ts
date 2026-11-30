@@ -86,6 +86,19 @@ export class GateEvaluation {
         return balance - (this.#paymentApprovals.get(ledger)?.amount ?? 0n);
     }
 
+    /**
+     * How far the wallet falls short of each of the current gate's payments (`paymentShortfalls`),
+     * counting the payments approved at an earlier level against the balance.
+     */
+    get paymentShortfalls(): Map<number, bigint> {
+        const gate = this.gate;
+        if (gate === undefined) return new Map();
+        this.#subscribe();
+        return paymentShortfalls(gate, this.leaves, (ledger) =>
+            this.balanceAfterCurrentCommitments(ledger, cryptoBalanceStore.value.get(ledger) ?? 0n),
+        );
+    }
+
     approvePayment(
         leaf: EvaluatedLeafGate,
         { ledger, amount, approvalFee }: { ledger: string; amount: bigint; approvalFee: bigint },
@@ -191,4 +204,34 @@ export function gateLeaves(
           }))
         : [{ ...gate, originalIndex: 0 }];
     return leaves.filter((g) => !isUniquePersonGate(g));
+}
+
+/**
+ * How far the wallet falls short of each of a gate's payments still to make, by the leaf's
+ * originalIndex; a payment it can make isn't in it. `available` is what a ledger's balance has
+ * left for this gate. The payments a join takes from one ledger come out of one balance, so an
+ * "all" gate's payments on a ledger are counted together. A payment's amount covers its own fees
+ * (the approval's and the transfer's), so their sum is what the join costs.
+ */
+export function paymentShortfalls(
+    gate: EnhancedAccessGate,
+    leaves: EvaluatedLeafGate[],
+    available: (ledger: string) => bigint,
+): Map<number, bigint> {
+    const any = isCompositeGate(gate) && gate.operator === "or";
+    const payments = leaves.filter(
+        (l): l is Extract<EvaluatedLeafGate, { kind: "payment_gate" }> =>
+            l.kind === "payment_gate" && !l.satisfied,
+    );
+    const owed = new Map<string, bigint>();
+    for (const p of payments) {
+        owed.set(p.ledgerCanister, (owed.get(p.ledgerCanister) ?? 0n) + p.amount);
+    }
+    const shortfalls = new Map<number, bigint>();
+    for (const p of payments) {
+        const needed = any ? p.amount : (owed.get(p.ledgerCanister) ?? 0n);
+        const left = available(p.ledgerCanister);
+        if (needed > left) shortfalls.set(p.originalIndex, needed - left);
+    }
+    return shortfalls;
 }

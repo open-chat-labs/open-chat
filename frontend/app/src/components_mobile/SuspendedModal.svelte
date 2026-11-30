@@ -4,7 +4,8 @@
     import { getContext } from "svelte";
     import RobotDead from "svelte-material-icons/RobotDeadOutline.svelte";
     import { _ } from "svelte-i18n";
-    import { i18nKey } from "../i18n/i18n";
+    import { i18nKey, interpolate } from "../i18n/i18n";
+    import { SuspensionReview, suspensionNotice } from "@src/logic/moderation/suspension.svelte";
     import Translatable from "@shared_components/Translatable.svelte";
 
     const client = getContext<OpenChat>("client");
@@ -15,29 +16,13 @@
 
     let { onClose }: Props = $props();
 
-    let contesting = $state(false);
-    let contestOutcome: "requested" | "failed" | undefined = $state(undefined);
-
-    // The GDPR Art 22 safeguard: sanctions applied by automated moderation can be contested,
-    // which queues the decision for priority human review
-    function contest() {
-        if (contesting || contestOutcome === "requested") return;
-        contesting = true;
-        client.contestModerationSanction().then((success) => {
-            contesting = false;
-            contestOutcome = success ? "requested" : "failed";
-        });
-    }
+    const review = new SuspensionReview(client);
 
     let suspensionDetails = $derived($currentUserStore.suspensionDetails);
-    let actionDate = $derived(new Date(Number(suspensionDetails?.action?.timestamp)));
     let notice = $derived(
-        $_(
-            suspensionDetails?.action?.kind === "delete_action"
-                ? "suspendedNotice.appealDeleted"
-                : "suspendedNotice.appealUnsuspended",
-            { values: { email: "safety@openchatlabs.org", date: actionDate?.toLocaleString() } },
-        ),
+        suspensionDetails === undefined
+            ? undefined
+            : interpolate($_, suspensionNotice(suspensionDetails).appeal),
     );
 </script>
 
@@ -63,13 +48,14 @@
         <Body colour={"textSecondary"}>
             <Translatable resourceKey={i18nKey("suspendedContest.info")} />
         </Body>
-        <Button loading={contesting} disabled={contesting} onClick={contest}>
+        <Button
+            loading={review.state === "requesting"}
+            disabled={!review.canRequest}
+            onClick={() => review.request()}>
             <Translatable resourceKey={i18nKey("suspendedContest.button")} />
         </Button>
-        {#if contestOutcome === "requested"}
-            <Body><Translatable resourceKey={i18nKey("suspendedContest.requested")} /></Body>
-        {:else if contestOutcome === "failed"}
-            <Body><Translatable resourceKey={i18nKey("suspendedContest.failed")} /></Body>
+        {#if review.outcome !== undefined}
+            <Body><Translatable resourceKey={review.outcome} /></Body>
         {/if}
     </Column>
 </Sheet>

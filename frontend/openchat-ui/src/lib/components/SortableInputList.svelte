@@ -9,6 +9,8 @@
     min?: number;
     max?: number;
     maxLength?: number;
+    /** How a row's length is counted against maxLength; characters by default. */
+    measure?: (value: string) => number;
     /** Noun for one row, resource key (or literal text): placeholders and labels ("Answer 1", "Remove answer 2"). */
     itemLabel?: string;
     /** Resource key (or literal text). */
@@ -18,7 +20,7 @@
     onChange?: (values: string[]) => void;
   }
 
-  let { values = [], min = 2, max = 10, maxLength = 50, itemLabel = 'ui.sortableInputList.answer', morePlaceholder, label, onChange }: Props = $props();
+  let { values = [], min = 2, max = 10, maxLength = 50, measure = (v: string) => v.length, itemLabel = 'ui.sortableInputList.answer', morePlaceholder, label, onChange }: Props = $props();
   const t = useT();
 
   const clean = (a: string[]) => a.map((x) => x.trim()).filter(Boolean);
@@ -149,7 +151,7 @@
         data-sortable-input
       />
       {#if dup}<span class="dup-label">{t('ui.sortableInputList.duplicate')}</span>{/if}
-      {#if maxLength - value.length <= 15}<span class="left">{maxLength - value.length}</span>{/if}
+      {#if maxLength - measure(value) <= 15}<span class="left">{maxLength - measure(value)}</span>{/if}
       {#if !trailing && filled > min && rows.length > min}
         <span class="remove" onclick={() => commit(rows.filter((_, k) => k !== i))} role="button" tabindex="0" aria-label={t('ui.sortableInputList.remove', { item: noun, n: i + 1 })}><span class="remove-icon"></span></span>
       {/if}

@@ -1,5 +1,6 @@
 import { pathToRouteKind } from "@src/utils/navigation";
-import { isLandingPagePath, isLandingPageRoute } from "@src/utils/urls";
+import { isLandingPagePath } from "@src/utils/landingPagePaths";
+import { isLandingPageRoute } from "@src/utils/urls";
 import { routeTable } from "./routeTable";
 import { redirect, resolve } from "./routeTable.testing";
 

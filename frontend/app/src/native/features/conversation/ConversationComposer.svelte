@@ -104,7 +104,7 @@
     import { getContext, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { NativeOs } from "../../platform";
-    import type { Overlays } from "../../shell/overlays.svelte";
+    import { useOverlay, type Overlays } from "../../shell/overlays.svelte";
     import JoinBar from "../join/JoinBar.svelte";
     import AttachPanel, { type RecentItem } from "./AttachPanel.svelte";
     import EmojiPanel from "./EmojiPanel.svelte";
@@ -112,6 +112,7 @@
     import KeyboardPanel from "./KeyboardPanel.svelte";
     import { KeyboardPanelState } from "./panelState.svelte";
     import { composerPlacement, type Panel } from "./keyboardSlot";
+    import SuspendedSheet from "./SuspendedSheet.svelte";
     import type { KeyboardSlot } from "./keyboardSlot.svelte";
 
     type Props = {
@@ -203,6 +204,14 @@
         ),
     );
     const blocked = $derived(block === undefined ? undefined : entryBlockBanner(block));
+
+    // a suspended user's suspension notice, from the banner (#10716)
+    let suspensionOpen = $state(false);
+    useOverlay(
+        untrack(() => overlays),
+        () => suspensionOpen,
+        () => (suspensionOpen = false),
+    );
 
     // the panels go when the composer does
     $effect(() => {
@@ -634,8 +643,15 @@
     <JoinBar {chat} {overlays} {toast} />
 {:else if blocked !== undefined}
     <div class="blocked">
-        <Banner tone={blocked.tone} text={$_(blocked.key)} />
+        <Banner
+            tone={blocked.tone}
+            text={$_(blocked.key)}
+            actionLabel={blocked.suspension ? $_("suspendedNotice.seeWhy") : ""}
+            actionHandler={blocked.suspension ? () => (suspensionOpen = true) : undefined} />
     </div>
+    {#if blocked.suspension}
+        <SuspendedSheet open={suspensionOpen} onClose={() => (suspensionOpen = false)} />
+    {/if}
 {:else}
     {#if notice !== undefined}
         <div class="notice">

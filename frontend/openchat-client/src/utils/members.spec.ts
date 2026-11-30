@@ -1,15 +1,18 @@
 import {
+    compareRoles,
     ROLE_ADMIN,
     ROLE_MEMBER,
     ROLE_MODERATOR,
     ROLE_NONE,
     ROLE_OWNER,
     type AccessGateConfig,
+    type CommunitySummary,
     type GroupChatSummary,
     type MemberRole,
 } from "@shared";
 import { describe, expect, test } from "vitest";
-import { canBlockUsers, canRemoveMembers } from "./chat";
+import { canBlockUsers, canChangeRoles, canRemoveMembers } from "./chat";
+import { canChangeRoles as canChangeCommunityRoles } from "./community";
 import {
     hasAccessGates,
     listedUserMenu,
@@ -51,6 +54,7 @@ describe("memberActions", () => {
             `${ROLE_ADMIN}<${ROLE_MEMBER}`,
         ]);
         const can: MemberPermissions = {
+            myRole: ROLE_OWNER,
             promote: (from, to) => allowed.has(`${from}>${to}`),
             demote: (from, to) => allowed.has(`${from}<${to}`),
             remove: true,
@@ -76,26 +80,96 @@ describe("memberActions", () => {
     });
 });
 
-// a group's default permissions: changing roles is an admin's, removing and blocking a
-// moderator's; making someone an owner is an owner's (the client's canChangeRoles)
-function permissions(
+// A group's ⋯ as the client works it out (MemberManagement.actionsFor, with the client's canPromote /
+// canDemote): role changes from canChangeRoles, removing and blocking from canRemoveMembers /
+// canBlockUsers. By default changing roles is an admin's and removing and blocking a moderator's.
+function group(
     myRole: MemberRole,
     changeRoles: MemberRole = ROLE_ADMIN,
     removeMembers: MemberRole = ROLE_MODERATOR,
-): MemberPermissions {
-    const canChange = (to: MemberRole) =>
-        to === ROLE_OWNER ? myRole === ROLE_OWNER : myRole >= changeRoles;
+): GroupChatSummary {
     return {
-        promote: (from, to) => to > from && canChange(to),
-        demote: (from, to) => to < from && canChange(to),
-        remove: myRole >= removeMembers,
-        block: myRole >= removeMembers,
+        kind: "group_chat",
+        public: true,
+        frozen: false,
+        membership: { role: myRole },
+        permissions: { changeRoles, removeMembers },
+    } as unknown as GroupChatSummary;
+}
+
+function permissions(
+    myRole: MemberRole,
+    changeRoles?: MemberRole,
+    removeMembers?: MemberRole,
+): MemberPermissions {
+    const chat = group(myRole, changeRoles, removeMembers);
+    return {
+        myRole,
+        promote: (from, to) => compareRoles(to, from) > 0 && canChangeRoles(chat, from, to),
+        demote: (from, to) => compareRoles(to, from) < 0 && canChangeRoles(chat, from, to),
+        remove: canRemoveMembers(chat),
+        block: canBlockUsers(chat),
     };
 }
 
 function actionsOn(role: MemberRole, can: MemberPermissions, isMe = false): MemberActions {
     return memberActions(role, isMe, can);
 }
+
+// #10708 invariant 1: the actions offered on a member are exactly those the backend allows
+// (group_chat_core roles.rs can_change_roles / can_remove_members_with_role, members.rs change_role,
+// and community_roles.rs for a community): you act only on members of your own rank or below, and
+// never give a role above your own.
+describe("member actions follow the backend's rank rule", () => {
+    const offered = (on: MemberRole, can: MemberPermissions) => {
+        const actions = memberActions(on, false, can);
+        return {
+            roles: memberRoleChoices(actions),
+            remove: actions.canRemoveMember,
+            block: actions.canBlockUser,
+        };
+    };
+
+    test("an admin can do nothing to an owner", () => {
+        expect(offered(ROLE_OWNER, permissions(ROLE_ADMIN))).toEqual({
+            roles: [],
+            remove: false,
+            block: false,
+        });
+    });
+
+    test("a moderator allowed to change roles is never offered admin or owner", () => {
+        expect(offered(ROLE_MEMBER, permissions(ROLE_MODERATOR, ROLE_MODERATOR)).roles).toEqual([
+            ROLE_MODERATOR,
+        ]);
+    });
+
+    test("an owner can give an admin any other role, and remove them", () => {
+        expect(offered(ROLE_ADMIN, permissions(ROLE_OWNER))).toEqual({
+            roles: [ROLE_OWNER, ROLE_MODERATOR, ROLE_MEMBER],
+            remove: true,
+            block: true,
+        });
+    });
+
+    test("on an equal rank you can demote and remove, but not above your own role", () => {
+        expect(offered(ROLE_ADMIN, permissions(ROLE_ADMIN))).toEqual({
+            roles: [ROLE_MODERATOR, ROLE_MEMBER],
+            remove: true,
+            block: true,
+        });
+    });
+
+    test("a community admin can't change an owner's role or make anyone an owner", () => {
+        const community = {
+            membership: { role: ROLE_ADMIN },
+            permissions: { changeRoles: ROLE_ADMIN },
+        } as unknown as CommunitySummary;
+        expect(canChangeCommunityRoles(community, ROLE_OWNER, ROLE_MEMBER)).toBe(false);
+        expect(canChangeCommunityRoles(community, ROLE_MEMBER, ROLE_OWNER)).toBe(false);
+        expect(canChangeCommunityRoles(community, ROLE_MEMBER, ROLE_ADMIN)).toBe(true);
+    });
+});
 
 describe("memberSections", () => {
     const m = (userId: string, role: MemberRole, name: string) => ({ userId, role, name });
@@ -129,7 +203,9 @@ describe("memberSections", () => {
 });
 
 describe("memberMenu", () => {
-    test("has no ⋯ on your own row or anyone at or above your role", () => {
+    // #10708 invariant 2: v3 mobile's ⋯ shows where the shared rule allows something: at or below
+    // your rank, never on your own row, and not for a plain member
+    test("has no ⋯ on your own row, anyone above your role, or for a plain member", () => {
         const can = permissions(ROLE_ADMIN);
         expect(
             memberMenu(
@@ -139,12 +215,8 @@ describe("memberMenu", () => {
             ),
         ).toEqual({ kind: "none" });
         expect(
-            memberMenu(ROLE_ADMIN, { role: ROLE_ADMIN, isMe: false }, actionsOn(ROLE_ADMIN, can)),
-        ).toEqual({ kind: "none" });
-        expect(
             memberMenu(ROLE_ADMIN, { role: ROLE_OWNER, isMe: false }, actionsOn(ROLE_OWNER, can)),
         ).toEqual({ kind: "none" });
-        // a plain member has no one below them
         const member = permissions(ROLE_MEMBER);
         expect(
             memberMenu(
@@ -153,6 +225,18 @@ describe("memberMenu", () => {
                 actionsOn(ROLE_MEMBER, member),
             ),
         ).toEqual({ kind: "none" });
+    });
+
+    test("offers on an equal rank what the backend allows", () => {
+        const can = permissions(ROLE_ADMIN);
+        expect(
+            memberMenu(ROLE_ADMIN, { role: ROLE_ADMIN, isMe: false }, actionsOn(ROLE_ADMIN, can)),
+        ).toEqual({
+            kind: "actions",
+            roles: [ROLE_MODERATOR, ROLE_MEMBER],
+            remove: true,
+            block: true,
+        });
     });
 
     test("offers an owner every role, owner included, and removing", () => {
@@ -191,8 +275,6 @@ describe("memberMenu", () => {
         });
     });
 
-    // the client lets anyone whose role meets "Change member roles" give any role but owner, so a
-    // moderator allowed to change roles could make an admin: the ⋯ stops at their own role
     test("never offers a role above your own", () => {
         const can = permissions(ROLE_MODERATOR, ROLE_MODERATOR);
         expect(
@@ -257,6 +339,7 @@ describe("Block in a group's ⋯", () => {
             myRole,
             { role: ROLE_MEMBER, isMe: false },
             memberActions(ROLE_MEMBER, false, {
+                myRole,
                 promote: () => false,
                 demote: () => false,
                 remove: canRemoveMembers(chat),

@@ -166,9 +166,12 @@ design export needs. Each entry says where it came up.
     fading in only if that takes over a second (`Spinner`'s `delay`, at the user's request; the web's
     start-up gate, `appGate`, does the same; by hand, EXPORT-LOG 2026-11-21), or an error with Retry
     at once if that load fails (`identityLoadFailedStore`, #10562). The marketing pages (Landing,
-    Learn, the terms and privacy policy) open on the website in the default browser (`openOnWeb`):
-    Welcome's links do, and the app sent to one opens it there and steps back (the start or the
-    chats when it was the first page), as a deep link to one already did.
+    Learn, the terms and privacy policy) open on the website in the default browser in the apps
+    (`openOnWeb`): Welcome's links do, and the app sent to one opens it there and steps back (the
+    start or the chats when it was the first page), as a deep link to one already did. In a phone's
+    browser they load in the tab, and `selectLayout` gives them to the desktop site (the web tree),
+    which shows them at any width; leaving them for the app loads the native tree again
+    (`loadsAnotherTree`, #10718).
   - **Signed out, the shell's events**: done (N4). The Android app queues its events until
     `svelteReady`, which both trees send only once someone is signed in (`setupNativeApp`). What a
     signed-out screen needs is the screen's own: the window insets (`followWindowInsets`, sent at
@@ -288,10 +291,11 @@ design export needs. Each entry says where it came up.
   - **Mobile web**: the start's screens are a stack of their own, not history entries, so the
     browser's Back leaves the start rather than going back a screen. Signing in there is a passkey
     or a linking code only, as in the apps; an Internet Identity, email or wallet account signs in
-    from Landing (/home), whose sign-in is the web's AuthDialog. A linking code there makes the
+    from Landing (/home, the web tree's even on a phone), whose sign-in is the web's AuthDialog,
+    and goes on into the native tree. A linking code there makes the
     browser's passkey (new in the client, alongside the native app's): try it with a real code.
   - **Terms and Privacy** open outside the app in the apps (landing paths); on mobile web they're
-    the web's pages, which are a placeholder there too (ROUTES.md decision 5).
+    the web tree's Learn doc pages, loaded in the tab (ROUTES.md decision 5).
   - **Small phones** are taken as no taller than 700px (the notes' 375 × 667): the proof cards at
     78% and a 32px headline, a 104px avatar on Pick a username.
   - **The proof cards' text** is fixed sample copy, translated, with the vote's question on one
@@ -1753,6 +1757,20 @@ design export needs. Each entry says where it came up.
   list) scrolls into view. The whole rail still scrolls in the shell's slot only when even the
   foot doesn't fit, which the shell's 720px minimum keeps from happening. The design has no
   overflow for the communities: it shows a few.
+- **Nav rail: communities reordered** (by hand, #10642, EXPORT-LOG 2026-11-27), to take back to
+  the design export: `NavRail`'s `onReorderPins`. A community is dragged by pointer (the others
+  slide to make room, the list scrolls while it's held near an edge, Esc puts it back; no slide
+  under reduced motion), or moved with Move up / Move down in its menu (right-click, Shift+F10)
+  or Alt+↑ / Alt+↓. The app saves the order with the client's `updateCommunityIndexes`, as the
+  old left nav's drag and the native switcher do, so it's kept across devices and UIs; it shows at
+  once through `localUpdates`. Not there, decided where the issue is silent:
+  - no undo when saving fails: the client sends the indexes and ignores a failure (its local
+    index never expires, and the old trees behave the same), so the order stays as the user left
+    it on this device until the app is reloaded. Changing that is a client change the old trees
+    would see too;
+  - no drag by touch (a touch on the list scrolls it); the menu works there;
+  - nothing is announced to a screen reader when a pin moves (focus stays on it).
+  TODO(design): no drag state or reorder items in the design.
 - **Nav rail width**: the tokens said `--rail-collapsed: 76px` / `--rail-expanded: 282px`, while
   `NavRail` drew 60px / 283px. The tokens now match what the rail draws and `NavRail` reads them,
   as does the shell's rail slot. Confirm 60px against the prototype. Floating over the island
@@ -1861,7 +1879,8 @@ design export needs. Each entry says where it came up.
   `canClaim` and passes the click to `onClaim` by hand: the design offers Claim to everyone and
   gives no click, which `claimPrize` refuses. Claim shows only where `prizeView` (`@client`, shared
   with the old trees) offers it: not the sender's, not in a DM, not while previewing or lapsed, not
-  once claimed, ended or all taken, not to a reader who misses a requirement. A prize carries no
+  once claimed, ended or all taken, not to a reader who misses a requirement, and never in an app
+  store build (`disableClaimPrizeFeature`, as the old mobile tree). A prize carries no
   amount, so a win says "You won". While a claim is on its way (the old trees' `claimsStore`)
   the card shows "Claiming…" with a spinner in place of Claim
   (`PrizeMessage`'s `claiming`, by hand), and its confetti fires once the claim has won, not on
@@ -2632,7 +2651,8 @@ design export needs. Each entry says where it came up.
   (`resolveReferrer`: its `ref` is the referrer's user id; bots and suspended users, whose referral the sign-up refuses, are neither found nor searched for, `canRefer`) and says "Invited by" for the link's
   referrer, and Swap shows only the best quote. Not yet:
   - `NavRail` pins take a `menu` (right-click, Shift+F10), but the rail adapter gives the
-    community pins none: the community menu's actions live in the chat list header for now.
+    community pins none: the community menu's actions live in the chat list header for now (the
+    menu has only the rail's own Move up / Move down, #10642).
   - `ChatPicker`'s multi-select (forward to several chats; the old trees forwarded to one, as 5b
     does), `ChatListPanel`'s grouped search
     (messages need search in the app; people and bots show under their own heading since L1, see
@@ -3543,6 +3563,14 @@ design export needs. Each entry says where it came up.
   others' runs do (display name, else username; once per run, at its start, in `--ink-3`), and
   no name in a DM, where neither side has one (`showsSenderName` in `logic/conversation/messageRow`,
   L2, at the user's request; web/05 doesn't say, and the design's "You" gives way to the name).
+- **The header's buttons, one size up** (#10643, by hand, EXPORT-LOG 2026-11-27, to take back to
+  the design export): `ConversationHeader`'s calls, pins, kebab and panel toggle are 38px
+  (`--control-header`, a new token at the user's call of 2026-11-30, `IconButton`'s new `size="lg"`, a 20px icon) where the design has 34px
+  (`--control-md`), at the user's request. The header keeps its height (the 42px avatar sets it).
+  The middle's stand-in toolbar (`MiddleToolbar`) matches, and so, at the user's call, do the
+  threads panel's Back / Close (`ThreadPanel`), the list of threads' Back (`ThreadList`) and the
+  chat list's kebab, a community's included (`ChatListHeader`, whose height stays as designed:
+  the button takes back the 6px it grew). No other header changes.
 - **Sticky date** (`features/conversation`, L2): as web/05 says ("Date pills stick: the date of
   the messages at the top of the window stays pinned at the top of the conversation while
   scrolling"), the list (a thread's too) pins the day of the messages at its top, in the inline
@@ -3683,7 +3711,7 @@ design export needs. Each entry says where it came up.
   (`swapActions` in `@client`); a non-Diamond reader's Accept opens the Diamond dialog. Both ask
   first in `ConfirmDialog` (no design for it: `TODO(design)`), the accept with what it costs
   (`swapAcceptCost`, shared with the old accept modals) and held back when the OpenChat wallet
-  can't cover it. The accept pays from the OpenChat wallet only: the old modals' external wallet
+  can't cover it, by its balance fetched as the accept opens (`SwapAcceptCheck`). The accept pays from the OpenChat wallet only: the old modals' external wallet
   (an approval popup) and a MultiUser user's own wallet aren't offered yet. The old trees' details
   view (the escrow transfers, `P2PSwapProgress`) and who took it aren't shown. The offer's message
   shows as plain text under the card (`SwapOffer` takes `caption` and `canAct` by hand: no action
@@ -3786,7 +3814,12 @@ design export needs. Each entry says where it came up.
   any more, since `extractEnabledLinks` stops at the 3 links that get previews
   (`MAX_LINK_PREVIEWS`) so it never counts past 5, and nothing hides a message's previews past 5
   links; the first 3 get them. To drop from the desktop entry too, or to word again (say, "only
-  the first 3 links get previews") if the design wants one. In a bot DM, what's typed goes to the bot as its direct-message command
+  the first 3 links get previews") if the design wants one. A DM with a bot not installed for the
+  user opens the bot's dialog (`BotDialog`, `uninstalledDirectBot` in `logic/bots/directBotInstall`)
+  before anything is sent, once each time the DM is opened, as the old trees' installer did;
+  closing it uninstalled removes the DM (#10721). Its words are the group's ("Install into group",
+  "this group"), as the old installer's were: TODO(design) a DM's own. The native tree has no bot
+  install screen, so it doesn't ask yet: needs design. In a bot DM, what's typed goes to the bot as its direct-message command
   (its `/` commands are listed as in any chat, below), and a bot that takes no direct messages
   gets the composer's error instead of the old warning. A bot's private (ephemeral) reply isn't shown:
   nothing here subscribes to `ephemeralMessage`, so it's dropped. The old trees show it above the
@@ -4093,9 +4126,11 @@ design export needs. Each entry says where it came up.
   - a proposal's collapse waits for the proposals filters (proposals show: 5a, "Proposals in the
     conversation"; the thread's items, reply in thread and follow / unfollow, are 4c's: done);
   - the mobile app's "download media" (native save) is the native tree's (N15), not this tree's;
-  - the library's `EmojiPicker` has a fixed set of about 56 emoji: no search over all of them,
-    no custom emoji (`@CE(code)`, which the old pickers offered) and no skin tones. A custom
-    emoji someone else reacted with shows as its code on the chip, and it can't be picked;
+  - the reaction picker is the library's `EmojiPicker` with its own fixed set of about 56 emoji:
+    no search over all of them, no custom emoji (`@CE(code)`, which the old pickers offered) and
+    no skin tones. A custom emoji someone else reacted with shows as its code on the chip, and it
+    can't be picked. The composer's picker has them all now ("Composer emoji picker", below):
+    the same `source` would give reactions every emoji too (custom ones need `@CE(code)`);
   - every reaction added counts towards the quick reactions (the library's picker keeps no
     favourites of its own, where the old trees' picker counted its picks);
   - the delete confirm and the "don't show again" toggle have no design (`TODO(design)`);
@@ -4107,6 +4142,25 @@ design export needs. Each entry says where it came up.
   takes focus when a chat is opened, on screens 992px and wider that aren't touch-only
   (`focusEntryOnOpen`, as the old entry), unless a dialog is open. A thread's composer (4c) takes
   focus as the thread opens, the same way.
+- **Composer emoji picker** (by hand, EXPORT-LOG 2026-11-27; #10638, #10639, #10640): the
+  library's picker had a fixed set of about 56 emoji and no custom emoji. `EmojiPicker` now takes
+  the host's emoji (`source`): the web composer gives it Recent (`EmojiSections`, shared with the
+  native panel, now in `logic/composer`), OpenChat's custom emoji packs (OC Bots, Popular:
+  `logic/composer/customEmoji`), then every emoji the device draws by category, from the old
+  pickers' emoji data (`utils/emojis`, emoji-picker-element's database, from its CDN the first
+  time), in the skin tone the old pickers set (no skin tone picker, as native), with a category
+  bar to go to a section and a search over names and keywords, custom emoji first
+  (`composerEmoji.adapter`). A custom emoji goes into the rich-text editor as one (`!emoji(code)`
+  in the markdown, as the old composer), and shows as its picture there and in the message. A
+  pack not bought yet is greyed with its price; picking one of its emoji offers to buy it
+  (`PremiumItemDialog`, `TODO(design)` as for the profile background), and once paid the emoji
+  goes in, as the old picker did. The section names are the native panel's strings; the pack
+  names are the old picker's (not translated there either). The picker is bigger too:
+  `--composer-picker-w` × `--composer-picker-h` (480 × 520px, was 360 × 400), as wide as the
+  composer allows (about 450px in the narrowest window) and no taller than the window less 180px.
+  To take back to the design export: the category bar, the custom packs and their locked state,
+  and the size. Custom emoji picked aren't kept in Recent (the native panel shares it and doesn't
+  draw them).
 
 - **Native apps**: this tree doesn't register the native event listeners or signal `svelteReady`,
   so native builds leave it out whatever `OC_WEB_LAYOUT` says (`webLayoutFlag` in

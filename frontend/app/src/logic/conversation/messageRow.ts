@@ -65,6 +65,7 @@ import { interpolateNewUi } from "@i18n/i18n";
 import type { GroupMessage } from "@openchat/ui/src/lib/types";
 import { formatConvertedValue } from "@src/logic/wallet/walletState.svelte";
 import { getProxyAdjustedBlobUrl } from "@src/utils/media";
+import { disableClaimPrizeFeature } from "@src/utils/features";
 import { swatchFor, type Swatch } from "@src/logic/swatch";
 import { findUser } from "@src/utils/user";
 import { NamedNeurons } from "@src/stores/namedNeurons";
@@ -1012,8 +1013,8 @@ function proposalMessage(
 
 /**
  * A prize's card: Claim only where `prizeView` offers it (not the sender's, not in a DM, not once
- * claimed, ended or all taken, not to a reader who misses a requirement). One in a ledger the
- * registry doesn't carry shows as text.
+ * claimed, ended or all taken, not to a reader who misses a requirement, not in an app store
+ * build). One in a ledger the registry doesn't carry shows as text.
  */
 function prizeMessage(
     sender: string,
@@ -1041,7 +1042,7 @@ function prizeMessage(
         endingSoon: left < 3_600_000,
         gates: view.gates.map((g) => ({ label: ctx.text(g.label), met: g.met })),
         state: view.claimedByYou ? "claimed" : view.finished ? "ended" : "open",
-        canClaim: view.canClaim && !sending,
+        canClaim: view.canClaim && !sending && !disableClaimPrizeFeature,
         sending,
         note: content.caption ?? "",
     };
