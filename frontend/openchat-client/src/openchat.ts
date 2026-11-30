@@ -740,6 +740,7 @@ import {
     swapUnconfirmed,
     swapMinimumOut,
 } from "./utils/swap";
+import { searchTermToSend } from "./utils/searchTerm";
 import { joinGroupFailureMessage, postLoginJoin } from "./utils/join";
 import { rulesAgreedOnJoining, rulesToAccept } from "./utils/rulesOnJoining";
 import { communityPreviewOriginStore, type CommunityPreviewFrom } from "./stores/previewOrigin";
@@ -9642,7 +9643,7 @@ export class OpenChat {
     searchGroups(searchTerm: string, maxResults = 10): Promise<GroupSearchResponse> {
         return this.#worker.send({
             kind: "searchGroups",
-            searchTerm,
+            searchTerm: searchTermToSend(searchTerm),
             flags: appStoreBuild
                 ? moderationFlagsEnabledStore.value & ModerationFlags.UnderReview
                 : moderationFlagsEnabledStore.value,
@@ -9698,7 +9699,7 @@ export class OpenChat {
         }
         return this.#worker.send({
             kind: "exploreBots",
-            searchTerm,
+            searchTerm: searchTermToSend(searchTerm),
             pageIndex,
             pageSize,
             location,
@@ -9716,7 +9717,7 @@ export class OpenChat {
         return this.#worker
             .send({
                 kind: "exploreCommunities",
-                searchTerm,
+                searchTerm: searchTermToSend(searchTerm),
                 pageIndex,
                 pageSize,
                 flags: appStoreBuild ? flags & ModerationFlags.UnderReview : flags,
@@ -9742,7 +9743,7 @@ export class OpenChat {
             .send({
                 kind: "exploreChannels",
                 id,
-                searchTerm,
+                searchTerm: searchTermToSend(searchTerm),
                 pageIndex,
                 pageSize,
             })
