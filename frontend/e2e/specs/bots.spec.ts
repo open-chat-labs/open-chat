@@ -36,7 +36,11 @@ test("a bot added to a group answers its command, for everyone in it @desktop-on
     await sendText.click();
     await expect(sendText).toHaveAttribute("aria-checked", "true");
     await a.page.getByRole("button", { name: "Install into group" }).click();
-    // Manage lists it at once (the client's own copy); the timeline's line is the backend's
+    // The dialog closes once the backend has installed it. Manage lists it before then (the
+    // client's own copy), and leaving the page that soon drops the install still on its way (#10712)
+    await expect(
+        a.page.getByRole("dialog").filter({ hasText: /Install into group|Working…/ }),
+    ).toHaveCount(0);
     await expect(a.page.getByText(/installed bots\s*·\s*1/i)).toBeVisible();
     await a.page.keyboard.press("Escape");
     await openGroup(a, groupId);
