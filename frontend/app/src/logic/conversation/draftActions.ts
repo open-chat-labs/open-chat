@@ -31,8 +31,8 @@ type Composing = {
 
 /**
  * Sets the draft where the message is (`context`: the chat, or the thread in it) to reply to the
- * message. An edit going on there ends: its text is dropped and the draft goes back to what was
- * being written before it, now replying to this message. Another chat's or thread's edit stays.
+ * message, in place of any reply there. An edit going on there ends, its text dropped: the
+ * composer is left with just the reply. Another chat's or thread's edit stays.
  */
 export function replyToMessage(
     context: MessageContext,
@@ -47,7 +47,8 @@ export function replyToMessage(
 
 /**
  * Starts editing the message in the draft where it is (`context`: the chat, or the thread in it),
- * with what was written before kept.
+ * in place of what was being written there (its text, attachment and reply), which doesn't come
+ * back once the edit ends.
  */
 export function editMessage(
     context: MessageContext,
@@ -103,8 +104,8 @@ export function attachPrepared(
 }
 
 /**
- * The composer's × on its reply or edit: cancelling an edit puts back what was being written
- * before it; a reply just goes.
+ * The composer's × on its reply or edit: cancelling an edit empties the draft (nothing from before
+ * it comes back); a reply just goes.
  */
 export function cancelComposing(context: MessageContext, draft: Composing | undefined): void {
     if (draft?.editingEvent !== undefined) {
@@ -115,8 +116,8 @@ export function cancelComposing(context: MessageContext, draft: Composing | unde
 }
 
 /**
- * Saves the edit the draft holds with the text written (block markdown detected): the client puts
- * the draft back as the edit goes out, and undoes the edit if it fails. False when it failed;
+ * Saves the edit the draft holds with the text written (block markdown detected): the client
+ * empties the draft as the edit goes out, and undoes the edit if it fails. False when it failed;
  * nothing being edited, there's nothing to fail.
  */
 export async function submitEdit(

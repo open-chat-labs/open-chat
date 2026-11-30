@@ -376,15 +376,8 @@ describe("the text the composer starts from", () => {
         expect(composerStartText({ textContent: "hello" })).toBe("hello");
     });
 
-    test("mid-edit, is what was being written before the edit, not the edited message", () => {
+    test("mid-edit, is nothing: not the edited message, which the strip holds", () => {
         const editing = message({ sender: "me", content: { kind: "text_content", text: "old" } });
-        expect(
-            composerStartText({
-                editingEvent: editing,
-                textContent: "old",
-                beforeEdit: { textContent: "hello" },
-            }),
-        ).toBe("hello");
         expect(composerStartText({ editingEvent: editing, textContent: "old" })).toBe("");
     });
 });

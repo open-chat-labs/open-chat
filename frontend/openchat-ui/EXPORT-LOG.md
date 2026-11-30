@@ -1370,3 +1370,9 @@
 - `ComposerBar`: `layout`, passed on. `meta.json` updated (both).
 - Used by the app: the web thread panel's composer (`layout="auto"`, #10763). The chat's composer and native's stay one row.
 - Not in the design export: option 2b of the design canvas's "Thread Composer - Options" (chosen 2026-12-01).
+
+## 2026-11-30 — MessageComposer: leaving edit mode empties the box, by hand
+- `MessageComposer`: an edit ending (saved, cancelled, or straight into a reply) empties the text box. It used to put back the text written before the edit started, and the host's `text` mounted mid-edit was that text; `text` isn't read now when mounted in edit mode. Each composer state replaces the last, and nothing comes back once it ends (the user's rule, #10742).
+- Its specs (reply after an edit; edit A → edit B → cancel) now expect the empty box. `meta.json` updated (`text`'s doc).
+- Used by the app: the web and native composers, whose drafts empty as an edit ends too (the client's `draftAfter`).
+- Not in the design export (it puts back the draft from before the edit).
