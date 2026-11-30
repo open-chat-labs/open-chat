@@ -3791,7 +3791,12 @@ design export needs. Each entry says where it came up.
   any more, since `extractEnabledLinks` stops at the 3 links that get previews
   (`MAX_LINK_PREVIEWS`) so it never counts past 5, and nothing hides a message's previews past 5
   links; the first 3 get them. To drop from the desktop entry too, or to word again (say, "only
-  the first 3 links get previews") if the design wants one. In a bot DM, what's typed goes to the bot as its direct-message command
+  the first 3 links get previews") if the design wants one. A DM with a bot not installed for the
+  user opens the bot's dialog (`BotDialog`, `uninstalledDirectBot` in `logic/bots/directBotInstall`)
+  before anything is sent, once each time the DM is opened, as the old trees' installer did;
+  closing it uninstalled removes the DM (#10721). Its words are the group's ("Install into group",
+  "this group"), as the old installer's were: TODO(design) a DM's own. The native tree has no bot
+  install screen, so it doesn't ask yet: needs design. In a bot DM, what's typed goes to the bot as its direct-message command
   (its `/` commands are listed as in any chat, below), and a bot that takes no direct messages
   gets the composer's error instead of the old warning. A bot's private (ephemeral) reply isn't shown:
   nothing here subscribes to `ephemeralMessage`, so it's dropped. The old trees show it above the

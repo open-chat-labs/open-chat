@@ -98,7 +98,7 @@ export type LocalDialog =
     | { kind: "convert_group"; chatId: GroupChatIdentifier }
     | {
           kind: "bot";
-          /** Where it is, or would be, installed: a group, or a community (a channel's bots are its community's). */
+          /** Where it is, or would be, installed: a group, a community (a channel's bots are its community's), or the user's direct chats. */
           location: BotInstallationLocation;
           bot: ExternalBotLike;
       }
