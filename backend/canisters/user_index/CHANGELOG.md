@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+### Added
+
+- Store the reason each reporter gives with a report, and show the reasons on the moderation report card ([#10741](https://github.com/open-chat-labs/open-chat/pull/10741))
+
 ## [[2.0.2230](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2230-user_index)] - 2026-11-12
 
 ### Removed

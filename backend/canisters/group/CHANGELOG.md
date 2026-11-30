@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+### Added
+
+- `report_message` takes the reason for the report and passes it on to the moderators ([#10741](https://github.com/open-chat-labs/open-chat/pull/10741))
+
 ### Fixed
 
 - A Meme Fighter permission set for the first time is saved, not dropped; only known custom permission subtypes are added ([#10588](https://github.com/open-chat-labs/open-chat/pull/10588))
