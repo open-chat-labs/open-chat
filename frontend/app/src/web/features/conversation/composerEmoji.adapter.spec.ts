@@ -29,7 +29,9 @@ function input(over: Partial<ComposerEmojiInput> = {}): ComposerEmojiInput {
         failed: false,
         packs: [pack(robot, true), pack(cat, false)],
         customMatches: undefined,
+        query: "",
         matches: undefined,
+        matchesFor: undefined,
         labels: {
             recent: "Recent",
             categories: Object.fromEntries(
@@ -103,16 +105,42 @@ describe("composerEmojiSource", () => {
 
     test("nothing found yet is no answer yet, not none", () => {
         expect(composerEmojiSource(input({ customMatches: [] })).matches).toBeUndefined();
-        expect(composerEmojiSource(input({ customMatches: [], matches: [] })).matches).toEqual([]);
+        expect(
+            composerEmojiSource(
+                input({ customMatches: [], query: "zzz", matches: [], matchesFor: "zzz" }),
+            ).matches,
+        ).toEqual([]);
     });
 
     test("custom emoji first, then the others", () => {
         const source = composerEmojiSource(
-            input({ customMatches: [cat], matches: [{ char: "🐱", base: "🐱", name: "cat" }] }),
+            input({
+                customMatches: [cat],
+                query: " cat ",
+                matches: [{ char: "🐱", base: "🐱", name: "cat" }],
+                matchesFor: "cat",
+            }),
         );
         expect(source.matches).toEqual([
             expect.objectContaining({ kind: "image", code: "popular_cat", locked: false }),
             { kind: "char", char: "🐱", name: "cat" },
         ]);
+    });
+
+    test("the last search's results aren't shown for a query changed since", () => {
+        const lastSearch = {
+            matches: [{ char: "🐱", base: "🐱", name: "cat" }],
+            matchesFor: "cat",
+        };
+        // no custom match for the new query: nothing yet, not the old results
+        expect(
+            composerEmojiSource(input({ customMatches: [], query: "heart", ...lastSearch }))
+                .matches,
+        ).toBeUndefined();
+        // a custom match for the new query: it alone, until the search for it is in
+        expect(
+            composerEmojiSource(input({ customMatches: [robot], query: "rob", ...lastSearch }))
+                .matches,
+        ).toEqual([expect.objectContaining({ kind: "image", code: "bots_robot" })]);
     });
 });

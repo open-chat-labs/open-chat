@@ -226,7 +226,9 @@
                 emojiQuery.trim() === ""
                     ? undefined
                     : customEmojiMatching(emojiQuery, customEmojis),
+            query: emojiQuery,
             matches: emojiSections.matches,
+            matchesFor: emojiSections.matchesFor,
             labels: {
                 recent: $_("native.composer.emoji.recent"),
                 categories: {

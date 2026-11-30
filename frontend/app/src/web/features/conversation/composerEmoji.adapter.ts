@@ -35,7 +35,12 @@ export type ComposerEmojiInput = {
     packs: readonly CustomEmojiPack[];
     /** What the search found (none while there's no search): custom emoji, then the others once in. */
     customMatches: readonly CustomEmoji[] | undefined;
+    /** What's typed in the search now. */
+    query: string;
+    /** The last search's results (EmojiSections'), and what they were found for (trimmed): only
+     *  shown while that's what's typed, not for a query changed since (its search yet to run). */
     matches: readonly PickerEmoji[] | undefined;
+    matchesFor: string | undefined;
     /** Translated. */
     labels: {
         recent: string;
@@ -96,13 +101,15 @@ export function composerEmojiSource(input: ComposerEmojiInput): EmojiPickerSourc
 }
 
 // custom emoji found show at once; with none, nothing's shown until the others are in (not "no
-// emoji for …" before the search has run)
+// emoji for …" before the search has run). The others are the search's for what's typed now: the
+// last search's stay until the next has run, and aren't shown (or picked) for a changed query.
 function matches(input: ComposerEmojiInput): PickerEmojiItem[] | undefined {
     if (input.customMatches === undefined) return undefined;
     const locked = new Set(input.packs.filter((p) => p.locked).map((p) => p.item));
     const custom = input.customMatches.map((e) => customItem(e, locked.has(e.premiumItem)));
-    if (input.matches === undefined) return custom.length > 0 ? custom : undefined;
-    return [...custom, ...input.matches.map(charItem)];
+    const found = input.matchesFor === input.query.trim() ? input.matches : undefined;
+    if (found === undefined) return custom.length > 0 ? custom : undefined;
+    return [...custom, ...found.map(charItem)];
 }
 
 function charItem(emoji: PickerEmoji): PickerEmojiItem {
