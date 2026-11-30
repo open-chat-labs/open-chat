@@ -3,7 +3,7 @@ import { isIosTauriApp } from "@shared";
 import { isPermissionGranted, requestPermission } from "@tauri-apps/plugin-notification";
 import { getWindowInsets, openUrl, showNotification, type WindowInsets } from "tauri-plugin-oc-api";
 import { navigate } from "@utils/navigation";
-import { isLandingPagePath } from "@utils/urls";
+import { isLandingPagePath } from "@utils/landingPagePaths";
 import { coldStartIntents } from "./coldStart.svelte";
 import { chatOnScreen, type PushNotification } from "./push_notification";
 

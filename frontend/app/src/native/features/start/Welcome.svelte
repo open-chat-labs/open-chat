@@ -13,7 +13,7 @@
     import { currentThemeMode, themeType } from "@theme/themes";
     import { getContext, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
-    import { openOnWeb } from "../../shell/onWeb";
+    import { openOnWeb, websiteOpener } from "../../shell/onWeb";
     import { useOverlay, type Overlays } from "../../shell/overlays.svelte";
     import AppearanceMenu from "./AppearanceMenu.svelte";
     import LanguageSheet from "./LanguageSheet.svelte";
@@ -152,9 +152,13 @@
                     <a
                         href={LINKS[part.name].href}
                         onclick={(e) => {
-                            // the website's, in the browser (shell/onWeb)
+                            // the website's: in the default browser from the apps (shell/onWeb)
                             e.preventDefault();
-                            openOnWeb(LINKS[part.name].href, client.canonicalOrigin());
+                            openOnWeb(
+                                LINKS[part.name].href,
+                                client.canonicalOrigin(),
+                                websiteOpener(client.isNativeApp()),
+                            );
                         }}>{$_(LINKS[part.name].key)}</a
                     >
                 {:else}

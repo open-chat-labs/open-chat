@@ -21,7 +21,9 @@ touch-first device (a coarse pointer that can't hover) below 1024px, or on any v
 that isn't a desktop pointer's. A narrow desktop window stays on the desktop site, as decided under
 #10366; whether it should get this tree now that the web tree has no narrow layout (web PLAN 10b) is
 an open question for the user. A stored "desktop site / mobile site" choice
-(`configKeys.layoutOverride`) beats that. Resizing never swaps trees; switching is a reload of the
+(`configKeys.layoutOverride`) beats that. The website's own pages (Landing, Learn, the terms …) are
+never this tree's in a browser: they're the desktop site's at any width, and going between them and
+the app loads the page (`loadsAnotherTree`, #10718). Resizing never swaps trees; switching is a reload of the
 same URL. Only a desktop pointer's window is offered that reload when it crosses 768px (web GAPS,
 "Layout switch"): turning a phone or a tablet never is, so in a build with this tree nothing is
 offered yet, and this tree doesn't show the banner (N15).
@@ -43,6 +45,7 @@ native/
   shell/
     Shell.svelte     the tabs' roots, the pushed screens and their motion, the tab bar, Back;
                      signed out, the start (features/start); a marketing page opens in the browser
+                     from the apps, and loads in the tab in a browser (onWeb.ts)
     tabStacks.svelte.ts  each tab's stack, kept across tab switches
     overlays.svelte.ts   open sheets and menus, which Android's back closes first
     back.ts          what Android's system back does
@@ -177,9 +180,9 @@ balances' first refresh beside it, all the web wallet's; the total's "today" in
 a scope's followed threads in the client's `followedThreadsByChat`), a community's channels not
 joined (`logic/communities/otherChannels`), and the theme the web and Welcome's menu keep
 (`theme/themes.ts`). The
-marketing pages (Landing, Learn, the terms and privacy policy) aren't the app's: they open on the
-website in the default browser (`shell/onWeb.ts`), as the old native app's About and a deep link
-to one do.
+marketing pages (Landing, Learn, the terms and privacy policy) aren't the app's: the apps open them
+on the website in the default browser (`shell/onWeb.ts`), as the old native app's About and a deep
+link to one do, and a browser loads them in the tab, where the desktop site shows them.
 
 ## Rules
 

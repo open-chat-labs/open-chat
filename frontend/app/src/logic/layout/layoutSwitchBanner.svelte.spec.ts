@@ -13,6 +13,7 @@ function loadedAt(width: number, overrides: Partial<LayoutInputs> = {}): Startup
         canHover: true,
         nativeApp: false,
         override: undefined,
+        websitePage: false,
         ...overrides,
     };
     return { layout: selectLayout(inputs), inputs };

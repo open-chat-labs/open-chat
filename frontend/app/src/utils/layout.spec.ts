@@ -1,4 +1,10 @@
-import { layoutOverrideOf, layoutSwitchAt, selectLayout, type LayoutInputs } from "./layout";
+import {
+    layoutOverrideOf,
+    layoutSwitchAt,
+    loadsAnotherTree,
+    selectLayout,
+    type LayoutInputs,
+} from "./layout";
 
 // A desktop browser at 1200px with no flags; each test changes what it's about
 function inputs(overrides: Partial<LayoutInputs>): LayoutInputs {
@@ -11,6 +17,7 @@ function inputs(overrides: Partial<LayoutInputs>): LayoutInputs {
         canHover: true,
         nativeApp: false,
         override: undefined,
+        websitePage: false,
         ...overrides,
     };
 }
@@ -124,6 +131,50 @@ describe("selectLayout with the native flag", () => {
             "v3",
         );
         expect(selectLayout(inputs({ ...native, override: "mobile" }))).toBe("v4");
+    });
+});
+
+// #10718 invariant 1: the native tree has no screen for the website's own pages, so a phone's
+// browser loads them from the desktop site, which shows them at any width
+describe("the website's own pages", () => {
+    const phone = {
+        nativeLayoutFlag: "v4",
+        webLayoutFlag: "v3",
+        width: 390,
+        coarsePointer: true,
+        canHover: false,
+    };
+
+    test("are the desktop site's in a phone's browser, and the native tree's in the apps", () => {
+        expect(selectLayout(inputs({ ...phone, websitePage: true }))).toBe("v3");
+        expect(selectLayout(inputs({ ...phone, websitePage: true, override: "mobile" }))).toBe(
+            "v3",
+        );
+        expect(selectLayout(inputs({ ...phone, websitePage: true, nativeApp: true }))).toBe("v4");
+    });
+
+    // #10718 invariant 2: Landing's sign-in goes on into the app, which is the native tree there
+    test("take a page load to reach from the app in a phone's browser, and to leave", () => {
+        const app = { layout: "v4" as const, inputs: inputs(phone) };
+        expect(loadsAnotherTree(app, "/home")).toBe(true);
+        expect(loadsAnotherTree(app, "/terms")).toBe(true);
+        expect(loadsAnotherTree(app, "/community/abc")).toBe(false);
+
+        const landing = { layout: "v3" as const, inputs: inputs({ ...phone, websitePage: true }) };
+        expect(loadsAnotherTree(landing, "/")).toBe(true);
+        expect(loadsAnotherTree(landing, "/privacy")).toBe(false);
+    });
+
+    test("never take a page load on a desktop or in the apps", () => {
+        const desktop = {
+            layout: "v3" as const,
+            inputs: inputs({ ...phone, width: 1200, coarsePointer: false, canHover: true }),
+        };
+        expect(loadsAnotherTree(desktop, "/")).toBe(false);
+        expect(loadsAnotherTree(desktop, "/home")).toBe(false);
+
+        const app = { layout: "v4" as const, inputs: inputs({ ...phone, nativeApp: true }) };
+        expect(loadsAnotherTree(app, "/home")).toBe(false);
     });
 });
 

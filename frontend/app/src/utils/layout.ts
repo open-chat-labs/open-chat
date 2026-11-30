@@ -1,3 +1,5 @@
+import { isLandingPagePath } from "./landingPagePaths";
+
 export type AppLayout = "v1" | "v2" | "v3" | "v4";
 
 /** The device's own pick between the native tree and the desktop site, kept in this browser. */
@@ -21,6 +23,8 @@ export type LayoutInputs = {
     nativeApp: boolean;
     /** "Switch to desktop site / mobile site", if the user picked one on this device. */
     override: LayoutOverride | undefined;
+    /** The URL is one of the website's own pages (Landing, Learn, the terms …: isLandingPagePath). */
+    websitePage: boolean;
 };
 
 // Below this a viewport is narrow (the `mobileWidth` store's line).
@@ -46,13 +50,17 @@ export const TABLET_LANDSCAPE_WIDTH = 1024;
 //   phone that claims hover still counts). A narrow desktop window (a fine pointer that hovers) stays
 //   on the desktop site, as decided under #10366. Whether it should get the native tree instead, now
 //   that the new web UI has no narrow layout (web plan 10b), is the user's open question;
-// - "Switch to desktop site / mobile site" (`override`) beats the automatic rule in a browser.
+// - "Switch to desktop site / mobile site" (`override`) beats the automatic rule in a browser;
+// - the website's own pages (`websitePage`) are the desktop site's in any browser: the native tree
+//   has no screen for them (the apps open them in the default browser, native/shell/onWeb), and
+//   the desktop site shows them at any width. Going between them and the app in a browser that
+//   gets the native tree loads the page again (`loadsAnotherTree`).
 // The desktop site is the new web UI in a build with it, else components.
 export function selectLayout(inputs: LayoutInputs): AppLayout {
     const { mobileLayoutFlag, webLayoutFlag, nativeLayoutFlag, nativeApp } = inputs;
     const narrow = inputs.width < NARROW_WIDTH;
     if (nativeLayoutFlag === "v4") {
-        if (nativeApp || prefersNative(inputs)) return "v4";
+        if (nativeApp || (!inputs.websitePage && prefersNative(inputs))) return "v4";
         return webLayoutFlag === "v3" ? "v3" : "v1";
     }
     if (mobileLayoutFlag === "v2" && narrow) return "v2";
@@ -105,6 +113,15 @@ export function layoutSwitchAt(
     const next = selectLayout({ ...inputs, width });
     if (next === layout || !(isNewTree(next) || isNewTree(layout))) return undefined;
     return width < inputs.width ? "phone" : "desktop";
+}
+
+/**
+ * Whether going to `pathname` takes a page load, because `selectLayout` gives it to another tree
+ * than the one loaded: in a browser that gets the native tree, between the website's own pages
+ * and the app. Anywhere else the tree loaded routes it.
+ */
+export function loadsAnotherTree({ layout, inputs }: StartupLayout, pathname: string): boolean {
+    return selectLayout({ ...inputs, websitePage: isLandingPagePath(pathname) }) !== layout;
 }
 
 /** Whether a layout is one of the new trees: the new web UI (src/web) or the native tree (src/native). */

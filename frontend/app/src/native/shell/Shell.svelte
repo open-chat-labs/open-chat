@@ -73,7 +73,7 @@
     import { toastStore } from "@src/stores/toast";
     import { backAction } from "./back";
     import { listenForSystemBack } from "./systemBack";
-    import { openOnWeb } from "./onWeb";
+    import { openOnWeb, websiteOpener } from "./onWeb";
     import { popOut, pushIn, TAB_BAR_HIDE_MS, underneathMs } from "./motion";
     import { Overlays } from "./overlays.svelte";
     import { tabBarTabs } from "./tabBar.adapter";
@@ -267,11 +267,12 @@
 
     // the marketing pages (Landing, Learn, the terms …) are the website's: one the app is sent to
     // opens in the browser, and the app goes back where it was (the start or the chats when it was
-    // the first page)
+    // the first page). In a browser the page loads in this tab instead (onWeb)
     $effect(() => {
         if (location.area !== "marketing") return;
         untrack(() => {
-            openOnWeb(url, client.canonicalOrigin());
+            const opener = websiteOpener(client.isNativeApp());
+            if (openOnWeb(url, client.canonicalOrigin(), opener, true) === "left") return;
             if (history.length > 1) history.back();
             else navigate("/", "auto");
         });
