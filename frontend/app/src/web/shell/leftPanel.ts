@@ -1,34 +1,37 @@
 // The left column's width (#10668): the user drags its edge (or moves it from the keyboard) between
-// a minimum and a maximum, and the width is kept in this browser. Until they do, it's the shell's
-// own default (Shell's CSS: 350px, and from a 1200px shell 30% of its width, up to 550px).
+// a minimum and a maximum, and the width is kept in this browser. Until they do, and after a double
+// click, it's the default (Shell's CSS draws the same). The user's numbers (2026-12-01): 400px by
+// default, 320px at least, 600px at most, and 800px at most in a window wider than 1600px.
 // The middle column always keeps room for itself: the island's minimum (825px) less the default
-// left column's 350px, as the narrowest shell has always had it.
+// 400px, so the narrowest shell can still show the default.
 
 export const LEFT_PANEL = {
-    min: 280,
-    max: 480,
+    default: 400,
+    min: 320,
+    max: 600,
+    // the maximum in a wide window (wider than `wideAbove`)
+    wideMax: 800,
+    wideAbove: 1600,
     // the middle column's least width beside it
-    middleMin: 475,
+    middleMin: 425,
     // one arrow key's move
     step: 16,
 } as const;
 
 export type LeftPanelLimits = { min: number; max: number };
 
-/** The default width for a shell this wide (content box), as Shell's CSS draws it. */
-export function defaultLeftWidth(shellWidth: number): number {
-    if (shellWidth < 1200) return 350;
-    return Math.min(550, Math.max(350, shellWidth * 0.3));
+/** The width the column has until the user sets one (and after a double click). */
+export function defaultLeftWidth(): number {
+    return LEFT_PANEL.default;
 }
 
 /**
- * How narrow and how wide the column may be in an island (left and middle columns) this wide. The
- * maximum stretches to the default where that's wider (a wide shell's default is up to 550px), so
- * the default is always a width the user could have dragged to; and it's never so wide the middle
- * gets less than its minimum, nor below the minimum width.
+ * How narrow and how wide the column may be in an island (left and middle columns) this wide, in a
+ * window `viewportWidth` wide: up to 600px, 800px in a window wider than 1600px, but never so wide
+ * the middle gets less than its minimum, nor below the minimum width.
  */
-export function leftPanelLimits(islandWidth: number, defaultWidth: number): LeftPanelLimits {
-    const max = Math.max(LEFT_PANEL.max, defaultWidth);
+export function leftPanelLimits(islandWidth: number, viewportWidth: number): LeftPanelLimits {
+    const max = viewportWidth > LEFT_PANEL.wideAbove ? LEFT_PANEL.wideMax : LEFT_PANEL.max;
     const room = islandWidth - LEFT_PANEL.middleMin;
     return { min: LEFT_PANEL.min, max: Math.max(LEFT_PANEL.min, Math.min(max, room)) };
 }

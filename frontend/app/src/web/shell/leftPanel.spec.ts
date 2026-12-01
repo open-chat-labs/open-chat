@@ -10,37 +10,34 @@ import {
 } from "./leftPanel";
 
 describe("the left column's width", () => {
-    test("the default is Shell's: 350px, then 30% of the shell from 1200px, up to 550px", () => {
-        expect(defaultLeftWidth(895)).toBe(350);
-        expect(defaultLeftWidth(1199)).toBe(350);
-        expect(defaultLeftWidth(1200)).toBe(360);
-        expect(defaultLeftWidth(1500)).toBe(450);
-        expect(defaultLeftWidth(2400)).toBe(550);
+    test("the default is 400px", () => {
+        expect(defaultLeftWidth()).toBe(400);
     });
 
-    test("280 to 480px where the island has room for both", () => {
-        expect(leftPanelLimits(1200, 350)).toEqual({ min: 280, max: 480 });
+    test("320 to 600px where the island has room for both", () => {
+        expect(leftPanelLimits(1300, 1400)).toEqual({ min: 320, max: 600 });
     });
 
-    test("the maximum stretches to a wider default", () => {
-        expect(leftPanelLimits(1800, 550)).toEqual({ min: 280, max: 550 });
+    test("up to 800px in a window wider than 1600px", () => {
+        expect(leftPanelLimits(1600, 1600)).toEqual({ min: 320, max: 600 });
+        expect(leftPanelLimits(1700, 1601)).toEqual({ min: 320, max: 800 });
     });
 
-    test("the middle keeps 475px: a narrow island caps the column", () => {
-        // the narrowest shell's island, 825px: the column can only narrow from its 350px
-        expect(leftPanelLimits(825, 350)).toEqual({ min: 280, max: 350 });
-        // a docked right column taking room from the island
-        expect(leftPanelLimits(900, 450)).toEqual({ min: 280, max: 425 });
+    test("the middle keeps 425px: a narrow island caps the column", () => {
+        // the narrowest island (825px) still fits the default
+        expect(leftPanelLimits(825, 900)).toEqual({ min: 320, max: 400 });
+        expect(leftPanelLimits(1000, 1100)).toEqual({ min: 320, max: 575 });
+        expect(leftPanelLimits(1100, 1700)).toEqual({ min: 320, max: 675 });
     });
 
     test("the maximum never goes below the minimum", () => {
-        expect(leftPanelLimits(600, 350)).toEqual({ min: 280, max: 280 });
+        expect(leftPanelLimits(600, 700)).toEqual({ min: 320, max: 320 });
     });
 
     test("a width is held to the limits, in whole pixels", () => {
-        const limits = { min: 280, max: 480 };
-        expect(clampLeftWidth(100, limits)).toBe(280);
-        expect(clampLeftWidth(900, limits)).toBe(480);
+        const limits = { min: 320, max: 600 };
+        expect(clampLeftWidth(100, limits)).toBe(320);
+        expect(clampLeftWidth(900, limits)).toBe(600);
         expect(clampLeftWidth(333.6, limits)).toBe(334);
     });
 });

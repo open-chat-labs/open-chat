@@ -1774,14 +1774,12 @@ design export needs. Each entry says where it came up.
 - **A resizable left column** (#10668, app only: `shell/Shell.svelte`, `shell/leftPanel.ts`): the
   left column's edge is dragged, or focused and moved with ← → (16px) and Home / End, and a double
   click puts back the default width. The width is kept in this browser
-  (`configKeys.webLeftPanelWidth`); until one is, the column is the shell's default as before
-  (350px, from a 1200px shell 30% of its width, up to 550px). Limits: 280 to 480px, the maximum
-  stretched to a wider default, and never so wide the middle gets under 475px (the island's
-  825px minimum less the default 350px), so a docked right column or a narrower window draws a
-  kept width narrower and leaves it kept. The handle is a 6px hit area across the column's border
-  with a 2px `--accent` line on hover, focus and drag, no motion. None of these were decided by
-  the user or the design: they're defaults to confirm. TODO(design): no resize handle in the
-  design.
+  (`configKeys.webLeftPanelWidth`); until one is, and after a double click, it's 400px. Limits
+  (the user's, 2026-12-01): 320 to 600px, up to 800px in a window wider than 1600px, and never so
+  wide the middle gets under 425px (the island's 825px minimum less the default 400px), so a docked
+  right column or a narrower window draws a kept width narrower and leaves it kept. The handle is a 6px hit area across the column's border
+  with a 2px `--accent` line on hover, focus and drag, no motion. TODO(design): no resize handle
+  in the design.
 - **Nav rail width**: the tokens said `--rail-collapsed: 76px` / `--rail-expanded: 282px`, while
   `NavRail` drew 60px / 283px. The tokens now match what the rail draws and `NavRail` reads them,
   as does the shell's rail slot. Confirm 60px against the prototype. Floating over the island

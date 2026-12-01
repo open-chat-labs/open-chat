@@ -76,8 +76,9 @@
         readLeftWidth(storage, configKeys.webLeftPanelWidth),
     );
     let islandWidth = $state(0);
-    const defaultWidth = $derived(defaultLeftWidth(shellWidth));
-    const limits = $derived(leftPanelLimits(islandWidth, defaultWidth));
+    const defaultWidth = defaultLeftWidth();
+    let viewportWidth = $state(0);
+    const limits = $derived(leftPanelLimits(islandWidth, viewportWidth));
     const leftWidth = $derived(clampLeftWidth(keptWidth ?? defaultWidth, limits));
     // only once the shell and the island are measured, so it never shows at a no-room limit
     const leftStyle = $derived(
@@ -148,6 +149,8 @@
         }
     }
 </script>
+
+<svelte:window bind:innerWidth={viewportWidth} />
 
 <!-- the window: it scrolls the shell when the window is smaller than the shell's minimum, so the
      page itself never does -->
@@ -343,7 +346,8 @@
     .left {
         box-sizing: border-box;
         flex: none;
-        width: 350px;
+        // leftPanel.ts's default
+        width: 400px;
         min-width: 0;
         border-inline-end: var(--border-hairline) solid var(--line-1);
         overflow: hidden;
@@ -400,11 +404,6 @@
         user-select: none;
     }
 
-    @container (min-width: 1200px) {
-        .left {
-            width: clamp(350px, 30cqw, 550px);
-        }
-    }
 
     @container (max-width: 1255px) {
         .island {
