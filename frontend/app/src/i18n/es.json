@@ -1624,6 +1624,7 @@
         "upgraded_to_diamond": "Actualizar a membresía Diamante",
         "voted_on_poll": "Votar en una encuesta"
     },
+    "leftPanelResize": "Cambiar el tamaño de la lista",
     "leave": "Salir",
     "leaveGroup": "Dejar {level}",
     "leftGroup": "Has salido del grupo con éxito",

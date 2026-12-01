@@ -1624,6 +1624,7 @@
         "upgraded_to_diamond": "Passa all'abbonamento Diamond",
         "voted_on_poll": "Vota in un sondaggio"
     },
+    "leftPanelResize": "Ridimensiona l'elenco",
     "leave": "Abbandona",
     "leaveGroup": "Lascia {level}",
     "leftGroup": "Hai lasciato con successo il gruppo",
