@@ -92,6 +92,15 @@
         return getComputedStyle(el).direction === "rtl";
     }
 
+    // A handle unmounted mid-drag (the shell turning narrow, or the route dropping the left column)
+    // never gets its pointerup or lostpointercapture, which then fires at the document: end the
+    // drag as it goes, or the shell would stay resizing and refuse every later drag.
+    function endDragOnUnmount() {
+        return () => {
+            drag = undefined;
+        };
+    }
+
     function keep(width: number | undefined) {
         keptWidth = width;
         writeLeftWidth(storage, configKeys.webLeftPanelWidth, width);
@@ -197,6 +206,7 @@
                             onpointerup={onEdgeUp}
                             onpointercancel={onEdgeUp}
                             onlostpointercapture={onEdgeUp}
+                            {@attach endDragOnUnmount}
                             ondblclick={() => keep(undefined)}
                             onkeydown={onEdgeKey}>
                         </div>
