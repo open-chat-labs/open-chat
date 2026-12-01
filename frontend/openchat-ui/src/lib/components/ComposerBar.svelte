@@ -70,6 +70,8 @@
     /** The ":name" being typed and the emoji suggested for it, passed to the composer (see MessageComposer). */
     onEmojiQuery?: ComposerProps['onEmojiQuery'];
     emojiSuggestions?: ComposerProps['emojiSuggestions'];
+    /** One row, the text over a toolbar row, or stacked once the text needs a second line, passed to the composer (see MessageComposer). */
+    layout?: ComposerProps['layout'];
   }
 
   let {

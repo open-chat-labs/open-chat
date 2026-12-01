@@ -1941,6 +1941,14 @@ design export needs. Each entry says where it came up.
   `actionHandler` with `bannerAction` as its label (it had the label but no handler). Nothing in
   the app uses it yet: a guest's Sign in (10a) is on the `Banner` that stands in for the composer
   where the reader can't send, which had an action already.
+- **The thread's composer stacks once the text wraps** (by hand, #10763, EXPORT-LOG 2026-12-01),
+  to take back to the design export: option 2b of the canvas's "Thread Composer - Options"
+  (chosen 2026-12-01), which the export doesn't have. `MessageComposer`'s `layout` ('auto' in the
+  thread panel, `MessageArea`): one row while the draft fits on one line; once it wraps or has a
+  line break, the text takes the full width over a toolbar row (+ and emoji, mic / Send), until
+  the draft is empty again. The chat's composer and native's stay one row. The text's side
+  padding when stacked (6px) and the 6px gap over the toolbar are the library's spacing tokens,
+  read from the mock, not measured from an export.
 - **A change given up** (by hand, 10a, EXPORT-LOG 2026-11-10), to take back to the design export:
   `Optimistic` (and `Waited`) roll back a call that rejects with `CANCELLED` (`{ cancelled: true }`,
   exported with `isCancelled` from `optimistic.svelte.ts`, which `ProfileDialog`'s sign-in steps

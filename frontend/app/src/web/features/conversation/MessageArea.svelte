@@ -2146,6 +2146,7 @@
                     userId={me}
                     premiumItems={$premiumItemsStore}
                     chitBalance={$chitStateStore.chitBalance}
+                    layout={thread === undefined ? "inline" : "auto"}
                 />
             {/key}
         </div>
