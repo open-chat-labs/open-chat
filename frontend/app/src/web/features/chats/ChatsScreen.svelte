@@ -490,7 +490,7 @@
         {selectedFilter}
         onFilter={(i) => rememberListFilter(filterStore, i)}
         showThreads={$numberOfThreadsStore > 0}
-        scrollThreads={scope.kind === "community"}
+        scrollThreads
         {threadCount}
         threadsAction={() => navigate(withQueryStringFlag("threads"), "overlay")}
         loading={!$chatsInitialisedStore}

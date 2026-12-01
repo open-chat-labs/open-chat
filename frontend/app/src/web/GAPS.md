@@ -1992,7 +1992,8 @@ design export needs. Each entry says where it came up.
   filtered, whatever `selectedFilter` says; `scrollThreads` puts the Thread replies row in the
   list, first, so it scrolls away with the chats instead of staying above them. The web uses all
   three in a community's panel (no filter, Thread replies scrolling with the channels) and the
-  remembered filter in Direct and groups and in Favourites.
+  remembered filter in Direct and groups and in Favourites, where Thread replies scrolls with the
+  chats too (#10756; only the header, the search and the filter tabs stay put).
 - **A DM's typing bubble** (by hand, L1, EXPORT-LOG 2026-11-10), to take back to the design export:
   `TypingIndicator` takes `variant: 'bubble'`, native plan 04's DM bubble (received style, three
   dots, 34px tall, the small corner top-left, fading in), which the native conversation drew
