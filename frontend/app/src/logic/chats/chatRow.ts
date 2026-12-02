@@ -21,6 +21,7 @@ import { latestMessagePreview, type PreviewText } from "./latestMessagePreview";
 import { typedMentions, type MentionLookups } from "../conversation/typedMentions";
 import { swatchFor, type Swatch } from "../swatch";
 import { withUnsent, type UnsentMessage } from "./unsentMessages";
+import { externalContentOrigin, isEmbeddedChannel } from "@src/utils/externalContent";
 
 export { swatchFor, type Swatch };
 
@@ -293,6 +294,16 @@ export function unreadMentions(
     return latestMessageExpired(chat, now) || ctx.readOnly(chat) ? 0 : ctx.mentions(chat);
 }
 
+/**
+ * An embedded channel has no messages, so its row shows where its page comes from (the URL's host,
+ * which has nothing Markdown would format) in place of a latest message.
+ */
+function externalPreview(chat: ChatSummary): string | undefined {
+    if (chat.kind !== "channel" || !isEmbeddedChannel(chat)) return undefined;
+    const origin = externalContentOrigin(chat.externalUrl);
+    return origin === undefined ? undefined : new URL(origin).host;
+}
+
 /** Whether the preview gets the forward icon: the latest message, still there, was forwarded. */
 export function latestForwarded(chat: ChatSummary, now = Date.now()): boolean {
     const latest = chat.latestMessage?.event;
@@ -318,10 +329,12 @@ export function chatRow(
     const id = chatIdentifierToString(chat.id);
     const pinned = ctx.pinned.has(id);
     const shown = withUnsent(chat, unsent);
+    // an embedded channel has no messages: no time, unread counts or muting (as the old rows)
+    const embedded = isEmbeddedChannel(chat);
     return {
         id,
         title: chatTitle(chat, ctx),
-        preview: ctx.preview(shown),
+        preview: externalPreview(chat) ?? ctx.preview(shown),
         previewIcon:
             unsent !== undefined
                 ? unsent.status === "failed"
@@ -330,16 +343,16 @@ export function chatRow(
                 : latestForwarded(chat, now)
                   ? "forward"
                   : undefined,
-        time: ctx.date(getDisplayDate(shown)),
+        time: embedded ? "" : ctx.date(getDisplayDate(shown)),
         kind:
             chat.kind === "direct_chat" ? "user" : chat.kind === "group_chat" ? "group" : "channel",
         color: swatchFor(id),
         avatarUrl: ctx.avatar?.(chat),
         // a private group or channel shows a lock
         locked: chat.kind !== "direct_chat" && !chat.public,
-        unreadCount: unreadCount(chat, ctx, now),
-        mentions: unreadMentions(chat, ctx, now),
-        muted: chat.membership.notificationsMuted,
+        unreadCount: embedded ? 0 : unreadCount(chat, ctx, now),
+        mentions: embedded ? 0 : unreadMentions(chat, ctx, now),
+        muted: !embedded && chat.membership.notificationsMuted,
         pinned,
         section: pinned ? "Pinned" : "Chats",
         liveCall: liveCall(chat),

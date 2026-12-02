@@ -27,6 +27,7 @@
 </script>
 
 <script lang="ts">
+  import { embedUrlOk } from '../../lib/embedUrl';
   import { onDestroy, untrack } from 'svelte';
   import type { AccessGatesState, CreateGroupResult, GroupRole, MenuItem } from '../../lib/types';
   import AccessGates, { type GateAsset } from './AccessGates.svelte';
@@ -338,7 +339,7 @@
   const nameTaken = $derived(nameResult === 'taken' || nameResult === 'invalid');
   const nameOk = $derived(name.trim().length > 0);
   const nameBad = $derived(!nameOk && nameTouched);
-  const urlOk = $derived(/^https?:\/\/\S+\.\S+/.test(url.trim()));
+  const urlOk = $derived(embedUrlOk(url));
   const urlBad = $derived(isEmb && !urlOk && urlTouched);
   // rules on with an empty field blocks creation, but only reads as an error once Create is pressed
   const rulesOk = $derived(!rulesOn || !!rulesText.trim());

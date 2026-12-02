@@ -1,4 +1,4 @@
-import { createCommunity } from "../fixtures/communities";
+import { createCommunity, createExternalChannel } from "../fixtures/communities";
 import { expectMessage, sendText } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import type { User } from "../fixtures/users";
@@ -148,3 +148,23 @@ test(
         await expect(owner.page.getByText(`#${channel}`, { exact: true })).toHaveCount(1);
     },
 );
+
+test("a channel with external content shows that page in place of its messages", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const communityId = await createCommunity(owner, unique("with external content"));
+    const url = "https://example.com/e2e";
+    const channelId = await createExternalChannel(owner, communityId, unique("embedded"), url);
+
+    await owner.page.goto(`/community/${communityId}/channel/${channelId}`);
+    const frame = owner.page.locator('iframe[aria-label="External Content"]');
+    await expect(frame).toHaveAttribute("src", url);
+    await expect(frame).toHaveAttribute("sandbox", /allow-scripts/);
+    // where the content comes from, in its chat list row
+    await expect(owner.page.getByText("example.com", { exact: true }).first()).toBeVisible();
+    // nothing can be posted to it
+    await expect(
+        owner.page.getByText("This content is external to OpenChat").first(),
+    ).toBeVisible();
+});

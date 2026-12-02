@@ -1,6 +1,7 @@
 // What the suite uses of the app's OC_E2E hook (app/src/utils/openchatClient.ts): the user's own
 // OpenChat client. Only the members the suite calls are declared, in the shapes it relies on.
 type GroupId = { kind: "group_chat"; groupId: string };
+type ChannelId = { kind: "channel"; communityId: string; channelId: number };
 
 declare global {
     interface Window {
@@ -23,6 +24,10 @@ declare global {
                     level: "group",
                     embeddedContent: boolean,
                 ): Record<string, unknown> & { name: string };
+                createGroup(
+                    candidate: Record<string, unknown> & { level: "channel" },
+                    invitees: string[],
+                ): Promise<{ kind: string; chatId?: ChannelId }>;
                 createGroup(
                     candidate: Record<string, unknown>,
                     invitees: string[],

@@ -145,6 +145,7 @@ export function groupSettings(candidate: CandidateGroupChat, lookups: GateLookup
             coverKey: "plum",
             coverUrl: null,
             avatar: candidate.avatar?.blobUrl ?? "",
+            ...(candidate.externalUrl === undefined ? {} : { url: candidate.externalUrl }),
         },
         settings: {
             isPublic: candidate.public,
@@ -186,6 +187,7 @@ export function candidateFromSettings(
         ...original,
         name: all.info.name,
         description: all.info.about,
+        externalUrl: all.info.url ?? original.externalUrl,
         avatar: avatar ?? (all.info.avatar === "" ? undefined : original.avatar),
         public: all.settings.isPublic,
         historyVisible: all.settings.history,

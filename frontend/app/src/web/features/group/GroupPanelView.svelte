@@ -64,6 +64,7 @@
     } from "@src/logic/groupOrCommunity/detailsPermissions";
     import { toastStore } from "@src/stores/toast";
     import { navigate } from "@src/utils/navigation";
+    import { isEmbeddedChannel } from "@src/utils/externalContent";
     import { profileClickedEvent } from "@src/web-components/profileLink";
     import { getContext, onDestroy, onMount, untrack } from "svelte";
     import { OnlineUsers } from "@src/logic/chats/onlineUsers.svelte";
@@ -582,9 +583,10 @@
         webhooks={collection.kind === "community"
             ? []
             : [...$selectedChatWebhooksStore.values()].map(webhookRow)}
-        canManageBots={botsPart === "webhooks"
-            ? (permissions?.canManageWebhooks ?? false)
-            : (permissions?.canManageBots ?? false)}
+        canManageBots={!isEmbeddedChannel(collection) &&
+            (botsPart === "webhooks"
+                ? (permissions?.canManageWebhooks ?? false)
+                : (permissions?.canManageBots ?? false))}
         manageIcon={permissions?.canEdit ? "manage" : "info"}
         {menuOverride}
         onManage={(v) => manage(panelViewSection(v))}

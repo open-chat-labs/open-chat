@@ -76,6 +76,12 @@ describe("the tiles", () => {
             "search",
         ]);
     });
+
+    test("have no Mute for an embedded channel: it has no messages", () => {
+        expect(
+            groupTiles({ canInvite: false, muted: false, embedded: true }, t).map((x) => x.id),
+        ).toEqual(["search"]);
+    });
 });
 
 describe("Manage", () => {
@@ -99,6 +105,10 @@ describe("Manage", () => {
             "bots",
             "stats",
         ]);
+    });
+
+    test("has no Rules or Bots and webhooks for an embedded channel: it has no messages", () => {
+        expect(manageRows(t, true).map((r) => r.page)).toEqual(["gates", "permissions", "stats"]);
     });
 });
 

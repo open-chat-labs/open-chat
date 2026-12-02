@@ -315,6 +315,11 @@
     import { VoicePlayer } from "@src/logic/conversation/voicePlayer.svelte";
     import { SwapAcceptCheck } from "@src/logic/conversation/swapAccept.svelte";
     import { RowCache } from "@src/logic/conversation/rowCache";
+    import {
+        externalContentHost,
+        externalContentView,
+    } from "@src/logic/conversation/externalContent";
+    import { currentTheme } from "@theme/themes";
     import { profileClickedEvent } from "@src/web-components/profileLink";
     import { isJoining, type JoinTarget } from "@src/logic/join/joinFlow.svelte";
     import {
@@ -1032,6 +1037,16 @@
         thread !== undefined || chat.kind === "direct_chat"
             ? undefined
             : hiddenMessagesNotice(client, chat),
+    );
+
+    // a channel with an external URL shows that site in place of its messages (not in a thread)
+    const external = $derived(
+        thread === undefined
+            ? externalContentView(
+                  chat,
+                  client.isChatOrCommunityFrozen(chat, $selectedCommunitySummaryStore),
+              )
+            : undefined,
     );
 
     // ── the timeline ──
@@ -1812,6 +1827,30 @@
                 actionLabel=""
             />
         </div>
+    {:else if external?.kind === "frame"}
+        <div class="external">
+            <iframe
+                {...external.frame}
+                use:externalContentHost={{
+                    origin: external.origin,
+                    src: external.frame.src,
+                    username: $currentUserStore.username,
+                    theme: $currentTheme,
+                }}></iframe>
+        </div>
+    {:else if external !== undefined}
+        <div class="state">
+            <EmptyState
+                preset="no-conversations"
+                title={$_("externalContent.label")}
+                body={$_(
+                    external.kind === "frozen"
+                        ? "externalContent.frozen"
+                        : "externalContent.error",
+                )}
+                actionLabel=""
+            />
+        </div>
     {:else if loading === "skeleton"}
         <MessagesSkeleton count={messageSkeletonRows(thread?.event.thread?.numberOfReplies)} />
     {:else}
@@ -2304,6 +2343,19 @@
         display: grid;
         place-items: center;
         min-height: 0;
+    }
+
+    .external {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+
+        iframe {
+            flex: 1;
+            width: 100%;
+            border: none;
+        }
     }
 
     // the message skeleton over a chat's list while its first messages load

@@ -190,6 +190,27 @@
             aria-label={$_("native.groupSettings.description")}
             disabled={editor.busy}></textarea>
     </div>
+
+    {#if editor.embedded}
+        <!-- an embedded channel's page, which shows in place of its messages -->
+        <div class="field-group">
+            <div class="label"><ListSectionLabel label={$_("externalContent.name")} /></div>
+            <label class="field" class:warn={!editor.urlValid}>
+                <input
+                    value={group.externalUrl ?? ""}
+                    oninput={(e) => (editor.candidateGroup.externalUrl = e.currentTarget.value)}
+                    placeholder="https://"
+                    aria-label={$_("externalContent.name")}
+                    disabled={editor.busy}
+                    type="url"
+                    autocomplete="off"
+                    autocapitalize="off" />
+            </label>
+            <span class="note" class:warn={!editor.urlValid}>
+                {$_("group.externalUrlWarning")}
+            </span>
+        </div>
+    {/if}
 </div>
 
 <div class="cards">
@@ -214,36 +235,39 @@
                 disabled={editor.busy || (publicNeedsDiamond && !group.public)}
                 onChange={(on) => (editor.candidateGroup.public = on)} />
         {/if}
-        {#if creating}
-            <SettingsSwitch
-                label={$_("native.groupSettings.history")}
-                help={$_("native.groupSettings.historyHelp")}
-                on={group.historyVisible}
-                disabled={editor.busy}
-                onChange={(on) => (editor.candidateGroup.historyVisible = on)} />
-        {:else}
-            <FactRow
-                label={$_("native.groupSettings.history")}
-                value={historyValue(group.historyVisible, t)} />
-        {/if}
-        {#if readOnly.includes("disappearing")}
-            <FactRow
-                label={$_("native.details.disappearing")}
-                value={disappearingValue(group.eventsTTL, t)} />
-        {:else}
-            <!-- the lengths and "After 30 days" are the app's words (the library's are English only) -->
-            <div class="settings-row">
-                <TimedToggle
+        <!-- an embedded channel has no messages: no history or disappearing messages -->
+        {#if !editor.embedded}
+            {#if creating}
+                <SettingsSwitch
+                    label={$_("native.groupSettings.history")}
+                    help={$_("native.groupSettings.historyHelp")}
+                    on={group.historyVisible}
+                    disabled={editor.busy}
+                    onChange={(on) => (editor.candidateGroup.historyVisible = on)} />
+            {:else}
+                <FactRow
+                    label={$_("native.groupSettings.history")}
+                    value={historyValue(group.historyVisible, t)} />
+            {/if}
+            {#if readOnly.includes("disappearing")}
+                <FactRow
                     label={$_("native.details.disappearing")}
-                    on={disappear.on}
-                    value={disappear.after}
-                    options={disappearingChoicesWith(disappear.after)}
-                    valueLabel={(id) => durationLabel(id, t)}
-                    subtitle={(id) => disappearAfterLabel(id, t)}
-                    offHint={$_("native.you.off")}
-                    onChange={(on) => setDisappearing(on, disappear.after)}
-                    onDurationChange={(length) => setDisappearing(true, length)} />
-            </div>
+                    value={disappearingValue(group.eventsTTL, t)} />
+            {:else}
+                <!-- the lengths and "After 30 days" are the app's words (the library's are English only) -->
+                <div class="settings-row">
+                    <TimedToggle
+                        label={$_("native.details.disappearing")}
+                        on={disappear.on}
+                        value={disappear.after}
+                        options={disappearingChoicesWith(disappear.after)}
+                        valueLabel={(id) => durationLabel(id, t)}
+                        subtitle={(id) => disappearAfterLabel(id, t)}
+                        offHint={$_("native.you.off")}
+                        onChange={(on) => setDisappearing(on, disappear.after)}
+                        onDurationChange={(length) => setDisappearing(true, length)} />
+                </div>
+            {/if}
         {/if}
         {@render settings?.()}
     </SettingsGroup>

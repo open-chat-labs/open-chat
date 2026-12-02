@@ -43,3 +43,9 @@ export function isExternalContentReady(ev: MessageEvent, origin: string): boolea
         (ev.data as { kind?: unknown }).kind === "external_content_ready"
     );
 }
+
+// An embedded channel shows a page in place of messages, so it has none: no history, disappearing
+// messages, rules, message or thread permissions, bots, webhooks, unread counts or notifications.
+export function isEmbeddedChannel(chat: { kind: string; externalUrl?: string }): boolean {
+    return chat.kind === "channel" && chat.externalUrl !== undefined;
+}

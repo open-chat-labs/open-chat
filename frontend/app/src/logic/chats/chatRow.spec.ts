@@ -89,6 +89,33 @@ describe("a chat list row", () => {
         });
     });
 
+    test("for an embedded channel shows where its page comes from in place of a message", () => {
+        const channel = {
+            ...group("c1", "Game"),
+            kind: "channel",
+            id: { kind: "channel", communityId: "c", channelId: 1 },
+            externalUrl: "https://dapp.example.com/play?x=1",
+        } as unknown as ChatSummary;
+        expect(chatRow(channel, ctx).preview).toBe("dapp.example.com");
+    });
+
+    test("for an embedded channel has no time, unread counts or muting: it has no messages", () => {
+        const channel = {
+            ...group("c1", "Game", { sender: "alice", text: "hi" }),
+            kind: "channel",
+            id: { kind: "channel", communityId: "c", channelId: 1 },
+            externalUrl: "https://dapp.example.com",
+            membership: { ...membership, notificationsMuted: true },
+        } as unknown as ChatSummary;
+        const counting = { ...ctx, unread: () => 3, mentions: () => 2 };
+        expect(chatRow(channel, counting)).toMatchObject({
+            time: "",
+            unreadCount: 0,
+            mentions: 0,
+            muted: false,
+        });
+    });
+
     test("is locked for a private group, not a public one or a direct chat", () => {
         const g = group("g1", "Hikers");
         expect(chatRow({ ...g, public: false } as ChatSummary, ctx).locked).toBe(true);

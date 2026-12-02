@@ -54,6 +54,8 @@ export type ManageNavInput = {
     canImport: boolean;
     /** A group's or channel's webhooks, for its owner. */
     canManageWebhooks: boolean;
+    /** An embedded channel has no messages, so no rules, bots or webhooks (isEmbeddedChannel). */
+    embedded: boolean;
 };
 
 /**
@@ -69,6 +71,7 @@ export function manageNav({
     canConvert,
     canImport,
     canManageWebhooks,
+    embedded,
 }: ManageNavInput): ManageNavGroup[] {
     const edit = access.kind === "edit";
     const general: ManageNavItem[] = [
@@ -79,13 +82,13 @@ export function manageNav({
         ...(canManageUserGroups
             ? [{ section: "usergroups" as const, label: "userGroups" as const }]
             : []),
-        { section: "rules", label: "rules" },
+        ...(embedded ? [] : [{ section: "rules" as const, label: "rules" as const }]),
     ];
     const advanced: ManageNavItem[] = [
         ...(edit ? [{ section: "permissions" as const, label: "permissions" as const }] : []),
         { section: "gates", label: "gates" },
-        { section: "bots", label: "bots" },
-        ...(canManageWebhooks
+        ...(embedded ? [] : [{ section: "bots" as const, label: "bots" as const }]),
+        ...(canManageWebhooks && !embedded
             ? [{ section: "webhooks" as const, label: "webhooks" as const }]
             : []),
         ...(canConvert ? [{ action: "convert" as const, label: "convert" as const }] : []),
