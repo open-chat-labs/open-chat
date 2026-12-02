@@ -1451,6 +1451,7 @@
             ? undefined
             : threadSummaryProps(root, {
                   userName: ctx.userName,
+                  avatar: ctx.avatar,
                   contentText: (content) => client.getContentAsText($_, content),
                   mentionsAsTyped: typedMentions({
                       users: $allUsersStore,

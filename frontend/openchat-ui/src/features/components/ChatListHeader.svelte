@@ -144,6 +144,13 @@
     align-items: center;
     gap: var(--space-12);
     padding: var(--space-10) 0 var(--space-10) var(--space-10);
+    /* one height for both kinds, so switching between the chats and a community doesn't move the panel: a row as
+       tall as the kebab (34px, the design's chats header) or the community's name and meta line, whichever is taller
+       (the two lines, at a larger text size), on both */
+    --names-gap: 3px;
+    min-height: calc(
+      max(var(--control-md), var(--text-base) * 1.2 + var(--names-gap) + var(--text-sm) * 1.2) + var(--space-10) * 2
+    );
     background: var(--surface-1);
   }
 
@@ -174,6 +181,8 @@
   .avatar {
     flex: none;
     display: flex;
+    /* the 38px picture takes the row's 34px, as the kebab does, so the community's header is no taller than the chats' */
+    margin-block: calc((var(--control-md) - 38px) / 2);
   }
 
   .names {
@@ -181,7 +190,7 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: var(--names-gap);
   }
 
   .name {
