@@ -46,7 +46,7 @@ describe('MessageComposer reply / edit context', () => {
   }
   const enter = () => box().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
 
-  test('edit pre-fills the original text; leaving it for a reply restores the unsent draft, not the edited text', async () => {
+  test('edit pre-fills the original text; leaving it for a reply empties the box: neither the edited text nor the draft before it', async () => {
     const { props } = open();
     type('my draft');
     props.context = edit('a', 'message A');
@@ -55,10 +55,10 @@ describe('MessageComposer reply / edit context', () => {
     type('message A, changed');
     props.context = reply('b');
     await settle();
-    expect(box().value).toBe('my draft');
+    expect(box().value).toBe('');
   });
 
-  test('edit A → edit B → cancel restores the draft from before the first edit', async () => {
+  test('edit A → edit B → cancel (or saved) empties the box', async () => {
     const { props } = open();
     type('my draft');
     props.context = edit('a', 'message A');
@@ -68,7 +68,7 @@ describe('MessageComposer reply / edit context', () => {
     expect(box().value).toBe('message B');
     props.context = null;
     await settle();
-    expect(box().value).toBe('my draft');
+    expect(box().value).toBe('');
   });
 
   test('an emptied edit is not submitted; a changed one is, trimmed', async () => {

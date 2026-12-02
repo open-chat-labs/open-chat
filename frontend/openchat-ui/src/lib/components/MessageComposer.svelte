@@ -89,8 +89,8 @@
     demo?: 'interactive' | 'idle' | 'typing' | 'plus' | 'emoji' | 'gif' | 'recording' | 'review';
     /** Resource key (or literal text). */
     placeholder?: string;
-    /** The draft to start from, read when the composer mounts (key the composer to start another). Mounted in edit
-     *  mode, it's what the box goes back to when the edit ends. */
+    /** The draft to start from, read when the composer mounts (key the composer to start another). Not read when
+     *  mounted in edit mode: the box starts from the edit's text, and is empty once the edit ends. */
     text?: string;
     /** The draft as it changes while it's being written (typed, an emoji picked, cleared on send); not while editing. */
     onInput?: (text: string) => void;
@@ -1140,11 +1140,10 @@
     untrack(() => applyDemo(d));
   });
 
-  // reply/edit context: edit pre-fills the original text; leaving edit puts back whatever the user had been writing
-  // before it (never the edited message's text); both move focus into the input
+  // reply/edit context: edit pre-fills the original text, in place of what was being written; leaving edit (saved,
+  // cancelled, or straight into a reply) empties the box: nothing from before the edit comes back. Both move focus
+  // into the input
   let prevContext = untrack(() => context);
-  // mounted mid-edit, the host's draft (`text`) is what was being written before the edit
-  let savedDraft: string | null = untrack(() => (context?.mode === 'edit' ? text : null));
   $effect(() => {
     const next = context;
     untrack(async () => {
@@ -1152,8 +1151,6 @@
       prevContext = next;
       if (prev?.key === next?.key) return;
       if (next?.mode === 'edit') {
-        // edit → another edit keeps the draft saved from before the first one
-        if (prev?.mode !== 'edit') savedDraft = draft;
         setDraft(next.text ?? '');
         menu = null;
         await tick();
@@ -1165,10 +1162,9 @@
           grow();
         }
       } else {
-        // leaving edit (cancel, or straight into a reply) drops the edited message's text
+        // leaving edit drops the edited message's text
         if (prev?.mode === 'edit') {
-          setDraft(savedDraft ?? '');
-          savedDraft = null;
+          setDraft('');
           await tick();
           grow();
         }

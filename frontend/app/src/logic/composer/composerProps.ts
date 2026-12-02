@@ -34,19 +34,13 @@ import {
 
 /**
  * The text the composer starts from when it mounts (`MessageComposer`'s `text`): the chat's draft,
- * or mid-edit what was being written before the edit (the edited message's text comes in the
- * strip, and the composer goes back to this when the edit ends).
+ * or nothing mid-edit (the edited message's text comes in the strip, and the composer is empty
+ * once the edit ends).
  */
 export function composerStartText(
-    draft:
-        | {
-              editingEvent?: EventWrapper<Message>;
-              textContent?: string;
-              beforeEdit?: { textContent?: string };
-          }
-        | undefined,
+    draft: { editingEvent?: EventWrapper<Message>; textContent?: string } | undefined,
 ): string {
-    if (draft?.editingEvent !== undefined) return draft.beforeEdit?.textContent ?? "";
+    if (draft?.editingEvent !== undefined) return "";
     return draft?.textContent ?? "";
 }
 

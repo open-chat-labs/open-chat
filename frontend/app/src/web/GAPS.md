@@ -4086,19 +4086,23 @@ design export needs. Each entry says where it came up.
   reply quotes do, where the old trees' Markdown shows them as `@username`. Its X drops a reply,
   or ends an edit; a click on it goes to the message when it's in this chat (a private reply
   quotes another chat's: no jump, where the old UI opened that chat). An edit is saved with
-  `editMessage` (failure toast `errorEditingMessage`). Ending an edit, saved or cancelled, puts
-  back what the user was writing before it (`endEditing`, kept by `setEditing`; the old trees
-  dropped the whole draft, and now get it back too), also when the chat was left mid-edit: the
-  composer then mounts with that text to go back to (`composerStartText`; `MessageComposer` takes
-  `text` so mounted in edit mode, by hand). Replying to a message mid-edit (its menu, a swipe, a
-  double click) ends the edit the same way, its text dropped, and replies from the draft put back
-  (`replyTo`, the client's drafts, through `replyToMessage`, given the row's `MessageContext`: a
-  reply in a thread leaves the chat's edit alone). A private reply into a DM being edited ends
+  `editMessage` (failure toast `errorEditingMessage`). Each state of the composer takes the place
+  of the one before, and nothing comes back once it ends (the user's rule, #10742; the client's
+  `draftAfter`, which the drafts' `replyTo`, `setEditing` and `endEditing` go through): an edit
+  replaces what was being written (text, attachment, reply) with the edited message, and ending
+  it, saved or cancelled, empties the composer (`endEditing`), as the old trees always did; from
+  #10414 to #10742 it put back what was there before the edit, the reply too, in every tree.
+  `MessageComposer` empties its box as it leaves edit mode (by hand, EXPORT-LOG 2026-11-30; it put
+  back the text from before the edit), and `composerStartText` is empty mid-edit. Replying to a
+  message mid-edit (its menu, a swipe, a double click) ends the edit, its text dropped, the
+  composer left with just the reply (`replyTo`, the client's drafts, through `replyToMessage`,
+  given the row's `MessageContext`: a reply in a thread leaves the chat's edit alone). A thread's
+  composer works the same way, on the thread's draft. A private reply into a DM being edited ends
   that edit too, the reply showing with nothing written, as when nothing was being edited
   (`privateReplyEndsEdit`, after the client's `replyPrivately`, which the old mobile tree calls
   too and which is left as it was: the old trees are left alone, the user's decision of
   2026-11-19). The old trees' replies (`setReplyingTo`) still stay in the edit. Editing mid-reply
-  starts the edit, and cancelling it puts the reply back. A reply to a photo, video, GIF or meme
+  starts the edit, and saving or cancelling it leaves the composer empty. A reply to a photo, video, GIF or meme
   shows its picture beside the quote, as the old trees' reply strips do (`replyThumb`,
   `logic/composer/composerProps`: a video's first frame with a play glyph,
   `ComposerContext.thumbVideo`, by hand, EXPORT-LOG 2026-11-16; in low bandwidth a photo not

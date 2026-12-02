@@ -269,7 +269,6 @@ describe("a message's actions", () => {
 
             const after = drafts.value.get({ chatId: dm });
             expect(after?.editingEvent).toBeUndefined();
-            expect(after?.beforeEdit).toBeUndefined();
             expect(after?.textContent).toBe("");
             expect(after?.replyingTo?.messageId).toBe(42n);
         });

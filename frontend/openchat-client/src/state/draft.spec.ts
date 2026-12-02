@@ -1,5 +1,5 @@
 import type { EnhancedReplyContext, EventWrapper, Message } from "@shared";
-import { createDraftMessagesStore } from "./draft";
+import { createDraftMessagesStore, draftAfter, type DraftMessage } from "./draft";
 
 const context = { chatId: { kind: "group_chat" as const, groupId: "g" } };
 
@@ -37,95 +37,101 @@ const replyingTo: EnhancedReplyContext = {
     sourceContext: context,
 };
 
-describe("a draft around an edit", () => {
-    test("goes back to what was being written once the edit ends", () => {
+const other: EnhancedReplyContext = { ...replyingTo, messageId: 10n, messageIndex: 2 };
+const users = new Map();
+const reply = (r: EnhancedReplyContext) => ({ kind: "reply" as const, replyingTo: r });
+const edit = (m: EventWrapper<Message>) => ({
+    kind: "edit" as const,
+    editingEvent: m,
+    userLookup: users,
+});
+const editEnded = { kind: "edit_ended" as const };
+
+describe("the composer's state after a change (draftAfter)", () => {
+    test("reply, then edit, then the edit saved: empty, the reply not back", () => {
+        let draft = draftAfter({ textContent: "hello" }, reply(replyingTo));
+        draft = draftAfter(draft, edit(message(1n, "old text")));
+        expect(draft?.editingEvent?.event.messageId).toBe(1n);
+        expect(draft?.textContent).toBe("old text");
+        expect(draft?.replyingTo).toBeUndefined();
+
+        expect(draftAfter(draft, editEnded)).toBeUndefined();
+    });
+
+    test("edit, then cancel: empty, not the reply or text the edit replaced", () => {
+        const before: DraftMessage = { textContent: "hello", replyingTo };
+        const editing = draftAfter(before, edit(message(1n, "old text")));
+        expect(draftAfter(editing, editEnded)).toBeUndefined();
+    });
+
+    test("edit, then reply: the edit ends, its text dropped, the new reply alone", () => {
+        let draft = draftAfter({ textContent: "hello", replyingTo }, edit(message(1n, "old")));
+        draft = { ...draft, textContent: "old, changed" };
+        const after = draftAfter(draft, reply(other));
+        expect(after).toEqual({ replyingTo: other });
+    });
+
+    test("a reply replaces the reply there was, keeping what's being written", () => {
+        const after = draftAfter({ textContent: "hello", replyingTo }, reply(other));
+        expect(after).toEqual({ textContent: "hello", replyingTo: other });
+    });
+
+    test("an edit replaces another edit", () => {
+        let draft = draftAfter(undefined, edit(message(1n, "first")));
+        draft = draftAfter(draft, edit(message(2n, "second")));
+        expect(draft?.editingEvent?.event.messageId).toBe(2n);
+        expect(draft?.textContent).toBe("second");
+        expect(draftAfter(draft, editEnded)).toBeUndefined();
+    });
+
+    test("an edit holds the edited message's own reply", () => {
+        const m = message(1n, "old");
+        m.event.repliesTo = replyingTo;
+        const draft = draftAfter({ replyingTo: other }, edit(m));
+        expect(draft?.replyingTo?.messageId).toBe(replyingTo.messageId);
+    });
+});
+
+describe("the drafts store", () => {
+    test("reply, then edit, then the edit saved or cancelled: no draft", () => {
         const drafts = createDraftMessagesStore();
         drafts.setTextContent(context, "hello");
-        drafts.setReplyingTo(context, replyingTo);
-
-        drafts.setEditing(context, message(1n, "old text"), new Map());
+        drafts.replyTo(context, replyingTo);
+        drafts.setEditing(context, message(1n, "old text"), users);
         expect(drafts.value.get(context)?.textContent).toBe("old text");
-
-        drafts.endEditing(context);
-        const after = drafts.value.get(context);
-        expect(after?.textContent).toBe("hello");
-        expect(after?.replyingTo).toEqual(replyingTo);
-        expect(after?.editingEvent).toBeUndefined();
-    });
-
-    test("keeps what was written before the first edit when another edit starts", () => {
-        const drafts = createDraftMessagesStore();
-        drafts.setTextContent(context, "hello");
-        drafts.setEditing(context, message(1n, "first"), new Map());
-        drafts.setEditing(context, message(2n, "second"), new Map());
-
-        drafts.endEditing(context);
-        expect(drafts.value.get(context)?.textContent).toBe("hello");
-    });
-
-    test("is gone after an edit started with nothing written", () => {
-        const drafts = createDraftMessagesStore();
-        drafts.setEditing(context, message(1n, "old text"), new Map());
 
         drafts.endEditing(context);
         expect(drafts.value.get(context)).toBeUndefined();
     });
-});
 
-describe("replying to a message", () => {
-    const other: EnhancedReplyContext = { ...replyingTo, messageId: 10n, messageIndex: 2 };
-
-    test("while editing ends the edit, dropping its text for what was written before", () => {
-        const drafts = createDraftMessagesStore();
-        drafts.setTextContent(context, "hello");
-        drafts.setEditing(context, message(1n, "old text"), new Map());
-        drafts.setTextContent(context, "old text, changed");
-
-        drafts.replyTo(context, other);
-        const after = drafts.value.get(context);
-        expect(after?.editingEvent).toBeUndefined();
-        expect(after?.beforeEdit).toBeUndefined();
-        expect(after?.textContent).toBe("hello");
-        expect(after?.replyingTo).toEqual(other);
-    });
-
-    test("while editing replaces the reply there was before the edit", () => {
-        const drafts = createDraftMessagesStore();
-        drafts.setReplyingTo(context, replyingTo);
-        drafts.setEditing(context, message(1n, "old text"), new Map());
-
-        drafts.replyTo(context, other);
-        const after = drafts.value.get(context);
-        expect(after?.editingEvent).toBeUndefined();
-        expect(after?.textContent).toBeUndefined();
-        expect(after?.replyingTo).toEqual(other);
-    });
-
-    test("keeps what's being written when nothing is being edited", () => {
+    test("reply, then send: no draft", () => {
         const drafts = createDraftMessagesStore();
         drafts.setTextContent(context, "hello");
         drafts.replyTo(context, replyingTo);
-        drafts.replyTo(context, other);
-
-        const after = drafts.value.get(context);
-        expect(after?.textContent).toBe("hello");
-        expect(after?.replyingTo).toEqual(other);
+        // what the client's sendMessage does once the message is sent ("clear")
+        drafts.delete(context);
+        expect(drafts.value.get(context)).toBeUndefined();
     });
 
-    test("then editing starts the edit, and cancelling it goes back to the reply", () => {
+    test("editing, then replying: the edit ends with its text dropped", () => {
         const drafts = createDraftMessagesStore();
         drafts.setTextContent(context, "hello");
+        drafts.setEditing(context, message(1n, "old text"), users);
+        drafts.setTextContent(context, "old text, changed");
+
         drafts.replyTo(context, other);
+        expect(drafts.value.get(context)).toEqual({ replyingTo: other });
+    });
 
-        drafts.setEditing(context, message(1n, "old text"), new Map());
-        const editing = drafts.value.get(context);
-        expect(editing?.editingEvent?.event.messageId).toBe(1n);
-        expect(editing?.textContent).toBe("old text");
-        expect(editing?.replyingTo).toBeUndefined();
+    test("a thread's draft changes alone", () => {
+        const thread = { ...context, threadRootMessageIndex: 4 };
+        const drafts = createDraftMessagesStore();
+        drafts.replyTo(context, replyingTo);
+        drafts.replyTo(thread, other);
+        drafts.setEditing(thread, message(1n, "old text"), users);
 
-        drafts.endEditing(context);
-        const after = drafts.value.get(context);
-        expect(after?.textContent).toBe("hello");
-        expect(after?.replyingTo).toEqual(other);
+        drafts.endEditing(thread);
+        expect(drafts.value.get(thread)).toBeUndefined();
+        expect(drafts.value.get(context)?.replyingTo).toEqual(replyingTo);
     });
 });
