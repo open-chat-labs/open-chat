@@ -7,6 +7,7 @@
      with whatever goes round them (a header, the thread panel), over a drop target for files. -->
 <script lang="ts">
     import {
+        allServerChatsStore,
         allUsersStore,
         selectedServerChatStore,
         webhookUserIdsStore,
@@ -288,6 +289,7 @@
         FirstUnread,
         firstUnreadOnOpen,
         MessageLink,
+        newerMessagesToLoad as newerToLoad,
         othersTyping,
         typingPlacement,
         UNREAD_DIVIDER_FADE_MS,
@@ -559,10 +561,13 @@
     );
     // a DM's bubble goes only after the latest message: at the end of a stretch of history loaded
     // from further back it'd be out of place, so who's typing shows on the strip until the latest
-    // are loaded (the items are read so it follows them loading)
+    // are loaded (the items are read so it follows them loading); a DM no one has written in yet
+    // has nothing to load (#10665)
     const newerMessagesToLoad = $derived.by(() => {
         void items;
-        return client.moreNewMessagesAvailable(chat.id, thread);
+        return newerToLoad($allServerChatsStore.get(chat.id), () =>
+            client.moreNewMessagesAvailable(chat.id, thread),
+        );
     });
     const typingAt = $derived(typingPlacement(chat.kind, rootIndex, newerMessagesToLoad));
     // a DM's bubble is the other person's, with their face as their messages have it (web 05,

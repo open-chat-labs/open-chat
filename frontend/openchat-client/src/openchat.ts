@@ -707,6 +707,7 @@ import {
     isFrozen,
     isLapsed,
     isPreviewing,
+    isUninitialisedDirectChat,
     makeRtcConnections,
     mergeSendMessageResponse,
     mergeServerEvents,
@@ -5945,11 +5946,7 @@ export class OpenChat {
         // no latestMessage. There is no event 0 to fetch: asking the user canister for one
         // returns ChatNotFound, which was filing a previous_load_failed report for every new
         // conversation anyone started.
-        if (
-            serverChat.kind === "direct_chat" &&
-            serverChat.latestEventIndex === 0 &&
-            serverChat.latestMessage === undefined
-        ) {
+        if (isUninitialisedDirectChat(serverChat)) {
             return undefined;
         }
 

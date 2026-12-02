@@ -136,6 +136,19 @@ export function detailsLastUpdated(summary: {
     return summary.detailsLastUpdated ?? summary.lastUpdated;
 }
 
+/**
+ * Whether a chat is the local placeholder for a DM with someone never messaged
+ * (`localUpdates.addUninitialisedDirectChat`): it says its latest event is 0, but there's no
+ * event 0, or any other, to load, as the DM isn't on the server yet.
+ */
+export function isUninitialisedDirectChat(chat: ChatSummary): boolean {
+    return (
+        chat.kind === "direct_chat" &&
+        chat.latestEventIndex === 0 &&
+        chat.latestMessage === undefined
+    );
+}
+
 export function isPreviewing(chat: ChatSummary): boolean {
     return chat.membership.role === ROLE_NONE;
 }

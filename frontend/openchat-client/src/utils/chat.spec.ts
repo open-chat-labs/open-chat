@@ -43,6 +43,7 @@ import {
     getMembersString,
     groupChatFromCandidate,
     isPreviewingOrLapsed,
+    isUninitialisedDirectChat,
     mergeChatMetrics,
     mergeUnconfirmedThreadsIntoSummary,
     messageContentDimensions,
@@ -631,6 +632,28 @@ describe("a new chat", () => {
             undefined,
         );
         expect(group.kind === "group_chat" && group.localUserIndex).toEqual("lui");
+    });
+});
+
+describe("a DM not on the server yet", () => {
+    const them: DirectChatIdentifier = { kind: "direct_chat", userId: "them" };
+
+    test("is the placeholder made for someone never messaged", () => {
+        const undo = localUpdates.addUninitialisedDirectChat(them);
+        const placeholder = localUpdates.uninitialisedDirectChats.value.get(them);
+        undo();
+        expect(placeholder).toBeDefined();
+        expect(placeholder && isUninitialisedDirectChat(placeholder)).toBe(true);
+    });
+
+    test("isn't a DM with events, or a group", () => {
+        const undo = localUpdates.addUninitialisedDirectChat(them);
+        const placeholder = localUpdates.uninitialisedDirectChats.value.get(them);
+        undo();
+        expect(placeholder && isUninitialisedDirectChat({ ...placeholder, latestEventIndex: 3 })).toBe(
+            false,
+        );
+        expect(isUninitialisedDirectChat({ ...defaultGroupChat, latestEventIndex: 0 })).toBe(false);
     });
 });
 
