@@ -1814,6 +1814,7 @@
                  dates' pill -->
             <div
                 class="sticky-date"
+                class:pinned={stickyDate !== undefined}
                 use:stickyDateTop={(top) => (stickyTop = top + STICKY_HANDOFF_OFFSET)}
             >
                 {#if stickyDate !== undefined}
@@ -2424,10 +2425,25 @@
        its row (16px down); none while that pill is below it (the list hands over to it) */
     .sticky-date {
         position: absolute;
-        z-index: 1;
+        /* over a hovered group (MessageGroup's raised `z-index: 1`), so a hover can't bring lines
+           back over the band and the pill; a group with an open popover (3) still goes over it */
+        z-index: 2;
         inset-block-start: var(--space-16);
         inset-inline: 0;
         padding-inline: var(--message-list-gutter, var(--space-24));
         pointer-events: none;
+
+        // while a day is pinned, it sits on a band of the column's background, from the list's
+        // top edge to a little below the pill, fading out there: the lines scrolling up under it
+        // go under the band, not on either side of the pill (#10666). Across the messages' width,
+        // clear of the list's scrollbar
+        &.pinned::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            inset-inline: var(--message-list-gutter, var(--space-24));
+            inset-block: calc(-1 * var(--space-16));
+            background: linear-gradient(var(--surface-1) calc(100% - var(--space-16)), transparent);
+        }
     }
 </style>
