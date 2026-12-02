@@ -28,8 +28,7 @@ describe("regionSkeleton", () => {
             back: true,
         });
         expect(regionSkeleton("left", { kind: "wallet" }, wide)).toEqual({
-            kind: "list",
-            variant: "token",
+            kind: "wallet",
         });
         expect(regionSkeleton("left", { kind: "admin" }, wide)).toBeUndefined();
     });

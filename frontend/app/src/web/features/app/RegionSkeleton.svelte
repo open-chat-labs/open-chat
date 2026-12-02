@@ -2,14 +2,21 @@
      its data loads, so the screen takes over without anything moving. The chat list is the
      library's panel itself, loading: its header (a community's shimmering), search and tabs real,
      its rows skeleton; a conversation is the header loading, the message skeleton and the
-     composer (ConversationSkeleton); other lists are their skeleton. Library parts only, and the
-     small pure helpers they need: the screens' own code is what's loading. -->
+     composer (ConversationSkeleton); activity and the wallet are their library panels, loading,
+     inert; a thread is ThreadSkeleton. Library parts and small helpers only: the screens' own code
+     is what's loading. -->
 <script lang="ts">
     import ActivityPanel from "@openchat/ui/src/features/components/ActivityPanel.svelte";
     import ChatListPanel from "@openchat/ui/src/features/components/ChatListPanel.svelte";
-    import Skeleton from "@openchat/ui/src/lib/components/Skeleton.svelte";
-    import { SKELETON_DELAY_MS } from "@openchat/ui/src/lib/components/skeleton";
-    import { chatListFilterStore, favouritesListFilterStore } from "@src/stores/settings";
+    import WalletPanel from "@openchat/ui/src/features/components/WalletPanel.svelte";
+    import { routeStore, walletConfigStore } from "@client";
+    import { panelSettings } from "@src/logic/wallet/walletTokens";
+    import {
+        chatListFilterStore,
+        favouritesListFilterStore,
+        hideTokenBalances,
+        walletCurrency,
+    } from "@src/stores/settings";
     import { _ } from "svelte-i18n";
     import { chatListChrome } from "../chats/chatListChrome";
     import { listFilterIndex, listFilterMemory } from "../chats/listFilter";
@@ -66,22 +73,25 @@
             onMarkAllRead={nothing}
             onBack={skeleton.back ? nothing : undefined} />
     </div>
-{:else if skeleton.kind === "list"}
-    <div class="list">
-        <Skeleton variant={skeleton.variant} count={5} delay={SKELETON_DELAY_MS} />
+{:else if skeleton.kind === "wallet"}
+    <!-- the library's panel itself, loading, as WalletPanelScreen shows it while the tokens and
+         their balances come: its header, total and actions where the screen's will be, inert -->
+    <div class="panel" inert>
+        <WalletPanel
+            tokens={[]}
+            loading
+            balancesLoading
+            ratesLoading
+            settings={{ ...panelSettings($walletConfigStore), currency: $walletCurrency }}
+            balanceHidden={$hideTokenBalances}
+            onAction={nothing}
+            onHome={nothing}
+            homeSelected={$routeStore.kind === "wallet_route" && $routeStore.view === "all"} />
     </div>
 {/if}
 
 <style lang="scss">
     .panel {
         height: 100%;
-    }
-
-    .list {
-        height: 100%;
-        box-sizing: border-box;
-        overflow: hidden;
-        padding: var(--space-10);
-        background: var(--surface-1);
     }
 </style>
