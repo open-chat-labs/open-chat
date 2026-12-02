@@ -4,6 +4,7 @@
      in, so a load that finishes sooner never shows it (lists use SKELETON_DELAY_MS, `skeleton.ts`). -->
 <script lang="ts">
   import { useT } from '../i18n';
+  import { pinSkeletonWait } from './skeleton';
   type Variant = 'chat' | 'token' | 'activity' | 'member' | 'message' | 'thread' | 'transaction';
 
   const LABELS: Record<Variant, string> = {
@@ -36,7 +37,7 @@
   const t = useT();
 </script>
 
-<div class="skeleton {variant}" class:delayed={delay > 0} style:--skeleton-delay="{delay}ms" role="status" aria-live="polite" aria-busy="true" aria-label={t(label || LABELS[variant])}>
+<div class="skeleton {variant}" {@attach pinSkeletonWait} class:delayed={delay > 0} style:--skeleton-delay="{delay}ms" role="status" aria-live="polite" aria-busy="true" aria-label={t(label || LABELS[variant])}>
   {#each { length: count } as _, i}
     <div class="row" style:--row-delay="{i * 90}ms" aria-hidden="true">
       <span class="shim avatar"></span>

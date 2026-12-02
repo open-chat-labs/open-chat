@@ -8,7 +8,7 @@
     import Placeholder from "./Placeholder.svelte";
     import RegionSkeleton from "./RegionSkeleton.svelte";
     import { regionSkeleton, skeletonDrawsOwnBack } from "./regionSkeleton";
-    import { skeletonWaitStyle } from "./skeletonWait";
+    import { CARRY_MS, carriedWait } from "./skeletonWait";
     import {
         regionSummary,
         screenLoader,
@@ -46,23 +46,28 @@
 
     // A screen that comes after its region's skeleton carries on its wait for a moment (its own
     // skeleton shows at once if the region's was showing, rather than going blank for the delay
-    // again: skeletonWait); after that its own loads (another chat) wait as usual.
-    const CARRY_MS = 1500;
+    // again: skeletonWait); after that its own loads (another chat) wait as usual. The carry
+    // always goes: after CARRY_MS, as the region's kind changes (a screen already loaded
+    // carries nothing, carriedWait) and as the column goes. A skeleton keeps the wait it
+    // mounted with (the library's pinSkeletonWait), so clearing it restarts none.
     // when the region (of this kind) started waiting: noted as it comes, not as it's read
     let waitStart = performance.now();
+    let carry = $state("");
+    // before the screen's DOM, so its first skeleton mounts with the carry
     $effect.pre(() => {
         void region.kind;
         waitStart = performance.now();
     });
-    let carry = $state("");
-    $effect(() => {
+    $effect.pre(() => {
         if (!loader?.module) return;
-        const waited = untrack(() => performance.now() - waitStart);
-        // already there as the region came (a screen loaded before): nothing was waited
-        if (waited < 50) return;
-        carry = skeletonWaitStyle(waited);
+        const style = carriedWait(untrack(() => performance.now() - waitStart));
+        carry = style;
+        if (style === "") return;
         const timer = setTimeout(() => (carry = ""), CARRY_MS);
-        return () => clearTimeout(timer);
+        return () => {
+            clearTimeout(timer);
+            carry = "";
+        };
     });
 </script>
 

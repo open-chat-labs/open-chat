@@ -14,6 +14,7 @@
   import MessageGroup from '../../lib/components/MessageGroup.svelte';
   import Spinner from '../../lib/components/Spinner.svelte';
   import SkeletonText from '../../lib/components/SkeletonText.svelte';
+  import { pinSkeletonWait } from '../../lib/components/skeleton';
   import UnreadDivider from '../../lib/components/UnreadDivider.svelte';
   import { useT } from '../../lib/i18n';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
@@ -148,7 +149,7 @@
   }
 </script>
 
-<div class="thread">
+<div class="thread" {@attach pinSkeletonWait}>
   <div class="header" class:modal={asModal}>
     {#if !asModal}
       <div class="icon-slot"><IconButton label="ui.threadPanel.backToDetails" variant="ghost" size={buttonSize} icon="back" onClick={() => onClose?.()} /></div>
