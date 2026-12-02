@@ -1422,7 +1422,7 @@
 
 ## 2026-12-02 — Skeleton: a transaction row; WalletMain's activity skeleton (#10705), by hand
 - `Skeleton`: `variant="transaction"`, `TransactionRow` as the wallet lists it (pressable: 72px, `--space-10` inset): a 40px kind circle, the title over the counterparty, the amount over its value at the end. Read as "Loading transactions" (`ui.skeleton.loadingTransactions`, new).
-- `WalletMain`: All activity's, a token's history's and the pending page's skeletons are the transaction rows (they were the token variant, a token list's card rows), waiting `SKELETON_DELAY_MS` (300ms, was 500ms) as the other lists' do.
+- `WalletMain`: All activity's, a token's history's and the pending page's skeletons are the transaction rows (they were the token variant, a token list's card rows), waiting `SKELETON_DELAY_MS` (300ms, was 500ms) as the other lists' do. While the tokens load (`tokensLoading`), All activity shows its filter tabs (All, Sent, Received, Swaps: the same set whatever comes; live, a pick filters what comes) over the skeleton, where they'll be, and no back arrow (it had one only while pending); a token's page keeps its skeleton alone, its balance card above the tabs being the token's data.
 - Docs: the transaction skeleton in General's Skeleton section. `meta.json` updated (`Skeleton`, `WalletMain.allActivityLoading`'s doc).
 - Used by the app: the web wallet's middle column, both while its activity loads and while its code does (the app draws `WalletMain` itself, loading and inert, in the spinner's place) (#10705).
 - Not in the design export: to take back to it.

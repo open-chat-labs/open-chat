@@ -685,7 +685,7 @@
   {#if view === 'all' || view === 'token'}
     <PageHeader
       title={pending ? '' : showToken ? raw.name : notFound ? t('ui.walletMain.tokenNotFoundTitle') : t(empty ? 'ui.walletMain.wallet' : 'ui.walletMain.allActivity')}
-      onBack={showToken || notFound || pending ? () => go({ view: 'all' }) : undefined}
+      onBack={showToken || notFound || (pending && view === 'token') ? () => go({ view: 'all' }) : undefined}
       backLabel={t('ui.walletMain.backToAll')}
       avatarMark={showToken ? raw.mark : ''}
       avatarLogo={showToken ? raw.logo : undefined}
@@ -695,7 +695,11 @@
     >
     <div class="scroll">
       <div class="column">
-        {#if pending}
+        {#if pending && view === 'all'}
+          <!-- All activity's filter is known before its data: real (it filters what comes), the rows skeleton -->
+          <div class="tabs"><SegmentedTabs labels={FILTERS.map((k) => t(k))} selectedIndex={filter} dotOnLast={false} onSelect={(i) => (filter = i)} /></div>
+          <div class="history-note"><Skeleton variant="transaction" count={6} delay={SKELETON_DELAY_MS} /></div>
+        {:else if pending}
           <div class="history-note"><Skeleton variant="transaction" count={3} delay={SKELETON_DELAY_MS} /></div>
         {:else if notFound}
           <EmptyState icon="search" title={t('ui.walletMain.tokenNotFoundTitle')} body={t('ui.walletMain.tokenNotFoundBody')} actionLabel="" />
