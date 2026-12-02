@@ -27,7 +27,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { CkbtcMinterClient } from "./ckbtcMinter/ckbtcMinter.client";
 import { CksolMinterClient } from "./cksolMinter/cksolMinter.client";
 import { OneSecMinterClient } from "./oneSecMinter/oneSecMinter.client";
-import { OpenChatAgent } from "./openchatAgent";
+import { IcpSwapClient } from "./icpSwap/icpSwapClient";
+import { exchangeRateClient, OpenChatAgent } from "./openchatAgent";
+import { PriceServiceClient } from "./priceService/priceServiceClient";
 
 const ICP_LEDGER = "ryjl3-tyaaa-aaaaa-aaaba-cai";
 // The device's clock while a payment is made, which is also the time on the IC unless a test says
@@ -2085,6 +2087,21 @@ describe("OpenChatAgent loading exchange rates", () => {
         agent._exchangeRateClient.exchangeRates = () => Promise.resolve(undefined);
 
         expect(await agent.exchangeRates()).toBeUndefined();
+    });
+});
+
+describe("OpenChatAgent choosing where token prices come from", () => {
+    test("uses the price service when its URL is set", () => {
+        expect(exchangeRateClient("https://prices.example.com")).toBeInstanceOf(PriceServiceClient);
+    });
+
+    test("uses ICPSwap when the URL is empty", () => {
+        expect(exchangeRateClient("")).toBeInstanceOf(IcpSwapClient);
+    });
+
+    // An init config without the field must still build the agent (#10435)
+    test("uses ICPSwap when the URL is missing", () => {
+        expect(exchangeRateClient(undefined)).toBeInstanceOf(IcpSwapClient);
     });
 });
 
