@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+## [[2.0.2240](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2240-identity)] - 2026-11-25
+
 ### Changed
 
 - Keep a session signed in by linking with a code working for 30 days, not 5 minutes ([#10616](https://github.com/open-chat-labs/open-chat/pull/10616))
