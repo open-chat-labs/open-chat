@@ -12,7 +12,8 @@ import {
  *   community's header too, its name and picture being data);
  * - `conversation`: the conversation's header loading (the picture's shape from the route), the
  *   message skeleton and the composer;
- * - `list`: a list's skeleton (activity, the wallet's tokens);
+ * - `activity`: the activity panel itself, loading and inert (its title row and tabs real);
+ * - `list`: a list's skeleton (the wallet's tokens);
  * - `thread`: an open thread's panel loading, the reply skeleton and the composer.
  * `undefined`: nothing fits (Explore, the admin console, nothing selected, the right column's
  * other panels …), and the region keeps its delayed spinner.
@@ -20,7 +21,8 @@ import {
 export type RegionSkeleton =
     | { kind: "chats"; scope: ChatListScope }
     | { kind: "conversation"; header: ConversationHeaderKind; backRoom: boolean }
-    | { kind: "list"; variant: "activity" | "token" }
+    | { kind: "activity"; back: boolean }
+    | { kind: "list"; variant: "token" }
     | { kind: "thread" };
 
 /** The parts of a region (router/regions.ts) the skeleton reads. */
@@ -28,6 +30,7 @@ export type RegionShape = {
     kind: string;
     scope?: ChatListScope;
     route?: { chatId?: ChatIdentifier };
+    over?: boolean;
 };
 
 export function regionSkeleton(
@@ -43,7 +46,8 @@ export function regionSkeleton(
                         ? undefined
                         : { kind: "chats", scope: region.scope };
                 case "activity":
-                    return { kind: "list", variant: "activity" };
+                    // opened over another page, it has a back button beside its title
+                    return { kind: "activity", back: region.over === true };
                 case "wallet":
                     return { kind: "list", variant: "token" };
                 default:

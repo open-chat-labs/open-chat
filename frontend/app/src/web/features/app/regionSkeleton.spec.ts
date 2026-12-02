@@ -19,8 +19,13 @@ describe("regionSkeleton", () => {
             scope: community,
         });
         expect(regionSkeleton("left", { kind: "activity" }, wide)).toEqual({
-            kind: "list",
-            variant: "activity",
+            kind: "activity",
+            back: false,
+        });
+        // opened over a chat or a wallet page: its back button
+        expect(regionSkeleton("left", { kind: "activity", over: true }, wide)).toEqual({
+            kind: "activity",
+            back: true,
         });
         expect(regionSkeleton("left", { kind: "wallet" }, wide)).toEqual({
             kind: "list",

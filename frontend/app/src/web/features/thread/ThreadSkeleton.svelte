@@ -7,6 +7,7 @@
 <script lang="ts">
     import ComposerBar from "@openchat/ui/src/lib/components/ComposerBar.svelte";
     import ThreadPanel from "@openchat/ui/src/features/components/ThreadPanel.svelte";
+    import { dialogOpen } from "@openchat/ui/src/lib/behaviours/modal";
     import { interpolateNewUi } from "@src/i18n/i18n";
     import { entryPlaceholder } from "@src/logic/composer/composer";
     import { _ } from "svelte-i18n";
@@ -15,14 +16,24 @@
     import { messageSkeletonRows } from "../conversation/messagesLoading";
 
     interface Props {
-        /** Closes the thread, as the real panel's Back / Close does (none: they do nothing yet). */
+        /** Closes the thread, as the real panel's Back / Close does, and Esc docked (none: they do
+         * nothing yet). */
         onClose?: () => void;
+        /** The chat's name where it's known already (the chat selected): drawn, not shimmering. */
+        chatName?: string;
     }
 
-    let { onClose }: Props = $props();
+    let { onClose, chatName = "" }: Props = $props();
 
     // below the docking width the column is a modal, with Close in place of Back (ThreadScreen)
     const modal = $derived(currentShellLayout().right === "modal");
+
+    // Esc closes the docked thread, as ThreadScreen's does, unless something over the page takes it
+    function keydown(e: KeyboardEvent) {
+        if (onClose === undefined || e.key !== "Escape" || e.defaultPrevented) return;
+        if (modal || dialogOpen()) return;
+        onClose();
+    }
     const placeholder = $derived(
         interpolateNewUi(
             $_,
@@ -32,10 +43,12 @@
     const nothing = () => {};
 </script>
 
+<svelte:window onkeydown={keydown} />
+
 <div class="thread" aria-busy="true">
     <ThreadPanel
         loading
-        chatName=""
+        {chatName}
         root={{ author: "", color: "", text: "", time: "" }}
         asModal={modal}
         {onClose}

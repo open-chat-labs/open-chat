@@ -33,6 +33,7 @@
         selectedCommunityBotsStore,
         selectedServerChatStore,
         selectedServerCommunityStore,
+        offlineStore,
         botState,
         hydrateBots,
         type BotInstallationLocation,
@@ -41,7 +42,7 @@
         userGroupSummariesStore,
         type MultiUserChat,
     } from "@client";
-    import { membersLoading } from "./membersLoading";
+    import { membersLoading, pinnedLoading } from "./membersLoading";
     import Skeleton from "@openchat/ui/src/lib/components/Skeleton.svelte";
     import { SKELETON_DELAY_MS } from "@openchat/ui/src/lib/components/skeleton";
     import GroupPanel, {
@@ -157,6 +158,7 @@
                     : { kind: "chat", id: collection.id },
                 $selectedServerChatStore?.chatId,
                 $selectedServerCommunityStore?.communityId,
+                $offlineStore,
             ),
     );
 
@@ -543,7 +545,7 @@
         gateSystems={assets.nervousSystems}
         {rules}
         pinned={pins}
-        pinnedLoading={pinned.messages.kind === "idle" || pinned.messages.kind === "loading"}
+        pinnedLoading={pinnedLoading(pinned.messages.kind, $offlineStore)}
         mutedUntil={collection.kind === "community"
             ? undefined
             : collection.membership.notificationsMuted

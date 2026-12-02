@@ -29,6 +29,7 @@
     import { currentShellLayout } from "../../shell/viewport.svelte";
     import MessageArea from "../conversation/MessageArea.svelte";
     import ThreadSkeleton from "./ThreadSkeleton.svelte";
+    import { threadChatName } from "./threadChatName";
     import { threadSummaryProps } from "@src/logic/threads/threadRows";
 
     let { region, context: screen }: ScreenProps<Extract<RightRegion, { kind: "thread" }>> =
@@ -43,11 +44,7 @@
     const modal = $derived(currentShellLayout().right === "modal");
 
     const title = $derived(
-        chat === undefined
-            ? ""
-            : chat.kind === "direct_chat"
-              ? client.displayName($allUsersStore.get(chat.them.userId))
-              : chat.name,
+        threadChatName(chat, (userId) => client.displayName($allUsersStore.get(userId))),
     );
 
     const summary = $derived(

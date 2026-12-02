@@ -20864,7 +20864,7 @@
         "section": null,
         "required": false,
         "componentDefault": "false",
-        "doc": "The thread is still loading (by hand, 2026-12-02): header and Back / Close real; the chat's name, the root's face, author and text and the people line are Skeleton's shimmer; Jump to message takes no click; no Follow. `root` and `chatName` are ignored."
+        "doc": "The thread is still loading (by hand, 2026-12-02): header and Back / Close real; the root's face, author and text and the people line are Skeleton's shimmer (and the chat's name when `chatName` is empty), after 300ms; Jump to message takes no click; no Follow. `root` is ignored."
       }
     ],
     "group": "features"

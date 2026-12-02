@@ -65,7 +65,7 @@
     replyCount?: number;
     /** The thread is still loading (by hand, 2026-12-02): the header and its Back / Close are real, the chat's name,
         the root's face, author and text and the people line are Skeleton's shimmer, Jump to message takes no click and
-        Follow isn't shown (it's the thread's to say); `root` and `chatName` are ignored. */
+        Follow isn't shown (it's the thread's to say); `root` is ignored, and `chatName` shows when known (else shimmers). */
     loading?: boolean;
   }
 
@@ -155,7 +155,7 @@
     {/if}
     <span class="heading"
       ><span class="title">{t('ui.threadPanel.title')}</span><span class="chat"
-        >{#if loading}<SkeletonText width="96px" />{:else}{chatName}{/if}</span
+        >{#if loading && !chatName}<span class="chat-loading"><SkeletonText width="96px" /></span>{:else}{chatName}{/if}</span
       ></span
     >
     {#if asModal}
@@ -345,6 +345,27 @@
 
   .people.loading {
     min-height: 34px;
+  }
+
+  /* the loading parts wait as Skeleton does (SKELETON_DELAY_MS), then fade in, so a thread that's there a moment later
+     (one opened from its message) never flashes them; they keep their room meanwhile */
+  .root.loading,
+  .people.loading,
+  .chat-loading {
+    animation: loading-in 220ms ease-out 300ms both;
+
+    @include reduced-motion {
+      animation-duration: 1ms;
+    }
+  }
+
+  @keyframes loading-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
 
   .root-author {
