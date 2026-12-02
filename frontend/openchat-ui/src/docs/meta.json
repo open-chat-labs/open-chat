@@ -20854,6 +20854,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "How many replies there are, for \"N people · N replies\", when the host lists them (`list`)."
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The thread is still loading (by hand, 2026-12-02): header and Back / Close real; the chat's name, the root's face, author and text and the people line are Skeleton's shimmer; Jump to message takes no click; no Follow. `root` and `chatName` are ignored."
       }
     ],
     "group": "features"

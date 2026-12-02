@@ -1409,3 +1409,8 @@
 - Docs: the thread skeleton in General's Skeleton section. `meta.json` updated (`Skeleton`, `GroupPanel`, `ThreadList`).
 - Used by the app: the web group panel (members, pinned), the list of threads and the activity feed (#10705). The native tree's thread list doesn't pass `loading`, so it's as before.
 - Not in the design export: to take back to it.
+
+## 2026-12-02 — ThreadPanel: loading (#10705), by hand
+- `ThreadPanel`: `loading` (optional), for a thread that isn't there yet. The header ("Thread") and its Back / Close are real. The chat's name, the root's face, author and one line of its text, and the people line are Skeleton's shimmer, at about the loaded summary's height. "Jump to message" shows but takes no click, and Follow isn't shown (the thread says whether it's followed). `root` and `chatName` are ignored. The host passes the replies' and composer's stand-ins through `list` / `composer`. `meta.json` updated.
+- Used by the app: the web right column's thread while it loads, from a deep link or a reload on `/…/:mi/:tmi`, while the thread's code loads and while its chat, community or root event does. With the message skeleton for the replies and the real composer, inert (v3 web UI polish, #10705). Native's thread screen doesn't pass it.
+- Not in the design export: to take back to it.

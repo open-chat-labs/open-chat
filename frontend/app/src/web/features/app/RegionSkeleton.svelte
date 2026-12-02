@@ -13,6 +13,7 @@
     import { chatListChrome } from "../chats/chatListChrome";
     import { listFilterIndex, listFilterMemory } from "../chats/listFilter";
     import ConversationSkeleton from "../conversation/ConversationSkeleton.svelte";
+    import ThreadSkeleton from "../thread/ThreadSkeleton.svelte";
     import type { RegionSkeleton } from "./regionSkeleton";
 
     let { skeleton }: { skeleton: RegionSkeleton } = $props();
@@ -49,6 +50,9 @@
 {:else if skeleton.kind === "conversation"}
     <!-- the region's toolbar draws the panel toggle (and a narrow screen's Back) over it meanwhile -->
     <ConversationSkeleton kind={skeleton.header} backRoom={skeleton.backRoom} />
+{:else if skeleton.kind === "thread"}
+    <!-- its Back / Close do nothing until the thread's own screen is there, a moment later -->
+    <ThreadSkeleton />
 {:else if skeleton.kind === "list"}
     <div class="list">
         <Skeleton

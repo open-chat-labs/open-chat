@@ -4482,8 +4482,15 @@ design export needs. Each entry says where it came up.
     shared before anyone replied) shows an empty right column: the client opens a thread on a cold
     load only for a message that has one (`ChatEventList`), as in the old trees, where the panel
     stayed closed. Starting one from the menu works.
-  - **No root**: while the root is gone from the chat's events (the event window replaced) the
-    column shows nothing (`rightPanelView`), where the old desktop panel showed a spinner.
+  - **No root yet** (#10705): while a thread in the URL has nothing to show (a deep link or a
+    reload: the chat, community or root event loading, the panel not asked for until
+    ChatEventList finds the root; or the root gone from the chat's events while the window is
+    loaded again) the column shows the thread's loading state (`threadLoading`, `ThreadSkeleton`:
+    `ThreadPanel`'s `loading`, by hand, with the message skeleton for the replies and the real
+    composer, inert), as it does while the thread's code loads (`regionSkeleton`) and while
+    `ThreadScreen` waits for its chat. It showed nothing. Left: a `?open=true` link to a message
+    with no thread yet keeps that loading state (it showed nothing), and a modal column (below
+    the docking width) doesn't open until the thread is there.
   - **No "Mark all as read"** (decided, not built): a ⋯ menu in the list of threads' header with
     one item, "Mark all as read". Opening a thread reads it, as now.
   - **The list of threads has no per-thread actions**: `ThreadList`'s rows have no unfollow (the

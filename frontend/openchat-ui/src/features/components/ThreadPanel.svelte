@@ -13,6 +13,7 @@
   import MessageComposer from '../../lib/components/MessageComposer.svelte';
   import MessageGroup from '../../lib/components/MessageGroup.svelte';
   import Spinner from '../../lib/components/Spinner.svelte';
+  import SkeletonText from '../../lib/components/SkeletonText.svelte';
   import UnreadDivider from '../../lib/components/UnreadDivider.svelte';
   import { useT } from '../../lib/i18n';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
@@ -62,6 +63,10 @@
     composer?: Snippet;
     /** How many replies there are, for "N people · N replies", when the host lists them (`list`). */
     replyCount?: number;
+    /** The thread is still loading (by hand, 2026-12-02): the header and its Back / Close are real, the chat's name,
+        the root's face, author and text and the people line are Skeleton's shimmer, Jump to message takes no click and
+        Follow isn't shown (it's the thread's to say); `root` and `chatName` are ignored. */
+    loading?: boolean;
   }
 
   let {
@@ -84,6 +89,7 @@
     list,
     composer,
     replyCount,
+    loading = false,
   }: Props = $props();
   const t = useT();
 
@@ -147,12 +153,24 @@
     {#if !asModal}
       <div class="icon-slot"><IconButton label="ui.threadPanel.backToDetails" variant="ghost" size={buttonSize} icon="back" onClick={() => onClose?.()} /></div>
     {/if}
-    <span class="heading"><span class="title">{t('ui.threadPanel.title')}</span><span class="chat">{chatName}</span></span>
+    <span class="heading"
+      ><span class="title">{t('ui.threadPanel.title')}</span><span class="chat"
+        >{#if loading}<SkeletonText width="96px" />{:else}{chatName}{/if}</span
+      ></span
+    >
     {#if asModal}
       <div class="icon-slot"><IconButton label="ui.threadPanel.closeThread" variant="ghost" size={buttonSize} icon="close" onClick={() => onClose?.()} /></div>
     {/if}
   </div>
   <div class="summary">
+    {#if loading}
+    <div class="root loading">
+      <div class="root-line"><span class="root-face shim"></span><span class="root-author"><SkeletonText width="120px" /></span></div>
+      <span class="root-text"><SkeletonText width="85%" /></span>
+      <div class="root-actions"><span class="jump" aria-disabled="true">{t('ui.threadPanel.jumpToMessage')}</span></div>
+    </div>
+    <div class="people loading"><span class="people-line"><SkeletonText width="140px" /></span></div>
+    {:else}
     <div class="root">
       <div class="root-line"><span class="root-face" style:background={face(root.avatar ?? root.color)}></span><span class="root-author">{root.author}</span><span class="root-time">{root.time}</span></div>
       <span class="root-text" style:-webkit-line-clamp={rootOpen ? 'unset' : '2'}>{root.text}</span>
@@ -177,6 +195,7 @@
         >{#if busy}<span class="wait"><Spinner size={13} tone={on ? 'accent' : 'ink'} /></span>{:else}<span class="bell"></span>{/if}{t(on ? 'ui.threadPanel.following' : 'ui.threadPanel.follow')}</span
       >
     </div>
+    {/if}
   </div>
   {#if list}
     <div class="replies hosted">{@render list()}</div>
@@ -298,6 +317,34 @@
     width: 22px;
     height: 22px;
     border-radius: var(--radius-pill);
+
+    &.shim {
+      @include skeleton-shimmer;
+    }
+  }
+
+  // the shimmer bars on their text's lines, without an inline box's descender room
+  .loading {
+    .root-author,
+    .root-text,
+    .people-line {
+      display: flex;
+    }
+
+    // one line of the root's text (its font at line-height 1.5), the bar centred on it
+    .root-text {
+      align-self: stretch;
+      align-items: center;
+      min-height: 1.5em;
+    }
+
+    .jump {
+      cursor: default;
+    }
+  }
+
+  .people.loading {
+    min-height: 34px;
   }
 
   .root-author {

@@ -28,6 +28,7 @@
     import type { RightRegion, ScreenProps } from "../app/screens";
     import { currentShellLayout } from "../../shell/viewport.svelte";
     import MessageArea from "../conversation/MessageArea.svelte";
+    import ThreadSkeleton from "./ThreadSkeleton.svelte";
     import { threadSummaryProps } from "@src/logic/threads/threadRows";
 
     let { region, context: screen }: ScreenProps<Extract<RightRegion, { kind: "thread" }>> =
@@ -129,6 +130,9 @@
             {/snippet}
         </MessageArea>
     </div>
+{:else}
+    <!-- the chat isn't there yet: the thread's loading state (#10705), where the column was empty -->
+    <ThreadSkeleton onClose={close} />
 {/if}
 
 <style lang="scss">
