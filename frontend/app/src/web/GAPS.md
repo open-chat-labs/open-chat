@@ -2406,6 +2406,10 @@ design export needs. Each entry says where it came up.
   - the conversation header's pin icon (shown when the chat has pinned messages) opens the
     pinned view; the old one also marked unread pins with a dot, and the header's extra icons have
     no accessible label (`ConversationHeader` takes none).
+  - loading (#10705): until the chat's or community's details are in (`membersLoading`), the
+    online list and the members page show the member skeleton (`GroupPanel`'s `membersLoading`,
+    which the app didn't pass: the list was empty); until the pinned messages are, the pinned view
+    shows the message skeleton (`pinnedLoading`, by hand), where it said "Nothing pinned".
 
 - **DM panel** (4a, `features/dm`): `DmPanel` in the right column for a DM. Changes apply at once
   (the old desktop panel had a Save button); turning disappearing messages on starts at a day,
@@ -4478,8 +4482,15 @@ design export needs. Each entry says where it came up.
     shared before anyone replied) shows an empty right column: the client opens a thread on a cold
     load only for a message that has one (`ChatEventList`), as in the old trees, where the panel
     stayed closed. Starting one from the menu works.
-  - **No root**: while the root is gone from the chat's events (the event window replaced) the
-    column shows nothing (`rightPanelView`), where the old desktop panel showed a spinner.
+  - **No root yet** (#10705): while a thread in the URL has nothing to show (a deep link or a
+    reload: the chat, community or root event loading, the panel not asked for until
+    ChatEventList finds the root; or the root gone from the chat's events while the window is
+    loaded again) the column shows the thread's loading state (`threadLoading`, `ThreadSkeleton`:
+    `ThreadPanel`'s `loading`, by hand, with the message skeleton for the replies and the real
+    composer, inert), as it does while the thread's code loads (`regionSkeleton`) and while
+    `ThreadScreen` waits for its chat. It showed nothing. Left: a `?open=true` link to a message
+    with no thread yet keeps that loading state (it showed nothing), and a modal column (below
+    the docking width) doesn't open until the thread is there.
   - **No "Mark all as read"** (decided, not built): a ⋯ menu in the list of threads' header with
     one item, "Mark all as read". Opening a thread reads it, as now.
   - **The list of threads has no per-thread actions**: `ThreadList`'s rows have no unfollow (the
@@ -4487,8 +4498,8 @@ design export needs. Each entry says where it came up.
     a row never marks its thread read on sight (`threadReadOnSight`, which the old cards use, needs
     the replies on screen, 4c invariant 6): opening the thread reads it. Unfollowing is in the
     open thread (Following) and in a message's menu. The library needs both actions on a row.
-  - **No loading state in `ThreadList`**: the first load shows a spinner in place of the whole list
-    (`TODO(design)`); a reload keeps the list up (the old lists' `initialised` was a const false,
+  - **Loading**: the first load shows `ThreadList`'s skeleton under its header and filter (`loading`,
+    by hand, #10705; it was a spinner in place of the whole list); a reload keeps the list up (the old lists' `initialised` was a const false,
     so theirs went to a spinner on every reload: fixed in `logic/threads/threadPreviews`).
   - **No group avatars in the list**: a chat's mark and a root author's face are swatches
     (`swatchFor`, see Swatches); `followOnly` (followed without replying) isn't known to the client.

@@ -5,6 +5,7 @@
      composer (ConversationSkeleton); other lists are their skeleton. Library parts only, and the
      small pure helpers they need: the screens' own code is what's loading. -->
 <script lang="ts">
+    import ActivityPanel from "@openchat/ui/src/features/components/ActivityPanel.svelte";
     import ChatListPanel from "@openchat/ui/src/features/components/ChatListPanel.svelte";
     import Skeleton from "@openchat/ui/src/lib/components/Skeleton.svelte";
     import { SKELETON_DELAY_MS } from "@openchat/ui/src/lib/components/skeleton";
@@ -13,9 +14,11 @@
     import { chatListChrome } from "../chats/chatListChrome";
     import { listFilterIndex, listFilterMemory } from "../chats/listFilter";
     import ConversationSkeleton from "../conversation/ConversationSkeleton.svelte";
+    import ThreadSkeleton from "../thread/ThreadSkeleton.svelte";
     import type { RegionSkeleton } from "./regionSkeleton";
 
     let { skeleton }: { skeleton: RegionSkeleton } = $props();
+    const nothing = () => {};
 
     const chrome = $derived(
         skeleton.kind === "chats" ? chatListChrome(skeleton.scope, false) : undefined,
@@ -49,12 +52,23 @@
 {:else if skeleton.kind === "conversation"}
     <!-- the region's toolbar draws the panel toggle (and a narrow screen's Back) over it meanwhile -->
     <ConversationSkeleton kind={skeleton.header} backRoom={skeleton.backRoom} />
+{:else if skeleton.kind === "thread"}
+    <!-- its Back / Close do nothing until the thread's own screen is there, a moment later -->
+    <ThreadSkeleton />
+{:else if skeleton.kind === "activity"}
+    <!-- the library's panel itself, loading, so its rows sit where the screen's will: inert, as
+         its tabs and buttons would do nothing yet -->
+    <div class="panel" inert>
+        <ActivityPanel
+            items={[]}
+            loading
+            onMarkRead={nothing}
+            onMarkAllRead={nothing}
+            onBack={skeleton.back ? nothing : undefined} />
+    </div>
 {:else if skeleton.kind === "list"}
     <div class="list">
-        <Skeleton
-            variant={skeleton.variant}
-            count={skeleton.variant === "token" ? 5 : 8}
-            delay={SKELETON_DELAY_MS} />
+        <Skeleton variant={skeleton.variant} count={5} delay={SKELETON_DELAY_MS} />
     </div>
 {/if}
 

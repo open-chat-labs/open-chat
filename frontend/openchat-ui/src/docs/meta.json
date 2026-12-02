@@ -8131,7 +8131,7 @@
     "name": "Skeleton",
     "source": "lib/Skeleton.dc.html (by hand, 2026-11-30: the message variant, the shared shimmer)",
     "hash": "a4b6cf89",
-    "description": "Loading placeholder rows shaped like the real lists (chat, member, token, activity, message), with the shared shimmer (the `skeleton-shimmer` mixin; a still tint under reduced motion). `delay` keeps it invisible that long, then fades it in, so a quick load never shows it; lists use `SKELETON_DELAY_MS` (300ms, `skeleton.ts`).",
+    "description": "Loading placeholder rows shaped like the real lists (chat, member, token, activity, message, thread), with the shared shimmer (the `skeleton-shimmer` mixin; a still tint under reduced motion). `delay` keeps it invisible that long, then fades it in, so a quick load never shows it; lists use `SKELETON_DELAY_MS` (300ms, `skeleton.ts`).",
     "preview": {
       "width": 380,
       "height": 420
@@ -8147,12 +8147,13 @@
           "token",
           "activity",
           "member",
-          "message"
+          "message",
+          "thread"
         ],
         "section": null,
         "required": false,
         "componentDefault": "'chat'",
-        "doc": "The list it stands in for: chat, member, token, activity, or message (MessageGroup's runs: a 34px avatar, a name over a bubble)."
+        "doc": "The list it stands in for: chat, member, token, activity, message (MessageGroup's runs: a 34px avatar, a name over a bubble) or thread (ThreadList's rows)."
       },
       {
         "name": "count",
@@ -13053,7 +13054,7 @@
         "section": null,
         "required": false,
         "componentDefault": "false",
-        "doc": ""
+        "doc": "The members are still loading: the quick panel's online list and the members page's list show the member skeleton (after SKELETON_DELAY_MS) while they have no rows (by hand, 2026-11-30)."
       },
       {
         "name": "onlineCount",
@@ -13692,6 +13693,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "Remove someone from the Blocked list. Offered only when given."
+      },
+      {
+        "name": "pinnedLoading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The pinned messages are still loading: the message skeleton (after SKELETON_DELAY_MS), not \"Nothing pinned\" (by hand, 2026-11-30)."
       }
     ],
     "group": "features"
@@ -20606,6 +20618,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The threads are still loading: the list shows the thread skeleton (after SKELETON_DELAY_MS), not that there are none; the header and the filter stay (by hand, 2026-11-30)."
       }
     ],
     "group": "features"
@@ -20831,6 +20854,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "How many replies there are, for \"N people · N replies\", when the host lists them (`list`)."
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The thread is still loading (by hand, 2026-12-02): header and Back / Close real; the root's face, author and text and the people line are Skeleton's shimmer (and the chat's name when `chatName` is empty), after 300ms; Jump to message takes no click; no Follow. `root` is ignored."
       }
     ],
     "group": "features"

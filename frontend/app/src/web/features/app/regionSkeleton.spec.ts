@@ -19,8 +19,13 @@ describe("regionSkeleton", () => {
             scope: community,
         });
         expect(regionSkeleton("left", { kind: "activity" }, wide)).toEqual({
-            kind: "list",
-            variant: "activity",
+            kind: "activity",
+            back: false,
+        });
+        // opened over a chat or a wallet page: its back button
+        expect(regionSkeleton("left", { kind: "activity", over: true }, wide)).toEqual({
+            kind: "activity",
+            back: true,
         });
         expect(regionSkeleton("left", { kind: "wallet" }, wide)).toEqual({
             kind: "list",
@@ -61,7 +66,11 @@ describe("regionSkeleton", () => {
         });
     });
 
-    test("the right column keeps its spinner: its panels open on no list", () => {
+    test("the right column: an open thread loading", () => {
+        expect(regionSkeleton("right", { kind: "thread" }, wide)).toEqual({ kind: "thread" });
+    });
+
+    test("the right column's other panels keep the spinner: they open on no list", () => {
         expect(regionSkeleton("right", { kind: "group_details" }, wide)).toBeUndefined();
         expect(regionSkeleton("right", { kind: "channel_summary" }, wide)).toBeUndefined();
         expect(regionSkeleton("right", { kind: "community_members" }, wide)).toBeUndefined();

@@ -15,6 +15,7 @@
   import IconButton from '../../lib/components/IconButton.svelte';
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
   import Skeleton from '../../lib/components/Skeleton.svelte';
+  import { SKELETON_DELAY_MS } from '../../lib/components/skeleton';
   import { ACTIVITY_TAB_LABELS, ActivityReadMarks, activityTabCounts, activityTabItems, startsDay, type ActivityItem as Item } from '../../lib/activityFeed.svelte';
 
   interface Props {
@@ -75,7 +76,7 @@
 
   <div class="feed">
     {#if loading}
-      <Skeleton variant="activity" count={7} />
+      <Skeleton variant="activity" count={7} delay={SKELETON_DELAY_MS} />
     {:else}
       {#each shown as it, i (it.id)}
         {#if startsDay(shown, i)}

@@ -31,6 +31,9 @@
         selectedChatWebhooksStore,
         selectedChatBotsStore,
         selectedCommunityBotsStore,
+        selectedServerChatStore,
+        selectedServerCommunityStore,
+        offlineStore,
         botState,
         hydrateBots,
         type BotInstallationLocation,
@@ -39,6 +42,9 @@
         userGroupSummariesStore,
         type MultiUserChat,
     } from "@client";
+    import { membersLoading, pinnedLoading } from "./membersLoading";
+    import Skeleton from "@openchat/ui/src/lib/components/Skeleton.svelte";
+    import { SKELETON_DELAY_MS } from "@openchat/ui/src/lib/components/skeleton";
     import GroupPanel, {
         type MemberRole as PanelRole,
     } from "@openchat/ui/src/features/components/GroupPanel.svelte";
@@ -141,6 +147,19 @@
 
     const members = $derived(
         collection === undefined ? undefined : new MemberManagement(client, collection),
+    );
+
+    // the members come with the chat's or community's details, which load after it's selected
+    const loadingMembers = $derived(
+        collection !== undefined &&
+            membersLoading(
+                collection.kind === "community"
+                    ? { kind: "community", id: collection.id }
+                    : { kind: "chat", id: collection.id },
+                $selectedServerChatStore?.chatId,
+                $selectedServerCommunityStore?.communityId,
+                $offlineStore,
+            ),
     );
 
     const held = $derived(
@@ -503,6 +522,7 @@
         communityName={collection.kind === "channel" ? community?.name : undefined}
         onOpenCommunity={collection.kind === "channel" ? onOpenCommunity : undefined}
         members={people}
+        membersLoading={loadingMembers}
         {lapsed}
         {blocked}
         canModerate={members.canRemoveMembers() || members.canUnblockUsers()}
@@ -525,6 +545,7 @@
         gateSystems={assets.nervousSystems}
         {rules}
         pinned={pins}
+        pinnedLoading={pinnedLoading(pinned.messages.kind, $offlineStore)}
         mutedUntil={collection.kind === "community"
             ? undefined
             : collection.membership.notificationsMuted
@@ -570,4 +591,20 @@
         {back}
         {onClose}
     />
+{:else}
+    <!-- the chat or community isn't known yet (a link opening it while it loads): its members to
+         come (#10705), where the panel was blank -->
+    <div class="loading">
+        <Skeleton variant="member" count={8} delay={SKELETON_DELAY_MS} />
+    </div>
 {/if}
+
+<style lang="scss">
+    .loading {
+        height: 100%;
+        box-sizing: border-box;
+        overflow: hidden;
+        padding: var(--space-16) var(--space-10);
+        background: var(--surface-1);
+    }
+</style>

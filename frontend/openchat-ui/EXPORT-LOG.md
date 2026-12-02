@@ -1400,4 +1400,17 @@
 - `ConversationHeader`: `loading` (optional), for a chat that isn't there yet. The avatar (in `kind`'s shape), the name and the line under it are the shimmer, at the same height; the name area opens nothing; no statuses, badge, chevron, calls, actions or menu show, since the chat decides which it has. They appear at the end of the row when it comes, and nothing else moves. The panel toggle shows when given.
 - `meta.json` updated (the three).
 - Used by the app: the web chat list's community header while the community loads, and a conversation still loading, both while their screens' code loads and while their data does (v3 web UI polish, #10705). The app draws the real composer under the loading header, inert.
+
+## 2026-11-30 — skeletons for members, pinned messages, threads and activity (#10705), by hand
+- `Skeleton`: `variant="thread"`, `ThreadList`'s rows (a 28px face at the top, the author with the time at the end, the reply, a short count line), read as "Loading threads" (`ui.skeleton.loadingThreads`, new).
+- `ThreadList`: `loading` (optional): while it has no rows, the list shows the thread skeleton under the header and the filter, where it said there were none.
+- `GroupPanel`: `membersLoading` now also shows the member skeleton in the members page's list while it has no rows (it was the quick panel's online list only); `pinnedLoading` (optional, new): the pinned view shows four message runs of skeleton (`ui.skeleton.loadingPinned`, new) in place of "Nothing pinned".
+- `GroupPanel`'s member skeletons, `ActivityPanel`'s and `ThreadList`'s wait `SKELETON_DELAY_MS` before fading in.
+- Docs: the thread skeleton in General's Skeleton section. `meta.json` updated (`Skeleton`, `GroupPanel`, `ThreadList`).
+- Used by the app: the web group panel (members, pinned), the list of threads and the activity feed (#10705). The native tree's thread list doesn't pass `loading`, so it's as before.
+- Not in the design export: to take back to it.
+
+## 2026-12-02 — ThreadPanel: loading (#10705), by hand
+- `ThreadPanel`: `loading` (optional), for a thread that isn't there yet. The header ("Thread") and its Back / Close are real. The chat's name, the root's face, author and one line of its text, and the people line are Skeleton's shimmer, at about the loaded summary's height. "Jump to message" shows but takes no click, and Follow isn't shown (the thread says whether it's followed). `root` is ignored. `chatName` shows when it's given; a host that doesn't know it yet passes `""`, and it shimmers. The loading parts wait 300ms (as Skeleton's `SKELETON_DELAY_MS`), then fade in, so a thread that's there a moment later never flashes them. The host passes the replies' and composer's stand-ins through `list` / `composer`. `meta.json` updated.
+- Used by the app: the web right column's thread while it loads, from a deep link or a reload on `/…/:mi/:tmi`, while the thread's code loads and while its chat, community or root event does. With the message skeleton for the replies and the real composer, inert (v3 web UI polish, #10705). Native's thread screen doesn't pass it.
 - Not in the design export: to take back to it.

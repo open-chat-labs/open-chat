@@ -1,10 +1,10 @@
 <!-- Loading placeholder rows shaped like the real lists. Soft shimmer (the `skeleton-shimmer` mixin: tokens
      --skeleton-base/--skeleton-sheen, keyframes oc-shimmer; a still tint under prefers-reduced-motion). Announces once
-     as "Loading …". variant: chat | token | activity | member | message. `delay`: it stays invisible that long, then fades
+     as "Loading …". variant: chat | token | activity | member | message | thread. `delay`: it stays invisible that long, then fades
      in, so a load that finishes sooner never shows it (lists use SKELETON_DELAY_MS, `skeleton.ts`). -->
 <script lang="ts">
   import { useT } from '../i18n';
-  type Variant = 'chat' | 'token' | 'activity' | 'member' | 'message';
+  type Variant = 'chat' | 'token' | 'activity' | 'member' | 'message' | 'thread';
 
   const LABELS: Record<Variant, string> = {
     chat: 'ui.skeleton.loadingChats',
@@ -12,6 +12,7 @@
     activity: 'ui.skeleton.loadingActivity',
     member: 'ui.skeleton.loadingMembers',
     message: 'ui.skeleton.loadingMessages',
+    thread: 'ui.skeleton.loadingThreads',
   };
   // fixed, varied widths so rows don't look stamped; deterministic so nothing jumps between renders
   const W1 = ['46%', '62%', '38%', '54%', '70%', '42%', '58%', '50%'];
@@ -47,6 +48,7 @@
         <span class="lines">
           <span class="shim line1" style:width={W1[i % W1.length]}></span>
           <span class="shim line2" style:width={W2[i % W2.length]}></span>
+          {#if variant === 'thread'}<span class="shim line3" style:width={W1[(i + 5) % W1.length]}></span>{/if}
           {#if variant === 'token'}<span class="bar" style:width={W1[(i + 3) % W1.length]}></span>{/if}
         </span>
         {#if variant !== 'member'}
@@ -237,6 +239,38 @@
       &.tall {
         height: 66px;
       }
+    }
+  }
+
+  /* ThreadList's rows: a 28px face at the top, the author (and the time, at the end), the reply, the count */
+  .thread {
+    gap: 2px;
+
+    .row {
+      align-items: flex-start;
+      gap: var(--space-10);
+      min-height: 0;
+      padding: var(--space-10);
+    }
+
+    .avatar {
+      width: 28px;
+      height: 28px;
+    }
+
+    .lines {
+      gap: 9px;
+      padding-top: var(--space-2);
+    }
+
+    .line3 {
+      max-width: 96px;
+      height: 8px;
+      border-radius: 4px;
+    }
+
+    .meta {
+      padding-top: var(--space-2);
     }
   }
 </style>

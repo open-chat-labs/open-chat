@@ -26,6 +26,7 @@
   import PanelNavRow from '../../lib/components/PanelNavRow.svelte';
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
   import Skeleton from '../../lib/components/Skeleton.svelte';
+  import { SKELETON_DELAY_MS } from '../../lib/components/skeleton';
   import TileButtons from '../../lib/components/TileButtons.svelte';
   import { cssUrl } from '../../lib/cssUrl';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
@@ -254,6 +255,8 @@
     members?: Person[];
     lapsed?: Person[];
     blocked?: Person[];
+    /** The members are still loading: the quick panel's online list and the members page's list show the member
+        skeleton (after SKELETON_DELAY_MS) while they have no rows. */
     membersLoading?: boolean;
     /** Quick panel: how many are online (defaults to the members marked online). */
     onlineCount?: number;
@@ -296,6 +299,8 @@
     gateCount?: number;
     rules?: { enabled: boolean; text: string };
     pinned?: Pin[];
+    /** The pinned messages are still loading: the message skeleton (after SKELETON_DELAY_MS), not "Nothing pinned". */
+    pinnedLoading?: boolean;
     /** Narrow windows open the pinned list on its own: close only. */
     pinnedOnly?: boolean;
     /** Shown in the stats view. */
@@ -395,6 +400,7 @@
     gateCount,
     rules = { enabled: false, text: '' },
     pinned = [],
+    pinnedLoading = false,
     pinnedOnly = false,
     stats = null,
     isFavourite,
@@ -1144,7 +1150,7 @@
             <!-- the online list fills down to the panel edge -->
             <div class="online-list">
               {#if membersLoading}
-                <Skeleton variant="member" count={6} />
+                <Skeleton variant="member" count={6} delay={SKELETON_DELAY_MS} />
               {:else}
                 {#each quickOnline.rows as m}
                   <div class="cell">
@@ -1316,6 +1322,9 @@
               <span class="list-note">{t(MEMBER_NOTES[tabIdx], { scope })}</span>
             {/if}
             <div class="rows">
+              {#if membersLoading && memberRows.length === 0}
+                <Skeleton variant="member" count={6} delay={SKELETON_DELAY_MS} />
+              {/if}
               {#each memberRows as m}
                 <div class="cell anchor">
                   <MemberRow
@@ -1573,7 +1582,11 @@
             <span class="member-error" role="alert">{actionError}</span>
           {/if}
           {#if pinnedDays.length === 0}
-            <span class="empty-line center">{t('ui.groupPanel.nothingPinned')}</span>
+            {#if pinnedLoading}
+              <Skeleton variant="message" count={4} label="ui.skeleton.loadingPinned" delay={SKELETON_DELAY_MS} />
+            {:else}
+              <span class="empty-line center">{t('ui.groupPanel.nothingPinned')}</span>
+            {/if}
           {/if}
         </div>
       {/if}
