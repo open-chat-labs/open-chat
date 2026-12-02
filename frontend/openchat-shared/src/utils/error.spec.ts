@@ -348,9 +348,10 @@ describe("shouldReportError", () => {
         }
     });
 
-    test("silences Safari's IndexedDB failing to open its files or out of memory (#2163, #15839)", () => {
+    test("silences Safari's IndexedDB failing to open or create its files or out of memory (#2163, #15839, #32205)", () => {
         for (const message of [
             "Unable to open database file on disk",
+            "Unable to establish IDB database file",
             "The operation failed for an unknown transient reason (e.g. out of memory).",
         ]) {
             expect(shouldReportError({ name: "UnknownError", message })).toBe(false);
@@ -358,9 +359,10 @@ describe("shouldReportError", () => {
         }
     });
 
-    test("still reports other IndexedDB UnknownErrors (#2163, #15839)", () => {
+    test("still reports other IndexedDB UnknownErrors (#2163, #15839, #32205)", () => {
         for (const message of [
             "Unable to open database",
+            "Unable to establish IDB database connection",
             "The operation failed because the requested database object could not be found.",
         ]) {
             expect(shouldReportError({ name: "UnknownError", message })).toBe(true);
