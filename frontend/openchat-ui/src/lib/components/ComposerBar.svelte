@@ -15,6 +15,8 @@
     text?: ComposerProps['text'];
     onInput?: ComposerProps['onInput'];
     enterSends?: ComposerProps['enterSends'];
+    /** Text emoticons typed turn into emoji, passed to the composer (see MessageComposer). */
+    convertEmoticons?: ComposerProps['convertEmoticons'];
     autofocus?: ComposerProps['autofocus'];
     typingNames?: string[];
     /** The typing strip's background: the colour behind the bar (default --surface-1). */

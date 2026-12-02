@@ -36,6 +36,8 @@
 
   export interface ChatSettings {
     enterSends: boolean;
+    /** Text emoticons typed ("<3", ":)") turn into emoji in the composer. */
+    emoticons: boolean;
     doubleClick: boolean;
     notifications: boolean;
     lowBandwidth: boolean;
@@ -113,6 +115,7 @@
       label: 'ui.profileDialog.chats.groupChats',
       rows: [
         ['enterSends', 'ui.profileDialog.chats.enterSends', 'ui.profileDialog.chats.enterSendsHint'],
+        ['emoticons', 'ui.profileDialog.chats.emoticons', 'ui.profileDialog.chats.emoticonsHint'],
         ['doubleClick', 'ui.profileDialog.chats.doubleClick', 'ui.profileDialog.chats.doubleClickHint'],
         ['notifications', 'ui.profileDialog.chats.notifications', 'ui.profileDialog.chats.notificationsHint'],
         ['lowBandwidth', 'ui.profileDialog.chats.lowBandwidth', 'ui.profileDialog.chats.lowBandwidthHint'],
@@ -138,6 +141,7 @@
   ];
   const CHAT_DEFAULTS: ChatSettings = {
     enterSends: true,
+    emoticons: true,
     doubleClick: true,
     notifications: true,
     lowBandwidth: false,
@@ -259,6 +263,8 @@
     /** Resource key (or literal text): how the log-out confirmation names the sign-in method. */
     signInProvider?: string;
     chatSettings?: Partial<ChatSettings>;
+    /** Literal text (the host's translation) in place of a chat setting's own title and hint. */
+    chatText?: Partial<Record<Exclude<keyof ChatSettings, 'ringtone'>, { title: string; hint: string }>>;
     themePref?: 'system' | 'dark' | 'light';
     accentPref?: 'pink' | 'blue' | 'orange' | 'green';
     fontSize?: 'small' | 'default' | 'large' | 'larger';
@@ -369,6 +375,7 @@
     signinMethods = [],
     signInProvider = 'ui.profileDialog.logout.defaultProvider',
     chatSettings = {},
+    chatText = {},
     themePref = 'dark',
     accentPref = 'pink',
     fontSize = 'default',
@@ -1042,8 +1049,9 @@
     <span class="caps">{t(group.label)}</span>
     <div class="list">
       {#each group.rows as [key, title, hint], i}
+        {@const own = key === 'ringtone' ? undefined : chatText[key]}
         {#if i > 0}<div class="rule"></div>{/if}
-        {@render toggleRow(title, hint, !!chat[key], (v) => setChat(key, v))}
+        {@render toggleRow(own?.title ?? title, own?.hint ?? hint, !!chat[key], (v) => setChat(key, v))}
       {/each}
     </div>
   </div>

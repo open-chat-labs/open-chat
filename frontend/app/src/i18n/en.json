@@ -1255,6 +1255,8 @@
     "enterCaption": "Enter a caption",
     "enterInviteCode": "Enter your invite code",
     "enterMessage": "Enter a message...",
+    "emoticonsToEmoji": "Turn emoticons into emoji",
+    "emoticonsToEmojiHint": "Typing <3 or :) puts in ❤️ or 🙂. Press Backspace straight after to keep what you typed.",
     "enterToSend": "Enter key sends message",
     "errorBlurb": "Sorry, we encountered an unexpected error. Please try reloading OpenChat.",
     "errorEditingMessage": "An unexpected error occurred editing your message",

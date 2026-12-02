@@ -126,6 +126,7 @@ function designRingtoneOf(stored: string): ChatSettings["ringtone"] {
 /** The settings the chats & calls pane shows, as the app keeps them. */
 export type AppChatSettings = {
     enterSend: boolean;
+    convertEmoticons: boolean;
     doubleClickReply: boolean;
     notificationsGranted: boolean;
     lowBandwidth: boolean;
@@ -143,6 +144,7 @@ export type AppChatSettings = {
 export function chatSettingsProps(s: AppChatSettings): ChatSettings {
     return {
         enterSends: s.enterSend,
+        emoticons: s.convertEmoticons,
         doubleClick: s.doubleClickReply,
         notifications: s.notificationsGranted,
         lowBandwidth: s.lowBandwidth,

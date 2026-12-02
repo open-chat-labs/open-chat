@@ -35,6 +35,7 @@
     import { getContext, onDestroy, onMount, type Snippet } from "svelte";
     import { emojiQueryAt } from "@openchat/ui/src/lib/emojiQuery";
     import { CustomEmojiExtension } from "./customEmojiExtension";
+    import { convertEmoticonAtCaret, EmoticonExtension } from "./emoticonExtension";
     import { markdownToDoc, nodeToMarkdown } from "./markdownConversion";
     import { GroupMentionExtension, UserMentionExtension } from "./mentionExtension";
     import { transformPastedHTML } from "./pasteTransform";
@@ -91,6 +92,9 @@
         // expect one character at a time, and a chunk that completes one (`**bold**`) empties the
         // editor. Typed one character at a time, the shortcuts work as ever
         plainTextChunks?: boolean;
+        // Text emoticons typed ("<3", ":)") turn into emoji as they're finished, and Backspace or
+        // undo straight after takes one back (emoticonExtension); off, they stay as typed
+        emoticons?: boolean;
     }
 
     let {
@@ -110,6 +114,7 @@
         attributes,
         onReady,
         plainTextChunks = false,
+        emoticons = false,
     }: Props = $props();
 
     let editorEl: HTMLDivElement;
@@ -323,6 +328,11 @@
         insertMention(user);
     }
 
+    // Enter to send (a host's): the emoticon at the caret turned into its emoji first, if they are
+    export function convertEmoticon(): void {
+        if (editor && emoticons) convertEmoticonAtCaret(editor.view);
+    }
+
     export function getMarkdown(): string {
         if (!editor) return "";
         return nodeToMarkdown(editor.getJSON());
@@ -428,6 +438,7 @@
                 UserMentionExtension,
                 GroupMentionExtension,
                 CustomEmojiExtension,
+                EmoticonExtension.configure({ enabled: () => emoticons }),
                 CodeBlockLowlight.configure({ lowlight, enableTabIndentation: true }),
             ],
             editorProps: {

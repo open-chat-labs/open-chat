@@ -1277,6 +1277,8 @@
     "enterCaption": "请输入标题",
     "enterInviteCode": "输入邀请码",
     "enterMessage": "输入消息...",
+    "emoticonsToEmoji": "将表情符号转换为 emoji",
+    "emoticonsToEmojiHint": "输入 <3 或 :) 会变成 ❤️ 或 🙂。紧接着按退格键可保留你输入的内容。",
     "enterToSend": "回车键发送",
     "errorBlurb": "抱歉, 我们遇到了些问题。请稍后重新打开OpenChat。",
     "errorEditingMessage": "未知错误，编辑消息失败",

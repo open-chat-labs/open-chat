@@ -3,7 +3,9 @@
      The composer's own lists stand in for the editor's pickers: its mention list (the "@word" the
      editor reports; the one picked put in as a mention, sent as `@UserId`), and its emoji
      suggestions (the ":name" the editor reports; the one picked put in its place, a custom one as
-     one). A custom emoji picked from the composer's picker goes in as one (`insertEmoji`). `Editor` is the loaded component (RichTextEditorLoad), so the editor's chunk stays out of
+     one). A custom emoji picked from the composer's picker goes in as one (`insertEmoji`). Text
+     emoticons typed turn into emoji where the composer says so (`emoticons`; emoticonExtension), and
+     as Enter sends (`convertEmoticon`). `Editor` is the loaded component (RichTextEditorLoad), so the editor's chunk stays out of
      the initial one. -->
 <script lang="ts">
     import { customEmojis, type UserOrUserGroup } from "@client";
@@ -59,6 +61,7 @@
                 const custom = customEmojis.get(emoji.code);
                 if (custom !== undefined) ed.pickEmojiQuery(custom);
             },
+            convertEmoticon: () => ed.convertEmoticon(),
         };
         return args.register(driven);
     }
@@ -97,6 +100,7 @@
                       },
             )}
         plainTextChunks
+        emoticons={args.emoticons}
         onReady={() => (made = true)} />
 </div>
 

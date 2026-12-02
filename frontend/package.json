@@ -59,6 +59,7 @@
         "@tiptap/core": "^3.30.5",
         "@tiptap/extension-code-block-lowlight": "^3.23.5",
         "@tiptap/extension-link": "^3.22.5",
+        "@tiptap/pm": "^3.26.0",
         "@tiptap/starter-kit": "^3.22.5",
         "@types/page": "^1.11.9",
         "@wagmi/connectors": "^8.0.22",
