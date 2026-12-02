@@ -2806,7 +2806,8 @@ design export needs. Each entry says where it came up.
   kind, no calls, pins or menu until the chat says which it has), the message skeleton, and the
   real composer, inert, at its real height (`ConversationSkeleton`). A channel being previewed
   gets its preview bar in the composer's place when it loads (it can't be known before).
-  Activity and the wallet are their library panels while their code loads (loading, inert:
+  Activity and the wallet (its panel, and its middle's All activity or a token's page, `WalletMain`
+  with the transaction skeleton) are their library components while their code loads (loading, inert:
   their headers, tabs, total and actions where the screens' will be); a thread is its loading
   panel; other regions keep the delayed spinner, the right column's group panels too (the quick
   panel's cover, picture and about, which no skeleton draws yet). While the region's skeleton is

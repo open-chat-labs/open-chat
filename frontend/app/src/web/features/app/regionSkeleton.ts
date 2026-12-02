@@ -14,7 +14,8 @@ import {
  *   message skeleton and the composer;
  * - `activity`: the activity panel itself, loading and inert (its title row and tabs real);
  * - `wallet`: the wallet panel itself, loading and inert (its header, total and actions real);
- * - `thread`: an open thread's panel loading, the reply skeleton and the composer.
+ * - `thread`: an open thread's panel loading, the reply skeleton and the composer;
+ * - `walletMain`: the wallet's All activity or a token's page, WalletMain loading and inert.
  * `undefined`: nothing fits (Explore, the admin console, nothing selected, the right column's
  * other panels …), and the region keeps its delayed spinner.
  */
@@ -23,6 +24,7 @@ export type RegionSkeleton =
     | { kind: "conversation"; header: ConversationHeaderKind; backRoom: boolean }
     | { kind: "activity"; back: boolean }
     | { kind: "wallet" }
+    | { kind: "walletMain"; token: string | undefined }
     | { kind: "thread" };
 
 /** The parts of a region (router/regions.ts) the skeleton reads. */
@@ -31,6 +33,8 @@ export type RegionShape = {
     scope?: ChatListScope;
     route?: { chatId?: ChatIdentifier };
     over?: boolean;
+    view?: string;
+    ledger?: string;
 };
 
 export function regionSkeleton(
@@ -54,6 +58,16 @@ export function regionSkeleton(
                     return undefined;
             }
         case "middle":
+            // the wallet's All activity or a token's page: WalletMain itself, loading (its
+            // header and filters real, its transactions skeleton); its flows (send, receive,
+            // swap, recipients) keep the spinner
+            if (region.kind === "wallet") {
+                if (region.view === "all") return { kind: "walletMain", token: undefined };
+                if (region.view === "token" && region.ledger !== undefined) {
+                    return { kind: "walletMain", token: region.ledger };
+                }
+                return undefined;
+            }
             return region.kind === "conversation"
                 ? {
                       kind: "conversation",

@@ -8131,7 +8131,7 @@
     "name": "Skeleton",
     "source": "lib/Skeleton.dc.html (by hand, 2026-11-30: the message variant, the shared shimmer)",
     "hash": "a4b6cf89",
-    "description": "Loading placeholder rows shaped like the real lists (chat, member, token, activity, message, thread), with the shared shimmer (the `skeleton-shimmer` mixin; a still tint under reduced motion). `delay` keeps it invisible that long, then fades it in, so a quick load never shows it; lists use `SKELETON_DELAY_MS` (300ms, `skeleton.ts`).",
+    "description": "Loading placeholder rows shaped like the real lists (chat, member, token, activity, message, thread, transaction), with the shared shimmer (the `skeleton-shimmer` mixin; a still tint under reduced motion). `delay` keeps it invisible that long, then fades it in, so a quick load never shows it; lists use `SKELETON_DELAY_MS` (300ms, `skeleton.ts`).",
     "preview": {
       "width": 380,
       "height": 420
@@ -8148,12 +8148,13 @@
           "activity",
           "member",
           "message",
-          "thread"
+          "thread",
+          "transaction"
         ],
         "section": null,
         "required": false,
         "componentDefault": "'chat'",
-        "doc": "The list it stands in for: chat, member, token, activity, message (MessageGroup's runs: a 34px avatar, a name over a bubble) or thread (ThreadList's rows)."
+        "doc": "The list it stands in for: chat, member, token, activity, message (MessageGroup's runs: a 34px avatar, a name over a bubble), thread (ThreadList's rows) or transaction (TransactionRow as the wallet lists it: a 40px kind circle, two lines, the amount over its value at the end)."
       },
       {
         "name": "count",
@@ -22500,7 +22501,7 @@
         "section": null,
         "required": false,
         "componentDefault": "false",
-        "doc": "The host is still loading `activity` for All activity: it shows a skeleton until there's something to list."
+        "doc": "The host is still loading `activity` for All activity: it shows the transaction skeleton (after SKELETON_DELAY_MS; by hand, 2026-12-02) until there's something to list."
       },
       {
         "name": "onBalanceHiddenChange",

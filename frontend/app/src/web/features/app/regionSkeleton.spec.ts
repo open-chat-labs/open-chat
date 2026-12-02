@@ -50,7 +50,20 @@ describe("regionSkeleton", () => {
         ).toEqual({ kind: "conversation", header: "group", backRoom: false });
         expect(regionSkeleton("middle", { kind: "empty" }, wide)).toBeUndefined();
         expect(regionSkeleton("middle", { kind: "explore" }, wide)).toBeUndefined();
-        expect(regionSkeleton("middle", { kind: "wallet" }, wide)).toBeUndefined();
+        expect(regionSkeleton("middle", { kind: "wallet", view: "send" }, wide)).toBeUndefined();
+        expect(
+            regionSkeleton("middle", { kind: "wallet", view: "recipients" }, wide),
+        ).toBeUndefined();
+    });
+
+    test("the middle: the wallet's All activity and a token's page", () => {
+        expect(regionSkeleton("middle", { kind: "wallet", view: "all" }, wide)).toEqual({
+            kind: "walletMain",
+            token: undefined,
+        });
+        expect(
+            regionSkeleton("middle", { kind: "wallet", view: "token", ledger: "ryjl3" }, wide),
+        ).toEqual({ kind: "walletMain", token: "ryjl3" });
     });
 
     test("a narrow screen's conversation header leaves room for the toolbar's Back", () => {

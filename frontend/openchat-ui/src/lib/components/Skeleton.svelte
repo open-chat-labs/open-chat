@@ -1,10 +1,10 @@
 <!-- Loading placeholder rows shaped like the real lists. Soft shimmer (the `skeleton-shimmer` mixin: tokens
      --skeleton-base/--skeleton-sheen, keyframes oc-shimmer; a still tint under prefers-reduced-motion). Announces once
-     as "Loading …". variant: chat | token | activity | member | message | thread. `delay`: it stays invisible that long, then fades
+     as "Loading …". variant: chat | token | activity | member | message | thread | transaction. `delay`: it stays invisible that long, then fades
      in, so a load that finishes sooner never shows it (lists use SKELETON_DELAY_MS, `skeleton.ts`). -->
 <script lang="ts">
   import { useT } from '../i18n';
-  type Variant = 'chat' | 'token' | 'activity' | 'member' | 'message' | 'thread';
+  type Variant = 'chat' | 'token' | 'activity' | 'member' | 'message' | 'thread' | 'transaction';
 
   const LABELS: Record<Variant, string> = {
     chat: 'ui.skeleton.loadingChats',
@@ -13,6 +13,7 @@
     member: 'ui.skeleton.loadingMembers',
     message: 'ui.skeleton.loadingMessages',
     thread: 'ui.skeleton.loadingThreads',
+    transaction: 'ui.skeleton.loadingTransactions',
   };
   // fixed, varied widths so rows don't look stamped; deterministic so nothing jumps between renders
   const W1 = ['46%', '62%', '38%', '54%', '70%', '42%', '58%', '50%'];
@@ -54,7 +55,7 @@
         {#if variant !== 'member'}
           <span class="meta">
             <span class="shim meta1"></span>
-            {#if variant === 'chat' || variant === 'token'}<span class="meta2"></span>{/if}
+            {#if variant === 'chat' || variant === 'token' || variant === 'transaction'}<span class="meta2"></span>{/if}
           </span>
         {/if}
       {/if}
@@ -271,6 +272,31 @@
 
     .meta {
       padding-top: var(--space-2);
+    }
+  }
+
+  /* TransactionRow as the wallet lists it (pressable): a 40px kind circle, the title over the counterparty, the amount
+     over its value at the end */
+  .transaction {
+    gap: 0;
+
+    .row {
+      gap: var(--space-12);
+      min-height: 72px;
+      padding: 0 var(--space-10);
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+    }
+
+    .meta1 {
+      width: 72px;
+    }
+
+    .meta2 {
+      width: 48px;
     }
   }
 </style>

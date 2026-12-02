@@ -8,6 +8,7 @@
 <script lang="ts">
     import ActivityPanel from "@openchat/ui/src/features/components/ActivityPanel.svelte";
     import ChatListPanel from "@openchat/ui/src/features/components/ChatListPanel.svelte";
+    import WalletMain from "@openchat/ui/src/features/components/WalletMain.svelte";
     import WalletPanel from "@openchat/ui/src/features/components/WalletPanel.svelte";
     import { routeStore, walletConfigStore } from "@client";
     import { panelSettings } from "@src/logic/wallet/walletTokens";
@@ -87,6 +88,22 @@
             onAction={nothing}
             onHome={nothing}
             homeSelected={$routeStore.kind === "wallet_route" && $routeStore.view === "all"} />
+    </div>
+{:else if skeleton.kind === "walletMain"}
+    <!-- the library's page itself, loading, as WalletMainScreen shows it while the tokens, their
+         balances and the activity come: All activity's or the token's header and filters real,
+         the transactions skeleton, inert -->
+    <div class="panel" inert>
+        <WalletMain
+            tokens={[]}
+            tokensLoading
+            allActivityLoading
+            balanceHidden={$hideTokenBalances}
+            onBalanceHiddenChange={nothing}
+            flows={["send", "receive", "swap"]}
+            request={skeleton.token === undefined
+                ? { view: "all", nonce: 1 }
+                : { view: "token", token: skeleton.token, nonce: 1 }} />
     </div>
 {/if}
 

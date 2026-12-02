@@ -34,6 +34,7 @@
   import Button from '../../lib/components/Button.svelte';
   import EmptyState from '../../lib/components/EmptyState.svelte';
   import Skeleton from '../../lib/components/Skeleton.svelte';
+  import { SKELETON_DELAY_MS } from '../../lib/components/skeleton';
   import ListSectionLabel from '../../lib/components/ListSectionLabel.svelte';
   import PageHeader from '../../lib/components/PageHeader.svelte';
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
@@ -695,7 +696,7 @@
     <div class="scroll">
       <div class="column">
         {#if pending}
-          <div class="history-note"><Skeleton variant="token" count={3} delay={500} /></div>
+          <div class="history-note"><Skeleton variant="transaction" count={3} delay={SKELETON_DELAY_MS} /></div>
         {:else if notFound}
           <EmptyState icon="search" title={t('ui.walletMain.tokenNotFoundTitle')} body={t('ui.walletMain.tokenNotFoundBody')} actionLabel="" />
         {:else if !showToken && empty}
@@ -751,7 +752,7 @@
             </div>
           {/each}
           {#if allGroups.length === 0 && allActivityLoading}
-            <div class="history-note"><Skeleton variant="token" count={4} delay={500} /></div>
+            <div class="history-note"><Skeleton variant="transaction" count={6} delay={SKELETON_DELAY_MS} /></div>
           {:else if allGroups.length === 0 && filter === 0}
             <EmptyState icon="receive" title={t('ui.walletMain.emptyTitle')} body={t('ui.walletMain.emptyAllBody')} actionLabel="" />
           {:else if allGroups.length === 0}<span class="none">{t('ui.walletMain.noneOfType')}</span>{/if}
@@ -828,7 +829,7 @@
                 </div>
               {/each}
               {#if history?.state === 'loading'}
-                <div class="history-note"><Skeleton variant="token" count={4} delay={500} /></div>
+                <div class="history-note"><Skeleton variant="transaction" count={6} delay={SKELETON_DELAY_MS} /></div>
               {:else if history?.state === 'unavailable'}
                 <EmptyState icon="receive" title={t('ui.walletMain.noHistoryTitle')} body={t('ui.walletMain.noHistoryBody', { symbol: raw.symbol })} actionLabel="" />
               {:else if history?.state === 'failed'}
