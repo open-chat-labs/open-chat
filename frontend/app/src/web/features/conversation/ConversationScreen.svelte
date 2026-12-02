@@ -22,7 +22,8 @@
         type OpenChat,
     } from "@client";
     import ConversationHeader from "@openchat/ui/src/features/components/ConversationHeader.svelte";
-    import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
+    import ConversationSkeleton from "./ConversationSkeleton.svelte";
+    import { conversationHeaderKind } from "./conversationChrome";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { interpolateNewUi } from "@src/i18n/i18n";
@@ -43,7 +44,7 @@
         uninstalledDirectBot,
     } from "@src/logic/bots/directBotInstall";
 
-    let { context: screen }: ScreenProps<Extract<MiddleRegion, { kind: "conversation" }>> =
+    let { region, context: screen }: ScreenProps<Extract<MiddleRegion, { kind: "conversation" }>> =
         $props();
 
     const client = getContext<OpenChat>("client");
@@ -92,9 +93,7 @@
         formatter: () => $_,
     });
 
-    const headerKind = $derived(
-        chat?.kind === "direct_chat" ? "user" : chat?.kind === "group_chat" ? "group" : "channel",
-    );
+    const headerKind = $derived(conversationHeaderKind(chat?.kind));
     const menuState = $derived(
         chat === undefined
             ? undefined
@@ -217,7 +216,11 @@
 </script>
 
 {#if chat === undefined}
-    <div class="state"><Spinner /></div>
+    <!-- the chat isn't known yet (a channel whose community is still loading): its messages to come -->
+    <ConversationSkeleton
+        kind={conversationHeaderKind(region.route.chatId.kind)}
+        onTogglePanel={screen.hasRightColumn ? () => screen.rightColumn.toggle() : undefined}
+        panelOpen={screen.rightColumn.open} />
 {:else}
     <MessageArea {chat} thread={undefined} {screen}>
         {#snippet frame(list, composer)}
@@ -286,11 +289,3 @@
         {/snippet}
     </MessageArea>
 {/if}
-
-<style lang="scss">
-    .state {
-        display: grid;
-        place-items: center;
-        height: 100%;
-    }
-</style>

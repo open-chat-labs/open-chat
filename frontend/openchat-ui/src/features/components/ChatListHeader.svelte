@@ -9,6 +9,7 @@
   import Avatar from '../../lib/components/Avatar.svelte';
   import IconButton from '../../lib/components/IconButton.svelte';
   import Menu from '../../lib/components/Menu.svelte';
+  import SkeletonText from '../../lib/components/SkeletonText.svelte';
 
   const icon = (name: string) => `var(--icon-${name}) center/contain no-repeat`;
 
@@ -53,6 +54,9 @@
     onCreateGroup?: () => void;
     /** The picked item's id (or label when it has none). */
     onMenu?: (id: string) => void;
+    /** Still loading (by hand, 2026-12-02): a community's picture, name and meta line are Skeleton's shimmer (read as
+        "Loading…"), at the same height, and nothing opens; the ⋯ menu doesn't open either. */
+    loading?: boolean;
   }
 
   let {
@@ -70,6 +74,7 @@
     openDetails,
     onCreateGroup,
     onMenu,
+    loading = false,
   }: Props = $props();
   const t = useT();
 
@@ -110,7 +115,15 @@
 </script>
 
 <div class="header">
-  {#if community}
+  {#if community && loading}
+    <div class="community loading">
+      <div class="avatar"><Avatar size={38} shape="squircle" online={false} loading /></div>
+      <div class="names">
+        <span class="name"><SkeletonText width="140px" /></span>
+        <div class="meta-line"><span class="meta"><SkeletonText width="96px" /></span></div>
+      </div>
+    </div>
+  {:else if community}
     <div class="community" onclick={openDetails} role="button" tabindex="0">
       <div class="avatar"><Avatar size={38} shape="squircle" {color} url={avatarUrl} online={false} /></div>
       <div class="names">
@@ -125,7 +138,7 @@
     <span class="title">{t(title ?? 'ui.chatListHeader.chats')}</span>
   {/if}
   <div class="menu-anchor" bind:this={menuBox}>
-    <div class="menu-button" onclick={() => (open = !open)} role="presentation">
+    <div class="menu-button" onclick={() => (open = !loading && !open)} role="presentation">
       <IconButton variant="ghost" size="lg" pressed={open} icon="more" />
     </div>
     {#if open}
@@ -174,7 +187,18 @@
     cursor: pointer;
   }
 
-  .community:hover {
+  .community.loading {
+    cursor: default;
+
+    /* the shimmer bars on the text's lines, without the inline box's descender room, so the header is as tall as
+       the loaded one */
+    .name,
+    .meta {
+      display: flex;
+    }
+  }
+
+  .community:not(.loading):hover {
     background: var(--overlay-1);
   }
 

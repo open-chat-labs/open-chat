@@ -137,7 +137,8 @@
         timelineCallState,
         type CallEventProps,
     } from "@src/logic/conversation/callItem";
-    import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
+    import MessagesSkeleton from "./MessagesSkeleton.svelte";
+    import { messageSkeletonRows, messagesLoading } from "./messagesLoading";
     import Toggle from "@openchat/ui/src/lib/components/Toggle.svelte";
     import TypingIndicator from "@openchat/ui/src/lib/components/TypingIndicator.svelte";
     import UnreadDivider from "@openchat/ui/src/lib/components/UnreadDivider.svelte";
@@ -1206,12 +1207,16 @@
         });
     });
 
-    // a thread's list shows a spinner until its replies start to come in, as the old one did
+    // the message skeleton until the first messages are in (#10705): in a thread's list's place
+    // until its replies start to come in (where the old one had a spinner), over a chat's list
+    // until it has its first messages
     const loading = $derived(
-        thread !== undefined &&
-            !initialised &&
-            $threadEventsStore.length === 0 &&
-            thread.event.thread !== undefined,
+        messagesLoading({
+            thread: thread !== undefined,
+            threadHasReplies: thread?.event.thread !== undefined,
+            initialised,
+            eventCount: thread === undefined ? $eventsStore.length : $threadEventsStore.length,
+        }),
     );
 
     function status(evt: EventWrapper<Message>, args: ChatEventListArgs, failed: boolean) {
@@ -1807,10 +1812,14 @@
                 actionLabel=""
             />
         </div>
-    {:else if loading}
-        <div class="state"><Spinner /></div>
+    {:else if loading === "skeleton"}
+        <MessagesSkeleton count={messageSkeletonRows(thread?.event.thread?.numberOfReplies)} />
     {:else}
         <div class="messages">
+            {#if loading === "skeleton_over_list"}
+                <!-- over the list, which loads the first messages under it -->
+                <div class="skeleton-over"><MessagesSkeleton /></div>
+            {/if}
             <!-- web/05: the date of the messages at the top stays pinned there, in the inline
                  dates' pill -->
             <div
@@ -2295,6 +2304,16 @@
         display: grid;
         place-items: center;
         min-height: 0;
+    }
+
+    // the message skeleton over a chat's list while its first messages load
+    .skeleton-over {
+        position: absolute;
+        z-index: 2;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        pointer-events: none;
     }
 
     .messages {
