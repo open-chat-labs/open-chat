@@ -3662,7 +3662,11 @@ design export needs. Each entry says where it came up.
   native's conversation uses too. It's the day's own pill until that reaches the pinned one's
   place, then the pinned one, with the day's own hidden as it scrolls on up under it, so a date
   never shows twice (the list's hand-off is told the pinned pill's place 16px lower, the 16px a
-  day's pill sits into its row). One "Today" pill; the Unread divider doesn't stick. The pinned pill sits on a band of the column's background (`--surface-1`, from the list's top edge, fading out 16px below the pill, across the messages' width), so a line scrolling up under it goes under the band, not on either side of the pill (#10666); the list doesn't move. Native's pinned pill has no band (its own `.sticky-date`, out of this change).
+  day's pill sits into its row). One "Today" pill; the Unread divider doesn't stick. The pinned
+  pill floats over the messages with nothing behind it: the lines scroll up past it and are cut
+  off at the list's top edge, under the chat header (a thread's under its panel header), as any
+  scroll area is. A band of the column's background behind the pill (#10666, #10751) was taken
+  out at the user's request (2026-12-02). The pill is over a hovered group (`z-index: 2`).
 - **The unread divider** (`features/conversation`, #10647): "Unread messages" over the first
   message unread when the chat opened goes once every message has been read: it lingers 3s, then
   fades and folds away over 0.3s, and isn't back that visit (`FirstUnread.readThrough` and
