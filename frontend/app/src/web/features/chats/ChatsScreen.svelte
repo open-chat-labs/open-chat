@@ -62,6 +62,7 @@
     } from "@src/logic/chats/unsentMessages";
     import Markdown from "@src/core/Markdown.svelte";
     import { chatListLoading } from "./chatListLoading";
+    import { chatListChrome } from "./chatListChrome";
     import type { MenuItem } from "@openchat/ui/src/lib/types";
     import { interpolateNewUi } from "@i18n/i18n";
     import { now } from "@src/stores/time";
@@ -113,6 +114,15 @@
     );
     const community = $derived(
         scope.kind === "community" ? $selectedCommunitySummaryStore : undefined,
+    );
+
+    // the list's known parts for its scope (the same as its skeleton's while its code loads)
+    const chrome = $derived(
+        chatListChrome(
+            scope,
+            scope.kind === "community" &&
+                community?.id.communityId === scope.id.communityId,
+        ),
     );
 
     // the list's scope: the search is the scope's, so it starts again empty in another scope
@@ -471,9 +481,10 @@
         {people}
         {groups}
         onSelect={select}
-        headerKind={community ? "community" : "dms"}
+        headerKind={chrome.headerKind}
+        headerLoading={chrome.headerLoading}
         headerTitle={community?.name ??
-            (scope.kind === "favourite" ? $_("communities.favourites") : undefined)}
+            (chrome.titleKey === undefined ? undefined : $_(chrome.titleKey))}
         headerVisibility={community?.public === false ? "Private" : "Public"}
         headerMembers={community?.memberCount ?? 0}
         headerAvatarUrl={community?.avatar.blobUrl}
@@ -484,10 +495,12 @@
         onHeaderDetails={community &&
             (() => screen.dialogs.open({ kind: "manage", target: community.id, section: "main" }))}
         searchable
-        searchPlaceholder={scope.kind === "community" ? $_("searchChannelsPlaceholder") : undefined}
+        searchPlaceholder={chrome.searchPlaceholderKey === undefined
+            ? undefined
+            : $_(chrome.searchPlaceholderKey)}
         {query}
         {onSearch}
-        showTabs={filterMemory !== undefined}
+        showTabs={chrome.showTabs}
         {selectedFilter}
         onFilter={(i) => rememberListFilter(filterStore, i)}
         showThreads={$numberOfThreadsStore > 0}

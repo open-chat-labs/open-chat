@@ -58,6 +58,8 @@
     onSelect?: (id: string, row: Row) => void;
     /** Shows the header. */
     headerKind?: HeaderProps['kind'];
+    /** The header's data is still loading (a community's picture, name and meta line): ChatListHeader's `loading`. */
+    headerLoading?: boolean;
     headerTitle?: string;
     headerVisibility?: HeaderProps['visibility'];
     headerMembers?: number;
@@ -109,6 +111,7 @@
     showLabels = true,
     onSelect,
     headerKind,
+    headerLoading = false,
     headerTitle,
     headerVisibility = 'Public',
     headerMembers = 0,
@@ -254,6 +257,7 @@
     <div class="cell">
       <ChatListHeader
         kind={headerKind}
+        loading={headerLoading}
         title={headerTitle}
         visibility={headerVisibility}
         memberCount={headerMembers}

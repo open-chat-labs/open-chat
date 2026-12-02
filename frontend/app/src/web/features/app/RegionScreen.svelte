@@ -34,7 +34,7 @@
     type Loaded = { default: Component<ScreenProps<R>> };
     const load = $derived(screens[region.kind as R["kind"]] as (() => Promise<Loaded>) | undefined);
     const loader = $derived(load && screenLoader(load));
-    const skeleton = $derived(regionSkeleton(column, region.kind));
+    const skeleton = $derived(regionSkeleton(column, region));
 
     $effect(() => {
         const wanted = loader;
@@ -65,7 +65,7 @@
                 </div>
             {:else if skeleton !== undefined}
                 <!-- the list the screen will show, after the skeletons' delay (#10705) -->
-                <RegionSkeleton kind={skeleton} />
+                <RegionSkeleton {skeleton} />
             {:else}
                 <!-- a chunk that loads within a second (the usual case) shows no spinner -->
                 <div class="centred"><Spinner delay={1000} /></div>

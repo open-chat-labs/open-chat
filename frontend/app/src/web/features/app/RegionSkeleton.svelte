@@ -1,40 +1,66 @@
-<!-- A region's skeleton while its screen's code loads (regionSkeleton, #10705): the list it's about
-     to show, where the screen will draw it (the chat list under its header and search, the
-     messages at the bottom of the conversation), after the skeletons' delay. -->
+<!-- A region while its screen's code loads (regionSkeleton, #10705): what the screen shows while
+     its data loads, so the screen takes over without anything moving. The chat list is the
+     library's panel itself, loading: its header (a community's shimmering), search and tabs real,
+     its rows skeleton; a conversation is the header loading, the message skeleton and the
+     composer (ConversationSkeleton); other lists are their skeleton. Library parts only, and the
+     small pure helpers they need: the screens' own code is what's loading. -->
 <script lang="ts">
+    import ChatListPanel from "@openchat/ui/src/features/components/ChatListPanel.svelte";
     import Skeleton from "@openchat/ui/src/lib/components/Skeleton.svelte";
     import { SKELETON_DELAY_MS } from "@openchat/ui/src/lib/components/skeleton";
-    import MessagesSkeleton from "../conversation/MessagesSkeleton.svelte";
+    import { chatListFilterStore, favouritesListFilterStore } from "@src/stores/settings";
+    import { _ } from "svelte-i18n";
+    import { chatListChrome } from "../chats/chatListChrome";
+    import { listFilterIndex, listFilterMemory } from "../chats/listFilter";
+    import ConversationSkeleton from "../conversation/ConversationSkeleton.svelte";
     import type { RegionSkeleton } from "./regionSkeleton";
 
-    let { kind }: { kind: RegionSkeleton } = $props();
+    let { skeleton }: { skeleton: RegionSkeleton } = $props();
+
+    const chrome = $derived(
+        skeleton.kind === "chats" ? chatListChrome(skeleton.scope, false) : undefined,
+    );
+    const memory = $derived(skeleton.kind === "chats" ? listFilterMemory(skeleton.scope.kind) : undefined);
+    const selectedFilter = $derived(
+        memory === "favourite"
+            ? listFilterIndex($favouritesListFilterStore)
+            : memory === "chats"
+              ? listFilterIndex($chatListFilterStore)
+              : 0,
+    );
 </script>
 
-{#if kind === "message"}
-    <div class="messages"><MessagesSkeleton /></div>
-{:else}
-    <div class="list {kind}">
-        <Skeleton variant={kind} count={kind === "token" ? 5 : 8} delay={SKELETON_DELAY_MS} />
+{#if skeleton.kind === "chats" && chrome !== undefined}
+    <ChatListPanel
+        rows={[]}
+        loading
+        searchable
+        headerKind={chrome.headerKind}
+        headerLoading={chrome.headerLoading}
+        headerTitle={chrome.titleKey === undefined ? undefined : $_(chrome.titleKey)}
+        searchPlaceholder={chrome.searchPlaceholderKey === undefined
+            ? undefined
+            : $_(chrome.searchPlaceholderKey)}
+        showTabs={chrome.showTabs}
+        {selectedFilter} />
+{:else if skeleton.kind === "conversation"}
+    <!-- the region's toolbar draws the panel toggle over it meanwhile -->
+    <ConversationSkeleton kind={skeleton.header} />
+{:else if skeleton.kind === "list"}
+    <div class="list">
+        <Skeleton
+            variant={skeleton.variant}
+            count={skeleton.variant === "token" ? 5 : 8}
+            delay={SKELETON_DELAY_MS} />
     </div>
 {/if}
 
 <style lang="scss">
-    .messages {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-    }
-
     .list {
         height: 100%;
         box-sizing: border-box;
         overflow: hidden;
         padding: var(--space-10);
         background: var(--surface-1);
-
-        // ChatListPanel's rows start under its header (54px) and its search field
-        &.chat {
-            padding-top: calc(var(--space-10) * 3 + 54px + var(--control-xl));
-        }
     }
 </style>

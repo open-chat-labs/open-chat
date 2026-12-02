@@ -1393,3 +1393,11 @@
 - Docs: the message skeleton in General's Skeleton section. `meta.json` updated (`Skeleton`).
 - Used by the app: the web chat list, and a conversation's or thread's first messages loading (v3 web UI polish, #10705). The native tree's activity skeleton gets the still tint under reduced motion too.
 - Not in the design export: to take back to it.
+
+## 2026-12-02 — loading headers: ChatListHeader, ChatListPanel, ConversationHeader (#10705), by hand
+- `ChatListHeader`: `loading` (optional). A community's picture, name and meta line are Skeleton's shimmer (`Avatar`'s `loading`, `SkeletonText`), at the real header's height, its name area opens nothing and its ⋯ menu doesn't open. The chats header ("Chats", or the host's title) has no data to wait for and is unchanged.
+- `ChatListPanel`: `headerLoading` (optional), passed to `ChatListHeader`'s `loading`.
+- `ConversationHeader`: `loading` (optional), for a chat that isn't there yet. The avatar (in `kind`'s shape), the name and the line under it are the shimmer, at the same height; the name area opens nothing; no statuses, badge, chevron, calls, actions or menu show, since the chat decides which it has. They appear at the end of the row when it comes, and nothing else moves. The panel toggle shows when given.
+- `meta.json` updated (the three).
+- Used by the app: the web chat list's community header while the community loads, and a conversation still loading, both while their screens' code loads and while their data does (v3 web UI polish, #10705). The app draws the real composer under the loading header, inert.
+- Not in the design export: to take back to it.

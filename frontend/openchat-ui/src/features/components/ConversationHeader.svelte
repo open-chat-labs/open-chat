@@ -39,6 +39,10 @@
     titleChevron?: boolean;
     /** The name (a DM's user's) is still loading: Skeleton's shimmer in its place and on the avatar, read as "Loading…". */
     titleLoading?: boolean;
+    /** The chat itself is still loading (by hand, 2026-12-02): the avatar, the name and the line under it are Skeleton's
+        shimmer, at the same height, the name area opens nothing, and no statuses, badge, chevron, call, actions or menu
+        show (the chat says which it has); only the panel toggle, when given. */
+    loading?: boolean;
     statusFav?: boolean;
     /** true, or the mute duration ('8h' | '1w') for the tooltip. */
     statusMuted?: boolean | '8h' | '1w';
@@ -83,6 +87,7 @@
     titleHint,
     titleChevron = false,
     titleLoading = false,
+    loading = false,
     statusFav = false,
     statusMuted = false,
     statusEveryone = false,
@@ -184,6 +189,15 @@
 <svelte:window bind:innerWidth={vw} />
 
 <div class="header" data-oc-header>
+  {#if loading}
+    <div class="identity loading">
+      <div class="avatar"><Avatar size={42} shape={kind === 'group' ? 'squircle' : 'circle'} online={false} loading /></div>
+      <div class="names">
+        <div class="line"><SkeletonText width="160px" /></div>
+        <div class="line"><span class="presence"><SkeletonText width="110px" /></span></div>
+      </div>
+    </div>
+  {:else}
   <div class="identity" onclick={openDetails} role="button" tabindex="0" aria-label={titleHint ? t(titleHint) : undefined} title={titleHint ? t(titleHint) : undefined}>
     <div class="avatar"><Avatar size={42} shape={kind === 'group' ? 'squircle' : 'circle'} {color} url={avatarUrl} online={online && user} loading={titleLoading} /></div>
     <div class="names">
@@ -221,17 +235,18 @@
       </div>
     </div>
   </div>
+  {/if}
   <div class="actions">
-    {#if showCall}
+    {#if showCall && !loading}
       {#if onVoiceCall}
         <div class="slot" title={t('ui.conversationHeader.voiceCall')}><IconButton variant="ghost" size="lg" icon="phone" label="ui.conversationHeader.voiceCall" onClick={onVoiceCall} /></div>
       {/if}
       <div class="slot" data-oc-call title={t(callLabel)}><IconButton variant="ghost" size="lg" icon={callIcon} label={callLabel} onClick={onCall} /></div>
     {/if}
-    {#each shownActions as action}
+    {#each loading ? [] : shownActions as action}
       <div class="slot"><IconButton variant="ghost" size="lg" icon={action.icon} onClick={action.onPress} /></div>
     {/each}
-    {#if showMenu}
+    {#if showMenu && !loading}
       <div class="menu-anchor" bind:this={menuBox}>
         <div class="menu-button" onclick={() => (menuOpen = !menuOpen)} role="presentation">
           <IconButton variant="ghost" size="lg" pressed={menuOpen} icon="more" />
@@ -285,7 +300,11 @@
     cursor: pointer;
   }
 
-  .identity:hover {
+  .identity.loading {
+    cursor: default;
+  }
+
+  .identity:not(.loading):hover {
     background: var(--overlay-1);
   }
 

@@ -9883,6 +9883,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The picked item's id (or label when it has none): members, invite, editCommunity, newChannel, addEmbeddedChannel, markAllRead, leave."
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Still loading (by hand, 2026-12-02): a community's picture, name and meta line are Skeleton's shimmer at the same height; nothing opens, nor the ⋯ menu."
       }
     ],
     "group": "features"
@@ -10280,6 +10291,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The chats' preview text as the host renders it (markdown, mentions); plain text without it. Not for the people and groups a search found, whose line is plain text."
+      },
+      {
+        "name": "headerLoading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The header's data is still loading (a community's picture, name and meta line): ChatListHeader's `loading` (by hand, 2026-12-02)."
       }
     ],
     "group": "features"
@@ -11008,6 +11030,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": ""
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The chat is still loading (by hand, 2026-12-02): avatar, name and line under it are Skeleton's shimmer at the same height; no statuses, calls, actions or menu; the panel toggle when given."
       }
     ],
     "group": "features"
@@ -20618,7 +20651,7 @@
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc":"The root's author, their colour, and their picture (`avatar`, an image URL) over it where they have one."
+        "doc": "The root's author, their colour, and their picture (`avatar`, an image URL) over it where they have one."
       },
       {
         "name": "replies",

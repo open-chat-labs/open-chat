@@ -2793,10 +2793,17 @@ design export needs. Each entry says where it came up.
   community, until that community is (`chatListLoading`: a community being previewed showed "No
   conversations yet" while it loaded). The design has no loading states for the conversation:
   `TODO(design)`.
-  While a region's screen's code is still loading (a cold start, a slow network), the region
-  shows the skeleton of the list it's about to show where it has one (`regionSkeleton`: the chat
-  list, a conversation's messages, activity, the wallet's tokens, a group's members), where the
-  rows will be, in place of its delayed spinner; other regions keep the spinner.
+  While loading, the parts whose shape is known are drawn for real and only the data is skeleton
+  (the user's call, 2026-12-02), the same while a screen's code loads (`RegionSkeleton`, from
+  `regionSkeleton`) as while its data does, so nothing moves when it comes: the chat list's
+  header for its scope, search and tabs (`chatListChrome`), with a community's header loading
+  (`ChatListHeader`'s `loading`, by hand) until the community is in; a conversation's header
+  loading (`ConversationHeader`'s `loading`, by hand: the picture's shape from the route's chat
+  kind, no calls, pins or menu until the chat says which it has), the message skeleton, and the
+  real composer, inert, at its real height (`ConversationSkeleton`). A channel being previewed
+  gets its preview bar in the composer's place when it loads (it can't be known before).
+  Activity, the wallet's tokens and a group's members show their list skeleton while their code
+  loads; other regions keep the delayed spinner. Not yet: the right column's panel header.
   The audit of every web screen's loading state is on #10705.
 
 ## App
