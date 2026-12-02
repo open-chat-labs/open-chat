@@ -102,6 +102,7 @@
         userId,
         premiumItems,
         chitBalance,
+        layout = "inline",
     }: {
         // whose Recent emoji the picker shows
         userId: string;
@@ -109,6 +110,9 @@
         // balance, to buy one with
         premiumItems: ReadonlySet<PremiumItem>;
         chitBalance: number;
+        // one row (the chat's), or stacked once the text needs a second line (a thread's: the
+        // panel is narrow)
+        layout?: "inline" | "auto";
         // what stands in for the composer where the reader can't send
         block: EntryBlock | undefined;
         // a guest's Sign in, where that's why they can't send
@@ -440,6 +444,7 @@
             onLockedEmoji={lockedEmoji}
             onEmojiQuery={(query) => void suggestions.search(query)}
             {emojiSuggestions}
+            {layout}
             editor={richText.component === undefined ? undefined : richTextField} />
         {#snippet richTextField(args: ComposerEditorArgs)}
             {#if richText.component !== undefined}

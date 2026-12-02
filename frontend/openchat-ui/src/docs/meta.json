@@ -3714,6 +3714,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The emoji suggested for it, passed to the composer (see MessageComposer)."
+      },
+      {
+        "name": "layout",
+        "type": "ComposerProps['layout']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "One row, the text over a toolbar row, or stacked once the text needs a second line, passed to the composer (see MessageComposer)."
       }
     ],
     "group": "library"
@@ -16812,6 +16823,21 @@
         "required": false,
         "componentDefault": "undefined",
         "doc": "The emoji to suggest, as the host found them for a name it was given: a strip over the \":\" (← → or ↑ ↓ to move, Enter or Tab to pick, Esc to close; a locked one dimmed, its price beside the strip while it's highlighted); a pick goes in the \":name\"'s place, and \":name:\" typed in full puts in `exact`."
+      },
+      {
+        "name": "layout",
+        "type": "'inline' | 'stacked' | 'auto'",
+        "default": "inline",
+        "editor": "enum",
+        "options": [
+          "inline",
+          "stacked",
+          "auto"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "'inline'",
+        "doc": "One row (inline), or the text the full width over a toolbar row (stacked); auto stacks once the draft needs a second line (it wraps, or has a line break) and goes back to one row only once the draft is empty. The voice recorder is one row whatever this is."
       }
     ],
     "group": "library"

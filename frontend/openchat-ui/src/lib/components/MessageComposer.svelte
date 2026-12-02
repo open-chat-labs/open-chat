@@ -15,7 +15,10 @@
      The emoji picker shows the host's emoji where it gives them (`emoji`: every emoji, its custom ones), else its own set.
      A ":name" typed (two characters or more, not mid-word, in a URL or in code) asks the host for emoji
      (`onEmojiQuery`), suggested in a strip over the ":" (`emojiSuggestions`; ← → or ↑ ↓ to move, Enter or Tab to
-     pick, Esc to close); ":name:" typed in full puts in the one named that. -->
+     pick, Esc to close); ":name:" typed in full puts in the one named that.
+     `layout` 'stacked' puts the text the full width on top and the + / emoji / mic / Send in a toolbar row under it;
+     'auto' does that once the draft needs a second line, and goes back to one row only once it's empty (composerLayout).
+     The text box is the same element either way (grid placement), so its caret, selection and focus stay. -->
 <script lang="ts">
   import { onMount, tick, untrack, type Snippet } from 'svelte';
   import type {
@@ -47,6 +50,7 @@
   import { insertMention, mentionAt } from '../mentionQuery';
   import { emojiQueryAt, insertEmojiAt, stripLeft, suggestionsFor } from '../emojiQuery';
   import { textareaPoint } from '../textareaPoint';
+  import { composerStacked, measuresMultiLine, oneLineHeight, type ComposerLayout } from '../composerLayout';
 
   type AttachKind = ComposerAttachKind;
 
@@ -187,6 +191,10 @@
     /** The emoji to suggest, as the host found them for a name it was given: a strip over the ":" (← → or ↑ ↓ to move,
      *  Enter or Tab to pick, Esc to close); a pick goes in the ":name"'s place. */
     emojiSuggestions?: ComposerEmojiSuggestions;
+    /** One row (inline), or the text the full width over a toolbar row (stacked); auto stacks once the draft needs a
+     *  second line (it wraps, or has a line break) and goes back to one row only once the draft is empty. The voice
+     *  recorder is one row whatever this is. */
+    layout?: ComposerLayout;
   }
 
   let {
@@ -241,6 +249,7 @@
     onLockedEmoji,
     onEmojiQuery,
     emojiSuggestions,
+    layout = 'inline',
   }: Props = $props();
   const t = useT();
 
@@ -330,6 +339,34 @@
     reported = current;
     untrack(() => onInput?.(current));
   });
+  // the layout: the text box's height (its wrap's, the textarea's or the host's editor's) against one line's, measured
+  // as it changes size (not on each key); once stacked, only an empty draft un-stacks it, so the wider text box fitting
+  // the text on one line again can't flip it back
+  let fieldHeight = $state(0);
+  let lineHeight = $state<number>();
+  let stacked = $state(untrack(() => layout === 'stacked'));
+  $effect.pre(() => {
+    const next = composerStacked(layout, untrack(() => stacked), draft, measuresMultiLine(fieldHeight, lineHeight));
+    if (next !== untrack(() => stacked)) stacked = next;
+  });
+  const stackedNow = $derived(stacked && !voice);
+  // the textarea takes the height its text needs at its new width
+  $effect(() => {
+    void stackedNow;
+    untrack(grow);
+  });
+
+  function measureLines(el: HTMLElement) {
+    if (layout !== 'auto') return;
+    const ro = new ResizeObserver(() => {
+      const h = el.offsetHeight;
+      lineHeight = oneLineHeight(lineHeight, h, draft === '');
+      fieldHeight = h;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }
+
   const att = $derived(editing ? null : attachment);
   const hasContent = $derived(!!draft.trim() || !!att);
   const needle = $derived(query.trim().toLowerCase());
@@ -1449,7 +1486,7 @@
     >
   {/snippet}
 
-  <div class="bar" class:focused={(focused || !!menu) && !editing} class:recording={voice === 'recording'}>
+  <div class="bar" class:focused={(focused || !!menu) && !editing} class:recording={voice === 'recording'} class:stacked={stackedNow}>
     <!-- top to bottom: the reply / edit card, what's attached, then the text (the attachment's caption) -->
     {#if context && !voice}
       <div class="context" role="status" aria-label={contextLabel}>
@@ -1518,7 +1555,7 @@
           {#if emojiPlacement === 'start'}{@render emojiTool()}{/if}
         </div>
       {/if}
-      <div class="input-wrap">
+      <div class="input-wrap" {@attach measureLines}>
         {#if editor}
           {@render editor(editorArgs)}
         {:else}
@@ -1553,16 +1590,19 @@
           ></textarea>
         {/if}
       </div>
-      {#if emojiPlacement === 'end'}{@render emojiTool()}{/if}
-      {#if showPlus && plusPlacement === 'end'}{@render plusTool()}{/if}
-      {#if hasContent || editing || !canRecord}
-        <span class="action send" onclick={send} role="button" tabindex="0" aria-disabled={editing ? !draft.trim() : !hasContent || sending} aria-label={t(editing ? 'ui.messageComposer.saveEdit' : 'ui.messageComposer.sendMessage')} title={t(editing ? 'ui.messageComposer.saveHint' : 'ui.messageComposer.sendHint')}
-          ><span class="send-icon" style:mask="var(--icon-{editing ? 'check' : 'send'}) center/contain no-repeat"></span
-          >{#if sendCount > 0 && !editing}<span class="send-count" aria-hidden="true">{sendCount}</span>{/if}</span
-        >
-      {:else}
-        <span class="action mic" onclick={startRecording} role="button" tabindex="0" aria-label={t('ui.messageComposer.recordVoice')} title={t('ui.messageComposer.recordVoice')}><span class="mic-icon"></span></span>
-      {/if}
+      <!-- after the text: one with it in a row (display: contents), the toolbar's right end when stacked -->
+      <div class="trail">
+        {#if emojiPlacement === 'end'}{@render emojiTool()}{/if}
+        {#if showPlus && plusPlacement === 'end'}{@render plusTool()}{/if}
+        {#if hasContent || editing || !canRecord}
+          <span class="action send" onclick={send} role="button" tabindex="0" aria-disabled={editing ? !draft.trim() : !hasContent || sending} aria-label={t(editing ? 'ui.messageComposer.saveEdit' : 'ui.messageComposer.sendMessage')} title={t(editing ? 'ui.messageComposer.saveHint' : 'ui.messageComposer.sendHint')}
+            ><span class="send-icon" style:mask="var(--icon-{editing ? 'check' : 'send'}) center/contain no-repeat"></span
+            >{#if sendCount > 0 && !editing}<span class="send-count" aria-hidden="true">{sendCount}</span>{/if}</span
+          >
+        {:else}
+          <span class="action mic" onclick={startRecording} role="button" tabindex="0" aria-label={t('ui.messageComposer.recordVoice')} title={t('ui.messageComposer.recordVoice')}><span class="mic-icon"></span></span>
+        {/if}
+      </div>
     {:else}
       <span class="action delete" onclick={discardVoice} role="button" tabindex="0" aria-disabled={sending} aria-label={t('ui.messageComposer.deleteRecording')} title={t('ui.messageComposer.deleteHint')}><span class="delete-icon"></span></span>
       <div class="voice">
@@ -2014,6 +2054,48 @@
     &.focused {
       box-shadow: 0 0 0 1px var(--line-3);
     }
+  }
+
+  // stacked: the full-width rows (reply / edit card, media, chip), then the text, then a toolbar row: + and emoji at
+  // its start, mic / Send (and any tools placed after the text) at its end. The same elements as in one row, placed
+  // on the grid, so the text box is never remade or moved
+  .bar.stacked {
+    display: grid;
+    grid-template-columns: [lead] auto [fill] minmax(0, 1fr) [trail] auto [end];
+    align-items: end;
+
+    > .context,
+    > .media-header,
+    > .tray,
+    > .chip,
+    > .input-wrap {
+      grid-column: lead / end;
+    }
+
+    > .input-wrap {
+      padding: 0 var(--space-6);
+    }
+
+    // placed after the text (the + and emoji come before it in the markup, and keep that tab order)
+    > .tools,
+    > .trail {
+      order: 1;
+    }
+
+    > .tools {
+      grid-column: lead;
+    }
+
+    > .trail {
+      grid-column: trail;
+      display: flex;
+      gap: var(--space-8);
+    }
+  }
+
+  // in one row, what's after the text sits in the bar's row as before
+  .trail {
+    display: contents;
   }
 
   .tray {
