@@ -104,7 +104,7 @@ Agreed on 2026-10-16; the tables below follow them.
 ## Regions
 
 The nav rail is on every in-app route. The left column is the list or panel, the middle is the
-conversation or workspace, and the right is details, docked at ≥1476px and a modal below that
+conversation or workspace, and the right is details, docked at ≥1526px and a modal below that
 (brief §3). Columns that are "—" are hidden. A right column marked _on demand_ is driven by the
 existing `rightPanelHistory` store (members, pinned, profile, thread …), not by the URL, except
 the thread, which comes from the URL.
@@ -129,7 +129,7 @@ the native tree has no screen for them, and going between them and the app loads
 |---|---|---|---|---|---|---|
 | `/` (signed in) | `home_route` | – | – | – | – | redirects to `/favourite` if the user has favourites, else `/chats`, once the chats are in. A new account goes on once its own chats are in (`currentUserChatsLoadedStore`: they load afresh after the sign-up, without the loader, the anonymous session's standing in meanwhile), and lands on the OpenChat Bot's DM; the default chat (decision 7) waits for them too |
 | `/chats` | `chat_list_route` (chats) | `ChatListPanel` | selects the chat last opened in this list, else its first (decision 7); `EmptyState` without one (`NoChatScreen`, the old desktop's words: `noChatSelectedText`), blank while the list is empty (`middleWithoutChatText`) | – | list | yes |
-| `/chats/user/:id/:mi?/:tmi?` · `/user/:id/…` | `global_chat_selected_route` direct (chats) | `ChatListPanel` | conversation (DM) | `DmPanel` docked, `UserDialog` "This chat" tab (`dmTabs`) below 1476px; thread → `ThreadPanel`. The OpenChat Bot's DM has none, and no panel toggle or pinned-messages button (`chatHasRightColumn`, TODO(design)) | conversation | sign in, then the DM |
+| `/chats/user/:id/:mi?/:tmi?` · `/user/:id/…` | `global_chat_selected_route` direct (chats) | `ChatListPanel` | conversation (DM) | `DmPanel` docked, `UserDialog` "This chat" tab (`dmTabs`) below 1526px; thread → `ThreadPanel`. The OpenChat Bot's DM has none, and no panel toggle or pinned-messages button (`chatHasRightColumn`, TODO(design)) | conversation | sign in, then the DM |
 | `/chats/group/:id/…` · `/group/:id/…` · legacy `/:id/…` (`:id` a principal, else not found) | `global_chat_selected_route` group (chats) | `ChatListPanel` | conversation (group) | `GroupPanel` on demand; thread → `ThreadPanel` | conversation | preview (read-only) |
 | `/favourite` | `chat_list_route` (favourite) | `ChatListPanel` favourites | selects the favourite last opened, else the first (decision 7); `EmptyState` without one | – | list | sign in, then the page |
 | `/favourite/user/:id/…` · `/favourite/group/:id/…` · `/favourite/community/:cid/channel/:chid/…` | as above, favourite scope | `ChatListPanel` favourites | conversation | as above | conversation | – (redirects to the non-favourite URL if not a favourite) |
