@@ -190,6 +190,27 @@
             aria-label={$_("native.groupSettings.description")}
             disabled={editor.busy}></textarea>
     </div>
+
+    {#if editor.embedded}
+        <!-- an embedded channel's page, which shows in place of its messages -->
+        <div class="field-group">
+            <div class="label"><ListSectionLabel label={$_("externalContent.name")} /></div>
+            <label class="field" class:warn={!editor.urlValid}>
+                <input
+                    value={group.externalUrl ?? ""}
+                    oninput={(e) => (editor.candidateGroup.externalUrl = e.currentTarget.value)}
+                    placeholder="https://"
+                    aria-label={$_("externalContent.name")}
+                    disabled={editor.busy}
+                    type="url"
+                    autocomplete="off"
+                    autocapitalize="off" />
+            </label>
+            <span class="note" class:warn={!editor.urlValid}>
+                {$_("group.externalUrlWarning")}
+            </span>
+        </div>
+    {/if}
 </div>
 
 <div class="cards">

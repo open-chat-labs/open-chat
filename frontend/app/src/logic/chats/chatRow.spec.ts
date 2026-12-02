@@ -89,6 +89,16 @@ describe("a chat list row", () => {
         });
     });
 
+    test("for an embedded channel shows where its page comes from in place of a message", () => {
+        const channel = {
+            ...group("c1", "Game"),
+            kind: "channel",
+            id: { kind: "channel", communityId: "c", channelId: 1 },
+            externalUrl: "https://dapp.example.com/play?x=1",
+        } as unknown as ChatSummary;
+        expect(chatRow(channel, ctx).preview).toBe("dapp.example.com");
+    });
+
     test("is locked for a private group, not a public one or a direct chat", () => {
         const g = group("g1", "Hikers");
         expect(chatRow({ ...g, public: false } as ChatSummary, ctx).locked).toBe(true);

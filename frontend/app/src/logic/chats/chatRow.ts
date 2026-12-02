@@ -21,6 +21,7 @@ import { latestMessagePreview, type PreviewText } from "./latestMessagePreview";
 import { typedMentions, type MentionLookups } from "../conversation/typedMentions";
 import { swatchFor, type Swatch } from "../swatch";
 import { withUnsent, type UnsentMessage } from "./unsentMessages";
+import { externalContentOrigin } from "@src/utils/externalContent";
 
 export { swatchFor, type Swatch };
 
@@ -293,6 +294,16 @@ export function unreadMentions(
     return latestMessageExpired(chat, now) || ctx.readOnly(chat) ? 0 : ctx.mentions(chat);
 }
 
+/**
+ * An embedded channel has no messages, so its row shows where its page comes from (the URL's host,
+ * which has nothing Markdown would format) in place of a latest message.
+ */
+function externalPreview(chat: ChatSummary): string | undefined {
+    if (chat.kind !== "channel" || chat.externalUrl === undefined) return undefined;
+    const origin = externalContentOrigin(chat.externalUrl);
+    return origin === undefined ? undefined : new URL(origin).host;
+}
+
 /** Whether the preview gets the forward icon: the latest message, still there, was forwarded. */
 export function latestForwarded(chat: ChatSummary, now = Date.now()): boolean {
     const latest = chat.latestMessage?.event;
@@ -321,7 +332,7 @@ export function chatRow(
     return {
         id,
         title: chatTitle(chat, ctx),
-        preview: ctx.preview(shown),
+        preview: externalPreview(chat) ?? ctx.preview(shown),
         previewIcon:
             unsent !== undefined
                 ? unsent.status === "failed"

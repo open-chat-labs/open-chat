@@ -161,8 +161,8 @@ test("a channel with external content shows that page in place of its messages",
     const frame = owner.page.locator('iframe[aria-label="External Content"]');
     await expect(frame).toHaveAttribute("src", url);
     await expect(frame).toHaveAttribute("sandbox", /allow-scripts/);
-    // where the content comes from, over it
-    await expect(owner.page.getByText("example.com", { exact: true })).toBeVisible();
+    // where the content comes from, in its chat list row
+    await expect(owner.page.getByText("example.com", { exact: true }).first()).toBeVisible();
     // nothing can be posted to it
     await expect(
         owner.page.getByText("This content is external to OpenChat").first(),

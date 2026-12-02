@@ -9,6 +9,7 @@
      re-seeds it (another admin's change, a late load); once edited, the user's draft wins until saved or discarded. -->
 <script lang="ts" module>
   import { durationMs as idMs } from '../../lib/durations';
+  import { embedUrlOk } from '../../lib/embedUrl';
 
   export type NameCheck = 'ok' | 'taken' | 'invalid';
 
@@ -212,6 +213,8 @@
 
   let name = $state('');
   let about = $state('');
+  // an embedded channel's page; null for anything else, which has no URL field
+  let url = $state<string | null>(null);
   let color = $state('teal');
   let coverKey = $state('plum');
   let coverUrl = $state<string | null>(null);
@@ -262,6 +265,7 @@
     const p = v.permissions ?? null;
     name = info.name || '';
     about = info.about || '';
+    url = info.url ?? null;
     color = info.color || 'teal';
     coverKey = info.coverKey || 'plum';
     coverUrl = info.coverUrl || null;
@@ -287,7 +291,7 @@
     threadsOverride = !!p?.threads;
   }
 
-  const snapshot = () => ({ name, about, color, coverKey, coverUrl, avatar, avatarFile: fileKey(avatarFile), coverFile: fileKey(coverFile), isPublic, history, disappearOn, after, gates, rulesOn, rulesText, rulesNewVersion, perms, threadsOverride });
+  const snapshot = () => ({ name, about, url, color, coverKey, coverUrl, avatar, avatarFile: fileKey(avatarFile), coverFile: fileKey(coverFile), isPublic, history, disappearOn, after, gates, rulesOn, rulesText, rulesNewVersion, perms, threadsOverride });
   untrack(() => seed(value ?? {}));
   let initial = $state(JSON.stringify(untrack(snapshot)));
   const savedName = $derived((JSON.parse(initial) as { name: string }).name);
@@ -341,6 +345,7 @@
   let permMenu = $state<{ scope: Scope; key: string; allowInherit: boolean; anchorTop: number; anchorBottom: number; top: string; left: string; measured: boolean } | null>(null);
   let rulesPreset = $state<string | null>(null);
   let touched = $state(false);
+  let urlTouched = $state(false);
   let submitted = $state(false);
   // About page mute / favourite (lib/behaviours/optimistic.svelte.ts): latest call wins, a rejected latest call falls
   // back to the host's last accepted value with an error, host changes are followed once nothing is in flight
@@ -372,6 +377,7 @@
   let permPanel = $state<HTMLDivElement>();
 
   const nameOk = $derived(name.trim().length > 0);
+  const urlOk = $derived(url === null || embedUrlOk(url));
   const rulesBad = $derived(rulesOn && !rulesText.trim());
   const dirty = $derived(JSON.stringify(snapshot()) !== initial);
   const viewOnly = $derived(readOnlyProp);
@@ -458,7 +464,7 @@
 
   function discard() {
     const s = JSON.parse(initial);
-    ({ name, about, color, coverKey, coverUrl, avatar, isPublic, history, disappearOn, after, gates, rulesOn, rulesText, rulesNewVersion, perms, threadsOverride } = s);
+    ({ name, about, url, color, coverKey, coverUrl, avatar, isPublic, history, disappearOn, after, gates, rulesOn, rulesText, rulesNewVersion, perms, threadsOverride } = s);
     nameState = null;
     // the baseline never holds a picked file once saved, except the one just saved (kept as the preview)
     if (s.avatarFile !== fileKey(avatarFile)) setAvatarFile(null);
@@ -466,6 +472,7 @@
     flow.failed = false;
     submitted = false;
     touched = false;
+    urlTouched = false;
   }
 
   async function save() {
@@ -475,7 +482,7 @@
       tab = 0;
       return;
     }
-    if (!nameOk) {
+    if (!nameOk || !urlOk) {
       submitted = true;
       tab = 0;
       return;
@@ -492,7 +499,7 @@
     }
     const saved = snapshot();
     const all: GroupSettings = {
-      info: { name: name.trim(), about, color, coverKey, coverUrl: coverFile ? null : coverUrl, avatar: avatarFile ? '' : avatar, avatarFile, coverFile },
+      info: { name: name.trim(), about, ...(url === null ? {} : { url: url.trim() }), color, coverKey, coverUrl: coverFile ? null : coverUrl, avatar: avatarFile ? '' : avatar, avatarFile, coverFile },
       settings: { isPublic, history, disappearOn, after, afterMs: disappearOn ? durationMs(after) : null },
       gates,
       rules: { enabled: rulesOn, text: rulesOn ? rulesText.trim() : '', newVersion: rulesChanged && rulesNewVersion },
@@ -590,8 +597,8 @@
   const roles = $derived(isCommunity ? ROLES.filter((r) => r.key === 'member' || r.key === 'admin' || r.key === 'owner') : ROLES);
   const permOptions = $derived(permMenu ? [...(permMenu.allowInherit ? [{ key: INHERIT as PermValue, label: 'ui.groupSettingsDialog.sameAsDefault' }] : []), ...roles] : []);
 
-  const showNote = $derived((submitted && (!nameOk || gatesBad || rulesBad)) || dirty);
-  const noteError = $derived(submitted && (!nameOk || gatesBad || rulesBad));
+  const showNote = $derived((submitted && (!nameOk || !urlOk || gatesBad || rulesBad)) || dirty);
+  const noteError = $derived(submitted && (!nameOk || !urlOk || gatesBad || rulesBad));
 </script>
 
 {#snippet sectionLabel(text: string)}
@@ -628,7 +635,7 @@
             labels={TABS.map((x) => t(x, { noun }))}
             counts={[null, gateCount || null, ruleLines || null, permsChanged || null]}
             selectedIndex={tab}
-            dotIndexes={[!nameOk && submitted ? 0 : null, gatesBad && submitted ? 1 : null, rulesBad && submitted ? 2 : null].filter((i): i is number => i !== null)}
+            dotIndexes={[(!nameOk || !urlOk) && submitted ? 0 : null, gatesBad && submitted ? 1 : null, rulesBad && submitted ? 2 : null].filter((i): i is number => i !== null)}
             onSelect={(i) => {
               tab = i;
               permMenu = null;
@@ -757,6 +764,29 @@
                   </div>
                   <div class="cell"><TextArea value={about} onInput={(e) => (about = e.currentTarget.value)} placeholder={t('ui.groupSettingsDialog.descriptionPlaceholder', { noun })} maxLength={ABOUT_MAX} minHeight={49} /></div>
                 </div>
+
+                {#if url !== null}
+                  <!-- an embedded channel's page: CreateGroupDialog's URL field -->
+                  <div class="field-block">
+                    <div class="field-label-row">
+                      <span class="field-label">{t('ui.createGroupDialog.externalUrl')}</span>
+                      <span class="required">*</span>
+                    </div>
+                    <div class="name-box" class:bad={!urlOk && (urlTouched || submitted)}>
+                      <input
+                        class="mono"
+                        value={url}
+                        oninput={(e) => {
+                          url = e.currentTarget.value;
+                          urlTouched = true;
+                        }}
+                        placeholder="https://"
+                        aria-label={t('ui.createGroupDialog.externalUrl')}
+                      />
+                    </div>
+                    <span class="url-hint" class:bad={!urlOk && (urlTouched || submitted)}>{t(!urlOk && (urlTouched || submitted) ? 'ui.createGroupDialog.urlBad' : 'ui.createGroupDialog.urlHint')}</span>
+                  </div>
+                {/if}
 
                 <div class="list-block">
                   {@render sectionLabel(t('ui.groupSettingsDialog.settings'))}
@@ -1050,7 +1080,7 @@
         {#if saveError}
           <span class="note error" role="alert">{t('ui.groupSettingsDialog.saveFailed')}</span>
         {:else if showNote}
-          <span class="note" class:error={noteError}>{t(submitted && !nameOk ? 'ui.groupSettingsDialog.nameNeeded' : submitted && gatesBad ? 'ui.groupSettingsDialog.gatesIncomplete' : submitted && rulesBad ? 'ui.groupSettingsDialog.rulesNeeded' : 'ui.groupSettingsDialog.unsaved')}</span>
+          <span class="note" class:error={noteError}>{t(submitted && !nameOk ? 'ui.groupSettingsDialog.nameNeeded' : submitted && !urlOk ? 'ui.createGroupDialog.urlBad' : submitted && gatesBad ? 'ui.groupSettingsDialog.gatesIncomplete' : submitted && rulesBad ? 'ui.groupSettingsDialog.rulesNeeded' : 'ui.groupSettingsDialog.unsaved')}</span>
         {/if}
         <div class="save" class:ready={dirty && !saving} onclick={save} role="button" tabindex="0" aria-disabled={!dirty || saving}>
           <span class="save-icon"></span>
@@ -1560,6 +1590,20 @@
 
   .name-error {
     font: var(--weight-medium) var(--text-sm) / 1.4 var(--font-sans);
+    color: var(--status-danger);
+  }
+
+  .name-box input.mono {
+    font: var(--weight-medium) var(--text-md) / 1.3 var(--font-mono);
+  }
+
+  .url-hint {
+    font: var(--weight-regular) var(--text-sm) / 1.45 var(--font-sans);
+    color: var(--ink-4);
+    text-wrap: pretty;
+  }
+
+  .url-hint.bad {
     color: var(--status-danger);
   }
 

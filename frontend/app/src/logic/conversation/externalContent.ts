@@ -20,7 +20,7 @@ export type ExternalContentFrame = {
 
 /** What a chat shows in place of its messages, or undefined when it shows its messages. */
 export type ExternalContentView =
-    | { kind: "frame"; frame: ExternalContentFrame; origin: string; host: string }
+    | { kind: "frame"; frame: ExternalContentFrame; origin: string }
     // a platform moderator froze the channel or its community: the site isn't shown
     | { kind: "frozen" }
     // not an https URL: never framed
@@ -43,8 +43,6 @@ export function externalContentView(
             referrerpolicy: "no-referrer",
         },
         origin,
-        // shown with the frame, so the user can see where its content comes from
-        host: new URL(origin).host,
     };
 }
 

@@ -11,6 +11,7 @@ import {
     type UpdateGroupOutcome,
 } from "@client";
 import { UpdateGroupOrCommunityState } from "./groupOrCommunity.svelte";
+import { externalContentOrigin } from "@src/utils/externalContent";
 
 /**
  * How saving went. `declined` means the user declined to confirm a change, and `invalid` that the
@@ -37,15 +38,12 @@ export class UpdateGroupState extends UpdateGroupOrCommunityState {
             this.#candidateGroup.name.length >= MIN_NAME_LENGTH &&
             this.#candidateGroup.name.length <= MAX_NAME_LENGTH,
     );
-    #urlValid = $derived.by(() => {
-        if (this.candidateGroup.externalUrl === undefined) return true;
-        try {
-            new URL(this.candidateGroup.externalUrl);
-        } catch (_) {
-            return false;
-        }
-        return true;
-    });
+    // an embedded channel's URL is framed only if it's https, which the community canister
+    // enforces too
+    #urlValid = $derived(
+        this.candidateGroup.externalUrl === undefined ||
+            externalContentOrigin(this.candidateGroup.externalUrl) !== undefined,
+    );
     #valid = $derived(this.rulesValid && this.#nameValid && this.#urlValid);
     #editMode = $derived.by(() => {
         if (this.#candidateGroup === undefined) return false;

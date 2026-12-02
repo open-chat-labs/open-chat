@@ -21,7 +21,6 @@ describe("externalContentView", () => {
                 referrerpolicy: "no-referrer",
             },
             origin: ORIGIN,
-            host: "dapp.example.com",
         });
     });
 

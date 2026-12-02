@@ -266,6 +266,8 @@ export interface GroupSettings {
     avatarFile?: File | null;
     /** A newly picked cover image (onSave only). */
     coverFile?: File | null;
+    /** An embedded channel's page, shown in place of its messages; absent for anything else. */
+    url?: string;
   };
   /** `after` is the duration label ("12 hours"); `afterMs` the same in milliseconds (onSave only). */
   settings: { isPublic: boolean; history: boolean; disappearOn: boolean; after: string; afterMs?: number | null };

@@ -1824,7 +1824,6 @@
         </div>
     {:else if external?.kind === "frame"}
         <div class="external">
-            <p class="external-host">{external.host}</p>
             <iframe
                 {...external.frame}
                 use:externalContentHost={{
@@ -2350,13 +2349,6 @@
         }
     }
 
-    .external-host {
-        margin: 0;
-        padding: var(--space-6) var(--space-12);
-        text-align: center;
-        font: var(--weight-regular) var(--text-xs) / 1.5 var(--font-sans);
-        color: var(--ink-3);
-    }
 
     .messages {
         position: relative;

@@ -67,6 +67,19 @@ describe("saving a group", () => {
         expect(updateGroup).not.toHaveBeenCalled();
     });
 
+    // Invariant: an embedded channel's URL that isn't https is never sent (it's never framed)
+    test("an embedded channel's URL is saved only if it's https", async () => {
+        const { client, updateGroup } = fakeClient();
+        const state = new UpdateGroupState();
+        state.initialise({ ...structuredClone(group), externalUrl: "https://dapp.example.com" });
+        state.candidateGroup.externalUrl = "http://dapp.example.com";
+        expect((await state.saveGroup(client)).kind).toBe("invalid");
+        expect(updateGroup).not.toHaveBeenCalled();
+
+        state.candidateGroup.externalUrl = "https://other.example.com/app";
+        expect(state.valid).toBe(true);
+    });
+
     // Invariant: every confirmation the user gives while saving is kept until the save goes through
     test("a change needing two confirmations is saved once both are given", async () => {
         const { client, updateGroup } = fakeClient();

@@ -86,6 +86,7 @@ describe("group settings adapter", () => {
             // the default rules come switched off with their text
             group({ rules: { ...defaultChatRules("group"), newVersion: false } }),
             group({ rules: { enabled: true, text: "Be kind\n", newVersion: false } }),
+            group({ externalUrl: "https://dapp.example.com" }),
         ]) {
             const saved = savedUnchanged(groupSettings(original, lookups));
             const candidate = candidateFromSettings(saved, original, lookups);
@@ -104,6 +105,22 @@ describe("group settings adapter", () => {
         expect(changes.name).toBe("Ramblers");
         expect(changes.permissions?.pinMessages).toBe(1);
         expect(Object.keys(changes).sort()).toEqual(["name", "permissions"]);
+    });
+
+    // an embedded channel's page can be changed in Manage, as in the old editors
+    test("an embedded channel's URL edited in the dialog is sent", () => {
+        const original = group({ externalUrl: "https://dapp.example.com" });
+        const saved = savedUnchanged(groupSettings(original, lookups));
+        expect(saved.info.url).toBe("https://dapp.example.com");
+        saved.info.url = "https://other.example.com/app";
+
+        const changes = groupChanges(original, candidateFromSettings(saved, original, lookups));
+
+        expect(changes).toEqual({ externalUrl: "https://other.example.com/app" });
+    });
+
+    test("a group that isn't embedded has no URL to edit", () => {
+        expect(groupSettings(group(), lookups).info.url).toBeUndefined();
     });
 });
 
