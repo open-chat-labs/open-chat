@@ -31,6 +31,7 @@
     import { _, isLoading, json, locale } from "svelte-i18n";
     import { addUiMessages, uiTranslate } from "@i18n/openchatUi";
     import RouteScreen from "./features/app/RouteScreen.svelte";
+    import { preloadSkeletons } from "./features/app/skeletons";
     import CallHost from "./features/call/CallHost.svelte";
     import { createWebCall } from "./features/call/webCall";
     import type { CallSession } from "@src/logic/video/callSession.svelte";
@@ -40,6 +41,10 @@
 
     addUiMessages();
     installBehaviours();
+
+    // the regions' skeletons start loading with the app, ahead of the screens and their data
+    // (#10705): a region then draws its known parts for real while it waits
+    preloadSkeletons();
 
     const logger = initialiseAppLogger();
 

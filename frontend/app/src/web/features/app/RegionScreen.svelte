@@ -7,7 +7,8 @@
     import { _ } from "svelte-i18n";
     import Placeholder from "./Placeholder.svelte";
     import RegionSkeleton from "./RegionSkeleton.svelte";
-    import { regionSkeleton } from "./regionSkeleton";
+    import { regionSkeleton, skeletonDrawsOwnBack } from "./regionSkeleton";
+    import { CARRY_MS, carriedWait } from "./skeletonWait";
     import {
         regionSummary,
         screenLoader,
@@ -42,15 +43,45 @@
         const wanted = loader;
         untrack(() => wanted?.want());
     });
+
+    // A screen that comes after its region's skeleton carries on its wait for a moment (its own
+    // skeleton shows at once if the region's was showing, rather than going blank for the delay
+    // again: skeletonWait); after that its own loads (another chat) wait as usual. The carry
+    // always goes: after CARRY_MS, as the region's kind changes (a screen already loaded
+    // carries nothing, carriedWait) and as the column goes. A skeleton keeps the wait it
+    // mounted with (the library's pinSkeletonWait), so clearing it restarts none.
+    // when the region (of this kind) started waiting: noted as it comes, not as it's read
+    let waitStart = performance.now();
+    let carry = $state("");
+    // before the screen's DOM, so its first skeleton mounts with the carry
+    $effect.pre(() => {
+        void region.kind;
+        waitStart = performance.now();
+    });
+    $effect.pre(() => {
+        if (!loader?.module) return;
+        const style = carriedWait(untrack(() => performance.now() - waitStart));
+        carry = style;
+        if (style === "") return;
+        const timer = setTimeout(() => (carry = ""), CARRY_MS);
+        return () => {
+            clearTimeout(timer);
+            carry = "";
+        };
+    });
 </script>
 
 <!-- a new kind is a new screen: the old one goes before the new region reaches it -->
 {#key region.kind}
     {#if loader?.module}
-        <loader.module.default {region} {context} />
+        <div class="carry" style={carry}>
+            <loader.module.default {region} {context} />
+        </div>
     {:else}
         <div class="state">
-            {@render toolbar?.()}
+            {#if !(loader !== undefined && !loader.failed && skeletonDrawsOwnBack(skeleton))}
+                {@render toolbar?.()}
+            {/if}
             {#if !loader}
                 <Placeholder title="{column}: {region.kind}" detail={regionSummary(region)} />
             {:else if loader.failed}
@@ -77,6 +108,11 @@
 {/key}
 
 <style lang="scss">
+    // lays nothing out: only carries the wait's custom properties down
+    .carry {
+        display: contents;
+    }
+
     .state {
         position: relative;
         height: 100%;

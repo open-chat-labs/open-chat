@@ -2928,7 +2928,8 @@
       "loadingMessages": "Loading messages",
       "loadingPinned": "Loading pinned messages",
       "loadingThreads": "Loading threads",
-      "loadingTokens": "Loading tokens"
+      "loadingTokens": "Loading tokens",
+      "loadingTransactions": "Loading transactions"
     },
     "sortableInputList": {
       "another": "Another {item} (optional)",

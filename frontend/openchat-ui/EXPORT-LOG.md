@@ -1414,3 +1414,20 @@
 - `ThreadPanel`: `loading` (optional), for a thread that isn't there yet. The header ("Thread") and its Back / Close are real. The chat's name, the root's face, author and one line of its text, and the people line are Skeleton's shimmer, at about the loaded summary's height. "Jump to message" shows but takes no click, and Follow isn't shown (the thread says whether it's followed). `root` is ignored. `chatName` shows when it's given; a host that doesn't know it yet passes `""`, and it shimmers. The loading parts wait 300ms (as Skeleton's `SKELETON_DELAY_MS`), then fade in, so a thread that's there a moment later never flashes them. The host passes the replies' and composer's stand-ins through `list` / `composer`. `meta.json` updated.
 - Used by the app: the web right column's thread while it loads, from a deep link or a reload on `/…/:mi/:tmi`, while the thread's code loads and while its chat, community or root event does. With the message skeleton for the replies and the real composer, inert (v3 web UI polish, #10705). Native's thread screen doesn't pass it.
 - Not in the design export: to take back to it.
+
+## 2026-11-30 — WalletPanel: the token skeleton waits (#10705), by hand
+- `WalletPanel`'s token skeleton (`loading`) waits `SKELETON_DELAY_MS` before fading in, as the other lists' do. `meta.json` updated (`WalletPanel.loading`'s doc).
+- Used by the app: the web wallet's token list, which passes `loading` now (it didn't: the list was blank while the first balances came).
+- Not in the design export: to take back to it.
+
+## 2026-12-02 — Skeleton: a transaction row; WalletMain's activity skeleton (#10705), by hand
+- `Skeleton`: `variant="transaction"`, `TransactionRow` as the wallet lists it (pressable: 72px, `--space-10` inset): a 40px kind circle, the title over the counterparty, the amount over its value at the end. Read as "Loading transactions" (`ui.skeleton.loadingTransactions`, new).
+- `WalletMain`: All activity's, a token's history's and the pending page's skeletons are the transaction rows (they were the token variant, a token list's card rows), waiting `SKELETON_DELAY_MS` (300ms, was 500ms) as the other lists' do. While the tokens load (`tokensLoading`), All activity shows its filter tabs (not with `allActivityNote`, which has none) (All, Sent, Received, Swaps: the same set whatever comes; live, a pick filters what comes) over the skeleton, where they'll be, and no back arrow (it had one only while pending); a token's page keeps its skeleton alone, its balance card above the tabs being the token's data.
+- Docs: the transaction skeleton in General's Skeleton section. `meta.json` updated (`Skeleton`, `WalletMain.allActivityLoading`'s doc).
+- Used by the app: the web wallet's middle column, both while its activity loads and while its code does (the app draws `WalletMain` itself, loading and inert, in the spinner's place) (#10705).
+- Not in the design export: to take back to it.
+
+## 2026-12-02 — skeletons carry on a wait already under way (#10705), by hand
+- `Skeleton`'s delayed fade-in and `ThreadPanel`'s loading parts read two optional custom properties an ancestor may set: `--skeleton-delay-from` (the delay left, in place of the whole `delay` / 300ms) and `--skeleton-fade` (the fade's length, 220ms by default). A host whose region has been showing a skeleton already sets them, so the one that takes its place doesn't go blank and wait the whole delay again. Without them, as before. Each keeps the values it mounted with (`pinSkeletonWait`, new in `skeleton.ts`, with a spec: it sets them inline, `initial` where none was set), so a host clearing them later doesn't restart one already fading in. It's attached only to what mounts once per load: `Skeleton`'s root and `ThreadPanel`'s loading parts (`.root.loading`, `.people.loading`, the chat name's shimmer), not `ThreadPanel`'s root, which lives on across threads and would hand a carried zero delay to every later reply skeleton inside it.
+- Used by the app: the web regions' first frame, their skeleton modules and the screens that replace them (`skeletonWait`).
+- Not in the design export: to take back to it.

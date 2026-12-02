@@ -19,6 +19,7 @@
   import IconButton from '../../lib/components/IconButton.svelte';
   import ShareBar from '../../lib/components/ShareBar.svelte';
   import Skeleton from '../../lib/components/Skeleton.svelte';
+  import { SKELETON_DELAY_MS } from '../../lib/components/skeleton';
   import TokenAvatar from '../../lib/components/TokenAvatar.svelte';
   import UndoToast from '../../lib/components/UndoToast.svelte';
   import { getToastHost } from '../../lib/toasts.svelte';
@@ -448,7 +449,7 @@
     {/if}
 
     <div class="scroll">
-      {#if loading}<Skeleton variant="token" count={5} />{/if}
+      {#if loading}<Skeleton variant="token" count={5} delay={SKELETON_DELAY_MS} />{/if}
       {#each loading ? [] : listed as tk (idOf(tk))}
         {@const share = (tk.value / total) * 100}
         <div

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { regionSkeleton } from "./regionSkeleton";
+import { regionSkeleton, skeletonDrawsOwnBack } from "./regionSkeleton";
 
 const wide = { narrow: false };
 const narrow = { narrow: true, back: "/chats" };
@@ -28,8 +28,7 @@ describe("regionSkeleton", () => {
             back: true,
         });
         expect(regionSkeleton("left", { kind: "wallet" }, wide)).toEqual({
-            kind: "list",
-            variant: "token",
+            kind: "wallet",
         });
         expect(regionSkeleton("left", { kind: "admin" }, wide)).toBeUndefined();
     });
@@ -51,7 +50,20 @@ describe("regionSkeleton", () => {
         ).toEqual({ kind: "conversation", header: "group", backRoom: false });
         expect(regionSkeleton("middle", { kind: "empty" }, wide)).toBeUndefined();
         expect(regionSkeleton("middle", { kind: "explore" }, wide)).toBeUndefined();
-        expect(regionSkeleton("middle", { kind: "wallet" }, wide)).toBeUndefined();
+        expect(regionSkeleton("middle", { kind: "wallet", view: "send" }, wide)).toBeUndefined();
+        expect(
+            regionSkeleton("middle", { kind: "wallet", view: "recipients" }, wide),
+        ).toBeUndefined();
+    });
+
+    test("the middle: the wallet's All activity and a token's page", () => {
+        expect(regionSkeleton("middle", { kind: "wallet", view: "all" }, wide)).toEqual({
+            kind: "walletMain",
+            token: undefined,
+        });
+        expect(
+            regionSkeleton("middle", { kind: "wallet", view: "token", ledger: "ryjl3" }, wide),
+        ).toEqual({ kind: "walletMain", token: "ryjl3" });
     });
 
     test("a narrow screen's conversation header leaves room for the toolbar's Back", () => {
@@ -75,5 +87,20 @@ describe("regionSkeleton", () => {
         expect(regionSkeleton("right", { kind: "channel_summary" }, wide)).toBeUndefined();
         expect(regionSkeleton("right", { kind: "community_members" }, wide)).toBeUndefined();
         expect(regionSkeleton("right", { kind: "direct_chat_details" }, wide)).toBeUndefined();
+    });
+});
+
+describe("skeletonDrawsOwnBack", () => {
+    test("the wallet's page has its own Back: no toolbar over it", () => {
+        expect(skeletonDrawsOwnBack({ kind: "walletMain", token: "ryjl3" })).toBe(true);
+        expect(skeletonDrawsOwnBack({ kind: "walletMain", token: undefined })).toBe(true);
+    });
+
+    test("the others, and no skeleton, keep the toolbar", () => {
+        expect(
+            skeletonDrawsOwnBack({ kind: "conversation", header: "group", backRoom: true }),
+        ).toBe(false);
+        expect(skeletonDrawsOwnBack({ kind: "thread" })).toBe(false);
+        expect(skeletonDrawsOwnBack(undefined)).toBe(false);
     });
 });

@@ -14,6 +14,7 @@
   import MessageGroup from '../../lib/components/MessageGroup.svelte';
   import Spinner from '../../lib/components/Spinner.svelte';
   import SkeletonText from '../../lib/components/SkeletonText.svelte';
+  import { pinSkeletonWait } from '../../lib/components/skeleton';
   import UnreadDivider from '../../lib/components/UnreadDivider.svelte';
   import { useT } from '../../lib/i18n';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
@@ -155,7 +156,7 @@
     {/if}
     <span class="heading"
       ><span class="title">{t('ui.threadPanel.title')}</span><span class="chat"
-        >{#if loading && !chatName}<span class="chat-loading"><SkeletonText width="96px" /></span>{:else}{chatName}{/if}</span
+        >{#if loading && !chatName}<span class="chat-loading" {@attach pinSkeletonWait}><SkeletonText width="96px" /></span>{:else}{chatName}{/if}</span
       ></span
     >
     {#if asModal}
@@ -164,12 +165,12 @@
   </div>
   <div class="summary">
     {#if loading}
-    <div class="root loading">
+    <div class="root loading" {@attach pinSkeletonWait}>
       <div class="root-line"><span class="root-face shim"></span><span class="root-author"><SkeletonText width="120px" /></span></div>
       <span class="root-text"><SkeletonText width="85%" /></span>
       <div class="root-actions"><span class="jump" aria-disabled="true">{t('ui.threadPanel.jumpToMessage')}</span></div>
     </div>
-    <div class="people loading"><span class="people-line"><SkeletonText width="140px" /></span></div>
+    <div class="people loading" {@attach pinSkeletonWait}><span class="people-line"><SkeletonText width="140px" /></span></div>
     {:else}
     <div class="root">
       <div class="root-line"><span class="root-face" style:background={face(root.avatar ?? root.color)}></span><span class="root-author">{root.author}</span><span class="root-time">{root.time}</span></div>
@@ -352,7 +353,7 @@
   .root.loading,
   .people.loading,
   .chat-loading {
-    animation: loading-in 220ms ease-out 300ms both;
+    animation: loading-in var(--skeleton-fade, 220ms) ease-out var(--skeleton-delay-from, 300ms) both;
 
     @include reduced-motion {
       animation-duration: 1ms;

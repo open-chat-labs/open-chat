@@ -2806,11 +2806,24 @@ design export needs. Each entry says where it came up.
   kind, no calls, pins or menu until the chat says which it has), the message skeleton, and the
   real composer, inert, at its real height (`ConversationSkeleton`). A channel being previewed
   gets its preview bar in the composer's place when it loads (it can't be known before).
-  Activity and the wallet's tokens show their list skeleton while their code loads; other
-  regions keep the delayed spinner, the right column too (its group panel opens on the quick
+  Activity and the wallet (its panel, and its middle's All activity or a token's page, `WalletMain`
+  with the transaction skeleton) are their library components while their code loads (loading, inert:
+  their headers, tabs, total and actions where the screens' will be); a thread is its loading
+  panel; other regions keep the delayed spinner, the right column's group panels too (the quick
   panel's cover, picture and about, which no skeleton draws yet). While the region's skeleton is
   up, the chat list's search and tabs are inert (what's typed would be lost as the screen takes
-  over), and on a narrow screen the loading header leaves the toolbar's Back its room.
+  over), and on a narrow screen the loading header leaves the toolbar's Back its room; the
+  wallet's page has its own Back (not inert there: it goes to `/wallet`), so the toolbar isn't
+  drawn over it (`skeletonDrawsOwnBack`). Each kind's skeleton is a chunk of its own
+  (`skeletons.ts`), loaded as its region asks for it: drawn from the screens' library components,
+  they'd otherwise all be in the eager web chunk (the review of #10752: the web `App` chunk and
+  its static imports went from 3232.7 KB raw / 902.6 KB gz to 2652.4 KB / 753.9 KB). The common
+  ones (the chat list, a conversation, its thread) are preloaded as the app starts; until a
+  region's is in, `RegionFrame` (eager, plain shapes and the library's small Skeleton: the header,
+  search and tabs, the composer, the rows) shows at once, so on a slow network the regions aren't
+  blank while the skeletons and the screens download together, and what replaces it carries on
+  its wait (`skeletonWait`: no second blank delay). The frame's shapes are close to the real
+  chrome, not exact: a few px move as the chrome lands.
   The audit of every web screen's loading state is on #10705.
 
 ## App
@@ -2905,7 +2918,9 @@ design export needs. Each entry says where it came up.
   catalogue (`cryptoTokensSorted`: every token it can receive, or holds). The panel lists what you
   own, folds what's under the wallet's minimum value into "small balances", and ends with
   Supported tokens (the token picker); with nothing owned, its card is empty, the first few
-  supported tokens are listed under "View all", and the middle is the welcome. Any token has a
+  supported tokens are listed under "View all", and the middle is the welcome. Until the tokens
+  are known, and while the first balances come with nothing held yet, the list shows its token
+  skeleton (`walletListLoading`, #10705; it was blank). Any token has a
   page, at zero if you don't hold it. The token page's history is the token's index canister's,
   a page at a time (`TransactionHistoryState`); a row opens the transaction on the token's
   explorer. Copy ledger ID from either kebab copies through `WalletMain` (`panelRequests`). The
