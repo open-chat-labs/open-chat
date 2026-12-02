@@ -209,6 +209,15 @@ export const rows = [
         mobile: { missing: "no way to create a channel (GAPS.md)" },
     },
     {
+        id: "community-channel-external-view",
+        capability: "Open an embedded channel: its external page shows in place of messages",
+        legacy: [
+            "components/home/CurrentChat.svelte:464",
+            "components_mobile/home/CurrentChat.svelte:382",
+        ],
+        ...both("a channel with external content shows that page in place of its messages"),
+    },
+    {
         id: "community-channel-browse",
         capability: "Find a community's channels you're not in",
         legacy: [

@@ -173,6 +173,11 @@
     import { toggleReaction } from "@src/logic/conversation/reaction";
     import { RowCache } from "@src/logic/conversation/rowCache";
     import {
+        externalContentHost,
+        externalContentView,
+    } from "@src/logic/conversation/externalContent";
+    import { currentTheme } from "@theme/themes";
+    import {
         aggregateEventTextNewUi,
         isTextEvent,
         timelineEventTextNewUi,
@@ -1025,6 +1030,16 @@
             : hiddenMessagesNotice(client, chat),
     );
     const privatePreview = $derived(hiddenNotice !== undefined);
+
+    // a channel with an external URL shows that site in place of its messages (not in a thread)
+    const external = $derived(
+        chat === undefined || inThread
+            ? undefined
+            : externalContentView(
+                  chat,
+                  client.isChatOrCommunityFrozen(chat, $selectedCommunitySummaryStore),
+              ),
+    );
 
     const grouper = new TimelineGrouper();
     const flattener = new TimelineFlattener();
@@ -1952,6 +1967,33 @@
             />
         </div>
         {@render composerArea()}
+    {:else if external?.kind === "frame"}
+        <div class="external">
+            <p class="external-host">{external.host}</p>
+            <iframe
+                {...external.frame}
+                use:externalContentHost={{
+                    origin: external.origin,
+                    src: external.frame.src,
+                    username: $currentUserStore.username,
+                    theme: $currentTheme,
+                }}></iframe>
+        </div>
+        {@render composerArea()}
+    {:else if external !== undefined}
+        <div class="state">
+            <EmptyState
+                preset="no-conversations"
+                title={$_("externalContent.label")}
+                body={$_(
+                    external.kind === "frozen"
+                        ? "externalContent.frozen"
+                        : "externalContent.error",
+                )}
+                actionLabel=""
+            />
+        </div>
+        {@render composerArea()}
     {:else if chat === undefined}
         <div class="messages"><div class="waiting"><Spinner size={20} /></div></div>
     {:else if inThread}
@@ -2050,6 +2092,27 @@
 
     // the messages' text can't be selected, nor does a long-press offer iOS's callout: a
     // long-press is the message's menu, which has Copy (a field in a message still can be)
+    .external {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+
+        iframe {
+            flex: 1;
+            width: 100%;
+            border: none;
+        }
+    }
+
+    .external-host {
+        margin: 0;
+        padding: var(--space-6) var(--space-12);
+        text-align: center;
+        font: var(--weight-regular) var(--text-xs) / 1.5 var(--font-sans);
+        color: var(--ink-3);
+    }
+
     .messages {
         position: relative;
         flex: 1;

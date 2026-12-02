@@ -63,3 +63,35 @@ export async function createCommunity(owner: User, name: string): Promise<string
     expect(outcome.kind, JSON.stringify(outcome)).toBe("created");
     return outcome.id!.communityId;
 }
+
+/**
+ * Adds a public channel to `owner`'s community that shows `externalUrl` in place of messages,
+ * through the owner's client. Returns its channel id.
+ */
+export async function createExternalChannel(
+    owner: User,
+    communityId: string,
+    name: string,
+    externalUrl: string,
+): Promise<number> {
+    const outcome = await owner.page.evaluate(
+        async ({ communityId, name, externalUrl }) => {
+            const client = window.__ocTest!.client;
+            const blank = client.createCandidateGroup("group", true)!;
+            return client.createGroup(
+                {
+                    ...blank,
+                    id: { kind: "channel", communityId, channelId: 0 },
+                    level: "channel" as const,
+                    name,
+                    public: true,
+                    externalUrl,
+                },
+                [],
+            );
+        },
+        { communityId, name, externalUrl },
+    );
+    expect(outcome.kind, JSON.stringify(outcome)).toBe("created");
+    return outcome.chatId!.channelId;
+}

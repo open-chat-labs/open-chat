@@ -314,6 +314,11 @@
     import { VoicePlayer } from "@src/logic/conversation/voicePlayer.svelte";
     import { SwapAcceptCheck } from "@src/logic/conversation/swapAccept.svelte";
     import { RowCache } from "@src/logic/conversation/rowCache";
+    import {
+        externalContentHost,
+        externalContentView,
+    } from "@src/logic/conversation/externalContent";
+    import { currentTheme } from "@theme/themes";
     import { profileClickedEvent } from "@src/web-components/profileLink";
     import { isJoining, type JoinTarget } from "@src/logic/join/joinFlow.svelte";
     import {
@@ -1031,6 +1036,16 @@
         thread !== undefined || chat.kind === "direct_chat"
             ? undefined
             : hiddenMessagesNotice(client, chat),
+    );
+
+    // a channel with an external URL shows that site in place of its messages (not in a thread)
+    const external = $derived(
+        thread === undefined
+            ? externalContentView(
+                  chat,
+                  client.isChatOrCommunityFrozen(chat, $selectedCommunitySummaryStore),
+              )
+            : undefined,
     );
 
     // ── the timeline ──
@@ -1807,6 +1822,31 @@
                 actionLabel=""
             />
         </div>
+    {:else if external?.kind === "frame"}
+        <div class="external">
+            <p class="external-host">{external.host}</p>
+            <iframe
+                {...external.frame}
+                use:externalContentHost={{
+                    origin: external.origin,
+                    src: external.frame.src,
+                    username: $currentUserStore.username,
+                    theme: $currentTheme,
+                }}></iframe>
+        </div>
+    {:else if external !== undefined}
+        <div class="state">
+            <EmptyState
+                preset="no-conversations"
+                title={$_("externalContent.label")}
+                body={$_(
+                    external.kind === "frozen"
+                        ? "externalContent.frozen"
+                        : "externalContent.error",
+                )}
+                actionLabel=""
+            />
+        </div>
     {:else if loading}
         <div class="state"><Spinner /></div>
     {:else}
@@ -2295,6 +2335,27 @@
         display: grid;
         place-items: center;
         min-height: 0;
+    }
+
+    .external {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+
+        iframe {
+            flex: 1;
+            width: 100%;
+            border: none;
+        }
+    }
+
+    .external-host {
+        margin: 0;
+        padding: var(--space-6) var(--space-12);
+        text-align: center;
+        font: var(--weight-regular) var(--text-xs) / 1.5 var(--font-sans);
+        color: var(--ink-3);
     }
 
     .messages {
