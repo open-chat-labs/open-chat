@@ -1780,6 +1780,12 @@ design export needs. Each entry says where it came up.
   right column or a narrower window draws a kept width narrower and leaves it kept. The handle is a 6px hit area across the column's border
   with a 2px `--accent` line on hover, focus and drag, no motion. TODO(design): no resize handle
   in the design.
+
+- **A cover's buttons on hover** (by hand, #10667, EXPORT-LOG 2026-11-30), to take back to the
+  design export: `PanelCover`'s actions (the user profile dialog's close, the DM, group and info
+  panels' cover buttons) and `IconButton`'s `overlay` variant went see-through on hover (the
+  translucent `--btn-hover` in place of their solid `--card-2`, over the cover's image). They now
+  lay the tint over `--card-2`, as `ProfileDialog`'s cover buttons already did.
 - **Nav rail width**: the tokens said `--rail-collapsed: 76px` / `--rail-expanded: 282px`, while
   `NavRail` drew 60px / 283px. The tokens now match what the rail draws and `NavRail` reads them,
   as does the shell's rail slot. Confirm 60px against the prototype. Floating over the island
