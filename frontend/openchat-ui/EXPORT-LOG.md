@@ -1426,3 +1426,8 @@
 - Docs: the transaction skeleton in General's Skeleton section. `meta.json` updated (`Skeleton`, `WalletMain.allActivityLoading`'s doc).
 - Used by the app: the web wallet's middle column, both while its activity loads and while its code does (the app draws `WalletMain` itself, loading and inert, in the spinner's place) (#10705).
 - Not in the design export: to take back to it.
+
+## 2026-12-02 — skeletons carry on a wait already under way (#10705), by hand
+- `Skeleton`'s delayed fade-in and `ThreadPanel`'s loading parts read two optional custom properties an ancestor may set: `--skeleton-delay-from` (the delay left, in place of the whole `delay` / 300ms) and `--skeleton-fade` (the fade's length, 220ms by default). A host whose region has been showing a skeleton already sets them, so the one that takes its place doesn't go blank and wait the whole delay again. Without them, as before.
+- Used by the app: the web regions' first frame, their skeleton modules and the screens that replace them (`skeletonWait`).
+- Not in the design export: to take back to it.

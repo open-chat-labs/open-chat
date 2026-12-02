@@ -38,3 +38,16 @@ export function skeletonLoader(kind: RegionSkeleton["kind"]): LazyModule<Skeleto
     }
     return loader;
 }
+
+/** The kinds nearly every start shows: the chat list, a conversation, its thread. */
+export const PRELOADED_SKELETONS: RegionSkeleton["kind"][] = ["chats", "conversation", "thread"];
+
+/**
+ * Starts loading the common skeletons as the app starts, ahead of any region asking, so they're
+ * normally in by the time one is needed. The others (activity, the wallet's, whose page carries
+ * the wallet's flows) load as their region asks; RegionFrame's plain shapes cover the wait
+ * meanwhile. Preloading those too only competed with the shell's own download on a slow network.
+ */
+export function preloadSkeletons(): void {
+    for (const kind of PRELOADED_SKELETONS) skeletonLoader(kind).prefetch();
+}

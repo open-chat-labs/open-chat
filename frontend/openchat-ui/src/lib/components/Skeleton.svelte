@@ -74,7 +74,9 @@
 
     /* invisible for the delay, then a short fade in */
     &.delayed {
-      animation: skeleton-in 220ms ease-out var(--skeleton-delay) both;
+      /* a host that has been waiting already (an earlier skeleton in its place) shortens the wait and the fade:
+         --skeleton-delay-from, --skeleton-fade */
+      animation: skeleton-in var(--skeleton-fade, 220ms) ease-out var(--skeleton-delay-from, var(--skeleton-delay)) both;
 
       @include reduced-motion {
         animation-duration: 1ms;

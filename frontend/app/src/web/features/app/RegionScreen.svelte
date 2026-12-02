@@ -8,6 +8,7 @@
     import Placeholder from "./Placeholder.svelte";
     import RegionSkeleton from "./RegionSkeleton.svelte";
     import { regionSkeleton, skeletonDrawsOwnBack } from "./regionSkeleton";
+    import { skeletonWaitStyle } from "./skeletonWait";
     import {
         regionSummary,
         screenLoader,
@@ -42,12 +43,35 @@
         const wanted = loader;
         untrack(() => wanted?.want());
     });
+
+    // A screen that comes after its region's skeleton carries on its wait for a moment (its own
+    // skeleton shows at once if the region's was showing, rather than going blank for the delay
+    // again: skeletonWait); after that its own loads (another chat) wait as usual.
+    const CARRY_MS = 1500;
+    // when the region (of this kind) started waiting: noted as it comes, not as it's read
+    let waitStart = performance.now();
+    $effect.pre(() => {
+        void region.kind;
+        waitStart = performance.now();
+    });
+    let carry = $state("");
+    $effect(() => {
+        if (!loader?.module) return;
+        const waited = untrack(() => performance.now() - waitStart);
+        // already there as the region came (a screen loaded before): nothing was waited
+        if (waited < 50) return;
+        carry = skeletonWaitStyle(waited);
+        const timer = setTimeout(() => (carry = ""), CARRY_MS);
+        return () => clearTimeout(timer);
+    });
 </script>
 
 <!-- a new kind is a new screen: the old one goes before the new region reaches it -->
 {#key region.kind}
     {#if loader?.module}
-        <loader.module.default {region} {context} />
+        <div class="carry" style={carry}>
+            <loader.module.default {region} {context} />
+        </div>
     {:else}
         <div class="state">
             {#if !(loader !== undefined && !loader.failed && skeletonDrawsOwnBack(skeleton))}
@@ -79,6 +103,11 @@
 {/key}
 
 <style lang="scss">
+    // lays nothing out: only carries the wait's custom properties down
+    .carry {
+        display: contents;
+    }
+
     .state {
         position: relative;
         height: 100%;

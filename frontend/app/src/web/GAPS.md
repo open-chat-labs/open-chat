@@ -2817,7 +2817,13 @@ design export needs. Each entry says where it came up.
   drawn over it (`skeletonDrawsOwnBack`). Each kind's skeleton is a chunk of its own
   (`skeletons.ts`), loaded as its region asks for it: drawn from the screens' library components,
   they'd otherwise all be in the eager web chunk (the review of #10752: the web `App` chunk and
-  its static imports went from 3232.7 KB raw / 902.6 KB gz to 2652.4 KB / 753.9 KB).
+  its static imports went from 3232.7 KB raw / 902.6 KB gz to 2652.4 KB / 753.9 KB). The common
+  ones (the chat list, a conversation, its thread) are preloaded as the app starts; until a
+  region's is in, `RegionFrame` (eager, plain shapes and the library's small Skeleton: the header,
+  search and tabs, the composer, the rows) shows at once, so on a slow network the regions aren't
+  blank while the skeletons and the screens download together, and what replaces it carries on
+  its wait (`skeletonWait`: no second blank delay). The frame's shapes are close to the real
+  chrome, not exact: a few px move as the chrome lands.
   The audit of every web screen's loading state is on #10705.
 
 ## App

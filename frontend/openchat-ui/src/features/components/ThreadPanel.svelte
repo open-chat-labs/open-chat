@@ -352,7 +352,7 @@
   .root.loading,
   .people.loading,
   .chat-loading {
-    animation: loading-in 220ms ease-out 300ms both;
+    animation: loading-in var(--skeleton-fade, 220ms) ease-out var(--skeleton-delay-from, 300ms) both;
 
     @include reduced-motion {
       animation-duration: 1ms;
