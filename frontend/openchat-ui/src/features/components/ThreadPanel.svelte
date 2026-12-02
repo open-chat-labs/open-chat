@@ -16,6 +16,7 @@
   import UnreadDivider from '../../lib/components/UnreadDivider.svelte';
   import { useT } from '../../lib/i18n';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
+  import { cssUrl } from '../../lib/cssUrl';
 
   const GRADIENTS: Record<string, string> = {
     // a person's, chat's or community's swatch is Avatar's, as everywhere (one gradient per name)
@@ -24,17 +25,21 @@
     slate: 'linear-gradient(140deg,#8a93a6,#3b4252)',
   };
   const grad = (c: string) => GRADIENTS[c] || GRADIENTS.violet;
+  // a picture covers its face, on the empty face's fill while it loads (as ThreadLink's faces); a colour name, its gradient
+  const isImage = (x: string) => /^(https?:|data:|blob:|\/|\.)/.test(x);
+  const face = (x: string) => (isImage(x) ? `center/cover no-repeat ${cssUrl(x)}, var(--surface-3)` : grad(x));
 
   interface Props {
     /** Conversation the thread belongs to. */
     chatName: string;
     /** Identifies the thread; a new key resets the card and scrolls to the end. */
     threadKey?: string;
-    root: { author: string; color: string; text: string; time: string };
+    /** The root's author, their colour, and their picture (`avatar`, an image URL) over it where they have one. */
+    root: { author: string; color: string; avatar?: string; text: string; time: string };
     replies?: MessageGroupItem[];
     /** Replies since you last looked, below a "New" divider. */
     newReplies?: MessageGroupItem[];
-    /** Participant colours (first four shown). */
+    /** Participants, as colour names or image URLs (their pictures): first four shown. */
     faces?: string[];
     following?: boolean;
     /** Rolls the toggle back if it rejects. */
@@ -149,7 +154,7 @@
   </div>
   <div class="summary">
     <div class="root">
-      <div class="root-line"><span class="root-face" style:background={grad(root.color)}></span><span class="root-author">{root.author}</span><span class="root-time">{root.time}</span></div>
+      <div class="root-line"><span class="root-face" style:background={face(root.avatar ?? root.color)}></span><span class="root-author">{root.author}</span><span class="root-time">{root.time}</span></div>
       <span class="root-text" style:-webkit-line-clamp={rootOpen ? 'unset' : '2'}>{root.text}</span>
       <div class="root-actions">
         <span class="jump" onclick={() => onJump?.()} role="button" tabindex="0">{t('ui.threadPanel.jumpToMessage')}</span>
@@ -157,7 +162,7 @@
       </div>
     </div>
     <div class="people">
-      <span class="faces">{#each faces.slice(0, 4) as f}<span class="face" style:background={grad(f)}></span>{/each}</span>
+      <span class="faces">{#each faces.slice(0, 4) as f}<span class="face" style:background={face(f)}></span>{/each}</span>
       <span class="people-line">{t('ui.threadPanel.peopleAndReplies', { people: faces.length, replies: total })}</span>
       <span
         class="follow"
