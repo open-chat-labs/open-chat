@@ -6,6 +6,8 @@
     import { untrack, type Component, type Snippet } from "svelte";
     import { _ } from "svelte-i18n";
     import Placeholder from "./Placeholder.svelte";
+    import RegionSkeleton from "./RegionSkeleton.svelte";
+    import { regionSkeleton } from "./regionSkeleton";
     import {
         regionSummary,
         screenLoader,
@@ -32,6 +34,7 @@
     type Loaded = { default: Component<ScreenProps<R>> };
     const load = $derived(screens[region.kind as R["kind"]] as (() => Promise<Loaded>) | undefined);
     const loader = $derived(load && screenLoader(load));
+    const skeleton = $derived(regionSkeleton(column, region.kind));
 
     $effect(() => {
         const wanted = loader;
@@ -60,6 +63,9 @@
                         actionLabel="ui.common.retry"
                         actionHandler={() => location.reload()} />
                 </div>
+            {:else if skeleton !== undefined}
+                <!-- the list the screen will show, after the skeletons' delay (#10705) -->
+                <RegionSkeleton kind={skeleton} />
             {:else}
                 <!-- a chunk that loads within a second (the usual case) shows no spinner -->
                 <div class="centred"><Spinner delay={1000} /></div>

@@ -2793,6 +2793,10 @@ design export needs. Each entry says where it came up.
   community, until that community is (`chatListLoading`: a community being previewed showed "No
   conversations yet" while it loaded). The design has no loading states for the conversation:
   `TODO(design)`.
+  While a region's screen's code is still loading (a cold start, a slow network), the region
+  shows the skeleton of the list it's about to show where it has one (`regionSkeleton`: the chat
+  list, a conversation's messages, activity, the wallet's tokens, a group's members), where the
+  rows will be, in place of its delayed spinner; other regions keep the spinner.
   The audit of every web screen's loading state is on #10705.
 
 ## App
