@@ -1621,6 +1621,8 @@
               draft = e.currentTarget.value;
               syncCaret();
               grow();
+              // any typing ends "straight after" a conversion (it sets its own again as it converts)
+              emoticon = undefined;
               emoticonTyped(e);
             }}
             onkeydown={fieldKey}
