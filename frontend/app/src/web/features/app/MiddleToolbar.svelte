@@ -39,6 +39,9 @@
 <style lang="scss">
     .toolbar {
         position: absolute;
+        // over what the region draws under it meanwhile (a loading header), so its buttons are
+        // always there to press
+        z-index: 1;
         inset-block-start: var(--space-12);
         inset-inline: var(--space-12);
         display: flex;

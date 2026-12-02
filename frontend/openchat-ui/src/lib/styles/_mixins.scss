@@ -111,3 +111,18 @@
     @content;
   }
 }
+
+/// The loading shimmer every skeleton uses (Skeleton, SkeletonText, Avatar's `loading`, DataTable's rows): the
+/// `--skeleton-base` tint with the `--skeleton-sheen` sweeping across it. Under reduced motion, the tint alone, still
+/// (the global rule would otherwise leave the sheen standing at one end of the bar).
+@mixin skeleton-shimmer($delay: 0s) {
+  background: var(--skeleton-base);
+  background-image: var(--skeleton-sheen);
+  background-size: 200% 100%;
+  animation: oc-shimmer 1.4s ease-in-out $delay infinite;
+
+  @include reduced-motion {
+    background-image: none;
+    animation: none;
+  }
+}

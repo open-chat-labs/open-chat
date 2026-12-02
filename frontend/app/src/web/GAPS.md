@@ -2406,6 +2406,10 @@ design export needs. Each entry says where it came up.
   - the conversation header's pin icon (shown when the chat has pinned messages) opens the
     pinned view; the old one also marked unread pins with a dot, and the header's extra icons have
     no accessible label (`ConversationHeader` takes none).
+  - loading (#10705): until the chat's or community's details are in (`membersLoading`), the
+    online list and the members page show the member skeleton (`GroupPanel`'s `membersLoading`,
+    which the app didn't pass: the list was empty); until the pinned messages are, the pinned view
+    shows the message skeleton (`pinnedLoading`, by hand), where it said "Nothing pinned".
 
 - **DM panel** (4a, `features/dm`): `DmPanel` in the right column for a DM. Changes apply at once
   (the old desktop panel had a Save button); turning disappearing messages on starts at a day,
@@ -2782,6 +2786,32 @@ design export needs. Each entry says where it came up.
   its specs put single-line labels at `line-height: 1`; a tighter line than the font's own
   (about 1.3) clips once the text is cut with an ellipsis. Labels at 1.2 still lose up to a
   pixel off an accented capital (Ś, É) or a Vietnamese stacked accent.
+- **Skeletons while data loads** (#10705, by hand, EXPORT-LOG 2026-11-30), to take back to the
+  design export: one shimmer for every skeleton (the `skeleton-shimmer` mixin: `Skeleton`,
+  `SkeletonText`, `Avatar`'s `loading`, `DataTable`'s rows), a still tint under reduced motion
+  (the global reduced-motion rule left the sheen standing at one end of each bar); `Skeleton`'s
+  `message` variant (a message run: avatar, name, bubble); `SKELETON_DELAY_MS` (300ms), the
+  delay a list's skeleton waits before fading in, so a load from the cache never shows it.
+  `ChatListPanel` shows its skeleton while `loading` even with no rows yet, where it showed the
+  "No chats" empty state; the web list is loading until the user's chats are first in and, in a
+  community, until that community is (`chatListLoading`: a community being previewed showed "No
+  conversations yet" while it loaded). The design has no loading states for the conversation:
+  `TODO(design)`.
+  While loading, the parts whose shape is known are drawn for real and only the data is skeleton
+  (the user's call, 2026-12-02), the same while a screen's code loads (`RegionSkeleton`, from
+  `regionSkeleton`) as while its data does, so nothing moves when it comes: the chat list's
+  header for its scope, search and tabs (`chatListChrome`), with a community's header loading
+  (`ChatListHeader`'s `loading`, by hand) until the community is in; a conversation's header
+  loading (`ConversationHeader`'s `loading`, by hand: the picture's shape from the route's chat
+  kind, no calls, pins or menu until the chat says which it has), the message skeleton, and the
+  real composer, inert, at its real height (`ConversationSkeleton`). A channel being previewed
+  gets its preview bar in the composer's place when it loads (it can't be known before).
+  Activity and the wallet's tokens show their list skeleton while their code loads; other
+  regions keep the delayed spinner, the right column too (its group panel opens on the quick
+  panel's cover, picture and about, which no skeleton draws yet). While the region's skeleton is
+  up, the chat list's search and tabs are inert (what's typed would be lost as the screen takes
+  over), and on a narrow screen the loading header leaves the toolbar's Back its room.
+  The audit of every web screen's loading state is on #10705.
 
 ## App
 
@@ -3603,6 +3633,13 @@ design export needs. Each entry says where it came up.
   others' runs do (display name, else username; once per run, at its start, in `--ink-3`), and
   no name in a DM, where neither side has one (`showsSenderName` in `logic/conversation/messageRow`,
   L2, at the user's request; web/05 doesn't say, and the design's "You" gives way to the name).
+- **Messages loading** (#10705): a chat whose first messages are still on their way (none in the
+  cache) shows the message skeleton over its list until ChatEventList has them; a chat not known
+  yet (a channel whose community is loading) shows it in the list's place, and so does a thread
+  until its replies start to come in (both were a spinner). Each waits `SKELETON_DELAY_MS` first,
+  so a chat opened from the cache shows none (`messagesLoading`). Older messages loading as the
+  list is scrolled up still show nothing: ChatEventList loads them well before the top and doesn't
+  say when it's loading them.
 - **The header's buttons, one size up** (#10643, by hand, EXPORT-LOG 2026-11-27, to take back to
   the design export): `ConversationHeader`'s calls, pins, kebab and panel toggle are 38px
   (`--control-header`, a new token at the user's call of 2026-11-30, `IconButton`'s new `size="lg"`, a 20px icon) where the design has 34px
@@ -4445,8 +4482,15 @@ design export needs. Each entry says where it came up.
     shared before anyone replied) shows an empty right column: the client opens a thread on a cold
     load only for a message that has one (`ChatEventList`), as in the old trees, where the panel
     stayed closed. Starting one from the menu works.
-  - **No root**: while the root is gone from the chat's events (the event window replaced) the
-    column shows nothing (`rightPanelView`), where the old desktop panel showed a spinner.
+  - **No root yet** (#10705): while a thread in the URL has nothing to show (a deep link or a
+    reload: the chat, community or root event loading, the panel not asked for until
+    ChatEventList finds the root; or the root gone from the chat's events while the window is
+    loaded again) the column shows the thread's loading state (`threadLoading`, `ThreadSkeleton`:
+    `ThreadPanel`'s `loading`, by hand, with the message skeleton for the replies and the real
+    composer, inert), as it does while the thread's code loads (`regionSkeleton`) and while
+    `ThreadScreen` waits for its chat. It showed nothing. Left: a `?open=true` link to a message
+    with no thread yet keeps that loading state (it showed nothing), and a modal column (below
+    the docking width) doesn't open until the thread is there.
   - **No "Mark all as read"** (decided, not built): a ⋯ menu in the list of threads' header with
     one item, "Mark all as read". Opening a thread reads it, as now.
   - **The list of threads has no per-thread actions**: `ThreadList`'s rows have no unfollow (the
@@ -4454,8 +4498,8 @@ design export needs. Each entry says where it came up.
     a row never marks its thread read on sight (`threadReadOnSight`, which the old cards use, needs
     the replies on screen, 4c invariant 6): opening the thread reads it. Unfollowing is in the
     open thread (Following) and in a message's menu. The library needs both actions on a row.
-  - **No loading state in `ThreadList`**: the first load shows a spinner in place of the whole list
-    (`TODO(design)`); a reload keeps the list up (the old lists' `initialised` was a const false,
+  - **Loading**: the first load shows `ThreadList`'s skeleton under its header and filter (`loading`,
+    by hand, #10705; it was a spinner in place of the whole list); a reload keeps the list up (the old lists' `initialised` was a const false,
     so theirs went to a spinner on every reload: fixed in `logic/threads/threadPreviews`).
   - **No group avatars in the list**: a chat's mark and a root author's face are swatches
     (`swatchFor`, see Swatches); `followOnly` (followed without replying) isn't known to the client.

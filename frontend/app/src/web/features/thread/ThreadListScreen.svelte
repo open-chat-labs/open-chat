@@ -21,7 +21,6 @@
     } from "@client";
     import ThreadList from "@openchat/ui/src/features/components/ThreadList.svelte";
     import { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
-    import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import { ThreadPreviews } from "@src/logic/threads/threadPreviews.svelte";
     import { threadUnreadCount } from "@src/logic/threads/threadRead";
     import { isRouteThread } from "@src/logic/threads/threadUrl";
@@ -132,22 +131,11 @@
     );
 </script>
 
-{#if previews.previews.kind === "loading"}
-    <!-- TODO(design): ThreadList has no loading state -->
-    <div class="state"><Spinner /></div>
-{:else}
-    <ThreadList
-        {groups}
-        {scopeLabel}
-        headerHeight={scope.kind === "community" ? "62px" : "54px"}
-        onBack={back}
-    />
-{/if}
-
-<style lang="scss">
-    .state {
-        display: grid;
-        place-items: center;
-        height: 100%;
-    }
-</style>
+<!-- the first load shows the list's skeleton under its header (#10705) -->
+<ThreadList
+    {groups}
+    {scopeLabel}
+    loading={previews.previews.kind === "loading"}
+    headerHeight={scope.kind === "community" ? "62px" : "54px"}
+    onBack={back}
+/>

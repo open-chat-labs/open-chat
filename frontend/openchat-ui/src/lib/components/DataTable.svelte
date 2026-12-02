@@ -249,10 +249,7 @@
     display: block;
     height: 10px;
     border-radius: 5px;
-    background: var(--skeleton-base);
-    background-image: var(--skeleton-sheen);
-    background-size: 200% 100%;
-    animation: oc-shimmer 1.4s ease-in-out infinite;
+    @include skeleton-shimmer;
   }
 
   .state {
