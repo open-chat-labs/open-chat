@@ -2812,7 +2812,12 @@ design export needs. Each entry says where it came up.
   panel; other regions keep the delayed spinner, the right column's group panels too (the quick
   panel's cover, picture and about, which no skeleton draws yet). While the region's skeleton is
   up, the chat list's search and tabs are inert (what's typed would be lost as the screen takes
-  over), and on a narrow screen the loading header leaves the toolbar's Back its room.
+  over), and on a narrow screen the loading header leaves the toolbar's Back its room; the
+  wallet's page has its own Back (not inert there: it goes to `/wallet`), so the toolbar isn't
+  drawn over it (`skeletonDrawsOwnBack`). Each kind's skeleton is a chunk of its own
+  (`skeletons.ts`), loaded as its region asks for it: drawn from the screens' library components,
+  they'd otherwise all be in the eager web chunk (the review of #10752: the web `App` chunk and
+  its static imports went from 3232.7 KB raw / 902.6 KB gz to 2652.4 KB / 753.9 KB).
   The audit of every web screen's loading state is on #10705.
 
 ## App

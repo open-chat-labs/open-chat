@@ -16,7 +16,7 @@
     } from "@client";
     import { getContext, untrack } from "svelte";
     import { currentShellLayout } from "../../shell/viewport.svelte";
-    import ThreadSkeleton from "../thread/ThreadSkeleton.svelte";
+    import RegionSkeleton from "./RegionSkeleton.svelte";
     import { threadChatName } from "../thread/threadChatName";
     import RegionScreen from "./RegionScreen.svelte";
     import { threadLoading } from "./rightColumnLoading";
@@ -71,5 +71,6 @@
 {#if region !== undefined}
     <RegionScreen {region} screens={rightScreens} {context} column="right" />
 {:else if loadingThread}
-    <ThreadSkeleton onClose={closeLoadingThread} {chatName} />
+    <!-- the thread's loading state, in a chunk of its own (skeletons.ts) -->
+    <RegionSkeleton skeleton={{ kind: "thread" }} onClose={closeLoadingThread} {chatName} />
 {/if}

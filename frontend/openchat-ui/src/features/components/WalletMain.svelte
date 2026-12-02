@@ -695,7 +695,7 @@
     >
     <div class="scroll">
       <div class="column">
-        {#if pending && view === 'all'}
+        {#if pending && view === 'all' && !allActivityNote}
           <!-- All activity's filter is known before its data: real (it filters what comes), the rows skeleton -->
           <div class="tabs"><SegmentedTabs labels={FILTERS.map((k) => t(k))} selectedIndex={filter} dotOnLast={false} onSelect={(i) => (filter = i)} /></div>
           <div class="history-note"><Skeleton variant="transaction" count={6} delay={SKELETON_DELAY_MS} /></div>

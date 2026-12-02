@@ -85,3 +85,12 @@ export function regionSkeleton(
             return region.kind === "thread" ? { kind: "thread" } : undefined;
     }
 }
+
+/**
+ * Whether a region's skeleton has its own way back, so the region's toolbar (a narrow screen's
+ * Back, MiddleToolbar) isn't drawn over it: the wallet's page has its header's Back on a token's
+ * page, as its screen does (two arrows showed). The wallet's middle has no panel toggle either.
+ */
+export function skeletonDrawsOwnBack(skeleton: RegionSkeleton | undefined): boolean {
+    return skeleton?.kind === "walletMain";
+}

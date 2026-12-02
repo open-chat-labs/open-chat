@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { regionSkeleton } from "./regionSkeleton";
+import { regionSkeleton, skeletonDrawsOwnBack } from "./regionSkeleton";
 
 const wide = { narrow: false };
 const narrow = { narrow: true, back: "/chats" };
@@ -87,5 +87,20 @@ describe("regionSkeleton", () => {
         expect(regionSkeleton("right", { kind: "channel_summary" }, wide)).toBeUndefined();
         expect(regionSkeleton("right", { kind: "community_members" }, wide)).toBeUndefined();
         expect(regionSkeleton("right", { kind: "direct_chat_details" }, wide)).toBeUndefined();
+    });
+});
+
+describe("skeletonDrawsOwnBack", () => {
+    test("the wallet's page has its own Back: no toolbar over it", () => {
+        expect(skeletonDrawsOwnBack({ kind: "walletMain", token: "ryjl3" })).toBe(true);
+        expect(skeletonDrawsOwnBack({ kind: "walletMain", token: undefined })).toBe(true);
+    });
+
+    test("the others, and no skeleton, keep the toolbar", () => {
+        expect(
+            skeletonDrawsOwnBack({ kind: "conversation", header: "group", backRoom: true }),
+        ).toBe(false);
+        expect(skeletonDrawsOwnBack({ kind: "thread" })).toBe(false);
+        expect(skeletonDrawsOwnBack(undefined)).toBe(false);
     });
 });

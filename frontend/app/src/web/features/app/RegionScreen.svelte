@@ -7,7 +7,7 @@
     import { _ } from "svelte-i18n";
     import Placeholder from "./Placeholder.svelte";
     import RegionSkeleton from "./RegionSkeleton.svelte";
-    import { regionSkeleton } from "./regionSkeleton";
+    import { regionSkeleton, skeletonDrawsOwnBack } from "./regionSkeleton";
     import {
         regionSummary,
         screenLoader,
@@ -50,7 +50,9 @@
         <loader.module.default {region} {context} />
     {:else}
         <div class="state">
-            {@render toolbar?.()}
+            {#if !(loader !== undefined && !loader.failed && skeletonDrawsOwnBack(skeleton))}
+                {@render toolbar?.()}
+            {/if}
             {#if !loader}
                 <Placeholder title="{column}: {region.kind}" detail={regionSummary(region)} />
             {:else if loader.failed}
