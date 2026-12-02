@@ -14504,6 +14504,12 @@ export class OpenChat {
             return false;
         }
         if (community === undefined) {
+            // a community id from a hand-typed URL may not be a principal, and the lookup would throw
+            if (!isPrincipalValid(id.communityId)) {
+                publish("noAccess");
+                return false;
+            }
+
             // if we don't have the community it means we're not a member and we need to look it up
             if (querystringCodeStore.value) {
                 await this.setCommunityInvite({ id, code: querystringCodeStore.value });
