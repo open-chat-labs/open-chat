@@ -16,7 +16,7 @@ describe("externalContentView", () => {
             kind: "frame",
             frame: {
                 src: URL_,
-                title: "External Content",
+                "aria-label": "External Content",
                 sandbox: EXTERNAL_CONTENT_SANDBOX,
                 referrerpolicy: "no-referrer",
             },

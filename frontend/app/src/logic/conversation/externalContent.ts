@@ -13,7 +13,7 @@ import {
 /** The framed site's iframe attributes. Both trees spread these, so neither can drop the sandbox. */
 export type ExternalContentFrame = {
     src: string;
-    title: string;
+    "aria-label": string;
     sandbox: string;
     referrerpolicy: "no-referrer";
 };
@@ -38,7 +38,7 @@ export function externalContentView(
         kind: "frame",
         frame: {
             src: chat.externalUrl,
-            title: "External Content",
+            "aria-label": "External Content",
             sandbox: EXTERNAL_CONTENT_SANDBOX,
             referrerpolicy: "no-referrer",
         },

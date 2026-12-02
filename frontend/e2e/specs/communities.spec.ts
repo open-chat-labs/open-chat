@@ -158,7 +158,7 @@ test("a channel with external content shows that page in place of its messages",
     const channelId = await createExternalChannel(owner, communityId, unique("embedded"), url);
 
     await owner.page.goto(`/community/${communityId}/channel/${channelId}`);
-    const frame = owner.page.locator('iframe[title="External Content"]');
+    const frame = owner.page.locator('iframe[aria-label="External Content"]');
     await expect(frame).toHaveAttribute("src", url);
     await expect(frame).toHaveAttribute("sandbox", /allow-scripts/);
     // where the content comes from, over it
