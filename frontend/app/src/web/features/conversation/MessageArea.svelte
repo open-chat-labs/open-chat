@@ -2424,7 +2424,9 @@
        its row (16px down); none while that pill is below it (the list hands over to it) */
     .sticky-date {
         position: absolute;
-        z-index: 1;
+        /* over a hovered group (MessageGroup's raised `z-index: 1`), so a hover can't bring lines
+           back over the band and the pill; a group with an open popover (3) still goes over it */
+        z-index: 2;
         inset-block-start: var(--space-16);
         inset-inline: 0;
         padding-inline: var(--message-list-gutter, var(--space-24));
