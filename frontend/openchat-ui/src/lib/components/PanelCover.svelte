@@ -97,8 +97,10 @@
     @include flex-center;
     cursor: pointer;
 
+    /* the hover tint over the button's own surface: on its own it's see-through, and these sit
+       on the cover's image */
     &:hover {
-      background: var(--btn-hover);
+      background: linear-gradient(var(--btn-hover), var(--btn-hover)), var(--card-2);
     }
   }
 

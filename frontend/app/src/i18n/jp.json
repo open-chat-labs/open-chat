@@ -1624,6 +1624,7 @@
         "upgraded_to_diamond": "ダイヤモンド会員にアップグレード",
         "voted_on_poll": "アンケートに投票する"
     },
+    "leftPanelResize": "リストの幅を変更",
     "leave": "退出",
     "leaveGroup": "{level}を離れる",
     "leftGroup": "グループからの退出が完了しました",

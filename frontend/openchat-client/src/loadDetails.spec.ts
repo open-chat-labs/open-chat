@@ -287,6 +287,34 @@ describe("loading the selected community's details", () => {
     });
 });
 
+describe("selecting a community from a hand-typed URL", () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    // Rollbar #32126: the lookup threw in the worker and the rejection went unhandled
+    test("a community id that is not a principal shows no access without a lookup", async () => {
+        vi.stubGlobal("Worker", FakeWorker);
+        const client = new OpenChat(config());
+        const kinds: string[] = [];
+        vi.spyOn(WorkerAgent.prototype, "send").mockImplementation(((req: WorkerRequest) => {
+            kinds.push(req.kind);
+            return req.kind === "getCommunitySummary"
+                ? Promise.reject(new Error("bad principal"))
+                : new Promise(() => {});
+        }) as never);
+
+        const preview = await client.setSelectedCommunity({
+            kind: "community",
+            communityId: "my-community",
+        });
+
+        expect(preview).toBe(false);
+        expect(kinds).not.toContain("getCommunitySummary");
+    });
+});
+
 describe("loading the selected chat's details", () => {
     let client: OpenChat;
     let requests: Extract<WorkerRequest, { kind: "getGroupDetails" }>[];

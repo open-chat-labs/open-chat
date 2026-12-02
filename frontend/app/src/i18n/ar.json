@@ -1624,6 +1624,7 @@
         "upgraded_to_diamond": "الترقية إلى العضوية الماسية",
         "voted_on_poll": "التصويت على استطلاع"
     },
+    "leftPanelResize": "تغيير حجم القائمة",
     "leave": "يترك",
     "leaveGroup": "اترك {level}",
     "leftGroup": "لقد غادرت المجموعة بنجاح",

@@ -1624,6 +1624,7 @@
         "upgraded_to_diamond": "به عضویت Diamond ارتقا دهید",
         "voted_on_poll": "به یک نظرسنجی رای دهید"
     },
+    "leftPanelResize": "تغییر اندازه فهرست",
     "leave": "ترک کردن",
     "leaveGroup": "خروج از {level}",
     "leftGroup": "شما با موفقیت گروه را ترک کردید",

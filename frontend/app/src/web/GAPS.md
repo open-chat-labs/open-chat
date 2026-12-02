@@ -1771,6 +1771,21 @@ design export needs. Each entry says where it came up.
   - no drag by touch (a touch on the list scrolls it); the menu works there;
   - nothing is announced to a screen reader when a pin moves (focus stays on it).
   TODO(design): no drag state or reorder items in the design.
+- **A resizable left column** (#10668, app only: `shell/Shell.svelte`, `shell/leftPanel.ts`): the
+  left column's edge is dragged, or focused and moved with ← → (16px) and Home / End, and a double
+  click puts back the default width. The width is kept in this browser
+  (`configKeys.webLeftPanelWidth`); until one is, and after a double click, it's 400px. Limits
+  (the user's, 2026-12-01): 320 to 600px, up to 800px in a window wider than 1600px, and never so
+  wide the middle gets under 425px (the island's 825px minimum less the default 400px), so a docked
+  right column or a narrower window draws a kept width narrower and leaves it kept. The handle is a 6px hit area across the column's border
+  with a 2px `--accent` line on hover, focus and drag, no motion. TODO(design): no resize handle
+  in the design.
+
+- **A cover's buttons on hover** (by hand, #10667, EXPORT-LOG 2026-11-30), to take back to the
+  design export: `PanelCover`'s actions (the user profile dialog's close, the DM, group and info
+  panels' cover buttons) and `IconButton`'s `overlay` variant went see-through on hover (the
+  translucent `--btn-hover` in place of their solid `--card-2`, over the cover's image). They now
+  lay the tint over `--card-2`, as `ProfileDialog`'s cover buttons already did.
 - **Nav rail width**: the tokens said `--rail-collapsed: 76px` / `--rail-expanded: 282px`, while
   `NavRail` drew 60px / 283px. The tokens now match what the rail draws and `NavRail` reads them,
   as does the shell's rail slot. Confirm 60px against the prototype. Floating over the island
@@ -1992,7 +2007,8 @@ design export needs. Each entry says where it came up.
   filtered, whatever `selectedFilter` says; `scrollThreads` puts the Thread replies row in the
   list, first, so it scrolls away with the chats instead of staying above them. The web uses all
   three in a community's panel (no filter, Thread replies scrolling with the channels) and the
-  remembered filter in Direct and groups and in Favourites.
+  remembered filter in Direct and groups and in Favourites, where Thread replies scrolls with the
+  chats too (#10756; only the header, the search and the filter tabs stay put).
 - **A DM's typing bubble** (by hand, L1, EXPORT-LOG 2026-11-10), to take back to the design export:
   `TypingIndicator` takes `variant: 'bubble'`, native plan 04's DM bubble (received style, three
   dots, 34px tall, the small corner top-left, fading in), which the native conversation drew
@@ -4416,3 +4432,72 @@ design export needs. Each entry says where it came up.
     threads left), as the old desktop list does.
 - **Bot builder**: no screen yet. When it's built, its owner picker offers `botOwnerCandidates`
   (you, then the users you have direct chats with), as both old `AutoBotBuilder`s do.
+
+### Parity gaps from the e2e work (#10722)
+
+Found by the e2e parity work (#10550 phase 3) and not listed above; item numbers are from its notes.
+None is decided yet. Each is either built (its own issue, with invariants) or recorded as a
+deliberate difference in `e2e/parity/differences.mjs`. Most are expected to be built (Julian,
+2026-12-01).
+
+- **v3 mobile (`src/native`)**:
+  - (item 10) Can't decline a private group's invite. `native/features/join/JoinBar.svelte` has no
+    Back or Leave, and nothing calls `client.cancelPreview`. The row's Remove uses `removeFromList`,
+    which doesn't decline, so the invite stays pending.
+  - (item 11) No Convert to community or Import into community. v2 had both
+    (`components_mobile/home/groupdetails/GroupDetails.svelte:353`, `:379`), and the native PLAN.md
+    doesn't mention them.
+  - (item 21) Can't create a community or a channel (`native/features/app/screens.ts:190`). Manage's
+    Channels, user groups and stats pages are placeholders.
+  - (item 22) No "Mute @everyone" for a community (`CommunityHome.svelte:238` passes
+    `atEveryone=false` only). No moderation-flag labels on Explore rows (`ExploreRowView.svelte`).
+  - (item 23) Deleting a community asks with a plain alert; legacy made you type its name.
+  - (item 26) Stricter than legacy and the backend about who you can act on: only members strictly
+    below you, no own-row menu, so no stepping down. This file cites "plan 10".
+  - (item 27) Manage shows for role ≥ admin (`native/features/details/details.adapter.ts:86`),
+    ignoring the update-group permission that legacy and desktop use.
+  - (item 31) The "Achievement alerts" switch does nothing. `ChitPage.svelte:31-35` sets
+    `chitPopup`, but nothing in `native/` listens for `chitEarned`, and native never marks
+    achievements seen.
+  - (item 32) Tapping a sender or an @mention doesn't open their profile (no `profile-clicked`
+    listener).
+  - (item 33) No user stats, version or About pages, or Discord/Telegram linking.
+  - (item 62) No go-to-mention button in a conversation, and no unread mentions on the Chats tab.
+  - (item 64) In a store build: "Get Diamond" upsells lead to a Diamond screen that can't buy
+    (`GatesPage.svelte:150`, `MessageActions.svelte:574`; v2 said "Explore Diamond"). Restricted
+    chats and communities show like any other (nothing calls `chatRestricted` or
+    `communityRestricted`). Nothing shows the "Content not available" notice.
+- **v3 desktop (`src/web`)**:
+  - (item 12) No Invite in the conversation header menu (`conversation.adapter.ts:45`). Invite is
+    still in the group panel and Manage.
+  - (item 13) No search inside a conversation (`ConversationScreen.svelte:162`, TODO(4b)). Mobile
+    has it.
+  - (item 24) Manage › Channels lists only joined channels (native already uses
+    `client.exploreChannels`). Can't change a community's language (legacy:
+    `components/home/communities/edit/Details.svelte:78`).
+  - (item 41) Prize builder gates differ from legacy. CHIT bands are 1k to 100k
+    (`PrizeBuilderDialog.svelte:57`) where legacy offered 10k to 1m. Account age is fixed at
+    7/30/90/180/365 days where legacy took any duration. Only tokens with a balance are listed.
+  - (item 48) Money rules applied differently from legacy:
+    - BTC withdrawal burns amount plus the minter fee, where legacy took the fee out of the amount
+      (`walletSend.ts:81,116`).
+    - The DEX swap minimum is more than 3 fees, where legacy required at least 10
+      (`WalletSwap.svelte:178`).
+    - The user's slippage is used, where legacy always used 2%.
+    - An in-chat transfer has no Confirm step with the irreversibility warning.
+    - `/crypto` opens the dialog empty (decided 2026-11-19, not recorded in `differences.mjs`).
+- **Both new trees**:
+  - (item 28) Members can't see a group's permissions (legacy showed them read-only).
+  - (item 29) Neither tree can set the tip-messages or add-members permission (kept as-is on save).
+  - (item 51) No "@x used /cmd" line and no bot badge on bot messages (nothing reads
+    `senderContext.command`).
+  - (item 52) No way to propose publishing or removing a bot. v3 mobile's "Bots and webhooks" is a
+    placeholder.
+  - (item 56) Both trees tell owners that invite links skip gates. They don't: the backend applies
+    gates to link joiners (web `InviteDialog.svelte:464`, native `InvitePeople.svelte:511`).
+  - (item 57) Web silently drops an invalid gate on save, such as "0" or CHIT "1.5"
+    (`gates.adapter.ts:154`).
+  - (item 59) Diamond is asked for on every gate edit, where legacy asked only at creation; the
+    backend never checks Diamond for gates. A gated public group that shows messages to non-members
+    keeps showing them (legacy turned it off). Native: no locked gate, gates hidden from regular
+    members, and any-of picks a branch without asking.

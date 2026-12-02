@@ -1609,6 +1609,7 @@
         "upgraded_to_diamond": "Upgrade to Diamond membership",
         "voted_on_poll": "Vote on a poll"
     },
+    "leftPanelResize": "Resize the list",
     "leave": "Leave",
     "leaveGroup": "Leave {level}",
     "leftGroup": "You have successfully left the group",

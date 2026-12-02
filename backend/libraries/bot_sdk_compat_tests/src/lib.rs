@@ -19,6 +19,10 @@ const NOT_IN_SDK: &[&str] = &[
     "Prize.winners",
 ];
 
+// Kinds bots only need to decode, not read, so the SDK needn't keep up with their fields. Bots
+// never act on moderation reports.
+const FIELDS_NOT_NEEDED: &[&str] = &["ModerationReport"];
+
 // Kinds the SDK can send which OpenChat rejects, as its bot endpoints take `BotMessageContent`.
 // Either the SDK should drop them or OpenChat accept them.
 const REJECTED_FROM_BOTS: &[&str] = &["Custom"];
@@ -166,6 +170,7 @@ fn the_sdk_has_every_field() {
         missing.extend(
             sent.difference(&decoded)
                 .filter(|p| !NOT_IN_SDK.contains(&p.as_str()))
+                .filter(|p| !FIELDS_NOT_NEEDED.iter().any(|kind| p.starts_with(&format!("{kind}."))))
                 .cloned(),
         );
     }

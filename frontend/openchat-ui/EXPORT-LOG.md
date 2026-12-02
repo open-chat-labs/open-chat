@@ -1347,3 +1347,8 @@
 - The host's editor: `ComposerEditorArgs.onEmojiQuery` (the ":name" at its caret, closed or not, and where its ":" is drawn) and `ComposerEditor.pickEmoji` (optional: the emoji picked, a character or an image emoji by code, in the name's place); an editor without `pickEmoji` gets no suggestions. The textarea measures where its ":" is (`textareaPoint.ts`, new). New types `ComposerEditorEmojiQuery`, `ComposerEmojiSuggestions`; `PickerEmojiItem`'s image emoji take an optional `lockedNote` (its price, shown beside the strip), and its characters an optional `base` (the host's: the emoji without its skin tone, which it counts the use by). `ComposerBar`: the two props, passed on. `meta.json` updated (both).
 - Used by the app: the web composer (#10704), with the picker's emoji search and custom emoji. Not the native tree's yet (it doesn't pass `onEmojiQuery`): the strip is built for a keyboard and a mouse.
 - Not in the design export.
+
+## 2026-11-30 — PanelCover and IconButton: a cover's buttons stay solid on hover, by hand
+- `PanelCover`'s actions (the user profile dialog's close, and the DM, group and info panels' cover buttons) and `IconButton`'s `overlay` variant turned see-through on hover: their solid `--card-2` gave way to `--btn-hover` alone, a light tint that on a cover's image is next to nothing, so the button all but went (#10667). On hover they now lay `--btn-hover` over their own `--card-2`, the tint the other dialogs' close buttons show (`DialogShell`'s ghost `IconButton` on the card), as `ProfileDialog`'s cover buttons already did.
+- No props changed: no `meta.json` change.
+- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
