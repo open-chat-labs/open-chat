@@ -18,9 +18,11 @@
         /** The header's panel toggle, as the real header has it (none where a toolbar draws it). */
         onTogglePanel?: () => void;
         panelOpen?: boolean;
+        /** A narrow screen's Back is drawn over the header's start (MiddleToolbar): leave it room. */
+        backRoom?: boolean;
     }
 
-    let { kind, onTogglePanel, panelOpen = false }: Props = $props();
+    let { kind, onTogglePanel, panelOpen = false, backRoom = false }: Props = $props();
 
     const placeholder = $derived(
         interpolateNewUi(
@@ -32,7 +34,9 @@
 </script>
 
 <div class="area" aria-busy="true">
-    <ConversationHeader title="" {kind} loading {onTogglePanel} {panelOpen} />
+    <div class="head" class:back-room={backRoom}>
+        <ConversationHeader title="" {kind} loading {onTogglePanel} {panelOpen} />
+    </div>
     <MessagesSkeleton />
     <!-- the real composer, its "+" and microphone as the chat's will have them, taking nothing in
          (inert: no focus, no clicks) until the chat is there -->
@@ -51,6 +55,16 @@
         flex-direction: column;
         height: 100%;
         min-height: 0;
+    }
+
+    .head {
+        flex: none;
+        background: var(--surface-1);
+
+        // the toolbar's Back (at --space-12, --control-header wide) stays clear of the avatar
+        &.back-room {
+            padding-inline-start: calc(var(--space-12) + var(--control-header));
+        }
     }
 
     .composer {

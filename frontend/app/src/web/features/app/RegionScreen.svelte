@@ -34,7 +34,9 @@
     type Loaded = { default: Component<ScreenProps<R>> };
     const load = $derived(screens[region.kind as R["kind"]] as (() => Promise<Loaded>) | undefined);
     const loader = $derived(load && screenLoader(load));
-    const skeleton = $derived(regionSkeleton(column, region));
+    const skeleton = $derived(
+        regionSkeleton(column, region, { narrow: context.narrow, back: context.back }),
+    );
 
     $effect(() => {
         const wanted = loader;

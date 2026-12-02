@@ -2802,8 +2802,11 @@ design export needs. Each entry says where it came up.
   kind, no calls, pins or menu until the chat says which it has), the message skeleton, and the
   real composer, inert, at its real height (`ConversationSkeleton`). A channel being previewed
   gets its preview bar in the composer's place when it loads (it can't be known before).
-  Activity, the wallet's tokens and a group's members show their list skeleton while their code
-  loads; other regions keep the delayed spinner. Not yet: the right column's panel header.
+  Activity and the wallet's tokens show their list skeleton while their code loads; other
+  regions keep the delayed spinner, the right column too (its group panel opens on the quick
+  panel's cover, picture and about, which no skeleton draws yet). While the region's skeleton is
+  up, the chat list's search and tabs are inert (what's typed would be lost as the screen takes
+  over), and on a narrow screen the loading header leaves the toolbar's Back its room.
   The audit of every web screen's loading state is on #10705.
 
 ## App

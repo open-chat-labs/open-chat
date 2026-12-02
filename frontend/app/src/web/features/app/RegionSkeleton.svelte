@@ -31,21 +31,24 @@
 </script>
 
 {#if skeleton.kind === "chats" && chrome !== undefined}
-    <ChatListPanel
-        rows={[]}
-        loading
-        searchable
-        headerKind={chrome.headerKind}
-        headerLoading={chrome.headerLoading}
-        headerTitle={chrome.titleKey === undefined ? undefined : $_(chrome.titleKey)}
-        searchPlaceholder={chrome.searchPlaceholderKey === undefined
-            ? undefined
-            : $_(chrome.searchPlaceholderKey)}
-        showTabs={chrome.showTabs}
-        {selectedFilter} />
+    <!-- inert: what's typed or picked here would be lost as the list's own screen takes over -->
+    <div class="panel" inert>
+        <ChatListPanel
+            rows={[]}
+            loading
+            searchable
+            headerKind={chrome.headerKind}
+            headerLoading={chrome.headerLoading}
+            headerTitle={chrome.titleKey === undefined ? undefined : $_(chrome.titleKey)}
+            searchPlaceholder={chrome.searchPlaceholderKey === undefined
+                ? undefined
+                : $_(chrome.searchPlaceholderKey)}
+            showTabs={chrome.showTabs}
+            {selectedFilter} />
+    </div>
 {:else if skeleton.kind === "conversation"}
-    <!-- the region's toolbar draws the panel toggle over it meanwhile -->
-    <ConversationSkeleton kind={skeleton.header} />
+    <!-- the region's toolbar draws the panel toggle (and a narrow screen's Back) over it meanwhile -->
+    <ConversationSkeleton kind={skeleton.header} backRoom={skeleton.backRoom} />
 {:else if skeleton.kind === "list"}
     <div class="list">
         <Skeleton
@@ -56,6 +59,10 @@
 {/if}
 
 <style lang="scss">
+    .panel {
+        height: 100%;
+    }
+
     .list {
         height: 100%;
         box-sizing: border-box;
