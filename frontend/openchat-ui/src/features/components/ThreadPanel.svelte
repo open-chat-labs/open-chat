@@ -149,14 +149,14 @@
   }
 </script>
 
-<div class="thread" {@attach pinSkeletonWait}>
+<div class="thread">
   <div class="header" class:modal={asModal}>
     {#if !asModal}
       <div class="icon-slot"><IconButton label="ui.threadPanel.backToDetails" variant="ghost" size={buttonSize} icon="back" onClick={() => onClose?.()} /></div>
     {/if}
     <span class="heading"
       ><span class="title">{t('ui.threadPanel.title')}</span><span class="chat"
-        >{#if loading && !chatName}<span class="chat-loading"><SkeletonText width="96px" /></span>{:else}{chatName}{/if}</span
+        >{#if loading && !chatName}<span class="chat-loading" {@attach pinSkeletonWait}><SkeletonText width="96px" /></span>{:else}{chatName}{/if}</span
       ></span
     >
     {#if asModal}
@@ -165,12 +165,12 @@
   </div>
   <div class="summary">
     {#if loading}
-    <div class="root loading">
+    <div class="root loading" {@attach pinSkeletonWait}>
       <div class="root-line"><span class="root-face shim"></span><span class="root-author"><SkeletonText width="120px" /></span></div>
       <span class="root-text"><SkeletonText width="85%" /></span>
       <div class="root-actions"><span class="jump" aria-disabled="true">{t('ui.threadPanel.jumpToMessage')}</span></div>
     </div>
-    <div class="people loading"><span class="people-line"><SkeletonText width="140px" /></span></div>
+    <div class="people loading" {@attach pinSkeletonWait}><span class="people-line"><SkeletonText width="140px" /></span></div>
     {:else}
     <div class="root">
       <div class="root-line"><span class="root-face" style:background={face(root.avatar ?? root.color)}></span><span class="root-author">{root.author}</span><span class="root-time">{root.time}</span></div>
