@@ -1,5 +1,6 @@
 import { i18nKey, ROLE_NONE, type ChatSummary, type ResourceKey } from "@client";
 import { canDeleteDirectChat } from "@src/utils/directChat";
+import { isEmbeddedChannel } from "@src/utils/externalContent";
 
 /** The leave, delete and block items a chat's menus offer, in the header and on its list row. */
 export type ChatMenuAction = "leave" | "delete" | "block" | "unblock";
@@ -62,15 +63,16 @@ export function chatRowHasMenu(chat: ChatSummary): boolean {
  * A chat list row's menu, in the native design's order (notes §3.2), on the web too: pin,
  * favourite, mute, mark as read while there's something unread, archive (or un-archive) a DM or a
  * chat the user is in, leave a group or delete a DM (`chatMenuActions`; no block on a row), and
- * remove a preview from the list.
+ * remove a preview from the list. An embedded channel has no messages, so nothing to mute or read.
  */
 export function chatRowMenu(chat: ChatSummary, state: ChatRowMenuState): ChatRowAction[] {
+    const embedded = isEmbeddedChannel(chat);
     const actions: ChatRowAction[] = [
         state.pinned ? "unpin" : "pin",
         state.favourite ? "unfavourite" : "favourite",
-        chat.membership.notificationsMuted ? "unmute" : "mute",
     ];
-    if (state.unread > 0) actions.push("mark_read");
+    if (!embedded) actions.push(chat.membership.notificationsMuted ? "unmute" : "mute");
+    if (state.unread > 0 && !embedded) actions.push("mark_read");
     if (chat.kind === "direct_chat" || chat.membership.role !== ROLE_NONE) {
         actions.push(chat.membership.archived ? "unarchive" : "archive");
     }

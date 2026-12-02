@@ -21,7 +21,7 @@ import { latestMessagePreview, type PreviewText } from "./latestMessagePreview";
 import { typedMentions, type MentionLookups } from "../conversation/typedMentions";
 import { swatchFor, type Swatch } from "../swatch";
 import { withUnsent, type UnsentMessage } from "./unsentMessages";
-import { externalContentOrigin } from "@src/utils/externalContent";
+import { externalContentOrigin, isEmbeddedChannel } from "@src/utils/externalContent";
 
 export { swatchFor, type Swatch };
 
@@ -299,7 +299,7 @@ export function unreadMentions(
  * which has nothing Markdown would format) in place of a latest message.
  */
 function externalPreview(chat: ChatSummary): string | undefined {
-    if (chat.kind !== "channel" || chat.externalUrl === undefined) return undefined;
+    if (chat.kind !== "channel" || !isEmbeddedChannel(chat)) return undefined;
     const origin = externalContentOrigin(chat.externalUrl);
     return origin === undefined ? undefined : new URL(origin).host;
 }
@@ -329,6 +329,8 @@ export function chatRow(
     const id = chatIdentifierToString(chat.id);
     const pinned = ctx.pinned.has(id);
     const shown = withUnsent(chat, unsent);
+    // an embedded channel has no messages: no time, unread counts or muting (as the old rows)
+    const embedded = isEmbeddedChannel(chat);
     return {
         id,
         title: chatTitle(chat, ctx),
@@ -341,16 +343,16 @@ export function chatRow(
                 : latestForwarded(chat, now)
                   ? "forward"
                   : undefined,
-        time: ctx.date(getDisplayDate(shown)),
+        time: embedded ? "" : ctx.date(getDisplayDate(shown)),
         kind:
             chat.kind === "direct_chat" ? "user" : chat.kind === "group_chat" ? "group" : "channel",
         color: swatchFor(id),
         avatarUrl: ctx.avatar?.(chat),
         // a private group or channel shows a lock
         locked: chat.kind !== "direct_chat" && !chat.public,
-        unreadCount: unreadCount(chat, ctx, now),
-        mentions: unreadMentions(chat, ctx, now),
-        muted: chat.membership.notificationsMuted,
+        unreadCount: embedded ? 0 : unreadCount(chat, ctx, now),
+        mentions: embedded ? 0 : unreadMentions(chat, ctx, now),
+        muted: !embedded && chat.membership.notificationsMuted,
         pinned,
         section: pinned ? "Pinned" : "Chats",
         liveCall: liveCall(chat),

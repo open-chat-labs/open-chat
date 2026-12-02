@@ -47,6 +47,7 @@
     import ManageSettings from "./ManageSettings.svelte";
     import ManageChannels from "@openchat/ui/src/features/components/ManageChannels.svelte";
     import { navigateUnderDialogs } from "@src/utils/navigation";
+    import { isEmbeddedChannel } from "@src/utils/externalContent";
 
     let { dialog, onClose, dialogs }: DialogProps<Extract<LocalDialog, { kind: "manage" }>> =
         $props();
@@ -91,6 +92,7 @@
                       canConvert: permissions.canConvert,
                       canImport: permissions.canImport,
                       canManageWebhooks: permissions.canManageWebhooks,
+                      embedded: target !== undefined && isEmbeddedChannel(target),
                   }),
               ),
     );

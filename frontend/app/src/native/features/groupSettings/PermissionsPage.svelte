@@ -166,33 +166,36 @@
         </SettingsGroup>
     {/each}
 
-    <SettingsGroup label={$_("native.groupSettings.permissions.messages")}>
-        {@render messageRows("messagePermissions", permissions.messagePermissions, perType)}
-    </SettingsGroup>
+    <!-- an embedded channel has no messages or threads -->
+    {#if !editor.embedded}
+        <SettingsGroup label={$_("native.groupSettings.permissions.messages")}>
+            {@render messageRows("messagePermissions", permissions.messagePermissions, perType)}
+        </SettingsGroup>
 
-    <SettingsGroup label={$_("native.groupSettings.permissions.threads")}>
-        {#if readOnly}
-            <SettingsValue
-                label={$_("native.groupSettings.permissions.separateThreads")}
-                options={[
-                    { id: "on", label: "native.groupSettings.on" },
-                    { id: "off", label: "native.you.off" },
-                ]}
-                value={permissions.threadPermissions === undefined ? "off" : "on"}
-                readOnly
-                onChange={() => {}} />
-        {:else}
-            <SettingsSwitch
-                label={$_("native.groupSettings.permissions.separateThreads")}
-                help={$_("native.groupSettings.permissions.separateThreadsHelp")}
-                on={permissions.threadPermissions !== undefined}
-                disabled={editor.busy}
-                onChange={separateThreads} />
-        {/if}
-        {#if permissions.threadPermissions !== undefined}
-            {@render messageRows("threadPermissions", permissions.threadPermissions, threadPerType)}
-        {/if}
-    </SettingsGroup>
+        <SettingsGroup label={$_("native.groupSettings.permissions.threads")}>
+            {#if readOnly}
+                <SettingsValue
+                    label={$_("native.groupSettings.permissions.separateThreads")}
+                    options={[
+                        { id: "on", label: "native.groupSettings.on" },
+                        { id: "off", label: "native.you.off" },
+                    ]}
+                    value={permissions.threadPermissions === undefined ? "off" : "on"}
+                    readOnly
+                    onChange={() => {}} />
+            {:else}
+                <SettingsSwitch
+                    label={$_("native.groupSettings.permissions.separateThreads")}
+                    help={$_("native.groupSettings.permissions.separateThreadsHelp")}
+                    on={permissions.threadPermissions !== undefined}
+                    disabled={editor.busy}
+                    onChange={separateThreads} />
+            {/if}
+            {#if permissions.threadPermissions !== undefined}
+                {@render messageRows("threadPermissions", permissions.threadPermissions, threadPerType)}
+            {/if}
+        </SettingsGroup>
+    {/if}
 
     {#if !readOnly && changed}
         <!-- the design's: a text link under the cards -->

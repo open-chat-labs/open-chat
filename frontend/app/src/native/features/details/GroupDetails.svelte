@@ -45,6 +45,7 @@
     import { toastStore } from "@src/stores/toast";
     import { interpolateNewUi } from "@i18n/i18n";
     import { navigate } from "@src/utils/navigation";
+    import { isEmbeddedChannel } from "@src/utils/externalContent";
     import { getContext, onMount, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import { afterChatRemoved } from "../../router/locations";
@@ -98,7 +99,10 @@
 
     // Invite is every member's (not in a frozen chat): it opens Invite people for those who may
     // invite or add, and in a public group; it says who can otherwise (logic/members/invitePeople)
-    const tiles = $derived(groupTiles({ canInvite: member && !frozen, muted }, t));
+    // an embedded channel shows a page, not messages: no history, disappearing messages, rules or
+    // muting, and its page's URL in About
+    const embedded = $derived(isEmbeddedChannel(chat));
+    const tiles = $derived(groupTiles({ canInvite: member && !frozen, muted, embedded }, t));
 
     // ---- About, and the Members row: the members held (a large group's first page), highest
     // role first, as the web's panel lists them
@@ -257,7 +261,13 @@
             {#each createdRows as fact (fact.label)}
                 <FactRow label={fact.label} value={fact.value} />
             {/each}
-            <FactRow label={$_("native.details.history")} value={historyValue(chat.historyVisible, t)} />
+            {#if embedded && chat.kind === "channel"}
+                <FactRow label={$_("externalContent.label")} value={chat.externalUrl ?? ""} />
+            {:else}
+                <FactRow
+                    label={$_("native.details.history")}
+                    value={historyValue(chat.historyVisible, t)} />
+            {/if}
         </SettingsGroup>
 
         <SettingsGroup>
@@ -267,7 +277,7 @@
                 onOpen={() => context.push({ kind: "chat_members", chatId: chat.id })} />
         </SettingsGroup>
 
-        {#if member}
+        {#if member && !embedded}
             <SettingsGroup label={$_("native.details.thisChat")}>
                 {#if canSetDisappearing}
                     <DisappearingRow {chat} {context} />
@@ -284,7 +294,7 @@
             </SettingsGroup>
         {/if}
 
-        {#if rules !== ""}
+        {#if rules !== "" && !embedded}
             <SettingsGroup label={$_("native.details.rules")}>
                 <TextRow text={rules} />
             </SettingsGroup>
@@ -292,7 +302,7 @@
 
         {#if showsManage(chat.membership.role, frozen)}
             <SettingsGroup label={$_("native.details.manage.title")}>
-                {#each manageRows(t) as row (row.page)}
+                {#each manageRows(t, embedded) as row (row.page)}
                     <SettingsLink
                         icon={row.icon}
                         label={row.label}

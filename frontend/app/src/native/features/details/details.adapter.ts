@@ -71,10 +71,13 @@ export function searchOnCover(tiles: DetailTile[]): boolean {
     return tiles.length === 1 && tiles[0].id === "search";
 }
 
-/** A group's or channel's tiles: Mute / Search / Invite, Invite only for someone who can invite. */
-export function groupTiles(state: { canInvite: boolean; muted: boolean }, t: Translate): DetailTile[] {
+/**
+ * A group's or channel's tiles: Mute / Search / Invite, Invite only for someone who can invite. An
+ * embedded channel has no messages to be notified of, so no Mute.
+ */
+export function groupTiles(state: { canInvite: boolean; muted: boolean; embedded?: boolean }, t: Translate): DetailTile[] {
     return [
-        muteTile(state.muted, t),
+        ...(state.embedded ? [] : [muteTile(state.muted, t)]),
         searchTile(t),
         ...(state.canInvite
             ? [{ id: "invite" as const, icon: "invite", label: t("native.details.tiles.invite"), on: false }]
@@ -89,13 +92,16 @@ export function showsManage(role: MemberRole, frozen: boolean): boolean {
 
 export type ManageRow = { page: GroupSettingsPage; icon: string; label: string };
 
-/** Manage's rows, in the design's order: Access gates, Rules, Permissions, Bots and webhooks, Stats. */
-export function manageRows(t: Translate): ManageRow[] {
+/**
+ * Manage's rows, in the design's order: Access gates, Rules, Permissions, Bots and webhooks, Stats.
+ * An embedded channel has no messages, so no Rules or Bots and webhooks (isEmbeddedChannel).
+ */
+export function manageRows(t: Translate, embedded = false): ManageRow[] {
     return [
         { page: "gates", icon: "lock", label: t("native.details.manage.gates") },
-        { page: "rules", icon: "rules", label: t("native.details.manage.rules") },
+        ...(embedded ? [] : [{ page: "rules" as const, icon: "rules", label: t("native.details.manage.rules") }]),
         { page: "permissions", icon: "shield", label: t("native.details.manage.permissions") },
-        { page: "bots", icon: "bot", label: t("native.details.manage.bots") },
+        ...(embedded ? [] : [{ page: "bots" as const, icon: "bot", label: t("native.details.manage.bots") }]),
         { page: "stats", icon: "chart", label: t("native.details.manage.stats") },
     ];
 }

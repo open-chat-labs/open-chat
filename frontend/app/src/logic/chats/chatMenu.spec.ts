@@ -72,6 +72,21 @@ describe("chatRowMenu", () => {
         ]);
     });
 
+    test("an embedded channel offers no mute or mark as read: it has no messages", () => {
+        const embedded = {
+            kind: "channel",
+            id: { kind: "channel", communityId: "c", channelId: 1 },
+            externalUrl: "https://dapp.example.com",
+            membership: { ...membership, role: ROLE_MEMBER },
+        } as unknown as ChatSummary;
+        expect(chatRowMenu(embedded, { ...state, unread: 2 })).toEqual([
+            "pin",
+            "favourite",
+            "archive",
+            "leave",
+        ]);
+    });
+
     test("each toggle offers the other way round once it's on", () => {
         const muted = {
             ...directChat,

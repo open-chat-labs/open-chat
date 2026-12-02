@@ -388,6 +388,9 @@
   const lockedSection = (key: ReadOnlySection) => readOnlySections.includes(key);
   const statusOnly = $derived((viewOnly && tabIdx !== 0) || lockedSection(TAB_KEYS[tabIdx] as ReadOnlySection));
   const isCommunity = $derived(noun === 'community');
+  // an embedded channel (it has a URL) shows a page, not messages: like a community, no history, disappearing
+  // messages, message or thread permissions, and no rules
+  const noMessages = $derived(isCommunity || url !== null);
 
   const gateCount = $derived(gates && Array.isArray(gates.rules) ? gates.rules.length : 0);
   // a gate still missing its token or amount can't be saved (the host would get a malformed gate)
@@ -548,17 +551,18 @@
       fixed: lockedSection('history'),
     },
     { title: t('ui.groupSettingsDialog.disappearing'), hint: '', on: disappearOn, set: (v: boolean) => (disappearOn = v), timed: true },
-  ].filter((_, i) => !isCommunity || i === 0)); // a community has no history or messages of its own
+  ].filter((_, i) => !noMessages || i === 0)); // a community or an embedded channel has no messages of its own
 
   // --- About page (embedded + view-only Overview)
   const muted = $derived(muteState.current);
   const favourite = $derived(favState.current);
   const ruleCount = $derived(rulesText.split('\n').map((l) => l.trim()).filter(Boolean).length);
   const facts = $derived([
-    ...(isCommunity ? [] : [history ? { text: t('ui.groupSettingsDialog.factHistory'), icon: 'history' } : { text: t('ui.groupSettingsDialog.factNoHistory'), icon: 'hidden' }]),
-    ...(disappearOn && !isCommunity ? [{ text: t('ui.groupSettingsDialog.factDisappear', { duration: durationText(t, after) }), icon: 'timer' }] : []),
+    ...(url !== null ? [{ text: url, icon: 'embed' }] : []),
+    ...(noMessages ? [] : [history ? { text: t('ui.groupSettingsDialog.factHistory'), icon: 'history' } : { text: t('ui.groupSettingsDialog.factNoHistory'), icon: 'hidden' }]),
+    ...(disappearOn && !noMessages ? [{ text: t('ui.groupSettingsDialog.factDisappear', { duration: durationText(t, after) }), icon: 'timer' }] : []),
     isPublic ? { text: t('ui.groupSettingsDialog.factPublic', { noun }), icon: 'globe' } : { text: t('ui.groupSettingsDialog.factPrivate'), icon: 'lock' },
-    ...(ruleCount
+    ...(ruleCount && url === null
       ? [{ text: t(rulesOn ? 'ui.groupSettingsDialog.factRulesAccept' : 'ui.groupSettingsDialog.factRules', { count: ruleCount }), icon: 'rules', link: true }]
       : []),
   ]);
@@ -986,7 +990,7 @@
                 <span class="switch-hint">{t('ui.groupSettingsDialog.whoCanDoWhatHint')}</span>
               </div>
 
-              {#if !isCommunity}
+              {#if !noMessages}
               <div class="cell">
                 <SegmentedTabs
                   labels={[t('ui.groupSettingsDialog.permGeneral'), t('ui.groupSettingsDialog.permMessages'), t('ui.groupSettingsDialog.permThreads')]}

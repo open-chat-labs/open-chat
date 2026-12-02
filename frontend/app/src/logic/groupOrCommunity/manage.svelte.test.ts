@@ -52,6 +52,21 @@ describe("Manage's pages", () => {
             g.items.map((i) => ("section" in i ? `${i.section}:${i.label}` : `action:${i.action}`)),
         );
 
+    test("an embedded channel has no Rules, Bots or Webhooks: it has no messages", () => {
+        expect(
+            sections({
+                access: { kind: "edit", readOnly: [] },
+                canOpenInvite: false,
+                community: false,
+                canManageUserGroups: false,
+                canConvert: false,
+                canImport: false,
+                canManageWebhooks: true,
+                embedded: true,
+            }),
+        ).toEqual(["main:overview", "members:members", "permissions:permissions", "gates:gates"]);
+    });
+
     // 4b invariant 7 in the nav: someone who can't edit gets About, and no Permissions
     test("someone who can't edit gets About and no Permissions", () => {
         expect(
@@ -63,6 +78,7 @@ describe("Manage's pages", () => {
                 canConvert: false,
                 canImport: false,
                 canManageWebhooks: false,
+                embedded: false,
             }),
         ).toEqual(["main:about", "members:members", "rules:rules", "gates:gates", "bots:bots"]);
         expect(
@@ -74,6 +90,7 @@ describe("Manage's pages", () => {
                 canConvert: true,
                 canImport: true,
                 canManageWebhooks: true,
+                embedded: false,
             }),
         ).toEqual([
             "main:overview",
@@ -98,6 +115,7 @@ describe("Manage's pages", () => {
             community: false,
             canManageUserGroups: false,
             canManageWebhooks: false,
+            embedded: false,
         };
         expect(sections({ ...base, canConvert: true, canImport: false })).toContain(
             "action:convert",
