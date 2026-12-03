@@ -6637,7 +6637,12 @@ export class OpenChat {
                         inflightMessagePromise(result);
                     }
                     if (localUpdates.deleteUnconfirmed(context, messageId)) {
-                        messagesRead.confirmMessage(context, messageIndex, messageId);
+                        messagesRead.confirmMessage(
+                            context,
+                            messageIndex,
+                            messageId,
+                            isOwnMessage(event.event, myUserId, bridgedUsers),
+                        );
                     }
                     this.#markReadIfOwn(context, event.event, myUserId, bridgedUsers);
                     if (latestMessageIndex !== undefined && messageIndex > latestMessageIndex) {
