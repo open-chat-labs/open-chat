@@ -365,7 +365,7 @@
         </div>
 
         {#if blocked.length > 0}
-          <div class="blocked">
+          <div class="blocked-note">
             <div class="blocked-head">
               <span class="blocked-icon"></span>
               <span class="blocked-title">{t('ui.botDialog.blockedTitle', { count: blocked.length })}</span>
@@ -932,7 +932,7 @@
     text-decoration: line-through;
   }
 
-  .blocked {
+  .blocked-note {
     display: flex;
     flex-direction: column;
     gap: var(--space-8);
