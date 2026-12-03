@@ -1,7 +1,8 @@
 <!-- A message's long-press menu and what it opens (native design notes §3.3): the kit's
      MessageLongPressMenu (the quick reactions, then Reply, Forward, Copy, Info, Edit … and, after the
      divider, Delete, Report), the emoji sheet behind the reactions' + (ReactionPicker: the
-     composer's emoji panel's emoji), the forward sheet, the report sheet, and the alert offering
+     composer's emoji panel's emoji), the forward sheet, the report sheet, the reminder sheet (its
+     toast says when it goes off, with View: the OpenChat Bot's DM), and the alert offering
      Diamond for a translation. What each action does is the shared `messageAction`
      (logic/conversation, the web's too); here is how it's shown: toasts (a delete with Undo, which
      restores it, after a native confirm while "ask before deleting" is on; a pin's and an unpin's
@@ -13,6 +14,7 @@
      space it kept for the menu: KeyboardSlot's `menuClosed`). -->
 <script lang="ts">
     import {
+        allChatsStore,
         allUsersStore,
         chatIdentifierToString,
         cryptoLookup,
@@ -42,6 +44,13 @@
         type MessageActionTarget,
     } from "@src/logic/conversation/messageAction";
     import { removeLinkPreview } from "@src/logic/conversation/linkPreview";
+    import {
+        OPENCHAT_BOT_DM,
+        reminderConfirmationRoute,
+        reminderSetText,
+        reminderSubject,
+        setMessageReminder,
+    } from "@src/logic/conversation/reminderSet";
     import { toggleReaction } from "@src/logic/conversation/reaction";
     import { quickReactions as recentReactions } from "@src/stores/quickReactions";
     import { confirmMessageDeletion } from "@src/stores/settings";
@@ -64,6 +73,7 @@
         quickReactions,
     } from "./messageMenu.adapter";
     import ReactionPicker from "./ReactionPicker.svelte";
+    import ReminderSheet from "./ReminderSheet.svelte";
     import ReportSheet from "./ReportSheet.svelte";
 
     type Props = {
@@ -103,10 +113,11 @@
     };
     let pressed = $state<Pressed>();
     let menuOpen = $state(false);
-    // what the menu opened: the emoji sheet, the forward and report sheets, Diamond's alert
+    // what the menu opened: the emoji sheet, the forward, report and reminder sheets, Diamond's alert
     let picking = $state<Pressed>();
     let forwarding = $state<{ chatId: ChatIdentifier; message: Message }>();
     let reporting = $state<Pressed>();
+    let reminding = $state<Pressed>();
     let upgrading = $state(false);
     // a sent message's delete, waiting on the sender's confirm ("ask before deleting")
     let deleting = $state<{ at: Pressed; action: DeleteAction }>();
@@ -154,6 +165,7 @@
         { isOpen: () => picking !== undefined, close: () => (picking = undefined) },
         { isOpen: () => forwarding !== undefined, close: () => (forwarding = undefined) },
         { isOpen: () => reporting !== undefined, close: () => (reporting = undefined) },
+        { isOpen: () => reminding !== undefined, close: () => (reminding = undefined) },
         { isOpen: () => upgrading, close: () => (upgrading = false) },
         { isOpen: () => deleting !== undefined, close: () => (deleting = undefined) },
     ];
@@ -361,6 +373,8 @@
                     forwarding = { chatId: at.chatId, message: outcome.dialog.evt.event };
                 } else if (outcome.dialog.kind === "report") {
                     reporting = at;
+                } else if (outcome.dialog.kind === "remind") {
+                    reminding = at;
                 } else if (outcome.dialog.kind === "delete" && isDelete(action)) {
                     deleting = { at, action };
                     dontAskAgain = false;
@@ -463,6 +477,26 @@
         }
     }
 
+    // set by the OpenChat Bot for exactly this message and time; its toast says when it goes off,
+    // with View: the bot's DM, where its "I will remind you…" lands (at its latest message, as the
+    // web's: reminderConfirmationRoute)
+    async function remind(at: Pressed, remindAt: number, note: string) {
+        const subject = reminderSubject(at.where, at.evt);
+        if (!(await setMessageReminder(client, subject, remindAt, note))) {
+            toastStore.showFailureToast(i18nKey("reminders.failure"));
+            return;
+        }
+        const message = reminderSetText(remindAt, Date.now(), {
+            time: (d) => client.toShortTimeString(d),
+            date: (d) => client.toDateString(d),
+        });
+        context.toast(interpolateNewUi($_, message), {
+            label: $_("reminders.view"),
+            run: () =>
+                navigate(reminderConfirmationRoute(allChatsStore.value.get(OPENCHAT_BOT_DM))),
+        });
+    }
+
     async function report(at: Pressed, reason: ReportReason, deleteToo: boolean) {
         const pending = context.pendingToast($_("native.conversation.report.reporting"));
         const reported = await client.reportMessage(
@@ -539,6 +573,17 @@
     onReport={(reason, deleteToo) => {
         const at = reporting;
         if (at !== undefined) void report(at, reason, deleteToo);
+    }} />
+
+<ReminderSheet
+    open={reminding !== undefined}
+    onClose={() => {
+        reminding = undefined;
+        settle();
+    }}
+    onCreate={(remindAt, note) => {
+        const at = reminding;
+        if (at !== undefined) void remind(at, remindAt, note);
     }} />
 
 <NativeAlert

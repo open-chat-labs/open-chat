@@ -291,6 +291,7 @@
         type MessageOffer,
         type OfferedAction,
     } from "@src/logic/conversation/messageOffer";
+    import { reminderSubject } from "@src/logic/conversation/reminderSet";
     import { revealedDeletion } from "@src/logic/conversation/revealedDeletion";
     import { toggleReaction } from "@src/logic/conversation/reaction";
     import { askToSignIn, signInFirst } from "@src/logic/auth/guestPass";
@@ -1560,9 +1561,7 @@
         if (dialog?.kind === "remind") {
             screen.dialogs.open({
                 kind: "remind_message",
-                chatId,
-                eventIndex: dialog.evt.index,
-                threadRootMessageIndex,
+                ...reminderSubject({ chatId, threadRootMessageIndex }, dialog.evt),
             });
         }
     }

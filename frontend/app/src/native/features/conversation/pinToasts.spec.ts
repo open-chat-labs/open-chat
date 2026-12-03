@@ -1,5 +1,9 @@
 import { type MultiUserChatIdentifier, type Toast } from "@client";
-import type { PendingToast, ToastUndo } from "@openchat/ui/src/native/toastQueue.svelte";
+import type {
+    PendingToast,
+    ToastAction,
+    ToastUndo,
+} from "@openchat/ui/src/native/toastQueue.svelte";
 import { PendingRemovals } from "@src/logic/chats/pendingRemovals.svelte";
 import { toastStore } from "@src/stores/toast";
 import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from "vitest";
@@ -86,7 +90,7 @@ describe("pinning", () => {
 describe("unpinning", () => {
     const DELAY = 5000;
     let removals: PendingRemovals;
-    let undo: ToastUndo | undefined;
+    let undo: ToastUndo | ToastAction | undefined;
     let dismissed: Mock<() => void>;
     let context: Parameters<typeof unpinWithUndo>[1];
 
@@ -97,7 +101,7 @@ describe("unpinning", () => {
         dismissed = vi.fn();
         context = {
             removals,
-            toast: (_message: string, u?: ToastUndo) => {
+            toast: (_message: string, u?: ToastUndo | ToastAction) => {
                 undo = u;
                 return dismissed;
             },

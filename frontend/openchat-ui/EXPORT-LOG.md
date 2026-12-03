@@ -1557,3 +1557,10 @@
 - `meta.json`: the three props added to `UserDialog`'s entry.
 - Used by the app: the web user card (v3 web UI polish, #10810).
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — MessageGroup press feedback, a toast action in place of Undo (#10836), by hand
+- `MessageGroup`: `pressScale` (default off): halfway through a touch hold (250ms of the 500ms) the message's row eases down to 0.95 (150ms ease-out), back on release or a move; it snaps back to full size just before the menu opens, so the menu measures and copies it at its size. None under reduced motion. `meta.json` updated.
+- `MessageLongPressMenu`: the message's copy eases in from 0.95 (150ms ease-out, none under reduced motion), the way back from the hold.
+- `ToastQueue.show` takes a `ToastAction` (`{ label, run }`) in place of an Undo: the toast shows `actionLabel` (`NativeToast`) with the check icon (`Toasts`), stays 5s, and goes as the action runs. `meta.json` updated (`Toasts`).
+- Used by the app: the native conversation's long-press (the old mobile tree's press feedback), and the native reminder toast's View, which opens the OpenChat Bot's DM.
+- Not in the design export: to take back to it.
