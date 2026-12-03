@@ -3363,6 +3363,7 @@
         "votersPublic": "Voters will be public"
     },
     "preferredLanguage": "Preferred language",
+    "preferredLanguageCaps": "LANGUAGE",
     "premiumItem": {
         "botEmojis": "Bot emoji pack",
         "customProfileBackground": "Custom profile background",

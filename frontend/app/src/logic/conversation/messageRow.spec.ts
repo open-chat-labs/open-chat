@@ -72,6 +72,8 @@ const ctx: ConversationContext = {
     dailyResult: () => ({ verification: { kind: "pending" }, drawable: true, offersPlay: false }),
     undeleting: () => false,
     referralLink: "https://oc.app/?ref=me",
+    relayed: () => undefined,
+    linkedUserName: (id) => id,
     twitchParent: "oc.app",
     token: (ledger) =>
         ledger === "icp"
@@ -1391,6 +1393,7 @@ describe("a conversation's context", () => {
                     return latest - 4;
                 },
                 canonicalOrigin: () => "https://oc.app",
+                bridgedAvatarUrl: () => "",
             },
             chat,
             me: "me",
@@ -1420,6 +1423,7 @@ describe("a conversation's context", () => {
             twitchParent: undefined,
             proposalTopics: new Map(),
             proposalVotes: new Map(),
+            bridgedUsers: new Map(),
             dailyResult: () => ({
                 verification: { kind: "pending" },
                 drawable: true,
@@ -1442,6 +1446,7 @@ describe("a conversation's context", () => {
                 isChatReadOnly: () => false,
                 unreadThreadMessageCount: () => 0,
                 canonicalOrigin: () => "https://oc.app",
+                bridgedAvatarUrl: () => "",
             },
             chat: undefined,
             me: "me",
@@ -1471,6 +1476,7 @@ describe("a conversation's context", () => {
             twitchParent: undefined,
             proposalTopics: new Map(),
             proposalVotes: new Map(),
+            bridgedUsers: new Map(),
             dailyResult: () => ({
                 verification: { kind: "pending" },
                 drawable: true,
@@ -1505,6 +1511,7 @@ describe("a conversation's context", () => {
                 isChatReadOnly: () => false,
                 unreadThreadMessageCount: () => 0,
                 canonicalOrigin: () => "https://oc.app",
+                bridgedAvatarUrl: () => "",
             },
             chat: undefined,
             me: "me",
@@ -1534,6 +1541,7 @@ describe("a conversation's context", () => {
             twitchParent: undefined,
             proposalTopics: new Map(),
             proposalVotes: new Map(),
+            bridgedUsers: new Map(),
             dailyResult: () => ({
                 verification: { kind: "pending" },
                 drawable: true,

@@ -3303,6 +3303,7 @@
         "votersPublic": "Les électeurs seront publics"
     },
     "preferredLanguage": "Langue préférée",
+    "preferredLanguageCaps": "LANGUE",
     "premiumItem": {
         "botEmojis": "Pack d'émojis de robots",
         "customProfileBackground": "Arrière-plan de profil personnalisé",

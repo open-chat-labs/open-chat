@@ -1,9 +1,14 @@
 <!-- Voice note bubble: play/pause button, seekable waveform, speed toggle (1x → 1.5x → 2x), elapsed / total and time.
      cornerBottomLeft (px or any CSS length) overrides the tail corner, e.g. to sit flush against a reply strip.
      By hand: `side` 'sent' is the sent bubble's colours only, as ChatBubble's (every bubble is left-aligned, so the
-     shape is the same for both sides); `mirror` flips the corners for a right-aligned layout (mobile, native). -->
+     shape is the same for both sides); `mirror` flips the corners for a right-aligned layout (mobile, native).
+     By hand (2026-12-03, #10803), as FileMessage's and MediaMessage's: a `caption` under it, the stamp then at the caption's
+     end; the stamp is MessageStamp ("Edited · " for an `edited` caption, your own's `status` tick, a revealed deleted
+     message's bin with `deletedBy` / `deletedAt`); `upload`: { state: 'uploading', progress } → a ring with cancel
+     (onCancel) in the play button's place; { state: 'failed' } → retry (onRetry) there and a red line under it. -->
 <script lang="ts">
   import { useT } from '../i18n';
+  import MessageStamp, { type MessageStatus } from './MessageStamp.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
   import Waveform from './Waveform.svelte';
 
@@ -30,15 +35,31 @@
     onQuote?: () => void;
     lastInGroup?: boolean;
     time: string;
+    caption?: string;
+    /** Its caption edited: "Edited · " before the time. */
+    edited?: boolean;
+    /** Your own's tick (MessageStamp); sent messages default to delivered. None while uploading or failed. */
+    status?: MessageStatus | null;
+    /** A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when. */
+    revealed?: boolean;
+    /** Who deleted it, the bin's popover's first line as the host words it ("Deleted by Alice"). */
+    deletedBy?: string;
+    /** When it was deleted ("Today at 14:32"), the popover's second line. */
+    deletedAt?: string;
+    upload?: { state: 'uploading' | 'failed'; progress?: number } | null;
+    /** Resource key (or literal text). */
+    failedText?: string;
     cornerBottomLeft?: number | string | null;
     playing?: boolean;
     onPlay?: () => void;
     onPause?: () => void;
     onSpeedChange?: (speed: Speed) => void;
     onSeek?: (fraction: number) => void;
+    onRetry?: () => void;
+    onCancel?: () => void;
   }
 
-  let { progress = 0, levels, elapsed, total, speed = '1x', side = 'received', mirror = false, quoteName = '', quoteText = '', onQuote, lastInGroup = true, time, cornerBottomLeft = null, playing = false, onPlay, onPause, onSpeedChange, onSeek }: Props = $props();
+  let { progress = 0, levels, elapsed, total, speed = '1x', side = 'received', mirror = false, quoteName = '', quoteText = '', onQuote, lastInGroup = true, time, caption = '', edited = false, status, revealed = false, deletedBy = '', deletedAt = '', upload = null, failedText = 'ui.voiceMessage.failed', cornerBottomLeft = null, playing = false, onPlay, onPause, onSpeedChange, onSeek, onRetry, onCancel }: Props = $props();
   const t = useT();
 
   // play state, seeking and speed changes stick locally until the parent sends new values
@@ -47,6 +68,9 @@
   let speedIndex = $derived(Math.max(0, SPEEDS.indexOf(speed)));
 
   const sent = $derived(side === 'sent');
+  const uploading = $derived(upload?.state === 'uploading');
+  const failed = $derived(upload?.state === 'failed');
+  const ticked = $derived(sent && !uploading && !failed);
   // on the sent bubble's own shade the accent wouldn't show: the bubble's text colours instead
   const SENT_WAVE = {
     playedColor: 'var(--bubble-text)',
@@ -76,13 +100,24 @@
   }
 </script>
 
+{#snippet stamp(live: boolean)}<MessageStamp {time} sent={ticked} {status} {edited} {revealed} {deletedBy} {deletedAt} {live} />{/snippet}
+
 <div class="row" class:mirror>
   <div class="bubble" class:sent class:mirror data-bubble-sent={sent ? '' : undefined} class:last={lastInGroup} style:border-end-start-radius={bottomLeft}>
     {#if quoteName}<ReplyQuote name={quoteName} text={quoteText} sent={side === 'sent'} onOpen={onQuote} />{/if}
     <div class="controls">
-      <div class="play" class:playing={isPlaying} onclick={togglePlay} role="button" tabindex="0" aria-label={t(isPlaying ? 'ui.voiceMessage.pause' : 'ui.voiceMessage.play')}>
-        <span class="play-icon"></span>
-      </div>
+      {#if uploading}
+        <span class="play progress">
+          <span class="ring" style:background="conic-gradient(var(--voice-ink) {Math.round((upload?.progress || 0) * 360)}deg,var(--overlay-2) 0)"></span>
+          <span class="cancel" onclick={onCancel} role="button" tabindex="0" aria-label={t('ui.voiceMessage.cancelUpload')}></span>
+        </span>
+      {:else if failed}
+        <span class="play" onclick={onRetry} role="button" tabindex="0" aria-label={t('ui.voiceMessage.retryUpload')}><span class="retry-icon"></span></span>
+      {:else}
+        <div class="play" class:playing={isPlaying} onclick={togglePlay} role="button" tabindex="0" aria-label={t(isPlaying ? 'ui.voiceMessage.pause' : 'ui.voiceMessage.play')}>
+          <span class="play-icon"></span>
+        </div>
+      {/if}
       <div class="wave">
         <Waveform
           levels={levels?.length ? levels : LEVELS}
@@ -98,22 +133,29 @@
     </div>
     <div class="meta">
       <span class="clock">{elapsed}<span class="slash"> / </span><span class="total">{total}</span></span>
-      <span class="time">{time}</span>
+      {#if !caption}<span class="time">{@render stamp(true)}</span>{/if}
     </div>
+    {#if caption}
+      <p class="caption">{caption}<span class="time spacer" aria-hidden="true">{@render stamp(false)}</span><span class="time corner">{@render stamp(true)}</span></p>
+    {/if}
   </div>
+  {#if failed}<span class="failed-line"><span class="failed-icon"></span>{t(failedText)}</span>{/if}
 </div>
 
 <style lang="scss">
   @use '../styles/mixins' as *;
 
   .row {
+    --voice-ink: var(--ink);
     width: 100%;
     display: flex;
-    justify-content: flex-start;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
 
     /* a right-aligned layout: the bubble at the inline end */
     &.mirror {
-      justify-content: flex-end;
+      align-items: flex-end;
     }
   }
 
@@ -134,6 +176,7 @@
     padding: var(--space-10) var(--space-14) var(--space-10) var(--space-12);
 
     &.sent {
+      --voice-ink: var(--bubble-text);
       background: var(--bubble-send-bg);
       box-shadow: var(--bubble-shadow);
     }
@@ -217,6 +260,22 @@
     }
   }
 
+  .ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    mask: radial-gradient(circle, transparent 12px, #000 13px);
+  }
+
+  .cancel {
+    @include icon(close, 12px, var(--voice-ink), $flex: null);
+    cursor: pointer;
+  }
+
+  .retry-icon {
+    @include icon(refresh, 14px, var(--voice-ink), $flex: null);
+  }
+
   .wave {
     flex: 1;
     min-width: 0;
@@ -286,12 +345,52 @@
 
   .time {
     flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     font: var(--weight-regular) var(--text-xs) / 1 var(--font-mono);
     color: var(--meta);
 
     .sent & {
       color: var(--bubble-text-soft);
     }
+  }
+
+  .caption {
+    position: relative;
+    margin: 0;
+    font: var(--weight-regular) var(--text-base) / 1.45 var(--font-sans);
+    color: var(--bubble-recv-text);
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+
+    .sent & {
+      color: var(--bubble-text);
+    }
+  }
+
+  /* invisible copy reserves room on the last line so the stamp never overlaps text */
+  .spacer {
+    visibility: hidden;
+    margin-left: 9px;
+  }
+
+  .corner {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+  }
+
+  .failed-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: 500 12.5px/1 var(--font-sans);
+    color: var(--status-danger);
+  }
+
+  .failed-icon {
+    @include icon(failed, 13px, $flex: null);
   }
 
   @keyframes voiceHalo {

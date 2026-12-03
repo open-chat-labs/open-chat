@@ -1,8 +1,10 @@
 <!-- Poll: header tile (question + rule chips), option rows with slim bars (voter avatars on public polls), footer tile.
      Results stay hidden until you vote (the host can say otherwise with showResults). Radios for single choice, checkboxes for multiple.
-     Controlled via `myVotes` + onVote(indexes), or uncontrolled; readonly locks it. -->
+     Controlled via `myVotes` + onVote(indexes), or uncontrolled; readonly locks it. By hand (2026-12-03, #10803): the stamp
+     is MessageStamp, with your own's `status` tick and a revealed deleted message's bin (`revealed`, `deletedBy`, `deletedAt`). -->
 <script lang="ts">
   import { useT } from '../i18n';
+  import MessageStamp, { type MessageStatus } from './MessageStamp.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
   import AvatarStack from './AvatarStack.svelte';
 
@@ -30,6 +32,14 @@
     showResults?: boolean;
     side?: 'received' | 'sent';
     time: string;
+    /** Your own's tick (MessageStamp); sent messages default to delivered. */
+    status?: MessageStatus | null;
+    /** A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when. */
+    revealed?: boolean;
+    /** Who deleted it, the bin's popover's first line as the host words it ("Deleted by Alice"). */
+    deletedBy?: string;
+    /** When it was deleted ("Today at 14:32"), the popover's second line. */
+    deletedAt?: string;
     lastInGroup?: boolean;
     /** Your own at the inline end (native): the corners mirrored, as ChatBubble's `mirror`. */
     mirror?: boolean;
@@ -55,6 +65,10 @@
     showResults,
     side = 'received',
     time,
+    status,
+    revealed = false,
+    deletedBy = '',
+    deletedAt = '',
     lastInGroup = true,
     mirror = false,
     quoteName = '',
@@ -123,7 +137,7 @@
       {#if publicVotes && show && onViewVotes}<span class="view" onclick={onViewVotes} role="button" tabindex="0">{t('ui.pollMessage.viewVotes')}</span>{/if}
     </div>
   </div>
-  <div class="time">{time}</div>
+  <div class="time"><MessageStamp {time} {sent} {status} {revealed} {deletedBy} {deletedAt} /></div>
 </div>
 
 <style lang="scss">
@@ -366,7 +380,9 @@
 
   .time {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
+    gap: 4px;
     padding: 6px 10px 4px;
     font: 400 11px/1 var(--font-mono);
     color: var(--msg-soft);

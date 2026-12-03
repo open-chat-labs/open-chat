@@ -3303,6 +3303,7 @@
         "votersPublic": "मतदाता सार्वजनिक होंगे"
     },
     "preferredLanguage": "पसंदीदा भाषा",
+    "preferredLanguageCaps": "भाषा",
     "premiumItem": {
         "botEmojis": "बॉट इमोजी पैक",
         "customProfileBackground": "कस्टम प्रोफ़ाइल पृष्ठभूमि",

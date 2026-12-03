@@ -3303,6 +3303,7 @@
         "votersPublic": "המצביעים יהיו פומביים"
     },
     "preferredLanguage": "שפה מועדפת",
+    "preferredLanguageCaps": "שפה",
     "premiumItem": {
         "botEmojis": "חבילת אימוג'י של בוט",
         "customProfileBackground": "רקע פרופיל מותאם אישית",
