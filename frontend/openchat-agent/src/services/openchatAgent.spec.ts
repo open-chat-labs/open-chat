@@ -2185,6 +2185,15 @@ describe("OpenChatAgent swapping tokens", () => {
             expect(poolChecks.size).toBe(0);
         });
 
+        test("a pool holding only a token it doesn't know the fee of isn't waited on", async () => {
+            recordedSwaps = [recorded(1n, POOL, 1)];
+            unusedBalances = [{ ledger: THEM, balance: 500n }];
+
+            await recover();
+            expect(calls.map((c) => c[0])).toEqual(["tokenSwaps", "unusedBalances"]);
+            expect(poolChecks.size).toBe(0);
+        });
+
         test("a pool whose balance can't be withdrawn is checked again next time", async () => {
             recordedSwaps = [recorded(1n, POOL, 1)];
             withdrawSucceeds = false;

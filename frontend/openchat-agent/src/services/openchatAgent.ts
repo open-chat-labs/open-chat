@@ -5140,7 +5140,9 @@ export class OpenChatAgent extends EventTarget {
     ): Promise<boolean> {
         let check = await this.checkPool(poolClient);
         let unchanged = (_ledger: string, _balance: bigint) => true;
-        if (recheckAfterMs !== undefined && check.balances.some((b) => b.worthWithdrawing)) {
+        // A balance of a token whose fee isn't known can't be withdrawn, so isn't worth waiting for
+        const withdrawable = check.balances.some((b) => b.worthWithdrawing && b.fee !== undefined);
+        if (recheckAfterMs !== undefined && withdrawable) {
             const first = new Map(check.balances.map((b) => [b.ledger, b.balance]));
             unchanged = (ledger, balance) => first.get(ledger) === balance;
             await delay(recheckAfterMs);
