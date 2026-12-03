@@ -9495,7 +9495,7 @@
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": "The other participants: id, name, initial, grad, avatarUrl, muted, speaking (from audio levels), stream (MediaStream)."
+        "doc": "The other participants: id, name, initial, grad, avatarUrl, muted, speaking (from audio levels), stream (MediaStream), demotable (a broadcast's speaker the host can send back to the audience)."
       },
       {
         "name": "self",
@@ -9774,6 +9774,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The host turned that request down."
+      },
+      {
+        "name": "onDemote",
+        "type": "(id: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The host sent that speaker back to the audience: Make viewer on a demotable person's tile."
       }
     ],
     "group": "features"

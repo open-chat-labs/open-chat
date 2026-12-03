@@ -1449,3 +1449,9 @@
 - `ReactionChips`: a touch's long-press on a reaction chip opens its popover (at `LONG_PRESS_MS`, or as the browser's `contextmenu` says it's held), not the message's menu (the chip stops the press reaching `MessageGroup`) nor the browser's menu (`contextmenu` prevented, no iOS callout, the image emoji not the press's target); the release's click doesn't toggle the reaction, and the next touch anywhere closes it. A tap still toggles; a right-click is still the message's menu.
 - `LongPressMenu`, `MessageLongPressMenu`: their layer prevents `contextmenu`, so a browser that fires its own context menu after the app's long-press (on what's under the finger by then, the layer; seen in a desktop browser's touch emulation) doesn't open it over the menu.
 - `LongPressGesture` moves from `native/longPress.ts` to `lib/longPressGesture.ts` (with its spec), so `ReactionChips` uses the same long-press as the native rows (held 450ms, the browser's context menu, the release's click swallowed) without `lib` importing `native`. `native/longPress.ts` re-exports it; nothing that imports it changes. New `pressing` getter: a context menu while a touch is down is the chip's, otherwise a right click (the message's menu).
+
+## 2026-12-03 — demote a broadcast's speaker (#10828), by hand
+- `CallPanel`: `CallPerson.demotable` and `onDemote(id)` (optional). A demotable person's tile, on stage or in the sharing strip, gets Make viewer (`ui.callPanel.demote`) in its top corner, a small overlay `RoundIconButton` like the request cards' buttons. Without `onDemote`, nothing shows.
+- `meta.json`: `CallPanel.onDemote`, and `people`'s doc names `demotable`.
+- Used by the app: the web call view, for a broadcast's host.
+- Not in the design export: to take back to it.
