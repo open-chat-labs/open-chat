@@ -37,6 +37,7 @@
     import type { DialogProps, LocalDialog } from "../app/dialogs";
     import { ttlDurationId } from "@src/logic/chats/disappearingMessages";
     import { favouriteDm, muteDm, setDmDisappearing } from "@src/logic/chats/dmSettings";
+    import { OFFERED_MUTE_SPANS } from "@src/logic/chats/muteChat";
     import { userDialogLoadingProps, userDialogProps } from "./user.adapter";
     import { profileAvatarUrl } from "../profile/profile.adapter";
 
@@ -178,6 +179,7 @@
     fav={dm !== undefined && $favouritesStore.has(dm.id)}
     disappearOn={dm?.eventsTTL !== undefined}
     disappearAfter={ttlDurationId(dm?.eventsTTL)}
+    muteSpans={OFFERED_MUTE_SPANS}
     onMuteChange={dm && ((key) => dm && muteDm(client, dm, key !== null, $_))}
     onToggleFavourite={dm && ((fav) => dm && favouriteDm(client, dm, fav))}
     onDisappearChange={dm && ((setting) => dm && setDmDisappearing(client, dm, setting))}

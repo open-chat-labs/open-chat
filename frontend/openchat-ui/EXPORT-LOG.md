@@ -1532,4 +1532,12 @@
 - `lib/searchTabs`: `searchTabBadges` takes the pending kinds and gives `null` for their badges and All's.
 - `meta.json` updated for the new props.
 - Used by the app: the web chat list (and the native Chats rows' `previewAuthorLoading`).
+
+## 2026-12-03 — the group panel's Leave, call tile, role counts and mute lengths (#10822), by hand
+- `MuteKey` (`'8h' | '1w' | 'always'`) moves to `lib/types.ts`, shared by `GroupPanel`, `DmPanel` and `UserDialog`, which each had their own copy.
+- `GroupPanel`, `DmPanel`, `UserDialog`: `muteSpans` (optional, every length by default), the lengths their mute menus offer. A host that can't keep a length leaves it out.
+- `GroupPanel`: `canLeave` (optional, true by default) hides the ⋯ menu's Leave; `canCall` (optional, true by default) hides the Video call tile, whose action is `tileHandlers.video`.
+- `GroupPanel`: `ownerCount` / `adminCount` may be `null`, for a host that holds only some members and so can't count them: the summary line gives the member total alone (`ui.groupPanel.memberCount`).
+- `meta.json` updated (the new props; `ownerCount` and `adminCount`'s type and doc).
+- Used by the app: the web group panel offers Leave only when the user can leave, wires the Video call tile to the header's call, gives a large chat's member total without role counts, and offers only "Until I turn it back on" in every mute menu (the client keeps no mute length yet, #1255).
 - Not in the design export: to take back to it.

@@ -8,6 +8,7 @@
     import {
         allUsersStore,
         anonUserStore,
+        blockedUsersStore,
         bridgedUsersStore,
         favouritesStore,
         chatIdentifierToString,
@@ -58,13 +59,13 @@
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
     import { typedMentions } from "@src/logic/conversation/typedMentions";
     import { messageAuthorId, messageAuthorName } from "@src/logic/chats/latestMessagePreview";
-    import { muteChat } from "@src/logic/chats/muteChat";
+    import { muteChat, OFFERED_MUTE_SPANS } from "@src/logic/chats/muteChat";
     import { signInFirst, signInFirstOrCancel } from "@src/logic/auth/guestPass";
     import {
+        canLeave as canLeaveCollection,
         chatDetailsPermissions,
         chatRulesText,
         communityDetailsPermissions,
-        communityMenuPermissions,
     } from "@src/logic/groupOrCommunity/detailsPermissions";
     import { toastStore } from "@src/stores/toast";
     import { navigate } from "@src/utils/navigation";
@@ -95,6 +96,8 @@
     } from "./group.adapter";
     import { leaveOrDeleteFor } from "./manage.adapter";
     import { groupAvatarLookups } from "@src/logic/chats/chatRow";
+    import { activeVideoCall } from "@src/stores/video";
+    import { chatCall, startChatCall } from "../call/chatCall";
 
     // what GroupPanel's user group actions send with onDialog("usergroup")
     type UserGroupDialogRequest = { dialogMode: "create" | "edit" | "delete"; key: string | null };
@@ -216,6 +219,16 @@
             : usersFromIds($allUsersStore, members.blocked).map((u) => userPerson(u, "BLOCKED")),
     );
     const owner = $derived(held.find((m) => m.role === ROLE_OWNER));
+    // a large chat holds only its first page of members, so its owners and admins can't be counted:
+    // the summary gives its member total alone (#10822)
+    const roleCounts = $derived.by(() => {
+        const all = held;
+        if (collection === undefined || client.membersIncomplete(collection.id)) return null;
+        return {
+            owners: all.filter((m) => m.role === ROLE_OWNER).length,
+            admins: all.filter((m) => m.role === ROLE_ADMIN).length,
+        };
+    });
 
     const header = $derived(
         collection === undefined
@@ -364,8 +377,9 @@
         }
     }
 
-    // A chat mutes without a duration: the panel's spans all mute until unmuted (#10822). A
-    // community mutes all its channels, which can't be undone from here (as in the old menus)
+    // A chat mutes without a duration, so the panel offers only "until I turn it back on"
+    // (OFFERED_MUTE_SPANS). A community mutes all its channels, which can't be undone from here (as
+    // in the old menus)
     // a guest is asked to sign in instead (logic/auth/guestPass), for the favourite too: the panel
     // rolls the mute back, saying nothing (a change given up: CANCELLED)
 
@@ -403,8 +417,16 @@
               : chatDetailsPermissions(client, collection, community, $anonUserStore),
     );
 
-    // GroupPanel offers Leave to everyone, so the rules are checked here (#10822). Settings and
-    // invite open Manage: the editor or, for someone who can't edit, the About page.
+    // Leave only when it can work (#10822). Settings and invite open Manage: the editor or, for
+    // someone who can't edit, the About page.
+    const canLeave = $derived(collection !== undefined && canLeaveCollection(client, collection));
+
+    // the Video call tile: the call the conversation header's buttons offer
+    const call = $derived(
+        chat === undefined || communityScope
+            ? ({ show: false } as const)
+            : chatCall(client, chat, $activeVideoCall, $blockedUsersStore),
+    );
     // TODO(4b): bots, webhooks, convert, import and new channels (parts 4-5)
     // ── bots: a group's, or a channel's community's ──
 
@@ -471,13 +493,7 @@
             manage(panelViewSection(tab ?? "main"));
             return;
         }
-        const allowed =
-            kind === "delete"
-                ? permissions?.canDelete
-                : kind === "leave" &&
-                  (collection.kind === "community"
-                      ? communityMenuPermissions(client, collection).canLeave
-                      : client.canLeaveGroup(collection.id));
+        const allowed = kind === "delete" ? permissions?.canDelete : kind === "leave" && canLeave;
         if (allowed) {
             dialogs.open({
                 kind: "leave_or_delete",
@@ -548,6 +564,9 @@
         canManageUserGroups={permissions?.canManageUserGroups ?? false}
         canEdit={permissions?.canEdit ?? false}
         canDelete={permissions?.canDelete ?? false}
+        {canLeave}
+        canCall={call.show}
+        tileHandlers={{ video: () => chat && startChatCall(call, chat.id) }}
         permissions={collection.kind === "community"
             ? communityPermissionsValue(collection.permissions)
             : permissionsValue(collection.permissions)}
@@ -572,10 +591,12 @@
         muteEveryone={collection.kind === "community"
             ? undefined
             : collection.membership.atEveryoneMuted}
+        muteSpans={OFFERED_MUTE_SPANS}
         onMuteChange={mute}
         onMuteEveryoneChange={muteEveryone}
-        ownerCount={held.filter((m) => m.role === ROLE_OWNER).length}
-        adminCount={held.filter((m) => m.role === ROLE_ADMIN).length}
+        memberTotal={roleCounts === null ? collection.memberCount : undefined}
+        ownerCount={roleCounts === null ? null : roleCounts.owners}
+        adminCount={roleCounts === null ? null : roleCounts.admins}
         {viewRequest}
         storageKey=""
         onViewChange={(v) => {
