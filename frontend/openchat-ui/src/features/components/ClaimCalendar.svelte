@@ -256,6 +256,8 @@
   }
 
   function page(step: number) {
+    // loading: the arrows say they're off (aria-disabled), and they are
+    if (loading) return;
     monthOffset = Math.min(calendar.maxOffset, Math.max(0, monthOffset - step));
     openDay = null;
     picked = null;
