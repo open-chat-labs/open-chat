@@ -1459,6 +1459,13 @@
 - `DmPanel`: `loading` (optional). The cover with Close, the Mute / Favourite pills, the cards' labels (Member since, About), This chat's settings and the footer are real. The picture is Skeleton's shimmer (the `skeleton-shimmer` mixin), the name and the handle are `SkeletonText`, and the cards' values are `SkeletonText` inside `DetailSection`'s prose slot. Nothing opens the profile meanwhile, and `title` / `memberSince` may be empty.
 - `GroupPanel`: `loading` (optional), on the main page (the quick panel). The cover with Close or back, the pills and the online card are real. The picture, the title, the byline and the about are the shimmer, "View all N" is a short shimmer bar, and the online list shows `membersLoading`'s skeleton. `title` may be empty.
 - `UserDialog`: `loading` (optional). The dialog opens at once with its cover, Close, the DM pills and tabs, the facts' labels and the footer real. The picture, the name, the handle, the facts' values and an About card are the shimmer. The host passes `facts` with their labels and empty values.
+- After review:
+  - **The delay:** the loading parts (the picture's shimmer, the text bars) wait the skeletons' delay and then fade in, like `Skeleton`'s rows. This uses `global.css`'s new `.oc-loading-part` (keyframes `oc-loading-in`, reading `--skeleton-delay-from` / `--skeleton-fade`), with `pinSkeletonWait` on each, all per-load elements. A profile that arrives a moment later never flashes them. The picture's place shows plain (`--surface-1`, its ring) meanwhile.
+  - **Inert controls:** while loading, the controls are inert, and only the cover's Close / back is live:
+    - `DmPanel`: the pills, This chat and the footer.
+    - `UserDialog`: the pills, the tabs and the footer.
+    - `GroupPanel`: the pills keep their room but are unseen (the chat's settings aren't known), the online card's footer is inert, and the cover has no other buttons. `loading` implies `membersLoading`.
+  - **Layout:** `DmPanel`'s loading cards keep the loaded layout (Member since in its pair, no About).
 - `skeleton-shimmer` takes an optional `$under`: an opaque colour under the translucent tint, so a picture's shimmer hides what it sits over (the cover), as the picture does. The three panels' pictures use it with `--surface-1`.
 - Docs: the DM panel and the group's quick panel in their loading state, beside the loaded ones (Features).
 - `meta.json` updated (the three).

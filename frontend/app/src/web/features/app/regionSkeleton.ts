@@ -124,3 +124,13 @@ export function groupPanelScope(region: RegionShape): GroupPanelScope | undefine
 export function skeletonDrawsOwnBack(skeleton: RegionSkeleton | undefined): boolean {
     return skeleton?.kind === "walletMain";
 }
+
+/**
+ * Whether a region's skeleton gets the right column's Close (RegionScreen's: back to the panel
+ * before, or the column closed): a DM's panel and a group's quick panel, whose cover draws Close /
+ * back, which is the only way out of a modal column while their code loads. A thread's closes the
+ * thread (DetailsColumn gives it that).
+ */
+export function skeletonClosesPanel(skeleton: RegionSkeleton | undefined): boolean {
+    return skeleton?.kind === "dmPanel" || skeleton?.kind === "groupPanel";
+}

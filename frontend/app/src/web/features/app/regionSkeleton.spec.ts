@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { regionSkeleton, skeletonDrawsOwnBack } from "./regionSkeleton";
+import { regionSkeleton, skeletonClosesPanel, skeletonDrawsOwnBack } from "./regionSkeleton";
 
 const wide = { narrow: false };
 const narrow = { narrow: true, back: "/chats" };
@@ -128,5 +128,18 @@ describe("skeletonDrawsOwnBack", () => {
         ).toBe(false);
         expect(skeletonDrawsOwnBack({ kind: "thread" })).toBe(false);
         expect(skeletonDrawsOwnBack(undefined)).toBe(false);
+    });
+});
+
+describe("skeletonClosesPanel", () => {
+    test("the right column's panels keep their Close live while their code loads", () => {
+        expect(skeletonClosesPanel({ kind: "dmPanel", back: false })).toBe(true);
+        expect(skeletonClosesPanel({ kind: "groupPanel", scope: "group", back: true })).toBe(true);
+    });
+
+    test("a thread closes itself (DetailsColumn's), the others have no Close", () => {
+        expect(skeletonClosesPanel({ kind: "thread" })).toBe(false);
+        expect(skeletonClosesPanel({ kind: "wallet" })).toBe(false);
+        expect(skeletonClosesPanel(undefined)).toBe(false);
     });
 });

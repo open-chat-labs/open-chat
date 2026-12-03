@@ -165,7 +165,7 @@
 <!-- open at once: in its loading state until their profile is in (#10779), where nothing showed;
      the same dialog then fills in, so it neither closes nor opens again -->
 <UserDialog
-    {...userProps ?? userDialogLoadingProps(userId)}
+    {...userProps ?? userDialogLoadingProps(userId, !$disableChit)}
     isSelf={isMe}
     blocked={block.kind === "unblock"}
     onBlock={block.kind === "block" ? blockUser : undefined}

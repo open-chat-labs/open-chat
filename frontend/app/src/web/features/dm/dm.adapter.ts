@@ -39,6 +39,15 @@ export function dmChatProps(input: DmChatInput) {
     };
 }
 
+/**
+ * DmPanel's props while the other person's profile loads (#10779), with `loading`: no person yet
+ * (their picture, name and dates shimmer) and the DM's own settings where the chat is known
+ * (dmChatProps); without it, the panel's defaults, inert meanwhile.
+ */
+export function dmLoadingProps(chat: ReturnType<typeof dmChatProps> | undefined) {
+    return { title: "", memberSince: "", ...chat };
+}
+
 export function dmPanelProps(input: DmPanelInput) {
     return {
         ...dmChatProps(input),

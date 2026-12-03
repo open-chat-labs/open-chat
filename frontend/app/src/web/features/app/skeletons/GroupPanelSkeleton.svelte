@@ -1,15 +1,16 @@
-<!-- A group's or channel's quick panel while its code loads: its loading state (GroupPanelLoading),
-     inert, as its buttons would do nothing yet. -->
+<!-- A group's or channel's quick panel while its code loads: its loading state (GroupPanelLoading:
+     its controls inert or unseen, as GroupPanel's `loading` has them), with a live Close or back (the
+     column's, RegionScreen's). -->
 <script lang="ts">
     import GroupPanelLoading from "../../group/GroupPanelLoading.svelte";
     import type { SkeletonProps } from "../skeletons";
 
-    let { skeleton }: SkeletonProps = $props();
+    let { skeleton, onClose }: SkeletonProps = $props();
 </script>
 
 {#if skeleton.kind === "groupPanel"}
-    <div class="panel" inert>
-        <GroupPanelLoading scope={skeleton.scope} back={skeleton.back} />
+    <div class="panel">
+        <GroupPanelLoading scope={skeleton.scope} back={skeleton.back} {onClose} />
     </div>
 {/if}
 

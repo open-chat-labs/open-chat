@@ -21,8 +21,7 @@
     import { _ } from "svelte-i18n";
     import { closeRightColumn } from "../app/rightPanel";
     import type { RightRegion, ScreenProps } from "../app/screens";
-    import { dmChatProps, dmPanelProps } from "./dm.adapter";
-    import DmPanelLoading from "./DmPanelLoading.svelte";
+    import { dmChatProps, dmLoadingProps, dmPanelProps } from "./dm.adapter";
     import { profileAvatarUrl } from "../profile/profile.adapter";
     import { favouriteDm, muteDm, setDmDisappearing } from "@src/logic/chats/dmSettings";
 
@@ -96,42 +95,38 @@
     }
 </script>
 
-{#if panel !== undefined && userId !== undefined}
-    <!-- OpenChat has no read receipts setting, so the panel gets no handler and hides the row -->
-    <DmPanel
-        {...panel}
-        coverHandlers={{ close }}
-        onMuteChange={(key) => chat && muteDm(client, chat, key !== null, $_)}
-        onToggleFavourite={(fav) => chat && favouriteDm(client, chat, fav)}
-        onDisappearChange={(setting) => chat && setDmDisappearing(client, chat, setting)}
-        onOpenProfile={() =>
-            context.dialogs.open({
-                kind: "user",
-                userId,
-                chatButton: false,
-                inGlobalContext: true,
-                dmTab: "profile",
-            })}
-        onBlock={() => block(true)}
-        onUnblock={() => block(false)}
-    >
-        {#snippet aboutContent()}
-            <Markdown inline={false} text={panel.about} />
-        {/snippet}
-    </DmPanel>
-{:else}
-    <!-- the person's profile (or the DM) still loading: the panel's loading state, its chrome and
-         the DM's own settings real (#10779), where the column was blank -->
-    <DmPanelLoading
-        settings={chat &&
-            dmChatProps({
-                eventsTTL: chat.eventsTTL,
-                muted: chat.membership.notificationsMuted,
-                favourite: $favouritesStore.has(chat.id),
-                blocked: $blockedUsersStore.has(chat.them.userId),
-            })}
-        onClose={close}
-        onMuteChange={(key) => chat && muteDm(client, chat, key !== null, $_)}
-        onToggleFavourite={(fav) => chat && favouriteDm(client, chat, fav)}
-        onDisappearChange={(setting) => chat && setDmDisappearing(client, chat, setting)} />
-{/if}
+<!-- One panel, loading until the person's profile is in (#10779; the column was blank), then
+     filled in place: its chrome, the DM's own settings and anything under way stay as they are.
+     OpenChat has no read receipts setting, so the panel gets no handler and hides the row -->
+<DmPanel
+    {...panel ??
+        dmLoadingProps(
+            chat &&
+                dmChatProps({
+                    eventsTTL: chat.eventsTTL,
+                    muted: chat.membership.notificationsMuted,
+                    favourite: $favouritesStore.has(chat.id),
+                    blocked: $blockedUsersStore.has(chat.them.userId),
+                }),
+        )}
+    loading={panel === undefined}
+    coverHandlers={{ close }}
+    onMuteChange={(key) => chat && muteDm(client, chat, key !== null, $_)}
+    onToggleFavourite={(fav) => chat && favouriteDm(client, chat, fav)}
+    onDisappearChange={(setting) => chat && setDmDisappearing(client, chat, setting)}
+    onOpenProfile={() =>
+        userId !== undefined &&
+        context.dialogs.open({
+            kind: "user",
+            userId,
+            chatButton: false,
+            inGlobalContext: true,
+            dmTab: "profile",
+        })}
+    onBlock={() => block(true)}
+    onUnblock={() => block(false)}
+>
+    {#snippet aboutContent()}
+        <Markdown inline={false} text={panel?.about ?? ""} />
+    {/snippet}
+</DmPanel>

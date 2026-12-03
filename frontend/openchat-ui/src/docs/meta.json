@@ -12369,7 +12369,7 @@
         "section": null,
         "required": false,
         "componentDefault": "false",
-        "doc": "The person's details are still loading (by hand, 2026-12-03): the cover, Close, the pills, the cards' labels and This chat are real; the picture, the name, the handle and the cards' values are Skeleton's shimmer, and nothing opens the profile."
+        "doc": "The person's details are still loading (by hand, 2026-12-03): the cover and Close real and live; the pills, Member since's label, This chat and the footer real but inert; the picture, the name, the handle and Member since's value are Skeleton's shimmer, after the skeletons' delay. Switching it off on the same panel fills it in place."
       }
     ],
     "group": "features"
@@ -13794,7 +13794,7 @@
         "section": null,
         "required": false,
         "componentDefault": "false",
-        "doc": "The group, channel or community is still loading (by hand, 2026-12-03): on the main page, its cover, Close / back, the pills and the sections are real; the picture, the name, the byline and the about are Skeleton's shimmer."
+        "doc": "The group, channel or community is still loading (by hand, 2026-12-03): on the main page, its cover and Close / back real and live (no other cover buttons); the pills keep their room unseen and inert; the online card shows the member skeleton (it implies `membersLoading`) with an inert footer; the picture, the name, the byline, the about and \"View all N\" are Skeleton's shimmer, after the skeletons' delay."
       }
     ],
     "group": "features"
@@ -21957,7 +21957,7 @@
         "section": null,
         "required": false,
         "componentDefault": "false",
-        "doc": "The person's profile is still loading (by hand, 2026-12-03): the dialog opens at once, its cover, Close, pills, tabs, the facts' labels and the footer real; the picture, the name, the handle, the facts' values and the about are Skeleton's shimmer."
+        "doc": "The person's profile is still loading (by hand, 2026-12-03): the dialog opens at once, its cover and Close real and live, the pills, tabs and footer real but inert, the facts' labels real; the picture, the name, the handle and the facts' values are Skeleton's shimmer, after the skeletons' delay. Switching it off fills the same dialog in place."
       }
     ],
     "group": "features"

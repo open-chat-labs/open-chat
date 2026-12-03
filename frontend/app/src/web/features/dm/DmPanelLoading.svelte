@@ -1,33 +1,25 @@
-<!-- A DM's panel while the other person's details load (#10779): the library's DmPanel itself, in its
-     loading state (its cover with Close, the pills, the cards' labels and This chat real, from the
-     DM's own settings where they're known; the picture, the name, the handle and the cards' values
-     shimmering). DmPanelScreen shows it while the profile loads, and the right column while the
-     panel's code loads. Library parts only. -->
+<!-- A DM's panel while its code loads (#10779): the library's DmPanel itself, in its loading state,
+     as DmPanelScreen shows it while the profile loads (its cover with a live Close, the pills, the
+     cards' labels and This chat real but inert, from the DM's own settings where the chat is known;
+     the picture, the name, the handle and Member since shimmering, after the delay). Library parts
+     and the adapter only. -->
 <script lang="ts">
     import DmPanel from "@openchat/ui/src/features/components/DmPanel.svelte";
-    import type { ComponentProps } from "svelte";
-
-    type Panel = ComponentProps<typeof DmPanel>;
+    import { dmLoadingProps, type dmChatProps } from "./dm.adapter";
 
     interface Props {
-        /** The DM's own settings (dmChatProps), once the chat is known. */
-        settings?: Pick<Panel, "fav" | "muted" | "disappearOn" | "disappearAfter" | "blocked">;
+        /** The DM's own settings (dmChatProps), where the chat is known. */
+        settings?: ReturnType<typeof dmChatProps>;
         onClose?: () => void;
-        onMuteChange?: Panel["onMuteChange"];
-        onToggleFavourite?: Panel["onToggleFavourite"];
-        onDisappearChange?: Panel["onDisappearChange"];
     }
 
-    let { settings, onClose, onMuteChange, onToggleFavourite, onDisappearChange }: Props =
-        $props();
+    let { settings, onClose }: Props = $props();
+    // the pills are inert while loading: Favourite needs a handler only to be there, as it will be
+    const nothing = () => {};
 </script>
 
 <DmPanel
-    title=""
-    memberSince=""
+    {...dmLoadingProps(settings)}
     loading
-    {...settings}
     coverHandlers={onClose === undefined ? undefined : { close: onClose }}
-    onToggleFavourite={onToggleFavourite ?? (() => {})}
-    {onMuteChange}
-    {onDisappearChange} />
+    onToggleFavourite={nothing} />

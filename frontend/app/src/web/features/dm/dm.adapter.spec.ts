@@ -1,7 +1,7 @@
 import type { PublicProfile } from "@client";
 import { describe, expect, test } from "vitest";
 import { senderColor } from "@src/logic/conversation/messageRow";
-import { dmChatProps, dmPanelProps, type DmPanelInput } from "./dm.adapter";
+import { dmChatProps, dmLoadingProps, dmPanelProps, type DmPanelInput } from "./dm.adapter";
 
 const input: DmPanelInput = {
     name: "Alice",
@@ -56,6 +56,15 @@ describe("the DM's own settings, before the person's profile", () => {
             disappearOn: panel.disappearOn,
             disappearAfter: panel.disappearAfter,
             blocked: panel.blocked,
+        });
+    });
+
+    test("the loading panel: no person yet, the DM's settings where the chat is known", () => {
+        expect(dmLoadingProps(undefined)).toEqual({ title: "", memberSince: "" });
+        expect(dmLoadingProps(dmChatProps(input))).toEqual({
+            title: "",
+            memberSince: "",
+            ...dmChatProps(input),
         });
     });
 

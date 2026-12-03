@@ -39,19 +39,29 @@ describe("userDialogProps", () => {
 });
 
 describe("the user card while the profile loads", () => {
-    test("opens in its loading state, in their swatch, with Member since's label", () => {
-        expect(userDialogLoadingProps("alice-id")).toEqual({
+    test("opens in its loading state, in their swatch, with the facts' labels", () => {
+        expect(userDialogLoadingProps("alice-id", true)).toEqual({
             title: "",
             color: senderColor("alice-id"),
             cover: "",
             loading: true,
-            facts: [{ label: "ui.dmPanel.memberSince", value: "" }],
+            facts: [
+                { label: "ui.dmPanel.memberSince", value: "" },
+                { label: "ui.dmPanel.chitEarned", value: "", highlight: true },
+            ],
         });
     });
 
-    test("its first fact is the loaded card's first, so it stays where it was", () => {
-        expect(userDialogLoadingProps("alice-id").facts[0].label).toBe(
-            userDialogProps(input).facts[0].label,
+    test("laid out as the loaded card: CHIT earned beside Member since, unless CHIT is off", () => {
+        const loaded = userDialogProps({
+            ...input,
+            chit: { earned: 1200 } as NonNullable<UserDialogInput["chit"]>,
+        });
+        expect(userDialogLoadingProps("alice-id", true).facts.map((f) => f.label)).toEqual(
+            loaded.facts.map((f) => f.label),
         );
+        expect(userDialogLoadingProps("alice-id", false).facts.map((f) => f.label)).toEqual([
+            "ui.dmPanel.memberSince",
+        ]);
     });
 });
