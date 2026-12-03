@@ -8,6 +8,7 @@
   import Badge from '../../lib/components/Badge.svelte';
   import Pill from '../../lib/components/Pill.svelte';
   import DetailSection from '../../lib/components/DetailSection.svelte';
+  import SkeletonText from '../../lib/components/SkeletonText.svelte';
   import DmChatSettings from './DmChatSettings.svelte';
   import PanelCover from '../../lib/components/PanelCover.svelte';
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
@@ -77,6 +78,10 @@
      */
     moderatorAction?: { label: string; onAction: () => void; handOff?: boolean };
     onCancel?: () => void;
+    /** The person's profile is still loading (by hand, 2026-12-03): the dialog opens at once, its cover, Close, pills,
+        tabs, the facts' labels and the footer real; the picture, the name, the handle, the facts' values and the about
+        are Skeleton's shimmer. `title` may be empty, and `facts` give their labels with empty values. */
+    loading?: boolean;
   }
 
   let {
@@ -109,6 +114,7 @@
     onUnblock,
     moderatorAction,
     onCancel,
+    loading = false,
   }: Props = $props();
   const t = useT();
 
@@ -216,14 +222,14 @@
     </div>
 
     <div class="scroll" onscroll={() => (muteMenu = null)}>
-      <span class="avatar" style:background={avatar || (GRADIENTS[color] ?? GRADIENTS.violet)}>
+      <span class="avatar" class:shim={loading} style:background={loading ? undefined : avatar || (GRADIENTS[color] ?? GRADIENTS.violet)}>
         {#if online && !suspended}
           <span class="online"></span>
         {/if}
       </span>
       <div class="names">
         <div class="title-line">
-          <span class="title">{title}</span>
+          <span class="title">{#if loading}<SkeletonText width="150px" />{:else}{title}{/if}</span>
           {#if verified}
             <span class="badge"><Badge variant="verified" /></span>
           {/if}
@@ -232,7 +238,9 @@
             <Pill label="ui.chatRow.suspended" tone="danger" />
           {/if}
         </div>
-        {#if handle}
+        {#if loading}
+          <span class="handle"><SkeletonText width="90px" /></span>
+        {:else if handle}
           <span class="handle">{handle}</span>
         {/if}
       </div>
@@ -256,10 +264,18 @@
         <div class="profile" class:in-dm={dm}>
           <div class="facts" style:grid-template-columns="repeat({facts.length},minmax(0,1fr))">
             {#each facts as f}
-              <div class="cell"><DetailSection label={t(f.label)} value={t(f.value)} dot={f.dot ?? false} highlight={f.highlight ?? false} /></div>
+              {#if loading}
+                {#snippet shimmering()}<SkeletonText width="100px" />{/snippet}
+                <div class="cell"><DetailSection label={t(f.label)} value="" variant="prose" children={shimmering} /></div>
+              {:else}
+                <div class="cell"><DetailSection label={t(f.label)} value={t(f.value)} dot={f.dot ?? false} highlight={f.highlight ?? false} /></div>
+              {/if}
             {/each}
           </div>
-          {#if about}
+          {#if loading}
+            {#snippet bio()}<SkeletonText width="85%" />{/snippet}
+            <div class="cell"><DetailSection label={t('ui.userDialog.about')} value="" variant="prose" children={bio} /></div>
+          {:else if about}
             <div class="cell"><DetailSection label={t('ui.userDialog.about')} value={about} variant="prose" children={aboutContent} /></div>
           {/if}
         </div>
@@ -309,6 +325,13 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
+  // the person still loading: Skeleton's shimmer in the picture's place (a still tint under reduced motion)
+  .avatar.shim {
+    @include skeleton-shimmer($under: var(--surface-1));
+  }
+
   .layer {
     z-index: 70;
   }

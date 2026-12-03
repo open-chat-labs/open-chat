@@ -11,6 +11,7 @@
   import Menu from '../../lib/components/Menu.svelte';
   import PanelCover from '../../lib/components/PanelCover.svelte';
   import Pill from '../../lib/components/Pill.svelte';
+  import SkeletonText from '../../lib/components/SkeletonText.svelte';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
 
   type MuteKey = '8h' | '1w' | 'always';
@@ -64,6 +65,10 @@
     /** Block after the user confirms. Hidden without it. */
     onBlock?: () => Promise<unknown> | void;
     onUnblock?: () => Promise<unknown> | void;
+    /** The person's details are still loading (by hand, 2026-12-03): the cover, Close, the pills, the cards' labels and
+        This chat are real; the picture, the name, the handle and the cards' values are Skeleton's shimmer, and nothing
+        opens the profile. `title` and `memberSince` may be empty meanwhile. */
+    loading?: boolean;
   }
 
   let {
@@ -93,6 +98,7 @@
     blocked = false,
     onBlock,
     onUnblock,
+    loading = false,
   }: Props = $props();
   const t = useT();
 
@@ -189,6 +195,11 @@
     </div>
     <div class="body">
       <div class="identity">
+        {#if loading}
+        <div class="avatar shim"></div>
+        <span class="name"><SkeletonText width="150px" /></span>
+        <span class="handle"><SkeletonText width="90px" /></span>
+        {:else}
         <div class="avatar" style:background={avatar || (GRADIENTS[color] ?? GRADIENTS.violet)} onclick={() => onOpenProfile?.('profile')} aria-label={t('ui.dmPanel.viewProfile')} role="button" tabindex="0" title={t('ui.dmPanel.viewProfile')}>
           {#if online && !suspended}
             <span class="online"></span>
@@ -198,7 +209,8 @@
         {#if handle}
           <span class="handle">{handle}</span>
         {/if}
-        {#if suspended}
+        {/if}
+        {#if suspended && !loading}
           <!-- TODO(design): the Suspended tag isn't in the design export (ChatRow's) -->
           <Pill label="ui.chatRow.suspended" tone="danger" />
         {/if}
@@ -214,6 +226,12 @@
           {/if}
         </div>
       </div>
+      {#if loading}
+      <div class="cards">
+        <div class="cell">{#snippet joining()}<SkeletonText width="110px" />{/snippet}<DetailSection label="ui.dmPanel.memberSince" value="" variant="prose" children={joining} /></div>
+        <div class="cell">{#snippet bio()}<SkeletonText width="85%" />{/snippet}<DetailSection label="ui.dmPanel.about" value="" variant="prose" children={bio} /></div>
+      </div>
+      {:else}
       <div class="cards">
         <div class="pair">
           <div class="cell"><DetailSection label="ui.dmPanel.memberSince" value={memberSince} /></div>
@@ -225,6 +243,7 @@
           <div class="cell"><DetailSection label="ui.dmPanel.about" value={about} variant="prose" clamp={3} children={aboutContent} /></div>
         {/if}
       </div>
+      {/if}
       {#if toggleFailed && blockStep === 'idle'}<span class="error" role="alert">{t('ui.dmPanel.actionFailed')}</span>{/if}
     </div>
   </div>
@@ -269,6 +288,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .panel {
     position: relative;
     width: 100%;
@@ -320,6 +341,12 @@
     align-items: center;
     gap: var(--space-6);
     min-width: 0;
+  }
+
+  // the person still loading: Skeleton's shimmer in the picture's place (a still tint under reduced motion)
+  .avatar.shim {
+    @include skeleton-shimmer($under: var(--surface-1));
+    cursor: default;
   }
 
   .avatar {

@@ -26,6 +26,7 @@
   import PanelNavRow from '../../lib/components/PanelNavRow.svelte';
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
   import Skeleton from '../../lib/components/Skeleton.svelte';
+  import SkeletonText from '../../lib/components/SkeletonText.svelte';
   import { SKELETON_DELAY_MS } from '../../lib/components/skeleton';
   import TileButtons from '../../lib/components/TileButtons.svelte';
   import { cssUrl } from '../../lib/cssUrl';
@@ -258,6 +259,10 @@
     /** The members are still loading: the quick panel's online list and the members page's list show the member
         skeleton (after SKELETON_DELAY_MS) while they have no rows. */
     membersLoading?: boolean;
+    /** The group, channel or community is still loading (by hand, 2026-12-03): on the main page, its cover, Close / back,
+        the pills and the sections are real; the picture, the name, the byline and the about are Skeleton's shimmer, and
+        the members as `membersLoading`. `title` may be empty meanwhile. */
+    loading?: boolean;
     /** Quick panel: how many are online (defaults to the members marked online). */
     onlineCount?: number;
     viewerRole?: string;
@@ -372,6 +377,7 @@
     lapsed = [],
     blocked = [],
     membersLoading = false,
+    loading = false,
     onlineCount,
     viewerRole = 'Member',
     canModerate = false,
@@ -1039,15 +1045,17 @@
       <div class="cover"><PanelCover cover={coverCss} actions={[back ? 'back' : 'close']} trailActions={quick ? [manageIcon, 'more'] : canInvite ? ['invite', 'share', 'more'] : ['more']} handlers={coverHandlersAll} /></div>
 
       <div class="identity" class:quick>
-        <div class="avatar" class:round={scope === 'channel'} style:background={avatar ? `${cssUrl(avatar)} center/cover no-repeat` : grad(color)}></div>
+        <div class="avatar" class:round={scope === 'channel'} class:shim={loading} style:background={loading ? undefined : avatar ? `${cssUrl(avatar)} center/cover no-repeat` : grad(color)}></div>
         <div class="names">
           <div class="title-line">
-            <span class="title">{scope === 'channel' ? '#' : ''}{title}</span>
+            <span class="title">{#if loading}<SkeletonText width="160px" />{:else}{scope === 'channel' ? '#' : ''}{title}{/if}</span>
             {#if !quick && isFavourite}
               <span class="fav-heart" title={t('ui.groupPanel.inFavourites')}></span>
             {/if}
           </div>
-          {#if scope === 'channel'}
+          {#if loading}
+            <span class="byline"><SkeletonText width="130px" /></span>
+          {:else if scope === 'channel'}
             {#snippet communityLink()}{#if quick}<span
                   class="community-chip"
                   onclick={() => onOpenCommunity?.()}
@@ -1132,8 +1140,12 @@
           <span class="member-error" role="alert">{actionError}</span>
         {/if}
         <div class="about">
+          {#if loading}
+            <p class="about-text"><SkeletonText width="90%" /></p>
+          {:else}
           <p class="about-text" class:empty={!aboutText} bind:this={aboutEl} style:-webkit-line-clamp={aboutOpen ? 'unset' : quick ? '2' : '4'}>{aboutText || t('ui.groupPanel.noDescription')}</p>
-          {#if aboutLong}
+          {/if}
+          {#if aboutLong && !loading}
             <span class="about-toggle" onclick={() => (aboutOpen = !aboutOpen)} role="button" tabindex="0">{t(aboutOpen ? (quick ? 'ui.common.less' : 'ui.groupPanel.showLess') : quick ? 'ui.common.more' : 'ui.groupPanel.showMore')}</span>
           {/if}
         </div>
@@ -1181,7 +1193,7 @@
               {#if canInvite}
                 <span class="foot-action invite" onclick={() => onDialog?.('invite', null, 'people')} role="button" tabindex="0"><span class="invite-icon"></span>{t('ui.groupPanel.invite')}</span>
               {/if}
-              <span class="foot-action all" onclick={() => go('members')} role="button" tabindex="0">{t('ui.groupPanel.viewAllTotal', { total: num(quickOnline.total) })}</span>
+              <span class="foot-action all" onclick={() => go('members')} role="button" tabindex="0">{#if loading}<SkeletonText width="70px" />{:else}{t('ui.groupPanel.viewAllTotal', { total: num(quickOnline.total) })}{/if}</span>
             </div>
           </div>
           {#if slimBots.length > 0}
@@ -1620,6 +1632,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .panel {
     position: relative;
     width: 100%;
@@ -1678,6 +1692,11 @@
   .identity.quick {
     padding-bottom: var(--space-26);
     margin-top: -52px;
+  }
+
+  // the group still loading: Skeleton's shimmer in the picture's place (a still tint under reduced motion)
+  .avatar.shim {
+    @include skeleton-shimmer($under: var(--surface-1));
   }
 
   .avatar {

@@ -1,7 +1,7 @@
 import type { PublicProfile } from "@client";
 import { describe, expect, test } from "vitest";
 import { senderColor } from "@src/logic/conversation/messageRow";
-import { userDialogProps, type UserDialogInput } from "./user.adapter";
+import { userDialogLoadingProps, userDialogProps, type UserDialogInput } from "./user.adapter";
 
 const input: UserDialogInput = {
     name: "Alice",
@@ -35,5 +35,23 @@ describe("userDialogProps", () => {
         const without = userDialogProps({ ...input, avatarUrl: undefined });
         expect(without.avatar).toBeUndefined();
         expect(without.color).toBe(senderColor("alice-id"));
+    });
+});
+
+describe("the user card while the profile loads", () => {
+    test("opens in its loading state, in their swatch, with Member since's label", () => {
+        expect(userDialogLoadingProps("alice-id")).toEqual({
+            title: "",
+            color: senderColor("alice-id"),
+            cover: "",
+            loading: true,
+            facts: [{ label: "ui.dmPanel.memberSince", value: "" }],
+        });
+    });
+
+    test("its first fact is the loaded card's first, so it stays where it was", () => {
+        expect(userDialogLoadingProps("alice-id").facts[0].label).toBe(
+            userDialogProps(input).facts[0].label,
+        );
     });
 });

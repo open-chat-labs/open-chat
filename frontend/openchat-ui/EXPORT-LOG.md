@@ -1454,3 +1454,13 @@
 - `CallPanel`: the top bar's "You're sharing · Stop" pill had the class `sharing`, and the stage gets `class:sharing` while you share. The pill's rule (`display: flex`, `height: 30px`, the accent background) matched the stage too, so while sharing the stage was a 30px pink bar with the shared screen squeezed into it, and the rest of the stage was black. The pill's class is `share-pill` now; the stage and the pill look as the design draws them. No props changed, so `meta.json` is as it was.
 - Used by the app: the web call view (v3 web UI polish, #10653). Other people in the call never had this: they see the share as a person's stream, not on the sharing stage.
 - In the design export too (the stage and the pill came with it): to take back to it.
+
+## 2026-12-03 — DmPanel, GroupPanel and UserDialog: loading (#10779), by hand
+- `DmPanel`: `loading` (optional). The cover with Close, the Mute / Favourite pills, the cards' labels (Member since, About), This chat's settings and the footer are real. The picture is Skeleton's shimmer (the `skeleton-shimmer` mixin), the name and the handle are `SkeletonText`, and the cards' values are `SkeletonText` inside `DetailSection`'s prose slot. Nothing opens the profile meanwhile, and `title` / `memberSince` may be empty.
+- `GroupPanel`: `loading` (optional), on the main page (the quick panel). The cover with Close or back, the pills and the online card are real. The picture, the title, the byline and the about are the shimmer, "View all N" is a short shimmer bar, and the online list shows `membersLoading`'s skeleton. `title` may be empty.
+- `UserDialog`: `loading` (optional). The dialog opens at once with its cover, Close, the DM pills and tabs, the facts' labels and the footer real. The picture, the name, the handle, the facts' values and an About card are the shimmer. The host passes `facts` with their labels and empty values.
+- `skeleton-shimmer` takes an optional `$under`: an opaque colour under the translucent tint, so a picture's shimmer hides what it sits over (the cover), as the picture does. The three panels' pictures use it with `--surface-1`.
+- Docs: the DM panel and the group's quick panel in their loading state, beside the loaded ones (Features).
+- `meta.json` updated (the three).
+- Used by the app: the web right column's DM panel and a group's or channel's quick panel, both while their code loads and while their data does, and the user card, which opened only once the profile was in (v3 web UI polish, #10779).
+- Not in the design export: to take back to it.

@@ -21,7 +21,8 @@
     import { _ } from "svelte-i18n";
     import { closeRightColumn } from "../app/rightPanel";
     import type { RightRegion, ScreenProps } from "../app/screens";
-    import { dmPanelProps } from "./dm.adapter";
+    import { dmChatProps, dmPanelProps } from "./dm.adapter";
+    import DmPanelLoading from "./DmPanelLoading.svelte";
     import { profileAvatarUrl } from "../profile/profile.adapter";
     import { favouriteDm, muteDm, setDmDisappearing } from "@src/logic/chats/dmSettings";
 
@@ -118,4 +119,19 @@
             <Markdown inline={false} text={panel.about} />
         {/snippet}
     </DmPanel>
+{:else}
+    <!-- the person's profile (or the DM) still loading: the panel's loading state, its chrome and
+         the DM's own settings real (#10779), where the column was blank -->
+    <DmPanelLoading
+        settings={chat &&
+            dmChatProps({
+                eventsTTL: chat.eventsTTL,
+                muted: chat.membership.notificationsMuted,
+                favourite: $favouritesStore.has(chat.id),
+                blocked: $blockedUsersStore.has(chat.them.userId),
+            })}
+        onClose={close}
+        onMuteChange={(key) => chat && muteDm(client, chat, key !== null, $_)}
+        onToggleFavourite={(fav) => chat && favouriteDm(client, chat, fav)}
+        onDisappearChange={(setting) => chat && setDmDisappearing(client, chat, setting)} />
 {/if}

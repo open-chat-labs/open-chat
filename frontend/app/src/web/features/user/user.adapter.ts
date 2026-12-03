@@ -22,6 +22,21 @@ export type UserDialogInput = {
     chit: UserBadges["chit"];
 };
 
+/**
+ * The user card's props while the person's profile loads (#10779): it opens at once, in its
+ * loading state, with what's known already (their swatch from their id) and the facts' labels
+ * (their values shimmer). CHIT earned shows once their badges say so: only Member since meanwhile.
+ */
+export function userDialogLoadingProps(userId: string) {
+    return {
+        title: "",
+        color: senderColor(userId),
+        cover: "",
+        loading: true,
+        facts: [{ label: "ui.dmPanel.memberSince", value: "" }],
+    };
+}
+
 export function userDialogProps(input: UserDialogInput) {
     return {
         title: input.name,

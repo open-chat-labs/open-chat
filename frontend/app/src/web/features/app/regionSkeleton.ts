@@ -15,7 +15,9 @@ import {
  * - `activity`: the activity panel itself, loading and inert (its title row and tabs real);
  * - `wallet`: the wallet panel itself, loading and inert (its header, total and actions real);
  * - `thread`: an open thread's panel loading, the reply skeleton and the composer;
- * - `walletMain`: the wallet's All activity or a token's page, WalletMain loading and inert.
+ * - `walletMain`: the wallet's All activity or a token's page, WalletMain loading and inert;
+ * - `groupPanel`, `dmPanel`: the right column's quick panel for a group or channel, or a DM's
+ *   panel, loading (their cover, Close and sections real, the picture, name and about shimmering).
  * `undefined`: nothing fits (Explore, the admin console, nothing selected, the right column's
  * other panels …), and the region keeps its delayed spinner.
  */
@@ -25,7 +27,12 @@ export type RegionSkeleton =
     | { kind: "activity"; back: boolean }
     | { kind: "wallet" }
     | { kind: "walletMain"; token: string | undefined }
-    | { kind: "thread" };
+    | { kind: "thread" }
+    | { kind: "groupPanel"; scope: GroupPanelScope; back: boolean }
+    | { kind: "dmPanel"; back: boolean };
+
+/** What a group's quick panel is about: GroupPanel's `scope`. */
+export type GroupPanelScope = "group" | "channel";
 
 /** The parts of a region (router/regions.ts) the skeleton reads. */
 export type RegionShape = {
@@ -35,6 +42,10 @@ export type RegionShape = {
     over?: boolean;
     view?: string;
     ledger?: string;
+    /** A channel's panel: the channel's own tab, or its community's. */
+    tab?: string;
+    /** A right-column panel opened over another: a back arrow in place of Close. */
+    back?: boolean;
 };
 
 export function regionSkeleton(
@@ -78,12 +89,31 @@ export function regionSkeleton(
                   }
                 : undefined;
         case "right":
-            // an open thread: ThreadPanel loading, as ThreadScreen shows it while its data loads.
-            // GroupPanelScreen opens on the quick panel (cover, picture, name, about), and the
-            // members kinds open Manage and put the column back: no skeleton has those shapes
-            // yet, so the column keeps its delayed spinner for them
-            return region.kind === "thread" ? { kind: "thread" } : undefined;
+            return rightSkeleton(region);
     }
+}
+
+// an open thread: ThreadPanel loading, as ThreadScreen shows it while its data loads; a DM's
+// panel and a group's or channel's quick panel loading (#10779). The kinds that open Manage and
+// put the column back, and the pinned list, keep the delayed spinner
+function rightSkeleton(region: RegionShape): RegionSkeleton | undefined {
+    if (region.kind === "thread") return { kind: "thread" };
+    const back = region.back === true;
+    if (region.kind === "direct_chat_details") return { kind: "dmPanel", back };
+    const scope = groupPanelScope(region);
+    return scope === undefined ? undefined : { kind: "groupPanel", scope, back };
+}
+
+/**
+ * The quick panel a right-column region opens on, if it's one (GroupPanelScreen): a group's
+ * details, or a channel's on its own tab. A channel's community tab, a community's details and
+ * the members kinds open Manage and put the column back, and the pinned list is a view of its
+ * own: none of those is the quick panel.
+ */
+export function groupPanelScope(region: RegionShape): GroupPanelScope | undefined {
+    if (region.kind === "group_details") return "group";
+    if (region.kind === "channel_summary" && region.tab !== "community") return "channel";
+    return undefined;
 }
 
 /**

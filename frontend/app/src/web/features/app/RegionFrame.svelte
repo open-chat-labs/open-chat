@@ -28,6 +28,20 @@
         <MessagesSkeleton count={skeleton.kind === "thread" ? 3 : 8} />
         <div class="composer"><div class="composer-box"></div></div>
     </div>
+{:else if skeleton.kind === "dmPanel" || skeleton.kind === "groupPanel"}
+    <!-- DmPanel's and GroupPanel's quick panel: the cover, the picture over its edge, the name and
+         the line under it, then the cards -->
+    <div class="column panel-column" aria-busy="true">
+        <div class="cover"></div>
+        <span
+            class="picture"
+            class:large={skeleton.kind === "dmPanel"}
+            class:squircle={skeleton.kind === "groupPanel" && skeleton.scope === "group"}></span>
+        <span class="bar title"></span>
+        <span class="bar sub"></span>
+        <div class="panel-card"></div>
+        <div class="panel-card tall"></div>
+    </div>
 {:else if skeleton.kind === "wallet"}
     <!-- WalletPanel's: its header, the total's card, All activity's row, then the tokens -->
     <div class="column list-column" aria-busy="true">
@@ -162,6 +176,54 @@
         flex-direction: column;
         gap: var(--space-8);
         padding: var(--space-32) var(--space-16) 0;
+    }
+
+    // the right column's panels: PanelCover's 118px cover, the picture over its lower edge
+    .panel-column {
+        align-items: center;
+        gap: var(--space-10);
+        padding: var(--space-8);
+    }
+
+    .cover {
+        flex: none;
+        align-self: stretch;
+        height: 118px;
+        border-radius: var(--radius-lg);
+        background: var(--overlay-1);
+    }
+
+    .picture {
+        flex: none;
+        width: 72px;
+        height: 72px;
+        margin-top: -44px;
+        border-radius: 50%;
+        background: var(--skeleton-base);
+        box-shadow: 0 0 0 4px var(--surface-1);
+
+        &.large {
+            width: 128px;
+            height: 128px;
+            margin-top: -72px;
+        }
+
+        &.squircle {
+            border-radius: var(--radius-xl);
+        }
+    }
+
+    .panel-card {
+        flex: none;
+        align-self: stretch;
+        height: 64px;
+        margin: 0 var(--space-8);
+        border-radius: var(--radius-lg);
+        background: var(--overlay-1);
+
+        &.tall {
+            height: 96px;
+        }
     }
 
     .composer-box {

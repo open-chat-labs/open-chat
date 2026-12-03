@@ -82,11 +82,37 @@ describe("regionSkeleton", () => {
         expect(regionSkeleton("right", { kind: "thread" }, wide)).toEqual({ kind: "thread" });
     });
 
-    test("the right column's other panels keep the spinner: they open on no list", () => {
-        expect(regionSkeleton("right", { kind: "group_details" }, wide)).toBeUndefined();
-        expect(regionSkeleton("right", { kind: "channel_summary" }, wide)).toBeUndefined();
+    test("the right column: a group's or channel's quick panel, and a DM's panel", () => {
+        expect(regionSkeleton("right", { kind: "group_details" }, wide)).toEqual({
+            kind: "groupPanel",
+            scope: "group",
+            back: false,
+        });
+        expect(regionSkeleton("right", { kind: "channel_summary", tab: "channel" }, wide)).toEqual({
+            kind: "groupPanel",
+            scope: "channel",
+            back: false,
+        });
+        expect(regionSkeleton("right", { kind: "direct_chat_details" }, wide)).toEqual({
+            kind: "dmPanel",
+            back: false,
+        });
+        // opened over another panel: its back arrow
+        expect(regionSkeleton("right", { kind: "direct_chat_details", back: true }, wide)).toEqual({
+            kind: "dmPanel",
+            back: true,
+        });
+    });
+
+    test("the right column's panels that open Manage, or pinned, keep the spinner", () => {
+        // a channel's community tab and a community's details open Manage
+        expect(
+            regionSkeleton("right", { kind: "channel_summary", tab: "community" }, wide),
+        ).toBeUndefined();
+        expect(regionSkeleton("right", { kind: "community_details" }, wide)).toBeUndefined();
         expect(regionSkeleton("right", { kind: "community_members" }, wide)).toBeUndefined();
-        expect(regionSkeleton("right", { kind: "direct_chat_details" }, wide)).toBeUndefined();
+        expect(regionSkeleton("right", { kind: "group_members" }, wide)).toBeUndefined();
+        expect(regionSkeleton("right", { kind: "pinned" }, wide)).toBeUndefined();
     });
 });
 
