@@ -1503,4 +1503,8 @@
 - `WalletRecipients`: `addAddress` (optional): opens on the add form for that address, read-only there; Back goes to the list.
 - `meta.json` updated.
 - Used by the app: the web wallet's Send, for ckSOL to Solana and oneSec's tokens to Ethereum, Arbitrum and Base, the minimum for a send to a person or through a minter, no note on an address send (the app doesn't keep one), and saving an address just sent to.
+
+## 2026-12-03 — NavRail: a pin's move announced (#10801), by hand
+- `NavRail`: moving a pin (Move up / Move down in its menu, Alt+↑ / Alt+↓, or a drag) says its new place in a polite live region, visually hidden: "Moved to 3 of 8" (`ui.navRail.movedTo`, new). The region is emptied before each move, so the same words twice running are read again.
+- Used by the app: the web rail's community pins, which now also carry the chat list header's community menu (`menu`).
 - Not in the design export: to take back to it.
