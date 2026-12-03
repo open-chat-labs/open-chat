@@ -1524,4 +1524,12 @@
 ## 2026-12-03 — PrizeBuilderDialog: the old builders' CHIT and account age ranges (#10813), by hand
 - `PrizeBuilderDialog`: the minimum CHIT earned chips are the app's bands, 10k, 25k, 50k, 100k, 250k, 500k and 1m (were 1k to 100k); 1m shows as "1m". The minimum account age keeps its chips (7 to 365 days) and adds a field below them for any whole number of days (`ui.prizeBuilderDialog.customAge`, new), as the old desktop builder took any number. A typed age applies as it's typed and leaves the picker open. No props changed, so `meta.json` is as it was.
 - Used by the app: the web composer's prize builder (v3 web UI polish, #10813).
+
+## 2026-12-03 — chat list: muted counts, pending search counts, loading senders, New message, by hand
+- `ChatRow`: a muted chat's unread count is grey (`--overlay-2` behind `--ink-3`, SegmentedTabs' unpicked count), not the accent. New `previewAuthorLoading`: the preview's sender is still loading, so a `SkeletonText` shows in place of their name.
+- `Badge`: new `muted`, the same grey for a count.
+- `ChatListPanel`: new `threadsMuted` (the Thread replies count in grey when only muted threads are unread); new `searchPending` (with `onSearch`, the kinds still being looked up have no count on their tab, nor has All); new `onNewMessage`, the empty list's New message, which focuses the search so the search typed there opens on People (the host returns false to stop it, as for a guest). `previewAuthorLoading` passes through to its rows.
+- `lib/searchTabs`: `searchTabBadges` takes the pending kinds and gives `null` for their badges and All's.
+- `meta.json` updated for the new props.
+- Used by the app: the web chat list (and the native Chats rows' `previewAuthorLoading`).
 - Not in the design export: to take back to it.

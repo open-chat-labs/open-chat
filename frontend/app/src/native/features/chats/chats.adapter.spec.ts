@@ -16,6 +16,7 @@ const row: ChatListRow = {
     id: "g1",
     title: "Hikers",
     preview: "Lucy: see you there",
+    previewAuthorLoading: false,
     previewIcon: "forward",
     time: "10:48",
     kind: "group",
@@ -52,6 +53,7 @@ describe("a native chat row", () => {
         expect(nativeChatRow(row, true)).toEqual({
             title: "Hikers",
             preview: "Lucy: see you there",
+            previewAuthorLoading: false,
             previewIcon: "forward",
             time: "10:48",
             kind: "group",
