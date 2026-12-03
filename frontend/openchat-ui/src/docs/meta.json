@@ -5879,6 +5879,85 @@
     "group": "library"
   },
   {
+    "name": "PinBoxes",
+    "source": "lib/WalletSend.dc.html (its PIN step), by hand (2026-12-03)",
+    "hash": "",
+    "description": "A masked PIN as a row of boxes over one invisible input (typing, paste and one-time-code autofill): digits only, a dot in each box once its digit is in, the next box ringed in the accent while focused, all in the danger colour with `error`. WalletSend's PIN step and the app's PIN prompts.",
+    "preview": {
+      "width": 360,
+      "height": 80
+    },
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": null,
+        "required": true,
+        "doc": "The digits so far."
+      },
+      {
+        "name": "length",
+        "type": "number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": "PIN_LENGTH (6)",
+        "required": false,
+        "doc": "How many digits."
+      },
+      {
+        "name": "error",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": "false",
+        "required": false,
+        "doc": "The PIN was refused (a wrong PIN): the boxes turn the danger colour."
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": null,
+        "required": true,
+        "doc": "Resource key (or literal text): the field's accessible name."
+      },
+      {
+        "name": "onInput",
+        "type": "(pin: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": null,
+        "required": true,
+        "doc": "The digits as typed, pasted or autofilled: digits only, at most `length`."
+      },
+      {
+        "name": "onComplete",
+        "type": "(pin: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": null,
+        "required": false,
+        "doc": "All `length` digits are in."
+      }
+    ],
+    "group": "library"
+  },
+  {
     "name": "Pill",
     "source": "lib/Pill.dc.html",
     "hash": "594a3b26",

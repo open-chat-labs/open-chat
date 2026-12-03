@@ -47,6 +47,7 @@
   import DialogShell from '../../lib/components/DialogShell.svelte';
   import ListSectionLabel from '../../lib/components/ListSectionLabel.svelte';
   import PageHeader from '../../lib/components/PageHeader.svelte';
+  import PinBoxes from '../../lib/components/PinBoxes.svelte';
   import QuickAmountChips from '../../lib/components/QuickAmountChips.svelte';
   import Spinner from '../../lib/components/Spinner.svelte';
   import StepIndicator from '../../lib/components/StepIndicator.svelte';
@@ -57,9 +58,9 @@
   import { onDestroy, tick } from 'svelte';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import { txIdOf } from '../../lib/wallet';
+  import { PIN_LENGTH } from '../../lib/pinBoxes';
 
   const mask = (n: string) => `var(--icon-${n}) center/contain no-repeat`;
-  const PIN_LENGTH = 6;
   const FALLBACK_GRAD = 'linear-gradient(140deg,#8B7BFF,#5B3FD9)';
   // label / short / time: resource keys (or literal text, e.g. network names); the fees themselves come from the host
   const NETS = [
@@ -159,7 +160,7 @@
   let pinText = $state('');
   // the PIN step's host call: busy while sending (nothing reopens, closes or resubmits), failed after a rejection
   const pinFlow = new DialogFlow();
-  let pinInput = $state<HTMLInputElement>();
+  let pinInput = $state<PinBoxes>();
   const pin = $derived(pinText.length);
   // the receipt shows the transfer as it was asked for, and what the host resolved with
   let sent = $state<{ request: WalletSendRequest; at: number; doneAt?: number; result?: unknown } | null>(null);
@@ -377,7 +378,7 @@
   );
 
   function typedPin(value: string) {
-    pinText = value.replace(/\D/g, '').slice(0, PIN_LENGTH);
+    pinText = value;
     if (pinFlow.failed) pinFlow.failed = false;
   }
 
@@ -634,22 +635,7 @@
           }}
         >
           <span class="pin-sub">{t('ui.walletSend.confirmSending', { amount: fmt(n, inDp), symbol: tk.symbol, to: toLabel })}</span>
-          <!-- one real input under the boxes: typing, paste and one-time-code autofill all work -->
-          <label class="pin-dots">
-            <input
-              class="pin-input"
-              bind:this={pinInput}
-              value={pinText}
-              oninput={(e) => typedPin(e.currentTarget.value)}
-              type="password"
-              inputmode="numeric"
-              autocomplete="one-time-code"
-              maxlength={PIN_LENGTH}
-              aria-label={t('ui.walletSend.enterPin')}
-              aria-invalid={pinFlow.failed}
-            />
-            {#each Array.from({ length: PIN_LENGTH }, (_, i) => i) as i}<span class="pin-box" class:current={i === pin} aria-hidden="true"><span class="pin-dot" class:filled={i < pin}></span></span>{/each}
-          </label>
+          <PinBoxes bind:this={pinInput} value={pinText} length={PIN_LENGTH} label="ui.walletSend.enterPin" error={pinFlow.failed} onInput={typedPin} />
           {#if pinFlow.failed}<span class="pin-error" role="alert">{t('ui.walletSend.pinFailed')}</span>{/if}
           <button class="cta pin-cta" class:blocked={pin < PIN_LENGTH} type="submit" aria-disabled={pin < PIN_LENGTH}>{t(pin < PIN_LENGTH ? 'ui.walletSend.typePin' : 'ui.common.send')}</button>
         </form>
@@ -1279,34 +1265,6 @@
     text-wrap: pretty;
   }
 
-  .pin-dots {
-    position: relative;
-    display: flex;
-    gap: 10px;
-    cursor: text;
-  }
-
-  /* the real input covers the boxes,
-  invisible,
-  so a tap anywhere on them focuses it */
-  .pin-input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    border: 0;
-    padding: 0;
-    font-size: 16px;
-    caret-color: transparent;
-  }
-
-  .pin-dots:focus-within .pin-box.current {
-    box-shadow:
-      inset 0 0 0 1px var(--accent),
-      0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
-  }
-
   .pin-error {
     margin-block-start: -10px;
     font: 500 13px/1.4 var(--sans);
@@ -1316,32 +1274,6 @@
   .send-error {
     font: 500 13px/1.4 var(--font-sans);
     color: var(--status-danger);
-  }
-
-  .pin-box {
-    width: 44px;
-    height: 52px;
-    border-radius: 12px;
-    background: var(--overlay-1);
-    box-shadow: inset 0 0 0 1px var(--btn-hover);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .pin-box.current {
-    box-shadow: inset 0 0 0 1px var(--accent);
-  }
-
-  .pin-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: transparent;
-  }
-
-  .pin-dot.filled {
-    background: var(--ink);
   }
 
   .pin-cta {

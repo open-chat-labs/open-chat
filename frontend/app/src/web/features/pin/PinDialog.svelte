@@ -4,9 +4,8 @@
 <script lang="ts">
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
+    import PinBoxes from "@openchat/ui/src/lib/components/PinBoxes.svelte";
     import { _ } from "svelte-i18n";
-    import PinField from "./PinField.svelte";
-    import { PIN_LENGTH } from "@src/logic/composer/sendPrompts";
 
     interface Props {
         onEnter: (pin: string) => void;
@@ -15,16 +14,18 @@
     }
 
     let { onEnter, onClose, onForgot }: Props = $props();
+
+    let pin = $state("");
 </script>
 
-<!-- TODO(design): no standalone PIN dialog in the design (#10795); WalletSend's has the look -->
+<!-- TODO(design): no standalone PIN dialog in the design; the boxes are WalletSend's PIN step's -->
 <DialogShell title={$_("pinNumber.enterPin")} width={360} height="auto" {onClose}>
     <div class="pin">
-        <PinField
+        <PinBoxes
+            value={pin}
             label={$_("pinNumber.enterPin")}
-            onInput={(pin) => {
-                if (pin.length === PIN_LENGTH) onEnter(pin);
-            }} />
+            onInput={(typed) => (pin = typed)}
+            onComplete={onEnter} />
         <Button label={$_("pinNumber.forgotLabel")} variant="ghost" onClick={onForgot} />
     </div>
 </DialogShell>
