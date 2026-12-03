@@ -82,7 +82,12 @@
                     $selectedChatSummaryStore?.kind === "channel"
                   ? $selectedChatSummaryStore.id
                   : undefined;
-            if (target !== undefined) context.dialogs.open({ kind: "manage", target, section });
+            // ?usergroup=<id> opens on that group
+            const userGroupId =
+                region.kind === "community_members" ? region.userGroupId : undefined;
+            if (target !== undefined) {
+                context.dialogs.open({ kind: "manage", target, section, userGroupId });
+            }
             if (region.back || (!communityScope && $selectedChatSummaryStore !== undefined)) {
                 client.popRightPanelHistory();
             } else {

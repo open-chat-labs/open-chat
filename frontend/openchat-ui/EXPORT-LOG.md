@@ -1525,3 +1525,13 @@
 - `PrizeBuilderDialog`: the minimum CHIT earned chips are the app's bands, 10k, 25k, 50k, 100k, 250k, 500k and 1m (were 1k to 100k); 1m shows as "1m". The minimum account age keeps its chips (7 to 365 days) and adds a field below them for any whole number of days (`ui.prizeBuilderDialog.customAge`, new), as the old desktop builder took any number. A typed age applies as it's typed and leaves the picker open. No props changed, so `meta.json` is as it was.
 - Used by the app: the web composer's prize builder (v3 web UI polish, #10813).
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — Manage: small fixes and user groups (#10820), by hand
+- `GroupSettingsDialog`: a read-only Rules page shows no character counter and no hint under the rules.
+- `CreateGroupDialog`: an embedded channel starts private, as its hint says channels do (it started public).
+- `GroupPanel`: the bots view says no bots are installed to someone who manages them too, while there are none installed and none to add (it was blank).
+- `GroupPanel.viewRequest`: `"usergroup:<key>"` opens that user group.
+- `UserGroupDialog`: `checkName` (optional): the host's rules for a name, giving what it is saved as (the @mention shows that, and duplicates are checked on it) and why it can't be one, shown under the field and blocking Save. `nameMaxLength` (default 40) sets the field's maxlength.
+- `ui.inviteDialog.inviteAndShare` reads "Invite & share", as Manage's nav has it.
+- `meta.json` updated (`UserGroupDialog.checkName`, `nameMaxLength`, and `GroupPanel.viewRequest`'s doc).
+- Used by the app: Manage (#10820).

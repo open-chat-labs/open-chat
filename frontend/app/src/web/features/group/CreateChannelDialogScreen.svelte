@@ -5,6 +5,7 @@
 <script lang="ts">
     import {
         allUsersStore,
+        channelVisibilityProblem,
         chatListScopeStore,
         currentUserIdStore,
         cryptoLookup,
@@ -82,7 +83,10 @@
 
     // the dialog keeps the form and says it failed when this rejects
     async function create(result: CreateGroupResult) {
-        const problem = createGatesProblem(result, lookups);
+        // the community's permissions decide who may make a public or a private channel
+        const problem =
+            (community && channelVisibilityProblem(community, result.isPublic)) ??
+            createGatesProblem(result, lookups);
         if (problem) {
             toastStore.showFailureToast(problem);
             throw new Error("not created");

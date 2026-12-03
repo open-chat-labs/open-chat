@@ -50,6 +50,11 @@
     onSearch?: (query: string) => Promise<Person[]>;
     /** Existing group names, to reject duplicates. */
     takenNames?: string[];
+    /** The host's rules for a name: what the trimmed name is saved as (its @mention shows that, and duplicates are
+     * checked on it) and why it can't be one (a resource key or text), if it can't. Without it, any name not taken. */
+    checkName?: (name: string) => { name: string; problem?: string };
+    /** The longest name the field takes. */
+    nameMaxLength?: number;
     onCancel?: () => void;
     /** Create (key null) or update a group. Reject to keep the dialog open with an error. */
     onSave?: (g: { key: string | null; title: string; memberIds: string[] }) => Promise<unknown> | void;
@@ -57,7 +62,7 @@
     onDelete?: (key: string) => Promise<unknown> | void;
   }
 
-  let { dialogMode = 'create', communityName, group = null, people = [], onSearch, takenNames = [], onCancel, onSave, onDelete }: Props = $props();
+  let { dialogMode = 'create', communityName, group = null, people = [], onSearch, takenNames = [], checkName, nameMaxLength = 40, onCancel, onSave, onDelete }: Props = $props();
   const t = useT();
 
   const isDelete = $derived(dialogMode === 'delete');
@@ -85,8 +90,11 @@
   const hi = $derived(Math.min(highlight, Math.max(0, matches.length - 1)));
   const dropOpen = $derived(focused && !!needle);
   const trimmed = $derived(name.trim());
-  const taken = $derived(takenNames.some((n) => n.toLowerCase() === trimmed.toLowerCase() && n.toLowerCase() !== (group?.title ?? '').toLowerCase()));
-  const ok = $derived(isDelete || (trimmed.length > 0 && !taken && picked.length > 0));
+  const checked = $derived(trimmed && checkName ? checkName(trimmed) : null);
+  const saved = $derived(checked?.name ?? trimmed);
+  const problem = $derived(checked?.problem);
+  const taken = $derived(takenNames.some((n) => n.toLowerCase() === saved.toLowerCase() && n.toLowerCase() !== (group?.title ?? '').toLowerCase()));
+  const ok = $derived(isDelete || (trimmed.length > 0 && !taken && !problem && picked.length > 0));
   const memberCount = $derived((group?.members ?? []).length);
 
   function add(person: Person) {
@@ -178,9 +186,9 @@
         <div class="name-row">
           <label class="field">
             <span class="label">{t('ui.userGroupDialog.name')}</span>
-            <input class="box" class:filled={!!name} class:taken bind:value={name} placeholder={t('ui.userGroupDialog.namePlaceholder')} maxlength="40" />
+            <input class="box" class:filled={!!name} class:taken={taken || !!problem} bind:value={name} placeholder={t('ui.userGroupDialog.namePlaceholder')} maxlength={nameMaxLength} />
             <span class="help"
-              >{taken ? t('ui.userGroupDialog.nameTaken') : trimmed ? t('ui.userGroupDialog.mentionWith', { mention: group?.mention && trimmed === group.title ? group.mention : slug(trimmed) }) : t('ui.userGroupDialog.mentionHint')}</span
+              >{taken ? t('ui.userGroupDialog.nameTaken') : problem ? t(problem) : trimmed ? t('ui.userGroupDialog.mentionWith', { mention: checked ? `@${checked.name}` : group?.mention && trimmed === group.title ? group.mention : slug(trimmed) }) : t('ui.userGroupDialog.mentionHint')}</span
             >
           </label>
         </div>

@@ -13902,7 +13902,7 @@
         "section": null,
         "required": false,
         "componentDefault": "null",
-        "doc": "A view to open (\"members\", \"settings\", …); anything after \"#\" is ignored. Re-send to re-open."
+        "doc": "A view to open (\"members\", \"settings\", …, \"usergroup:<key>\" for one user group); anything after \"#\" is ignored. Re-send to re-open."
       },
       {
         "name": "storageKey",
@@ -22729,6 +22729,28 @@
         "required": false,
         "componentDefault": "[]",
         "doc": "Existing group names, to reject duplicates."
+      },
+      {
+        "name": "checkName",
+        "type": "(name: string) => { name: string; problem?: string }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The host's rules for a name: what the trimmed name is saved as (its @mention shows that, and duplicates are checked on it) and why it can't be one (a resource key or text), if it can't. Without it, any name not taken."
+      },
+      {
+        "name": "nameMaxLength",
+        "type": "number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "40",
+        "doc": "The longest name the field takes."
       },
       {
         "name": "onCancel",

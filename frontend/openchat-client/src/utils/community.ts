@@ -49,6 +49,21 @@ export function canCreatePrivateChannel({ membership, permissions }: CommunitySu
     return isPermitted(membership.role, permissions.createPrivateChannel);
 }
 
+/** Why the user can't create a public (or private) channel in the community, if they can't. */
+export function channelVisibilityProblem(
+    community: CommunitySummary,
+    isPublic: boolean,
+): ResourceKey | undefined {
+    if (isPublic ? canCreatePublicChannel(community) : canCreatePrivateChannel(community)) {
+        return undefined;
+    }
+    return i18nKey(
+        isPublic
+            ? "communities.errors.cantCreatePublicChannel"
+            : "communities.errors.cantCreatePrivateChannel",
+    );
+}
+
 export function canManageUserGroups({ membership, permissions }: CommunitySummary): boolean {
     return isPermitted(membership.role, permissions.manageUserGroups);
 }
@@ -178,8 +193,23 @@ function communityFailure(
     fallback: string,
 ): ResourceKey {
     if (resp.kind === "offline") return i18nKey("offlineError");
-    if (resp.kind === "error" && resp.code === ErrorCode.NameTaken) {
-        return i18nKey("communities.errors.name_taken");
+    if (resp.kind === "error") {
+        // as a group's: "The community name is too short"
+        const reason = (key: string) => i18nKey(key, undefined, "community", true);
+        switch (resp.code) {
+            case ErrorCode.NameTaken:
+                return i18nKey("communities.errors.name_taken");
+            case ErrorCode.NameTooShort:
+                return reason("groupNameTooShort");
+            case ErrorCode.NameTooLong:
+                return reason("groupNameTooLong");
+            case ErrorCode.NameReserved:
+                return reason("groupNameReserved");
+            case ErrorCode.DescriptionTooLong:
+                return reason("groupDescTooLong");
+            case ErrorCode.InvalidAccessGate:
+                return i18nKey("access.gateInvalid");
+        }
     }
     return i18nKey(fallback);
 }
@@ -211,6 +241,14 @@ export function communityFlagLabels(flags: number): ResourceKey[] {
 export function communityCreationFailure(
     resp: Exclude<CreateCommunityResponse, { kind: "success" }>,
 ): ResourceKey {
+    if (resp.kind === "error") {
+        switch (resp.code) {
+            case ErrorCode.NotDiamondMember:
+                return i18nKey("communities.errors.notDiamond");
+            case ErrorCode.MaxCommunitiesCreated:
+                return i18nKey("communities.errors.maxCreated");
+        }
+    }
     return communityFailure(resp, "communities.errors.failure");
 }
 

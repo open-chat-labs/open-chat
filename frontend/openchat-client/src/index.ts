@@ -84,6 +84,7 @@ export {
     hasAccessGateChanged,
 } from "./utils/group.svelte";
 export {
+    channelVisibilityProblem,
     communityChanges,
     communityFlagLabels,
     defaultCommunity,
@@ -203,7 +204,11 @@ export {
     type LeaveOrDelete,
     type LeaveOrDeleteOutcome,
 } from "./utils/leaveOrDelete";
-export { type UserGroupSaveOutcome } from "./utils/userGroups";
+export {
+    MAX_USER_GROUP_NAME_LENGTH,
+    userGroupName,
+    type UserGroupSaveOutcome,
+} from "./utils/userGroups";
 export {
     WEBHOOK_NAME_MAX_LENGTH,
     WEBHOOK_NAME_MIN_LENGTH,
