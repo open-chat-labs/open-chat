@@ -23,7 +23,7 @@
     import { disableChit } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
-    import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
+    import SkeletonBlock from "../app/SkeletonBlock.svelte";
     import { getContext, onMount } from "svelte";
     import type { DialogProps, LinkedDialog } from "../app/dialogs";
     import { canGoBack, goBack, openFromDialog } from "../app/linkedDialogs.svelte";
@@ -142,14 +142,42 @@
 {:else}
     <!-- till the first sync: the user's CHIT isn't known yet -->
     <DialogShell title="ui.chitDialog.title" {onClose}>
-        <div class="loading"><Spinner /></div>
+        <!-- the streak's ring, the balance and today's claim to come (#10705), where a spinner was -->
+        <div class="loading" aria-busy="true">
+            <div class="summary">
+                <SkeletonBlock shape="circle" width="136px" />
+                <div class="totals">
+                    <SkeletonBlock width="80px" height="9px" />
+                    <SkeletonBlock width="160px" height="22px" />
+                    <SkeletonBlock width="120px" />
+                </div>
+            </div>
+            <SkeletonBlock shape="block" height="84px" />
+            <SkeletonBlock shape="block" height="52px" radius="var(--radius-pill)" />
+            <SkeletonBlock shape="block" height="68px" />
+        </div>
     </DialogShell>
 {/if}
 
 <style lang="scss">
+    // the dialog's own order, in the shell's height: the ring and totals, the milestones, Claim,
+    // the puzzle's row
     .loading {
-        display: grid;
-        place-items: center;
-        min-height: 200px;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-18);
+    }
+
+    .summary {
+        display: flex;
+        align-items: center;
+        gap: var(--space-22);
+    }
+
+    .totals {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-8);
     }
 </style>

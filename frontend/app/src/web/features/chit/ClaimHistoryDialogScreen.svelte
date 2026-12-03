@@ -13,7 +13,7 @@
     } from "@client";
     import ClaimHistoryDialog from "@openchat/ui/src/features/components/ClaimHistoryDialog.svelte";
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
-    import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
+    import SkeletonBlock from "../app/SkeletonBlock.svelte";
     import { disableChit, utcMode } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
     import { getContext, onMount } from "svelte";
@@ -87,14 +87,31 @@
 {:else}
     <!-- till the first sync: the user's CHIT isn't known yet -->
     <DialogShell title="ui.claimHistoryDialog.title" onBack={back} {onClose}>
-        <div class="loading"><Spinner /></div>
+        <!-- the month's calendar of claims, then the cover row, to come (#10705), where a spinner was -->
+        <div class="loading" aria-busy="true">
+            <SkeletonBlock width="160px" />
+            <div class="calendar">
+                {#each { length: 35 } as _, i (i)}
+                    <SkeletonBlock shape="block" height="40px" radius="var(--radius-md)" />
+                {/each}
+            </div>
+            <SkeletonBlock shape="block" height="68px" />
+        </div>
     </DialogShell>
 {/if}
 
 <style lang="scss">
     .loading {
-        display: grid;
-        place-items: center;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-14);
         min-height: 200px;
+        padding-block: var(--space-8);
+    }
+
+    .calendar {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: var(--space-6);
     }
 </style>

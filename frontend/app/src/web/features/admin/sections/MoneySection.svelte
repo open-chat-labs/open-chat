@@ -6,6 +6,7 @@
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import SegmentedTabs from "@openchat/ui/src/lib/components/SegmentedTabs.svelte";
     import SettingsCard from "@openchat/ui/src/lib/components/SettingsCard.svelte";
+    import SkeletonBlock from "../../app/SkeletonBlock.svelte";
     import TextInput from "@openchat/ui/src/lib/components/TextInput.svelte";
     import Toggle from "@openchat/ui/src/lib/components/Toggle.svelte";
     import { e8sAmount, principalProblem, wholeNumberProblem } from "@src/logic/admin/fieldChecks";
@@ -53,7 +54,17 @@
     cols={2}
     outcome={out("fees", ops.busy.has("diamondFees"))}>
     {#if ops.currentFees === undefined}
-        <p class="loading">Reading the fees…</p>
+        <!-- the fees still being read (#10705): the token tabs there but inert, a field per period
+             shimmering, where a line of text was -->
+        <div class="token" inert>
+            <SegmentedTabs labels={[...TOKENS]} selectedIndex={0} dotIndexes={[]} onSelect={() => {}} />
+        </div>
+        {#each PERIODS as period (period.key)}
+            <div class="field-loading">
+                <span class="field-label">{period.label}</span>
+                <SkeletonBlock shape="block" height="var(--control-xl)" radius="var(--radius-md)" />
+            </div>
+        {/each}
     {:else}
         {@const fees = ops.currentFees[ops.feesTab]}
         <div class="token">
@@ -181,11 +192,15 @@
         max-width: 280px;
     }
 
-    .loading {
-        grid-column: 1 / -1;
-        margin: 0;
-        font: var(--weight-regular) var(--text-sm) / 1.5 var(--font-sans);
-        color: var(--ink-3);
+    .field-loading {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-6);
+    }
+
+    .field-label {
+        font: var(--weight-semibold) var(--text-md) / 1.2 var(--font-sans);
+        color: var(--ink-2);
     }
 
     .token-row {

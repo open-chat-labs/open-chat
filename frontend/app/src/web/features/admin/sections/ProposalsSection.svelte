@@ -138,6 +138,8 @@
 {/if}
 
 <style lang="scss">
+    @use "@openchat/ui/src/lib/styles/mixins" as *;
+
     .card {
         display: flex;
         flex-direction: column;
@@ -156,10 +158,7 @@
         display: block;
         height: 12px;
         border-radius: var(--radius-xs);
-        background: var(--skeleton-base);
-        background-image: var(--skeleton-sheen);
-        background-size: 200% 100%;
-        animation: oc-shimmer 1.4s linear infinite;
+        @include skeleton-shimmer;
 
         &.tall {
             width: 90%;
