@@ -1,5 +1,6 @@
 import {
     OPENCHAT_BOT_AVATAR_URL,
+    PremiumItem,
     ProposalDecisionStatus,
     type ProposalContent,
     OPENCHAT_BOT_USER_ID,
@@ -8,6 +9,7 @@ import {
     type DeletedContent,
     type EventWrapper,
     type Message,
+    type MessageFormatter,
     type UserGroupDetails,
     type UserSummary,
     type WebhookDetails,
@@ -23,6 +25,9 @@ import {
     messageStatus,
     proposalVoting,
     queuedMessage,
+    reactionChips,
+    reactorsLabel,
+    REACTORS_NAMED,
     senderColor,
     showsSenderName,
     untilNextDay,
@@ -36,6 +41,7 @@ const ctx: ConversationContext = {
     me: "me",
     you: "You",
     userName: (id) => ({ alice: "Alice", bob: "Bob" })[id] ?? id,
+    reactors: (ids) => [...ids].join(", "),
     contentText: (content) => `[${content.kind}]`,
     mentionsAsTyped: (text) => text.replace(/@UserId\((\w+)\)/g, "@$1"),
     time: (timestamp) => `t${timestamp}`,
@@ -191,8 +197,8 @@ describe("a message row", () => {
             ],
         });
         expect(messageRow(reacted, "sent", ctx).message.reactions).toEqual([
-            { emoji: "👍", count: 2, mine: true },
-            { emoji: "🎉", count: 1, mine: false },
+            { emoji: "👍", count: 2, mine: true, label: "me, bob" },
+            { emoji: "🎉", count: 1, mine: false, label: "bob" },
         ]);
     });
 
@@ -982,6 +988,70 @@ describe("tips", () => {
             kind: "file",
             tips: [{ amount: "1", mine: false, label: "Bob" }],
         });
+    });
+});
+
+describe("reaction chips", () => {
+    const wave = {
+        kind: "custom" as const,
+        code: "wave",
+        url: "/emoji/wave.gif",
+        filename: "wave.gif",
+        premiumItem: PremiumItem.PopularEmojis,
+    };
+    const custom = new Map([[wave.code, wave]]);
+
+    test("a custom emoji reaction shows its image and keeps its @CE key to toggle with; each names who reacted", () => {
+        const chips = reactionChips(
+            [
+                { reaction: "@CE(wave)", userIds: new Set(["me", "bob"]) },
+                { reaction: "@CustomEmoji(wave)", userIds: new Set(["bob"]) },
+                { reaction: "👍", userIds: new Set(["bob"]) },
+                { reaction: "@CE(gone)", userIds: new Set(["bob"]) },
+            ],
+            { me: "me", reactors: (ids) => [...ids].join(" & ") },
+            custom,
+        );
+        expect(chips).toEqual([
+            {
+                emoji: "@CE(wave)",
+                count: 2,
+                mine: true,
+                label: "me & bob",
+                url: "/emoji/wave.gif",
+                name: ":wave:",
+            },
+            {
+                emoji: "@CustomEmoji(wave)",
+                count: 1,
+                mine: false,
+                label: "bob",
+                url: "/emoji/wave.gif",
+                name: ":wave:",
+            },
+            { emoji: "👍", count: 1, mine: false, label: "bob" },
+            { emoji: "@CE(gone)", count: 1, mine: false, label: "bob" },
+        ]);
+    });
+});
+
+describe("who reacted", () => {
+    const formatter: MessageFormatter = (key, opts) =>
+        opts?.values?.n === undefined ? String(key) : `${String(key)}:${String(opts.values.n)}`;
+    const users = (ids: string[]) =>
+        new Map(ids.map((id) => [id, { userId: id, username: id } as UserSummary]));
+
+    test("hundreds of reactors name the first few, then how many more", () => {
+        const ids = Array.from({ length: 300 }, (_, i) => `u${i}`);
+        const label = reactorsLabel(formatter, new Set(ids), "me", users(ids));
+        expect(label.split(", ")).toHaveLength(REACTORS_NAMED);
+        expect(label).toContain(`andNMore:${300 - REACTORS_NAMED}`);
+    });
+
+    test("only the reader can click to remove it", () => {
+        expect(reactorsLabel(formatter, new Set(["me"]), "me", users([]))).toBe(
+            "reactions.youClickToRemove",
+        );
     });
 });
 

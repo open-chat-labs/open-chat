@@ -127,7 +127,9 @@
 
 {#if presence.mounted && lifted}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="layer" class:closing={presence.leaving} use:modal={presence.leaving ? undefined : onClose} use:returnFocus={lifted} onkeydown={keydown}>
+  <!-- the press that opened it is still held: the browser's context menu for it (some fire theirs after the app's
+       long-press, on what's under the finger by then: this layer) doesn't open over it -->
+  <div class="layer" class:closing={presence.leaving} use:modal={presence.leaving ? undefined : onClose} use:returnFocus={lifted} onkeydown={keydown} oncontextmenu={(e) => e.preventDefault()}>
     <!-- Esc closes it too -->
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="veil" onpointerdown={() => (pressedVeil = true)} onpointercancel={() => (pressedVeil = false)} onclick={veilClick}></div>

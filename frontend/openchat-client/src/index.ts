@@ -63,6 +63,7 @@ export {
     botOwnerCandidates,
     compareIsNotYouThenUsername,
     directChatStatus,
+    buildUsernameList,
     directChatSubtitle,
     type DirectChatSubtitle,
     directChatUsers,
@@ -287,6 +288,7 @@ export {
 export {
     emojiReaction,
     messageMenu,
+    reactionCustomEmoji,
     messageReplyContext,
     type MessageMenuAction,
     type MessageMenu,

@@ -209,6 +209,7 @@
     import { buildDisplayName } from "@src/utils/user";
     import { getContext, onDestroy, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
+    import { reactedWith } from "@src/utils/emojis";
     import type { NativeScreen } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenProps } from "../app/screens";
@@ -1840,6 +1841,7 @@
                                         {/if}
                                         <MessageGroup
                                             compactGifs
+                                            describeReaction={(emoji) => reactedWith($_, emoji)}
                                             side={row.side}
                                             senderName={row.senderName}
                                             color={row.color}

@@ -6,6 +6,7 @@ const ctx: ConversationContext = {
     me: "me",
     you: "You",
     userName: (id) => ({ alice: "Alice", bob: "Bob" })[id] ?? id,
+    reactors: (ids) => [...ids].join(", "),
     contentText: (content) => `[${content.kind}]`,
     mentionsAsTyped: (text) => text.replace(/@UserId\((\w+)\)/g, "@$1"),
     time: (timestamp) => `t${timestamp}`,
@@ -342,11 +343,26 @@ describe("the rows kept per event", () => {
         const first = rows.row("k", tipped, "sent", ctx);
         expect(rows.row("k", tipped, "sent", named)).not.toBe(first);
     });
+
+    test("are made again as a reactor's name loads, so the chip's tooltip names them", () => {
+        const rows = new RowCache();
+        const reacted = message();
+        reacted.event.reactions = [{ reaction: "👍", userIds: new Set(["dan"]) }];
+        const first = rows.row("k", reacted, "sent", ctx);
+        const named = { ...ctx, reactors: () => "Dan" };
+        const again = rows.row("k", reacted, "sent", named);
+        expect(again).not.toBe(first);
+        expect(again.message.reactions?.[0]?.label).toBe("Dan");
+    });
 });
 
 describe("the names a row shows besides its sender's", () => {
     test("are the deleter's, a transfer's or prize win's recipient's, and the tippers'", () => {
-        const name = { userName: (id: string) => id.toUpperCase(), deletion: () => undefined };
+        const name = {
+            userName: (id: string) => id.toUpperCase(),
+            deletion: () => undefined,
+            reactors: () => "",
+        };
         const msg = (content: object, tips: Message["tips"] = {}): Message => ({
             ...message(content as Message["content"]).event,
             tips,

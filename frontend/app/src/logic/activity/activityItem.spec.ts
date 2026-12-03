@@ -1,4 +1,4 @@
-import type { Message, MessageActivityEvent } from "@client";
+import { customEmojis, type Message, type MessageActivityEvent } from "@client";
 import { activityItem, activityLink, readUpTo, type ActivityContext } from "./activityItem";
 
 const ctx: ActivityContext = {
@@ -7,6 +7,7 @@ const ctx: ActivityContext = {
     anon: "An anonymous user",
     missing: "Message content unavailable",
     userName: (id) => ({ alice: "Alice", bob: "Bob", carol: "Carol" })[id] ?? id,
+    reactors: (ids) => [...ids].join(", "),
     avatar: (id) => (id === "alice" ? "https://blobs/alice" : undefined),
     token: (ledger) =>
         ledger === "chat-ledger"
@@ -119,12 +120,28 @@ describe("an activity item", () => {
         expect(activityItem(event({ userId: undefined }), ctx).avatarUrl).toBeUndefined();
     });
 
-    test("shows a reaction's emoji, and says when the message is gone", () => {
+    test("shows the message's reactions as its chips in the conversation do (a custom emoji's image), and says when the message is gone", () => {
+        const [custom] = customEmojis.values();
         const reacted = event(
             { activity: "reaction" },
-            { reactions: [{ reaction: "👍", userIds: new Set(["alice"]) }] },
+            {
+                reactions: [
+                    { reaction: "👍", userIds: new Set(["alice"]) },
+                    { reaction: `@CE(${custom.code})`, userIds: new Set(["me", "bob"]) },
+                ],
+            },
         );
-        expect(activityItem(reacted, ctx).reactions).toEqual(["👍"]);
+        expect(activityItem(reacted, ctx).reactions).toEqual([
+            { emoji: "👍", count: 1, mine: false, label: "alice" },
+            {
+                emoji: `@CE(${custom.code})`,
+                count: 2,
+                mine: true,
+                label: "me, bob",
+                url: custom.url,
+                name: `:${custom.code}:`,
+            },
+        ]);
         const gone = { ...event(), message: undefined } as MessageActivityEvent;
         expect(activityItem(gone, ctx).preview).toBe("Message content unavailable");
     });

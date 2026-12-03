@@ -2,6 +2,7 @@ import {
     bridgedFrom,
     isEditableContent,
     type ChatSummary,
+    type CustomEmoji,
     type EnhancedReplyContext,
     type EventWrapper,
     type Message,
@@ -255,6 +256,16 @@ export function messageReplyContext(
         sourceContext,
         senderContext: msg.senderContext,
     };
+}
+
+/** The custom emoji a reaction is (`@CE(code)`, or the older `@CustomEmoji(code)`); none for a
+ *  native emoji or a code `all` doesn't have. */
+export function reactionCustomEmoji(
+    reaction: string,
+    all: ReadonlyMap<string, CustomEmoji>,
+): CustomEmoji | undefined {
+    const code = reaction.match(/^@(?:CustomEmoji|CE)\(([\w-]+)\)$/)?.[1];
+    return code === undefined ? undefined : all.get(code);
 }
 
 /** The reaction a picked emoji adds: a native emoji itself, a custom one as `@CE(code)`. */

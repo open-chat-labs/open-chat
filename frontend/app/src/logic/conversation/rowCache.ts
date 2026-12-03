@@ -94,11 +94,12 @@ function dailyResultKey(view: DailyResultView): string {
 /**
  * The names a message's row shows besides its sender's and its quote's, which can load after the
  * row is made: whoever deleted it (its placeholder's popover, or a revealed message's bin's), a
- * transfer's or a prize win's recipient, and whoever tipped it (its tip chips' tooltips).
+ * transfer's or a prize win's recipient, whoever tipped it (its tip chips' tooltips) and who
+ * reacted (its reaction chips').
  */
 export function namedInRow(
     msg: Message,
-    ctx: Pick<ConversationContext, "userName" | "deletion">,
+    ctx: Pick<ConversationContext, "userName" | "deletion" | "reactors">,
 ): string[] {
     const content = msg.content;
     const names: string[] = [];
@@ -115,5 +116,6 @@ export function namedInRow(
     for (const byUser of Object.values(msg.tips)) {
         for (const userId of Object.keys(byUser)) names.push(ctx.userName(userId));
     }
+    for (const r of msg.reactions) names.push(ctx.reactors(r.userIds));
     return names;
 }

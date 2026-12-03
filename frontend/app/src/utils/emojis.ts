@@ -7,6 +7,7 @@ import {
     type SelectedEmoji,
     customEmojis as allCustomEmojis,
     premiumItemsStore,
+    reactionCustomEmoji,
 } from "@client";
 import {
     pickerEmoji,
@@ -75,6 +76,30 @@ let emojiSupportLevel: number | undefined;
 // the app can keep the main thread busy for long enough that the picker opens empty. So the pickers
 // make the same check here instead, synchronously and once, and pass the result in as their
 // emojiVersion, which skips the library's own check.
+/**
+ * What a reaction is called in its popover's "reacted with …" (as the old trees' reaction tooltips):
+ * ":code:" for a custom emoji, else the emoji's last shortcode, else its annotation in quotes.
+ */
+export async function reactionShortcode(reaction: string): Promise<string> {
+    const custom = reactionCustomEmoji(reaction, allCustomEmojis);
+    if (custom !== undefined) return `:${custom.code}:`;
+    const emoji = (await getEmojiDatabase().getEmojiByUnicodeOrName(reaction)) as
+        | NativeEmoji
+        | undefined;
+    if (!emoji) return reaction;
+    return emoji.shortcodes !== undefined
+        ? `:${emoji.shortcodes[emoji.shortcodes.length - 1]}:`
+        : `"${emoji.annotation}"`;
+}
+
+/** What a reaction chip's popover says after who reacted: "reacted with :thumbs_up:". */
+export async function reactedWith(
+    translate: (key: string) => string,
+    reaction: string,
+): Promise<string> {
+    return `${translate("reactions.reactedWith")} ${await reactionShortcode(reaction)}`;
+}
+
 export function getEmojiSupportLevel(): number {
     emojiSupportLevel ??= detectEmojiSupportLevel();
     return emojiSupportLevel;

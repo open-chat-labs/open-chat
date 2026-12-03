@@ -166,7 +166,7 @@
     </Frame>
     <Frame label="ActivityRow · notifications">
       <div class="stack">
-        <ActivityRow title="Bob and two others reacted to your message" context="OpenChat Labs / Engineering" preview="You / The illustration slot is in" time="44 min" unread reactions={['👍', '🔥', '😂']} color="violet" />
+        <ActivityRow title="Bob and two others reacted to your message" context="OpenChat Labs / Engineering" preview="You / The illustration slot is in" time="44 min" unread reactions={[{ emoji: '👍', count: 1 }, { emoji: '🔥', count: 1 }, { emoji: '😂', count: 1 }]} color="violet" />
         <ActivityRow title="Lucy mentioned you" context="Design Guild / #tokens" preview="@you can you check the light ramp?" time="2 h" color="teal" kind="group" unread />
         <ActivityRow title="Matt replied to your message" context="Matt Rivers" preview="Matt / Yep, shipping it today" time="Yesterday" color="amber" />
       </div>

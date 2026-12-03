@@ -11,6 +11,7 @@ import {
 } from "@client";
 import { interpolateNewUi } from "@src/i18n/i18n";
 import { messageAuthorName } from "@src/logic/chats/latestMessagePreview";
+import { reactorsLabel } from "@src/logic/conversation/messageRow";
 import { typedMentions } from "@src/logic/conversation/typedMentions";
 import { buildDisplayName } from "@src/utils/user";
 import { activityFeedState } from "./activity.svelte";
@@ -59,6 +60,7 @@ export function activityContext(deps: ActivityContextDeps): ActivityContext {
         anon: formatter("activity.anon"),
         missing: formatter("activity.missingMessage"),
         userName: (userId) => client.displayName(users.get(userId)),
+        reactors: (userIds) => reactorsLabel(formatter, userIds, me, users),
         avatar: (userId) => ownUserAvatarUrl(users.get(userId)),
         token: (ledger) => {
             const token = deps.tokens.get(ledger);

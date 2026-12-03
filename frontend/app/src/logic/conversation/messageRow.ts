@@ -1,6 +1,8 @@
 import {
     OPENCHAT_BOT_USER_ID,
     allowsVoteChange,
+    buildUsernameList,
+    customEmojis,
     formatClock,
     formatFileSize,
     formatTokens,
@@ -18,6 +20,7 @@ import {
     proposalTopicLabel,
     proposalVotePercent,
     proposalVoteStatus,
+    reactionCustomEmoji,
     swapActions,
     swapLabels,
     toLongDatetimeString,
@@ -28,6 +31,7 @@ import {
     votesForAnswer,
     waveformLevels,
     type ChatSummary,
+    type CustomEmoji,
     type CryptocurrencyContent,
     type CryptocurrencyDetails,
     type DailyResultContent,
@@ -95,6 +99,9 @@ export type ConversationContext = {
     /** "You", in the app's language. */
     you: string;
     userName: (userId: string) => string;
+    /** Who reacted, for a reaction chip's tooltip, as the old trees say it ("Alice, Bob and you";
+     *  "You (click to remove)" when it's only the reader). */
+    reactors: (userIds: Set<string>) => string;
     /** A message's content as text, in the app's language (for kinds not shown yet, and quotes). */
     contentText: (content: MessageContent) => string;
     /** A text shown as it is (a quote) with its mentions as the @names typed (`mentionsAsTyped`). */
@@ -432,11 +439,7 @@ export function messageRow(
         time: ctx.time(evt.timestamp),
         deleted: false,
         ...revealed,
-        reactions: msg.reactions.map((r) => ({
-            emoji: r.reaction,
-            count: r.userIds.size,
-            mine: r.userIds.has(ctx.me),
-        })),
+        reactions: reactionChips(msg.reactions, ctx),
         tips: tipChips(msg.tips, ctx),
         ...threadFields(msg, ctx),
         ...quote,
@@ -477,11 +480,7 @@ export function messageRow(
                       ...deletedInfo(msg.content, ctx),
                   }
                 : revealed),
-            reactions: msg.reactions.map((r) => ({
-                emoji: r.reaction,
-                count: r.userIds.size,
-                mine: r.userIds.has(ctx.me),
-            })),
+            reactions: reactionChips(msg.reactions, ctx),
             tips: tipChips(msg.tips, ctx),
             ...quote,
             ...threadFields(msg, ctx),
@@ -510,6 +509,27 @@ type KindBase = {
 } & ThreadFields &
     QuoteFields;
 
+/**
+ * A message's reaction chips, the reader's own marked, with who reacted as each one's tooltip; a
+ * custom emoji's (`@CE(code)`) shows its image, as the old trees' reactions do.
+ */
+export function reactionChips(
+    reactions: Message["reactions"],
+    ctx: Pick<ConversationContext, "me" | "reactors">,
+    custom: globalThis.ReadonlyMap<string, CustomEmoji> = customEmojis,
+): NonNullable<GroupMessage["reactions"]> {
+    return reactions.map((r) => {
+        const emoji = reactionCustomEmoji(r.reaction, custom);
+        return {
+            emoji: r.reaction,
+            count: r.userIds.size,
+            mine: r.userIds.has(ctx.me),
+            label: ctx.reactors(r.userIds),
+            ...(emoji === undefined ? {} : { url: emoji.url, name: `:${emoji.code}:` }),
+        };
+    });
+}
+
 /** What `tipChips` needs: who's reading, how people are named, and the tokens. */
 export type TipChipContext = Pick<ConversationContext, "me" | "you" | "userName"> & {
     token: (ledger: string) => Pick<TransferToken, "symbol" | "logo" | "amount"> | undefined;
@@ -521,7 +541,10 @@ export type TipChipContext = Pick<ConversationContext, "me" | "you" | "userName"
  * doesn't carry has no chip. TODO(design): the design has no tips; they go before the reactions.
  * The conversation's messages and the activity feed's tip rows both show these.
  */
-export function tipChips(tips: TipsReceived, ctx: TipChipContext): NonNullable<GroupMessage["tips"]> {
+export function tipChips(
+    tips: TipsReceived,
+    ctx: TipChipContext,
+): NonNullable<GroupMessage["tips"]> {
     const chips: NonNullable<GroupMessage["tips"]> = [];
     for (const [ledger, byUser] of Object.entries(tips)) {
         const token = ctx.token(ledger);
@@ -1256,6 +1279,23 @@ export type ConversationContextInput = {
     dailyResult: ConversationContext["dailyResult"];
 };
 
+/** How many reactors a reaction chip's popover names before "and N more" (the old trees named 99,
+ *  too many for a popover to show). */
+export const REACTORS_NAMED = 20;
+
+/** Who reacted, as a reaction chip's popover says it: "Alice, Bob and you", "and N more" past
+ *  REACTORS_NAMED, and "You (click to remove)" when it's only the reader (as the old trees). */
+export function reactorsLabel(
+    formatter: MessageFormatter,
+    userIds: Set<string>,
+    me: string,
+    users: UserLookup,
+): string {
+    return userIds.size === 1 && userIds.has(me)
+        ? formatter("reactions.youClickToRemove")
+        : buildUsernameList(formatter, userIds, me, users, REACTORS_NAMED);
+}
+
 /** The ConversationContext a conversation's rows are made with. */
 export function conversationContext(input: ConversationContextInput): ConversationContext {
     const { client, chat, formatter, users, webhooks, webhookIds, detailsLoaded } = input;
@@ -1267,6 +1307,7 @@ export function conversationContext(input: ConversationContextInput): Conversati
             isDeletedWebhook(userId, webhooks, webhookIds, detailsLoaded)
                 ? formatter("webhook.deleted")
                 : client.displayName(findUser(userId, users, webhooks)),
+        reactors: (userIds) => reactorsLabel(formatter, userIds, input.me, users),
         contentText: (content) => client.getContentAsText(formatter, content),
         mentionsAsTyped: typedMentions({ users, userGroups: input.userGroups }),
         time: (timestamp) => client.toShortTimeString(new Date(Number(timestamp))),

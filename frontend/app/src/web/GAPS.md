@@ -4246,11 +4246,10 @@ design export needs. Each entry says where it came up.
   - a proposal's collapse waits for the proposals filters (proposals show: 5a, "Proposals in the
     conversation"; the thread's items, reply in thread and follow / unfollow, are 4c's: done);
   - the mobile app's "download media" (native save) is the native tree's (N15), not this tree's;
-  - the reaction picker is the library's `EmojiPicker` with its own fixed set of about 56 emoji:
-    no search over all of them, no custom emoji (`@CE(code)`, which the old pickers offered) and
-    no skin tones. A custom emoji someone else reacted with shows as its code on the chip, and it
-    can't be picked. The composer's picker has them all now ("Composer emoji picker", below):
-    the same `source` would give reactions every emoji too (custom ones need `@CE(code)`);
+  - the reaction picker offers the composer's emoji (`emojiPicker.svelte.ts`: Recent, the custom
+    packs, every emoji by category, search); a custom one reacts as `@CE(code)`, and one from a
+    pack not bought yet offers to buy it first. A custom emoji reaction still shows as its code on
+    the chip;
   - every reaction added counts towards the quick reactions (the library's picker keeps no
     favourites of its own, where the old trees' picker counted its picks);
   - the delete confirm and the "don't show again" toggle have no design (`TODO(design)`);
