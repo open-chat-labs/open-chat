@@ -1472,3 +1472,10 @@
 - Used by the app: the web right column's DM panel and a group's or channel's quick panel, both while their code loads and while their data does, and the user card, which opened only once the profile was in (v3 web UI polish, #10779).
 - Not in the design export: to take back to it.
 - Also: `.oc-loading-part` is 1ms under reduced motion (the delay still applies), as `Skeleton` and `ThreadPanel` are.
+
+## 2026-12-03 — GroupSettingsDialog: tipping and adding members on the Permissions page (#10823), by hand
+- `GroupSettingsDialog`: two general rows for a group or channel, drawn like the others: "Tip messages" (`tip`, Moderation, default member) and "Add members" (`addMembers`, Members, default admin). The Add members row shows only with the new `addMembers` prop (optional, default false): a channel whose members can be added, not only invited. New strings `ui.groupSettingsDialog.perm.tip` and `perm.addMembers`.
+- The general rows move to the module script as the exported `GENERAL_PERMISSIONS` (they were the instance's `GENERAL`), so the app can check that it saves every row the dialog shows. They draw as before.
+- `meta.json` updated (`addMembers`).
+- Used by the app: Manage's Permissions page, editable for whoever may change the permissions and read only for everyone else (members now reach it from the nav too).
+- Not in the design export: to take back to it.

@@ -2914,10 +2914,12 @@
                     "changeRoles": "تغيير أدوار الأعضاء",
                     "updateGroup": "تعديل معلومات المجموعة",
                     "inviteUsers": "دعوة الأشخاص",
+                    "addMembers": "إضافة أعضاء",
                     "removeMembers": "إزالة الأعضاء أو حظرهم",
                     "deleteMessages": "حذف الرسائل",
                     "pinMessages": "تثبيت الرسائل",
                     "reactToMessages": "التفاعل مع الرسائل",
+                    "tipMessages": "منح إكراميات على الرسائل",
                     "mentionAllMembers": "الإشارة إلى @everyone",
                     "startVideoCall": "بدء المكالمات"
                 },

@@ -2914,10 +2914,12 @@
                     "changeRoles": "Змінювати ролі учасників",
                     "updateGroup": "Редагувати інформацію групи",
                     "inviteUsers": "Запрошувати людей",
+                    "addMembers": "Додавати учасників",
                     "removeMembers": "Видаляти чи блокувати учасників",
                     "deleteMessages": "Видаляти повідомлення",
                     "pinMessages": "Закріплювати повідомлення",
                     "reactToMessages": "Реагувати на повідомлення",
+                    "tipMessages": "Давати чайові за повідомлення",
                     "mentionAllMembers": "Згадувати @everyone",
                     "startVideoCall": "Починати дзвінки"
                 },

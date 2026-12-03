@@ -2914,10 +2914,12 @@
                     "changeRoles": "सदस्यों की भूमिकाएँ बदलें",
                     "updateGroup": "ग्रुप की जानकारी बदलें",
                     "inviteUsers": "लोगों को आमंत्रित करें",
+                    "addMembers": "सदस्य जोड़ें",
                     "removeMembers": "सदस्यों को हटाएँ या ब्लॉक करें",
                     "deleteMessages": "संदेश हटाएँ",
                     "pinMessages": "संदेश पिन करें",
                     "reactToMessages": "संदेशों पर प्रतिक्रिया दें",
+                    "tipMessages": "संदेशों पर टिप दें",
                     "mentionAllMembers": "@everyone का उल्लेख करें",
                     "startVideoCall": "कॉल शुरू करें"
                 },

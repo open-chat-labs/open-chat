@@ -472,17 +472,21 @@ export function templateText(template: RuleTemplate, t: Translate): string {
 
 export type GeneralPermission = Exclude<
     keyof ChatPermissions,
-    "messagePermissions" | "threadPermissions" | "addMembers" | "tipMessages"
+    "messagePermissions" | "threadPermissions"
 >;
 
-/** The plan's Members and Moderation cards, with the permissions the design gives each. */
+/**
+ * The plan's Members and Moderation cards, with the permissions the design gives each, and adding
+ * members and tipping, as the old pages had them. Adding members shows only where it applies
+ * (`showsAddMembers`).
+ */
 export const PERMISSION_CARDS: {
     card: "members" | "moderation";
     permissions: GeneralPermission[];
 }[] = [
     {
         card: "members",
-        permissions: ["changeRoles", "updateGroup", "inviteUsers", "removeMembers"],
+        permissions: ["changeRoles", "updateGroup", "inviteUsers", "addMembers", "removeMembers"],
     },
     {
         card: "moderation",
@@ -490,6 +494,7 @@ export const PERMISSION_CARDS: {
             "deleteMessages",
             "pinMessages",
             "reactToMessages",
+            "tipMessages",
             "mentionAllMembers",
             "startVideoCall",
         ],
@@ -546,14 +551,20 @@ export function roleOptions(t: Translate, sameAsDefault: boolean): { id: string;
 
 export type PermissionRow = { key: string; label: string; value: string; changed: boolean };
 
-/** A card's permissions, each with its role and whether that's other than the default. */
+/**
+ * A card's permissions, each with its role and whether that's other than the default; adding
+ * members only with `addMembers` (`showsAddMembers`).
+ */
 export function generalRows(
     permissions: ChatPermissions,
     card: "members" | "moderation",
+    addMembers: boolean,
     t: Translate,
 ): PermissionRow[] {
     const defaults = defaultChatPermissions();
-    const keys = PERMISSION_CARDS.find((c) => c.card === card)?.permissions ?? [];
+    const keys = (PERMISSION_CARDS.find((c) => c.card === card)?.permissions ?? []).filter(
+        (key) => key !== "addMembers" || addMembers,
+    );
     return keys.map((key) => ({
         key,
         label: t(`native.groupSettings.permissions.perm.${key}`),
@@ -731,7 +742,10 @@ export function changeQuestion(
 }
 
 /** Why the rules can't be saved: switched on with no text, or text too long; undefined if they can. */
-export function rulesProblem(rules: { enabled: boolean; text: string }): "needed" | "tooLong" | undefined {
+export function rulesProblem(rules: {
+    enabled: boolean;
+    text: string;
+}): "needed" | "tooLong" | undefined {
     if (!rules.enabled) return undefined;
     if (rules.text.length === 0) return "needed";
     return rules.text.length > MAX_RULES_LENGTH ? "tooLong" : undefined;
@@ -757,9 +771,7 @@ export function nameLengthValid(name: string): boolean {
  */
 export function draftSavable(group: CandidateGroupChat, editorValid: boolean): boolean {
     return (
-        editorValid &&
-        nameLengthValid(group.name) &&
-        group.description.length <= MAX_DESC_LENGTH
+        editorValid && nameLengthValid(group.name) && group.description.length <= MAX_DESC_LENGTH
     );
 }
 
@@ -777,7 +789,8 @@ export function gateRemovalLosses(
             isCompositeGate(before.gate) && !isCompositeGate(after.gate)
                 ? before.gate.operator
                 : undefined,
-        expiry: before.expiry !== undefined && after.expiry === undefined ? before.expiry : undefined,
+        expiry:
+            before.expiry !== undefined && after.expiry === undefined ? before.expiry : undefined,
     };
 }
 

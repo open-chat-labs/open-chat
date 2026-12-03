@@ -2914,10 +2914,12 @@
                     "changeRoles": "Rollen ändern",
                     "updateGroup": "Gruppeninfos bearbeiten",
                     "inviteUsers": "Leute einladen",
+                    "addMembers": "Mitglieder hinzufügen",
                     "removeMembers": "Mitglieder entfernen oder sperren",
                     "deleteMessages": "Nachrichten löschen",
                     "pinMessages": "Nachrichten anheften",
                     "reactToMessages": "Auf Nachrichten reagieren",
+                    "tipMessages": "Trinkgeld für Nachrichten geben",
                     "mentionAllMembers": "@everyone erwähnen",
                     "startVideoCall": "Anrufe starten"
                 },
