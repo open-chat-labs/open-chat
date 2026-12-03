@@ -90,6 +90,22 @@ export function textUnits(text: string, decimals: number): bigint {
   return BigInt((whole || '0') + frac.slice(0, decimals).padEnd(decimals, '0'));
 }
 
+/** An amount input's text (`cleanAmount`'s) with no more than the token's `decimals` after the mark, so what's
+ *  shown is what `textUnits` reads. Use in the input's oninput, writing it back to the input too. */
+export function capAmount(text: string, decimals: number): string {
+  const s = cleanAmount(text);
+  const at = s.search(/[.,]/);
+  if (at < 0) return s;
+  return decimals > 0 ? s.slice(0, at + 1 + decimals) : s.slice(0, at);
+}
+
+/** An amount worked out from a price (an ask filled in at a rate) as amount-input text: 4 significant digits,
+ *  rounded to the nearest of the token's units, so it has no more than `decimals` after the mark. */
+export function askText(x: number, decimals: number): string {
+  const tenths = toUnits(Number(x.toPrecision(4)), decimals + 1);
+  return unitsInput((tenths + 5n) / 10n, decimals);
+}
+
 /** `units` as amount-input text, exactly: "." as the decimal mark, no grouping, no trailing zeros. */
 export function unitsInput(units: bigint, decimals: number): string {
   const s = unitsText(units > 0n ? units : 0n, decimals);

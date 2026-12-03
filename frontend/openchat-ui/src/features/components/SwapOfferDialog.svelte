@@ -15,7 +15,7 @@
   import IconButton from '../../lib/components/IconButton.svelte';
   import TokenPicker from '../../lib/components/TokenPicker.svelte';
   import { getI18n, useT, durationText } from '../../lib/i18n';
-  import { cleanAmount, formatUnits, fromUnits, plain, shareUnits, textUnits, unitsInput } from '../../lib/amount';
+  import { askText, capAmount, formatUnits, fromUnits, plain, shareUnits, textUnits, unitsInput } from '../../lib/amount';
   const i18n = getI18n(); // number formatting follows the host locale
 
   // expiry options: the duration id (shown via durationText) and the short form reported as expiresIn
@@ -38,7 +38,7 @@
   const fmt = (units: bigint, tk: CryptoToken) => formatUnits(units, tk.decimals, tk.dp, i18n.locale ?? 'en');
   const idOf = (x: CryptoToken) => x.id ?? x.symbol;
   const usdFmt = (v: number) => (!v ? '$0.00' : v < 0.01 ? `$${v.toPrecision(2)}` : `$${v.toLocaleString(i18n.locale ?? 'en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
-  // 4 significant digits, never in exponent form ("1.234e-7" would be read as 1.2347)
+  // a rate shown: 4 significant digits, never in exponent form
   const q4 = (n: number) => plain(Number(n.toPrecision(4)));
 
   interface Props {
@@ -118,7 +118,8 @@
   // amount edits keep the chosen price chip in sync
   function wantFor(v: number, premium: number | null) {
     if (premium == null || !(G.usd > 0 && R.usd > 0)) return;
-    want = v ? q4(((v * G.usd) / R.usd) * (1 + premium)) : '';
+    // no more decimals than the token asked for has: what's shown is what's asked
+    want = v ? askText(((v * G.usd) / R.usd) * (1 + premium), R.decimals) : '';
   }
 
   function attach() {
@@ -158,13 +159,19 @@
   function flip() {
     if (!R.bal) return;
     [give, get] = [get, give];
-    [amt, want] = [want, amt];
+    // each amount keeps no more decimals than its new token has
+    [amt, want] = [capAmount(want, G.decimals), capAmount(amt, R.decimals)];
     prem = null;
   }
 
   function picked(id: string) {
-    if (picker === 'give') give = id;
-    else get = id;
+    if (picker === 'give') {
+      give = id;
+      amt = capAmount(amt, G.decimals);
+    } else {
+      get = id;
+      want = capAmount(want, R.decimals);
+    }
     picker = null;
     if (prem != null) want = '';
   }
@@ -199,7 +206,7 @@
           meta={t('ui.swapOfferDialog.balance', { amount: fmt(G.bal, G), symbol: G.symbol })}
           value={amt}
           onChange={(e) => {
-            amt = cleanAmount(e.currentTarget.value);
+            amt = e.currentTarget.value = capAmount(e.currentTarget.value, G.decimals);
             wantFor(fromUnits(textUnits(amt, G.decimals), G.decimals), prem);
           }}
           tone={a > max ? 'danger' : 'default'}
@@ -221,7 +228,7 @@
           meta={t('ui.swapOfferDialog.youHold', { amount: fmt(R.bal, R), symbol: R.symbol })}
           value={want}
           onChange={(e) => {
-            want = cleanAmount(e.currentTarget.value);
+            want = e.currentTarget.value = capAmount(e.currentTarget.value, R.decimals);
             prem = null;
           }}
           note="≈ {usdFmt(wNum * R.usd)}"

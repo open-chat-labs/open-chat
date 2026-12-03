@@ -26,7 +26,7 @@
 
 <script lang="ts">
   import { getI18n, useT } from '../../lib/i18n';
-  import { cleanAmount, formatUnits, shareUnits, textUnits, unitsInput } from '../../lib/amount';
+  import { capAmount, formatUnits, shareUnits, textUnits, unitsInput } from '../../lib/amount';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import type { Prize, PrizeDraft, PrizeGateKind } from '../../lib/types';
@@ -302,7 +302,7 @@
             class="amount"
             bind:this={amountInput}
             value={amt}
-            oninput={(e) => (amt = cleanAmount(e.currentTarget.value))}
+            oninput={(e) => (amt = e.currentTarget.value = capAmount(e.currentTarget.value, T.decimals))}
             inputmode="decimal"
             placeholder="0"
             aria-label={t(K + 'totalAmount')}
@@ -473,6 +473,7 @@
                 class:current={idOf(tk) === idOf(T)}
                 onclick={() => {
                   tok = idOf(tk);
+                  amt = capAmount(amt, tk.decimals);
                   tokOpen = false;
                 }}
                 role="button"

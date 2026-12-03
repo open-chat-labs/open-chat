@@ -3,7 +3,6 @@ import {
     newPollContent,
     newPrizeContent,
     newSwapOfferContent,
-    prizeCosts,
     validateTokenInput,
     type CryptocurrencyContent,
     type EnhancedTokenDetails,
@@ -269,11 +268,12 @@ describe("a prize in the builder", () => {
 
     // #10812 invariant 2
     test("is priced on the amount exactly, past 2^53 units", () => {
-        const amount = 9_007_199_254_740_995n;
-        const charged = prizeCosts(amount, 3, 10_000n);
+        // its 5% is 617283945061728394 units; through a float it would be 617283945061728358
+        const amount = 12_345_678_901_234_567_891n;
         expect(prizePricing(icp, amount, 3)).toEqual({
-            fees: charged.totalFees,
-            min: charged.minAmount,
+            // the fund's transfer and approval, 3 transfer fees and 5%
+            fees: 10_000n + 10_000n + 30_000n + 617_283_945_061_728_394n,
+            min: 3_000_000n,
         });
     });
 

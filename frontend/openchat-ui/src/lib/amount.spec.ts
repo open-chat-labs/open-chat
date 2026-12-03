@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { amountText, cleanAmount, floorTo, formatUnits, fromUnits, parseAmount, shareUnits, textUnits, toUnits, unitsInput, usdText } from './amount';
+import { amountText, askText, capAmount, cleanAmount, floorTo, formatUnits, fromUnits, parseAmount, shareUnits, textUnits, toUnits, unitsInput, usdText } from './amount';
 
 describe('cleanAmount', () => {
   test.each([
@@ -136,5 +136,34 @@ describe('exact amounts (the payment builders)', () => {
     expect(shareUnits(1_000_000_001n, 0.5, 8, 4)).toBe(500_000_000n);
     expect(shareUnits(399_990_000n, 0.25, 8, 4)).toBe(99_990_000n);
     expect(shareUnits(0n, 1, 8, 4)).toBe(0n);
+  });
+
+  const decimalsIn = (text: string) => text.split(/[.,]/)[1]?.length ?? 0;
+
+  // #10812 invariant 3: amount text never has more decimals than the token, so what's shown is what's sent
+  test("a typed amount keeps at most the token's decimals", () => {
+    expect(capAmount('0.000000854', 8)).toBe('0.00000085');
+    expect(capAmount('1,234567891', 8)).toBe('1,23456789');
+    expect(capAmount('1,234.5678', 2)).toBe('1234.56');
+    expect(capAmount('12.5', 0)).toBe('12');
+    expect(capAmount('0.5', 8)).toBe('0.5');
+    expect(capAmount('7', 8)).toBe('7');
+    const typed = capAmount('0.123456789', 8);
+    expect(decimalsIn(typed)).toBeLessThanOrEqual(8);
+    expect(unitsInput(textUnits(typed, 8), 8)).toBe(typed);
+  });
+
+  // #10812 invariant 3
+  test("an ask filled in from a price has at most the token's decimals, and reads back as the units shown", () => {
+    // 1 CHAT priced in ckBTC: 0.0000008548 has 10 decimals, ckBTC 8
+    const ask = askText(0.00000085479, 8);
+    expect(ask).toBe('0.00000085');
+    expect(decimalsIn(ask)).toBeLessThanOrEqual(8);
+    expect(textUnits(ask, 8)).toBe(85n);
+    // rounded to the nearest unit, 4 significant digits
+    expect(askText(0.000000856, 8)).toBe('0.00000086');
+    expect(askText(1234.5678, 2)).toBe('1235');
+    expect(askText(1.23456, 8)).toBe('1.235');
+    expect(askText(0.000000001, 8)).toBe('0');
   });
 });
