@@ -21,13 +21,14 @@
         routeStore,
         type CommunityMatch,
         type OpenChat,
+        type ResourceKey,
     } from "@client";
     import ExploreCommunities, {
         type ExploreQuery,
     } from "@openchat/ui/src/features/components/ExploreCommunities.svelte";
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
-    import { supportedLanguages, supportedLanguagesByCode } from "@i18n/i18n";
+    import { interpolateNewUi, supportedLanguages, supportedLanguagesByCode } from "@i18n/i18n";
     import {
         communitySearchState,
         heldCommunitySearch,
@@ -36,6 +37,7 @@
     } from "@src/stores/search.svelte";
     import { navigate, replaceQuery } from "@src/utils/navigation";
     import { getContext, onDestroy, untrack } from "svelte";
+    import { _ } from "svelte-i18n";
     import { openCommunityCreation } from "../app/createCommunity";
     import type { MiddleRegion, ScreenProps } from "../app/screens";
     import { askToSignIn } from "@src/logic/auth/guestPass";
@@ -105,6 +107,7 @@
             communitySearchState.results,
             (m: CommunityMatch) => m.avatar.blobUrl,
             supportedLanguagesByCode,
+            (key: ResourceKey) => interpolateNewUi($_, key),
         );
     });
     const joinedKeys = $derived(joinedCommunityKeys($communitiesStore.values()));

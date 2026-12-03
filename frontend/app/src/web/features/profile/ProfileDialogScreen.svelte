@@ -93,7 +93,6 @@
     } from "./profile.adapter";
     import { saveCommunityName } from "@src/logic/profile/communityName";
     import { setNotifications } from "@src/logic/profile/notifications";
-    import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     // what the dialog's sign-in steps reject with to cancel quietly
     import { CANCELLED } from "@openchat/ui/src/lib/behaviours/optimistic.svelte";
     import { deleteAccount } from "@src/logic/auth/deleteAccount";
@@ -121,6 +120,7 @@
         type ProfileImage,
     } from "@src/logic/profile/profileImages.svelte";
     import ImageCropDialog from "./ImageCropDialog.svelte";
+    import InviteQrCode from "./InviteQrCode.svelte";
     import PremiumItemDialog from "./PremiumItemDialog.svelte";
 
     let { dialog, onClose }: DialogProps<Extract<LinkedDialog, { kind: "profile" }>> = $props();
@@ -663,18 +663,7 @@
     onRequestLinkCode={client.accountLinkingCodeEnabled() ? requestLinkCode : undefined}
     onDeleteAccount={readOnly ? undefined : deleteAccountAfterSignIn}>
     {#snippet qrCode(link: string)}
-        <!-- as the old UI's QRCode: a spinner while it loads, and a failure says so -->
-        {#await import("svelte-qrcode-image")}
-            <div class="qr-state"><Spinner size={24} /></div>
-        {:then { QRCodeImage }}
-            <QRCodeImage
-                text={link}
-                errorCorrectionLevel="Q"
-                margin={0}
-                altText={$_("ui.profileDialog.invite.qrAlt")} />
-        {:catch}
-            <div class="qr-state">{$_("qrCodeLoadFailed")}</div>
-        {/await}
+        <InviteQrCode {link} />
     {/snippet}
 </ProfileDialog>
 
@@ -724,15 +713,3 @@
         }}
         onClose={() => (copyUserId = undefined)} />
 {/if}
-
-<style lang="scss">
-    .qr-state {
-        display: grid;
-        place-items: center;
-        width: 100%;
-        height: 100%;
-        text-align: center;
-        font: var(--weight-regular) var(--text-sm) / 1.3 var(--font-sans);
-        color: var(--ink-3);
-    }
-</style>
