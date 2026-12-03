@@ -215,6 +215,10 @@
         "unlinkFailed": "No se pudo desvincular la cuenta"
     },
     "builders": {
+        "noTokens": {
+            "title": "Todavía no tienes tokens",
+            "body": "Recibe algunos en tu monedero primero y luego podrás enviarlos, financiar un premio u ofrecer un intercambio."
+        },
         "paymentRefused": "No se puede adjuntar. Comprueba el importe y tu saldo e inténtalo de nuevo.",
         "replace": {
             "confirm": "Reemplazar",
@@ -3299,6 +3303,7 @@
         "votersPublic": "Los votantes serán públicos"
     },
     "preferredLanguage": "Idioma preferido",
+    "preferredLanguageCaps": "IDIOMA",
     "premiumItem": {
         "botEmojis": "Paquete de emojis de bots",
         "customProfileBackground": "Fondo de perfil personalizado",

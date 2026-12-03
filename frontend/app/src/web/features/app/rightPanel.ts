@@ -96,6 +96,15 @@ export function showInRightColumn(column: RightColumnState, panel: RightPanelCon
 }
 
 /**
+ * What a right-column panel's Close does (its cover's ×, or its back arrow): a panel opened over
+ * another goes back to it, else the column closes. The panels' screens do this, and so do their
+ * skeletons while the screens' code loads (#10779).
+ */
+export function panelCloseAction(back: boolean): "back" | "close" {
+    return back ? "back" : "close";
+}
+
+/**
  * Closes the right column and clears its history, as closing the old floating panel did (which
  * also drops an open thread from the URL).
  */

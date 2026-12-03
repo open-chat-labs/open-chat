@@ -85,6 +85,7 @@ export {
 } from "./utils/group.svelte";
 export {
     communityChanges,
+    communityFlagLabels,
     defaultCommunity,
     isCommunityMember,
     isPreviewingCommunity,
@@ -217,7 +218,7 @@ export {
     type ProfileChanges,
     type ProfileFieldResult,
 } from "./utils/profile";
-export { isDisplayNameValid, isUsernameValid } from "./utils/validation";
+export { isDisplayNameValid, isUsernameValid, usernameFailure } from "./utils/validation";
 export { rightPanelView, type RightPanelInput } from "./utils/rightPanel";
 export {
     linkIdentitiesResult,

@@ -5,8 +5,9 @@
      prize's (PrizeForm, logic/prize, shared with both old builders). What it costs is
      `prizeCosts`' (the fund's transfer and its approval, a transfer fee per winner and OpenChat's
      5%), shown through the dialog's `pricing`; the fund is split by `newPrizeContent`. Opened
-     again from the composer's chip, it edits the staged prize. Pays from the OpenChat wallet only
-     (GAPS: no external wallet picker). -->
+     again from the composer's chip, it edits the staged prize. Someone who holds no tokens gets an
+     empty state with a way to Receive instead. Pays from the OpenChat wallet only (GAPS: no
+     external wallet picker). -->
 <script lang="ts">
     import {
         allUsersStore,
@@ -26,9 +27,11 @@
     import type { Prize, PrizeGateKind } from "@openchat/ui/src/lib/types";
     import { PrizeForm } from "@src/logic/prize/prizeForm.svelte";
     import { toastStore } from "@src/stores/toast";
+    import { navigate } from "@src/utils/navigation";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
+    import NoTokensDialog from "./NoTokensDialog.svelte";
     import {
         composerPrize,
         prizeChoices,
@@ -108,6 +111,11 @@
         }
         toastStore.showFailureToast(i18nKey("builders.paymentRefused"));
     }
+
+    function receive() {
+        onClose();
+        navigate("/wallet/receive");
+    }
 </script>
 
 {#if tokens.length > 0}
@@ -121,9 +129,6 @@
         onAttach={attach}
         {onClose} />
 {:else}
-    <!-- TODO(design): nothing held to fund a prize with; the dialog needs at least one token -->
-    <PrizeBuilderDialog
-        tokens={[{ symbol: "", mark: "", gradient: "", bal: 0, fee: 0, minPer: 0, dp: 2 }]}
-        restrictions={RESTRICTIONS}
-        {onClose} />
+    <!-- nothing held to fund a prize with -->
+    <NoTokensDialog title="ui.prizeBuilderDialog.title" onReceive={receive} {onClose} />
 {/if}

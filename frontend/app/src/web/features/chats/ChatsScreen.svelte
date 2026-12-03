@@ -11,10 +11,6 @@
     import { swatchFor } from "@src/logic/swatch";
     import { signInFirst } from "@src/logic/auth/guestPass";
     import {
-        communityDetailsPermissions,
-        communityMenuPermissions,
-    } from "@src/logic/groupOrCommunity/detailsPermissions";
-    import {
         allUsersStore,
         bridgedUsersStore,
         canRemoveFromList,
@@ -22,6 +18,7 @@
         chatsInitialisedStore,
         allServerChatsStore,
         chatSummariesListStore,
+        chatSummariesStore,
         currentUserIdStore,
         failedMessagesStore,
         queuedMessagesStore,
@@ -70,10 +67,9 @@
     import { getContext, onDestroy, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { LeftRegion, ScreenProps } from "../app/screens";
-    import { freezeItem } from "../conversation/chatMenu";
+    import { communityMenuItems, pickCommunityMenuItem } from "./communityMenu";
     import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
     import {
-        communityHeaderMenu,
         foundRows,
         type ChatListPanelRow,
         type FoundRows,
@@ -99,6 +95,8 @@
     import { chatListFilterStore, favouritesListFilterStore } from "@src/stores/settings";
     import { listFilterIndex, listFilterMemory, rememberListFilter } from "./listFilter";
     import { OnlineUsers } from "@src/logic/chats/onlineUsers.svelte";
+    import { canReadChannel, otherChannels } from "@src/logic/communities/otherChannels";
+    import { FoundChannels } from "@src/logic/communities/foundChannels.svelte";
     import { TermSearch } from "@src/logic/chats/termSearch.svelte";
 
     let { region, context: screen }: ScreenProps<Extract<LeftRegion, { kind: "chats" }>> = $props();
@@ -236,6 +234,43 @@
             }),
         ),
     );
+
+    // ---- the community's channels the user isn't in that they can read (public, or invited to),
+    // found once per community (FoundChannels), below the joined ones as "Other channels".
+    // Picking one opens it as a preview. A search narrows them by name, as it does the joined ones
+    const communityId = $derived(scope.kind === "community" ? scope.id.communityId : undefined);
+    const foundChannels = new FoundChannels(client);
+    onDestroy(() => foundChannels.dispose());
+    $effect(() => {
+        const id = communityId;
+        untrack(() => void foundChannels.load(id));
+    });
+    const notJoined = $derived(
+        otherChannels(foundChannels.found, $chatSummariesStore).filter(canReadChannel),
+    );
+    const otherChannelRows = $derived.by((): ChatListPanelRow[] => {
+        const term = query.trim().toLowerCase();
+        const lookups = groupAvatarLookups(client, community);
+        const section = $_("communities.otherChannels");
+        return notJoined
+            .filter((c) => term === "" || c.name.toLowerCase().includes(term))
+            .map((c) => {
+                const id = chatIdentifierToString(c.id);
+                return {
+                    id,
+                    section,
+                    title: c.name,
+                    kind: "channel",
+                    preview: $_("ui.chatListPanel.groupMembers", {
+                        values: { count: c.memberCount },
+                    }),
+                    time: "",
+                    color: swatchFor(id),
+                    avatarUrl: ownGroupAvatarUrl({ id: c.id, blobUrl: c.avatar.blobUrl }, lookups),
+                    locked: !c.public,
+                };
+            });
+    });
 
     // the people, bots and public groups the search found that aren't in the list: the panel's
     // People and Groups
@@ -375,7 +410,9 @@
             pickFound(target);
             return;
         }
-        const chat = chats.find((c) => chatIdentifierToString(c.id) === id);
+        const chat =
+            chats.find((c) => chatIdentifierToString(c.id) === id) ??
+            notJoined.find((c) => chatIdentifierToString(c.id) === id);
         if (chat !== undefined) navigate(routeForChatIdentifier(scope.kind, chat.id));
     }
 
@@ -392,24 +429,10 @@
         }
     }
 
-    const communityMenu = $derived(
-        community === undefined ? undefined : communityMenuPermissions(client, community),
-    );
     const headerMenuItems = $derived(
-        community === undefined || communityMenu === undefined
+        community === undefined
             ? undefined
-            : communityHeaderMenu({
-                  ...communityMenu,
-                  canManageUserGroups: communityDetailsPermissions(
-                      client,
-                      community,
-                      $anonUserStore,
-                  ).canManageUserGroups,
-                  moderation: $platformModeratorStore
-                      ? { frozen: community.frozen }
-                      : undefined,
-                  label: $_,
-              }),
+            : communityMenuItems(client, community, $anonUserStore, $platformModeratorStore, $_),
     );
 
     // a guest is asked to sign in first
@@ -420,72 +443,15 @@
 
     // TODO(4b): the community's stats and bot items
     function onHeaderMenu(item: string) {
-        if (item === "markAllRead") {
-            // a guest has read nothing: they're asked to sign in (logic/auth/guestPass)
-            if (signInFirst(client)) return;
-            client.markAllReadForCurrentScope();
-            return;
-        }
         if (community === undefined) return;
-        switch (item) {
-            case "members":
-                screen.dialogs.open({ kind: "manage", target: community.id, section: "members" });
-                break;
-            case "newChannel":
-            case "embedChannel":
-                screen.dialogs.open({
-                    kind: "new_channel",
-                    communityId: community.id,
-                    embedded: item === "embedChannel",
-                });
-                break;
-            case "newUserGroup":
-                screen.dialogs.open({
-                    kind: "user_group",
-                    communityId: community.id,
-                    mode: "create",
-                });
-                break;
-            case "invite":
-                screen.dialogs.open({ kind: "manage", target: community.id, section: "invite" });
-                break;
-            // a platform moderator's (TODO(design): no place for it in the design), here only: a
-            // channel's menu doesn't offer it (the user's decision, 2026-11-12). Freezing asks
-            // first; unfreezing runs in a pending toast
-            case "freezeCommunity":
-            case "unfreezeCommunity":
-                freezeItem(
-                    client,
-                    { kind: "community", id: community.id },
-                    community.name,
-                    item === "freezeCommunity",
-                    screen.dialogs,
-                    pendingToasts,
-                    $_,
-                );
-                break;
-            case "editCommunity":
-                screen.dialogs.open({ kind: "manage", target: community.id, section: "main" });
-                break;
-            case "delete":
-            case "leave":
-                screen.dialogs.open({
-                    kind: "leave_or_delete",
-                    action: {
-                        kind: item === "delete" ? "delete_community" : "leave_community",
-                        id: community.id,
-                    },
-                    name: community.name,
-                });
-                break;
-        }
+        pickCommunityMenuItem(client, community, item, screen.dialogs, pendingToasts, $_);
     }
 </script>
 
 <!-- a new scope starts the panel again: an empty field, the scope's remembered filter -->
 {#key scopeKey}
     <ChatListPanel
-        rows={chatRows}
+        rows={[...chatRows, ...otherChannelRows]}
         {people}
         {groups}
         onSelect={select}

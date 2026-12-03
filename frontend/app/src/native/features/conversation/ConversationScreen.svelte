@@ -397,6 +397,7 @@
             twitchParent: undefined,
             proposalTopics: $proposalTopicsStore,
             proposalVotes: $proposalVotesStore,
+            bridgedUsers: $bridgedUsersStore,
             // a daily puzzle result's card, with Play for today's puzzle of its game while the
             // reader hasn't solved it and CHIT is on (N11, as the web's)
             dailyResult: (content) => ({
@@ -1325,8 +1326,9 @@
         el: HTMLElement | undefined,
         offered: MessageOffer,
         failed: boolean,
+        side: "received" | "sent",
     ) {
-        if (messageActions?.open(evt, el, offered, failed, rowWhere(evt)) === true) {
+        if (messageActions?.open(evt, el, offered, failed, side, rowWhere(evt)) === true) {
             slot.holdForMenu(!searchOpen);
         }
     }
@@ -1862,7 +1864,13 @@
                                                 : -1}
                                             onMessageMenu={offered.menu
                                                 ? (_, pos) =>
-                                                      openMessageMenu(evt, pos.el, offered, failed)
+                                                      openMessageMenu(
+                                                          evt,
+                                                          pos.el,
+                                                          offered,
+                                                          failed,
+                                                          row.side,
+                                                      )
                                                 : undefined}
                                             onReact={offered.react
                                                 ? (_, emoji) => react(evt, emoji)

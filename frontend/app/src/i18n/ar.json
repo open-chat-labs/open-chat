@@ -215,6 +215,10 @@
         "unlinkFailed": "تعذّر إلغاء ربط الحساب"
     },
     "builders": {
+        "noTokens": {
+            "title": "لا تملك أي رموز بعد",
+            "body": "استقبل بعضها في محفظتك أولًا، ثم يمكنك إرسالها أو تمويل جائزة أو عرض مبادلة."
+        },
         "paymentRefused": "لا يمكن إرفاق ذلك. تحقق من المبلغ ورصيدك، ثم حاول مرة أخرى.",
         "replace": {
             "confirm": "استبدال",
@@ -3299,6 +3303,7 @@
         "votersPublic": "الناخبون سيكونون علنيين"
     },
     "preferredLanguage": "اللغة المفضلة",
+    "preferredLanguageCaps": "اللغة",
     "premiumItem": {
         "botEmojis": "حزمة رموز تعبيرية للروبوت",
         "customProfileBackground": "خلفية الملف الشخصي المخصصة",

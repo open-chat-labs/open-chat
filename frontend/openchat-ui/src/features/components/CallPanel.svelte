@@ -25,6 +25,8 @@
     bg?: string;
     /** Feed aspect ratio, width / height. */
     ratio?: number;
+    /** A broadcast's speaker the host can send back to the audience: Demote on their tile, with onDemote. */
+    demotable?: boolean;
   }
 
   /** A microphone, speaker or camera the user can pick, as the host names it. */
@@ -114,6 +116,8 @@
     requests?: CallSpeakRequest[];
     onApprove?: (id: string) => void;
     onReject?: (id: string) => void;
+    /** The host sends a speaker (a `demotable` person, by id) back to the audience. */
+    onDemote?: (id: string) => void;
   }
 
   let {
@@ -144,6 +148,7 @@
     requests = [],
     onApprove,
     onReject,
+    onDemote,
   }: Props = $props();
   const t = useT();
 
@@ -202,7 +207,7 @@
   // so you're an avatar in the grid beside everyone else
   const pipMode = $derived(media === 'video' && !sharing && others.length <= 2);
 
-  type Tile = { key: string; name: string; initial: string; grad: string; avatarUrl?: string; bg: string; ratio: number; muted: boolean; speaking: boolean; big: boolean; stream: MediaStream | null };
+  type Tile = { key: string; name: string; initial: string; grad: string; avatarUrl?: string; bg: string; ratio: number; muted: boolean; speaking: boolean; big: boolean; stream: MediaStream | null; demote?: string };
   const selfTile = $derived<Tile>({
     key: 'self',
     name: t('ui.callPanel.you'),
@@ -228,6 +233,8 @@
     speaking: !!o.speaking,
     big,
     stream: o.stream ?? null,
+    // the id Demote hands back, on a speaker the host can demote
+    demote: onDemote && o.demotable ? o.id : undefined,
   });
   const tiles = $derived(sharing ? [] : pipMode ? others.map((o, i) => tileOf(o, i, others.length === 1)) : [...others.map((o, i) => tileOf(o, i)), selfTile]);
   const strip = $derived(sharing ? [...others.map((o, i) => tileOf(o, i)), selfTile] : []);
@@ -357,6 +364,14 @@
   {#if url && !failedFaces.has(url)}<img class="face-image" src={url} alt="" onerror={() => failedFaces.add(url)} />{:else}{initial}{/if}
 {/snippet}
 
+<!-- a speaker's Demote, over their tile's corner, as the request cards' buttons -->
+{#snippet demote(tile: Tile)}
+  {#if tile.demote !== undefined}
+    {@const id = tile.demote}
+    <span class="demote"><RoundIconButton icon="user-minus" label="ui.callPanel.demote" variant="overlay" size="sm" onPress={() => onDemote?.(id)} /></span>
+  {/if}
+{/snippet}
+
 <svelte:window
   onpointerdown={closeMenuOutside}
   onkeydown={(e) => {
@@ -387,6 +402,7 @@
     {#each tiles as tile (tile.key)}
       <div class="cell">
         <VideoTile nameLabel={tile.name} initial={tile.initial} grad={tile.grad} avatarUrl={tile.avatarUrl} feed={tile.bg} stream={tile.stream} mirror={tile.key === 'self'} ratio={tile.ratio} muted={tile.muted} speaking={tile.speaking} big={tile.big} />
+        {@render demote(tile)}
       </div>
     {/each}
   </div>
@@ -401,6 +417,7 @@
             <div class="strip-center"><span class="strip-avatar" style:background={tile.grad}>{@render face(tile.avatarUrl, tile.initial)}</span></div>
           {/if}
           <span class="tag"><span class="tag-mic" class:muted={tile.muted} style:mask="var(--icon-{tile.muted ? 'mic-off' : 'mic'}) center/contain no-repeat"></span>{tile.name}</span>
+          {@render demote(tile)}
         </div>
       {/each}
     </div>
@@ -443,7 +460,7 @@
       >
     </span>
     {#if sharing}
-      <span class="sharing" onclick={() => flip('share')} role="button" tabindex="0"><span class="sharing-icon"></span>{t('ui.callPanel.youreSharing')}<span class="sharing-stop">{t('ui.callPanel.stop')}</span></span>
+      <span class="share-pill" onclick={() => flip('share')} role="button" tabindex="0"><span class="sharing-icon"></span>{t('ui.callPanel.youreSharing')}<span class="sharing-stop">{t('ui.callPanel.stop')}</span></span>
     {/if}
     {#if !full && (onTogglePanel || onDetails)}
       <span
@@ -570,6 +587,13 @@
     position: relative;
     min-width: 0;
     min-height: 0;
+  }
+
+  .demote {
+    position: absolute;
+    z-index: 1;
+    top: 6px;
+    inset-inline-end: 6px;
   }
 
   .strip {
@@ -747,7 +771,7 @@
     background: var(--status-online);
   }
 
-  .sharing {
+  .share-pill {
     flex: none;
     display: flex;
     align-items: center;
