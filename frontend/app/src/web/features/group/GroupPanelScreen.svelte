@@ -23,6 +23,7 @@
     import { chatMenuState, runChatMenuItem } from "../conversation/chatMenu";
     import { panelMenuItems } from "../conversation/conversation.adapter";
     import GroupPanelView from "./GroupPanelView.svelte";
+    import { groupPanelScope } from "../app/regionSkeleton";
     import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
 
     type GroupRegion = Extract<
@@ -143,6 +144,7 @@
         quick
         menuOverride={menu}
         back={region.back}
+        loadingScope={groupPanelScope(region)}
         onOpenCommunity={(v) =>
             $selectedCommunitySummaryStore &&
             context.dialogs.open({

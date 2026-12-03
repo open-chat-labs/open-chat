@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { regionSkeleton, skeletonDrawsOwnBack } from "./regionSkeleton";
+import { regionSkeleton, skeletonClosesPanel, skeletonDrawsOwnBack } from "./regionSkeleton";
 
 const wide = { narrow: false };
 const narrow = { narrow: true, back: "/chats" };
@@ -82,11 +82,37 @@ describe("regionSkeleton", () => {
         expect(regionSkeleton("right", { kind: "thread" }, wide)).toEqual({ kind: "thread" });
     });
 
-    test("the right column's other panels keep the spinner: they open on no list", () => {
-        expect(regionSkeleton("right", { kind: "group_details" }, wide)).toBeUndefined();
-        expect(regionSkeleton("right", { kind: "channel_summary" }, wide)).toBeUndefined();
+    test("the right column: a group's or channel's quick panel, and a DM's panel", () => {
+        expect(regionSkeleton("right", { kind: "group_details" }, wide)).toEqual({
+            kind: "groupPanel",
+            scope: "group",
+            back: false,
+        });
+        expect(regionSkeleton("right", { kind: "channel_summary", tab: "channel" }, wide)).toEqual({
+            kind: "groupPanel",
+            scope: "channel",
+            back: false,
+        });
+        expect(regionSkeleton("right", { kind: "direct_chat_details" }, wide)).toEqual({
+            kind: "dmPanel",
+            back: false,
+        });
+        // opened over another panel: its back arrow
+        expect(regionSkeleton("right", { kind: "direct_chat_details", back: true }, wide)).toEqual({
+            kind: "dmPanel",
+            back: true,
+        });
+    });
+
+    test("the right column's panels that open Manage, or pinned, keep the spinner", () => {
+        // a channel's community tab and a community's details open Manage
+        expect(
+            regionSkeleton("right", { kind: "channel_summary", tab: "community" }, wide),
+        ).toBeUndefined();
+        expect(regionSkeleton("right", { kind: "community_details" }, wide)).toBeUndefined();
         expect(regionSkeleton("right", { kind: "community_members" }, wide)).toBeUndefined();
-        expect(regionSkeleton("right", { kind: "direct_chat_details" }, wide)).toBeUndefined();
+        expect(regionSkeleton("right", { kind: "group_members" }, wide)).toBeUndefined();
+        expect(regionSkeleton("right", { kind: "pinned" }, wide)).toBeUndefined();
     });
 });
 
@@ -102,5 +128,18 @@ describe("skeletonDrawsOwnBack", () => {
         ).toBe(false);
         expect(skeletonDrawsOwnBack({ kind: "thread" })).toBe(false);
         expect(skeletonDrawsOwnBack(undefined)).toBe(false);
+    });
+});
+
+describe("skeletonClosesPanel", () => {
+    test("the right column's panels keep their Close live while their code loads", () => {
+        expect(skeletonClosesPanel({ kind: "dmPanel", back: false })).toBe(true);
+        expect(skeletonClosesPanel({ kind: "groupPanel", scope: "group", back: true })).toBe(true);
+    });
+
+    test("a thread closes itself (DetailsColumn's), the others have no Close", () => {
+        expect(skeletonClosesPanel({ kind: "thread" })).toBe(false);
+        expect(skeletonClosesPanel({ kind: "wallet" })).toBe(false);
+        expect(skeletonClosesPanel(undefined)).toBe(false);
     });
 });

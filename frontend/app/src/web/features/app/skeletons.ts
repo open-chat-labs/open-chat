@@ -25,6 +25,8 @@ const loads: Record<RegionSkeleton["kind"], () => Promise<SkeletonModule>> = {
     wallet: () => import("./skeletons/WalletPanelSkeleton.svelte"),
     walletMain: () => import("./skeletons/WalletMainSkeleton.svelte"),
     thread: () => import("./skeletons/ThreadRegionSkeleton.svelte"),
+    groupPanel: () => import("./skeletons/GroupPanelSkeleton.svelte"),
+    dmPanel: () => import("./skeletons/DmPanelSkeleton.svelte"),
 };
 
 const loaders = new Map<RegionSkeleton["kind"], LazyModule<SkeletonModule>>();

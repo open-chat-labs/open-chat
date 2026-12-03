@@ -1,7 +1,7 @@
 import type { PublicProfile } from "@client";
 import { describe, expect, test } from "vitest";
 import { senderColor } from "@src/logic/conversation/messageRow";
-import { dmPanelProps, type DmPanelInput } from "./dm.adapter";
+import { dmChatProps, dmLoadingProps, dmPanelProps, type DmPanelInput } from "./dm.adapter";
 
 const input: DmPanelInput = {
     name: "Alice",
@@ -44,5 +44,33 @@ describe("the DM panel adapter", () => {
         const without = dmPanelProps({ ...input, avatarUrl: undefined });
         expect(without.avatar).toBeUndefined();
         expect(without.color).toBe(senderColor("alice-id"));
+    });
+});
+
+describe("the DM's own settings, before the person's profile", () => {
+    test("are the same as the full panel's", () => {
+        const panel = dmPanelProps(input);
+        expect(dmChatProps(input)).toEqual({
+            fav: panel.fav,
+            muted: panel.muted,
+            disappearOn: panel.disappearOn,
+            disappearAfter: panel.disappearAfter,
+            blocked: panel.blocked,
+        });
+    });
+
+    test("the loading panel: no person yet, the DM's settings where the chat is known", () => {
+        expect(dmLoadingProps(undefined)).toEqual({ title: "", memberSince: "" });
+        expect(dmLoadingProps(dmChatProps(input))).toEqual({
+            title: "",
+            memberSince: "",
+            ...dmChatProps(input),
+        });
+    });
+
+    test("a muted favourite with disappearing messages on", () => {
+        expect(
+            dmChatProps({ eventsTTL: 86_400_000n, muted: true, favourite: true, blocked: false }),
+        ).toMatchObject({ fav: true, muted: "always", disappearOn: true, blocked: false });
     });
 });

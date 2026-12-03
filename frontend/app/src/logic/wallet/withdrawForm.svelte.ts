@@ -18,7 +18,7 @@ import {
 } from "@client";
 import { CkbtcWithdrawalInfoRequests } from "@src/utils/ckbtcWithdrawalInfo";
 import { type AddressNetwork } from "@src/utils/cryptoAddress";
-import { acceptsAddress, ownAccounts } from "./walletSend";
+import { acceptsAddress, oneSecNetworkFee, ownAccounts } from "./walletSend";
 import type { TokenState } from "./walletState.svelte";
 
 /**
@@ -112,11 +112,7 @@ export class WithdrawForm {
             return this.#cksolInfo.withdrawalFee;
         }
         if (this.#isOneSecNetwork && this.#oneSecFeesForToken !== undefined) {
-            const fees = this.#oneSecFeesForToken;
-            return (
-                fees.latestTransferFee +
-                (this.#tokenState.draftAmount * BigInt(100 * fees.protocolFeePercent)) / 10000n
-            );
+            return oneSecNetworkFee(this.#oneSecFeesForToken, this.#tokenState.draftAmount);
         }
         return undefined;
     });

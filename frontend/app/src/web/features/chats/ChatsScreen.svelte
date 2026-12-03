@@ -11,10 +11,6 @@
     import { swatchFor } from "@src/logic/swatch";
     import { signInFirst } from "@src/logic/auth/guestPass";
     import {
-        communityDetailsPermissions,
-        communityMenuPermissions,
-    } from "@src/logic/groupOrCommunity/detailsPermissions";
-    import {
         allUsersStore,
         bridgedUsersStore,
         canRemoveFromList,
@@ -73,10 +69,9 @@
     import { getContext, onDestroy, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { LeftRegion, ScreenProps } from "../app/screens";
-    import { freezeItem } from "../conversation/chatMenu";
+    import { communityMenuItems, pickCommunityMenuItem } from "./communityMenu";
     import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
     import {
-        communityHeaderMenu,
         foundRows,
         type ChatListPanelRow,
         type FoundRows,
@@ -426,24 +421,10 @@
         }
     }
 
-    const communityMenu = $derived(
-        community === undefined ? undefined : communityMenuPermissions(client, community),
-    );
     const headerMenuItems = $derived(
-        community === undefined || communityMenu === undefined
+        community === undefined
             ? undefined
-            : communityHeaderMenu({
-                  ...communityMenu,
-                  canManageUserGroups: communityDetailsPermissions(
-                      client,
-                      community,
-                      $anonUserStore,
-                  ).canManageUserGroups,
-                  moderation: $platformModeratorStore
-                      ? { frozen: community.frozen }
-                      : undefined,
-                  label: $_,
-              }),
+            : communityMenuItems(client, community, $anonUserStore, $platformModeratorStore, $_),
     );
 
     // a guest is asked to sign in first
@@ -454,65 +435,8 @@
 
     // TODO(4b): the community's stats and bot items
     function onHeaderMenu(item: string) {
-        if (item === "markAllRead") {
-            // a guest has read nothing: they're asked to sign in (logic/auth/guestPass)
-            if (signInFirst(client)) return;
-            client.markAllReadForCurrentScope();
-            return;
-        }
         if (community === undefined) return;
-        switch (item) {
-            case "members":
-                screen.dialogs.open({ kind: "manage", target: community.id, section: "members" });
-                break;
-            case "newChannel":
-            case "embedChannel":
-                screen.dialogs.open({
-                    kind: "new_channel",
-                    communityId: community.id,
-                    embedded: item === "embedChannel",
-                });
-                break;
-            case "newUserGroup":
-                screen.dialogs.open({
-                    kind: "user_group",
-                    communityId: community.id,
-                    mode: "create",
-                });
-                break;
-            case "invite":
-                screen.dialogs.open({ kind: "manage", target: community.id, section: "invite" });
-                break;
-            // a platform moderator's (TODO(design): no place for it in the design), here only: a
-            // channel's menu doesn't offer it (the user's decision, 2026-11-12). Freezing asks
-            // first; unfreezing runs in a pending toast
-            case "freezeCommunity":
-            case "unfreezeCommunity":
-                freezeItem(
-                    client,
-                    { kind: "community", id: community.id },
-                    community.name,
-                    item === "freezeCommunity",
-                    screen.dialogs,
-                    pendingToasts,
-                    $_,
-                );
-                break;
-            case "editCommunity":
-                screen.dialogs.open({ kind: "manage", target: community.id, section: "main" });
-                break;
-            case "delete":
-            case "leave":
-                screen.dialogs.open({
-                    kind: "leave_or_delete",
-                    action: {
-                        kind: item === "delete" ? "delete_community" : "leave_community",
-                        id: community.id,
-                    },
-                    name: community.name,
-                });
-                break;
-        }
+        pickCommunityMenuItem(client, community, item, screen.dialogs, pendingToasts, $_);
     }
 </script>
 
