@@ -18,6 +18,7 @@
         threadsByChatStore,
         userGroupSummariesStore,
         i18nKey,
+        type ChatIdentifier,
         type OpenChat,
         type ThreadPreview,
     } from "@client";
@@ -55,6 +56,17 @@
     $effect(() => () => previews.dispose());
 
     async function load(threadsByChat: typeof $threadsByChatStore) {
+        // an unfollowed thread stays hidden only while the chats still list it as followed: once
+        // a sync drops it, its key goes, so following it again shows it
+        if (unfollowed.size > 0) {
+            const followed = new Set<string>();
+            for (const [chatId, threads] of threadsByChat.entries()) {
+                for (const t of threads) {
+                    followed.add(threadKey(chatId, t.threadRootMessageIndex));
+                }
+            }
+            unfollowed = new Set([...unfollowed].filter((k) => followed.has(k)));
+        }
         const failure = await previews.set(threadsByChat);
         if (failure !== undefined) toastStore.showFailureToast(failure);
     }
@@ -91,12 +103,14 @@
 
     // threads unfollowed here leave the list at once, before the chat's next sync drops them
     let unfollowed = $state<ReadonlySet<string>>(new Set<string>());
-    const threadKey = (thread: ThreadPreview) =>
-        `${chatIdentifierToString(thread.chatId)}/${thread.rootMessage.event.messageIndex}`;
+    const threadKey = (chatId: ChatIdentifier, rootIndex: number) =>
+        `${chatIdentifierToString(chatId)}/${rootIndex}`;
+    const previewKey = (thread: ThreadPreview) =>
+        threadKey(thread.chatId, thread.rootMessage.event.messageIndex);
 
     const threads = $derived(
         previews.previews.kind === "loaded"
-            ? previews.previews.threads.filter((t) => !unfollowed.has(threadKey(t)))
+            ? previews.previews.threads.filter((t) => !unfollowed.has(previewKey(t)))
             : [],
     );
 
@@ -109,7 +123,7 @@
     }
 
     async function unfollow(thread: ThreadPreview) {
-        const key = threadKey(thread);
+        const key = previewKey(thread);
         unfollowed = new Set([...unfollowed, key]);
         if (!(await client.followThread(thread.chatId, thread.rootMessage.event, false))) {
             unfollowed = new Set([...unfollowed].filter((k) => k !== key));

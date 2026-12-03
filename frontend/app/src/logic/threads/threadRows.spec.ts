@@ -226,10 +226,14 @@ describe("markListedThreadsRead", () => {
     };
     const chat = (id: ThreadPreview["chatId"]) =>
         chats[id.kind === "direct_chat" ? id.userId : id.kind === "group_chat" ? id.groupId : ""];
-    const preview = (chatId: ThreadPreview["chatId"], root: number): ThreadPreview => ({
+    const preview = (
+        chatId: ThreadPreview["chatId"],
+        root: number,
+        latestReplies: EventWrapper<Message>[] = [],
+    ): ThreadPreview => ({
         chatId,
         rootMessage: message(root, "alice"),
-        latestReplies: [],
+        latestReplies,
         totalReplies: 3,
     });
 
@@ -238,7 +242,14 @@ describe("markListedThreadsRead", () => {
     test("Mark all as read marks exactly the threads listed and no others", () => {
         const markRead = vi.fn();
         markListedThreadsRead(
-            [preview(g1, 1), preview(g2, 2), preview(g1, 7), preview(gone, 3), preview(dm, 5)],
+            // g1/1's preview has a reply at 2, older than the 4 the chat's sync says it reaches
+            [
+                preview(g1, 1, [message(2, "bob")]),
+                preview(g2, 2),
+                preview(g1, 7),
+                preview(gone, 3),
+                preview(dm, 5),
+            ],
             chat,
             markRead,
         );
