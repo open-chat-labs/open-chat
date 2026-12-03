@@ -2,12 +2,21 @@
 // exactly; the fee from the token's ledger; and where it goes, to a person in their DM or to an
 // address over the route the address calls for.
 import {
+    ARBITRUM_NETWORK,
+    BASE_NETWORK,
     BTC_SYMBOL,
     decodeIcrcAccount,
     encodeIcrcAccount,
+    ETHEREUM_NETWORK,
     ICP_SYMBOL,
+    LEDGER_CANISTER_CKSOL,
+    ONE_SEC_TOKENS,
     walletApprovalFee,
+    type CksolMinterWithdrawalInfo,
+    type CryptocurrencyDetails,
     type CryptoTransferOutcome,
+    type EvmChain,
+    type OneSecTransferFees,
     type ResourceKey,
     type WithdrawalRoute,
     type WithdrawOutcome,
@@ -28,8 +37,11 @@ export function amountUnits(text: string, decimals: number): bigint {
     return BigInt(whole + fraction);
 }
 
-/** The token sent, as the ledger has it. */
-export type SendToken = { ledger: string; symbol: string; decimals: number; transferFee: bigint };
+/** The token sent, as the ledger has it, and whether oneSec takes it to EVM chains. */
+export type SendToken = Pick<
+    CryptocurrencyDetails,
+    "ledger" | "symbol" | "decimals" | "transferFee" | "oneSecEnabled" | "evmContractAddresses"
+>;
 
 /** What the Send form asked for. */
 export type SendRequest = {
@@ -39,14 +51,17 @@ export type SendRequest = {
     /** An OpenChat user, or an address. */
     userId?: string;
     to: string;
-    /** The network the form chose: "btc" for a native Bitcoin send, else the token's own ledger. */
+    /**
+     * The network the form chose: "btc" for a native Bitcoin send, the chain (an `EvmChain`) for an
+     * EVM address, else the address's own.
+     */
     network: string;
 };
 
 /**
  * The send to make: a transfer in the DM with a person (`sendInDirectChat`, which pays the ledger's
- * fee), or a withdrawal to an address paying `fee`. `too_small`: under the least a send may be (10
- * fees to a person, or the ckBTC minter's minimum for a Bitcoin withdrawal), so nothing is sent.
+ * fee), or a withdrawal to an address paying `fee`. `too_small`: under the least a send may be
+ * (`sendMinimum`), so nothing is sent.
  */
 export type SendPlan =
     | { kind: "transfer"; userId: string; amount: bigint }
@@ -65,57 +80,159 @@ export function minimumSend(token: Pick<SendToken, "transferFee">): bigint {
 export type BtcWithdrawal = { fee: bigint; minimum: bigint };
 
 /**
+ * What the minters that take a token off the IC have said: the ckBTC minter's fee and minimum, the
+ * ckSOL minter's, and oneSec's fees. Each is undefined until it has answered.
+ */
+export type Minters = {
+    btc?: BtcWithdrawal;
+    sol?: CksolMinterWithdrawalInfo;
+    oneSec?: OneSecTransferFees[];
+};
+
+/**
  * What a send's route costs on top of what arrives, in ledger units, as Send shows it (6b
- * invariant 2: from the ledger, never the form): one fee to an address; to a person, the approval
- * their transfer is pulled through as well; to a Bitcoin address, the approval, the fee and the
- * minter's own fee, sent on top so that what arrives is what the user typed.
+ * invariant 2: from the ledger, never the form): one fee to an address over the ledger; to a
+ * person, or through a minter (Bitcoin, Solana, oneSec), the approval it's pulled through as well;
+ * to a Bitcoin address, the minter's own fee too, sent on top so that what arrives is what the user
+ * typed.
  */
 export function sendCost(
     token: Pick<SendToken, "transferFee">,
-    to: "person" | "address" | "btc",
+    to: "person" | "address" | "btc" | "sol" | "one_sec",
     btc?: BtcWithdrawal,
 ): bigint {
     const fee = token.transferFee;
     if (to === "address") return fee;
-    if (to === "person") return fee + walletApprovalFee(fee);
-    return fee + walletApprovalFee(fee) + (btc?.fee ?? 0n);
+    if (to === "btc") return fee + walletApprovalFee(fee) + (btc?.fee ?? 0n);
+    return fee + walletApprovalFee(fee);
+}
+
+/** The EVM chains oneSec takes a token to, as Receive lists them: none for a token it doesn't. */
+export function oneSecChains(
+    token: Pick<SendToken, "symbol" | "oneSecEnabled" | "evmContractAddresses">,
+): EvmChain[] {
+    if (!token.oneSecEnabled || !ONE_SEC_TOKENS.includes(token.symbol.toUpperCase())) return [];
+    const chains: EvmChain[] = [ETHEREUM_NETWORK, ARBITRUM_NETWORK, BASE_NETWORK];
+    return chains.filter((chain) => token.evmContractAddresses.some((c) => c.chain === chain));
+}
+
+/** oneSec's fees for taking a token from the IC to `chain`, once it has said. */
+export function oneSecFees(
+    fees: OneSecTransferFees[] | undefined,
+    symbol: string,
+    chain: EvmChain,
+): OneSecTransferFees | undefined {
+    return fees?.find(
+        (f) =>
+            f.sourceToken === symbol &&
+            f.destinationToken === symbol &&
+            f.sourceChain === ICP_SYMBOL &&
+            f.destinationChain === chain,
+    );
+}
+
+/** What oneSec takes from `amount` on the way: its transfer fee (an estimate) and its share. */
+export function oneSecNetworkFee(fees: OneSecTransferFees, amount: bigint): bigint {
+    return fees.latestTransferFee + (amount * BigInt(100 * fees.protocolFeePercent)) / 10000n;
+}
+
+type Destination =
+    | { kind: "person"; userId: string }
+    | { kind: "address"; route: WithdrawalRoute }
+    | undefined;
+
+/**
+ * Where a request goes (6b invariant 3; #10825 invariant 2): to a person; to an address over the
+ * route its network calls for: Bitcoin's own network when the form chose it, Solana through the
+ * ckSOL minter (for ckSOL, by ledger), the EVM chain the form chose through oneSec (for a token
+ * oneSec takes there), else the ledger. Nowhere for a Bitcoin address off Bitcoin's own network,
+ * nor for a Solana or EVM address the token can't reach.
+ */
+function destination(request: SendRequest, token: SendToken): Destination {
+    if (request.userId !== undefined) return { kind: "person", userId: request.userId };
+    if (request.network === "btc") return { kind: "address", route: { kind: "btc" } };
+    switch (addressNetwork(request.to)) {
+        case "btc":
+            return undefined;
+        case "sol":
+            return token.ledger === LEDGER_CANISTER_CKSOL
+                ? { kind: "address", route: { kind: "sol" } }
+                : undefined;
+        case "eth": {
+            const chain = oneSecChains(token).find((c) => c === request.network);
+            return chain === undefined
+                ? undefined
+                : { kind: "address", route: { kind: "one_sec", chain } };
+        }
+        default:
+            return { kind: "address", route: { kind: "ledger" } };
+    }
 }
 
 /**
- * The send the form's request makes (6b invariants 2 and 3): to a person, a transfer in the DM
- * with that user id; to an address, a withdrawal over the ledger, or Bitcoin's own network when
- * the form chose it (burning the minter's fee on top of the amount). The fee is always the token's
- * ledger fee, never the form's figure. Max sends what's left after `sendCost`. No plan for nothing
- * to send, for a Bitcoin send before the minter has answered, or for a Bitcoin address off
- * Bitcoin's own network (the ledger can't send there).
+ * The least a send may be, in what the user types (#10825 invariant 1: Send shows it before
+ * Confirm, and `sendPlan` refuses anything under it): 10 fees to a person; nothing to an address
+ * over the ledger; through a minter, the least it takes (for Bitcoin, less the fee sent on top).
+ * Undefined while that minter hasn't answered, and for a send that goes nowhere.
+ */
+export function sendMinimum(
+    request: SendRequest,
+    token: SendToken,
+    minters: Minters,
+): bigint | undefined {
+    const to = destination(request, token);
+    if (to === undefined) return undefined;
+    if (to.kind === "person") return minimumSend(token);
+    const route = to.route;
+    switch (route.kind) {
+        case "ledger":
+            return 0n;
+        case "btc": {
+            const btc = minters.btc;
+            if (btc === undefined) return undefined;
+            return btc.minimum > btc.fee ? btc.minimum - btc.fee : 0n;
+        }
+        case "sol":
+            return minters.sol?.minWithdrawalAmount;
+        case "one_sec":
+            return oneSecFees(minters.oneSec, token.symbol, route.chain)?.minAmount;
+    }
+}
+
+/**
+ * The send the form's request makes (6b invariants 2 and 3; #10825 invariant 2): to a person, a
+ * transfer in the DM with that user id; to an address, a withdrawal over `destination`'s route. The
+ * fee is always the token's ledger fee, never the form's figure. A Bitcoin withdrawal burns the
+ * minter's fee on top of the amount; a Solana or EVM one is for the amount typed, exactly, and the
+ * minter takes its fee from what arrives, as the old WithdrawForm sends it. Max sends what's left
+ * after `sendCost`. No plan for nothing to send, for a send that goes nowhere, or for one through a
+ * minter that hasn't answered.
  */
 export function sendPlan(
     request: SendRequest,
     token: SendToken,
     balance: bigint,
-    btc?: BtcWithdrawal,
+    minters: Minters = {},
 ): SendPlan | undefined {
-    const fee = token.transferFee;
-    const userId = request.userId;
-    const native = userId === undefined && request.network === "btc";
-    if (native && btc === undefined) return undefined;
-    if (userId === undefined && !native && addressNetwork(request.to) === "btc") return undefined;
-    const to = userId !== undefined ? "person" : native ? "btc" : "address";
+    const to = destination(request, token);
+    const minimum = sendMinimum(request, token, minters);
+    if (to === undefined || minimum === undefined) return undefined;
+    const cost =
+        to.kind === "person" ? "person" : to.route.kind === "ledger" ? "address" : to.route.kind;
     const amount = request.max
-        ? balance - sendCost(token, to, btc)
+        ? balance - sendCost(token, cost, minters.btc)
         : amountUnits(request.amountText, token.decimals);
     if (amount <= 0n) return undefined;
-    if (userId !== undefined) {
-        const minimum = minimumSend(token);
-        if (amount < minimum) return { kind: "too_small", minimum };
-        return { kind: "transfer", userId, amount };
-    }
-    if (!native || btc === undefined) {
-        return { kind: "withdraw", to: request.to, route: { kind: "ledger" }, amount, fee };
-    }
-    const burnt = amount + btc.fee;
-    if (burnt < btc.minimum) return { kind: "too_small", minimum: btc.minimum };
-    return { kind: "withdraw", to: request.to, route: { kind: "btc" }, amount: burnt, fee };
+    if (amount < minimum) return { kind: "too_small", minimum };
+    if (to.kind === "person") return { kind: "transfer", userId: to.userId, amount };
+    const burnt = to.route.kind === "btc" ? amount + (minters.btc?.fee ?? 0n) : amount;
+    return {
+        kind: "withdraw",
+        to: request.to,
+        route: to.route,
+        amount: burnt,
+        fee: token.transferFee,
+    };
 }
 
 /** Who can't be sent to, and what's the user's own. */
@@ -169,13 +286,52 @@ export function ownAccounts(
 }
 
 /**
- * The networks a token's address may be on, sending over its ledger or (for BTC) Bitcoin's own
- * network: an ICP account identifier only for ICP, a Bitcoin address only for BTC.
+ * The networks a token's address may be on, as Receive lists them, sending over its ledger or
+ * through a minter: an ICP account identifier only for ICP, a Bitcoin address only for BTC, a
+ * Solana address only for ckSOL, an EVM address only for a token oneSec takes there.
  */
-export function sendNetworks(symbol: string): AddressNetwork[] {
-    if (symbol === ICP_SYMBOL) return ["icrc", "icp"];
-    if (symbol === BTC_SYMBOL) return ["icrc", "btc"];
-    return ["icrc"];
+export function sendNetworks(
+    token: Pick<SendToken, "ledger" | "symbol" | "oneSecEnabled" | "evmContractAddresses">,
+): AddressNetwork[] {
+    const networks: AddressNetwork[] = ["icrc"];
+    if (token.symbol === ICP_SYMBOL) networks.push("icp");
+    if (token.symbol === BTC_SYMBOL) networks.push("btc");
+    if (token.ledger === LEDGER_CANISTER_CKSOL) networks.push("sol");
+    if (oneSecChains(token).length > 0) networks.push("eth");
+    return networks;
+}
+
+/**
+ * A route off the IC Send offers for a Solana or EVM address, with the form's id for it (the
+ * request's `network`). It costs `cost` on top of the amount, and the minter takes `deducted` from
+ * what arrives; both are undefined until the minter has answered, so it can't be sent over before.
+ */
+export type ChainRoute = { id: string; label: string; cost?: bigint; deducted?: bigint };
+
+/**
+ * The routes off the IC for an address on `network`, sending `amount`: Solana's for ckSOL, and
+ * each EVM chain oneSec takes the token to. None for any other address or token.
+ */
+export function chainRoutes(
+    token: SendToken,
+    network: AddressNetwork,
+    amount: bigint,
+    minters: Minters,
+): ChainRoute[] {
+    if (network === "sol" && token.ledger === LEDGER_CANISTER_CKSOL) {
+        const sol = minters.sol;
+        const priced = sol && { cost: sendCost(token, "sol"), deducted: sol.withdrawalFee };
+        return [{ id: "sol", label: "Solana", ...priced }];
+    }
+    if (network !== "eth") return [];
+    return oneSecChains(token).map((chain) => {
+        const fees = oneSecFees(minters.oneSec, token.symbol, chain);
+        const priced = fees && {
+            cost: sendCost(token, "one_sec"),
+            deducted: oneSecNetworkFee(fees, amount),
+        };
+        return { id: chain, label: chain, ...priced };
+    });
 }
 
 /**

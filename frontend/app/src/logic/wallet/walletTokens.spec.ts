@@ -1,4 +1,4 @@
-import type { AccountTransaction, EnhancedTokenDetails } from "@client";
+import { LEDGER_CANISTER_CKSOL, type AccountTransaction, type EnhancedTokenDetails } from "@client";
 import { describe, expect, test } from "vitest";
 import {
     activityId,
@@ -69,10 +69,20 @@ describe("the wallet's tokens", () => {
         ]);
     });
 
-    test("Send's networks: the IC for every token, and Bitcoin's own for BTC", () => {
-        expect(sendTokenNets("CHAT")).toEqual(["icp"]);
-        expect(sendTokenNets("ICP")).toEqual(["icp"]);
-        expect(sendTokenNets("BTC")).toEqual(["icp", "btc"]);
+    test("Send's networks: the IC for every token, Bitcoin's own for BTC, Solana for ckSOL, the EVM chains for oneSec's", () => {
+        expect(sendTokenNets(token())).toEqual(["icp"]);
+        expect(sendTokenNets(token({ symbol: "ICP" }))).toEqual(["icp"]);
+        expect(sendTokenNets(token({ symbol: "BTC" }))).toEqual(["icp", "btc"]);
+        expect(sendTokenNets(token({ symbol: "ckSOL", ledger: LEDGER_CANISTER_CKSOL }))).toEqual([
+            "icp",
+            "sol",
+        ]);
+        const usdc = token({
+            symbol: "USDC",
+            oneSecEnabled: true,
+            evmContractAddresses: [{ token: "USDC", chain: "Base", address: "0x1" }],
+        });
+        expect(sendTokenNets(usdc)).toEqual(["icp", "eth"]);
     });
 
     test("shows 8 places for a token worth a lot, 2 for a dollar one, else 4, never more than it has", () => {
