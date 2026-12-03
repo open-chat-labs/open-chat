@@ -12,6 +12,7 @@
         chitStateStore,
         dailyPuzzleStore,
         latestSuccessfulUpdatesLoop,
+        offlineStore,
         streakInsuranceStore,
         type ExternalAchievement,
         type OpenChat,
@@ -23,7 +24,8 @@
     import { disableChit } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
-    import SkeletonBlock from "../app/SkeletonBlock.svelte";
+    import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
+    import { chitView } from "./chitLoading";
     import { getContext, onMount } from "svelte";
     import type { DialogProps, LinkedDialog } from "../app/dialogs";
     import { canGoBack, goBack, openFromDialog } from "../app/linkedDialogs.svelte";
@@ -68,6 +70,7 @@
             $streakInsuranceStore,
         ),
     );
+    const view = $derived(chitView(chit !== undefined, $offlineStore));
 
     // the dialog shows the claim once this settles, and an error if it throws; claimed already
     // (on another device, or before the dialog knew) is nothing claimed: no claim plays, and the
@@ -116,7 +119,7 @@
     }
 </script>
 
-{#if chit !== undefined}
+{#if chit !== undefined && view === "ready"}
     <ChitDialog
         streak={chit.streak}
         balance={chit.balance}
@@ -139,45 +142,21 @@
         onAction={act}
         onBack={back}
         {onClose} />
-{:else}
-    <!-- till the first sync: the user's CHIT isn't known yet -->
-    <DialogShell title="ui.chitDialog.title" {onClose}>
-        <!-- the streak's ring, the balance and today's claim to come (#10705), where a spinner was -->
-        <div class="loading" aria-busy="true">
-            <div class="summary">
-                <SkeletonBlock shape="circle" width="136px" />
-                <div class="totals">
-                    <SkeletonBlock width="80px" height="9px" />
-                    <SkeletonBlock width="160px" height="22px" />
-                    <SkeletonBlock width="120px" />
-                </div>
-            </div>
-            <SkeletonBlock shape="block" height="84px" />
-            <SkeletonBlock shape="block" height="52px" radius="var(--radius-pill)" />
-            <SkeletonBlock shape="block" height="68px" />
-        </div>
+{:else if view === "offline"}
+    <!-- offline before the first sync: it can't load till the app's back online (#10705) -->
+    <DialogShell title="ui.chitDialog.title" width={560} height="auto" onBack={back} {onClose}>
+        <EmptyState preset="offline" actionLabel="" />
     </DialogShell>
+{:else}
+    <!-- till the first sync, the user's CHIT isn't known: the dialog as it'll be, its data as
+         skeleton shapes (#10705) -->
+    <ChitDialog
+        loading
+        streak={0}
+        balance={0}
+        earned={0}
+        daily={0}
+        onAction={act}
+        onBack={back}
+        {onClose} />
 {/if}
-
-<style lang="scss">
-    // the dialog's own order, in the shell's height: the ring and totals, the milestones, Claim,
-    // the puzzle's row
-    .loading {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-18);
-    }
-
-    .summary {
-        display: flex;
-        align-items: center;
-        gap: var(--space-22);
-    }
-
-    .totals {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-8);
-    }
-</style>

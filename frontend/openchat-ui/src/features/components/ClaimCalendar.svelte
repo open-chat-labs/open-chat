@@ -54,6 +54,9 @@
     layout?: 'bar' | 'card';
     /** Resource key (or literal text): the heading over the card (layout "card" only). */
     label?: string;
+    /** The claims aren't known yet (layout "bar" only): the month and its days as they'll be, the month's totals
+     *  and each day's amount as skeleton shapes, nothing to page, pick or claim. */
+    loading?: boolean;
   }
 
   let {
@@ -67,6 +70,7 @@
     onUtcChange,
     layout = 'bar',
     label = '',
+    loading = false,
   }: Props = $props();
 
   const t = useT();
@@ -355,13 +359,16 @@
     <button
       type="button"
       class="month-step"
-      aria-disabled={!calendar.canPrev}
+      aria-disabled={loading || !calendar.canPrev}
       onclick={() => page(-1)}
       aria-label={t('ui.claimCalendar.prevMonth')}
       title={t('ui.claimCalendar.prevMonth')}><span class="month-glyph back"></span></button
     >
     <div class="month-text">
       <span class="month-label">{calendar.label}</span>
+      {#if loading}
+        <span class="month-sum"><span class="sk" style:width="150px" aria-hidden="true"></span></span>
+      {:else}
       <span class="month-sum"
         ><Translate key="ui.claimCalendar.summary" params={{ claimed: calendar.claimed }}
           >{#snippet chit()}<span class="chit-ink">{t('ui.claimCalendar.chitAmount', { amount: fmt(calendar.chit) })}</span>{/snippet}{#snippet insured()}<span
@@ -369,11 +376,12 @@
             >{/snippet}</Translate
         ></span
       >
+      {/if}
     </div>
     <button
       type="button"
       class="month-step"
-      aria-disabled={!calendar.canNext}
+      aria-disabled={loading || !calendar.canNext}
       onclick={() => page(1)}
       aria-label={t('ui.claimCalendar.nextMonth')}
       title={t('ui.claimCalendar.nextMonth')}><span class="month-glyph next"></span></button
@@ -387,6 +395,10 @@
     {#each calendar.cells as cell (cell.key)}
       {#if cell.kind === 'outside'}
         <div class="day outside" aria-hidden="true"><span class="day-num">{cell.day}</span><span class="day-amount"></span></div>
+      {:else if loading && cell.kind !== 'future'}
+        <div class="day" class:today={cell.today} aria-hidden="true">
+          <span class="day-num">{cell.day}</span><span class="day-amount"><span class="sk" style:width="28px"></span></span>
+        </div>
       {:else}
         {#if (cell.kind === 'claim' && onClaim) || cell.lines}
           <button
@@ -415,6 +427,16 @@
 
 <style lang="scss">
   @use '../../lib/styles/mixins' as *;
+
+  /* loading: a shape in the month's totals' and a day's amount's place */
+  .sk {
+    display: inline-block;
+    max-width: 100%;
+    height: 9px;
+    border-radius: 5px;
+    vertical-align: middle;
+    @include skeleton-shape;
+  }
 
   .claim-calendar {
     display: flex;

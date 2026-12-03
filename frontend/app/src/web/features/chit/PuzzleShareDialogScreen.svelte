@@ -25,8 +25,6 @@
         type ResourceKey,
     } from "@client";
     import ChatPicker from "@openchat/ui/src/lib/components/ChatPicker.svelte";
-    import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
-    import SkeletonBlock from "../app/SkeletonBlock.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
     import { draftAttachment } from "@src/logic/composer/composer";
     import type { ReplaceQuestion } from "@src/logic/composer/replaceStaged";
@@ -131,44 +129,17 @@
         }}
         onClose={() => go(chosen.chatId)}
         {dialogs} />
-{:else if card !== undefined}
+{:else}
+    <!-- till today's puzzles are known (#10705), the result's card loading and the chats inert;
+         with no result to share, the puzzle in its place -->
     <ChatPicker
         title={$_("dailyPuzzle.share")}
         {item}
+        itemLoading={card === undefined}
         chats={picker.chats()}
         filter={(query) => picker.search(query)}
         sendLabel="ui.common.continue"
         onSend={pick}
         onBack={back}
         {onClose} />
-{:else}
-    <!-- till today's puzzles are known, then the puzzle in its place -->
-    <DialogShell title={$_("dailyPuzzle.share")} width={460} height="auto" onBack={back} {onClose}>
-        <!-- the result's card, then the chats to share it to (#10705), where a spinner was -->
-        <div class="loading" aria-busy="true">
-            <SkeletonBlock shape="block" height="88px" />
-            <SkeletonBlock shape="block" height="var(--control-xl)" radius="var(--radius-md)" />
-            {#each [55, 70, 45, 62] as width, i (i)}
-                <div class="row">
-                    <SkeletonBlock shape="circle" width="40px" />
-                    <SkeletonBlock width="{width}%" />
-                </div>
-            {/each}
-        </div>
-    </DialogShell>
 {/if}
-
-<style lang="scss">
-    .loading {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-12);
-        min-height: 200px;
-    }
-
-    .row {
-        display: flex;
-        align-items: center;
-        gap: var(--space-12);
-    }
-</style>

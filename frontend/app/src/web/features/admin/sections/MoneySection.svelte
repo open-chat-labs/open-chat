@@ -7,6 +7,7 @@
     import SegmentedTabs from "@openchat/ui/src/lib/components/SegmentedTabs.svelte";
     import SettingsCard from "@openchat/ui/src/lib/components/SettingsCard.svelte";
     import SkeletonBlock from "../../app/SkeletonBlock.svelte";
+    import SkeletonStatus from "../../app/SkeletonStatus.svelte";
     import TextInput from "@openchat/ui/src/lib/components/TextInput.svelte";
     import Toggle from "@openchat/ui/src/lib/components/Toggle.svelte";
     import { e8sAmount, principalProblem, wholeNumberProblem } from "@src/logic/admin/fieldChecks";
@@ -55,7 +56,8 @@
     outcome={out("fees", ops.busy.has("diamondFees"))}>
     {#if ops.currentFees === undefined}
         <!-- the fees still being read (#10705): the token tabs there but inert, a field per period
-             shimmering, where a line of text was -->
+             shimmering with its "Comes to …" line under it, where a line of text was -->
+        <SkeletonStatus />
         <div class="token" inert>
             <SegmentedTabs labels={[...TOKENS]} selectedIndex={0} dotIndexes={[]} onSelect={() => {}} />
         </div>
@@ -63,6 +65,7 @@
             <div class="field-loading">
                 <span class="field-label">{period.label}</span>
                 <SkeletonBlock shape="block" height="var(--control-xl)" radius="var(--radius-md)" />
+                <span class="help-loading"><SkeletonBlock width="120px" /></span>
             </div>
         {/each}
     {:else}
@@ -201,6 +204,13 @@
     .field-label {
         font: var(--weight-semibold) var(--text-md) / 1.2 var(--font-sans);
         color: var(--ink-2);
+    }
+
+    // TextInput's help line ("Comes to …"): text-sm at 1.45
+    .help-loading {
+        display: flex;
+        align-items: center;
+        height: calc(var(--text-sm) * 1.45);
     }
 
     .token-row {

@@ -2851,6 +2851,17 @@
         "required": false,
         "componentDefault": "''",
         "doc": "Resource key (or literal text): the heading over the card (layout \"card\" only)."
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The claims aren't known yet (layout \"bar\" only): the month and its days as they'll be, the month's totals and each day's amount as skeleton shapes, nothing to page, pick or claim. By hand, #10705."
       }
     ],
     "group": "features"
@@ -3029,6 +3040,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The user's CHIT isn't known yet (till the first sync): the card, header and calendar as they'll be, the streak, the month's totals, each day's amount and the cover row's text as skeleton shapes after SKELETON_DELAY_MS, announced once as \"Loading…\"; nothing to claim or page. By hand, #10705."
       }
     ],
     "group": "features"
@@ -8131,6 +8153,17 @@
         "required": false,
         "componentDefault": "'ui.chatPicker.noChats'",
         "doc": "Resource key (or literal text): what an empty list says when nothing is searched for."
+      },
+      {
+        "name": "itemLoading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "What's shared isn't known yet (a puzzle result while today's puzzles load): its card's text as skeleton shapes after SKELETON_DELAY_MS, announced once as \"Loading…\"; the search and the chats there but inert till it is. By hand, #10705."
       }
     ],
     "group": "library"
@@ -10660,6 +10693,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The user's CHIT isn't known yet (till the first sync): the card, header and buttons as they'll be, the data as skeleton shapes after SKELETON_DELAY_MS, announced once as \"Loading…\"; no claim. Pass zeros for the numbers. By hand, #10705."
       }
     ],
     "group": "features"
