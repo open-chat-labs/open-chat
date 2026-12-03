@@ -1,9 +1,11 @@
 <!-- Swap offer, read from the viewer's side: what leaves your wallet (−) on top, what arrives (+) below, joined by an arrow.
      state: open | pending (taken, not yet settled) | done | cancelled | expired. Your own offer (side 'sent') shows Cancel offer as a quiet segment; others' offers show accent Accept swap.
      sending: still on its way (your own, before it lands), the card as it will be with "Sending offer…" where the action would go.
-     By hand: `sending`. -->
+     By hand: `sending`. By hand (2026-12-03, #10803): the stamp is MessageStamp, with your own's `status` tick and a
+     revealed deleted message's bin (`revealed`, `deletedBy`, `deletedAt`). -->
 <script lang="ts">
   import { useT } from '../i18n';
+  import MessageStamp, { type MessageStatus } from './MessageStamp.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
   import Spinner from './Spinner.svelte';
   import TokenAvatar from './TokenAvatar.svelte';
@@ -36,6 +38,14 @@
     /** Still being sent: no action, "Sending offer…" in its place. */
     sending?: boolean;
     time: string;
+    /** Your own's tick (MessageStamp); sent messages default to delivered. */
+    status?: MessageStatus | null;
+    /** A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when. */
+    revealed?: boolean;
+    /** Who deleted it, the bin's popover's first line as the host words it ("Deleted by Alice"). */
+    deletedBy?: string;
+    /** When it was deleted ("Today at 14:32"), the popover's second line. */
+    deletedAt?: string;
     lastInGroup?: boolean;
     /** Your own at the inline end (native): the corners mirrored, as ChatBubble's `mirror`. */
     mirror?: boolean;
@@ -48,7 +58,7 @@
     onCancel?: () => void;
   }
 
-  let { side = 'received', state = 'open', give, get, expiresIn = '', doneText = 'ui.swapOffer.swapped', caption = '', canAct = true, sending = false, time, lastInGroup = true, mirror = false, quoteName = '', quoteText = '', onQuote, onAccept, onCancel }: Props = $props();
+  let { side = 'received', state = 'open', give, get, expiresIn = '', doneText = 'ui.swapOffer.swapped', caption = '', canAct = true, sending = false, time, status, revealed = false, deletedBy = '', deletedAt = '', lastInGroup = true, mirror = false, quoteName = '', quoteText = '', onQuote, onAccept, onCancel }: Props = $props();
   const t = useT();
 
   const sent = $derived(side === 'sent');
@@ -84,7 +94,7 @@
     {/if}
   </div>
   {#if caption}<p class="caption">{caption}</p>{/if}
-  <div class="time">{time}</div>
+  <div class="time"><MessageStamp {time} {sent} {status} {revealed} {deletedBy} {deletedAt} /></div>
 </div>
 
 <style lang="scss">
@@ -248,7 +258,9 @@
 
   .time {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
+    gap: 4px;
     padding: 6px 10px 4px;
     font: 400 11px/1 var(--font-mono);
     color: var(--msg-soft);

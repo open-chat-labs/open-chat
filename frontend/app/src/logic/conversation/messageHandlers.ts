@@ -191,8 +191,8 @@ export function bodyMarkdown(content: MessageContent, message: GroupMessage): st
 }
 
 /**
- * A failed message's Retry, where its kind has one: a text bubble's line, a file or media tile's
- * button. None for the other kinds.
+ * A failed message's Retry, where its kind has one: a text bubble's line, a file, voice or media
+ * tile's button. None for the other kinds.
  */
 export function retryFor(
     message: GroupMessage,
@@ -207,6 +207,7 @@ export function retryFor(
         case "video":
         case "gif":
         case "file":
+        case "voice":
             return { onRetry: retry };
         default:
             return {};
