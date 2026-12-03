@@ -38,8 +38,9 @@ export interface ShareTarget {
     /** Plain text payload (EXTRA_TEXT). Present for text/URL shares. */
     text: string | null;
     /** Chat id this share was directed at, when launched from a Direct Share
-     *  shortcut. Null when launched via "OpenChat" in the generic share sheet. */
-    shortcutId: string | null;
+     *  shortcut. Missing or null when launched via "OpenChat" in the generic
+     *  share sheet (Android's JSObject drops a null value's key). */
+    shortcutId?: string | null;
     /** Files copied into app cache, ready to feed into the upload path. */
     files: SharedFile[];
 }
@@ -135,8 +136,7 @@ export function handleShareTarget(
         files: files as unknown as File[],
     };
 
-    const chatId =
-        shareTarget.shortcutId !== null ? shortcutIdToChatId(shareTarget.shortcutId) : undefined;
+    const chatId = shareTarget.shortcutId ? shortcutIdToChatId(shareTarget.shortcutId) : undefined;
     if (chatId === undefined) {
         // A writable store rather than publish(), so cold-start shares that arrive before the
         // picker has subscribed don't get dropped. An unrecognised shortcut id comes here too.

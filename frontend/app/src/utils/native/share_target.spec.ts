@@ -35,6 +35,10 @@ test("invariant a share for no chat in particular waits for the picker, in no ch
     // a chat open, which is not one the user picked
     routeStore.set(resolve("/group/open"));
 
+    // Android's shape: JSObject.put drops a null shortcutId, so the key isn't there
+    handleShareTarget(client, share);
+    expect(pending()?.text).toBe("look");
+    pendingShareStore.set(undefined);
     handleShareTarget(client, { ...share, shortcutId: null });
     expect(pending()?.text).toBe("look");
     pendingShareStore.set(undefined);
