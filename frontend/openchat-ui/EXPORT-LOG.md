@@ -1479,5 +1479,5 @@
 - `ClaimHistoryDialog`: `loading` (optional): the card (600px) and header real, the streak a shape; the calendar loading, inert; the cover row's tile real, its text shapes. `ClaimCalendar`: `loading` (optional, layout "bar"): the month bar (paging off) and the month's days as they'll be, the month's totals and each day's amount as shapes.
 - `ChatPicker`: `itemLoading` (optional): the item's card with its tile and its text as shapes (announced once), the search and the chats real but inert till it's known.
 - `meta.json` updated (`ChitDialog.loading`, `ClaimHistoryDialog.loading`, `ClaimCalendar.loading`, `ChatPicker.itemLoading`).
-- Used by the app: the web CHIT dialog and claim history till the first sync, sharing a puzzle result till today's puzzles are known (#10705), where a spinner in a smaller dialog shell was.
+- Used by the app: the web CHIT dialog and claim history till the first sync, sharing a puzzle result till today's puzzles are known (#10705), where a spinner in a smaller dialog shell was. The app keeps one instance and turns `loading` / `itemLoading` off as the data comes, so the dialog doesn't enter again (veil and card) and focus stays where it was.
 - Not in the design export: to take back to it.

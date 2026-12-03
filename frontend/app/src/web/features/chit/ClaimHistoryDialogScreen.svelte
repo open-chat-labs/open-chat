@@ -72,37 +72,28 @@
     );
 </script>
 
-{#if chit !== undefined && view === "ready"}
-    <ClaimHistoryDialog
-        streak={chit.streak}
-        claimHistory={history.days}
-        today={calendarDay($now500)}
-        joined={calendarDay(joined)}
-        {claimable}
-        insured={chit.insured}
-        used={chit.used}
-        utc={$utcMode}
-        {backLabel}
-        onUtcChange={(utc) => utcMode.set(utc)}
-        onClaim={() => history.claim()}
-        onInsurance={() => openFromDialog({ kind: "streak_insurance" })}
-        onBack={back}
-        {onClose} />
-{:else if view === "offline"}
+{#if view === "offline"}
     <!-- offline before the first sync: it can't load till the app's back online (#10705) -->
     <DialogShell title="ui.claimHistoryDialog.title" width={600} height="auto" onBack={back} {onClose}>
         <EmptyState preset="offline" actionLabel="" />
     </DialogShell>
 {:else}
-    <!-- till the first sync, the user's CHIT isn't known: the dialog as it'll be, its data as
-         skeleton shapes (#10705) -->
+    <!-- one dialog throughout: till the first sync it's loading, its data as skeleton shapes,
+         and the data comes into the same dialog (no second entrance, focus kept) (#10705) -->
     <ClaimHistoryDialog
-        loading
-        streak={0}
+        loading={chit === undefined}
+        streak={chit?.streak ?? 0}
+        claimHistory={history.days}
         today={calendarDay($now500)}
         joined={calendarDay(joined)}
+        {claimable}
+        insured={chit?.insured}
+        used={chit?.used}
         utc={$utcMode}
         {backLabel}
+        onUtcChange={(utc) => utcMode.set(utc)}
+        onClaim={() => history.claim()}
+        onInsurance={() => openFromDialog({ kind: "streak_insurance" })}
         onBack={back}
         {onClose} />
 {/if}

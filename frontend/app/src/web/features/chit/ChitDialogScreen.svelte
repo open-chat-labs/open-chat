@@ -119,43 +119,34 @@
     }
 </script>
 
-{#if chit !== undefined && view === "ready"}
+{#if view === "offline"}
+    <!-- offline before the first sync: it can't load till the app's back online (#10705) -->
+    <DialogShell title="ui.chitDialog.title" width={560} height="auto" onBack={back} {onClose}>
+        <EmptyState preset="offline" actionLabel="" />
+    </DialogShell>
+{:else}
+    <!-- one dialog throughout: till the first sync it's loading, its data as skeleton shapes,
+         and the data comes into the same dialog (no second entrance, focus kept) (#10705) -->
     <ChitDialog
-        streak={chit.streak}
-        balance={chit.balance}
-        earned={chit.earned}
-        daily={chit.daily}
-        claimable={chit.claimable}
-        claimedToday={chit.claimedToday}
-        milestones={chit.milestones}
-        progress={chit.progress}
-        countdown={chit.countdown}
-        insured={chit.insured}
-        used={chit.used}
+        loading={chit === undefined}
+        streak={chit?.streak ?? 0}
+        balance={chit?.balance ?? 0}
+        earned={chit?.earned ?? 0}
+        daily={chit?.daily ?? 0}
+        claimable={chit?.claimable}
+        claimedToday={chit?.claimedToday}
+        milestones={chit?.milestones}
+        progress={chit?.progress}
+        countdown={chit?.countdown}
+        insured={chit?.insured}
+        used={chit?.used}
         achievements={earn}
         puzzleState={puzzle.puzzleState}
         puzzleSub={puzzle.puzzleSub}
         puzzleTitle={puzzle.puzzleTitle}
         puzzleCountdown={puzzle.puzzleCountdown}
         puzzleMenu={["puzzleHow"]}
-        onClaim={claim}
-        onAction={act}
-        onBack={back}
-        {onClose} />
-{:else if view === "offline"}
-    <!-- offline before the first sync: it can't load till the app's back online (#10705) -->
-    <DialogShell title="ui.chitDialog.title" width={560} height="auto" onBack={back} {onClose}>
-        <EmptyState preset="offline" actionLabel="" />
-    </DialogShell>
-{:else}
-    <!-- till the first sync, the user's CHIT isn't known: the dialog as it'll be, its data as
-         skeleton shapes (#10705) -->
-    <ChitDialog
-        loading
-        streak={0}
-        balance={0}
-        earned={0}
-        daily={0}
+        onClaim={chit === undefined ? undefined : claim}
         onAction={act}
         onBack={back}
         {onClose} />
