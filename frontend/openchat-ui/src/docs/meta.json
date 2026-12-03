@@ -12359,6 +12359,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "Block after the user confirms. Hidden without it."
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The person's details are still loading (by hand, 2026-12-03): the cover and Close real and live; the pills, Member since's label, This chat and the footer real but inert; the picture, the name, the handle and Member since's value are Skeleton's shimmer, after the skeletons' delay. Switching it off on the same panel fills it in place."
       }
     ],
     "group": "features"
@@ -13773,6 +13784,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": "The pinned messages are still loading: the message skeleton (after SKELETON_DELAY_MS), not \"Nothing pinned\" (by hand, 2026-11-30)."
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The group, channel or community is still loading (by hand, 2026-12-03): on the main page, its cover and Close / back real and live (no other cover buttons); the pills keep their room unseen and inert; the online card shows the member skeleton (it implies `membersLoading`) with an inert footer; the picture, the name, the byline, the about and \"View all N\" are Skeleton's shimmer, after the skeletons' delay."
       }
     ],
     "group": "features"
@@ -21925,6 +21947,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The person's profile is still loading (by hand, 2026-12-03): the dialog opens at once, its cover and Close real and live, the pills, tabs and footer real but inert, the facts' labels real; the picture, the name, the handle and the facts' values are Skeleton's shimmer, after the skeletons' delay. Switching it off fills the same dialog in place."
       }
     ],
     "group": "features"
