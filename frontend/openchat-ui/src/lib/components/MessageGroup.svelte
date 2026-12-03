@@ -13,7 +13,8 @@
      (its colour), `--message-mark-start` / `--message-mark-end` (how far it reaches past the message) and
      `--message-mark-radius`.
      A message of a kind the library doesn't draw (`kind: 'custom'`) is drawn by the host's `customContent` snippet for its
-     `customKind`, given the message's index (by hand, 2026-11-25). -->
+     `customKind`, given the message's index (by hand, 2026-11-25). `avatarBadge`, a small logo over the avatar's
+     bottom end corner (a relayed message's platform, by hand, 2026-12-03). -->
 <script lang="ts">
   import { useT } from '../i18n';
   import { onDestroy, type ComponentProps, type Snippet } from 'svelte';
@@ -55,6 +56,8 @@
     color?: 'violet' | 'blue' | 'teal' | 'amber' | 'plum';
     /** The sender's picture over their colour (Avatar's `url`); the colour alone without it. */
     avatarUrl?: string;
+    /** A small logo over the avatar's bottom end corner, named by `label` (a relayed message's platform). */
+    avatarBadge?: { url: string; label: string };
     showAvatar?: boolean;
     showName?: boolean;
     /** With showAvatar off, keeps the avatar's space, so a sender's run split over several groups lines up. */
@@ -112,6 +115,7 @@
     senderName,
     color = 'violet',
     avatarUrl,
+    avatarBadge,
     showAvatar = true,
     showName = true,
     avatarSpace = false,
@@ -486,14 +490,16 @@
   }
 </script>
 
+{#snippet badge()}{#if avatarBadge}<img class="avatar-badge" src={avatarBadge.url} alt={avatarBadge.label} title={avatarBadge.label} draggable="false" />{/if}{/snippet}
+
 <div class="group" class:raised={hover >= 0} class:mirrored class:inset bind:this={group} style:--group-avatar="{avatarSize}px">
   {#if showAvatar}
     {#if onSenderClick}
       <span class="avatar sender" data-group-head onclick={(e) => onSenderClick(e.currentTarget)} onkeydown={(e) => senderKey(e)} role="button" tabindex="0" aria-label={senderName}
-        ><Avatar size={avatarSize} {color} url={avatarUrl} online={false} /></span
+        ><Avatar size={avatarSize} {color} url={avatarUrl} online={false} />{@render badge()}</span
       >
     {:else}
-      <span class="avatar" data-group-head><Avatar size={avatarSize} {color} url={avatarUrl} online={false} /></span>
+      <span class="avatar" data-group-head><Avatar size={avatarSize} {color} url={avatarUrl} online={false} />{@render badge()}</span>
     {/if}
   {:else if avatarSpace}
     <span class="avatar-space" aria-hidden="true"></span>
@@ -701,6 +707,18 @@
     overflow: visible;
     border-radius: 50%;
     box-shadow: 0 0 0 4px var(--group-ring, var(--surface-1));
+  }
+
+  .avatar-badge {
+    position: absolute;
+    inset-inline-end: -3px;
+    bottom: -3px;
+    width: 40%;
+    height: 40%;
+    border-radius: 50%;
+    background: var(--surface-1);
+    box-shadow: 0 0 0 2px var(--group-ring, var(--surface-1));
+    object-fit: contain;
   }
 
   .avatar-space {

@@ -54,17 +54,7 @@ describe("the Invite people screen's words", () => {
         expect(
             linkTabView({ kind: "loaded", link: { kind: "disabled" } }, false, undefined),
         ).toEqual({ kind: "off" });
-        expect(linkTabView(enabled, true, url)).toEqual({ kind: "link", url, gatesIgnored: true });
-    });
-
-    // only a private chat's invite code lets people skip the gates: a public chat's link is plain
-    test("the gates footnote is for a private chat's link, not a public chat's", () => {
-        const url = "https://oc.app/group/x";
-        expect(linkTabView({ kind: "loaded", link: { kind: "public" } }, true, url)).toEqual({
-            kind: "link",
-            url,
-            gatesIgnored: false,
-        });
+        expect(linkTabView(enabled, true, url)).toEqual({ kind: "link", url });
     });
 
     test("a chip shows the first name, else the username", () => {

@@ -3,7 +3,8 @@
      `mirror` (native, your own at the inline end) mirrors the corners as ChatBubble's does.
      items: [{ src?, bg?, w?, h? }] — src is an image URL; bg a CSS background fallback (placeholders).
      By hand (2026-11-20): `revealed`, a deleted message's content shown, has a bin in its ticks' place, whose popover
-     (DeletedPopover) says who deleted it and when (`deletedBy`, `deletedAt`), as ChatBubble's. -->
+     (DeletedPopover) says who deleted it and when (`deletedBy`, `deletedAt`), as ChatBubble's. By hand (2026-12-03, #10803):
+     `edited`, its caption edited: "Edited · " before the time, as ChatBubble's. -->
 <script lang="ts">
   import { useT } from '../i18n';
   import DeletedPopover from './DeletedPopover.svelte';
@@ -17,6 +18,8 @@
     items?: { src?: string; bg?: string; w?: number; h?: number }[];
     caption?: string;
     time: string;
+    /** Its caption edited: "Edited · " before the time, as ChatBubble's. */
+    edited?: boolean;
     /** Sent messages default to delivered. */
     status?: Status | null;
     /** Video only, e.g. "0:42". */
@@ -53,6 +56,7 @@
     items = [],
     caption = '',
     time,
+    edited = false,
     status,
     duration = '',
     size = '',
@@ -101,7 +105,7 @@
 </script>
 
 <!-- `live`: the stamp shown, whose revealed bin opens its popover (the spacer's copy only keeps its room) -->
-{#snippet stamp(live: boolean)}{time}{#if revealed}{#if live}<DeletedPopover variant="mark" {deletedBy} {deletedAt} label="ui.chatBubble.deletedMark"><span class="bin"></span></DeletedPopover>{:else}<span class="bin"></span>{/if}{:else if side === 'sent' && tick}<span class="tick" class:double={tick === 'read' || tick === 'delivered'}></span>{/if}{/snippet}
+{#snippet stamp(live: boolean)}{edited ? t('ui.chatBubble.edited') + ' · ' : ''}{time}{#if revealed}{#if live}<DeletedPopover variant="mark" {deletedBy} {deletedAt} label="ui.chatBubble.deletedMark"><span class="bin"></span></DeletedPopover>{:else}<span class="bin"></span>{/if}{:else if side === 'sent' && tick}<span class="tick" class:double={tick === 'read' || tick === 'delivered'}></span>{/if}{/snippet}
 
 <div class="media-message" class:sent={side === 'sent'} class:mirror>
   <div class="shell" class:last={lastInGroup} class:mirror class:failed data-bubble-sent={side === 'sent' ? '' : undefined} style:width={box.width}>

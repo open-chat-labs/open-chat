@@ -238,6 +238,20 @@ describe("PinnedMessages", () => {
         stop();
     });
 
+    // #10802 invariant 3: the web header's unread-pins dot clears only because opening them does this
+    test("Opening a chat's pinned messages marks them read, so the header's dot clears", async () => {
+        const c = client([Promise.resolve(response([1, 2]))]);
+        c.unreadPinned.mockReturnValue(true);
+        const loader = new PinnedMessages(c, () => chatId, () => 5n, {
+            pinned: () => new Set([1, 2]),
+            detailsLoaded: () => true,
+            chatUpdated: () => 1n,
+        });
+
+        expect(await loader.sync()).toBe(true);
+        expect(c.markPinnedMessagesRead).toHaveBeenCalledWith(chatId, 5n);
+    });
+
     test("keys a chat's pins whatever their order, as of when the chat last changed", () => {
         expect(pinnedKey(chatId, new Set([3, 1]), 1n)).toBe(pinnedKey(chatId, new Set([1, 3]), 1n));
         expect(pinnedKey(chatId, new Set([1]), 1n)).not.toBe(

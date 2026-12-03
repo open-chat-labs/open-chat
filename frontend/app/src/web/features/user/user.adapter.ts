@@ -40,6 +40,25 @@ function badges(input: UserDialogInput): DialogBadge[] {
     return [...badges, ...input.roles.map((label) => ({ label, variant: "neutral" as const }))];
 }
 
+/**
+ * The user card's props while the person's profile loads (#10779): it opens at once, in its
+ * loading state, with what's known already (their swatch from their id) and the facts' labels
+ * (their values shimmer), laid out as the loaded card's: Member since, and CHIT earned beside it
+ * unless the viewer has turned CHIT off (the loaded card leaves it out then, as userBadges does).
+ */
+export function userDialogLoadingProps(userId: string, chitShown: boolean) {
+    return {
+        title: "",
+        color: senderColor(userId),
+        cover: "",
+        loading: true,
+        facts: [
+            { label: "ui.dmPanel.memberSince", value: "" },
+            ...(chitShown ? [{ label: "ui.dmPanel.chitEarned", value: "", highlight: true }] : []),
+        ],
+    };
+}
+
 export function userDialogProps(input: UserDialogInput) {
     return {
         title: input.name,

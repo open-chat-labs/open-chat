@@ -2,7 +2,7 @@
     import { i18nKey, supportedLanguagesByCode } from "@src/i18n/i18n";
     import { Avatar, BodySmall, Chip, Container, Subtitle } from "component-lib";
     import {
-        ModerationFlags,
+        communityFlagLabels,
         type CommunityMatch,
         type CommunitySummary,
         type OpenChat,
@@ -20,20 +20,6 @@
     }
 
     let { community, onClick }: Props = $props();
-
-    function serialiseFlags(flags: number) {
-        const f: string[] = [];
-        if (client.hasModerationFlag(flags, ModerationFlags.Adult)) {
-            f.push("communities.adult");
-        }
-        if (client.hasModerationFlag(flags, ModerationFlags.Offensive)) {
-            f.push("communities.offensive");
-        }
-        if (client.hasModerationFlag(flags, ModerationFlags.UnderReview)) {
-            f.push("communities.underReview");
-        }
-        return f;
-    }
 </script>
 
 <Container {onClick} padding={["sm", "zero"]} direction={"vertical"}>
@@ -63,9 +49,9 @@
             </BodySmall>
             {#if community.kind === "community_match"}
                 <Container gap={"sm"} wrap>
-                    {#each serialiseFlags(community.flags) as flag}
+                    {#each communityFlagLabels(community.flags) as flag}
                         <Chip mode={"default"}>
-                            <Translatable resourceKey={i18nKey(flag)} />
+                            <Translatable resourceKey={flag} />
                         </Chip>
                     {/each}
                 </Container>

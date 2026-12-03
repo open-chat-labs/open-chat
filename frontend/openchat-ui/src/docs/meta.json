@@ -453,6 +453,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": ""
+      },
+      {
+        "name": "muted",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "count only: grey, not the accent (a muted chat's or thread's unread count)."
       }
     ],
     "group": "library"
@@ -1113,6 +1124,28 @@
         "doc": "Video players for the links in the text (a Twitch link's), before the cards; the bubble widens for them (542px).",
         "name": "players",
         "type": "Omit<ComponentProps<typeof PlayerCard>, 'side'>[]"
+      },
+      {
+        "name": "linked",
+        "type": "{ name: string; text: string }[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "The OpenChat messages the text links to, each a quote (who wrote it, its text) first in the card area."
+      },
+      {
+        "name": "onOpenLinked",
+        "type": "(index: number) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "A linked message's quote tapped (by its index in `linked`): the host goes to it. Only shown without it."
       },
       {
         "name": "mirror",
@@ -1784,6 +1817,113 @@
         "required": true,
         "componentDefault": null,
         "doc": "What it wraps: the placeholder's contents, or the bin."
+      }
+    ],
+    "group": "library"
+  },
+  {
+    "name": "MessageStamp",
+    "source": "by hand (2026-12-03, #10803)",
+    "hash": "",
+    "description": "A message card's stamp: \"Edited · \" when `edited`, the time, then the mark in its ticks' place, as ChatBubble's: a revealed deleted message's bin (either side), whose popover (DeletedPopover) says who deleted it and when; else, on your own (`sent`), its status's tick (a clock on its way, a check sent, a double check delivered or read, the failed mark in danger red). `live` false for the invisible copy that keeps the stamp's room on a caption's last line. Inline: the host's box lays it out. Used by TransferMessage, PollMessage, SwapOffer, PrizeMessage, ProposalMessage, DailyResultMessage, FileMessage and VoiceMessage.",
+    "preview": {
+      "width": 200,
+      "height": 40
+    },
+    "props": [
+      {
+        "name": "time",
+        "type": "string",
+        "default": "11:30",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
+        "name": "sent",
+        "type": "boolean",
+        "default": true,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Your own: its status's tick shows."
+      },
+      {
+        "name": "status",
+        "type": "MessageStatus | null",
+        "default": "delivered",
+        "editor": "enum",
+        "options": [
+          "sending",
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "'delivered'",
+        "doc": "Your own default to delivered; null for no tick (a failed upload shows its own failure)."
+      },
+      {
+        "name": "edited",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": ""
+      },
+      {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin in the tick's place (either side), with who deleted it and when."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
+      },
+      {
+        "name": "live",
+        "type": "boolean",
+        "default": true,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "The stamp shown (its bin opens the popover), not the spacer's copy that only keeps its room."
       }
     ],
     "group": "library"
@@ -2502,6 +2642,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The preview's text as the host renders it (markdown, mentions), shown in its place; plain text without it."
+      },
+      {
+        "name": "previewAuthorLoading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The preview's author (a group's latest message's sender) is still loading: a shimmer (SkeletonText) in place of their name, before the preview, which then leaves the name out."
       },
       {
         "name": "time",
@@ -5369,6 +5520,17 @@
         "doc": "The sender's picture over their colour (Avatar's `url`); the colour alone without it."
       },
       {
+        "name": "avatarBadge",
+        "type": "{ url: string; label: string }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "A small logo over the avatar's bottom end corner, named by `label` (a relayed message's platform)."
+      },
+      {
         "name": "showAvatar",
         "type": "boolean",
         "default": true,
@@ -7933,6 +8095,100 @@
         "doc": ""
       },
       {
+        "name": "caption",
+        "type": "string",
+        "default": "",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Under the voice note, the stamp at its end (by hand, 2026-12-03)."
+      },
+      {
+        "name": "edited",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Its caption edited: \"Edited · \" before the time."
+      },
+      {
+        "name": "status",
+        "type": "MessageStatus | null",
+        "default": "delivered",
+        "editor": "enum",
+        "options": [
+          "sending",
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Your own's tick (MessageStamp); sent messages default to delivered. None while uploading or failed."
+      },
+      {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when (by hand, 2026-12-03)."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
+      },
+      {
+        "name": "upload",
+        "type": "{ state: 'uploading' | 'failed'; progress?: number } | null",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "null",
+        "doc": "uploading: a ring with cancel (onCancel) in the play button's place; failed: retry (onRetry) there and a red line under it."
+      },
+      {
+        "name": "failedText",
+        "type": "string",
+        "default": "Couldn't send the voice message",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "'ui.voiceMessage.failed'",
+        "doc": "Resource key (or literal text)."
+      },
+      {
         "name": "cornerBottomLeft",
         "type": "number | string | null",
         "default": 6,
@@ -7990,6 +8246,28 @@
       {
         "name": "onSeek",
         "type": "(fraction: number) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
+        "name": "onRetry",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
+        "name": "onCancel",
+        "type": "() => void",
         "default": null,
         "editor": null,
         "options": null,
@@ -9495,7 +9773,7 @@
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": "The other participants: id, name, initial, grad, avatarUrl, muted, speaking (from audio levels), stream (MediaStream)."
+        "doc": "The other participants: id, name, initial, grad, avatarUrl, muted, speaking (from audio levels), stream (MediaStream), demotable (a broadcast's speaker the host can send back to the audience)."
       },
       {
         "name": "self",
@@ -9774,6 +10052,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The host turned that request down."
+      },
+      {
+        "name": "onDemote",
+        "type": "(id: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The host sent that speaker back to the audience: Make viewer on a demotable person's tile."
       }
     ],
     "group": "features"
@@ -10232,6 +10521,28 @@
         "doc": "Server-side search: called as the user types; local title filtering is then off."
       },
       {
+        "name": "searchPending",
+        "type": "SearchKind[]",
+        "default": [],
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "With onSearch, the kinds the host is still looking up: their tabs, and All, show no count until they're in."
+      },
+      {
+        "name": "onNewMessage",
+        "type": "() => boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The empty list's New message: the search takes the focus and the search typed there opens on People. The host answers whether to go on (false: it did something else, such as asking a guest to sign in). Without it the action does nothing."
+      },
+      {
         "name": "showThreads",
         "type": "boolean",
         "default": true,
@@ -10252,6 +10563,17 @@
         "required": false,
         "componentDefault": "0",
         "doc": ""
+      },
+      {
+        "name": "threadsMuted",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Only muted threads are unread: their count is grey, as a muted chat's."
       },
       {
         "name": "threadsAction",
@@ -11044,7 +11366,7 @@
         "section": null,
         "required": false,
         "componentDefault": "['search']",
-        "doc": "Extra icon buttons before the menu; strings are icon names wired through actionHandlers."
+        "doc": "Extra icon buttons before the menu; strings are icon names wired through actionHandlers. An object may carry its label and an unread dot."
       },
       {
         "name": "actionHandlers",
@@ -12229,6 +12551,17 @@
         "doc": ""
       },
       {
+        "name": "muteSpans",
+        "type": "MuteKey[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "['8h', '1w', 'always']",
+        "doc": "The mute lengths offered (all of them by default): a host that can't keep a length leaves it out."
+      },
+      {
         "name": "disappearOn",
         "type": "boolean",
         "default": true,
@@ -12359,6 +12692,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "Block after the user confirms. Hidden without it."
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The person's details are still loading (by hand, 2026-12-03): the cover and Close real and live; the pills, Member since's label, This chat and the footer real but inert; the picture, the name, the handle and Member since's value are Skeleton's shimmer, after the skeletons' delay. Switching it off on the same panel fills it in place."
       }
     ],
     "group": "features"
@@ -12770,6 +13114,67 @@
         "required": true,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "status",
+        "type": "MessageStatus | null",
+        "default": "delivered",
+        "editor": "enum",
+        "options": [
+          "sending",
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Your own's tick (MessageStamp); sent messages default to delivered. None while uploading or failed."
+      },
+      {
+        "name": "edited",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Its caption edited: \"Edited · \" before the time."
+      },
+      {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when (by hand, 2026-12-03)."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
       },
       {
         "name": "upload",
@@ -13314,25 +13719,47 @@
       },
       {
         "name": "ownerCount",
-        "type": "number",
+        "type": "number | null",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Owner count for the summary line (otherwise counted from `members`)."
+        "doc": "Owner count for the summary line (otherwise counted from `members`); null when it isn't known (the host holds only some members): the line gives the member total alone."
       },
       {
         "name": "adminCount",
-        "type": "number",
+        "type": "number | null",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Admin count for the summary line (otherwise counted from `members`)."
+        "doc": "Admin count for the summary line (otherwise counted from `members`); null as for ownerCount."
+      },
+      {
+        "name": "canLeave",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "The Leave entry (true by default)."
+      },
+      {
+        "name": "canCall",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "The Video call tile (true by default; tileHandlers.video is its action)."
       },
       {
         "name": "botsPart",
@@ -13476,6 +13903,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "Host-controlled mute; omitted = kept here."
+      },
+      {
+        "name": "muteSpans",
+        "type": "MuteKey[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "['8h', '1w', 'always']",
+        "doc": "The mute lengths offered (all of them by default): a host that can't keep a length leaves it out."
       },
       {
         "name": "muteEveryone",
@@ -13773,6 +14211,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": "The pinned messages are still loading: the message skeleton (after SKELETON_DELAY_MS), not \"Nothing pinned\" (by hand, 2026-11-30)."
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The group, channel or community is still loading (by hand, 2026-12-03): on the main page, its cover and Close / back real and live (no other cover buttons); the pills keep their room unseen and inert; the online card shows the member skeleton (it implies `membersLoading`) with an inert footer; the picture, the name, the byline, the about and \"View all N\" are Skeleton's shimmer, after the skeletons' delay."
       }
     ],
     "group": "features"
@@ -14600,14 +15049,14 @@
       },
       {
         "name": "onResetLink",
-        "type": "() => Promise<{ link: string }>",
+        "type": "() => Promise<{ link: string } | undefined>",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Issue a new link (the old one stops working). Hidden without it."
+        "doc": "Issue a new link (the old one stops working). Resolve `undefined` when nothing was reset and there's nothing to say (the user backed out of the host's confirm). Hidden without it."
       },
       {
         "name": "qr",
@@ -15919,6 +16368,17 @@
         "required": true,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "edited",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Its caption edited: \"Edited · \" before the time, as ChatBubble's (by hand, 2026-12-03)."
       },
       {
         "name": "status",
@@ -17956,6 +18416,56 @@
         "doc": ""
       },
       {
+        "name": "status",
+        "type": "MessageStatus | null",
+        "default": "delivered",
+        "editor": "enum",
+        "options": [
+          "sending",
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Your own's tick (MessageStamp); sent messages default to delivered."
+      },
+      {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when (by hand, 2026-12-03)."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
+      },
+      {
         "name": "lastInGroup",
         "type": "boolean",
         "default": true,
@@ -18317,6 +18827,56 @@
         "required": true,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "status",
+        "type": "MessageStatus | null",
+        "default": "delivered",
+        "editor": "enum",
+        "options": [
+          "sending",
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Your own's tick (MessageStamp); sent messages default to delivered."
+      },
+      {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when (by hand, 2026-12-03)."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
       },
       {
         "name": "lastInGroup",
@@ -18759,6 +19319,17 @@
         "doc": "Literal text (the host's translation) in place of a chat setting's own title and hint."
       },
       {
+        "name": "chatAvailability",
+        "type": "Partial<Record<Exclude<keyof ChatSettings, 'ringtone'>, 'disabled' | 'hidden'>>",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "{}",
+        "doc": "Chat settings the user can't change here: 'disabled' shows the toggle greyed out (say why in its chatText hint), 'hidden' leaves the row out."
+      },
+      {
         "name": "themePref",
         "type": "'system' | 'dark' | 'light'",
         "default": null,
@@ -18790,6 +19361,39 @@
         "required": false,
         "componentDefault": "'default'",
         "doc": ""
+      },
+      {
+        "name": "languages",
+        "type": "{ code: string; name: string }[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "The interface's languages, each its code and its own name, for Appearance's language menu (with onLanguage)."
+      },
+      {
+        "name": "language",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The code of the language in use."
+      },
+      {
+        "name": "languageTitle",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Literal text (the host's translation) in place of the language menu's own heading."
       },
       {
         "name": "storageUsedMB",
@@ -18877,7 +19481,18 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Whether a username is free (checked before saving a new one)."
+        "doc": "Whether a username is free (checked before saving a new one); a rejection is an error, as onSave's."
+      },
+      {
+        "name": "handleProblem",
+        "type": "(handle: string) => string | undefined",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Why a username typed can't be one (resource key or literal text), or nothing when it can: shown as it's typed, and nothing is saved until it can. Without it, the dialog's own check (3+ letters, numbers and underscores)."
       },
       {
         "name": "onPreviewRingtone",
@@ -19064,7 +19679,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": ""
+        "doc": "Open the ways to earn CHIT (the CHIT section's \"Ways to earn more\"): it replaces this one, over the same backdrop (no exit plays). Without it, the row isn't offered."
       },
       {
         "name": "onDiamond",
@@ -19086,7 +19701,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Save the profile fields. Reject to keep the editor open with an error."
+        "doc": "Save the profile fields. Reject to keep the editor open with an error: the given one when it rejects with { reason } (resource key or literal text)."
       },
       {
         "name": "onLogout",
@@ -19196,7 +19811,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Set (or clear) your name in a community; rolls back with an error on rejection."
+        "doc": "Set (or clear, with null) your name in a community. Rolls back with an error on rejection: the given one when it rejects with { reason } (resource key or literal text)."
       },
       {
         "name": "onChatSettings",
@@ -19219,6 +19834,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "onLanguage",
+        "type": "(code: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Switch the interface to a language (its code). Without it, Appearance has no language menu."
       },
       {
         "name": "onClearCache",
@@ -19407,6 +20033,39 @@
         "required": true,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin beside its time, with who deleted it and when (by hand, 2026-12-03)."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
       },
       {
         "name": "lastInGroup",
@@ -20476,6 +21135,56 @@
         "doc": ""
       },
       {
+        "name": "status",
+        "type": "MessageStatus | null",
+        "default": "delivered",
+        "editor": "enum",
+        "options": [
+          "sending",
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Your own's tick (MessageStamp); sent messages default to delivered."
+      },
+      {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when (by hand, 2026-12-03)."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
+      },
+      {
         "name": "lastInGroup",
         "type": "boolean",
         "default": true,
@@ -21257,6 +21966,56 @@
         "doc": ""
       },
       {
+        "name": "status",
+        "type": "MessageStatus | null",
+        "default": "delivered",
+        "editor": "enum",
+        "options": [
+          "sending",
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Your own's tick (MessageStamp); sent messages default to delivered."
+      },
+      {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when (by hand, 2026-12-03)."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
+      },
+      {
         "name": "lastInGroup",
         "type": "boolean",
         "default": true,
@@ -21484,6 +22243,56 @@
         "required": true,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "status",
+        "type": "MessageStatus | null",
+        "default": "delivered",
+        "editor": "enum",
+        "options": [
+          "sending",
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Your own's tick (MessageStamp); sent messages default to delivered."
+      },
+      {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when (by hand, 2026-12-03)."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
       },
       {
         "name": "lastInGroup",
@@ -21839,6 +22648,17 @@
         "doc": ""
       },
       {
+        "name": "muteSpans",
+        "type": "MuteKey[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "['8h', '1w', 'always']",
+        "doc": "The mute lengths offered (all of them by default): a host that can't keep a length leaves it out."
+      },
+      {
         "name": "fav",
         "type": "boolean",
         "default": null,
@@ -21958,6 +22778,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The person's profile is still loading (by hand, 2026-12-03): the dialog opens at once, its cover and Close real and live, the pills, tabs and footer real but inert, the facts' labels real; the picture, the name, the handle and the facts' values are Skeleton's shimmer, after the skeletons' delay. Switching it off fills the same dialog in place."
       }
     ],
     "group": "features"
@@ -22485,7 +23316,7 @@
       },
       {
         "name": "checkAddress",
-        "type": "(address: string, symbol: string) => boolean",
+        "type": "(address: string, symbol: string, token: string) => boolean",
         "default": null,
         "editor": null,
         "options": null,
@@ -22493,6 +23324,39 @@
         "required": false,
         "componentDefault": null,
         "doc": "Send: the host asks for the PIN itself, and its say on an address (see WalletSend)."
+      },
+      {
+        "name": "chainRoutes",
+        "type": "ComponentProps<typeof WalletSend>['chainRoutes']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Send: the routes to another chain's address, the least a send may be, and whether an address send takes a note (see WalletSend's chainRoutes, minimum and addressMemo)."
+      },
+      {
+        "name": "sendMinimum",
+        "type": "ComponentProps<typeof WalletSend>['minimum']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Send: the routes to another chain's address, the least a send may be, and whether an address send takes a note (see WalletSend's chainRoutes, minimum and addressMemo)."
+      },
+      {
+        "name": "sendAddressMemo",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "Send: the routes to another chain's address, the least a send may be, and whether an address send takes a note (see WalletSend's chainRoutes, minimum and addressMemo)."
       },
       {
         "name": "onQuote",
@@ -23256,6 +24120,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The longest name the host keeps."
+      },
+      {
+        "name": "addAddress",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Opens on the add form for this address, which can't be changed there (e.g. one just sent to); Back goes to the list. Read once, as the view opens."
       }
     ],
     "group": "features"
@@ -23433,14 +24308,47 @@
       },
       {
         "name": "checkAddress",
-        "type": "(address: string, symbol: string) => boolean",
+        "type": "(address: string, symbol: string, token: string) => boolean",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "The host's say on an address for a token (e.g. not the user's own, on a network the send can reach); without it, the detected network and the token's `nets` decide."
+        "doc": "The host's say on an address for a token (its symbol and id; e.g. not the user's own, on a network the send can reach); without it, the detected network and the token's `nets` decide."
+      },
+      {
+        "name": "chainRoutes",
+        "type": "(x: { token: string; chain: AddressNetwork; amount: number }) => SendRoute[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The routes the host sends a token (its id) over to an address Send reads as on `chain`, other than Bitcoin's (`btcRoutes`), for `amount` (in the token): offered in the network picker, the first picked. None: the address's own network, at the token's fee."
+      },
+      {
+        "name": "minimum",
+        "type": "(x: { token: string; to: string; person: boolean; network: string }) => number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The least the host sends (in the token) for a send to `to` (a user id when `person`) over `network` (the request's); the amount says so and Send can't be confirmed under it. None without it."
+      },
+      {
+        "name": "addressMemo",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "An address send takes a note (for the user's own records); false: only a send to a person offers one."
       }
     ],
     "group": "features"

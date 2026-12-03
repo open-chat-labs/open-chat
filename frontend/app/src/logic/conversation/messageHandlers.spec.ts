@@ -203,12 +203,15 @@ describe("a daily puzzle result's card (#10236)", () => {
 });
 
 describe("a failed message's Retry", () => {
-    test("is a text bubble's line, a file or media tile's button, and nothing else's", () => {
+    test("is a text bubble's line, a file, voice or media tile's button, and nothing else's", () => {
         const retry = () => undefined;
         expect(retryFor({ kind: "text", text: "", time: "" } as GroupMessage, retry)).toEqual({
             retryAction: retry,
         });
         expect(retryFor({ kind: "file", time: "" } as GroupMessage, retry)).toEqual({
+            onRetry: retry,
+        });
+        expect(retryFor({ kind: "voice", time: "" } as GroupMessage, retry)).toEqual({
             onRetry: retry,
         });
         expect(retryFor({ kind: "poll", time: "" } as GroupMessage, retry)).toEqual({});

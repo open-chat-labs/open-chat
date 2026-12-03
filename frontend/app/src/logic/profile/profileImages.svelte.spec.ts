@@ -43,10 +43,12 @@ describe("changing the profile's images", () => {
         await first;
     });
 
-    test("the background is saved as the profile background, at its size", async () => {
+    // Invariant 2 (#10824): the web and native trees crop the profile background to the same size
+    // (both save through this, which takes no size of its own)
+    test("the web and native trees crop the profile background to the same size", async () => {
         const { images, client, crop } = setup();
         await images.save("cover", "data:c", AREA);
-        expect(crop).toHaveBeenCalledWith("data:c", AREA, { width: 600, height: 800 });
+        expect(crop).toHaveBeenCalledWith("data:c", AREA, { width: 600, height: 300 });
         expect(client.setUserProfileBackground).toHaveBeenCalledWith(IMAGE.data);
     });
 
