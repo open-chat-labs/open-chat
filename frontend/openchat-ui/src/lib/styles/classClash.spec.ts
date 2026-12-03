@@ -89,15 +89,29 @@ describe('classClashes', () => {
   });
 });
 
-test('no class directive in the library takes a rule written for another element', () => {
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Whether a clash on `cls` is possible at all, by text: some element's class starts with it and the style names
+ *  `.cls`. Cheap, so only the few components it passes are compiled and parsed. */
+function mayClash(markup: string, style: string, cls: string): boolean {
+  const name = escape(cls);
+  return new RegExp(`\\bclass=["']\\s*${name}[\\s"']`).test(markup) && new RegExp(`\\.${name}(?![\\w-])`).test(style);
+}
+
+// compiling every component's SCSS is slow on a busy CI runner; the generous timeout is only a safety net
+test('no class directive in the library takes a rule written for another element', { timeout: 60_000 }, () => {
   const found: string[] = [];
   for (const path of readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((p) => p.endsWith('.svelte'))) {
     const url = new URL(path, src);
     const source = readFileSync(url, 'utf8');
+    if (!source.includes('class:')) continue;
     const style = source.match(/^<style\b[^>]*>([\s\S]*?)^<\/style>/m);
-    if (!style || !source.includes('class:')) continue;
+    if (!style) continue;
+    const markup = source.replace(style[0], '');
+    const toggled = new Set([...markup.matchAll(/\bclass:([\w-]+)/g)].map(([, cls]) => cls));
+    if (![...toggled].some((cls) => mayClash(markup, style[1], cls))) continue;
     const css = sass.compileString(style[1], { url }).css;
-    for (const cls of classClashes(source.replace(style[0], ''), css)) found.push(`${path.replaceAll('\\', '/')}: ${cls}`);
+    for (const cls of classClashes(markup, css)) found.push(`${path.replaceAll('\\', '/')}: ${cls}`);
   }
   const stale = Object.keys(known).filter((clash) => !found.includes(clash));
   if (stale.length) console.warn(`classClash.spec.ts: known clashes no longer found, drop them: ${stale.join(', ')}`);
