@@ -8,12 +8,14 @@
         currentUserStore,
         dailyChitClaimable,
         latestSuccessfulUpdatesLoop,
+        offlineStore,
         streakInsuranceStore,
         type OpenChat,
     } from "@client";
     import ClaimHistoryDialog from "@openchat/ui/src/features/components/ClaimHistoryDialog.svelte";
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
-    import SkeletonBlock from "../app/SkeletonBlock.svelte";
+    import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
+    import { chitView } from "./chitLoading";
     import { disableChit, utcMode } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
     import { getContext, onMount } from "svelte";
@@ -39,6 +41,8 @@
             $streakInsuranceStore,
         ),
     );
+
+    const view = $derived(chitView(chit !== undefined, $offlineStore));
 
     const joined = Number($currentUserStore.dateCreated);
 
@@ -68,7 +72,7 @@
     );
 </script>
 
-{#if chit !== undefined}
+{#if chit !== undefined && view === "ready"}
     <ClaimHistoryDialog
         streak={chit.streak}
         claimHistory={history.days}
@@ -84,34 +88,21 @@
         onInsurance={() => openFromDialog({ kind: "streak_insurance" })}
         onBack={back}
         {onClose} />
-{:else}
-    <!-- till the first sync: the user's CHIT isn't known yet -->
-    <DialogShell title="ui.claimHistoryDialog.title" onBack={back} {onClose}>
-        <!-- the month's calendar of claims, then the cover row, to come (#10705), where a spinner was -->
-        <div class="loading" aria-busy="true">
-            <SkeletonBlock width="160px" />
-            <div class="calendar">
-                {#each { length: 35 } as _, i (i)}
-                    <SkeletonBlock shape="block" height="40px" radius="var(--radius-md)" />
-                {/each}
-            </div>
-            <SkeletonBlock shape="block" height="68px" />
-        </div>
+{:else if view === "offline"}
+    <!-- offline before the first sync: it can't load till the app's back online (#10705) -->
+    <DialogShell title="ui.claimHistoryDialog.title" width={600} height="auto" onBack={back} {onClose}>
+        <EmptyState preset="offline" actionLabel="" />
     </DialogShell>
+{:else}
+    <!-- till the first sync, the user's CHIT isn't known: the dialog as it'll be, its data as
+         skeleton shapes (#10705) -->
+    <ClaimHistoryDialog
+        loading
+        streak={0}
+        today={calendarDay($now500)}
+        joined={calendarDay(joined)}
+        utc={$utcMode}
+        {backLabel}
+        onBack={back}
+        {onClose} />
 {/if}
-
-<style lang="scss">
-    .loading {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-14);
-        min-height: 200px;
-        padding-block: var(--space-8);
-    }
-
-    .calendar {
-        display: grid;
-        grid-template-columns: repeat(7, minmax(0, 1fr));
-        gap: var(--space-6);
-    }
-</style>

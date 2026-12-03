@@ -2,7 +2,10 @@
      item: what is being shared. onSend({ chatId, chat, message }) fires on Send with the picked chat's id (and its name for
      display); the parent closes the picker and shows its own toast.
      multi: tick several chats, then one confirm step with an optional note for all of them; onSendMany({ chatIds, chats,
-     message }) fires on Send with each ticked chat once (by hand, 2026-12-03). -->
+     message }) fires on Send with each ticked chat once (by hand, 2026-12-03).
+     itemLoading: what's shared isn't known yet (a puzzle result while today's puzzles load): its card's text as skeleton
+     shapes (after SKELETON_DELAY_MS, announced once as "Loading…"), the search, the chats (and in multi, the Next bar)
+     there but inert till it is (by hand, 2026-12-03). -->
 <script lang="ts">
   import Button from './Button.svelte';
   import DialogShell from './DialogShell.svelte';
@@ -11,6 +14,7 @@
   import TextArea from './TextArea.svelte';
   import { cssUrl } from '../cssUrl';
   import { useT } from '../i18n';
+  import { pinSkeletonWait, SKELETON_DELAY_MS } from './skeleton';
 
   interface Item {
     title: string;
@@ -48,6 +52,8 @@
     /** Resource key (or literal text). */
     previewLabel?: string;
     item?: Item | null;
+    /** What's shared isn't known yet: its card loading, nothing to pick till it is. */
+    itemLoading?: boolean;
     chats: Chat[];
     onSend?: (v: { chatId: string; chat: string; message: string }) => void;
     /** Several chats are ticked, then sent to at once (onSendMany), in place of one picked (onSend). */
@@ -70,6 +76,7 @@
     sendLabel = 'ui.common.send',
     previewLabel = 'ui.chatPicker.sharing',
     item = null,
+    itemLoading = false,
     chats,
     onSend,
     multi = false,
@@ -154,15 +161,23 @@
   <div class="picker">
     {#if !recipient}
       <div class="top">
-        {#if item}
+        {#if itemLoading}
+          <div class="item" style:--skeleton-delay="{SKELETON_DELAY_MS}ms" {@attach pinSkeletonWait} aria-busy="true">
+            <span class="status" role="status">{t('ui.common.loading')}</span>
+            <span class="item-tile" style:border-radius="var(--radius-pill)" style:background="var(--overlay-2)" aria-hidden="true"></span>
+            <span class="item-text" aria-hidden="true"
+              ><span class="item-title"><span class="sk" style:width="55%"></span></span><span class="item-sub"><span class="sk" style:width="35%"></span></span></span
+            >
+          </div>
+        {:else if item}
           <div class="item">
             {@render tile()}
             <span class="item-text"><span class="item-title clip">{item.title}</span><span class="item-sub clip">{item.sub ?? ''}</span></span>
           </div>
         {/if}
-        <Field placeholder={t('ui.chatPicker.searchChats')} value={query} onInput={(e) => (query = e.currentTarget.value)} onClear={() => (query = '')} showShortcut={false} />
+        <div class="search" inert={itemLoading}><Field placeholder={t('ui.chatPicker.searchChats')} value={query} onInput={(e) => (query = e.currentTarget.value)} onClear={() => (query = '')} showShortcut={false} /></div>
       </div>
-      <div class="list" role="listbox" aria-label={t('ui.chatPicker.chats')} aria-multiselectable={multi}>
+      <div class="list" inert={itemLoading} role="listbox" aria-label={t('ui.chatPicker.chats')} aria-multiselectable={multi}>
         {#if !sectioned}<span class="list-label">{t(needle ? 'ui.chatPicker.results' : 'ui.chatPicker.recentChats')}</span>{/if}
         {#each list as chat, i}
           {#if sectioned && chat.group !== list[i - 1]?.group}<span class="list-label">{chat.group}</span>{/if}
@@ -181,7 +196,7 @@
         {:else if list.length === 0}<span class="empty">{t(emptyLabel)}</span>{/if}
       </div>
       {#if multi}
-        <div class="next">
+        <div class="next" inert={itemLoading}>
           <span class="ticked-names">{ticked.length > 0 ? tickedNames : t('ui.chatPicker.pickSome')}</span>
           <Button label={t('ui.chatPicker.next', { count: ticked.length })} variant="primary" disabled={ticked.length === 0} onClick={() => (confirming = ticked.length > 0)} />
         </div>
@@ -212,6 +227,30 @@
 
 <style lang="scss">
   @use '../styles/mixins' as *;
+
+  /* lays nothing out: inert while the item loads */
+  .search {
+    display: contents;
+  }
+
+  /* itemLoading: a shape in a piece of the item's text's place, on its line */
+  .sk {
+    display: inline-block;
+    max-width: 100%;
+    height: 10px;
+    border-radius: 5px;
+    vertical-align: middle;
+    @include skeleton-shape;
+  }
+
+  .status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 
   .picker {
     min-height: 0;

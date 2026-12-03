@@ -1762,6 +1762,14 @@
 - `classClash.spec.ts` (new, `src/lib/styles`): fails when a `class:x` directive in a library component meets a rule `.x` written for another element whose own class is `x`. Known and left: `ProfileDialog`'s `step-primary` `class:locked` (harmless: the later `.step-primary` rules override all of `.locked` but `flex: none`) and `CallPanel`'s `class:sharing` (#10782 renames the pill's class).
 - No props changed, so `meta.json` is as it was.
 - Used by the app: the web bot dialog's permissions step (a blocked command's chip) and the web sign-up's referrer field in paste-a-link mode (v3 web UI polish, #10783).
+
+## 2026-12-03 — loading states for the CHIT dialog, the claim history and the share picker (#10705), by hand
+- `skeleton-shape` (new mixin, `_mixins.scss`) and `@keyframes oc-skeleton-in` (`tokens.css`, beside `oc-shimmer`): a skeleton's shape in a component's real chrome, the shimmer invisible for `--skeleton-delay` (or a carried `--skeleton-delay-from` / `--skeleton-fade`), then a short fade in, as Skeleton's rows; the still tint after the same wait under reduced motion.
+- `ChitDialog`: `loading` (optional), till the user's CHIT is known. The card (560px), its header (title, Back, settings, leaderboard, close) and the body's chrome are real: the ring's empty track with "Day streak", "Collected", the milestones' box and empty bar, the rows' tiles. The subtitle, streak, balance, all-time line, milestone heading and rate, the claim button, its note and the calendar link, and the rows' text are shapes, after `SKELETON_DELAY_MS` (`pinSkeletonWait` on the loading body), announced once as "Loading…". No claim.
+- `ClaimHistoryDialog`: `loading` (optional): the card (600px) and header real, the streak a shape; the calendar loading, inert; the cover row's tile real, its text shapes. `ClaimCalendar`: `loading` (optional, layout "bar"): the month bar (paging off) and the month's days as they'll be, the month's totals and each day's amount as shapes.
+- `ChatPicker`: `itemLoading` (optional): the item's card with its tile and its text as shapes (announced once), the search and the chats real but inert till it's known.
+- `meta.json` updated (`ChitDialog.loading`, `ClaimHistoryDialog.loading`, `ClaimCalendar.loading`, `ChatPicker.itemLoading`).
+- Used by the app: the web CHIT dialog and claim history till the first sync, sharing a puzzle result till today's puzzles are known (#10705), where a spinner in a smaller dialog shell was.
 - Not in the design export: to take back to it.
 
 ## 2026-12-07 — lib/pollDraft: the poll builder's rules, for native N9 (#10376), by hand

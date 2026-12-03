@@ -1,9 +1,12 @@
-<!-- One shimmering shape standing in for data still loading (#10705): a line of text, a circle (a
-     picture, a ring) or a block (a card, a board), with the library's skeleton shimmer (a still tint
-     under reduced motion). It waits the skeletons' delay, then fades in, as Skeleton's rows do, so a
-     load that's quicker never shows it (a host carrying on a wait shortens it:
-     --skeleton-delay-from, --skeleton-fade). Plain markup and the library's mixin only. -->
+<!-- One shape standing in for data still loading in a screen's real chrome (#10705): a line of
+     text (SkeletonText's bar, without its label: the host announces once, SkeletonStatus), a
+     circle (a picture) or a block (a field, a board), with the library's skeleton-shape (the
+     shimmer, a still tint under reduced motion). It waits SKELETON_DELAY_MS, then fades in, as
+     Skeleton's rows do, so a load that's quicker never shows it; a host carrying on a wait
+     shortens it (--skeleton-delay-from, --skeleton-fade), and it keeps the wait it mounted with
+     (pinSkeletonWait). Plain markup and the library's mixin only. -->
 <script lang="ts">
+    import { pinSkeletonWait, SKELETON_DELAY_MS } from "@openchat/ui/src/lib/components/skeleton";
     import { skeletonBlockSize, type SkeletonShape } from "./skeletonBlock";
 
     interface Props {
@@ -23,6 +26,8 @@
 
 <span
     class="skeleton-block {shape}"
+    {@attach pinSkeletonWait}
+    style:--skeleton-delay="{SKELETON_DELAY_MS}ms"
     style:width={size.width}
     style:height={size.height}
     style:border-radius={radius}
@@ -36,16 +41,7 @@
         flex: none;
         max-width: 100%;
         box-sizing: border-box;
-        @include skeleton-shimmer;
-        // Skeleton's wait, then its fade in, alongside the shimmer
-        animation:
-            skeleton-block-in var(--skeleton-fade, 220ms) ease-out
-                var(--skeleton-delay-from, 300ms) both,
-            oc-shimmer 1.4s ease-in-out infinite;
-
-        @include reduced-motion {
-            animation: skeleton-block-in 1ms linear var(--skeleton-delay-from, 300ms) both;
-        }
+        @include skeleton-shape;
     }
 
     .line {
@@ -58,14 +54,5 @@
 
     .block {
         border-radius: var(--radius-lg);
-    }
-
-    @keyframes skeleton-block-in {
-        from {
-            opacity: 0;
-        }
-        to {
-            opacity: 1;
-        }
     }
 </style>

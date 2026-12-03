@@ -3,13 +3,16 @@
      from another dialog (onBack, labelled backLabel), the calendar's icon, the title with the streak, and close. Back
      and the insurance hand off with no exit (DialogFlow.handOff), so the next dialog takes this one's place over the
      same backdrop; close plays the exit. A claim from the calendar runs through the dialog (onClaim): nothing else
-     may happen until it settles, and a claim that fails says so under the calendar. -->
+     may happen until it settles, and a claim that fails says so under the calendar. `loading`: the user's CHIT isn't
+     known yet (till the first sync): the card, header and calendar as they'll be, the data as skeleton shapes (after
+     SKELETON_DELAY_MS, announced once as "Loading…"); pass 0 for the streak. -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import ClaimCalendar, { type ClaimDay } from './ClaimCalendar.svelte';
   import { modal } from '../../lib/behaviours/modal';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import { useT } from '../../lib/i18n';
+  import { pinSkeletonWait, SKELETON_DELAY_MS } from '../../lib/components/skeleton';
 
   interface Props {
     streak: number;
@@ -35,6 +38,8 @@
     onClaim?: () => Promise<unknown> | void;
     /** Open streak insurance, in this dialog's place. */
     onInsurance?: () => void;
+    /** The user's CHIT isn't known yet: the data drawn as skeleton shapes, nothing to claim or page. */
+    loading?: boolean;
     /** Opened from another dialog: a back arrow, back to it in this one's place. */
     onBack?: () => void;
     onClose?: () => void;
@@ -54,6 +59,7 @@
     onUtcChange,
     onClaim,
     onInsurance,
+    loading = false,
     onBack,
     onClose,
   }: Props = $props();
@@ -85,11 +91,31 @@
       <span class="head-tile"><span class="head-glyph"></span></span>
       <div class="heading">
         <span class="title">{t('ui.claimHistoryDialog.title')}</span>
-        <span class="subtitle">{t('ui.claimHistoryDialog.streak', { count: streak })}</span>
+        {#if loading}
+          <span class="subtitle"><span class="sk" style:width="72px" aria-hidden="true"></span></span>
+        {:else}
+          <span class="subtitle">{t('ui.claimHistoryDialog.streak', { count: streak })}</span>
+        {/if}
       </div>
       <span class="icon-button" onclick={close} role="button" tabindex="0" aria-label={t('ui.common.close')} title={t('ui.common.close')}><span class="close-glyph"></span></span>
     </div>
 
+    {#if loading}
+      <!-- the same body: the calendar loading, the cover row's tile with its text as skeleton shapes -->
+      <div class="body" style:--skeleton-delay="{SKELETON_DELAY_MS}ms" {@attach pinSkeletonWait} aria-busy="true">
+        <span class="status" role="status">{t('ui.common.loading')}</span>
+        <div class="calendar" inert>
+          <ClaimCalendar {today} {joined} {utc} {utcOffsetMinutes} loading />
+        </div>
+        <div class="row cover loading inert" aria-hidden="true">
+          <span class="tile"><span class="shield"></span></span>
+          <div class="row-text">
+            <span class="row-title"><span class="sk" style:width="45%"></span></span>
+            <span class="row-hint"><span class="sk" style:width="70%"></span></span>
+          </div>
+        </div>
+      </div>
+    {:else}
     <div class="body">
       <div class="calendar">
         <ClaimCalendar {claimHistory} {today} {joined} {claimable} {utc} {utcOffsetMinutes} onClaim={claim} {onUtcChange} />
@@ -107,10 +133,31 @@
         {#if onInsurance}<span class="chevron"></span>{/if}
       </div>
     </div>
+    {/if}
   </div>
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
+  /* loading: a shape in a piece of text's place, on its line */
+  .sk {
+    display: inline-block;
+    max-width: 100%;
+    height: 11px;
+    border-radius: 6px;
+    vertical-align: middle;
+    @include skeleton-shape;
+  }
+  .status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .layer {
     z-index: 73;
   }
@@ -263,6 +310,13 @@
 
   .cover.insured {
     --cover-ink: var(--status-online);
+    background: var(--overlay-1);
+    box-shadow: inset 0 0 0 1px var(--line-2);
+  }
+
+  /* loading: whether it's insured isn't known, so neither tone: the insured row's neutral card, a grey tile */
+  .cover.loading {
+    --cover-ink: var(--ink-4);
     background: var(--overlay-1);
     box-shadow: inset 0 0 0 1px var(--line-2);
   }

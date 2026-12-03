@@ -8,6 +8,7 @@
     import SettingsCard from "@openchat/ui/src/lib/components/SettingsCard.svelte";
     import Toggle from "@openchat/ui/src/lib/components/Toggle.svelte";
     import SkeletonBlock from "../../app/SkeletonBlock.svelte";
+    import SkeletonStatus from "../../app/SkeletonStatus.svelte";
     import { dailyPuzzleGames } from "@src/core/dailyPuzzle/registry";
     import { regenerateOptions } from "@src/utils/dailyPuzzleOperator";
     import { onMount } from "svelte";
@@ -40,14 +41,20 @@
 
 {#if puzzle.config === undefined}
     {#if admin.outcomes.of("puzzleEnabled") === undefined}
-        <!-- the config still being read (#10705): the two cards as they'll be, the switch's state
-             shimmering and Regenerate there but inert, where a line of text was -->
+        <!-- the config still being read (#10705): the two cards as they'll be, the On / Off tag,
+             the switch and the game shimmering, Regenerate there but inert, where a line of text
+             was -->
+        <SkeletonStatus />
         <SettingsCard
             title="Daily puzzle enabled"
             help="Saving pushes to every local user index at once; off is the kill switch."
             icon="joystick">
             {#snippet aside()}
-                <SkeletonBlock shape="block" width="42px" height="24px" radius="var(--radius-pill)" />
+                <!-- the tag's pill and the switch, as far apart as the card's head sets them -->
+                <span class="tag-and-switch">
+                    <SkeletonBlock shape="block" width="30px" height="18px" radius="var(--radius-pill)" />
+                    <SkeletonBlock shape="block" width="42px" height="24px" radius="var(--radius-pill)" />
+                </span>
             {/snippet}
         </SettingsCard>
         <div class="inert-card" inert>
@@ -120,5 +127,11 @@
     // lays nothing out: the card in it is inert while the config is read
     .inert-card {
         display: contents;
+    }
+
+    .tag-and-switch {
+        display: flex;
+        align-items: center;
+        gap: var(--space-12);
     }
 </style>
