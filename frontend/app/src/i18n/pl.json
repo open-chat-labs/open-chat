@@ -215,6 +215,10 @@
         "unlinkFailed": "Nie udało się rozłączyć konta"
     },
     "builders": {
+        "noTokens": {
+            "title": "Nie masz jeszcze żadnych tokenów",
+            "body": "Najpierw odbierz trochę na swój portfel, a potem możesz je wysłać, ufundować nagrodę albo zaproponować wymianę."
+        },
         "paymentRefused": "Nie można tego dołączyć. Sprawdź kwotę i saldo, a potem spróbuj ponownie.",
         "replace": {
             "confirm": "Zastąp",
@@ -1415,6 +1419,7 @@
         "searchForCommunityMember": "Wyszukaj członka społeczności",
         "searchForUser": "Wyszukaj użytkownika",
         "shareTab": "Udział",
+        "shareToChat": "Udostępnij na czacie",
         "tooManyInvites": "Możesz mieć tylko 100 zaległych zaproszeń",
         "update": "Zaktualizuj {level}",
         "updateInfo": "Zaktualizuj informacje {level}",
@@ -3298,6 +3303,7 @@
         "votersPublic": "Wyborcy będą jawni"
     },
     "preferredLanguage": "Preferowany język",
+    "preferredLanguageCaps": "JĘZYK",
     "premiumItem": {
         "botEmojis": "Pakiet emoji bota",
         "customProfileBackground": "Niestandardowe tło profilu",

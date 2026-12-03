@@ -215,6 +215,10 @@
         "unlinkFailed": "アカウントの連携を解除できませんでした"
     },
     "builders": {
+        "noTokens": {
+            "title": "まだトークンを保有していません",
+            "body": "まずウォレットにトークンを受け取ると、送金、賞品の用意、スワップの提案ができます。"
+        },
         "paymentRefused": "添付できません。金額と残高を確認して、もう一度お試しください。",
         "replace": {
             "confirm": "置き換える",
@@ -1415,6 +1419,7 @@
         "searchForCommunityMember": "コミュニティメンバーを検索",
         "searchForUser": "ユーザーを検索",
         "shareTab": "共有",
+        "shareToChat": "チャットで共有",
         "tooManyInvites": "未処理の招待状は 100 件までしか持てません",
         "update": "{level}を更新",
         "updateInfo": "{level} 情報の更新",
@@ -3298,6 +3303,7 @@
         "votersPublic": "有権者は公開されます"
     },
     "preferredLanguage": "優先言語",
+    "preferredLanguageCaps": "言語",
     "premiumItem": {
         "botEmojis": "ボット絵文字パック",
         "customProfileBackground": "カスタムプロフィール背景",

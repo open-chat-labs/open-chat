@@ -25,8 +25,32 @@ export type DmPanelInput = {
     blocked: boolean;
 };
 
+/** The DM's own settings: known with the chat, before the other person's profile has loaded. */
+export type DmChatInput = Pick<DmPanelInput, "eventsTTL" | "muted" | "favourite" | "blocked">;
+
+/** DmPanel's props from the DM's settings alone: what its loading state shows for real (#10779). */
+export function dmChatProps(input: DmChatInput) {
+    return {
+        fav: input.favourite,
+        muted: input.muted ? ("always" as const) : null,
+        disappearOn: input.eventsTTL !== undefined,
+        disappearAfter: ttlDurationId(input.eventsTTL),
+        blocked: input.blocked,
+    };
+}
+
+/**
+ * DmPanel's props while the other person's profile loads (#10779), with `loading`: no person yet
+ * (their picture, name and dates shimmer) and the DM's own settings where the chat is known
+ * (dmChatProps); without it, the panel's defaults, inert meanwhile.
+ */
+export function dmLoadingProps(chat: ReturnType<typeof dmChatProps> | undefined) {
+    return { title: "", memberSince: "", ...chat };
+}
+
 export function dmPanelProps(input: DmPanelInput) {
     return {
+        ...dmChatProps(input),
         title: input.name,
         handle: input.profile.username,
         about: input.profile.bio,
@@ -36,10 +60,5 @@ export function dmPanelProps(input: DmPanelInput) {
         suspended: input.suspended,
         memberSince: input.joined,
         chit: input.chit?.earned.toLocaleString(),
-        fav: input.favourite,
-        muted: input.muted ? ("always" as const) : null,
-        disappearOn: input.eventsTTL !== undefined,
-        disappearAfter: ttlDurationId(input.eventsTTL),
-        blocked: input.blocked,
     };
 }

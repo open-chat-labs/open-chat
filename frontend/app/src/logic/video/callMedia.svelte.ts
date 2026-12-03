@@ -1,12 +1,43 @@
 import type { DailyCall, DailyEvent } from "@daily-co/daily-js";
 import {
     deviceLists,
+    devicesToRestore,
     remoteAudioTracks,
     type CallDeviceKind,
     type CallDevices,
     type CallParticipants,
+    type RememberedDevices,
 } from "./callPeople";
 import { RemoteAudio } from "./remoteAudio";
+
+// The devices the user last picked from the call's controls, kept on the device for the next call
+const DEVICES_KEY = "openchat_call_devices";
+
+export type DeviceStorage = Pick<Storage, "getItem" | "setItem">;
+
+function deviceStorage(): DeviceStorage | undefined {
+    try {
+        return window.localStorage;
+    } catch {
+        return undefined;
+    }
+}
+
+function rememberedDevices(storage: DeviceStorage | undefined): RememberedDevices {
+    try {
+        const parsed: unknown = JSON.parse(storage?.getItem(DEVICES_KEY) ?? "null");
+        if (typeof parsed !== "object" || parsed === null) return {};
+        const remembered: RememberedDevices = {};
+        for (const kind of ["mic", "speaker", "camera"] as const) {
+            const id = (parsed as Record<string, unknown>)[kind];
+            if (typeof id === "string") remembered[kind] = id;
+        }
+        return remembered;
+    } catch (err) {
+        console.warn("Couldn't read the call's remembered devices", err);
+        return {};
+    }
+}
 
 // The events after which who is in the call, or what they send, may have changed
 const CHANGES: DailyEvent[] = [
@@ -33,9 +64,14 @@ export class CallMedia {
     #audio: RemoteAudio;
     #streams = new WeakMap<MediaStreamTrack, MediaStream>();
     #handlers: [DailyEvent, () => void][] = [];
+    #storage: DeviceStorage | undefined;
 
-    constructor(audio: RemoteAudio = new RemoteAudio()) {
+    constructor(
+        audio: RemoteAudio = new RemoteAudio(),
+        storage: DeviceStorage | undefined = deviceStorage(),
+    ) {
         this.#audio = audio;
+        this.#storage = storage;
     }
 
     /**
@@ -65,14 +101,13 @@ export class CallMedia {
         call.on("active-speaker-change", speaker);
         this.#handlers.push(["active-speaker-change", speaker as () => void]);
         const devices = () => void this.#refreshDevices();
-        for (const event of [
-            "joined-meeting",
-            "available-devices-updated",
-            "selected-devices-updated",
-        ] as const) {
+        for (const event of ["available-devices-updated", "selected-devices-updated"] as const) {
             call.on(event, devices);
             this.#handlers.push([event, devices]);
         }
+        const restore = () => void this.#restoreDevices();
+        call.on("joined-meeting", restore);
+        this.#handlers.push(["joined-meeting", restore]);
         this.#refresh();
     }
 
@@ -103,6 +138,37 @@ export class CallMedia {
         if (kind === "mic") await call.setInputDevicesAsync({ audioDeviceId: id });
         if (kind === "camera") await call.setInputDevicesAsync({ videoDeviceId: id });
         if (kind === "speaker") await this.#audio.setSink(id);
+        this.#remember(kind, id);
+        await this.#refreshDevices();
+    }
+
+    #remember(kind: CallDeviceKind, id: string) {
+        try {
+            const remembered = { ...rememberedDevices(this.#storage), [kind]: id };
+            this.#storage?.setItem(DEVICES_KEY, JSON.stringify(remembered));
+        } catch (err) {
+            console.warn("Couldn't remember the call's devices", err);
+        }
+    }
+
+    // As the call starts: the devices the user last picked, where they're still there
+    async #restoreDevices() {
+        const call = this.#call;
+        if (call === undefined) return;
+        await this.#refreshDevices();
+        if (call !== this.#call) return;
+        const restore = devicesToRestore(rememberedDevices(this.#storage), this.devices);
+        try {
+            if (restore.mic !== undefined || restore.camera !== undefined) {
+                await call.setInputDevicesAsync({
+                    audioDeviceId: restore.mic,
+                    videoDeviceId: restore.camera,
+                });
+            }
+            if (restore.speaker !== undefined) await this.#audio.setSink(restore.speaker);
+        } catch (err) {
+            console.warn("Couldn't use the call's remembered devices", err);
+        }
         await this.#refreshDevices();
     }
 

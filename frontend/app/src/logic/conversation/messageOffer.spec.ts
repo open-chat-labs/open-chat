@@ -1,4 +1,11 @@
-import type { ChatSummary, EventWrapper, Message, MessageMenu, MessageMenuAction } from "@client";
+import type {
+    BridgedUserSummary,
+    ChatSummary,
+    EventWrapper,
+    Message,
+    MessageMenu,
+    MessageMenuAction,
+} from "@client";
 import {
     guestMessageAction,
     isRevealedDeleted,
@@ -6,6 +13,7 @@ import {
     peekOffer,
     type MessageOfferState,
 } from "./messageOffer";
+import { rowSender } from "./messageRow";
 
 // a previewer can do nothing in the chat: every permission check says no
 const previewer = {
@@ -148,6 +156,65 @@ describe("tipping a message", () => {
         expect(messageOffer(member, group, theirs, writable({ confirmed: false })).canTip).toBe(
             false,
         );
+    });
+});
+
+describe("a message a bridge bot relayed from the reader's own linked account", () => {
+    // a member who may edit and delete only their own messages
+    const member = {
+        canSendMessage: () => true,
+        canReactToMessages: () => true,
+        canPinMessages: () => false,
+        canTipMessages: () => true,
+        canDeleteOtherUsersMessages: () => false,
+        canBlockUsers: () => false,
+    };
+    const relayed: EventWrapper<Message> = {
+        ...theirs,
+        event: {
+            ...theirs.event,
+            sender: "bridge_bot",
+            senderContext: {
+                kind: "bot",
+                finalised: true,
+                bridgedFrom: { kind: "telegram", id: "42" },
+            },
+        },
+    };
+    const linkedToMe = new Map<string, BridgedUserSummary>([
+        [
+            "telegram:42",
+            {
+                user: { kind: "telegram", profile: { id: "42", displayName: "Me on Telegram" } },
+                linkedUserId: "me",
+                updated: 0n,
+            } as BridgedUserSummary,
+        ],
+    ]);
+
+    // #10808 invariant 1
+    test("is shown as theirs, but edit and delete follow its real sender, the bridge bot", () => {
+        const row = rowSender(relayed.event, {
+            me: "me",
+            userName: (userId) => userId,
+            avatar: () => undefined,
+            relayed: () => ({
+                userId: "me",
+                name: "Me",
+                avatarUrl: undefined,
+                colorId: "me",
+                platform: "telegram",
+            }),
+        });
+        expect(row.side).toBe("sent");
+        const offer = messageOffer(member, group, relayed, {
+            ...state(false),
+            readonly: false,
+            bridgedUsers: linkedToMe,
+        });
+        expect(offer.menu).toBe(true);
+        expect(offer.actions).not.toContain("edit");
+        expect(offer.actions).not.toContain("delete");
     });
 });
 

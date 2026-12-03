@@ -115,14 +115,26 @@
 /// The loading shimmer every skeleton uses (Skeleton, SkeletonText, Avatar's `loading`, DataTable's rows): the
 /// `--skeleton-base` tint with the `--skeleton-sheen` sweeping across it. Under reduced motion, the tint alone, still
 /// (the global rule would otherwise leave the sheen standing at one end of the bar).
-@mixin skeleton-shimmer($delay: 0s) {
-  background: var(--skeleton-base);
-  background-image: var(--skeleton-sheen);
-  background-size: 200% 100%;
+/// `$under`: an opaque colour under the (translucent) tint, for a skeleton over something it should hide (a panel's
+/// picture over its cover).
+@mixin skeleton-shimmer($delay: 0s, $under: null) {
+  @if $under {
+    background: $under;
+    background-image: var(--skeleton-sheen), linear-gradient(var(--skeleton-base), var(--skeleton-base));
+    background-size: 200% 100%, 100% 100%;
+  } @else {
+    background: var(--skeleton-base);
+    background-image: var(--skeleton-sheen);
+    background-size: 200% 100%;
+  }
   animation: oc-shimmer 1.4s ease-in-out $delay infinite;
 
   @include reduced-motion {
-    background-image: none;
+    @if $under {
+      background-image: linear-gradient(var(--skeleton-base), var(--skeleton-base));
+    } @else {
+      background-image: none;
+    }
     animation: none;
   }
 }

@@ -8,6 +8,8 @@
   import Badge from '../../lib/components/Badge.svelte';
   import Pill from '../../lib/components/Pill.svelte';
   import DetailSection from '../../lib/components/DetailSection.svelte';
+  import SkeletonText from '../../lib/components/SkeletonText.svelte';
+  import { pinSkeletonWait } from '../../lib/components/skeleton';
   import DmChatSettings from './DmChatSettings.svelte';
   import PanelCover from '../../lib/components/PanelCover.svelte';
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
@@ -16,8 +18,7 @@
   import { Optimistic } from '../../lib/behaviours/optimistic.svelte';
   import { useT } from '../../lib/i18n';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
-
-  type MuteKey = '8h' | '1w' | 'always';
+  import type { MuteKey } from '../../lib/types';
 
   const GRADIENTS = {
     // a person's, chat's or community's swatch is Avatar's, as everywhere (one gradient per name)
@@ -54,6 +55,8 @@
     dmTabs?: boolean;
     initialTab?: 'profile' | 'chat';
     muted?: MuteKey | null;
+    /** The mute lengths offered (all of them by default): a host that can't keep a length leaves it out. */
+    muteSpans?: MuteKey[];
     fav?: boolean;
     disappearOn?: boolean;
     disappearAfter?: string;
@@ -77,6 +80,11 @@
      */
     moderatorAction?: { label: string; onAction: () => void; handOff?: boolean };
     onCancel?: () => void;
+    /** The person's profile is still loading (by hand, 2026-12-03): the dialog opens at once, its cover and Close real
+        and live, the pills, tabs and footer real but inert, the facts' labels real; the picture, the name, the handle
+        and the facts' values are Skeleton's shimmer, after the skeletons' delay. `title` may be empty, and `facts` give
+        their labels with empty values. Switching it off fills the same dialog in place. */
+    loading?: boolean;
   }
 
   let {
@@ -95,6 +103,7 @@
     dmTabs = false,
     initialTab = 'profile',
     muted = null,
+    muteSpans = ['8h', '1w', 'always'],
     fav = false,
     disappearOn = false,
     disappearAfter = '12 hours',
@@ -109,6 +118,7 @@
     onUnblock,
     moderatorAction,
     onCancel,
+    loading = false,
   }: Props = $props();
   const t = useT();
 
@@ -141,8 +151,8 @@
   const span = $derived(MUTE_SPANS.find((o) => o.key === isMuted));
   const muteOptions = $derived(
     isMuted
-      ? [{ label: 'ui.userDialog.unmute', key: null }, ...MUTE_SPANS.filter((o) => o.key !== isMuted).map((o) => ({ label: o.label, key: o.key }))]
-      : MUTE_SPANS.map((o) => ({ label: o.label, key: o.key })),
+      ? [{ label: 'ui.userDialog.unmute', key: null }, ...MUTE_SPANS.filter((o) => o.key !== isMuted && muteSpans.includes(o.key)).map((o) => ({ label: o.label, key: o.key }))]
+      : MUTE_SPANS.filter((o) => muteSpans.includes(o.key)).map((o) => ({ label: o.label, key: o.key })),
   );
 
   // Esc, the veil and the cover's close: never while a block / unblock is in flight (it closes itself when done)
@@ -216,14 +226,19 @@
     </div>
 
     <div class="scroll" onscroll={() => (muteMenu = null)}>
-      <span class="avatar" style:background={avatar || (GRADIENTS[color] ?? GRADIENTS.violet)}>
+      <span class="avatar" class:placeholder={loading} style:background={loading ? undefined : avatar || (GRADIENTS[color] ?? GRADIENTS.violet)}>
+        {#if loading}
+          <!-- after the skeletons' delay (oc-loading-part), keeping the wait it mounted with: a profile that's there a
+               moment later never flashes it -->
+          <span class="loading-picture oc-loading-part" {@attach pinSkeletonWait}><span class="shim"></span></span>
+        {/if}
         {#if online && !suspended}
           <span class="online"></span>
         {/if}
       </span>
       <div class="names">
         <div class="title-line">
-          <span class="title">{title}</span>
+          <span class="title">{#if loading}<span class="oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="150px" /></span>{:else}{title}{/if}</span>
           {#if verified}
             <span class="badge"><Badge variant="verified" /></span>
           {/if}
@@ -232,13 +247,15 @@
             <Pill label="ui.chatRow.suspended" tone="danger" />
           {/if}
         </div>
-        {#if handle}
+        {#if loading}
+          <span class="handle oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="90px" /></span>
+        {:else if handle}
           <span class="handle">{handle}</span>
         {/if}
       </div>
 
       {#if dm}
-        <div class="pills">
+        <div class="pills" inert={loading}>
           <span class="pill mute" class:on={!!isMuted} onclick={openMuteMenu} aria-label={t(isMuted ? 'ui.userDialog.changeMute' : 'ui.userDialog.muteNotifications')} role="button" tabindex="0" title={t(isMuted ? 'ui.userDialog.changeMute' : 'ui.userDialog.muteNotifications')}>
             <span class="pill-icon" style:mask="var(--icon-{isMuted ? 'bell-off' : 'bell'}) center/contain no-repeat"></span>{t(span ? span.tile : 'ui.userDialog.mute')}
             <span class="pill-divider"></span><span class="caret"></span>
@@ -247,7 +264,7 @@
               ><span class="pill-icon heart"></span>{t(isFav ? 'ui.userDialog.favourited' : 'ui.userDialog.favourite')}</span
             >{/if}
         </div>
-        <div class="tabs">
+        <div class="tabs" inert={loading}>
           <SegmentedTabs labels={[t('ui.userDialog.profile'), t('ui.userDialog.thisChat')]} selectedIndex={tab === 'chat' ? 1 : 0} dotOnLast={false} onSelect={(i) => (tabOverride = i === 1 ? 'chat' : 'profile')} />
         </div>
       {/if}
@@ -256,10 +273,15 @@
         <div class="profile" class:in-dm={dm}>
           <div class="facts" style:grid-template-columns="repeat({facts.length},minmax(0,1fr))">
             {#each facts as f}
-              <div class="cell"><DetailSection label={t(f.label)} value={t(f.value)} dot={f.dot ?? false} highlight={f.highlight ?? false} /></div>
+              {#if loading}
+                {#snippet shimmering()}<span class="oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="100px" /></span>{/snippet}
+                <div class="cell"><DetailSection label={t(f.label)} value="" variant="prose" children={shimmering} /></div>
+              {:else}
+                <div class="cell"><DetailSection label={t(f.label)} value={t(f.value)} dot={f.dot ?? false} highlight={f.highlight ?? false} /></div>
+              {/if}
             {/each}
           </div>
-          {#if about}
+          {#if about && !loading}
             <div class="cell"><DetailSection label={t('ui.userDialog.about')} value={about} variant="prose" children={aboutContent} /></div>
           {/if}
         </div>
@@ -280,7 +302,7 @@
         >
       </div>
     {:else if !isSelf && ((blocked ? onUnblock : onBlock) || (!dm && onMessage) || moderatorAction)}
-      <div class="footer">
+      <div class="footer" inert={loading}>
         {#if blocked ? onUnblock : onBlock}
           <span class="block" onclick={() => (blockStep = 'confirm')} role="button" tabindex="0">{t(blocked ? 'ui.userDialog.unblock' : 'ui.userDialog.block')}</span>
         {/if}
@@ -309,6 +331,27 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
+  // the person still loading: the picture's place, its shimmer fading in after the delay (opaque: it hides the cover)
+  .avatar.placeholder {
+    background: var(--surface-1);
+  }
+
+  .loading-picture {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+  }
+
+  .shim {
+    display: block;
+    width: 100%;
+    height: 100%;
+    @include skeleton-shimmer($under: var(--surface-1));
+  }
+
   .layer {
     z-index: 70;
   }

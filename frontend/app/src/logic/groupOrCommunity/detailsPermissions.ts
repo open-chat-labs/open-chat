@@ -1,6 +1,7 @@
 import {
     hasOwnerRights,
     ROLE_NONE,
+    type ChatSummary,
     type CommunitySummary,
     type MultiUserChat,
     type OpenChat,
@@ -170,6 +171,22 @@ export function communityMenuPermissions(
         canInvite: acting && client.canInviteUsers(community.id),
         canCreateChannel: acting && client.canCreateChannel(community.id),
     };
+}
+
+/**
+ * Whether the viewer may leave the chat or community, so Leave is offered only when it can work: a
+ * group's or channel's owner can't (`canLeaveGroup`), a community's member can, and a DM has
+ * nothing to leave. The group panel, Manage and the chat menu all offer Leave by it.
+ */
+export function canLeave(client: OpenChat, collection: ChatSummary | CommunitySummary): boolean {
+    switch (collection.kind) {
+        case "direct_chat":
+            return false;
+        case "community":
+            return communityMenuPermissions(client, collection).canLeave;
+        default:
+            return client.canLeaveGroup(collection.id);
+    }
 }
 
 /**
