@@ -1449,3 +1449,10 @@
 - `ReactionChips`: a touch's long-press on a reaction chip opens its popover (at `LONG_PRESS_MS`, or as the browser's `contextmenu` says it's held), not the message's menu (the chip stops the press reaching `MessageGroup`) nor the browser's menu (`contextmenu` prevented, no iOS callout, the image emoji not the press's target); the release's click doesn't toggle the reaction, and the next touch anywhere closes it. A tap still toggles; a right-click is still the message's menu.
 - `LongPressMenu`, `MessageLongPressMenu`: their layer prevents `contextmenu`, so a browser that fires its own context menu after the app's long-press (on what's under the finger by then, the layer; seen in a desktop browser's touch emulation) doesn't open it over the menu.
 - `LongPressGesture` moves from `native/longPress.ts` to `lib/longPressGesture.ts` (with its spec), so `ReactionChips` uses the same long-press as the native rows (held 450ms, the browser's context menu, the release's click swallowed) without `lib` importing `native`. `native/longPress.ts` re-exports it; nothing that imports it changes. New `pressing` getter: a context menu while a touch is down is the chip's, otherwise a right click (the message's menu).
+
+## 2026-12-03 — linked messages and relayed authors in the conversation (#10808), by hand
+- `ChatBubble` (and a text `GroupMessage`): `linked`, the OpenChat messages its text links to, each a `ReplyQuote` (who wrote it, its text) first in the card area, so the bubble takes the carded shape; `onOpenLinked(index)` makes each one a button that goes to its message, else it's only shown.
+- `MessageGroup`: `avatarBadge` (`{ url, label }`), a small logo over the avatar's bottom end corner, named by its label.
+- `meta.json` updated (`ChatBubble.linked`, `onOpenLinked`; `MessageGroup.avatarBadge`).
+- Used by the app: the web conversation's text messages that link to other OpenChat messages, and the platform logo on a message a Telegram, Discord or Twitch bridge relayed.
+- Not in the design export: to take back to it.
