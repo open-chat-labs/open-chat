@@ -1,8 +1,8 @@
 <!-- You → Account (native design notes §3.11): the sign-in methods linked to the account, Report an
      issue (OpenChat's bug report channel, as the old toasts' "report a bug") and Delete account,
      whose steps are a screen of their own (DeleteAccountScreen). The recovery phrase isn't here:
-     the backend has none (GAPS.md). Linking and unlinking sign-in methods is on the website's
-     profile for now (GAPS.md). -->
+     the backend has none. Linking and unlinking sign-in methods is on the website's
+     profile for now (#10834). -->
 <script lang="ts">
     import {
         routeForChatIdentifier,

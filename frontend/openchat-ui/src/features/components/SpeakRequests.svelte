@@ -1,6 +1,6 @@
 <!-- A broadcast host's requests to speak, one card each: who's asking, Not now and Let them speak.
      The host's call view (CallPanel) and the minimised call (MiniCall) both show them.
-     TODO(design): undesigned; the minimal broadcast controls (app GAPS.md, "Calls"). -->
+     TODO(design): undesigned; the minimal broadcast controls. -->
 <script lang="ts">
   import { SvelteSet } from 'svelte/reactivity';
   import RoundIconButton from '../../lib/components/RoundIconButton.svelte';

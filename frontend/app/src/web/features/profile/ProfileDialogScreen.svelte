@@ -2,7 +2,7 @@
      profile (name, username and bio, saved as the old UI's forms save them, app/src/logic/profile),
      stats, CHIT, chats & calls, communities, sign-in methods, appearance, storage, bots, linking a
      device, deleting the account, inviting, About and log out; Diamond opens ?diamond. What the
-     dialog has that the app doesn't is in GAPS.md. -->
+     dialog has that the app doesn't is in #10824 and GAPS.md. -->
 <script lang="ts">
     import {
         allUsersStore,
@@ -212,7 +212,7 @@
         form.displayName = fields.name;
         form.bio = fields.about;
         const outcome = await form.save();
-        // TODO(design): the dialog shows any failure as "couldn't save", not the reason; GAPS.md
+        // TODO(design): the dialog shows any failure as "couldn't save", not the reason; #10824
         if (outcome.kind !== "saved") throw new Error(`profile not saved: ${outcome.kind}`);
     }
 
@@ -322,7 +322,7 @@
     // the dialog shows the name until this settles, and goes back to the saved one if it throws
     async function setCommunityName(communityId: string, name: string | null): Promise<void> {
         const result = await saveCommunityName(client, communityId, name);
-        // TODO(design): the dialog says the name couldn't be saved, not why; GAPS.md
+        // TODO(design): the dialog says the name couldn't be saved, not why; #10824
         if (result.kind !== "saved") throw new Error(`community name not saved: ${result.kind}`);
     }
 
@@ -408,7 +408,7 @@
         const principal = identity === undefined ? id : linkedAs(linked, identity)?.principal;
         if (principal === undefined) throw new Error("the method isn't listed yet");
         const failure = unlinkIdentityFailure(await client.removeIdentityLink(principal));
-        // TODO(design): the dialog says it couldn't unlink, not why; GAPS.md
+        // TODO(design): the dialog says it couldn't unlink, not why; #10824
         if (failure !== undefined) throw new Error(failure.key);
         unlisted.delete(id);
         await refreshSigninMethods();

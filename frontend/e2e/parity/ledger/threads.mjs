@@ -95,7 +95,7 @@ export const rows = [
             "components_mobile/home/thread/ThreadPreview.svelte:77",
         ],
         ...both({
-            missing: "rows show the root only; opening the thread reads it (GAPS.md, Threads)",
+            missing: "rows show the root only; opening the thread reads it",
         }),
     },
     {
@@ -106,15 +106,14 @@ export const rows = [
             "components_mobile/home/thread/ThreadPreview.svelte:149",
         ],
         ...both({
-            missing:
-                "ThreadList rows have no actions; unfollow is in the thread (GAPS.md, Threads)",
+            missing: "ThreadList rows have no actions; unfollow is in the thread (#10800)",
         }),
     },
     {
         id: "thread-list-mark-read",
         capability: "Mark a thread read from its row in the list",
         legacy: ["components_mobile/home/thread/ThreadPreview.svelte:152"],
-        ...both({ missing: "ThreadList rows have no actions (GAPS.md, Threads)" }),
+        ...both({ missing: "ThreadList rows have no actions (#10800)" }),
     },
     {
         id: "thread-typing",
@@ -123,7 +122,7 @@ export const rows = [
             "components/home/thread/ThreadHeader.svelte:58",
             "components_mobile/home/thread/ThreadHeader.svelte:48",
         ],
-        ...both({ untested: "not yet (over the composer, not the header, GAPS.md)" }),
+        ...both({ untested: "not yet (over the composer, not the header)" }),
     },
     {
         id: "thread-permission",

@@ -3,7 +3,7 @@
      (Invite people): Edit community, Invite and share (Invite people for the community), Access
      gates, Rules and Permissions (CommunitySettingsEditor, mounted once the community is in, and
      for Rules its rules). Channels, User groups, Bots and webhooks and Stats are still placeholders
-     (GAPS.md, "Native community settings"). The community is the user's (communitiesStore) and the
+     (#10373). The community is the user's (communitiesStore) and the
      selected one, whose rules and members the pages read; its rules are held while the screen
      slides out once it isn't selected. -->
 <script lang="ts">
@@ -56,10 +56,10 @@
     {#if readOnly && community !== undefined && (screen.page === "channels" || screen.page === "rules" || screen.page === "gates")}
         <CommunityInfoPage {community} {rules} page={screen.page} {context} />
     {:else if screen.page === "channels" || screen.page === "user_groups" || screen.page === "bots" || screen.page === "stats"}
-        <!-- not built yet (GAPS.md, "Native community settings") -->
+        <!-- not built yet (#10373) -->
         <Placeholder
             title={communityPageTitle(screen.page, t)}
-            detail="N7 left this page for later (GAPS.md)"
+            detail="N7 left this page for later (#10373)"
             root={false}
             back={context.back}
             links={[]} />

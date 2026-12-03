@@ -2,7 +2,7 @@
      achievement the web's AchievementsDialog lists (logic/chit/achievements, achievementList in
      @client, the partners' loaded as it opens), by the dialog's groups (ACHIEVEMENT_GROUPS), each
      with what it pays and a tick once done. The plan names the screen only: its layout is the
-     settings kit's cards (GAPS.md, "Native CHIT"). -->
+     settings kit's cards. -->
 <script lang="ts">
     import {
         achievementList,

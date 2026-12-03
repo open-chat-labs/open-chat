@@ -1014,7 +1014,10 @@ export class OpenChat {
     // When each bridged account's profile was last fetched, keyed by `bridgedUserKey`
     #bridgedUsersFetchedAt = new Map<string, number>();
     // the access gate allowance approved for a join that hasn't gone through yet, for each
-    // canister and ledger (`gateApprovalKey`): its amount, and when it expires
+    // canister and ledger (`gateApprovalKey`): its amount, and when it expires.
+    // Two joins at once on one canister and ledger (two channels of one gated community) can leave
+    // the wrong amount here, as which approval the ledger applied last isn't known. Not reachable
+    // from the UI yet; when it is, remember neither when two overlap, so the next try approves again.
     #standingGateApprovals = new Map<string, { amount: bigint; expiresAt: number }>();
     #bridgedUsersInFlight = new Set<string>();
     #mobileLayout: "v1" | "v2";

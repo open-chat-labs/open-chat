@@ -18,7 +18,7 @@
     let { error, canSave, onInput, onSave, onClose }: Props = $props();
 </script>
 
-<!-- TODO(design): no Set PIN dialog in the design (GAPS.md) -->
+<!-- TODO(design): no Set PIN dialog in the design (#10795) -->
 <DialogShell title={$_("pinNumber.changePinTitle")} width={360} height="auto" {onClose}>
     <div class="pin">
         <span class="label">{$_("pinNumber.newPin")}</span>

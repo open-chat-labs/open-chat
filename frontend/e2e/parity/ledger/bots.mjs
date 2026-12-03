@@ -12,7 +12,7 @@ const REGISTERED = "a webhook registered in Manage posts what's sent to its URL 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 const NOT_YET = { untested: "not yet" };
-const NATIVE_PLACEHOLDER = "Manage's Bots and webhooks is a placeholder (GAPS.md)";
+const NATIVE_PLACEHOLDER = "Manage's Bots and webhooks is a placeholder (#10373)";
 const NO_NATIVE_COMMANDS = "no command picker in the composer";
 const NO_REGISTER =
     "not built; /register_bot and the others aren't offered until it is (GAPS.md, 2026-11-19)";
@@ -26,7 +26,7 @@ export const rows = [
             "components_mobile/home/communities/explore/Explore.svelte:381",
         ],
         desktop: {
-            missing: "Explore lists communities only; Manage's Bots offers the first 20 (GAPS.md)",
+            missing: "Explore lists communities only; Manage's Bots offers the first 20",
         },
         mobile: { missing: "Explore lists communities only" },
     },
@@ -64,7 +64,7 @@ export const rows = [
             "components_mobile/home/groupdetails/GroupDetails.svelte:303",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "the details list no bots; Manage's page is a placeholder (GAPS.md)" },
+        mobile: { missing: "the details list no bots; Manage's page is a placeholder (#10373)" },
     },
     {
         id: "bot-install-group",
@@ -126,7 +126,10 @@ export const rows = [
             "components/home/MiddlePanel.svelte:127",
             "components_mobile/home/MiddlePanel.svelte:37",
         ],
-        ...both({ missing: "no install step for a bot's direct chat (not in GAPS.md)" }),
+        ...both({
+            missing:
+                'no install step for a bot\'s direct chat (GAPS.md, "Bots for developers, and bots on native")',
+        }),
     },
     {
         id: "bot-dm-manage",
@@ -185,7 +188,7 @@ export const rows = [
             "components/home/ChatMessage.svelte:560",
             "components_mobile/home/ChatMessage.svelte:823",
         ],
-        ...both({ missing: "not shown (not in GAPS.md)" }),
+        ...both({ missing: "not shown (#10805)" }),
     },
     {
         id: "bot-badge",
@@ -200,7 +203,7 @@ export const rows = [
         id: "bot-ephemeral",
         capability: "A bot's private reply shows above the composer for a minute",
         legacy: ["components/home/Footer.svelte:187", "components_mobile/home/Footer.svelte:143"],
-        desktop: { missing: "nothing subscribes to ephemeralMessage (GAPS.md)" },
+        desktop: { missing: "nothing subscribes to ephemeralMessage (#10805)" },
         mobile: { missing: "nothing subscribes to ephemeralMessage" },
     },
     {
@@ -218,7 +221,7 @@ export const rows = [
         capability:
             "The OpenChat bot's own commands: /diamond, /faq, /poll, /crypto, /gif, /search",
         legacy: ["../../openchat-client/src/openchat.ts:15354"],
-        desktop: { untested: "not yet (/gif and /search aren't offered, GAPS.md)" },
+        desktop: { untested: "not yet (/gif and /search aren't offered, decided 2026-11-19)" },
         mobile: { missing: NO_NATIVE_COMMANDS },
     },
     {
@@ -256,7 +259,10 @@ export const rows = [
             "components/home/proposal/MakeProposalModal.svelte:253",
             "components_mobile/home/proposal/MakeProposalModal.svelte:252",
         ],
-        ...both({ missing: "no way to make a proposal (not in GAPS.md)" }),
+        ...both({
+            missing:
+                'no way to make a proposal (GAPS.md, "Bots for developers, and bots on native")',
+        }),
     },
     {
         id: "webhook-register",

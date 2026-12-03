@@ -74,7 +74,7 @@ export const rows = [
         ],
         ...both({
             untested:
-                "not yet (only the tokens a payment gate can take, and any amount above 0: GAPS.md)",
+                "not yet (only the tokens a payment gate can take, and any amount above 0: #10817)",
         }),
     },
     {
@@ -112,7 +112,10 @@ export const rows = [
         id: "gate-set-credential",
         capability: "Gate on a verified credential (old desktop only)",
         legacy: ["components/home/access/LeafGateBuilder.svelte:388"],
-        ...both({ missing: "not offered: one already set shows, to take off (GAPS.md)" }),
+        ...both({
+            missing:
+                "not offered (the design retired credential gates): one already set shows, to take off",
+        }),
     },
     {
         id: "gate-composite",
@@ -157,7 +160,7 @@ export const rows = [
             "components_mobile/home/PreviewFooter.svelte:87",
             "components_mobile/home/communities/explore/CommunityCard.svelte:141",
         ],
-        ...both({ untested: "not yet (how many requirements, not which: GAPS.md)" }),
+        ...both({ untested: "not yet (how many requirements, not which)" }),
     },
     {
         id: "gate-details",
@@ -199,8 +202,7 @@ export const rows = [
             "components_mobile/home/access/DiamondGateEvaluator.svelte:13",
         ],
         desktop: {
-            untested:
-                "not yet (Get Diamond swaps to the Diamond dialog; Join again after: GAPS.md)",
+            untested: "not yet (Get Diamond swaps to the Diamond dialog; Join again after: #10815)",
         },
         mobile: {
             missing: "buying isn't built: Get Diamond opens Diamond, which points to oc.app",
@@ -226,7 +228,7 @@ export const rows = [
             "components_mobile/home/access/BalanceGateEvaluator.svelte:35",
         ],
         desktop: NOT_YET,
-        mobile: { untested: "not yet (no Get ICP or wallet address: GAPS.md)" },
+        mobile: { untested: "not yet (no Get ICP or wallet address: #10378)" },
     },
     {
         id: "gate-join-balance",
@@ -257,7 +259,7 @@ export const rows = [
         id: "gate-join-credential",
         capability: "Join a credential-gated chat, verifying the credential with Internet Identity",
         legacy: ["components/home/access/CredentialGateEvaluator.svelte:43"],
-        ...both({ missing: "a credential can't be verified: it shows unmet (GAPS.md)" }),
+        ...both({ missing: "a credential can't be verified: it shows unmet (#10815)" }),
     },
     {
         id: "gate-join-any",
@@ -269,7 +271,7 @@ export const rows = [
         desktop: NOT_YET,
         mobile: {
             untested:
-                "not yet (takes a requirement already met, else the first payment the wallet covers; no picking: GAPS.md)",
+                "not yet (takes a requirement already met, else the first payment the wallet covers; no picking: #10844)",
         },
     },
     {
@@ -290,7 +292,7 @@ export const rows = [
             "components/home/Home.svelte:906",
             "components_mobile/home/PreviewFooter.svelte:95",
         ],
-        ...both({ untested: 'not yet (says "Access gate not met", not which: GAPS.md)' }),
+        ...both({ untested: 'not yet (says "Access gate not met", not which: #10815)' }),
     },
     {
         id: "gate-locked-join",

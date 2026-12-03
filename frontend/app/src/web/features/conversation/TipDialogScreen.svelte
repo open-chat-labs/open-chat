@@ -7,7 +7,7 @@
      has gone; a failure is toasted and the dialog stays. An empty account shows its address on the
      IC (ckBTC, ckSOL, a oneSec token's ICP network: no minter, no network fee, nothing to fetch),
      named, and a Refresh in Send's place, as the old desktop dialog did (which also offered the
-     other networks). The token list replaces the form in place, with a back arrow. Pays from the OpenChat wallet only (GAPS, "Message actions": no external wallet).
+     other networks). The token list replaces the form in place, with a back arrow. Pays from the OpenChat wallet only (GAPS.md, "External wallets in payment dialogs").
      Never in an app store build (`disableTipsFeature`), where the menu and the chips don't offer it.
      TODO(design): the design has no tip dialog; DialogShell with the library's amount card. -->
 <script lang="ts">

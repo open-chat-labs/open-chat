@@ -7,10 +7,10 @@
 
 const NOT_YET = { untested: "not yet" };
 const NO_NATIVE_MODERATOR = {
-    missing: "no moderator actions in the native tree (GAPS.md: moderators work from a desktop)",
+    missing: "no moderator actions in the native tree (moderators work from a desktop)",
 };
 const NO_NATIVE_CONSOLE = {
-    missing: "no operator console in the native tree (GAPS.md: web only, decided 2026-11-26)",
+    missing: "no operator console in the native tree (web only, decided 2026-11-26)",
 };
 
 const REPORT = "a reported message reaches the platform moderators";
@@ -69,7 +69,7 @@ export const rows = [
             "components_mobile/home/ModerationReportContent.svelte:77",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "drawn as plain text (GAPS.md: moderators work from a desktop)" },
+        mobile: { missing: "drawn as plain text (moderators work from a desktop)" },
     },
     {
         id: "mod-report-verdict",
@@ -111,7 +111,7 @@ export const rows = [
             "components_mobile/home/ChatMessageContent.svelte:214",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "drawn as plain text (GAPS.md: moderators work from a desktop)" },
+        mobile: { missing: "drawn as plain text (moderators work from a desktop)" },
     },
     {
         id: "mod-csea-checklist",
@@ -230,7 +230,7 @@ export const rows = [
             "Moderators' console hooks: delete a frozen group or any message, flags, filters, the reports",
         legacy: ["components/App.svelte:127"],
         desktop: NOT_YET,
-        mobile: { missing: "no console hooks (GAPS.md: the old mobile tree never had them)" },
+        mobile: { missing: "no console hooks (the old mobile tree never had them)" },
     },
     {
         id: "mod-authority-register",

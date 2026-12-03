@@ -48,7 +48,7 @@ const DANGER: Entry[] = [
 /**
  * A message's long-press menu rows for what it offers, with Info where it's `withInfo`, labelled by
  * `label` (the app's words for a resource key). Reminders and tips aren't offered here yet
- * (GAPS.md, "Native conversation").
+ * (#10836).
  */
 export function messageMenuItems(
     actions: ReadonlySet<OfferedAction>,

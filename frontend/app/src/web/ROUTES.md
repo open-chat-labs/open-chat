@@ -4,7 +4,7 @@ What every URL renders in `src/web`, checked against the existing routers
 (`components/Router.svelte`, `components_mobile/Router.svelte`) and the route parsers
 (`openchat-client/src/utils/routes.ts`). The architecture brief's route table (§4) marked its paths
 as assumptions (†); this is the verified version. The data each screen needs is in `DATA.md`; what
-the app or the library is missing is in `GAPS.md`.
+needs design or a product decision is in `GAPS.md`.
 
 Rule from the brief: keep every existing path, never rename one to fit the UI, and map routes the
 brief doesn't cover to the closest screen.
@@ -46,7 +46,11 @@ Agreed on 2026-10-16; the tables below follow them.
      old mobile UI below 768px until N15, and the native tree (which routes them) after it. Where
      the old UI below 768px is the old desktop tree (`OC_MOBILE_LAYOUT=v1`), a new-UI link such as
      `/wallet` still falls into the legacy route there. The reload a resized window is offered
-     (10b) keeps the URL; GAPS.md ("Layout switch") lists the paths the old trees don't have.
+     (10b) keeps the URL. The old mobile tree has no `/wallet/:ledger`, `/wallet/send`,
+     `/wallet/receive`, `/wallet/swap` or `/wallet/recipients`, nor the marketing and legal pages: they
+     fall into its legacy `/:chatId/...` route. The old desktop tree has no `/wallet` paths,
+     `/notifications`, `/welcome` or `/profile_summary`. The old trees ignore the query-param views
+     (`?threads`, `?profile`, `?panel=activity`, the dialogs') and show the path's screen.
 3. **Wallet URLs.**
    - Token pages are `/wallet/:ledger`, keyed by ledger canister id rather than symbol: it's
      stable, and symbols aren't unique.
@@ -139,12 +143,12 @@ the native tree has no screen for them, and going between them and the app loads
 | `/profile_summary` **(mobile's path, new on desktop)** | `profile_summary_route` | redirects to the default chat list with `?profile` | | | | sign in |
 | `/welcome` **(mobile's path, new on desktop)** | `welcome_route` | – | `ExploreCommunities` (as `/communities`) | – | full | yes |
 | `/communities` | `communities_route` | – (full width) | `ExploreCommunities` (search query in the URL, see below) | `JoinGateDialog` on join | full | yes |
-| `/wallet` **(mobile's path, new on desktop)** | `wallet_route` {view: all} | `WalletPanel` (6a) | `WalletMain` All activity (6a: a note to pick a token, GAPS) | – (`WalletSettingsDialog` is a dialog) | panel, then main | sign in |
+| `/wallet` **(mobile's path, new on desktop)** | `wallet_route` {view: all} | `WalletPanel` (6a) | `WalletMain` All activity (6a: a note to pick a token) | – (`WalletSettingsDialog` is a dialog) | panel, then main | sign in |
 | `/wallet/:ledger` **(new)** | `wallet_route` {view: token} | `WalletPanel`, token selected (6a) | `WalletMain` token page (6a) | – | main | sign in |
 | `/wallet/send` · `/receive` · `/swap` (`?token=`) **(new)** | `wallet_route` {view} | `WalletPanel` | Send and Receive in place (6b); Swap in place (6c) | – | main | sign in |
 | `/wallet/recipients` **(new)** | `wallet_route` {view: recipients} | `WalletPanel` | `WalletRecipients` (6d) | – | main | sign in |
 | `/share?title&text&url` | `share_route` | as the default scope | as the default scope | `ChatPicker` on `?share` (redirect, then pick a chat) | picker | sign in |
-| `/admin/:section?` | `admin_route` (`section`) | – | platform operator console, operators only (existing check): its sections in the list column (`AdminPanelScreen`), the open one in the main pane (`AdminScreen`; none, or one that isn't a section, is Pending proposals); the old refusal for anyone else (GAPS.md, "Platform operators and moderators") | – | full | sign in, then the page (hiding it from guests, as not found, was considered and dropped: the code is public, and the backend enforces operator access) |
+| `/admin/:section?` | `admin_route` (`section`) | – | platform operator console, operators only (existing check): its sections in the list column (`AdminPanelScreen`), the open one in the main pane (`AdminScreen`; none, or one that isn't a section, is Pending proposals); the old refusal for anyone else | – | full | sign in, then the page (hiding it from guests, as not found, was considered and dropped: the code is public, and the backend enforces operator access) |
 | `*` | `not_found_route` | – | `EmptyState` (not found) | – | full | yes |
 
 **Guest** is someone signed out in the app (10a, `logic/auth/guestPass`). "Yes" and "preview" open
@@ -166,14 +170,14 @@ changes, replacing the history entry, and keeps the URL's other params; a URL ch
 
 ## Marketing routes (outside the shell)
 
-No nav rail, no columns (brief §11). `mode` comes from the saved theme, `accent` is the default
-until there's a setting (`GAPS.md`). Signed-in users on `/` go to the app as today.
+No nav rail, no columns (brief §11). `mode` comes from the saved theme, `accent` from the saved
+accent (`theme/accent.ts`). Signed-in users on `/` go to the app as today.
 
 | Path | Renders | Notes |
 |---|---|---|
 | `/` (signed out), `/home` | `Landing` | `?auth&m=…` (an emailed sign-in link) asks for the link's code (existing). `?ref=` is captured (existing). |
 | `/features` | `Landing`, scrolled to `#landing-features` | The old `#hash` redirect (`?section=`) keeps working. |
-| `/roadmap` · `/whitepaper` · `/architecture` · `/blog` · `/blog/:slug` · `/faq` | `Learn`, host-routed (`page`, `post`, `learnPageHref`) | `?q=` opens that FAQ question; `?section=` scrolls to that doc section, except on `/architecture`, which frames the canister map and where it names the canister to open. Content: `GAPS.md` (Learn content). |
+| `/roadmap` · `/whitepaper` · `/architecture` · `/blog` · `/blog/:slug` · `/faq` | `Learn`, host-routed (`page`, `post`, `learnPageHref`) | `?q=` opens that FAQ question; `?section=` scrolls to that doc section, except on `/architecture`, which frames the canister map and where it names the canister to open. Content: what the conversion dropped is #10830. |
 | `/terms` · `/privacy` · `/guidelines` · `/csea-reporting` | `Learn` doc pages, not tabs (`doc`, decision 5) | `?section=` scrolls to a section (`/guidelines?section=3` is the platform rules); `/csea-reporting` keeps `?report=` / `?urgent=`, its checklist under the doc (`belowDoc`) for platform moderators and operators only. |
 | `/diamond` | `Learn` doc page with `DiamondContent` under it (decision 5) | Upgrade (Extend) opens the app's Diamond dialog (`<default chat list>?diamond`), where it's paid for; signed out, `AuthDialog` first. |
 
@@ -256,7 +260,7 @@ its content shapes in `features/marketing/learn` and loaded the first time a Lea
 FAQs come from the translations, so they follow the app's language. `/faq?q=` opens that question
 and `/whitepaper?section=` scrolls to that section; `/architecture` frames the canister map
 (`CanisterMapFrame`), which keeps `?section=` itself. What the conversion couldn't keep is in
-`GAPS.md` (Learn content).
+#10830.
 
 **Legal pages and `/diamond` (9a).** `/terms`, `/privacy`, `/guidelines`, `/csea-reporting` and
 `/diamond` are Learn doc pages outside its tabs (`doc`, decision 5), signed in or out, so the
@@ -299,8 +303,7 @@ they've signed in: the client's post-login state carries the path (`continue_to`
 `postLoginPath`), which AppScreen goes to once, replacing Explore. The linked dialogs that need an
 account do the same (DialogHost). Signing in anywhere else in the app leaves them where they were,
 and closing the dialog (or the sign-in ending signed out, an II window closed) forgets where it
-was to go. What else asks a guest to sign in is in GAPS.md
-("Guest pass").
+was to go.
 
 Still to come:
 

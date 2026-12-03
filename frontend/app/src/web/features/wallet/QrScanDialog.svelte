@@ -15,7 +15,7 @@
     let failed = $state(false);
 </script>
 
-<!-- TODO(design): no QR scanner in the design (GAPS.md); built from DialogShell -->
+<!-- TODO(design): no QR scanner in the design; built from DialogShell -->
 <DialogShell title={$_("cryptoAccount.scan")} width={440} height="auto" {onClose}>
     <div class="scan">
         {#if failed}

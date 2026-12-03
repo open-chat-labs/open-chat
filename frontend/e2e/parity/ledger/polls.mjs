@@ -127,7 +127,7 @@ export const rows = [
             "components/home/PollAnswer.svelte:83",
             "components_mobile/home/PollContent.svelte:192",
         ],
-        ...both({ missing: "no voters' avatars or View votes list yet (GAPS.md, Polls)" }),
+        ...both({ missing: "no voters' avatars or View votes list yet (#10807)" }),
     },
     {
         id: "poll-ending",

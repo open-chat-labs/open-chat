@@ -2,7 +2,7 @@
      communities with the name they go by there, their display name where they haven't set one; a
      row opens a sheet to set it, or go back to their display name (logic/profile/communityName,
      as the web's profile and the old screens). The design's "Use my display name everywhere"
-     switch isn't a setting the app has (GAPS.md). Without a community, where to find one. -->
+     switch isn't a setting the app has. Without a community, where to find one. -->
 <script lang="ts">
     import {
         currentUserProfileStore,

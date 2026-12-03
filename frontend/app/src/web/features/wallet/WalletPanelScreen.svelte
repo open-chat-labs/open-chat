@@ -36,7 +36,7 @@
 
     // the display currencies' USD prices from the app's exchange rates, as the old wallets convert.
     // The panel's total is what it lists (your tokens and small balances), which differs from the
-    // old wallets' (walletTokensSorted) when there's a minimum value (GAPS.md)
+    // old wallets' (walletTokensSorted) when there's a minimum value
     const rates = $derived({
         ICP: $exchangeRatesLookupStore.get(conversionLedgers.icp)?.toUSD,
         BTC: $exchangeRatesLookupStore.get(conversionLedgers.btc)?.toUSD,

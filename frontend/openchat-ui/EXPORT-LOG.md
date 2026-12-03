@@ -45,7 +45,7 @@
 - AuthDialog: `methods` (the ways in on offer: the app narrows them with `?auth=` and for browsers without WebAuthn); `wallets`, a wallet step for Ethereum / Solana that passes the picked wallet's id to `onMethod`; "Check your inbox" shows the code `onRequestEmailLink` resolves with (`EmailLinkSent`); `kind: 'link'`, the page an emailed link opens, which takes that 3-digit code and reports `onLinkCode`'s `EmailLinkResult` (signed in here, signed in elsewhere, expired, invalid). New `ui.authDialog.*` copy for these.
 - AuthDialog, from the old sign-in UI: a host call can reject with `AuthFailure` (`{ reason }`) to say why, shown in place of the generic line (a taken username …); `email` prefills the sign-in field, and sign-up's recovery email is now a field of its own; `referrer` prefills sign-up's referrer (removable); `methods` also orders the other methods; `onCancelEmailLink` when the person leaves "Check your inbox".
 - Landing and Learn: `signedIn` puts Open app (to `appHref`, or `onEnterApp`) in place of Sign in / Create account, and of Landing's closing Create account. `PageAuth` passes `methods`, `wallets`, `email`, `referrer`, `onCancelEmailLink` and the wallet id through.
-- None of this was designed: to go back to the design export (the app's `GAPS.md` lists it).
+- None of this was designed: to go back to the design export.
 - Review fixes: a new `kind` from the host starts that mode from its first step (a wallet list or "Check your inbox" no longer shows under Create account), and only a new value counts, so a host spreading its props doesn't undo the person's own switch to sign-up; switching mode from "Check your inbox" calls `onCancelEmailLink`; a `referrer` the host passes after the person picked or removed one leaves their choice alone. Landing and Learn's Open app click lives in `PageAuthState.openApp`.
 - More review fixes: "Check your inbox" shows a failed resend (the link sent before still works); `onCancelEmailLink` also fires when the host unmounts the dialog or changes its `kind` while it's on "Check your inbox". `PageAuth.onClose` hears the person closing the pages' dialog (not the close that follows a sign-in), so the host can stop what it had going.
 - Fourth review: `passkeySignup` (default true) turns off "Create an account" from sign-in when the host has no passkey on offer (no WebAuthn, or `?auth=` without it), and `PageAuth` passes it, opening Landing / Learn's Create account as sign-in then; `wallets` can be a function that loads a method's list when it's picked (the app's Ethereum wallets, wagmi's configured and announced connectors); closing on "Check your inbox" leaves that step, so unmounting doesn't stop the link a second time.
@@ -56,7 +56,7 @@
 - FAQ answers split into paragraphs on blank lines and keep line breaks; an untitled FAQ group has no heading; FAQ items can carry an `id`.
 - New props: `section` (scroll to a doc section), `question` (open and scroll to an FAQ item), `architecture` (a snippet the Architecture tab shows in place of a doc, filling the screen between the header and the footer, inset only for its rounded corners). `learnPagesOf` takes the doc pages the host gives itself.
 - A doc's sections can be nested (`depth` on `LearnDocSection`; `docOutline` numbers them 01, 2.1, 3.4.1). The contents list shows the top level, with a toggle on a section that has sub-sections: the ones on the way to the section being read open by themselves and close as the reader moves on, one opened by hand stays open until closed, and one closed while being read stays closed until the reader moves on (`TocOpen`). The list scrolls on its own, and sub-sections grow open and shrink closed on the duration and easing tokens; sub-section headings are `h3`.
-- None of this was designed: to go back to the design export (the app's `GAPS.md` lists it).
+- None of this was designed: to go back to the design export.
 
 ## 2026-10-19 — Landing's section links glide, by hand
 - Landing's header links to its sections (`#landing-features` …) and the hero's native app link scroll smoothly to their section (`scroll-behavior: smooth` on the document while Landing shows), unless motion is reduced. A host's own scroll that should stay instant asks for `behavior: 'instant'` (`'auto'` follows the page's smooth scrolling).
@@ -71,13 +71,13 @@
 
 ## 2026-10-20 — the floating rail's width, by hand
 - Tokens: `--rail-floating: 320px`, the expanded nav rail's width while it floats over the app's island (below 1876px, Fix Brief - App Shell Layout). Pushing the layout, it is `--rail-expanded` (283px) as before. The app's shell sets `--rail-expanded` to it while the rail floats, as NavRail reads `--rail-expanded`.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-20 — messages for the app's conversation, by hand
 - `GroupMessage` takes an optional `id`: `MessageGroup` keys its rows by it (a message keeps its row when messages are added before it) and writes it to the row's `data-msg`. The callbacks are still by index.
 - `ChatBubble` takes a `body` snippet, shown in place of `text`: the host renders the text itself (the app's markdown, mentions, links, custom emoji). `text` still sizes emoji-only messages. The body's root, and a paragraph that closes it, flow inline so the time stamp stays on the last line (a body ending in a list keeps the stamp's measured room at the end of its last item instead; one ending in a code block still puts it on a line of its own, as the block's text ends in a line break).
 - `MessageGroup` takes `avatarSpace` (with `showAvatar` off, keeps the avatar's space) and `endsRun` (off: the last message isn't the end of the sender's run, so it doesn't get the last-in-group shape), for a host that renders a sender's run as several groups (the app's list renders one message per row).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists them).
+- Not in the design export: to go back to it.
 
 ## 2026-10-20 — the rail's local pick, by hand
 - `NavRail` drops the item a click picked when the host's `items` change, not only when `activeIndex` does: a host that shows a different set of items (the app hides Favourites without favourites) moves their indexes, and the old pick could point past the end, leaving no item active.
@@ -86,18 +86,18 @@
 - `ActivityPanel` takes `onBack`: a back button beside its title, for a host that opens the panel over another page (the app's `?panel=activity`, ROUTES.md decision 7). Hidden without it.
 - `ActivityPanel`'s tab badges count the tab's new (unread) activity, and show none at zero; they counted every item, so read activity kept a badge. Its empty state no longer shows under the loading skeleton.
 - `ActivityPanel`'s All tab, empty, said "No payments" (the Payments tab's words). It has its own now: `ui.activityPanel.noActivity` / `noActivityBody`.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-20 — the composer's draft, by hand
 - `MessageComposer` takes `text`, the draft to start from (read when it mounts; a host keys it to start another), and `onInput`, the draft as it changes while it's being written (typed, an emoji picked, cleared on send; not while editing). `ComposerBar` passes both through.
 - `MessageComposer` takes `enterSends` (default on): off, Enter adds a line and Ctrl/⌘+Enter sends, for a host with an Enter-to-send setting. `ComposerBar` passes it through. A draft the composer starts from (`text`) takes its height on mount, as typed text does.
 - `MessageComposer` shows "+" only with `onAttach`, and the GIF tab only with `onGif` (as the mic only shows with `onVoice`), so a host that doesn't take them has no dead controls. The docs' demo states still show them.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists them).
+- Not in the design export: to go back to it.
 
 ## 2026-10-21 — the rail tells the host it was toggled, by hand
 - `NavRail` takes `onExpandedChange`, called when the user expands or collapses it with its toggle (not when a floating rail closes itself on a pick or a click elsewhere), so a host can remember the choice. The app keeps it across visits where the rail pushes the layout.
 - `NavRail` takes `floating`, the host saying whether the expanded rail floats. Without it the rail measures its slot, which reads as floating for the moment a pushing rail is still widening, so a click then closed it (and a remembered "expanded" no longer matched). Its collapse toggle now works with Enter and Space too.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-21 — the app's virtual lists move in, by hand
 - `VirtualList` and `VirtualChatList` (with `virtualListUtils` and the `vclDebug` scroll diagnostics) moved here from the app's `components_shared`, unchanged apart from what tied them to the app. They live in `src/lib/virtual`, not `components`: they have no look and no docs demo.
@@ -120,11 +120,11 @@
 
 ## 2026-10-22 — DialogShell opens animated, by hand
 - `DialogShell` fades its veil in (`oc-veil-in`) and lifts its card in (`oc-dlg-in`), with the hand-built dialogs' durations and easing. It had no animation, so dialogs built on it (`ChatPicker`, the app's) popped in while the hand-built ones rose. It still has no closing animation: it unmounts as soon as its host closes it.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-22 — the composer can take focus as it mounts, by hand
 - `MessageComposer` takes `autofocus` (default off): its text box takes focus when it mounts, without scrolling, unless a dialog (`aria-modal`) is open, which keeps it. `ComposerBar` passes it through. The app keys the composer per chat and turns it on where the old UI focuses its entry on opening a chat (992px and up, not on touch-only devices).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-22 — ProfileDialog: the sections a host offers, edit buttons with their callbacks, by hand
 - `ProfileDialog` takes `sections`, the sections its nav offers (default: all), so a host can open it with only the ones it has built. A section it doesn't offer is never shown: the nav leaves it out (and a group left with none), and the links to it (the CHIT tag) do nothing.
@@ -132,16 +132,16 @@
 - `engagement` counts may be numbers, shown in the host's locale like the other figures.
 - `memberSince` is optional: without it, the profile shows the date of `joined` in the host's locale.
 - A chats & calls toggle shows its new value until `onChatSettings` settles (it may return a promise); then the host's `chatSettings` show. The overrides used to stay for the dialog's life, so a setting the host didn't take (a notification permission refused or dismissed, a restricted-content flag that didn't save) kept showing the user's choice. `onChatSettings` gets the host's settings with the one change, not other toggles still waiting.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists them).
+- Not in the design export: to go back to it.
 
 ## 2026-10-22 — scrollbars styled everywhere, by hand
 - `global.css` styles every scrollbar as the design's docs do (`Docs.svelte`): thin, a grey thumb (`rgba(128,128,140,.35)`) on no track. Before, only the docs chrome had it, so a host's dialogs and panels (`ProfileDialog`'s chats & calls, say) showed the browser's default.
 - Components that hide their scrollbar (`scrollbar-width: none`) or set it thin keep doing so. The two that hide it (`MemeFighterDialog`'s narrow vibes, Learn's narrow tabs) also hide it with `::-webkit-scrollbar { display: none }`, which is all Safari before 18.2 reads.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-23 — ProfileDialog's edit buttons keep their surface on hover, by hand
 - The cover and photo edit buttons' hover was `--btn-hover` alone, a see-through tint, so on hover the button lost its surface and the avatar or cover showed through it. The tint now goes over the button's own surface (`--card-2`).
-- A small visual fix the app needed, not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- A small visual fix the app needed, not in the design export: to go back to it.
 
 ## 2026-10-23 — ProfileDialog: a host-drawn QR code, the report row with its callback, the About pages a host has, by hand
 - `qrCode` (a snippet given the invite link) draws the invite's QR code. Without it the dialog still draws one with a global `qrcode` library, which a host has to load itself; the app has its own QR component.
@@ -150,105 +150,105 @@
 - With no communities, the communities section says so (`ui.profileDialog.communities.none`), rather than "No communities match “”".
 - `onSectionChange` reports the section shown, as the dialog opens and as the user moves, for a host that loads a section's data only when it's seen (the bot configuration).
 - `aboutPages` lists the About pages the host has, so the dialog doesn't link to one it hasn't (default: all). A group left with none isn't shown.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists them).
+- Not in the design export: to go back to it.
 
 ## 2026-10-23 — UserDialog: a moderator action, by hand
 - `UserDialog` takes `moderatorAction` (`{ label, onAction }`), shown in its footer beside Block for anyone but yourself. It closes the dialog (with its exit animation) and then calls `onAction`. The app uses it for a platform moderator's suspend and unsuspend, which the design has no place for.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-23 — MessageGroup: the sender's avatar and name can be clicked, by hand
 - `MessageGroup` takes `onSenderClick`, called with the element when the sender's avatar or name is clicked, or focused and pressed with Enter or Space. Only those two elements: a click on a message doesn't call it. Without it both stay as they were. The app opens the sender's profile card, as the old UI does.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-23 — UserDialog's About can be the host's formatted text, by hand
 - `DetailSection` takes `children` for its prose variant, shown in place of `value`; `value` still decides whether the text is long enough to clamp. `UserDialog` takes `aboutContent`, passed through to its About section. The app renders a user's bio as Markdown there, as the old profile cards do.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-23 — AccessGates offers only the gate types a host names, by hand
 - `AccessGates` takes `types`, the gate types its "add a gate" list offers (default: all). A rule of another type already in `value` still shows. The locked explainer's example gates follow it too. The app leaves out the unique-person gate (that concept is suspended) and the credential gate (there's no way to pick a credential yet).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-23 — GroupPanel: the host says what can be done to each member, by hand
 - A `Person` in `members` can carry `actions` (`{ roles, remove, block }`): the roles the viewer may give that member, and whether they may remove or block them. When a row has them, they replace the panel's own role ladder for that row (which went by `viewerRole`, `canModerate` and `canChangeRoles`, and couldn't know a group's own permission settings). `GroupPanel` also takes `onBlockMember`, offered as "Block member" (`ui.groupPanel.block`) where a row's `actions` allow it. The app fills `actions` from the chat's or community's permissions.
 - `MemberRow`'s icon test no longer narrows through a `$derived` flag, which TypeScript couldn't follow (a type error only; nothing shown changes).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-23 — GroupPanel's cover close calls onClose, and can be Back, by hand
 - The cover's × had no handler unless the host passed `coverHandlers.close`, so it did nothing for a host that only gave `onClose`. It now calls `onClose` (a host's `coverHandlers` still win).
 - `GroupPanel` takes `back`: the cover shows a back arrow (`PanelCover`'s new `back` action, `--icon-back`, "Back") instead of × when closing returns to an earlier panel, as the old panels did. The app sets it when the right column has a panel to go back to.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-23 — ProfileDialog: "Just linked" only for a method linked here, by hand
 - A sign-in method without a `used` line said "Just linked", so every method a host listed without one (the app has no last-used date for them) looked new. "Just linked" is now only for a method linked in this dialog; another without `used` shows no line.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-23 — ProfileDialog: no empty "last used" line, and a delete step for a user without CHIT, by hand
 - The signed-in method's id, when it's a principal (whatever the method), is shortened to its first two and last two groups (`bhnj4-strvt-…-s3iwt-pae`, as the design's samples are), on one line, the whole id on hover; anything else (an email address) shows as it is. A real principal ran onto a second line.
 - A sign-in group's last row has no rule under it (the rule separates a row from the "add" row, when there is one), and a group with no method linked shows its note in a row as tall as a method's, centred.
 - A sign-in method shows its "last used" line only when there's something to say (`used`, or "Just linked"). An empty line (and its gap) pushed the method's name off centre.
 - The delete flow's third step ("Think of your CHIT!") tells a user who has never earned any CHIT (`balance` and `chitEarned` both 0) that they haven't discovered it yet, instead of "you'll lose 0 CHIT and your 0-day streak", and leaves out the zeroed streak and balance (new keys `ui.profileDialog.delete.step3NoChit*`).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists them).
+- Not in the design export: to go back to it.
 
 ## 2026-10-23 — DmPanel and DmChatSettings: CHIT optional, a formatted bio, read receipts only with a handler, by hand
 - `DmPanel`'s `chit` is optional: without it the CHIT card is left out, for a viewer who has turned CHIT off. It also takes `aboutContent`, as `UserDialog` does, so the host can render the bio as Markdown.
 - `DmChatSettings` shows its read receipts row only with `onReadReceiptsChange`. It always showed it, and OpenChat has no read receipts setting, so the toggle saved nothing.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-23 — ProfileDialog: a sign-in step the host turns down can say why, by hand
 - A host step in the sign-in "add" form (`onLinkMethod`, `onRequestEmailCode`, `onVerifyEmailCode`) that rejects with `{ reason }` (a resource key or literal text, as `AuthDialog`'s `AuthFailure`) shows that reason in place of the step's generic failure line. One that rejects with `{ cancelled: true }` (the user gave the step up) goes back to the form with nothing said. The app says why linking failed, e.g. the sign-in provider limit.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-23 — ProfileDialog hands off to Diamond and CHIT without an exit, by hand
 - `DialogFlow` has `handOff(then)`: a step that opens another dialog in this one's place runs `then` at once, with no exit (still ignored while a call is pending). `ProfileDialog`'s Diamond (nav item and upsell) and CHIT claim use it, where they played the dialog's exit first: the backdrop faded out, then the next dialog's faded back in. Now the host can keep the backdrop and only the next dialog animates in. The CHIT claim day is inert (no click, default cursor) without `onChit`, where it was a button that did nothing.
 
 ## 2026-10-23 — DeleteGroupDialog: a DM's delete, without typing a name, by hand
 - `noun` takes `'chat'` (new `chat` branches in the `ui.deleteGroupDialog.*` strings: "Delete a chat", "Delete your chat with {name}"), and `typeToConfirm` (default true) can turn off the type-the-name step, so Delete arms at once. The app confirms deleting a DM with it; the library had no confirm for a DM.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-23 — ChatRow: picking a menu item doesn't also open the chat, by hand
 - The row's `ContextMenu` sits inside the row, so a click on an item bubbled to the row's `onclick` and opened that chat as well. Opening it closed any dialog the item had just opened, and opening an archived chat un-archives it, so Delete, Leave and Archive did nothing. The menu is now wrapped in a `display: contents` element that stops clicks and pointer events reaching the row.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-23 — GroupSettingsDialog: parts the viewer's role can't change, by hand
 - `readOnlySections` (`'gates' | 'rules' | 'permissions' | 'disappearing' | 'history' | 'visibility'`, exported as `ReadOnlySection`) makes those parts read-only while the rest stays editable. The Gates, Rules and Permissions pages show plain On/Off status as `readOnly` does for the whole dialog, and `'disappearing'`, `'history'` and `'visibility'` lock those switches on the Group page (no Diamond banner). The app makes permissions, disappearing messages and Public read-only to a non-owner, and locks history, which can't change after a group is made. `readOnly` could only make the whole dialog read-only.
 - A read-only Permissions page (either way) keeps its General / Messages / Threads tabs usable, and shows the roles as plain pills with no chevron and no "Reset to defaults". The whole page used to be `inert`, so only General could be seen.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-23 — GroupPanel: settings for everyone, as About without edit rights, by hand
 - The menu's settings item was only offered with `canEdit`. It's now offered to everyone, labelled "About the group / channel / community" (`ui.groupPanel.menu.about`) without `canEdit`, and still calls `onDialog('settings', …)`. The host opens the About page for it.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-23 — ProfileDialog's CHIT section: the puzzle setting optional, "Ways to earn more" only with onEarn, by hand
 - `ProfileDialog` takes `puzzleSetting` (default true): false leaves the daily puzzle block out, for a host that has no such setting (`meta.json` updated). "Ways to earn more" shows only with `onEarn`: without it, a click closed the dialog and opened nothing.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-23 — ProfileDialog's calendar: claiming in place, and nothing missed before joining, by hand
 - `ProfileDialog` takes `onClaim` (as `ChitDialog`'s): the calendar's Claim claims there, and the day says "Claiming…" (`ui.profileDialog.calendar.claiming`) until it settles, where it otherwise opens the CHIT dialog (`onChit`). `meta.json` updated.
 - A day before `joined` is shown as a future day is (no claim, no "not claimed"), where it counted as missed.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-24 — ChitDialog: the default tiers keep their spacing, and a claim made here clears for the next day, by hand
 - Passing `milestones` always spaced the bar's notches evenly, so a host passing the default tiers (3, 7, 14, 30, 100, 365) lost the hand-spaced positions (3 at 8%, 100 at 67% …). The default tiers now keep them, whoever passes them; other tiers are still spaced evenly.
 - A claim made in the dialog kept it in the claimed view for as long as it stayed open, so once the next claim opened it said "Come back in" with no countdown and no Claim button. It now clears when `claimable` comes back on.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-24 — ChitDialog: a claim with nothing to claim plays no claim, by hand
 - `onClaim` may resolve with `false` when there was nothing to claim (today's already claimed, on another device or before the dialog knew): the claim animation doesn't play, and the dialog follows `claimable`. It played as if CHIT had been added.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-24 — StreakInsuranceDialog: "Your cover is full", and a week of cells at a time, by hand
 - With no room left, the summary said "Covered for a full week" (`fullWeek`), but cover is capped by the length of `prices`, which for OpenChat is 30 days. It now says "Your cover is full" (`ui.streakInsuranceDialog.coverFull`).
 - The ladder drew one cell per position of `prices`, all in a row, so 30 of them crushed the prices into each other. It now shows a week of cells at a time, sliding so the last covered day, the days being added and the next to add stay in view.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-24 — StreakInsuranceDialog: Back hands off to the CHIT dialog, by hand
 - Back played the dialog's exit (its backdrop fading out) before calling `onBack`, so the CHIT dialog it went back to faded its own backdrop in. With `onBack` it now hands off with no exit (`DialogFlow.handOff`), as `AchievementsDialog`'s Back already did, so the host keeps the backdrop and only the dialog changes. Without `onBack`, Back still closes with the exit.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-24 — StreakInsuranceDialog: a host's cap, and a purchase backed out of, by hand
 - `cap` (default: the length of `prices`) is what the foot's "cover caps at {max} days" says. OpenChat's `prices` count what can still be held after missed days, so the label read a cap that dropped with each miss; it now shows the 30 days that can be bought. `meta.json` updated.
 - `onBuy` resolving `false` is nothing bought by choice (the user backed out of the PIN prompt): the dialog stays open with no error, where it closed as if bought.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 
 ## 2026-10-24 — GroupSettingsDialog: community mode shows only what a community has, by hand
@@ -266,23 +266,23 @@
 - `menu` lists the "⋯" menu's items by their action (`puzzleRemindOn` stands for the reminder either way); left out, all three show, as before. With none, there's no "⋯".
 - `state: 'unavailable'`: no puzzle today. The card says so (`title`, default `ui.dailyPuzzleCard.titleToday`; `sub`, default `ui.dailyPuzzleCard.unavailable`) with no button and no "⋯", so there's nothing to press.
 - `ChitDialog` passes them on as `puzzleTitle` and `puzzleMenu`, and takes the new state as `puzzleState`. Its `puzzleCountdown` is the solved card's "Next puzzle in" (it was `countdown`, the next claim, which is empty while a claim is due); left out, still `countdown`. `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-24 — ChitDialog: a claim bursts confetti, by hand
 - A claim made in the dialog (`onClaim` resolving with anything but `false`) bursts the library's `Confetti` from the claim area as the ring pops, as `AchievementToast` and `PrizeMessage` do theirs. The old CHIT modal rained coins on a claim; the design had nothing.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-24 — A back arrow only for a dialog opened from another, and one for DialogShell and ProfileDialog, by hand
 - The app's rule for a dialog opened from another: it has a back arrow, the only way back to the one it was opened from; ×, the backdrop and Escape close them all.
 - `AchievementsDialog`, `LeaderboardDialog` and `StreakInsuranceDialog` drew their back arrow always, falling back to `onClose` (the insurance dialog to its exit). It now shows only with `onBack`; `LeaderboardDialog` keeps its place empty, so the title doesn't move.
 - `DialogShell` takes `onBack`: a back arrow before the title. `ProfileDialog` takes `onBack`: one before the section's title, which hands off with no exit (`DialogFlow.handOff`), so the backdrop stays.
 - `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-24 — InviteDialog: the host searches, by hand
 - `onSearch?: (query, tab: 'add' | 'invite') => Promise<InvitePerson[]>`. As the Add or Invite query changes, the host searches (250ms debounce, latest query wins), and its results stand in for filtering `communityMembers` / `people`; a failed search falls back to that filter. A picked person found by a search stays shown in the chips. The dialog could only filter the lists it was given, so it couldn't find anyone the app hadn't loaded.
 - The footer (Send / Add) is shown on the Add tab with `canAdd` and on the others with `canInvite`; it followed `canInvite` alone, so someone who could add but not invite couldn't send. "Frequently contacted" isn't shown over an empty list.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-24 — The claim calendar in a dialog of its own (the design's changes of 2026-10-22), by hand
 - Built from the design's brief (no export of the changes yet): the claim calendar moves out of Profile → CHIT into `ClaimHistoryDialog`, opened from the CHIT dialog.
@@ -292,14 +292,14 @@
 - `ProfileDialog`: the CHIT section's calendar is gone, and with it `claimHistory`, `today`, `claimable`, `chitUtc`, `utcOffsetMinutes`, `onChit` and `onClaim`; a "Claim history" row (`onChitHistory`) takes its place.
 - Icons: `calendar` (icons.js, icons.css, the manifest's count). The brief's `minus` is left out until something uses it.
 - `meta.json`, the docs' samples and the Rewards section updated.
-- Not in the design export: to go back to it when the export has these (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it when the export has these.
 
 ## 2026-10-24 — MemberRow: its buttons don't also click the row, by hand
 - The ⋮ menu, the action button and the trailing icon sit inside the row, so a click on one bubbled to the row's `onClick` as well. In GroupPanel the user group row's ⋮ opened the group instead of its Edit / Delete menu, a member's ⋮ also opened their profile, and the trailing icon ran `onClick` twice. Each now stops the click reaching the row.
 
 ## 2026-10-25 — LeaderboardDialog: the joystick plays the host's game, by hand
 - `game` (a snippet): the joystick, until now a "coming soon" placeholder, becomes a button ("Play Invaders") that shows the host's game in the boards' place, and a trophy in its place ("Back to the high scores") brings the boards back, as the old hall of fame's 🕹️ / 🏆 did. Focus moves to the game as it opens (its keys are the game's, and a focused button would wear its ring the whole game) and back to the joystick after. Without `game`, the joystick is the placeholder it was. `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-25 — DiamondDialog: its body as DiamondContent, prices per token, the approval fee, by hand
 - `DiamondContent` (new): everything `DiamondDialog` drew inside its card (compare, plans, confirm, the member view, header and footer) and all its logic, for a page to render too (the `/diamond` page). It takes an optional `flow` (`DialogFlow`), the dialog's, which its paying and closing go through. `DiamondDialog` is now the dialog layer, veil and card around it, taking `DiamondContent`'s props; its types (`PlanKey`, `DiamondPurchase`, `DiamondLimits`) come from there and are re-exported.
@@ -312,27 +312,27 @@
 - `onUpgrade` may resolve `false`: nothing bought and nothing to say (the user backed out, or the host said why); it stays on confirm with no error.
 - The first step's Back (`onBack`) hands off with no exit (`DialogFlow.handOff`), so the dialog it goes back to keeps the backdrop.
 - `meta.json` updated (`DiamondDialog`'s props are `DiamondContent`'s, so its own list is empty; the docs sample gives its defaults).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-26 — ManageDialog: new, by hand
 - Manage for a group, channel or community, built from the App prototype's Manage dialog (`_manageVals` and its template in `OpenChat App.dc.html`, 2026-10-21); the design export has no component for it. A 1040×760 card: a 250px nav (the chat's avatar, name and subtitle, an optional back arrow, groups of items with the design's icons, one danger action in the footer: Delete for the owner, Leave otherwise) and the host's page beside it as `children` (GroupSettingsDialog / InviteDialog / GroupPanel, each `embedded`, with their own title bar and close). `confirming` shows the design's "Discard changes?" over it (Keep editing / Discard); the host decides when. The veil and Esc call `onClose`; Esc keeps editing while confirming. Below 768px it fills the screen with a 200px nav (not designed).
 - `meta.json`, the docs' samples and the group dialogs section updated; strings under `ui.manageDialog`.
-- Not in the design export: to go back to it when the export has one (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it when the export has one.
 
 ## 2026-10-26 — ConversationHeader menu strings, by hand
 - `ui.conversationHeader.menu` gains `manageGroup`, `manageChannel`, `groupDetails`, `channelDetails`, `markAsRead` and `chatSettings`, for the design's chat menu (the App prototype's `_chatMenu`) with the Manage item the app adds.
 
 ## 2026-10-26 — ManageChannels: new, by hand
 - Manage's Channels page for a community, from the App prototype's Manage dialog (its Channels section, `isManageChannels`); the design export has no component for it. A title bar (Channels, New channel with `onNew`, close) over channel cards: a round `#` avatar, the name with a "You're here" chip on the open one, its description, members and visibility, and a chevron. Strings under `ui.manageChannels`; `meta.json` and the docs updated.
-- Not in the design export: to go back to it when the export has one (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it when the export has one.
 
 ## 2026-10-26 — CreateGroupDialog: channel names as typed, by hand
 - A channel's name (and a new community's channel list) was slugged as you typed: lowercased, spaces to hyphens, anything else dropped. Nothing requires that, so names are now kept as typed (trimmed; the channel list still caps each at its length and rejects duplicates), and the channel name's and the channel list's hints no longer say "Lowercase, no spaces"; a new community's first channel is "General". The people list's heading is hidden over an empty list (as InviteDialog's).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-26 — CreateGroupDialog: a community's permissions, by hand
 - A community's permissions default to admin (`communityDef`, and private channels and user groups), as the backend's and GroupSettingsDialog's do; the dialog offered invite and private channels to every member and roles and user groups to the owner only. A community shows no message permissions (delete, pin, react, @everyone, calls) and no Messages / Threads tabs, which a community doesn't have. `communityDefaults` lets the host pass its own community defaults (the app passes its own), so a re-export that loses the built-in ones can't change who runs a new community.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-26 — CreateGroupDialog: locked while creating, by hand
 - While the host's create is in flight the tabs and the form are `inert` and dimmed, so nothing can be changed or switched until it resolves or fails; Cancel and close were already held. The form used to stay editable while creating.
@@ -343,40 +343,40 @@
 - `InviteDialog`: `filterChats`, passed to its picker as `filter`; its chats take `sub` and `group` too. `onShareToChat` may resolve `false`: nothing sent and nothing to say (the user backed out), so the picker stays open with no toast.
 - `Avatar`: its gradients exported as `AVATAR_GRADIENTS` (a module script), for a host drawing a face the same colour elsewhere (the picker's tiles).
 - `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-26 — WebhookDialog: delete, by hand
 - `onDelete` adds "Delete webhook" to edit mode (beside Cancel). It swaps the body for a confirm step (the name, the URL struck through, "anything posting to its URL will stop working"), as Regenerate's does, and closes once the host's promise resolves; a rejection keeps it open with "Couldn't delete the webhook". The design has no way to remove a webhook; the old pages did. Strings under `ui.webhookDialog.delete*`, `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-26 — BotDialog: the host's permissions, by hand
 - `permissions` (`BotPermissionInfo[]`: key, label, group, risky) replaces the built-in eleven-permission vocabulary: the bot's `perms`, its commands' `needs` and `granted` use the host's keys, the toggles are listed under the host's headings in its order, and the summary sentence lists the host's labels (risky ones highlighted). The app's bots ask for some thirty permissions, for commands and for acting on their own apart, which the built-in set can't express without granting by guesswork. Without `permissions` the dialog behaves as before. `BotDefinition.perms` / `needs` / `granted` and `BotInstall.granted` are keyed by string; `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-26 — VoiceMessage: the recording's waveform, by hand
 - `levels` (0–1 per bar) draws the recording's own waveform; without it the placeholder bars show as before. The design's bars are made up. `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-26 — LinkCard and ChatBubble previews, by hand
 - `LinkCard` is `LinkPreview`'s card, taken out unchanged (large or compact, links only to http(s)) so `LinkPreview` and `ChatBubble` share it; `LinkPreview` renders one.
 - `ChatBubble` takes `previews`, a `LinkCard` each under the text. With any, the bubble takes `LinkPreview`'s shell: 320px wide, a 4px inset the cards sit flush to, the text, quote and forwarded tag padded as `LinkPreview`'s text, and the time and tick in a footer under the cards rather than at the end of the text. A message with link previews keeps its markdown, edit, quote, thread and reactions; `LinkPreview` as a message kind of its own has none of them. `onRemovePreview` puts an X on each card (shown on hover or focus, always on touch), for the sender to remove it, as the old trees allow. `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-27 — TransferMessage: direction and recipient, by hand
 - `direction` (`in` / `out` / `other`) replaces the side as what sets the sign: a transfer between two other people in a group has no sign and no green, where the side alone would show it as received by the reader. `recipient` adds "to Bob" after the USD value. Without either it behaves as before. String `ui.transferMessage.to`; `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-27 — PollMessage: readonly and showResults, by hand
 - `readonly` locks the poll for a reader who may not vote at all (a DM, a read-only chat); the design locks it only once closed or voted without "change vote". `showResults` lets the host say when the counts show: the poll's sender sees them before voting, and a poll that hides its votes until the end doesn't show them after a vote. Without either it behaves as before. The footer counts votes whenever the results show, and "View votes" shows only with `onViewVotes`. `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-27 — PrizeMessage: the claim's click and canClaim, by hand
 - `onClaim` gets the click: the app claims only from a trusted one. `canClaim` (default true) leaves Claim out where the host doesn't offer it (the sender's own prize, a DM, all taken); the design offered it to everyone. Without `wonAmount` a win says "You won" (`ui.prizeMessage.youWonIt`): a prize message carries no amount. `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-27 — SwapOffer: pending and cancelled, by hand
 - `state` gains `pending` (taken, not yet settled: `doneText` says how, in a quiet segment with no check) and `cancelled` (dimmed like `expired`, headed "Cancelled"); the design had only open, done and expired, so a cancelled offer would have read "Expired" and one being settled had nothing to show. Strings `ui.swapOffer.cancelled` and `ui.swapOffer.inProgress`. `caption` shows the offer's message under the card, as `TransferMessage` does; the design had none. `canAct` (default true) leaves the action out for a reader who can't take it (previewing the chat). `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-27 — pass 5, ported by hand
 - From the pass 5 export (13 components and the icon set); its `.logic.js` and demo data not taken. `WalletPanel`'s rows are ported with the wallet (6a).
@@ -398,7 +398,7 @@
 - `WalletMain`: the token page and activity match on the id; Send, Receive and Swap are given the token's symbol, as they still pick by it. `history` (`loading`, `failed` with `onRetryHistory`, `loaded` with `more` / `loadingMore` and `onMoreHistory`, `unavailable` for a token whose transactions can't be listed), `onActivity` (a token page row clicked) and `allActivityNote` (shown in place of All activity's list). `WalletActivity`: `token` (the id), `party` (the other side: the title is worded from it and the kind when there's no `title`) and kind `own` (between your own wallets: listed under All only, unsigned). Strings `ui.walletMain.betweenYourWallets`, `historyFailedTitle` / `Body`, `noHistoryTitle` / `Body`, `loadOlder`, `loadingOlder`, `allActivityUnavailableTitle` / `Body`.
 - `TokenAvatar`: `logo`, on no backdrop. `PageHeader`: `avatarLogo`.
 - `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-27 — pass 4 (wallet empty state, split token list, token page hero), ported by hand
 - From the 2026-10-27 export of `BalanceCard`, `WalletPanel`, `WalletMain` and `PageHeader` and its brief; the export's `.logic.js` and demo data not taken.
@@ -423,7 +423,7 @@
 - `networks` (`ReceiveNetwork[]`: `id`, `label`, `short`, `time`, `address`, `failed`, `note`), the host's networks for the shown token in place of the token's `nets` and `addresses`, with `network` (the chosen id) and `onNetwork` (a pick). The address card says "Generating your address…" while the chosen network's address is coming and that it couldn't be generated when it failed; `note` (what depositing costs or needs) shows under the warning. Any token works with them, `nets` or not. Without them, Receive is as it was. `onShare`'s `network` is a string. The header shows the token's logo.
 - `WalletMain`: `receiveNetworks`, `receiveNetwork` and `onReceiveNetwork`, passed to Receive.
 - Strings `ui.walletReceive.generating`, `addressFailed`; `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-28 — WalletReceive review fixes, by hand
 - `WalletReceive`: `token` is an id (or a symbol), so with two tokens sharing a symbol the header matches the host's networks; `ReceiveNetwork.token`, the token arriving on a network when the network names it (BTC or ckBTC; the token's symbol without it), is what the warning names. `WalletMain` gives Receive the token's id.
@@ -438,16 +438,16 @@
 - `lib/networks.ts`: an ICRC-1 account with a subaccount (`<principal>-<checksum>.<hex>`) is an ICP address. `lib/amount.ts` exports `plain`. `types.ts`: `WalletToken.userFee`.
 - `lib/behaviours/dialog.spec.ts`: the one-run-at-a-time test is named after the app's 6b invariant 4 (one send per confirm), which it covers.
 - `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-29 — ProfileDialog: "Just linked" over the host's last used line, by hand
 - A sign-in method linked in the dialog says "Just linked" even once the host lists it with a `used` line, which would say the day it was linked.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-31 — ProfileDialog: the host can ask before the user id is copied, by hand
 - `CopyButton` takes `onPress`: called on a click in place of copying, with the copy to run, so the owner can ask first.
 - `ProfileDialog` takes `onCopyUserId`, the user id's `CopyButton`'s `onPress`: tokens sent to a user id are lost, so the app says it isn't a wallet address first. `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-29 — WalletRecipients and WalletSettingsDialog for the app's address book and settings, by hand
 - `WalletRecipients`: `checkAddress(address, id)` (the host's say: the network's name, or why it can't be saved; rows show the network it names), `checkName(name, id)` (why a name can't be saved), `editAddress` (false: an edit only renames, the address read-only), `tokenLocks` and `lastSent` (false hides the token lock and "last sent"), `maxNameLength`. A recipient the host's new list already holds isn't added a second time after a save (it was, as a duplicate key).
@@ -455,25 +455,25 @@
 - `WalletMain`: `recipientOptions`, passed to Recipients; a recipient's Send opens on its `sendToken` first.
 - `WalletSettingsDialog`: hand-picked tokens are ids (`id`, else the symbol), so two tokens sharing a symbol stay apart.
 - `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-29 — WalletSend: the saved-address picker knows the token, by hand
 - `onPickSaved(token)`: Send passes the id of the token being sent, so the host's picker can offer only the saved addresses that token can reach. `WalletMain`'s `onPickSaved` takes it too.
 - `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-29 — WalletMain: All activity's loading and empty state, by hand
 - `allActivityLoading`: a skeleton on All activity while the host is still loading `activity` and nothing is listed yet.
 - `tokensLoading` holds All activity too, not only a token's page: while the host is loading the tokens and their balances, both show a skeleton rather than the welcome, an empty list or a balance of 0.
 - All activity with nothing in it (the All tab) shows the empty state ("No activity yet", `ui.walletMain.emptyAllBody`) in place of the one-line "No transactions of this type yet", which the other tabs keep.
 - `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-10-29 — Loading states: a delayed skeleton, and the total balance's spinner, by hand
 - `Skeleton`: `delay` (ms): invisible that long, then a short fade in, so a load that finishes sooner never shows it. WalletMain's skeletons use 500 ms.
 - `BalanceCard`: `loading`, a small spinner by the label while the balances load. `WalletPanel`: `balancesLoading`, passed to it; while it's on, the panel doesn't take the empty wallet's layout. `ratesLoading` shows the same spinner without holding the layout.
 - `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-02 — WalletSwap for the app's swaps, by hand
 - Tokens by id (`token` is an id or a symbol; `SwapRequest.from` / `to` are ids), so two tokens sharing a symbol stay apart. `SwapRequest.amountText`: the digits typed, for exact ledger units.
@@ -485,7 +485,7 @@
 - A rejected `onQuote` / `onSwap` shows a `SwapFailed`'s message (text) in the error line; any other rejection, Swap's own. `onPay` is called with only the token paid with tracked. After a dismissed PIN, an expiring quote's countdown carries on. A fallback target is one Swap can list.
 - `WalletMain`: `swapOptions` (payable, targets, onPay, restricted) passed to Swap, which is given the token's id.
 - Strings `ui.walletSwap.restricted`, `findingTargets`, `noTargets`, `dexQuotesLabel`, `dexQuoting`, `dexNoQuote`, `dexFailed`, `best`, `confirmWarning`; `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-03 — pass 6 (with the native export), ported by hand
 - From the 2026-11-03 export (`openchat-ui-with-native`: pass 6's changed components, plus `src/native/NativeApp.svelte` and `docs/native/`); its `.logic.js` and demo data not taken. The native app itself isn't taken: it's the reference for the native screens, built separately (`src/native`, the native epic).
@@ -534,7 +534,7 @@
 - `tokens.spec.ts`: the fallback check still covers the tokens defined on `:root`, the safe areas and `--text-scale` now among them. The scoped ones (`--hero-base`, `--tint-*`, `--call-*`) exist only in their scope, so a component that can render outside it may give them a fallback.
 - `global.css`: the standalone body backgrounds (`body:has([data-mode=…])`) are gone. The docs put their theme on `<html>` as the app does, so the body's `var(--surface-0)` follows it; in the app `<html>` carried the theme already, and the colours were the same.
 - Docs: Foundations › Native platform (new section `native`): native light and dark previews (a hero card with its tints, a field, a call pill in `data-always-dark`) with their tokens read live, the safe-area and text sizes in px (read through a probe element, as a token holding calc() or env() reads back as written) at the app's four font sizes, and the call colours; Scales' type sizes read through a probe too, now that they hold a calc(). `Foundations` takes the docs' `accent`.
-- Left for N2 / N3 / N14 (the app's `GAPS.md`): putting the attributes on the native root and `--text-scale` on `<html>`, the platform font scale, `viewport-fit=cover`, status-bar glyphs on calls.
+- Left for N2 / N3 / N14: putting the attributes on the native root and `--text-scale` on `<html>`, the platform font scale (#10831), `viewport-fit=cover`, status-bar glyphs on calls.
 
 ## 2026-11-04 — ExploreCommunities for the app's Explore (8a), by hand
 - `ExploreCommunity.avatarUrl` / `coverUrl`: the community's avatar and banner images, over the colour swatches (through `cssUrl`, as `NavRail`'s pins), which still show without them.
@@ -545,28 +545,28 @@
 - What was last asked of the host records the languages and sort as well as the text (`lib/exploreAsk.ts`, `askedFor`, spec'd), and the search it opens with counts as asked. A page counts as the answer only for the search as it stands: after a language or sort change the search shows "Searching…" and home shows Loading (the hero's count too) until the host answers, and a failure shows only for the search that failed, so changing the languages takes its error down at once. The export compared the text alone.
 - `lib/languages.ts`: `languageFlag` reads the older codes a host may still use (`cn`, `jp`, `iw`: the app's own), spec'd.
 - `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-04 — ExploreCommunities: the list refreshes in place, and the search stays open while focused, by hand
 - A sort or a language picked is asked of the host at once, and so is the home list when the search is left (Back, Esc); typing waits for a pause (an emptied text too, as it may be typed over), and the search already asked for isn't asked again (`askTiming`). A sort no longer empties the home view: until the host answers, a small spinner shows by the table's title, the rows stay (dimmed) for a new sort or languages, and the hero's count and Popular stay for a new sort. For other languages the hero's count waits ("Loading…") and Popular stays, dimmed and titled with the page's languages, until the answer: it's never mounted again, so its intro animation doesn't replay when filters are applied or cleared. A page left from a search is still never shown as "All communities": its rows wait too (`homeRefresh`, `HomeList`, `sameLanguages`; `lib/exploreAsk.ts`, spec'd).
 - A click, a key or any other text in the hero's search (AltGr or Option characters, a paste, a drop, autofill; an IME's word once it's composed: while composing, the view and the host see no text yet, and a composition ended by clicking elsewhere or cancelled leaves nothing) opens the search view and moves the focus to its input in the same event, the caret after the text (a phone keeps its keyboard); focus alone (Tab) doesn't, so the keyboard reaches Popular and the list. Leaving blurs the input first, so its focus style doesn't outlive it. Opened by the user (or by focusing the search's input), it stays open, even emptied (a prompt, `ui.exploreCommunities.typeToSearch`, in place of results) or when something else on the screen is clicked, until Back or Esc (which clears it; with the language menu open, Esc only closes the menu). Text alone (the host's, from a URL) shows it only while there is text (`searchViewShown`). The clear button keeps the input focused. The hero's own clear button is gone (unreachable).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 - `showSort` (default true): the home list's sorts. The app hides them until the backend can sort Explore (#10405).
 
 ## 2026-11-04 — CommunityPreviewBar (ported by hand), JoinGateDialog and ComposerBar for the app's join gate (8b), by hand
 - **CommunityPreviewBar**, ported by hand from the design's 2026-11-04 export (`lib/CommunityPreviewBar.dc.html`, source hash `61a2b9f0`) into `src/features/components`: plain Svelte 5 (typed `Props`, runes, scoped SCSS on tokens, the mixins' `icon` and `focus-ring`), real `<button>`s for Back and Join, `role="region"` named "Previewing {name}". Copy under `ui.communityPreviewBar.*` (the gated hint's count is an ICU plural). The export's demo fallbacks are dropped: `community` is required, and without `grad` the avatar is the accent's gradient (tokens), not the prototype's purple. Back shows when there's an `onBack` or while `showBack` isn't false, as the export had it. By hand on top: `avatarUrl` (the community's avatar over `grad`, as `ExploreCommunities`), `busy` (a join on its way: a spinner in Join, which takes no clicks; the design has no in-progress state) and `joinDisabled` (e.g. a locked community: Join greyed). Exported from `features/index.ts`; in `export-manifest.json`, EXPORT.md and `meta.json`; a docs demo under Explore & sign-in (preview, gated, guest, joining).
 - **JoinGateDialog**: a gate's `id`, handed back with its payment in `onJoin`'s `paid` (only when the gate has one), so the host approves the gate's own amount and knows which branch of an "any" gate was paid; `lifetime: false` on a diamond gate for any Diamond membership ("Diamond member", met for any member, "Get Diamond"); kind `other` (`label`, `detail`, `met`, `icon`), a requirement the host checked itself, shown met or to do with its own icon. `Gate` moved to the module script so a host can import it. New copy: `ui.joinGateDialog.diamondMember`, `diamondMemberPitch`, `getDiamondMember`, `isDiamond`. The export's own spec is unchanged.
 - **ComposerBar**: `onBannerAction`, passed to `Banner`'s `actionHandler` (it took `bannerAction` as a label only).
-- `meta.json` updated. Apart from CommunityPreviewBar itself, none of this is in the design export: to go back to it (the app's `GAPS.md` lists it).
+- `meta.json` updated. Apart from CommunityPreviewBar itself, none of this is in the design export: to go back to it.
 
 ## 2026-11-05 — MessageGroup for the app's message actions (5b), by hand
 - `GroupMessage.menu`: whether the message has a menu and hover bar (with the group's `onMessageMenu`); by default every message but a deleted one, as before. The host can give a deleted message one (to reveal or undelete it) or take it from one it can't act on.
 - The hover bar offers the quick reactions only with `onReact`, the 🙂 only with `onReactPicker` (the divider only with either), and Reply / Edit only with `onReply` / `onEdit`: in a chat where the reader can't react or reply it showed buttons that did nothing.
 - `GroupMessage.swipeLeft` (`'edit' | 'reply' | 'forward'`): the host's say on a left swipe, which then calls `onSwipeLeft` (with the hint's icon for what it does), and a right swipe replies. The app's rule then (`messageSwipeAction`, the mobile app's): right replies to any message, left edits the user's own (or replies where it can't be edited) and forwards anyone else's. Unset, the group's own mapping is unchanged (own text: right edits, left replies). Since L2 (2026-11-10) the web app leaves it unset and keeps the group's mapping, which the web plan's 05 asks for (others': right replies, left forwards; own text: right edits, left replies), handing `onSwipeLeft` only a forward, where the message can be forwarded (`webMessageSwipeLeft`); the native app still sets it (its own text swipes left to edit).
-- No props changed (`meta.json` lists the group's own); `GroupMessage` gained the two fields. Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- No props changed (`meta.json` lists the group's own); `GroupMessage` gained the two fields. Not in the design export: to go back to it.
 
 ## 2026-11-05 — MessageComposer mounted mid-edit (5b review), by hand
-- Mounted already in edit mode (`context.mode === 'edit'`), the composer takes `text` as what was being written before the edit, and puts it back in the box when the edit ends, as it does for an edit started while it's mounted. It started from an empty box, and reported that to `onInput`, wiping the draft the host had put back. `meta.json`'s `text` doc says so. Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Mounted already in edit mode (`context.mode === 'edit'`), the composer takes `text` as what was being written before the edit, and puts it back in the box when the edit ends, as it does for an edit started while it's mounted. It started from an empty box, and reported that to `onInput`, wiping the draft the host had put back. `meta.json`'s `text` doc says so. Not in the design export: to go back to it.
 
 ## 2026-11-05 — SegmentedTabs compact size (native N2, #10365), by hand
 - `size` (`'md' | 'sm'`, default `'md'`): `sm` is the compact bar, 40px (`--control-lg`) with a 3px inset and gap, in place of the native prototype's per-screen override (`--control-xl: 40px; --space-4: 3px` on a wrapper, `NativeApp.svelte`: the Chats filter and the settings screens' segmented rows), as the native design notes' §5 Open asks. `md` is unchanged.
@@ -585,7 +585,7 @@
 - **BottomSheet** (`src/native`), from the prototype's sheets (`grabSheet`, `closeSheet`, the pick, poll-settings and referrer sheets) and the notes' §1 Sheets: a 48 × 4px handle (2px radius, `--overlay-3`, 8px from the top), `--surface-1`, 22px top radius, `--shadow-sheet`, over `--veil-sheet` (fades in over 260ms). It slides up in 320ms and down in 280ms (`--ease-out`, the prototype's `cubic-bezier(.2,.8,.2,1)`); the export's `oc-sheet-in` keyframe is the dialogs' fade-and-rise, as the prototype's own was dropped with its helmet, so the slide is the notes'. The handle and header drag it (`sheetDrag.ts`, spec'd): down it follows the finger, up it rubber-bands at a quarter of the pull, 24px at most; on release, past 30% of its height or a flick down (over 0.5px/ms in the last 100ms, past 12px) closes it, otherwise it springs back over 280ms; the veil lightens as it goes down (to 35% at most). Buttons and fields in the header keep their taps. Optional title row (52px, 14px semibold `--ink-3`) with an action (Done, 15.5px semibold `--accent`) and a `header` snippet; `height` fixes one height across content states (else it fits its content, up to 82%, the pick sheet's). It pads the bottom by the safe area; a fixed layer at `--z-modal`. Esc and the veil close it (`use:modal`, so the library's focus trap and dialog stack apply); focus moves into it and back to where it was. Reduced motion: no slide, fade or spring.
 - `presence.svelte.ts`: an overlay that stays mounted while it leaves (`Presence`, spec'd), for the sheet and the long-press menu.
 - Docs: Native › Bottom sheet, a settings sheet that fits its content and a picker whose search and confirm steps keep one 72% height.
-- Left for N3 (the app's `GAPS.md`): Android's system back closing an open sheet first.
+- Left for N3: Android's system back closing an open sheet first.
 
 ## 2026-11-05 — native shell kit: AnchoredMenu, LongPressMenu, NativeMenu (native N2, #10365), by hand
 - **NativeMenu** (`src/native`), the menus' card, from the prototype's `menuItems` and the notes' §1: `--surface-2`, 16px radius, 6px padding, `--shadow-menu` and a `--line-1` ring; 48px rows (11px radius, 12px padding and gap) of a 19px icon and a 15px semibold label; danger rows in `--status-danger`; a divider (1px `--line-1`, 5px 6px margin) above the rows that ask for one; the current value ticked (16px `--accent` check) with its label in `--accent-bright` (the prototype's value menu); a submenu row shows a 13px chevron and replaces the rows in place under a back row (the submenu's title, bold, `--ink-3`, a back chevron). The value menu's rows were 46px in the prototype; they're 48px here, as the notes say. A `role="menu"` of buttons (`menuitemradio` with `aria-checked` for values), arrow keys between rows. It takes focus itself (not its first row, whose focus ring would show after a touch).
@@ -627,20 +627,20 @@
 ## 2026-11-05 — MessageComposer's + menu and media tray for the app's attachments (5c), by hand
 - `attachKinds` (`ComposerAttachKind[]`, now in `types.ts`): what the + menu offers, in its own order; all of them by default, as before, and no + button with none. The app offers photo / video and file until its builders for the others land, and only those the chat permits. `ComposerBar` passes it through.
 - The media tray's add tile shows only with `onAddMedia` (still under 10 items): a host that sends one photo or video a message gives none, and the tile did nothing. The docs' Preview demo passes one.
-- `meta.json` updated. Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- `meta.json` updated. Not in the design export: to go back to it.
 
 ## 2026-11-05 — MessageComposer's voice format and size limit for the app's voice messages (5c), by hand
 - `voiceMimeType`: what the recorder records in, where the browser supports it (`MediaRecorder.isTypeSupported`), else the browser's own as before. The app asks for mp4, which every device plays.
 - `voiceMaxBytes`: with it the recorder hands its audio over in 200ms slices, counts it, and stops the take for review once it holds that much, saying so under the bar (`ui.messageComposer.voiceCapped`, "Recording stopped at the size limit."). Without it, nothing changes.
-- `ComposerBar` passes both through. `meta.json` updated. Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- `ComposerBar` passes both through. `meta.json` updated. Not in the design export: to go back to it.
 
 ## 2026-11-05 — MessageComposer's mention list for the app's @mention picker (5c), by hand
 - `onMentionQuery(query)`: the "@word" that ends at the caret ("@" at the start or after a space, then no space or "@"), without its "@", as it changes, and undefined once there's none (`lib/mentionQuery.ts`, `mentionAt`, spec'd). The caret is followed on input, key up, click and focus.
 - `mentions` (`ComposerMention[]`, `types.ts`: `key`, `handle`, `name`, `avatar`, `group`): the host's candidates for it, listed over the text box (where the + menu opens, up to 264px then scrolling) while the text box has focus and neither the + menu, the picker nor a recording is open. A listbox the text box drives (`aria-autocomplete`, `aria-controls`, `aria-activedescendant`): ↑ ↓ move (the highlighted row stays in view), Enter or Tab pick, Esc closes it for that word (until the word is gone), a click picks without taking focus from the text box. A pick puts "@handle " in place of the word (`insertMention`, a space after it not doubled). A row: a 28px avatar (the image, else the user or group icon), the name, and "@handle" when it differs. New copy: `ui.messageComposer.mentions`.
-- The design has no mention list: drawn as the composer's other popups (`--surface-2`, `--shadow-panel`, `--radius-lg`), rows 40px on `--overlay-1` when highlighted. `meta.json` updated. To go back to the design export (the app's `GAPS.md` lists it).
+- The design has no mention list: drawn as the composer's other popups (`--surface-2`, `--shadow-panel`, `--radius-lg`), rows 40px on `--overlay-1` when highlighted. `meta.json` updated. To go back to the design export.
 
 ## 2026-11-05 — MessageComposer: the voice take's state for the host (5c review, PR #10420), by hand
-- `onVoiceActive(active)`: true when a take starts (recording, then its review), false once it's over (sent, deleted, or the composer unmounted mid-take). The app holds back attachments meanwhile, since sending the take posts the draft. `ComposerBar` passes it through. `meta.json` updated. Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- `onVoiceActive(active)`: true when a take starts (recording, then its review), false once it's over (sent, deleted, or the composer unmounted mid-take). The app holds back attachments meanwhile, since sending the take posts the draft. `ComposerBar` passes it through. `meta.json` updated. Not in the design export: to go back to it.
 
 ## 2026-11-06 — VoiceMessage's sent look and MessageGroup's hover bar, by hand
 - `VoiceMessage`: `side="sent"` was the received bubble with mirrored corners. It's now the sent bubble's colours (`--bubble-send-bg`, `--bubble-text` / `--bubble-text-soft` for the clock, the play button, the speed chip and the waveform's played bars) with the same shape as a received one, as ChatBubble's: every bubble is left-aligned. `mirror` (new) flips the corners for a right-aligned layout (mobile, native). The design export has no sent variant for it. `meta.json` updated.
@@ -652,7 +652,7 @@
 - tokens.css, the native layer: `--shadow-push`, the shadow a pushed screen casts on the screen it slides over (the prototype's stack screens: `-12px 0 32px rgba(0,0,0,.35)`, the same in both themes), on its start side: `[data-platform="native"][dir="rtl"]` mirrors it, as the native root (`<html>`) carries `dir` too. `platform.spec.ts` lists it with the shell's tokens and checks the mirroring.
 
 ## 2026-11-06 — the composer's "+" builders for the app (5d, #10119), by hand
-- `SendCryptoDialog`: `to`, the member picked to start with (by id) for a new transfer, e.g. the one being replied to in a group; an `initial` transfer's own recipient still wins. `meta.json` updated. Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- `SendCryptoDialog`: `to`, the member picked to start with (by id) for a new transfer, e.g. the one being replied to in a group; an `initial` transfer's own recipient still wins. `meta.json` updated. Not in the design export: to go back to it.
 - `PrizeBuilderDialog`: `pricing(token, amount, winners)` → `{ fees, min }`, the host's fees on top of the amount and its minimum (the export priced `fee × (winners + 1)` and `minPer × winners`, which stay the default); the amount's hint then reads `ui.prizeBuilderDialog.feesAdded` ("Fees of {fee} {symbol} are added on top", new). `defaults` (a `Partial<PrizeDraft>` a new prize starts from; `initial` still wins) and `restrictions` (the `PrizeGateKind`s offered, all by default). `meta.json` updated. Not in the design export.
 - `SwapOfferDialog`: `depositFees(token)`, what an offer costs on top of its amount (the export priced two of the token's fees, still the default); `ui.swapOfferDialog.hint` and `locks` say "incl. fees" where they said "incl. 2 fees", since the host's may be more (the app's include the approval's). `meta.json` updated. Not in the design export.
 
@@ -691,22 +691,22 @@
 - tokens.css, the native layer: `--shadow-fab`, the Chats tab's FAB's shadow (the prototype's `0 8px 24px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.3)`, the same in both themes); `platform.spec.ts` lists it with the shell's.
 - `LongPressMenu`: a tap outside (Esc as before) closes it only when the press started on the veil. The press that opened the menu started on the row, under where the veil now is, and its release could end in a click on the veil (Chrome's touch emulation sends one after a long hold), which closed the menu as it opened. A press on the veil that ends in no click (a drag, a `pointercancel`) is forgotten when the press is cancelled and whenever the menu opens again, so it can't close the next opening.
 - `ToastQueue.show` returns the toast's own dismiss: it takes that toast down early (its Undo can't work any more: the Chats screen sent the leave or delete as it went) and leaves a toast that has taken its place alone. Spec'd.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-07 — your own deleted message's corners on the web, by hand
 - `ChatBubble`: the deleted placeholder took the right-aligned corners for your own message (`sent`) whatever the layout, so on the web, where every bubble sits on the inline-start side, yours looked mirrored. It now has the bubble's shape (the small corner at the start) whoever sent it, and the mirrored one only with `mirror` (your own on the inline-end side: mobile, native), as the bubble does. The corners are logical, so RTL follows.
 
 ## 2026-11-07 — native: NativeAlert, the design's small confirmation (native N12, #10380), by hand
 - `NativeAlert` (src/native, exported from `native/index.ts`): the Design Notes' "Confirmations stay small alerts" (§1 Structure 4), which the prototype doesn't draw (it toasts instead). A card in the middle of the screen over the sheets' veil (`--veil-sheet`), `surface-1`, 20px radius, the menu's shadow: a title, an optional message, and Cancel and the action side by side (at least the touch target tall), the action in the accent or, with `danger`, in the library Button's danger look. The veil, Esc and Cancel dismiss it (`modal`; focus starts on Cancel and goes back after); `busy` holds both buttons while the action runs. It scales from 94% and fades in (220ms), and out in 180ms (`Presence`); it only fades with reduced motion. `meta.json` and the docs' Native group (Alert) have it.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-07 — native: NativeAlert as a notice (native N12 testing), by hand
-- `NativeAlert`: `confirmLabel` and `onConfirm` are optional. Without an action it's a notice with the dismiss button alone (labelled `cancelLabel`), as the You tab's Diamond button uses while buying Diamond waits for the wallet's PIN sheet. `meta.json` updated. Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- `NativeAlert`: `confirmLabel` and `onConfirm` are optional. Without an action it's a notice with the dismiss button alone (labelled `cancelLabel`), as the You tab's Diamond button uses while buying Diamond waits for the wallet's PIN sheet. `meta.json` updated. Not in the design export: to go back to it.
 
 ## 2026-11-07 — native conversation: right-aligned sent messages, the inset swipe (native N5b, #10369), by hand
 - `MessageGroup`: `mirror`, a sent run at the inline end (every kind: `.mirrored .message` justifies its items to the end) with `mirror` passed to `ChatBubble` and `VoiceMessage` (design notes §3.3, "sent bubbles right with mirrored corners"; the prototype lays sent messages out itself). `avatarSize` (34 by default; native groups 28, as the prototype's). `swipeStyle`: `gutter` (as before) or `inset`, the native swipe (notes §3.3, the Build Brief's late additions): the hint is a 32px circle with a 16px icon in the space the message frees, 4px in from the group's edge (past the avatar's column), fading and growing in (scale .6 → 1) as it's pulled; at 60px it's armed (accent, the icon `--on-accent`, a haptic, two bounces: none with reduced motion), and the pull stops at 90px. The prototype's `oc-swipe-arm` keyframes aren't in the export, so the bounces are ours. Hosts can set `--group-gap` (the avatar's gap; 10px by default, the prototype's 8px in native groups), `--group-ring` (the avatar's ring, `--surface-1` by default; the prototype's have none) and a marked row's tint: `--message-mark` (its colour: in-chat search's current match is accent-tinted in the prototype), `--message-mark-start` / `--message-mark-end` (how far it reaches past the message: -64px / -24px by default, the web's band) and `--message-mark-radius` (0; the prototype's is a rounded box 6px outside the row). `meta.json` updated.
 - `ChatBubble`: with `mirror`, the bubble (and its reactions, its Retry line) sits at the inline end, as its doc said it was for; nothing set it before. `VoiceMessage` the same. `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-07 — native: a toast for an action on its way (native N5b testing, #10369), by hand
 - `ToastQueue.showPending(message)`: a toast for an action still on its way (a block, whose Undo only works once it's in). It shows at once, in place of the one showing, with a small loader in place of its buttons, and stays until the action settles: `done(undo?)` gives the loader way to Undo (with `undo`) and the close, and starts the usual time (5s with Undo, 2.6s without); `failed()` takes it down. Settling does nothing to a toast that has taken its place, and Undo does nothing while it's pending. `NativeToast` has `pending`. Spec'd.
@@ -716,7 +716,7 @@
 
 ## 2026-11-07 — a reply's quote goes to its message (native N5b testing, #10369), by hand
 - `ChatBubble`: `onQuote`, the reply quote tapped (or Enter / Space on it): the quote is a button then, and the host goes to the quoted message. Without it the quote is only shown, as before. `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-07 — native: a toast tracks its operation to the end (native N5b testing, #10369), by hand
 - `ToastQueue`: a toast waiting on an operation never times out; once the operation is done it shows its result with a fresh timer (5s with Undo, 2.6s without). `PendingToast.done({ message, undo })` changes the toast in place (the same `id`, so it doesn't play in again) to its result's words. Undo can run an operation of its own (`AsyncUndo`: `pending` words and `run`, resolving to the result's words, or nothing when it failed): the toast stays, waiting with the loader, then says how it went, or goes. A plain function Undo dismisses at once, as before. Spec'd (the timing rules).
@@ -737,34 +737,34 @@
 - `ThreadPanel`: `list` and `composer` snippets, the host's own list of the replies and its own composer, in place of the panel's `MessageGroup`s and `MessageComposer`. The app lists a thread's replies with the same list as the conversation (paging, deep links, read marking, the message menu) and sends from the same composer, which the panel's own couldn't take. With a `list` the panel doesn't scroll it (the list scrolls itself) and `replyCount` gives "N people · N replies" its count. Without them the panel is as it was. `meta.json` updated.
 - `ThreadLink` (new): `ChatBubble`'s "N replies · Last reply …" line as its own component, now also opened with Enter or Space. `ChatBubble` renders it, and `MessageGroup` renders it under every other kind of message (media, voice, file, transfer, poll, prize, swap), from the message's `threadCount`, `threadLastAt` and `onOpenThread` (moved to every `GroupMessage`), above its reaction chips (`afterThread`), as a text bubble has it. Only text bubbles had a thread link. `meta.json` updated.
 - `behaviours/modal.ts`: `dialogOpen()`, whether a dialog is on the stack `DialogShell` and `use:modal` share, so a page's own Esc (the app's docked thread panel closing) leaves an Esc to the dialog over it.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-07 — threads: "N replies" as a card with faces and a selected state; Follow waits (4c), by hand
 - `ThreadLink`: a card as wide as what it says (it stretched across a message's grid cell under the non-text kinds), aligned with the message's start, with the hairline border (`--line-2`) and pill corners. `faces` (CSS backgrounds) shows those in the thread as an `AvatarStack` (20px, "+N" past four) before "N replies" and "Last reply …"; without faces it keeps the reply icon. `selected` (its thread is the one open beside the conversation) outlines it in the accent over a 12% accent tint; `aria-current`. `ChatBubble` takes `threadFaces` / `threadSelected` for it and `MessageGroup` passes a message's `threadFaces` / `threadSelected` (both on `GroupMessage`). `meta.json` updated; the docs' Messages section shows one of each.
 - `ThreadPanel`: Follow / Following shows a spinner in place of the bell and takes no click while `onFollowChange` is in flight, then the new state; a rejection leaves it as it was. It flipped at once (`Optimistic`); now `behaviours/waited.svelte.ts` (`Waited`, spec'd), which also keeps a host that updates its own value as the call starts from showing through early. The panel's follow spec follows the new behaviour.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-07 — a message's reactions come before its replies link (4c), by hand
 - `ChatBubble` and `MessageGroup` (every other kind): a message's reaction chips come first, overlapping the bottom edge of the message as without a thread, and `ThreadLink` after them, 6px below (its own `margin-top`). The link was above the chips, which then sat under it with a gap. `ReactionChips`' `afterThread` (that gap) is gone, as nothing is under a thread link now. `meta.json` updated (ReactionChips' props, ThreadLink's description).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-07 — pass 8: the thread link under the reactions, ported by hand
 - From the 2026-11-07 export (`pass-8-2026-11-07`: `ChatBubble` from source hash `c29c4968`, `MessageGroup` from `55d8a945`); its `.svelte` / `.logic.js` files not copied (both components are hand-converted with local edits: the SCSS port, deleted corners, `mirror` / `onQuote` / `avatarSize` / `swipeStyle` / marks, `ReactionChips`, the message actions, the thread link). `export-manifest.json`: those two hashes merged (and `pass: 8`). Our manifest had MessageGroup at `39508894` where the designer's prompt expected `3d539604`, and ChatBubble at `98c2e988` as expected; ported from the export's files as they are. The other hashes that differ from the export's manifest (pages, native, older components) aren't part of this pass and stay as they were.
 - `ChatBubble`: the thread link as pass 8's bordered pill: 34px high, `--radius-md`, a 1px `--line-2` border, transparent (hover `--overlay-1`, an open thread's link too, which keeps its accent border, as the export's hover rule); up to three overlapping 22px faces (`threadFaces`, ringed in `--surface-1`, no "+N"), or the reply arrow without them; "N replies" in `--accent-bright`, `--text-md` semibold; "· N new" (`threadNew`, new) in `--ink-2`; "Last reply …" in `--ink-4`; while its thread is open (`threadActive`, renamed from our `threadSelected`) the `--accent` border on `--accent-soft`. Aria-label "Open thread, N replies[, N new]" (`ui.chatBubble.openThread` / `openThreadNew`), title "Open thread", `role="button"`, focusable, Enter / Space. Under the reactions, which overlap the bubble's edge (as already ours). With `mirror` (native sent bubbles) the reactions and the link both sit at the inline end (the reactions sat at the start before): `ReactionChips` takes `mirror`.
 - `MessageGroup`: a message's `threadNew` and `threadActive` (with `threadCount`, `threadLastAt`, `threadFaces`, `onOpenThread`, which it already took) reach its link.
-- Not as the export: pass 8 draws the link inside `ChatBubble` only. Ours stays one component, `ThreadLink` (restyled to pass 8: `newCount`, `active`, `mirror`; `selected` gone), which `ChatBubble` draws and `MessageGroup` draws under every other kind of message (media, voice, file, transfer, poll, prize, swap), so every kind keeps its link and none shows two. The app's `GAPS.md` lists it.
+- Not as the export: pass 8 draws the link inside `ChatBubble` only. Ours stays one component, `ThreadLink` (restyled to pass 8: `newCount`, `active`, `mirror`; `selected` gone), which `ChatBubble` draws and `MessageGroup` draws under every other kind of message (media, voice, file, transfer, poll, prize, swap), so every kind keeps its link and none shows two.
 - Docs: `meta.json` (ChatBubble's `threadNew`, `threadActive`, its hashes; ThreadLink's and ReactionChips' props; MessageGroup's messages), `samples.ts` (`threadBubbleReceived`: faces, `threadNew: 2` and reactions; `threadBubbleSent`: `threadActive` and reactions) in Features › ChatBubble, with a link with no faces (the reply arrow).
 
 ## 2026-11-07 — a group's sender name is only as wide as itself, by hand
 - `MessageGroup`: the name above a run (`.name`, and `.name.sender`, which opens the profile) sat in the column as a stretched flex item, so it spanned the chat's width and a click anywhere along that line opened the profile. It's at the inline start now (`align-self: flex-start`, so RTL follows; a mirrored run's stays at the end), as wide as the name, up to the column (`max-width: 100%`), truncated with an ellipsis past it. Web and native alike. `ThreadPanel`'s root author sits in its own line and isn't a target: unchanged.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-08 — Learn: doc pages outside the tabs, numbered clauses, copy links (9a, #10132), by hand
 - `Learn`: `doc`, a doc page outside the tabs on the host's own path (the app's `/terms`, `/privacy`, `/guidelines`, `/csea-reporting`, `/diamond`): the doc layout (contents list, numbered sections, `section` deep links) with no tab current, the tabs linking through `learnPageHref` as when the host sets `page`. A doc without sections is its head alone, one column without the contents list. `belowDoc`: the host's own content after a doc page's sections (the moderators' checklist, the Diamond plans). `onCopySection`: a copy-link button beside every doc heading (shown while the heading is hovered or the button has focus, and always where nothing hovers), which hands the host the section's id. The footer has Terms and Privacy (`termsHref`, `privacyHref`, as Landing's, with its strings).
 - `learnContent.ts`: a section's body can be `blocks` (`LearnBlock`): paragraphs, bullets, terms and their meanings (`definitions`, side by side, stacked on a phone), and numbered clauses (`LearnClause`: the number as the doc writes it, an optional title, a body of blocks, so clauses nest). A doc's `lede` and `foot` are optional, a section's `paras` too, and `intro` is paragraphs before the sections in body text (a preamble). `LearnBlock` and `LearnClause` are exported from `pages/index.ts`.
 - Strings: `ui.learn.copyLink`, `ui.learn.copySectionLink`.
 - Docs: `meta.json` (Learn's `doc`, `belowDoc`, `termsHref`, `privacyHref`, `onCopySection`, its description), `samples.ts` (`learnDocPage`, a short terms-like doc) and Features › Page · Learn, a second frame with the doc page.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-08 — DiamondContent on a page (9a, #10132), by hand
 - `DiamondContent`: without `onClose` there's no ×, Maybe later or Done (a page has nothing to close). `onStartUpgrade`: Upgrade, and a timed member's Extend, hand over to the host instead of going on to the plans, and show without `onUpgrade`. The app's `/diamond` page can't take the payment itself (no PIN prompt outside the app), so it sends the person to sign in, or to the app's Diamond dialog. `meta.json` updated; Features › Wallet dialogs has a frame with it on a page.
@@ -779,26 +779,26 @@
 ## 2026-11-09 — Explore's guest banner stays at the foot of the pane, by hand
 - `ExploreCommunities`: the guest banner (`guest`) was `position: sticky; bottom: 0` in the flow after the content, so it only sat at the foot of the pane while the content was taller than it. With less (search with no text, "Searching…", a few results, none) it sat straight under the content, near the top. The scroller (`.explore`) is a flex column now (its children keep their height, `flex-shrink: 0`) and the banner's wrapper takes the space left over (`margin-block-start: auto`), so it sits at the foot of the pane in every view, browse and search alike, and stays sticky over content taller than the pane, which still scrolls clear of it at the end.
 - The language menu (`langPicker`, in the hero and in the search bar) went under the banner: it's trapped in its owner's stacking context (hero `z-index: 4`, sticky search bar `5`, banner `6`) and had no height limit, so with the banner always at the foot its last options ran under it (a press there hit Sign in), and in search, under the sticky bar, past the pane's foot with no way to scroll to them. With the menu open its owner goes over the banner (`.menu-open`, `z-index: 7`; the menu's scrim then covers the banner too), and the menu is capped to the room from its top to the pane's foot (`fitToPane`, measured on opening and again as the pane scrolls or resizes, so a language that shrinks the list under it, clamping the pane's scroll, doesn't leave it running past the foot; opened with under 120px of room, the pane first scrolls it up to have that, as far as its content alone can scroll (not counting the menu, absolute in the pane, which would otherwise hold the overflow open and have each cap clamp the pane back a step at a time; on every re-fit too, the pane's scroll is first brought within the content's own in one step), since the scrim keeps the pane from scrolling while it's open) and scrolls in it (`overflow-y: auto`, `overscroll-behavior: contain`). It's the only popover in the component (the sorts are tabs).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-08 — the native composer's keyboard-area panels (native N5c, #10370), by hand
 - `MessageComposer`: `focus()`, exported, puts the focus in the text box (without scrolling): the native host's keyboard glyph (the emoji button while its panel shows) brings the keyboard back in the panel's place. While the host's panel shows (`emojiActive`, or `plusActive` with `onPlus`), a send no longer puts the focus back in the text box, which raised the keyboard over the panel; with no panel, as before.
 - `MessageComposer`, native only (`[data-platform="native"]`): "Editing message" in `--accent-bright` (the Build Brief's late additions: "'Editing' is in accent"); the web keeps `--ink-2`.
 - **Toasts** (`src/native`): above a footer, at `--toasts-footer` + 12px when an ancestor sets it (the conversation puts its composer's height there, so a toast stays above it over the keyboard or a panel), else where it was (`--bar-end` + 64px).
-- `meta.json`: MessageComposer's `onEmoji` and Toasts' `above` docs say so. Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- `meta.json`: MessageComposer's `onEmoji` and Toasts' `above` docs say so. Not in the design export: to go back to it.
 
 ## 2026-11-08 — the native attach panel's colours and what sits over media (native N5c, plan 06/07), by hand
 - `tokens.css`, the native platform layer: `--attach-media`, `--attach-file`, `--attach-poll`, `--attach-crypto`, `--attach-swap`, `--attach-meme` (the attach panel's actions, each its glyph's colour and, at 16%, its circle's: the prototype's values as the native plan's 06 gives them, the same in both themes; Prize takes `--accent`), and `--on-media-chip`, `--on-media-badge`, `--on-media-ink` (a video's length over its thumbnail, the GIF badge over a GIF: a dark backing and white ink in both themes). The web doesn't get them. `platform.spec.ts` lists them with the native layer's tokens.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists the colours' light-mode question).
+- Not in the design export: to go back to it.
 
 ## 2026-11-08 — every kind of message mirrors its corners; GIFs at three quarters (native N5c), by hand
 - `MediaMessage`, `FileMessage`, `LinkPreview`, `TransferMessage`, `SwapOffer`, `PollMessage`, `PrizeMessage`: `mirror`, as `ChatBubble`'s and `VoiceMessage`'s: your own message at the inline end (native) has its grouped corners on the inline-end side (the bubble's tight corner top-end, the tail on the last of a run at the end-end corner), its inner top piece (a photo, a file's row, a transfer's card, a poll's head, a prize's hero) concentric with it, and the message aligned at the inline end. In the shared `message-shell` mixin (`&.mirror`) and each kind's inner piece. `MessageGroup` passes `mirror` to every kind (it passed it only to text and voice, so a sent photo in the native layout kept the received side's corners). Without `mirror` (the web) nothing changes. `meta.json`: each kind's `mirror` prop.
 - `MediaMessage`: a GIF is capped at 180 × 315 (was 240 × 420: three quarters, the aspect ratio kept as before). One size for every host (the library has no per-platform size for it); photos and videos are unchanged.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-09 — the composer's caption placeholder and a count on Send (native N5c), by hand
 - `MessageComposer`: `attachedPlaceholder`, the text box's placeholder while something's attached (`ui.messageComposer.addCaption`, "Add a caption", by default, as before); the native composer passes "Add a caption…" with photos and videos picked (the native plan's 06). `sendCount`: a count on Send's corner (how many photos and videos go), shown from 1; 0 by default, so nothing shows. The web passes neither and is unchanged. `meta.json`: both props.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-09 — the attach panel's action colours as tokens per mode (native N5c, plan 06 (c)), by hand
 - `tokens.css`: the attach panel's action colours are `--action-media`, `--action-file`, `--action-poll`, `--action-crypto`, `--action-swap`, `--action-meme` (they were `--attach-*`, one value for both themes): the dark values on `[data-platform="native"],[data-always-dark]`, the light ones (deepened for white, the native plan's 06 table) on `[data-platform="native"][data-mode="light"]`. `--on-media-*` unchanged. `platform.spec.ts` checks both modes' values.
@@ -808,7 +808,7 @@
 - `tokens.css`: `--bubble-ring` (`inset 0 0 0 1px var(--line-1)`) and `--bubble-shadow` (`0 0 transparent`) on every themed element: a received bubble's ring and every bubble's shadow, today's look. `--chat-bg` (#F2F1ED) on native light. `[data-platform="native"][data-mode="light"] [data-chat-surface]`: `--surface-0` → `--chat-bg`, `--field` and `--bubble-recv-bg` #FFFFFF, `--bubble-ring` none (transparent), `--bubble-shadow` `0 2px 2px rgba(36,31,42,.08),0 3px 5px rgba(36,31,42,.07)` (the app's conversation screen carries the attribute). `--sheet-edge` (a keyboard-area sheet's top line): `--line-1` on native (and always-dark), `--line-2` on native light. `platform.spec.ts` checks them.
 - Every message kind draws its edge with them: `ChatBubble`, `VoiceMessage` and the `message-shell` mixin (`MediaMessage`, `FileMessage`, `LinkPreview`, `TransferMessage`, `SwapOffer`, `PollMessage`, `PrizeMessage`, `ProposalMessage`): received `box-shadow: var(--bubble-ring), var(--bubble-shadow)`, sent `var(--bubble-shadow)` (was `none`). Web and dark: unchanged.
 - `MessageComposer`: `mediaLabel`, `onClearMedia` and `clearMediaLabel` (`ui.messageComposer.clearMedia`, "Clear"): with media attached and a label, a 24px row over the thumbnails, the label (mono 12px, `--ink-3`, announced politely) and Clear (13.5px, `--accent-bright`, a 44px tap area). The web passes none. `meta.json`: the three props.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-09 — the native light conversation's sent bubbles (native plan 00 (b), 04 (c)), by hand
 - `tokens.css`, the light conversation scope (`[data-platform="native"][data-mode="light"] [data-chat-surface]`): `--chat-bg` #F8F7F4 (was #F2F1ED); the received shadow `0 0 1px rgba(36,31,42,.15),0 1px 4px rgba(36,31,42,.15)`; sent bubbles solid accent with white text: `--bubble-send-bg` / `--bubble-reply` pink #D83862 / #B01E3E (the default), orange #EB7C0A / #963F06, blue #2B71D8 / #1855B5, green #00875A / #076447 (per `[data-accent]`), `--bubble-text` #FFFFFF, `--bubble-text-soft` rgba(255,255,255,.82), `--bubble-tick` rgba(255,255,255,.9). Inside a sent bubble (`[data-bubble-sent]`): the dark theme's content tokens (`--ink` … `--ink-4`, `--overlay-1/2/3`, `--line-1/2/3`), `--bubble-wave-off` rgba(255,255,255,.35), no shadow, `--accent-bright` (and `--bubble-link`) #FFD0D9 / #FFD9BF / #D4E5FF / #C8F5E3 per accent, and for orange `--bubble-text-shadow` `0 1px 1px rgba(110,38,0,.45)`. Global tokens unchanged; web and dark unchanged. `platform.spec.ts` checks every accent.
@@ -818,54 +818,54 @@
 - `MessageLongPressMenu` (new, `src/native`): a message's long-press menu (design notes §3.3; the Component Changes' "message long-press menu", built inline in the prototype). The message stays where it is and a copy of it sits over it above the dimmed, blurred chat (the message hides meanwhile). The copy is the message's row inside shells of its ancestors that keep their classes and custom properties but none of their layout, so it looks as the message does (a sent bubble's mirrored corners, the host's markdown rules); the ids and the `data-msg` / `data-index` / `data-id` the host finds its messages by are left off it. The quick reactions bar (a pill of 44px / 48px emoji, then +; the reader's own marked) and the action card (`NativeMenu`) line up with the bubble's start edge (received) or end edge (sent), 12px inside the screen. A tap outside, Esc, Tab or a pick closes it, everything fading together in 170ms; reduced motion: no scale or fade. `meta.json`, and the docs' Native › Message long-press menu.
 - `messageMenuPlacement` (`menuPlacement.ts`, spec'd): where they go, in the notes' order: reactions above and the card below, else the card above and the reactions below, else both above (the reactions on top), else both below (the reactions first). Ours, past the notes: when none fits (a tall message, a long card) the card scrolls on the roomier side, with the reactions across the message if they fit there; with too little room even for that (under three rows), the reactions sit at the top of the screen and the card at its bottom, over the message.
 - `MessageGroup`: `hoverBar` (true by default); off, a pointer that hovers gets no hover bar (notes §3.3: "No hover bar on native"), and a long-press or a right click opens the message's menu. `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-09 — one medium haptic as a message's long-press menu opens (native N5d), by hand
 - `haptics.ts`: `HapticStyle` is `'light' | 'medium'`; the browser fallback vibrates 10ms for light (as before), 20ms for medium. The host's haptics get the style (the app's: the Tauri plugin's light tap, or Android's long-press feedback / iOS's medium impact). Spec'd.
 - `MessageGroup`: `pressVibration` (true by default: the web's 8ms vibration on a touch long-press, as before); off, a long-press opens the menu without it, so the native host's own haptic as the menu opens is the only one. `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-09 — the long-press menus' lifted copy stays until the veil has faded (native), by hand
 - `MessageLongPressMenu` and `LongPressMenu`: on closing, the copy of the pressed message (or row) no longer fades with the veil, the reactions and the card. It stays as it is over the hidden original until the layer is gone (170ms), and only then is the original shown again: fading the copy let the dimmed screen show through where the message is, and the message then blinked back in. `LongPressMenu`'s copy loses its lift shadow as it settles; a small target's card (bigger than the target, and moved) still fades with the rest.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-09 — NativeAlert's checkbox, for "Don't ask again" (native N5d), by hand
 - `NativeAlert`: `checkLabel` puts a checkbox above the buttons (its label, `checked` and `onCheck`, controlled by the host, which reads it on confirm): the message long-press menu's delete confirm uses it for the web dialog's "Don't show me this again".
 - Docs: `meta.json` (NativeAlert's `checkLabel`, `checked`, `onCheck`).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-09 — the long-press menu's copy of a message can't be selected (native N5d), by hand
 - `MessageLongPressMenu`: the copy of the pressed message has `user-select: none` and no iOS callout (`-webkit-touch-callout: none`): it's a stand-in for the message, whose text the native conversation doesn't let be selected either (a long-press is the menu, which has Copy). No props changed.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-09 — the message long-press menu's placement, the native menus' scrollbar, a sheet on the keyboard (native N5d), by hand
 - `messageMenuPlacement` (spec'd): an optional `edges` (`MenuEdges`: what's kept from the frame's top and bottom, 12px by default). Past the notes' four placements, the whole card now goes over the message at the screen's bottom (the reactions above the message where they fit clear of it, else at the screen's top) before it would scroll; it scrolls only when it can't be whole anywhere (`order` `'over'` then covers both, `'scroll'` only the latter).
 - `MessageLongPressMenu`: the card is rendered hidden and measured as it lays out (its computed height, rounded up, so its max-height never cuts it short, even measured again while it scales in) rather than worked out from its rows; the edges it passes are 12px less the safe areas (the frame's insets), so what's under the veil (the composer) is room; the message's box is its bubble's (`data-oc-bubble`, else the first element down that draws a box of its own), not its text's, when a wrapped bubble is as wide as its row. No props changed.
 - `NativeMenu`: `::-webkit-scrollbar { display: none }` beside `scrollbar-width: none`, which Android's WebView doesn't support: a card that does scroll shows no scrollbar (the anchored and row long-press menus too).
 - `BottomSheet`: `keyboard` (px the soft keyboard covers, where the window doesn't shrink for it): while a field in the sheet has the focus, the sheet sits on the keyboard, as tall as it can be under the screen's top. `meta.json` updated.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-09 — no scrollbars in the native tree (native N5d), by hand
 - `global.css`: under `[data-platform="native"]` (the native root on `<html>`), no element shows a scrollbar: `scrollbar-width: none` and `::-webkit-scrollbar { display: none }`. Android's WebView reads only the `::-webkit-scrollbar` rules, so the global 8px scrollbar showed on the native tree's scrollers (the conversation, the chat list, settings…) whatever their own `scrollbar-width: none` said. Scrolling is unchanged.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-10 — a change the host gives up rolls back without an error (web 10a), by hand
 - `Optimistic` (`lib/behaviours/optimistic.svelte.ts`): a call that rejects with `{ cancelled: true }` rolls the value back as any rejection does, but doesn't set `failed`: the host gave the change up (the app asks a guest to sign in instead), so nothing went wrong and there's nothing to say. Any other rejection is as before. `optimistic.spec.ts` checks it. The components on it follow: `GroupPanel`'s mute and @everyone pills then say nothing (they said "That didn't go through. Try again."), and so do `GroupSettingsDialog`'s About page Mute and Favourite. `GroupPanel`'s `onMuteChange` docs and `meta.json` (`onMuteChange`, `onMuteEveryoneChange`) say so.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-10 — Safari's scrollbars are the design's thin grey ones (web 10a), by hand
 - `global.css`: `scrollbar-width: thin` and `scrollbar-color` go only to a browser that supports `scrollbar-color` (`@supports`). Safari (18.2 on) supports `scrollbar-width` but not `scrollbar-color`, and a scroller with `scrollbar-width` set drops the `::-webkit-scrollbar` rules for Safari's own bar: so Safari showed its system scrollbar (an overlay while scrolling, or a bar with a track where scrollbars always show), not the design's thin grey thumb on no track. It now reads the `::-webkit-scrollbar` rules (8px, the grey thumb, a transparent track), as the comment always meant; Chrome and Firefox are unchanged. The native tree's `scrollbar-width: none` stays outside it, so its scrollers still show none.
 - `MessageComposer` (its text box) and `Learn` (the contents list): no `scrollbar-width: thin` of their own, which `global.css` already gives every element where it applies (and which kept Safari's system bar). No props changed.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-10 — one CANCELLED for a change or step the host gives up (web 10a), by hand
 - `lib/behaviours/optimistic.svelte.ts` exports `CANCELLED` (`{ cancelled: true }`, frozen) and `isCancelled`, so the shape the host rejects with to give something up has one owner: the app throws `CANCELLED` (its `signInFirstOrCancel`, ProfileDialogScreen's sign-in steps) rather than writing the object again, and the library checks it with `isCancelled`. `Optimistic` uses it in place of its own check (no change in what it does); `ProfileDialog`'s sign-in "add" steps too (`siStep`, the same: back to the form with nothing said).
 - `Waited` (`lib/behaviours/waited.svelte.ts`) now treats a `CANCELLED` rejection as `Optimistic` does: the value from before stays and `failed` isn't set. `ThreadPanel`, its one user, doesn't show `failed`, so nothing on screen changes; the app's guest Follow rejects with it. No props changed. `optimistic.spec.ts` and `waited.spec.ts` check it.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it, "A change given up").
+- Not in the design export: to go back to it.
 
 ## 2026-11-10 — the composer keeps a draft quietly when the user backs out of a send (native N6), by hand
 - `MessageComposer`: `onSend` (and `onVoice`) resolving `false` keeps the draft (or the voice take in review) without the "Couldn't send" error a rejection shows: the user backed out of the send, as when they cancel the prompt to accept a chat's rules. Anything else it resolves to clears the draft as before. `meta.json` (both props' docs).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-10 — one home for the disappearing-message lengths; the composer's send docs (native N6 review), by hand
 - New `lib/durations.ts` (spec'd): `DISAPPEARING_DURATIONS` (the lengths, 1 hour … 30 days) and `durationMs` (a duration id in milliseconds, 0 for one that isn't). `TimedToggle`'s default list is `DISAPPEARING_DURATIONS`, where it was its own copy; `DmChatSettings` and `InfoPanel` use `durationMs` (`DmChatSettings` no longer exports one), and `GroupSettingsDialog`'s and `CreateGroupDialog`'s `durationMs` (null for one that isn't) wrap it rather than parsing again. The app's native details read both from here, so they offer what the web's picker does. Nothing on screen changes; no props changed.
@@ -876,7 +876,7 @@
 - `ChatRow`: `avatarUrl` (passed to its `Avatar`); `mentions`, unread mentions of the user, an "@" in the unread count's pill before it (as both old rows had it; its label `ui.chatRow.mentions`, "N unread mention(s)"); `typing` may be a string, who's typing ("Lucy is typing", "3 members are typing"), shown after the dots in the accent and cut off with an ellipsis, as the composer's typing strip has its words (`true` is the dots alone, as before).
 - `ChatListPanel`: passes a row's `avatarUrl` and `mentions` on to its `ChatRow`.
 - `meta.json` updated (`Avatar.url`, `ChatRow.avatarUrl`, `ChatRow.mentions`, `ChatRow.typing`).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-10 — TimedToggle's 8 lengths and its columns (web 08, native 10), by hand
 - `lib/durations.ts`: `DISAPPEARING_DURATIONS` (TimedToggle's own list without `options`) is now the plan's 8: 5 minutes, 15 minutes, 1 hour, 8 hours, 12 hours, 1 day, 1 week, 30 days. New `durationColumns(count, columns?)`: the host's `columns` when it's a positive whole number, else 4 when the count divides by 4, else 3. `durations.spec.ts` checks both.
@@ -885,23 +885,23 @@
 - `TimedToggle`: its choices grow open and shrink closed under the row (grid rows 0fr → 1fr with a fade, `--duration-base`, `--ease-out`; none under reduced motion) instead of appearing and vanishing at once. They stay in the DOM, `inert` and hidden while closed, so the close can play.
 - `ui.duration.minutes` reads "5 min" (was "5 minutes"), the plan's chip, where a disappearing length is shown (TimedToggle, InfoPanel's hint, the group settings' fact).
 - Docs: `meta.json` (TimedToggle's `columns`, `valueLabel`, `options`' doc); General's TimedToggle demo shows the default lengths.
-- The lengths and the column rule are the design's change of 2026-11-10 (the plan's web 08 changelog), ported by hand; `valueLabel` and "5 min" are ours, to go back to the design export (the app's `GAPS.md` lists them).
+- The lengths and the column rule are the design's change of 2026-11-10 (the plan's web 08 changelog), ported by hand; `valueLabel` and "5 min" are ours, to go back to the design export.
 
 ## 2026-11-10 — TimedToggle's subtitle, by hand (the review of #10458)
 - `TimedToggle`: new `subtitle`, the host's own words for the whole subtitle while on, in place of `prefix` and the value: "After {value}" around a length in its own case doesn't work where the preposition sets the case ("Nach 30 Tagen", "Po 1 dniu"), so the native details give each unit its phrase. Without it, nothing changes.
 - `TimedToggle`: the choices' grid lost its `four` class, which no rule styled (the columns come from `--cols`).
 - Docs: `meta.json` (TimedToggle's `subtitle`).
-- `subtitle` is ours, to go back to the design export (the app's `GAPS.md` lists it).
+- `subtitle` is ours, to go back to the design export.
 
 ## 2026-11-10 — a person's photo on UserChip (native N6, Invite people), by hand
 - `UserChip`: `photoUrl`, their photo, shown over the swatch (cropped to the avatar's circle, at each size). Without it, the swatch as before. The native Invite people screen's picks use it (the plan's "chips with avatar, first name, ×"). `meta.json` (the prop).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-10 — a search field password managers leave alone; a settings action with a line under it (native N6, Invite people), by hand
 - New `lib/searchInput.ts`: `SEARCH_INPUT_ATTRIBUTES`, what a search box's input carries so that it reads as a search, not a sign-in field (`type`, `inputmode` and `enterkeyhint` search, `autocomplete` off, and 1Password's, LastPass's, Bitwarden's and Dashlane's opt-outs). Android's autofill took the native Invite people search ("Search name or @username") for a login and popped a password manager's menu on focus.
 - `Field`: its live input carries `SEARCH_INPUT_ATTRIBUTES` (the browser's own clear button for a search input is hidden: the field draws its own) and is named by its placeholder (`aria-label`); its clear × no longer takes the focus from the input (so a phone's keyboard stays up), puts the focus back once it has cleared, and clears from the keyboard too (Enter or Space). No props changed. The native Invite people and Members screens use it for their search (the forward sheet already did); the app's other native search inputs spread `SEARCH_INPUT_ATTRIBUTES` themselves.
 - `SettingsAction`: `help`, a line under the label saying what it does (in the settings rows' help style; the icon centred on the label and the line). The native Invite link tab's Reset link uses it for "The current link stops working…", which was the card's note under it. `meta.json` (the prop, the description).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-10 — own pictures over the swatches in the rail, the conversation and the members (web L1), by hand
 - `NavRail`: `profileColor`, the user's swatch (an `Avatar` gradient key, violet by default), under `profileAvatarUrl` while it loads and in its place without one (the profile button had one fixed gradient).
@@ -909,66 +909,66 @@
 - `MessageGroup`: `avatarUrl`, the sender's picture over their colour (its `Avatar`'s `url`).
 - `GroupPanel`: a member's `image`, their picture over their colour, passed to `MemberRow` (which had `image` for bots and webhooks only) in the members list, the main view's members and the quick panel's online list.
 - `meta.json` updated (`NavRail.profileColor`, `ConversationHeader.avatarUrl`, `MessageGroup.avatarUrl`, `GroupPanel.members`' doc).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it). The app shows a person's or group's own picture over its swatch everywhere, and the swatch alone without one (the user's decision, 2026-11-10).
+- Not in the design export: to go back to it. The app shows a person's or group's own picture over its swatch everywhere, and the swatch alone without one (the user's decision, 2026-11-10).
 
 ## 2026-11-10 — the chat list's search folds the filters away; a DM's typing bubble (web L1), by hand
 - `ChatListPanel`: as a search starts, the All / Direct / Groups / Unread row folds away (grid rows 1fr → 0fr with a fade, `--duration-base`, `--ease-out`, the panel's gap above it folding too; kept in the DOM, `inert` and hidden while folded, as `TimedToggle`'s choices) as the results (or "no results") fade in; clearing the search plays it back, the pick kept. None of it moves under reduced motion. While folded, the filter doesn't narrow the results. `query` follows the host: the user's typing sticks until the host passes a different text, so the host clears a search by passing `''` (it was the initial text only, and the app started the panel again to clear it, which put the row back at once). `meta.json` (`query`'s doc). A stop-gap, replaced on 2026-11-11 by the search tabs (below).
 - `TypingIndicator`: `variant` (`'faces'`, the default, as before; `'bubble'`): a DM's typing bubble, the native plan's (04, "Typing"): the three dots in a received-style bubble (`--bubble-recv-bg`, its ring and shadow), no avatar (the web's has one since, with `showAvatar`: see the entry below), 34px tall, the small corner at the top's start (mirrored in RTL), fading and rising 4px in; the label is its accessible name (`role="status"`), not shown. Its dots don't move under reduced motion. The app's native conversation drew this bubble itself; it and the web's DMs now use this one. `meta.json` (`variant`); the docs' Messages frame shows it.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-10 — a DM's typing bubble with the typer's avatar, at the end of the list (web L1, web plan 05), by hand
 - `TypingIndicator`: `showAvatar` (bubble only, off by default), with `avatarUrl` and `avatarColor`: the typer's 34px `Avatar` (their picture over their colour, the colour alone without one) before the bubble, laid out as a received `MessageGroup` run is (its `--group-gap` and `--group-ring`), the two arriving together (the bubble's fade and 4px rise, now on the run; none under reduced motion). The web plan's 05 "Typing" has a DM's bubble as "avatar + three dots"; native's (native plan 04) has none, so it stays off there and the native conversation is unchanged. `meta.json` (the three props); the docs' Messages frame shows it.
 - `VirtualChatList`: `footer`, a snippet after the newest item, at the visual bottom (the first child, below the bottom spacer), scrolling with the items but not one of them (not virtualised, not in their heights). As its height changes the reading position holds, as for a row resized below the reading point: at the bottom the view stays there, so the footer comes into view; scrolled up, `scrollTop` takes the change, so nothing visible moves and the footer stays out of view below. The app's `ChatEventList` passes it on; the web's DMs put the typing bubble there (it was under the list, outside it, and took its height from the list's viewport). Without `footer`, nothing changes.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-10 — the Thread replies row hides while searching (web L1, web plan 04), by hand
 - `ChatListPanel`: the Thread replies row isn't shown while a search is on (web plan 04's Search: "The Thread replies row hides"); it comes back as the search is cleared. No props changed; `meta.json` (`showThreads`' doc).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-11 — the chat list's search tabs (web L1, web plan 04), by hand
 - `ChatListPanel`: while there's a query the filter tabs push out and the search tabs push in: a window one row tall over a track of the two rows, which moves up a row (the filters up and away, the search tabs up after them) over 400ms (`--ease-standard`), and back as the search is cleared, the filter's pick kept; the row out of view is `inert` and hidden once the push is over. None of it moves under reduced motion. The 2026-11-10 fold-away is gone. The search tabs are All results / Chats / People (`SegmentedTabs`, the filters' style; "All results", not "All", so the swap from the filters' All shows), each with its result count (`counts`); All's is every result, Chats' and People's added up. All shows a Chats section (its first 5) and a People section (its first 3), each headed with its label and total and ending in "+N more chats" / "+N more people" (an accent text button) that switches to that tab; Chats and People list every result of their kind, unheaded; the results fade in as a search starts and as the tab changes. A new search after the field is cleared starts on All. New prop `people` (`Row[]`: the people and bots a search found; filtered by title like `rows` without `onSearch`). Without `showTabs` the search tabs show alone while searching. Strings `ui.chatListPanel.searchTabs.{all,chats,people}`, `moreChats`, `morePeople`.
 - `lib/searchTabs.ts` (new, spec'd): `SEARCH_TABS`, `ALL_TAB_CAPS` (5 chats, 3 people), `searchTabCounts` / `searchTabBadges`, `searchSections` (each tab's sections, capped for All, with what's left for "+N more").
 - `SegmentedTabs`: the selected tab's plate slides to the picked tab, everywhere the bar is used (`--duration-slow`, `--ease-out`, width as well as place; none under reduced motion); the picked tab's hover stays off it. The plate follows the picked tab's measured box (a `ResizeObserver` on the tabs), so the tabs keep their widths and a long label still widens its tab; until it's measured, or while the bar is hidden, the picked tab draws its own plate as before. The export's plate doesn't move.
-- Messages, web plan 04's fourth tab, isn't built (no search across chats; the app's `GAPS.md`, "Chat list", has what a search of the messages on the device would take).
+- Messages, web plan 04's fourth tab, isn't built (no search across chats; the app's `GAPS.md`, "Message search across chats", has what a search of the messages on the device would take).
 - `meta.json` (`ChatListPanel.people`, `query`'s doc); the docs' chat list pattern has sample people (`patternPeople`).
-- Not in the design export: built from web plan 04, to go back to it (the app's `GAPS.md` lists it). The 2026-11-03 export's grouped search ("Still to port") is the reference for the exact look if it comes back. TODO(design): the badges' style, the push's easing, the plate's slide and the look of "+N more …".
+- Not in the design export: built from web plan 04, to go back to it. The 2026-11-03 export's grouped search ("Still to port") is the reference for the exact look if it comes back. TODO(design): the badges' style, the push's easing, the plate's slide and the look of "+N more …".
 
 ## 2026-11-11 — one gradient per swatch name, Avatar's (web L1), by hand
 - Every component that paints a person's, chat's, group's or community's face from a swatch name takes the five names `Avatar` has (violet, blue, teal, amber, plum) from its `AVATAR_GRADIENTS`, so a name is the same gradient everywhere: `DmPanel`, `UserDialog`, `ProfileDialog` (its communities), `GroupPanel`, `InfoPanel`, `ThreadPanel` (the faces), `BotDialog`, `InviteDialog`, `CreateGroupDialog`, `ManageDialog`, `ManageChannels`, `UserGroupDialog`, `ExploreCommunities` (the cards' avatars, not the covers), `NavRail` (the pins), `MemberRow`, `UserChip`, `TypingIndicator`. Each had its own copy, and they differed: the panels' blue, teal, amber and plum were other shades than `Avatar`'s (the chat list, the messages, the conversation header), `TypingIndicator`'s violet ran the other way, and `ManageDialog`, `ManageChannels`, `UserGroupDialog` and `ExploreCommunities` had a third set. The names only they have (rose, slate, sunset) keep their gradients.
 - The props that took four of the names take all five (plum added): `ConversationHeader.color`, `ChatListHeader.color`, `MessageGroup.color` (and `MessageGroupItem.color` in `lib/types.ts`), `TypingIndicator.avatarColor`; `GroupPanel`'s `color` and `InfoPanel`'s follow their maps. `meta.json` (those props' types and options, `TypingIndicator.colors`' doc, and the options of `MemberRow`, `UserChip`, `DmPanel`, `UserDialog`, `ActivityRow` and `InfoPanel`'s `color`).
 - The app picks every swatch with one function (`app/src/logic/swatch.ts`, over these five names), so an id gets the same one on every screen.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-12 — a suspended user in the chat list (web L6), by hand
 - `Avatar`: `suspended`, the face dimmed (0.45) with a small red ban mark (`--icon-ban` in `--status-danger` on a `--card` disc) where the online dot sits, outside the face so it isn't dimmed; no online dot while it's set. The mark grows with the dot on a big avatar.
 - `ChatRow`: `suspended` (users only), the avatar's suspended look and a "Suspended" tag after the name (`Pill`, danger tone, sm), so no online dot either. `ChatListPanel` passes its rows' `suspended` on, for the list's DMs and for the search's people.
 - `UserDialog` and `DmPanel`: `suspended`, the same tag after the name (`UserDialog`) or under it (`DmPanel`), and no online dot. Their avatars aren't dimmed.
 - String `ui.chatRow.suspended` ("Suspended"), used by all three. `meta.json` (`Avatar`, `ChatRow`, `UserDialog`, `DmPanel`: `suspended`).
-- Not in the design export: the user's decision (2026-11-12), to go back to it (the app's `GAPS.md` lists it). TODO(design): the dimming, the mark and the tag.
+- Not in the design export: the user's decision (2026-11-12), to go back to it. TODO(design): the dimming, the mark and the tag.
 
 ## 2026-11-11 — the composer's popups say they're open (web toasts), by hand
-- `MessageComposer`: its popups (the + menu, the mention list, the emoji and GIF picker) carry `data-composer-popup`, so a host can keep its own layers clear of them: the app's toasts and achievement toast, which sit just above the composer, move up above an open one rather than cover it (the app's `GAPS.md`, "Toasts"). No prop or look changes.
+- `MessageComposer`: its popups (the + menu, the mention list, the emoji and GIF picker) carry `data-composer-popup`, so a host can keep its own layers clear of them: the app's toasts and achievement toast, which sit just above the composer, move up above an open one rather than cover it. No prop or look changes.
 - Not in the design export: to go back to it.
 
 ## 2026-11-12 — a busy Button (web L6, the moderation dialogs), by hand
 - `Button`: `busy` (off by default): a call the button started is under way. A spinner in the label's colour (`currentColor`, the icon's size, `oc-spin`) takes the icon's place before the label, the variant's look stays (a disabled busy button keeps the disabled look, with the spinner), and it can't be pressed (`aria-disabled`, `aria-busy`, `cursor: progress`). The app's Suspend user and Freeze confirm dialogs use it on their action while it runs. `meta.json` (`busy`).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it). TODO(design): the export's dialogs swap the label ("Sending…") instead; the design has no busy button.
+- Not in the design export: to go back to it. TODO(design): the export's dialogs swap the label ("Sending…") instead; the design has no busy button.
 
 ## 2026-11-12 — a pending toast in the host's toast layer (web L6), by hand
 - `lib/toasts.svelte.ts`: `ToastLayer.showPending(toast)` shows a toast for an operation still on its way (`ShownToast.busy`: `UndoToast`'s loader in place of the action and the ×, no time limit; the layer's `action()` and `close()` do nothing while it waits) and returns a `PendingToast`, whose `settle(toast)` puts how it went in its place: the same `id`, so the host's toast changes in place rather than playing in again, with the new toast's own `duration` from then. Settling a pending toast another has replaced does nothing. A host hands it to the components below with `setPendingToastHost` / `getPendingToastHost` (the `PendingToastHost` type), beside `setToastHost`; nothing about `show` changed. Spec'd (`toasts.spec.ts`). The app's platform moderators' unfreeze and un-suspend use it ("Unfreezing Book Club…", then "Book Club unfrozen"). Native's `ToastQueue.showPending` is the same idea for the native toasts. `meta.json` (`UndoToast.busy`'s doc).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it). TODO(design): the design has no pending toast on the web.
+- Not in the design export: to go back to it. TODO(design): the design has no pending toast on the web.
 
 ## 2026-11-12 — UserDialog tells the host it has gone, and hands off to a moderator's dialog (web L6), by hand
 - `UserDialog`: its moderator action and Message played the exit and then called only `moderatorAction.onAction` / `onMessage`, never `onCancel`, so a host whose action didn't close the dialog itself kept it mounted, invisible (`.closing`, `pointer-events: none`) over the page: after Suspend user from the app's user card the card's layer stayed until the next navigation, and a card opened again sat beside it. Both now call `onCancel` after the action, once the exit has played (the 2026-10-23 entry's "closes the dialog" now holds).
 - `moderatorAction` takes `handOff` (optional): an action that opens another dialog in this one's place calls `onAction` at once, with no exit (`DialogFlow.handOff`), so the backdrop stays and the host replaces the dialog. The app's Suspend user uses it: the suspend dialog takes the card's place over the same backdrop, with a back arrow to the card. `meta.json` (`moderatorAction`'s type and doc, `onMessage`'s doc).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-12 — the chat list search's Groups tab (web, the user's decision), by hand
 - `ChatListPanel`: a fourth search tab, Groups (All results / Chats / People / Groups), with its badge (All's now counts the groups too), and All's Groups section after People: its first 3, headed with its label and total, ending in "+N more groups" that switches to the tab; Groups lists every group found, unheaded. New prop `groups` (`Row[]`: the public groups a search found, rows like `people`'s; filtered by title without `onSearch`). Strings `ui.chatListPanel.searchTabs.groups`, `moreGroups`, and `groupMembers` ("{count} members", for the host's rows' preview line).
 - `lib/searchTabs.ts`: `SEARCH_TABS` has `'groups'`, `ALL_TAB_CAPS.groups` is 3, `SearchFound` has `groups`, and `SearchKind` names a tab of one kind of result (spec'd).
 - `SegmentedTabs`: a label stays on one line (`white-space: nowrap`): a label too long for an equal share widens its tab, the others giving way, instead of breaking onto a second line inside the plate. With four search tabs "All results" took two lines in the chat list at a 349px panel. Tabs whose labels fit keep their equal widths, as before.
 - `meta.json` (`ChatListPanel.groups`); the docs' chat list pattern has sample groups (`patternGroups`).
-- Not in the design export, nor in web plan 04 (its search has chats, people and messages): the user asked for public groups back, as the old UI's search had them. TODO(design): the Groups tab, its section and its rows (the app's `GAPS.md` lists it).
+- Not in the design export, nor in web plan 04 (its search has chats, people and messages): the user asked for public groups back, as the old UI's search had them. TODO(design): the Groups tab, its section and its rows.
 - Review of #10477 (2026-11-12, by hand): `SegmentedTabs` never spills out of its bar. One-line labels could add up to more than the bar (four search tabs with two-digit counts below ~330px, a long translated label in a native `sm` bar), and `min-width: auto` kept every tab at its full label. Now a bar too narrow for every label at its full width is `tight` (measured from the labels' full widths, the counts and the dots: `lib/tabsFit.ts`, spec'd), and its tabs shrink with their content (`flex: 1 1 auto; min-width: 0`), a label ending in an ellipsis (`padding-block` keeps its descenders under the clip); counts and dots don't shrink. A bar whose labels fit draws as before: equal tabs, a long label widening its own. `ChatListPanel`: the list's sections derived is `listSections` (it was `groups`, which the new prop's name now has to itself) and the search's is `resultSections`; no prop changes.
 
 ## 2026-11-11 — sign-up's terms as a notice again, not a checkbox, by hand, at the user's request
@@ -978,7 +978,7 @@
 ## 2026-11-11 — Banner's action takes the keyboard, and Banner can be dismissed (web 10b), by hand
 - `Banner`: its action (a `role="button"` span) did nothing on Enter or Space; now both press it, as on a button (`RoundIconButton`'s way). No look changes.
 - `Banner`: `onDismiss` (optional): a ghost `IconButton` × ("Dismiss", `ui.common.dismiss`) at the end of the bar, which calls it; pulled into the bar's padding, so the bar keeps its height. Without it the bar is as before. The app's layout switch banner (web 10b, `shell/LayoutSwitchBanner`) uses both, where it drew its own × beside the bar on a second card. `meta.json` (`onDismiss`).
-- Not in the design export: to go back to it (the app's `GAPS.md`, "Layout switch"). TODO(design): the export's Banner has no dismiss.
+- Not in the design export: to go back to it. TODO(design): the export's Banner has no dismiss.
 
 ## 2026-11-16 — a call with no length (web 5a), by hand
 - `CallEvent`: an ended call's line under its title was its `duration`, " · ", then its `time`, so a call with no length read " · 10:00". The parts that are there are joined, so it reads "10:00". No props changed. The app's call events (web 5a) show a call that never said it ended, but isn't in progress any more, with no length.
@@ -994,21 +994,21 @@
 ## 2026-11-16 — a message's tips (web 5a), by hand
 - `ReactionChips`: `tips` (`Tip[]`: `amount`, `symbol`, `logo` as a CSS background, `mine`, `label`), a chip per token before the reactions, in the reactions' chip look with the token's logo (14px) before the amount; the viewer's own marked as their own reactions are (`mine`), who tipped as its tooltip (`label`). Not a button, never folded into "+N". The row shows with tips alone.
 - `ChatBubble`: `tips`, passed to its chips; `MessageGroup` passes a message's `tips` (`GroupMessage.tips`, `lib/types.ts`) to the chips under the kinds that don't draw their own, and shows them with tips alone. `meta.json` (`ReactionChips.tips`, `ChatBubble.tips`).
-- Not in the design export: the app shows the tips a message got (web 5a), as the old trees' tip thumbnails do. To go back to it (the app's `GAPS.md` lists it). TODO(design): the tip chip.
+- Not in the design export: the app shows the tips a message got (web 5a), as the old trees' tip thumbnails do. To go back to it. TODO(design): the tip chip.
 
 ## 2026-11-16 — a link's video player (web 5a), by hand
 - New `PlayerCard`: a link's video player (a Twitch stream, video or clip) as the old trees' `TwitchPlayer` showed it: a 16:9 poster (the link's image, a play button, the title over a shade, the site's `logo`) that loads the player (`src`, an iframe with `allow="autoplay; fullscreen"`) only when clicked, as the player starts as it loads, and goes back to the poster whenever it can't show; where it can't play (no `src`, or narrower than `minWidth`, 400 for Twitch) a row linking to the site (`href`, http(s) only) with `watchLabel`. Measures its width with a 534px sizer that gives way to a narrower bubble. Strings `ui.playerCard.play`, `ui.playerCard.watch`. Nothing lies over the player.
 - `ChatBubble`: `players` (`PlayerCard`'s props without `side`), before the link cards, which makes the bubble carded and 542px wide (the player's 534px plus the inset). `meta.json` (`PlayerCard`, `ChatBubble.players`).
-- Not in the design export: the app plays a Twitch link in its message (web 5a), as the old trees did. To go back to it (the app's `GAPS.md` lists it). TODO(design): the player's poster and link row.
+- Not in the design export: the app plays a Twitch link in its message (web 5a), as the old trees did. To go back to it. TODO(design): the player's poster and link row.
 
 ## 2026-11-16 — proposals in MessageGroup (web 5a), by hand
 - `lib/types.ts`: `GroupMessage` takes `{ kind: 'proposal' }` with `ProposalMessage`'s props, and `MessageGroup` renders it (with its reactions and thread under it, as the other kinds).
 - `ProposalMessage`: its type prop is `topic` (it was `kind`, which a message's kind takes in the union); `state` can also be `adopted` (decided, not yet executed: "Adopted", good) or `failed` (adopted, but its execution failed: "Failed", bad; new string `ui.proposalMessage.failed`); a host that passes `myVote` (null for none) owns the vote, and the card remembers a vote cast here only when it's left out (it remembered one whatever `myVote` was, so a vote that failed still read "You voted to adopt"); Adopt, Reject and Proposal details press on Enter and Space. `meta.json` (`topic`, `state`, `myVote`'s doc), the docs' sample (`topic`).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-17 — ConversationHeader's call buttons follow what the chat offers, by hand
 - `ConversationHeader`: the voice call button shows only with `onVoiceCall`, so a chat that offers one call (a broadcast, or joining the call going on) shows one button. A channel shows the call buttons too, where it hid them, since channels have calls; the host's `showCall` decides. New `callIcon` (`'video' | 'phone'`, default `'video'`): a phone for joining a voice call. `meta.json` (`callIcon`, `onVoiceCall`'s doc). Used by the app's conversation header (web 7b, #10125).
-- Not in the design export: to go back to it (the app's `GAPS.md`, "Calls").
+- Not in the design export: to go back to it.
 
 ## 2026-11-17 — CallPanel picks the microphone, speaker and camera, by hand
 - `CallPanel`: `devices` (`CallDevices`: `mics`, `speakers`, `cameras`, and the `mic`, `speaker` and `camera` in use) and `onSelectDevice(kind, id)`. A small chevron on Mute opens a menu of microphones and speakers above the control bar, and one on Camera a menu of cameras, each only where there's more than one; the one in use is ticked. Esc or a click outside closes it. Strings `ui.callPanel.microphone`, `speaker`, `camera`, `cameras`, `audioDevices`. `meta.json` (`devices`, `onSelectDevice`). Used by the app's call view (web 7b, #10125), which had lost the device choice the old prebuilt call gave.
@@ -1016,7 +1016,7 @@
 
 ## 2026-11-17 — CallPanel's broadcast controls, by hand
 - `CallPanel`: `speak` (`'ask' | 'asked'`) and `onAskToSpeak`: a broadcast's viewer, who can't send their microphone or camera, gets Ask to speak in place of Mute, Camera and Share (pressed once asked). `requests` (`CallSpeakRequest[]`: `id`, `name`, `initial`, `grad`), `onApprove(id)` and `onReject(id)`: the host's requests to speak as cards under the top bar, each with Not now and Let them speak. Strings `ui.callPanel.askToSpeak`, `askedToSpeak`, `requests`, `wantsToSpeak`, `approve`, `reject`. `meta.json` (the five props). Used by the app's call view (web 7b, #10125), for the broadcasts the old prebuilt call handled.
-- Not in the design export: TODO(design), the minimal controls agreed for broadcasts until there's a design (the app's `GAPS.md`, "Calls").
+- Not in the design export: TODO(design), the minimal controls agreed for broadcasts until there's a design.
 
 ## 2026-11-17 — RoundIconButton's accept variant, by hand
 - `RoundIconButton`: `variant="accept"`, white on `--status-online`, for answering a call: the accent `on` read as a second red button beside Decline. `meta.json` (`variant`'s options). Used by the app's incoming call card (web 7b, #10125).
@@ -1044,20 +1044,20 @@
 
 ## 2026-11-16 — a video reply's thumbnail has a play glyph (web 5c), by hand
 - `ComposerContext.thumbVideo` (optional): the reply strip's `thumb` is a video's first frame, so a small play glyph sits over it, as on the media tray's video tiles and the old trees' reply strips. Without it the thumbnail is as before. The app now passes a reply's picture as `thumb` (a photo, a video's first frame, a GIF, a meme). No component props changed (`ComposerContext` is a type), so no `meta.json` change.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it). TODO(design): the export's thumbnail has no video glyph.
+- Not in the design export: to go back to it. TODO(design): the export's thumbnail has no video glyph.
 
 ## 2026-11-16 — MessageComposer's GIF tab shows the host's results (web 5c), by hand
 - `MessageComposer` (and `ComposerBar`, passed through): `gifs` (`ComposerGifs`: `items`, `ComposerGif`s with a key, image, size and title; `status` `idle` / `loading` / `failed`; `notFound` with the query and related terms), `onGifSearch(query)` (as the tab opens or the picker opens on it, a category picked, typing paused for 500ms from 3 characters, emptied, or a related term picked: "" for Trending, else the words or the category's: "reactions", "celebrate", "crypto", "thank you"), `onMoreGifs()` (the grid scrolled near its end, not while a page is loading) and `onPickGif(gif)` (the picker closes). With `onPickGif` the picker has its GIF tab. The tiles are buttons shaped as each GIF is, in the same two-column masonry; a spinner shows while a page loads, "No GIFs found" / "GIFs couldn't load. Check your connection." when there's nothing to show, and "No GIFs for “…”" with the related terms as chips for a search that found none. New strings `ui.messageComposer.gifsNone`, `gifsFailed`, `gifsNoMatch`. Without `gifs` the placeholder tiles and `onGif` are as before (the docs). `meta.json` (the four props on both, `onGif`'s doc).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it). TODO(design): what each category searches for, and the loading, empty, failed and nothing-found states.
+- Not in the design export: to go back to it. TODO(design): what each category searches for, and the loading, empty, failed and nothing-found states.
 
 ## 2026-11-16 — MessageComposer lists bot commands for a "/" (web 5c), by hand
 - `MessageComposer` (and `ComposerBar`, passed through): `onCommandQuery(query)` hears the draft's first line while it starts with "/" (a bot command being typed, with any arguments after it), and undefined once it doesn't; `commands` (`ComposerCommand`: key, name, description, bot name, avatar, parameters with `required`; literal text) are listed over the text box in place of the mention list, drawn as it is (↑ ↓, Enter or Tab to pick, Esc to close until the draft changes), each with its parameters as small tags (the required ones filled) and its bot; `onPickCommand(command)` resolves true when the command went (the draft is emptied) or false (the draft stays, the list closed until it changes). While a pick waits (the host asking for arguments), the list stays closed. New string `ui.messageComposer.commands`. `meta.json` (the three props on both).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it). TODO(design): the design has no bot command list.
+- Not in the design export: to go back to it. TODO(design): the design has no bot command list.
 
 ## 2026-11-19 — web GIFs as big as photos; the picker is emoji only without GIFs (web 5c), by hand
 - `MediaMessage`: a GIF is capped as a photo is (360 × 420), where since 2026-11-08 every host had native's three quarters (180 × 315). `compactGif` keeps native's, by choice; `MessageGroup`'s `compactGifs` passes it to every media message, and the native tree's groups set it (the conversation, message info, pinned messages). `meta.json` (both).
 - `MessageComposer`: without a GIF handler (`onGif` / `onPickGif`, none while editing, say) the picker shows its emoji, whatever tab was picked last: it had kept the GIF tab with the docs' placeholder tiles and no tabs to leave it. The tab picked is kept for when GIFs are on offer again. No props changed.
-- Not in the design export: to go back to it (the app's `GAPS.md`).
+- Not in the design export: to go back to it.
 
 ## 2026-11-19 — MessageComposer's GIF tab: a failed load retried, keyboard categories (web 5c review), by hand
 - `MessageComposer`: a search whose load failed is asked for again (`onGifSearch`) when it's asked for once more (the picker reopened on the GIF tab, the tab picked, the same category picked). It had been asked once per change, so a failed Trending or category stayed failed until something else was typed. The rule is `asksForGifs` (`lib/gifAsk`). A typed search still waiting for typing to pause is dropped when the picker closes or the Emoji tab is picked. The category chips are buttons (Enter and Space pick them, with a focus ring), where they were spans that took only a click. No props changed.
@@ -1082,7 +1082,7 @@
 
 ## 2026-11-19 — ChatRow's preview text as the host renders it, by hand
 - `ChatRow`: `previewText` (optional `Snippet<[string]>`): the preview's text as the host renders it, in place of the plain text, as `ChatBubble`'s `body` does for a message. `ChatListPanel`: `previewText`, passed to the chats' rows only: the people and groups a search found keep their plain line (a username, a bot's description, a member count). `meta.json` (both). A link in it is plain text in the row's colour, and a spoiler stays hidden: clicking either opens the chat (`pointer-events: none`). The app passes its `Markdown` (one line), so a latest message's markdown shows as it does in the old trees' rows, not as raw `**` and `_` (web and native chat lists).
-- Not in the design export: the export's preview is plain text (the app's `GAPS.md`, "Chat list").
+- Not in the design export: the export's preview is plain text.
 - The host's rendering has no margins of its own in `.preview-text` (`> :global(*) { margin: 0 }`): the app's `Markdown` is a `<p>`, whose browser margins (1em each side) had made the preview line 41.9px and the row 86px, where plain text gives 16.9px and 70px.
 
 ## 2026-11-19 — ChitDialog's streak ring fills from milestone to milestone, by hand
@@ -1100,7 +1100,7 @@
 - `ReplyQuote` (new): `ChatBubble`'s reply quote moved out (`name`, `text`, `sent`, `onOpen`), looking and behaving as before (a button that goes to the quoted message with `onOpen`, Enter / Space too). `tile` shapes it as the first tile of a card in a 4px-inset shell (the shell's top corners above, mirrored with `mirror`, 6px below, 4px over the next tile). `ChatBubble` draws it in place of its own markup; no `ChatBubble` props changed. `meta.json` (new entry).
 - `MediaMessage`, `VoiceMessage`, `FileMessage`, `TransferMessage`, `SwapOffer`, `PollMessage`, `PrizeMessage`, `LinkPreview`: `quoteName`, `quoteText` and `onQuote`, as `ChatBubble`'s: the quote at the top of the message, inside its shell (a tile over the media or card; in the voice bubble's padding as in a text bubble's). The tile under it takes 6px top corners. `MessageGroup` passes them through with the rest of the message. `meta.json` (the three props on each).
 - Used by the app's conversation (web and native): a reply sent as a photo, video, GIF, voice message, file, transfer, poll, prize or swap showed no quote.
-- Not in the design export: the design quotes only in text bubbles. TODO(design): a quote over media and cards (the app's `GAPS.md`, Media messages).
+- Not in the design export: the design quotes only in text bubbles. TODO(design): a quote over media and cards.
 
 ## 2026-11-20 — @user mentions semibold, as a message's links, by hand
 - The app's `<profile-link>` takes its weight from its inline style, now `var(--msg-link-weight, 700)` (one template for both builds: `PROFILE_LINK_TEMPLATE` in the app's `rollup.extras.mjs`, which vite puts in `index.html` and rollup in the production page).
@@ -1112,26 +1112,26 @@
 - `ChatBubble`: `deletedBy` (who, as named: "you", "a moderator", a name; the whole line from 2026-11-20, below) and `deletedAt` ("Today at 14:32"). With either, the deleted placeholder is a `<button>` (its send time still inline, its look unchanged) with a popover, `Tooltip`'s inverted label, "Deleted by {name}" over the time, 8px above the placeholder at its start edge (its end edge when `mirror`), linked by `aria-describedby` (kept in the page while hidden). It opens on hover after 400ms (a pointer that hovers), on keyboard focus, and on a tap or click; it closes as the pointer leaves, on blur, Esc, a second tap (or Enter) or a press elsewhere. A mouse click keeps it open (the hover has opened it, or is about to); a long-press (500ms, the host's message menu) changes nothing. Where it wouldn't fit above inside the nearest scroller, it goes under the placeholder. The rules are `lib/deletedPopover` (specced). Without either prop, the placeholder is the plain one as before. New string `ui.chatBubble.deletedBy`. `meta.json` (both props).
 - `GroupMessage` (a text message's fields are `ChatBubble`'s) carries them, and `MessageGroup` passes them through as it spreads a message's fields; no change to either.
 - `Tooltip`: `detail`, a second line under the label (500 weight, a little faded), and `id`, on the label, for a target's `aria-describedby`. Without them it's as before. `meta.json` (both).
-- Not in the design export: from a Claude Design spec of 2026-11-19, to go back to it (the app's `GAPS.md`).
+- Not in the design export: from a Claude Design spec of 2026-11-19, to go back to it.
 
 ## 2026-11-20 — the deleted message's popover: the host's words, pen taps, closed when it goes (#10553 review), by hand
 - `ChatBubble`: `deletedBy` is now the popover's whole first line as the host words it ("Deleted by Alice"), where it had been the name the library put in its own English "Deleted by {name}": a host in another language filled the name in its own words ("dir", "вами"), so the line mixed languages. `ui.chatBubble.deletedBy` is gone. `meta.json` (`deletedBy`).
 - `ChatBubble`: only a pointer that hovers in opens the popover on its rest and closes it as it leaves: a mouse, or a pen above the screen (no buttons as it enters). A pen that can't hover enters and leaves with its tap, which had opened the popover with its click and closed it at once with its leave; it's now a tap, as a touch is. The rule is `hoversIn` (`lib/deletedPopover`, specced).
 - `ChatBubble`: the popover closes when its placeholder goes (the message revealed or undeleted, its info gone), so it doesn't come back open, and its document listeners go with it. No props changed for either.
-- Not in the design export (the app's `GAPS.md`).
+- Not in the design export.
 
 ## 2026-11-20 — a deleted message's popover over its neighbours; its hover bar beside it, by hand
 - `MessageGroup` / `ChatBubble`: an open deleted-message popover painted under the message before it. Each group is its own stacking context (`.group`: `position: relative; z-index: 0`), and a chat list laid out newest first (VirtualChatList, column-reverse) puts the earlier message later in the document, so it painted over the popover reaching into it. `ChatBubble` marks its placeholder `data-oc-popover-open` while the popover is open, and the group holding it comes forward (`.group:has([data-oc-popover-open])`, `z-index: 3`), past a raised group's hover bar (1) and the hosts' sticky date pills (1 on the web, 2 native), under dialogs and toasts. No props changed.
 - `MessageGroup`: a deleted message's hover bar sits beside its placeholder, 8px past its end (its start when mirrored), centred on it, where it had sat over the short bubble's start, above its top edge: in the bubble's middle and under its popover. Inside the bubble's height and past its edge, it meets neither the bubble nor the popover (8px above or below it). The pointer keeps the bar showing across the gap to it. Scoped to deleted placeholders: every other message keeps web 05's placement (over the bubble, at its end where it's wide enough, else its start). It's flat, with no drop shadow (the user's request): `.bar.beside` keeps only the 1px `--line-2` ring every bar has, which with its `--surface-3` background stands it off the page in light and dark. Every other bar keeps its shadow. The rules are `lib/hoverBar` (`barPlacement`, `overBubble`, specced). No props changed.
-- Not in the design export (the app's `GAPS.md`).
+- Not in the design export.
 
 ## 2026-11-20 — a revealed deleted message: a bin with who deleted it and when; read-only reactions; DeletedPopover, by hand
 - `DeletedPopover` (new): the deleted message's "who deleted it and when" moved out of `ChatBubble` (same rules, same layering hook, `data-oc-popover-open`), wrapping what it marks. `placeholder` is the deleted placeholder as before (its look moved with it; without who or when it's the plain placeholder); `mark` is a revealed message's bin, `label` its accessible name, its popover placed on the page (`position: fixed`, its end edge at the bin's, above it or under it where it wouldn't fit), so a media message's clipped corners don't clip it, and closed as the page scrolls. `meta.json` (new entry).
 - `ChatBubble`: `revealed` (a deleted message's content shown): a bin in the ticks' place on either side, the old desktop's, opening `deletedBy` / `deletedAt` in its popover. The spacer's copy of the stamp keeps a plain bin for its room. New string `ui.chatBubble.deletedMark` ("Deleted message"). `meta.json` (`revealed`).
-- `MediaMessage`: `revealed`, `deletedBy`, `deletedAt`, as `ChatBubble`'s (the bin white on the media's own chip). `meta.json` (the three). Other kinds (voice, file, transfer, swap, poll, prize, proposal, link) take no `revealed` yet: the app's `GAPS.md`.
+- `MediaMessage`: `revealed`, `deletedBy`, `deletedAt`, as `ChatBubble`'s (the bin white on the media's own chip). `meta.json` (the three). Other kinds (voice, file, transfer, swap, poll, prize, proposal, link) take no `revealed` yet: #10803.
 - `MessageGroup` / `GroupMessage`: `revealed` (a deleted message revealed) puts its hover bar beside its bubble, as a deleted placeholder's (flat, 8px past its end, centred, clear of the bubble and the bin's popover; `barBeside` in `lib/hoverBar`, specced), and `barNote` (resource key or literal text) is a short note in the bar before its ⋯, plain muted text in the toolbar, not a button: the app passes "Deleted" for a revealed message (the user's request). Every other message's bar is as it was. No component props changed (`GroupMessage` fields).
 - `ReactionChips`: without `onToggle` the chips are shown read only (not buttons, a default cursor), where they had been buttons that did nothing. `MessageGroup` passes `onToggle` (and `ChatBubble`'s `onToggleReaction`) only with its `onReact`, so a message offering no reactions (a revealed one, a read-only chat's, a pinned or info screen's) shows its own read only. No props changed.
-- Not in the design export (the app's `GAPS.md`).
+- Not in the design export.
 
 ## 2026-11-20 — OfflineStrip: the app's offline notice across the top (#10564), by hand
 - `OfflineStrip` (new): a slim full-width notice for the app being offline, the offline `Banner`'s tone and icon (`--status-chit` / `--status-chit-soft` over `--surface-1`, `--icon-offline`), its text centred and wrapping to a second line rather than losing its end (at least 28px, `--text-sm` medium). Its height is the host's `--offline-strip` (0 closed), which the host sets on the root from the bindable `height` (the strip's height open) and keeps its frame clear of. The component registers `--offline-strip` as a `<length>` (`@property`) and transitions it on `<html>` over 0.2s (`--ease-out`; none with reduced motion), so the strip and the host's frame open and close together. The host positions it. Its `role="status"` text is always in the page, set only while `shown`, so screen readers announce it. Used by the native shell (under the status bar, its screens' `--safe-top` moved down) and the web app (above the whole app, its frame moved down). `meta.json` (new entry).
@@ -1142,7 +1142,7 @@
 - New mixin `glyph-room($room: 0.25em)` (`styles/_mixins.scss`): `padding-block: $room` grows the clip box, `margin-block: -$room` takes it back, so the element's size in the layout, its text's position and the button's height don't change (checked: every docs element's content and margin box the same before and after, light mode pixel diff only at the uncovered glyph tails).
 - Applied to the one-line clipped text set at line-height 1–1.1: `Button` `.label`, `AmountCard` `.shown`, `CallEvent` `.title` / `.sub`, `ChatPicker` `.chat-name`, `DialogShell` `.title` (every dialog's title), `Field` `.placeholder`, `ListSectionLabel` `.label`, `MessageComposer` `.chip-meta`, `MessageGroup` (sender name), `PageHeader` `.title`, `ThreadLink` `.thread-meta`, `TransactionRow` `.sub-text`; features `CallPanel` `.top-title`, `DiamondContent` `.address`, `JoinGateDialog` `.address-text`, `LeaderboardDialog` `.name`, `MiniCall` `.title`, `NavRail` `.label` / `.heading-label` / `.profile-name` / `.profile-handle`, `ProfileDialog` `.kv-id` / `.current-id` / `.kv-value.mono`, `ThreadList` `.scope` / `.group-name`, `ThreadPanel` `.chat`, `VideoTile` `.label`. Native kit buttons are the library `Button`. No props changed.
 - The room must not be clipped again by a parent: `NavRail`'s `.profile-text` no longer has `overflow: hidden` (each line truncates itself; with it, a name's accent and a handle's g/j/q stayed cut). `MessageGroup`'s sender name truncates in a new inner `.name-text` (`pointer-events: none`) that carries the room, so the name's own box, its hit target (a button with `onSenderClick`), focus ring and the rect a profile popover anchors to stay one line tall (11.5px) and clicks just above or below it don't land on it.
-- Left: labels at line-height 1.2 keep descenders but can lose up to 1px off an accented capital or a Vietnamese stacked accent (the app's `GAPS.md`).
+- Left: labels at line-height 1.2 keep descenders but can lose up to 1px off an accented capital or a Vietnamese stacked accent.
 
 ## 2026-11-21 — a name still loading: Skeleton's shimmer (#10563), by hand
 - `SkeletonText` (new): a piece of text still loading (a user's name): Skeleton's shimmer as a short bar on the text's line (Skeleton's first line: 11px high, 6px corners; `width`, default 132px, shrinking with its line down to 48px; the line's height kept, so nothing moves as the text comes in). The bar is `aria-hidden`; it reads `label` in the text's place, visually hidden (default `ui.common.loading`, "Loading…"). Exported from `lib/index.ts`; `meta.json` (new entry); a demo under Skeleton in the docs.
@@ -1150,7 +1150,7 @@
 - `ChatRow`: `titleLoading` (optional, default false): the title (a DM's user's name) is still being fetched: `SkeletonText` in its place, `Avatar`'s `loading`, and no Suspended tag. `ChatListPanel` passes it through on its rows. `meta.json` (`titleLoading`).
 - `ConversationHeader`: `titleLoading`, as `ChatRow`'s, for the name and the avatar. `NativePageHeader`: `titleLoading`, `SkeletonText` in the title's place (the host passes `Avatar`'s `loading` in its avatar snippet). `meta.json` (both).
 - All of it is Skeleton's shimmer (`--skeleton-base` / `--skeleton-sheen`, keyframes `oc-shimmer`, stopped under reduced motion by `tokens.css`).
-- Used by the app (web and native): the first chat list can now show before every user it names has loaded. A DM whose user was still on the way showed "Unknown User" with its swatch until they arrived, in the chat list and the open chat's header (the app's `GAPS.md`, "Chat list").
+- Used by the app (web and native): the first chat list can now show before every user it names has loaded. A DM whose user was still on the way showed "Unknown User" with its swatch until they arrived, in the chat list and the open chat's header.
 - Not in the design export: the export has no loading name.
 
 ## 2026-11-21 — Spinner: `delay`, by hand
@@ -1167,7 +1167,7 @@
 - `tokens.css`: comment only. The `--text-*` sizes already follow `--text-scale` (2026-11-04, for the native tree); the web tree now sets it too, on `<html>` while it's mounted, from the app's font size setting (Profile's), and removes it when it unmounts. No token changed.
 - `ChatRow`: the preview and typing lines' `12.5px` and `'Plus Jakarta Sans', sans-serif` are now `var(--text-md)` (12.5px) and `var(--font-sans)`, so the chat list's previews follow the scale with the rest of the row. Same size and face at the default scale.
 - `ProfileDialog`: with a host (`onAppearance`), the Interface size sample bubbles are `var(--text-base)` (13.5px) rather than a fixed `13.5px`, so they show the size the host's scale gives. Without a host (the docs) they scale by the design's own factors, as before.
-- Left (the app's `GAPS.md`, "Font size setting"): the components whose text is a px size rather than a token don't follow the scale (28 in `lib/components`, 26 in `features/components`); each can move onto a token or `text-size($px)`.
+- Left (#10794): the components whose text is a px size rather than a token don't follow the scale (28 in `lib/components`, 26 in `features/components`); each can move onto a token or `text-size($px)`.
 - Docs: the Foundations page's `--text-scale` note and `text-size()`'s comment say both trees set the scale, on `<html>`.
 - Not in the design export: the export doesn't scale text.
 
@@ -1176,7 +1176,7 @@
 - `GroupMessage` / `MessageGroup`: the `daily_result` kind renders it, with the group's `side`, `lastInGroup` and `mirror`, as the other cards.
 - `ChatPicker`: `onBack` (optional), passed to `DialogShell`: a back arrow in the header to the dialog it took the place of (the app's puzzle dialog, sharing its result). Without it, as before. `meta.json` (`onBack`).
 - Used by the app: web's conversation (with Play) and native's (no Play; its pinned messages and message info without the grid), and web's share from the puzzle dialog.
-- Not in the design export: the design has no result card (the old trees' `DailyResultContent`). TODO(design): ask for one (the app's `GAPS.md`, "The result card in a chat").
+- Not in the design export: the design has no result card (the old trees' `DailyResultContent`). TODO(design): ask for one (#10654).
 
 ## 2026-11-23 — tipping again from a tip chip (web 5b, #10117), by hand
 - `ReactionChips`: a `Tip` takes an `id` (the host's id for its token), and `onTip(id)`: with both, the tip chip is a button (Enter and Space press it; a pointer and a hover, as the reaction chips have) that tips again in that token. Without either it's shown only, as before.
@@ -1190,7 +1190,7 @@
 - `lib/avatarGradients` (new): `AVATAR_GRADIENTS` moved out of `Avatar`'s module script, so a plain module can read it (the app's shared wallet logic colours a token by its ledger's swatch); `Avatar` still exports it.
 - `NativePageHeader`: `titleTag` (optional), a pill right after the title (a token page's price), as `PageHeader`'s, in the native header's sizes (22px, mono 12px, `--overlay-2`, `--ink-3`). Without it, the title is as before. `meta.json` (`titleTag`).
 - `NativePageHeader` (2026-11-24, from testing on Android): `size="lg"`'s title row is at least a touch target tall (`--touch-target`, 44/48px), with or without buttons beside it, as every row in the prototype carries its icons. A tab root without header buttons (the Wallet tab) had a 24px row, its title 12px higher than Chats' and crowding what's under it; now every root's title sits at the same height. Roots with buttons are unchanged. No props changed.
-- Not in the design export (the app's `GAPS.md`, "Native wallet").
+- Not in the design export.
 
 ## 2026-11-23 — the activity feed's rules out of ActivityPanel, for the native Activity tab (native N13), by hand
 - `lib/activityFeed.svelte.ts` (new, specced): what `ActivityPanel` decided inline, unchanged: the `ActivityItem` type (moved here; `ActivityPanel` re-exports it, so `features/index.ts` and its importers are as they were), the All / Mentions / Payments tabs (`ACTIVITY_TABS`, `ACTIVITY_TAB_LABELS`, `activityTabItems`), each tab's unread badge (`activityTabCounts`, null where there's none), a day heading's place (`startsDay`), and `ActivityReadMarks`, the marks that show at once and roll back with `failed` when the host rejects (`open` and `markAll` now return a promise that settles with the mark). In `lib/` so the app's `logic/` may import the item's type.
@@ -1210,13 +1210,13 @@
 - `ActivityRow`: `avatarUrl` (to `Avatar`'s `url`, the swatch under it) and `tips`: before the reactions, a chip per token as `ReactionChips`' tip chip (the token's logo and the total, who tipped as its tooltip; not a button), the first four then "+N", wrapping rather than widening the row; its text is `--text-sm`, so it follows the font size setting (L4), and the chip grows with it (`min-height`). `meta.json` (both).
 - Used by the app: the web feed and the native Activity tab (which passes `avatarUrl` and `tips` to its `ActivityRow`s).
 - 2026-11-24, the user's decision: no Polls tab. A Polls tab after Payments (`ACTIVITY_PANEL_TABS`, the type `poll`, `ui.activityPanel.tabPolls` / `noPolls` / `noPollsBody`) was in this change's first version and is gone before it merged: the tabs are All / Mentions / Payments on the web and native alike (`ACTIVITY_TABS`, as before), and a poll vote, with no type, is under All only. Why: poll votes are low-signal and rare, four tabs are tight on a phone, and the web and native should have the same feed; the issue's "poll votes' tab" came from its text, not a design decision.
-- Not in the design export: its feed has no poll votes, pictures or tips (the app's `GAPS.md`, "Activity feed, first cut").
+- Not in the design export: its feed has no poll votes, pictures or tips.
 
 ## 2026-11-25 — MessageGroup: the host's own message kinds (`customContent`), by hand
 - `lib/types`: `GroupMessage` takes a new kind, `CustomGroupMessage` (`kind: 'custom'`): `customKind` (which of the host's snippets draws it), `fallback` (plain text shown in a text bubble where the host has none) and the reply quote fields the other kinds have. Everything else a message carries (id, time, reactions, tips, its thread, `menu`, `swipeLeft` …) is `GroupMessageBase`'s, as for any kind.
 - `MessageGroup`: `customContent` (optional, `Record<string, Snippet<[index: number]>>`, keyed by `customKind`): a custom message is drawn by its snippet, given the message's index, full width in the column up to 560px, under its reply quote if it has one; its reactions, tips and thread link under it, its hover bar and menu, as for the other kinds that aren't text. With no snippet for its kind it's a text bubble with `fallback`. The library knows nothing of what the kinds are. `meta.json` (`customContent`).
 - Used by the app (web L6c): the moderation channel's report cards (`moderation_report_content`, `reported_message_content`), which the app draws itself; the native conversation passes none, so it shows their words as before.
-- Not in the design export: the export has no way to hand MessageGroup a kind of the host's (the app's `GAPS.md`, "Platform operators and moderators").
+- Not in the design export: the export has no way to hand MessageGroup a kind of the host's.
 ## 2026-11-24 — ChatListHeader: the community's picture, by hand
 - `ChatListHeader`: `avatarUrl` (optional), the community's picture over its `color` swatch, as the header's comment says it shows ("the community's avatar"); it drew the swatch only, so the web's chat list never showed a community's picture. `ChatListPanel`: `headerAvatarUrl`, passed to it. Without them, as before. `meta.json` (both).
 - Used by the app: the web's chat list passes the community's `avatar.blobUrl` (none: the swatch, as everywhere on the web).
@@ -1273,7 +1273,7 @@
 ## 2026-11-24 — AchievementsDialog: its groups exported, for native CHIT (N11 #10379), by hand
 - `AchievementsDialog`: the groups' metadata (key, label, icon, colour), which the dialog kept inline, moved to its module script as `ACHIEVEMENT_GROUPS` and exported, so the native Achievements screen lists the achievements under the same groups in the same order. The dialog reads it as before: its look and behaviour are as they were. No props changed, so `meta.json` is as it was.
 - Used by the app: the native Achievements screen (CHIT's View all). `ClaimCalendar`, `AchievementToast` (`speed` 1.25, `outroSpeed` 1.8, the "Challenge solved" kicker) and `Confetti` (`within`) are used as they are.
-- Not ported: `PuzzleDialog`'s `layout="screen"` (`topInset`, `backIcon`, `backFlip`). The dialog plays Bridges only, so the app's puzzle (every game) is drawn by the app on both trees (the app's `GAPS.md`, "Native CHIT").
+- Not ported: `PuzzleDialog`'s `layout="screen"` (`topInset`, `backIcon`, `backFlip`). The dialog plays Bridges only, so the app's puzzle (every game) is drawn by the app on both trees.
 - Not in the design export: the export keeps the groups inside the dialog.
 
 ## 2026-11-26 — ClaimCalendar: `layout="card"`, for the native CHIT screen (N11 #10379), by hand
@@ -1351,7 +1351,7 @@
 ## 2026-11-30 — PanelCover and IconButton: a cover's buttons stay solid on hover, by hand
 - `PanelCover`'s actions (the user profile dialog's close, and the DM, group and info panels' cover buttons) and `IconButton`'s `overlay` variant turned see-through on hover: their solid `--card-2` gave way to `--btn-hover` alone, a light tint that on a cover's image is next to nothing, so the button all but went (#10667). On hover they now lay `--btn-hover` over their own `--card-2`, the tint the other dialogs' close buttons show (`DialogShell`'s ghost `IconButton` on the card), as `ProfileDialog`'s cover buttons already did.
 - No props changed: no `meta.json` change.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it.
 
 ## 2026-11-30 — ChatListHeader: the chats and a community the same height, by hand
 - `ChatListHeader`: a community's header is as tall as the chats' (54px, the design's chats header), so switching between the two doesn't move the panel (#10745). It was 58px: the community's 38px picture set its row, where the chats' is the kebab's 34px. The picture keeps its size and takes the row's 34px, as the kebab does (#10643), standing 2px into the header's padding above and below. Both kinds take the taller of the kebab and the community's name and meta line, so at a larger text size (where the two lines outgrow 34px) they still match. No props change, so `meta.json` is unchanged.

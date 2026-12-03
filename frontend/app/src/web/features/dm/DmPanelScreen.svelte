@@ -96,7 +96,7 @@
 </script>
 
 {#if panel !== undefined && userId !== undefined}
-    <!-- OpenChat has no read receipts setting, so the panel gets no handler and hides the row (GAPS.md) -->
+    <!-- OpenChat has no read receipts setting, so the panel gets no handler and hides the row -->
     <DmPanel
         {...panel}
         coverHandlers={{ close }}

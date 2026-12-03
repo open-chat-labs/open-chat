@@ -1,7 +1,7 @@
 <!-- A call ringing here (web 7b): a card in the window's top-right corner over the app, with the
      ringtone while the user isn't in another call. Accept opens the chat and joins; Decline
      declines; ✕ or Esc only stops the ring here (logic/video/incomingCall). TODO(design): no design
-     has an incoming call; built from library parts (GAPS.md, "Calls"). -->
+     has an incoming call; built from library parts (GAPS.md, "Incoming call"). -->
 <script lang="ts">
     import {
         allUsersStore,

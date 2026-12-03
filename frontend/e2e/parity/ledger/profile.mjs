@@ -96,7 +96,7 @@ export const rows = [
             "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:195",
             "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:70",
         ],
-        desktop: { missing: "no badges, and only the online dot (GAPS.md)" },
+        desktop: { missing: "no badges, and only the online dot (#10810)" },
         mobile: { missing: "no badges; last online only in a DM's header" },
     },
     {
@@ -125,7 +125,7 @@ export const rows = [
             "components_mobile/home/profile/ViewUserProfileModal.svelte:136",
         ],
         desktop: SUSPEND,
-        mobile: { missing: "no native screen for it (GAPS.md)" },
+        mobile: { missing: "no native screen for it (#10842)" },
     },
     {
         id: "profile-own-card",
@@ -134,7 +134,7 @@ export const rows = [
             "components/home/profile/ViewUserProfileModal.svelte:150",
             "components_mobile/home/profile/ViewUserProfileModal.svelte:116",
         ],
-        desktop: { missing: "your own card has no way to your profile (GAPS.md)" },
+        desktop: { missing: "your own card has no way to your profile (#10810)" },
         mobile: { missing: "your own profile sheet has no way to the You tab" },
     },
     {
@@ -160,7 +160,7 @@ export const rows = [
         id: "profile-voting-hotkey",
         capability: "Copy your voting hotkey, to add to a neuron",
         legacy: ["components/home/profile/UserProfile.svelte:594"],
-        desktop: { missing: "not shown (GAPS.md)" },
+        desktop: { missing: "not shown" },
         mobile: { missing: "not shown; v2 had none either" },
     },
     {
@@ -212,7 +212,7 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:410",
             "components_mobile/home/user_profile/Appearance.svelte:82",
         ],
-        desktop: { missing: "no language row (GAPS.md)" },
+        desktop: { missing: "no language row (#10824)" },
         mobile: { missing: "only Welcome's language sheet, before signing in" },
     },
     {
@@ -224,7 +224,7 @@ export const rows = [
         ],
         desktop: { untested: "not yet" },
         mobile: {
-            missing: "doesn't apply to touch (GAPS.md); v2 had none either (difference to decide)",
+            missing: "doesn't apply to touch; v2 had none either (difference to decide)",
         },
     },
     {
@@ -283,7 +283,7 @@ export const rows = [
         capability: "Link another way to sign in, or unlink one",
         legacy: ["components/home/profile/LinkedAuthAccounts.svelte:42"],
         desktop: { untested: "not yet; passkey and Internet Identity only (GAPS.md)" },
-        mobile: { missing: "read only; linking is on the website for now (GAPS.md)" },
+        mobile: { missing: "read only; linking is on the website for now (#10834)" },
     },
     {
         id: "profile-link-device",

@@ -3,7 +3,7 @@
      blocked users' messages, how calls start, the ringtone (a value menu; picking one plays it for a
      moment), and which restricted communities and groups show (not in an app store build). The
      design's read receipts, typing indicator, link previews, translation and auto-download aren't
-     settings the app has (GAPS.md). -->
+     settings the app has. -->
 <script lang="ts">
     import {
         adultEnabledStore,

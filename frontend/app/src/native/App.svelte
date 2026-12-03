@@ -88,7 +88,7 @@
     });
 
     // The --text-* sizes follow --text-scale: the font size setting times the platform's own font
-    // scale, which needs a native bridge (GAPS.md), so 1 for now. Only while the tree is mounted, so
+    // scale, which needs a native bridge (#10831), so 1 for now. Only while the tree is mounted, so
     // no other tree inherits it.
     $effect(() => {
         root.style.setProperty("--text-scale", String(textScaleOf($fontScaleStore, 1)));
@@ -101,7 +101,7 @@
     followDocumentDirection();
 
     // A share from another app for no chat in particular needs the chat picker, which isn't built
-    // yet (GAPS.md): say so rather than drop it. A Direct Share to a chat goes to its draft.
+    // yet (#10832): say so rather than drop it. A Direct Share to a chat goes to its draft.
     function shareUnavailable() {
         toastStore.showFailureToast(i18nKey("native.shareUnavailable"));
     }

@@ -6,7 +6,7 @@ import type { ComposerAttachKind } from "@openchat/ui/src/lib/types";
 // and registering a webhook (its dialog). The others aren't offered: /gif (the GIF picker is the
 // composer's own), /search (no search in the conversation yet), and the bot developers' and the
 // seasonal ones (/register_bot, /update_bot, /remove_bot, /witch, /test-msg), whose screens the
-// new web UI doesn't have (GAPS, "Bot commands").
+// new web UI doesn't have (GAPS.md, "Bots for developers, and bots on native").
 const POSTS_ITSELF = ["diamond", "faq"];
 const BUILDERS: Partial<Record<string, ComposerAttachKind>> = { poll: "poll", crypto: "crypto" };
 

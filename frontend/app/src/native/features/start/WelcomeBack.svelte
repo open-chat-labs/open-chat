@@ -1,7 +1,7 @@
 <!-- Welcome back (native design notes §3.1, Welcome Back Options 1a): a pushed page of the ways in,
      14px apart: Sign in with passkey (accent, "Fastest"), and Link with existing account; "New to
      OpenChat? Create an account" under them. No Internet Identity or email sign-in in the app.
-     Recover with phrase isn't here: the backend has no recovery phrase (GAPS.md). A passkey sign-in
+     Recover with phrase isn't here: the backend has no recovery phrase. A passkey sign-in
      is the client's (signIn): signed in, the app takes over; a passkey with no account goes on to
      Pick a username; a failure says why. -->
 <script lang="ts">

@@ -2,7 +2,7 @@
      ZoomedVideo): an image pans and zooms (core/zoom: pinch or wheel, double click to zoom in or
      out), a video plays with its controls (one at a time), a GIF loops. Esc, the close button or a
      click outside the media closes it. The web and native conversations both open it, until the
-     design's MediaViewer is ported to the library (src/web/GAPS.md, Design pass 6); its close button
+     design's MediaViewer is ported to the library (#10804); its close button
      keeps clear of a phone's status bar (--safe-top). -->
 <!-- TODO(design): the library's MediaViewer (sender, actions, swipe between items, chrome that fades) -->
 

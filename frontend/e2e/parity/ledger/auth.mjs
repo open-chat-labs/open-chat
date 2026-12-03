@@ -13,7 +13,7 @@ const EMAIL_BY_HAND = {
 };
 const PASSKEY_ONLY = {
     missing:
-        "the start offers a passkey or a linking code only, as v2's did (GAPS.md: other accounts sign in on the website)",
+        "the start offers a passkey or a linking code only, as v2's did (other accounts sign in on the website)",
 };
 
 const SIGN_UP_AND_IN =
@@ -90,7 +90,7 @@ export const rows = [
         desktop: NOT_YET,
         mobile: {
             untested:
-                "not yet (in a phone's browser from the URL; the apps don't get the link's ref before sign-in: GAPS.md)",
+                "not yet (in a phone's browser from the URL; the apps don't get the link's ref before sign-in: #10832)",
         },
     },
     {
@@ -103,7 +103,7 @@ export const rows = [
         ],
         ...both({
             untested:
-                "not yet (the form says why, and trying again goes without it; no proceed / cancel prompt: GAPS.md)",
+                "not yet (the form says why, and trying again goes without it; no proceed / cancel prompt)",
         }),
     },
     {
@@ -114,8 +114,7 @@ export const rows = [
             "components_mobile/onboard/SignUp.svelte:176",
         ],
         desktop: {
-            untested:
-                "not yet (creating the account is agreeing; the terms open in a new tab: GAPS.md)",
+            untested: "not yet (creating the account is agreeing; the terms open in a new tab)",
         },
         mobile: {
             untested:
@@ -234,7 +233,7 @@ export const rows = [
         capability: "Pick the app's language before signing in",
         legacy: ["components/onboard/OnboardModal.svelte:90"],
         desktop: {
-            untested: "not yet (Landing's language menu; none in the sign-in dialog: GAPS.md)",
+            untested: "not yet (Landing's language menu; none in the sign-in dialog: #10824)",
         },
         mobile: { untested: "not yet (Welcome's language sheet)" },
     },
@@ -248,8 +247,7 @@ export const rows = [
         ],
         desktop: NOT_YET,
         mobile: {
-            missing:
-                "no guest mode: signed out, every page is the start (GAPS.md, native notes §3.1)",
+            missing: "no guest mode: signed out, every page is the start (native notes §3.1)",
         },
     },
 ];

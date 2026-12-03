@@ -141,7 +141,7 @@ export const rows = [
             "components_mobile/home/activity/ActivityEvent.svelte:141",
         ],
         // the chips show each token's total, where the old ones counted the tippers
-        ...both({ untested: "not yet (each token's total, not the tippers' count, GAPS.md)" }),
+        ...both({ untested: "not yet (each token's total, not the tippers' count)" }),
     },
     {
         id: "activity-crypto",
@@ -161,7 +161,7 @@ export const rows = [
             "components/home/activity/ActivityEvent.svelte:119",
             "components_mobile/home/activity/ActivityEvent.svelte:101",
         ],
-        ...both({ untested: "not yet (under All only, GAPS.md)" }),
+        ...both({ untested: "not yet (under All only, decided 2026-11-24)" }),
     },
     {
         id: "activity-swap-accepted",
