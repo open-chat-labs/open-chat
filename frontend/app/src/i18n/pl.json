@@ -3299,6 +3299,7 @@
         "votersPublic": "Wyborcy będą jawni"
     },
     "preferredLanguage": "Preferowany język",
+    "preferredLanguageCaps": "JĘZYK",
     "premiumItem": {
         "botEmojis": "Pakiet emoji bota",
         "customProfileBackground": "Niestandardowe tło profilu",

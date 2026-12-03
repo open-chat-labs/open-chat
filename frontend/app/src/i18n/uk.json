@@ -3299,6 +3299,7 @@
         "votersPublic": "Виборці будуть публічними"
     },
     "preferredLanguage": "Бажана мова",
+    "preferredLanguageCaps": "МОВА",
     "premiumItem": {
         "botEmojis": "Набір емодзі бота",
         "customProfileBackground": "Фон профілю на замовлення",

@@ -19220,6 +19220,17 @@
         "doc": "Literal text (the host's translation) in place of a chat setting's own title and hint."
       },
       {
+        "name": "chatAvailability",
+        "type": "Partial<Record<Exclude<keyof ChatSettings, 'ringtone'>, 'disabled' | 'hidden'>>",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "{}",
+        "doc": "Chat settings the user can't change here: 'disabled' shows the toggle greyed out (say why in its chatText hint), 'hidden' leaves the row out."
+      },
+      {
         "name": "themePref",
         "type": "'system' | 'dark' | 'light'",
         "default": null,
@@ -19251,6 +19262,39 @@
         "required": false,
         "componentDefault": "'default'",
         "doc": ""
+      },
+      {
+        "name": "languages",
+        "type": "{ code: string; name: string }[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "The interface's languages, each its code and its own name, for Appearance's language menu (with onLanguage)."
+      },
+      {
+        "name": "language",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The code of the language in use."
+      },
+      {
+        "name": "languageTitle",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Literal text (the host's translation) in place of the language menu's own heading."
       },
       {
         "name": "storageUsedMB",
@@ -19338,7 +19382,18 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Whether a username is free (checked before saving a new one)."
+        "doc": "Whether a username is free (checked before saving a new one); a rejection is an error, as onSave's."
+      },
+      {
+        "name": "handleProblem",
+        "type": "(handle: string) => string | undefined",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Why a username typed can't be one (resource key or literal text), or nothing when it can: shown as it's typed, and nothing is saved until it can. Without it, the dialog's own check (3+ letters, numbers and underscores)."
       },
       {
         "name": "onPreviewRingtone",
@@ -19525,7 +19580,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": ""
+        "doc": "Open the ways to earn CHIT (the CHIT section's \"Ways to earn more\"): it replaces this one, over the same backdrop (no exit plays). Without it, the row isn't offered."
       },
       {
         "name": "onDiamond",
@@ -19547,7 +19602,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Save the profile fields. Reject to keep the editor open with an error."
+        "doc": "Save the profile fields. Reject to keep the editor open with an error: the given one when it rejects with { reason } (resource key or literal text)."
       },
       {
         "name": "onLogout",
@@ -19657,7 +19712,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Set (or clear) your name in a community; rolls back with an error on rejection."
+        "doc": "Set (or clear, with null) your name in a community. Rolls back with an error on rejection: the given one when it rejects with { reason } (resource key or literal text)."
       },
       {
         "name": "onChatSettings",
@@ -19680,6 +19735,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "onLanguage",
+        "type": "(code: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Switch the interface to a language (its code). Without it, Appearance has no language menu."
       },
       {
         "name": "onClearCache",

@@ -2497,6 +2497,7 @@
       },
       "appearance": {
         "accent": "ACCENT COLOUR",
+        "language": "LANGUAGE",
         "sampleAnswer": "Much better, thanks.",
         "sampleQuestion": "Is this size easier to read?",
         "size": "INTERFACE SIZE",

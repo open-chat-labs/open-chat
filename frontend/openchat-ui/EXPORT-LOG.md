@@ -1512,4 +1512,12 @@
 - `CallPanel`: `CallPerson.demotable` and `onDemote(id)` (optional). A demotable person's tile, on stage or in the sharing strip, gets Make viewer (`ui.callPanel.demote`) in its top corner, a small overlay `RoundIconButton` like the request cards' buttons. Without `onDemote`, nothing shows.
 - `meta.json`: `CallPanel.onDemote`, and `people`'s doc names `demotable`.
 - Used by the app: the web call view, for a broadcast's host.
+
+## 2026-12-03 — ProfileDialog: the host's reasons, ways to earn, notifications, language (#10824), by hand
+- `ProfileDialog`: a profile field, a community name or an unlink whose host call rejects with `{ reason }` (resource key or literal text, as the sign-in steps already took) shows that reason in place of the generic "couldn't save" / "couldn't unlink".
+- `ProfileDialog.handleProblem` (optional): why a username typed can't be one, in place of the dialog's own check (3+ letters, numbers and underscores), so a host's rules (5–20, no leading, trailing or double underscore) say why as it's typed, rather than "taken" after asking.
+- `ProfileDialog`: "Ways to earn more" hands off to `onEarn` (the backdrop stays, no exit plays), as Claim history and Diamond do; it used to close first.
+- `ProfileDialog.chatAvailability` (optional): a chat setting the host can't change here, its toggle `disabled` (the reason in its `chatText` hint) or its row `hidden` (the web's notifications where the browser blocks them, or has none).
+- `ProfileDialog.languages`, `language`, `languageTitle`, `onLanguage` (optional): a LANGUAGE block under Appearance, `SelectInput` with the host's languages. New string `ui.profileDialog.appearance.language`. The design has no language setting (TODO(design)).
+- `meta.json` updated (the new props, and the docs of `onEarn`, `onSave`, `checkHandle`, `onCommunityName`).
 - Not in the design export: to take back to it.

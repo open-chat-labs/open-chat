@@ -3299,6 +3299,7 @@
         "votersPublic": "有権者は公開されます"
     },
     "preferredLanguage": "優先言語",
+    "preferredLanguageCaps": "言語",
     "premiumItem": {
         "botEmojis": "ボット絵文字パック",
         "customProfileBackground": "カスタムプロフィール背景",

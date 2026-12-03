@@ -3299,6 +3299,7 @@
         "votersPublic": "الناخبون سيكونون علنيين"
     },
     "preferredLanguage": "اللغة المفضلة",
+    "preferredLanguageCaps": "اللغة",
     "premiumItem": {
         "botEmojis": "حزمة رموز تعبيرية للروبوت",
         "customProfileBackground": "خلفية الملف الشخصي المخصصة",

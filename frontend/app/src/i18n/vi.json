@@ -3299,6 +3299,7 @@
         "votersPublic": "Người bỏ phiếu sẽ được công khai"
     },
     "preferredLanguage": "ngôn ngữ ưa thích",
+    "preferredLanguageCaps": "NGÔN NGỮ",
     "premiumItem": {
         "botEmojis": "Gói biểu tượng cảm xúc bot",
         "customProfileBackground": "Nền hồ sơ tùy chỉnh",

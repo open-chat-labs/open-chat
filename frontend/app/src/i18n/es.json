@@ -3299,6 +3299,7 @@
         "votersPublic": "Los votantes serán públicos"
     },
     "preferredLanguage": "Idioma preferido",
+    "preferredLanguageCaps": "IDIOMA",
     "premiumItem": {
         "botEmojis": "Paquete de emojis de bots",
         "customProfileBackground": "Fondo de perfil personalizado",
