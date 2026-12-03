@@ -274,7 +274,6 @@ import {
     type MessageFormatter,
     type MessagePermission,
     type MessageReminderCreatedContent,
-    type ModerationFlag,
     type MultiUserChat,
     type MultiUserChatIdentifier,
     type NamedAccount,
@@ -494,7 +493,6 @@ import {
     miniAppCardsStore,
     expiredServerEventRanges,
     favouritesStore,
-    hasFlag,
     identityStateStore,
     identityLoadFailedStore,
     signUpInterruptedStore,
@@ -12298,10 +12296,6 @@ export class OpenChat {
         return user !== undefined
             ? `${user?.displayName ?? user?.username}`
             : this.config.i18nFormatter("unknownUser");
-    }
-
-    hasModerationFlag(flags: number, flag: ModerationFlag): boolean {
-        return hasFlag(flags, flag);
     }
 
     proposeSetOpenAIApiKey(

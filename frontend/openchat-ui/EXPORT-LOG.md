@@ -1472,3 +1472,9 @@
 - Used by the app: the web right column's DM panel and a group's or channel's quick panel, both while their code loads and while their data does, and the user card, which opened only once the profile was in (v3 web UI polish, #10779).
 - Not in the design export: to take back to it.
 - Also: `.oc-loading-part` is 1ms under reduced motion (the delay still applies), as `Skeleton` and `ThreadPanel` are.
+
+## 2026-12-03 — ExploreCommunities: flag badges and back to top (#10829), by hand
+- `ExploreCommunity.badges` (optional): labels (resource keys or literal text) shown as neutral `Badge`s under a card's name, under the featured card's meta line, and after a table row's name.
+- `ExploreCommunities`: once its pane is scrolled past 500px, a round accent button (`RoundIconButton`, `arrow-up`, "Back to top", `ui.exploreCommunities.backToTop`, new) at the pane's foot, above the guest banner when there is one, scrolls it back to the top (smoothly, unless reduced motion is asked for).
+- Used by the app: the web Explore labels adult, offensive and under-review communities, as both old Explores did, and has the old Explores' scroll-to-top button.
+- Not in the design export: to take back to it.
