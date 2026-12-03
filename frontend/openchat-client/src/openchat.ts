@@ -957,6 +957,15 @@ type SendHooks = {
 // draft's reply, clears just that.
 type DraftAfterSend = "clear" | "keep" | "clear_reply";
 
+// A load of a chat's message window (not a thread's)
+type WindowLoad = {
+    // Whether it may wait for the chats to catch up before deciding where the window goes
+    mayAwaitCatchUp: boolean;
+    // Called if it does wait
+    onAwaitCatchUp: (() => void) | undefined;
+    loaded: Promise<number | undefined> | undefined;
+};
+
 // The links in a message to other OpenChat messages, whose previews are shown on it
 function linkedMessageUrls(content: MessageContent): string[] {
     return content.kind === "text_content"
@@ -1090,11 +1099,13 @@ export class OpenChat {
         };
     #chatsPoller: Poller | undefined = undefined;
     #stopWatchingForResume: (() => void) | undefined = undefined;
-    // The app came back, so the next chats pass to start announces `chatsCaughtUp`
-    #catchUpOwed = false;
     // Whether the chats have caught up with the server since they last may have fallen behind
-    // (a session's first pass, or the app coming back): until then a summary may be stale
+    // (a session's first pass, or the app coming back): until then a summary may be stale. The
+    // pass that catches up announces `chatsCaughtUp`.
     readonly #catchUp = new CatchUpGate();
+    // The latest message window load of each chat (by its key) still in flight, so that one which
+    // waited for the chats to catch up knows whether a newer one has started meanwhile
+    readonly #windowLoads = new Map<string, WindowLoad>();
     readonly #syncPuller: SyncPuller;
     #botsPoller: Poller | undefined = undefined;
     #dailyPuzzlePoller: Poller | undefined = undefined;
@@ -2100,8 +2111,7 @@ export class OpenChat {
         this.#worker
             .send({ kind: "abortInFlightQueries" })
             .catch((err) => console.warn("Unable to abort in-flight queries", err));
-        this.#catchUpOwed = true;
-        this.#catchUp.begin();
+        this.#catchUp.owe();
         // Deferred so that the poller has seen the visibility change first. A hidden app
         // ignores triggers.
         window.setTimeout(() => this.#chatsPoller?.triggerNow(), 0);
@@ -4260,15 +4270,46 @@ export class OpenChat {
         threadRootEvent?: EventWrapper<Message>,
         initialLoad = false,
     ): Promise<number | undefined> {
-        return this.#loadEventWindow(chatId, messageIndex, threadRootEvent, initialLoad, true);
+        return this.#startEventWindow(chatId, messageIndex, threadRootEvent, initialLoad);
     }
 
+    // `onAwaitCatchUp`: called if the load has to wait for the chats to catch up first
+    #startEventWindow(
+        chatId: ChatIdentifier,
+        messageIndex: number,
+        threadRootEvent: EventWrapper<Message> | undefined,
+        initialLoad: boolean,
+        onAwaitCatchUp?: () => void,
+    ): Promise<number | undefined> {
+        // A thread's window is the thread's: it doesn't replace the chat's
+        if (threadRootEvent?.event.thread !== undefined) {
+            return this.#loadEventWindow(chatId, messageIndex, threadRootEvent, initialLoad);
+        }
+        const key = chatIdentifierToString(chatId);
+        const load: WindowLoad = { mayAwaitCatchUp: true, onAwaitCatchUp, loaded: undefined };
+        this.#windowLoads.set(key, load);
+        const loaded = this.#loadEventWindow(
+            chatId,
+            messageIndex,
+            threadRootEvent,
+            initialLoad,
+            load,
+        );
+        load.loaded = loaded;
+        const done = () => {
+            if (this.#windowLoads.get(key) === load) this.#windowLoads.delete(key);
+        };
+        loaded.then(done, done);
+        return loaded;
+    }
+
+    // `load`: the chat's window load this is (not for a thread's)
     async #loadEventWindow(
         chatId: ChatIdentifier,
         messageIndex: number,
         threadRootEvent: EventWrapper<Message> | undefined,
         initialLoad: boolean,
-        mayAwaitCatchUp: boolean,
+        load?: WindowLoad,
     ): Promise<number | undefined> {
         const clientChat = chatSummariesStore.value.get(chatId);
         const serverChat = allServerChatsStore.value.get(chatId);
@@ -4292,23 +4333,50 @@ export class OpenChat {
             const target = eventWindowTarget(
                 messageIndex,
                 clientChat.latestMessage?.event.messageIndex,
-                !mayAwaitCatchUp || this.#catchUp.caughtUp,
+                // Offline, nothing fresher can come: the summary is as good as it gets
+                !load?.mayAwaitCatchUp || this.#catchUp.caughtUp || get(offlineStore),
             );
             if (target.kind === "await_catch_up") {
+                // (only a chat's window load may wait, so `load` is always there)
+                if (load === undefined) return undefined;
                 // The target is past the latest message of a summary that may be the cached one
                 // (a link to a message posted since): wait for the fresh one, rather than load a
                 // window that stops short of the target. Announced now so the list stays hidden
                 // meanwhile instead of showing the wrong messages.
                 publish("loadingMessageWindow", { context, messageIndex });
+                load.onAwaitCatchUp?.();
                 await this.#catchUp.whenCaughtUp(CATCH_UP_WAIT_MS);
                 // The user has moved on: the new selection loads its own window
                 if (selectedChatFor(chatId) !== visit) return undefined;
+                // A newer load of the chat's window has started meanwhile (the user went
+                // somewhere else in the chat, a pinned message say): it decides where the list
+                // goes. This one ends with it, so that what waits on this one (the empty chat
+                // check) sees its events.
+                const newer = this.#windowLoads.get(chatIdentifierToString(chatId));
+                if (newer !== load) {
+                    await newer?.loaded;
+                    return undefined;
+                }
+                // The fresh summary may have dropped the chat, or left only a preview of it: end
+                // the window announced above, or the list would stay hidden waiting for it
+                const freshChat = chatSummariesStore.value.get(chatId);
+                if (freshChat === undefined || this.#isPrivatePreview(freshChat)) {
+                    publish("loadedMessageWindow", {
+                        context,
+                        messageIndex: undefined,
+                        initialLoad,
+                    });
+                    return undefined;
+                }
+                // Decided again against the fresh summary, and once only: if the catch-up timed
+                // out, the summary is as good as it will get
+                load.mayAwaitCatchUp = false;
                 return this.#loadEventWindow(
                     chatId,
                     messageIndex,
                     threadRootEvent,
                     initialLoad,
-                    false,
+                    load,
                 );
             }
             messageIndex = target.messageIndex;
@@ -5480,12 +5548,18 @@ export class OpenChat {
                 // Captured now: the details load after the events, by when the user may have moved on
                 const visit = selectedChatFor(chatId);
                 const path = messageIndex !== undefined ? "window" : "previous";
+                // The details follow the events, but not a wait for the chats to catch up that
+                // the events may have to make first (#10789): they don't depend on it
+                let awaitingCatchUp = () => {};
+                const waiting = new Promise<void>((resolve) => (awaitingCatchUp = resolve));
                 const load =
                     messageIndex !== undefined
-                        ? this.loadEventWindow(chatId, messageIndex, undefined, true)
+                        ? this.#startEventWindow(chatId, messageIndex, undefined, true, () =>
+                              awaitingCatchUp(),
+                          )
                         : this.loadPreviousMessages(chatId, undefined, true);
-                const loaded = load.then(() => {
-                    void this.#checkForEmptyChat(chatId, path);
+                void load.then(() => this.#checkForEmptyChat(chatId, path));
+                const loaded = Promise.race([load, waiting]).then(() => {
                     if (serverChat !== undefined) {
                         return this.#loadChatDetails(visit, serverChat);
                     }
@@ -11551,9 +11625,7 @@ export class OpenChat {
         // The session's first pass, or the first to start since the app came back, catches up
         // with what happened while it was away. Taken at the start: a pass already in flight
         // when the app came back may have read the chats before the change it is waiting for.
-        const catchingUp = initialLoad || this.#catchUpOwed;
-        this.#catchUpOwed = false;
-        const catchUpPass = catchingUp ? this.#catchUp.begin() : undefined;
+        const catchUpPass = this.#catchUp.startPass(initialLoad);
 
         return new Promise<void>((resolve) => {
             // The stream ends without waiting for an async onResult, so the pass is only done

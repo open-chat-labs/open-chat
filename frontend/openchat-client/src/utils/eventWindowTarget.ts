@@ -20,19 +20,33 @@ export function eventWindowTarget(
 }
 
 // Whether the chats have caught up with the server since the last time they may have fallen
-// behind. `begin` marks a catch-up started (or owed: the app came back) and returns its pass;
-// `settle` with that pass ends it, unless another has begun since, which then has to settle.
+// behind: a session's first chats pass (`startPass` with `initialLoad`), or the app coming back
+// (`owe`), after which the next pass to start catches up. `settle` with the pass `startPass`
+// returned ends it, unless another catch-up has begun since, which then has to settle.
 // Before any pass the chats count as caught up: there are no cached summaries to doubt yet.
 export class CatchUpGate {
     #begun = 0;
     #settled = 0;
+    #owed = false;
     #waiters: (() => void)[] = [];
 
     get caughtUp(): boolean {
         return this.#settled === this.#begun;
     }
 
-    begin(): number {
+    // The app came back: what the chats hold may be behind until the next pass settles. Counts
+    // as a catch-up begun at once, so that a pass already in flight (which may have read the
+    // chats before what it missed) doesn't end it.
+    owe(): void {
+        this.#owed = true;
+        this.#begun++;
+    }
+
+    // A chats pass starts: the pass to settle once it's done, if it catches up (the session's
+    // first, or one owed), else undefined
+    startPass(initialLoad: boolean): number | undefined {
+        if (!initialLoad && !this.#owed) return undefined;
+        this.#owed = false;
         return ++this.#begun;
     }
 

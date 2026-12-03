@@ -36,19 +36,51 @@ describe("CatchUpGate", () => {
         expect(new CatchUpGate().caughtUp).toBe(true);
     });
 
-    test("a pass begun is caught up once it settles", () => {
+    test("a session's first pass catches up once it settles", () => {
         const gate = new CatchUpGate();
-        const pass = gate.begin();
+        const pass = gate.startPass(true);
+        expect(pass).toBeDefined();
         expect(gate.caughtUp).toBe(false);
-        gate.settle(pass);
+        gate.settle(pass!);
         expect(gate.caughtUp).toBe(true);
     });
 
-    test("a pass that settles after another began doesn't count", () => {
+    test("a later pass doesn't catch up, unless one is owed", () => {
         const gate = new CatchUpGate();
-        const first = gate.begin();
-        // the app came back while the first pass was in flight
-        const second = gate.begin();
+        gate.settle(gate.startPass(true)!);
+        expect(gate.startPass(false)).toBeUndefined();
+        expect(gate.caughtUp).toBe(true);
+    });
+
+    test("the app coming back puts the chats behind until the next pass settles", () => {
+        const gate = new CatchUpGate();
+        gate.settle(gate.startPass(true)!);
+        gate.owe();
+        expect(gate.caughtUp).toBe(false);
+        const pass = gate.startPass(false);
+        expect(pass).toBeDefined();
+        expect(gate.caughtUp).toBe(false);
+        gate.settle(pass!);
+        expect(gate.caughtUp).toBe(true);
+        // owed once only
+        expect(gate.startPass(false)).toBeUndefined();
+    });
+
+    test("a pass in flight as the app comes back doesn't end the catch-up", () => {
+        const gate = new CatchUpGate();
+        const inFlight = gate.startPass(true)!;
+        gate.owe();
+        gate.settle(inFlight);
+        expect(gate.caughtUp).toBe(false);
+        const next = gate.startPass(false)!;
+        gate.settle(next);
+        expect(gate.caughtUp).toBe(true);
+    });
+
+    test("a pass superseded by a newer one doesn't count", () => {
+        const gate = new CatchUpGate();
+        const first = gate.startPass(true)!;
+        const second = gate.startPass(true)!;
         gate.settle(first);
         expect(gate.caughtUp).toBe(false);
         gate.settle(second);
@@ -64,7 +96,7 @@ describe("CatchUpGate", () => {
 
     test("whenCaughtUp resolves as the pass settles", async () => {
         const gate = new CatchUpGate();
-        const pass = gate.begin();
+        const pass = gate.startPass(true)!;
         const resolved = vi.fn();
         void gate.whenCaughtUp(1000).then(resolved);
         await vi.advanceTimersByTimeAsync(10);
@@ -76,7 +108,7 @@ describe("CatchUpGate", () => {
 
     test("whenCaughtUp gives up after its timeout", async () => {
         const gate = new CatchUpGate();
-        gate.begin();
+        gate.owe();
         const resolved = vi.fn();
         void gate.whenCaughtUp(1000).then(resolved);
         await vi.advanceTimersByTimeAsync(999);

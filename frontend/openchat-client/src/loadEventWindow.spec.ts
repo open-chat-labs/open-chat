@@ -33,6 +33,7 @@ import {
 import type { OpenChatConfig } from "./config";
 import { OpenChat } from "./openchat";
 import { routeStore, serverEventsStore, serverGroupChatsStore } from "./state";
+import { connectionUnusableChanged } from "./stores/network";
 import { selectedChatIdStore } from "./state";
 import { startChatVisit } from "./state/selectedChat";
 import { CatchUpGate } from "./utils/eventWindowTarget";
@@ -311,5 +312,112 @@ describe("loadEventWindow past the summary's latest message (#10789)", () => {
         caughtUp();
         expect(await load).toBeUndefined();
         expect(requested).toEqual([]);
+    });
+
+    test("a newer load in the same chat while it waits wins: the waiting one loads nothing", async () => {
+        vi.spyOn(CatchUpGate.prototype, "caughtUp", "get").mockReturnValue(false);
+        let caughtUp: () => void = () => {};
+        vi.spyOn(CatchUpGate.prototype, "whenCaughtUp").mockReturnValue(
+            new Promise((resolve) => (caughtUp = resolve)),
+        );
+        const announced: number[] = [];
+        const unsub = subscribe("loadingMessageWindow", ({ messageIndex }) =>
+            announced.push(messageIndex),
+        );
+
+        const stale = client.loadEventWindow(chatId, 30, undefined, false);
+        await new Promise((r) => setTimeout(r, 0));
+        // a pinned message, say: within the chat, so it loads at once
+        expect(await client.loadEventWindow(chatId, 5, undefined, false)).toBe(5);
+        expect(requested).toEqual([5]);
+
+        freshSummary(35, 70);
+        caughtUp();
+        expect(await stale).toBeUndefined();
+        expect(requested).toEqual([5]);
+        expect(announced).toEqual([30, 5]);
+        unsub();
+    });
+
+    test("a waiting load superseded by another still in flight ends with it", async () => {
+        vi.spyOn(CatchUpGate.prototype, "caughtUp", "get").mockReturnValue(false);
+        let caughtUp: () => void = () => {};
+        vi.spyOn(CatchUpGate.prototype, "whenCaughtUp").mockReturnValue(
+            new Promise((resolve) => (caughtUp = resolve)),
+        );
+
+        const first = client.loadEventWindow(chatId, 30, undefined, true);
+        const second = client.loadEventWindow(chatId, 30, undefined, false);
+        freshSummary(35, 70);
+        caughtUp();
+        const order: string[] = [];
+        await Promise.all([
+            first.then(() => order.push("first")),
+            second.then(() => order.push("second")),
+        ]);
+        // only the newer one loads, and the older one doesn't end before it
+        expect(requested).toEqual([30]);
+        expect(order).toEqual(["second", "first"]);
+    });
+
+    test("if the fresh summary drops the chat, the announced window ends without a target", async () => {
+        vi.spyOn(CatchUpGate.prototype, "caughtUp", "get").mockReturnValue(false);
+        let caughtUp: () => void = () => {};
+        vi.spyOn(CatchUpGate.prototype, "whenCaughtUp").mockReturnValue(
+            new Promise((resolve) => (caughtUp = resolve)),
+        );
+        const loaded: (number | undefined)[] = [];
+        const unsub = subscribe("loadedMessageWindow", ({ messageIndex }) =>
+            loaded.push(messageIndex),
+        );
+
+        const load = client.loadEventWindow(chatId, 30, undefined, false);
+        await new Promise((r) => setTimeout(r, 0));
+        // removed from the group while away
+        serverGroupChatsStore.set(new ChatMap<GroupChatSummary>());
+        caughtUp();
+        expect(await load).toBeUndefined();
+        expect(loaded).toEqual([undefined]);
+        expect(requested).toEqual([]);
+        unsub();
+    });
+
+    test("offline, it doesn't wait: nothing fresher can come", async () => {
+        vi.spyOn(CatchUpGate.prototype, "caughtUp", "get").mockReturnValue(false);
+        const wait = vi.spyOn(CatchUpGate.prototype, "whenCaughtUp");
+        connectionUnusableChanged(true);
+        try {
+            expect(await client.loadEventWindow(chatId, 30, undefined, false)).toBe(20);
+        } finally {
+            connectionUnusableChanged(false);
+        }
+        expect(wait).not.toHaveBeenCalled();
+        expect(requested).toEqual([20]);
+    });
+
+    test("a catch-up that never settles gives up after 15s, and the target moves down", async () => {
+        vi.useFakeTimers();
+        try {
+            // the real wait, on a catch-up that never settles
+            vi.spyOn(CatchUpGate.prototype, "caughtUp", "get").mockReturnValue(false);
+            const announced: number[] = [];
+            const unsub = subscribe("loadingMessageWindow", ({ messageIndex }) =>
+                announced.push(messageIndex),
+            );
+
+            const load = client.loadEventWindow(chatId, 30, undefined, false);
+            await vi.advanceTimersByTimeAsync(14_999);
+            expect(requested).toEqual([]);
+            expect(announced).toEqual([30]);
+
+            await vi.advanceTimersByTimeAsync(1);
+            await vi.advanceTimersByTimeAsync(10);
+            expect(await load).toBe(20);
+            expect(announced).toEqual([30, 20]);
+            expect(requested).toEqual([20]);
+            unsub();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
