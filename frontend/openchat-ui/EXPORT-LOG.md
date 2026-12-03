@@ -1717,3 +1717,9 @@
 - `Avatar`: new `initial` (optional, none by default): a letter on the gradient where there is no image, or the image fails to load, at 40% of the size, 700 weight, in AvatarStack's ink on the gradients. `meta.json` updated.
 - Used by the app: the incoming call card in both new trees, which shows the chat's picture, else the initial of the person's or group's name, where it used to show an identicon or the default group picture.
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — ConversationHeader: search in the chat, by hand
+- `ConversationHeader`: `search` (optional), `HeaderSearch` (`open`, `query`, `status`, `onInput`, `onOlder`, `onNewer`, `onClose`; `status` a `HeaderSearchStatus`: idle, searching, the match shown of how many, or none). While `open`, search takes the buttons' place, as the canvas's option 3a (2026-12-03): the header on `--surface-2`; the avatar, name and line under it where they were (the name area giving up room, at most 44%); the call, action and ⋯ buttons fading out to the right while a 38px field on `--field` grows out of where they were (width over 260ms), with the search icon, the query and the count at its end (mono, tabular figures, a steady 7ch, "No matches" in `--status-warning`); Previous (older), Next (newer) and Close fading in a beat later; the side panel toggle staying last. The field shows the accent ring while focused (the input draws none of its own); the caret goes into it as it opens. Enter is the previous (older) match, Shift+Enter the next, Escape closes. Only fades under reduced motion. Strings under `ui.conversationHeader.search`.
+- `meta.json` updated. `HeaderSearch` and `HeaderSearchStatus` exported from the component's module script.
+- Used by the app: the web conversation's search in the chat (the search icon after the call buttons).
+- In the design: the canvas's ConversationHeader and the OpenChat App prototype (2026-12-03).
