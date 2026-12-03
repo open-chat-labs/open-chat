@@ -6,6 +6,8 @@
      PIN dismissed, the approval or the join failed, a gate the backend found unmet) it stays, with a toast saying
      why. Closing drops the join. Get Diamond closes it for the Diamond screen; joining again after buying finds
      that requirement met.
+     An "any" gate with no way in met yet and more than one to take asks which: its payments are a choice, and
+     Join pays only the one picked (sheetChoice, #8980).
      A join with rules to agree to first (logic/join beginJoin) opens the sheet on them: the rules, then "Agree and
      join" (agreeAndJoin), and requirements to meet next take their place in the same sheet. The client keeps what
      was agreed to for the first message there to accept. Cancel, or closing, joins nothing.
@@ -14,6 +16,7 @@
 <script lang="ts">
     import {
         enhancedCryptoLookup,
+        isCompositeGate,
         type EnhancedAccessGate,
         type OpenChat,
         type ResourceKey,
@@ -90,11 +93,20 @@
         };
         return held;
     });
+    // an "any" gate's payment the user picked (its row's id), when there's a choice of ways in
+    let picked = $state<number>();
+    const anyGate = $derived(
+        level !== undefined && isCompositeGate(level.gate) && level.gate.operator === "or",
+    );
     const choice = $derived(
-        level === undefined ? undefined : sheetChoice(level.gate, level.rows, neuronConfirmed),
+        level === undefined
+            ? undefined
+            : sheetChoice(level.gate, level.rows, neuronConfirmed, picked),
     );
     const copy = $derived(
-        level === undefined ? undefined : sheetCopy(level.gate, choice?.payments ?? []),
+        level === undefined
+            ? undefined
+            : sheetCopy(level.gate, choice?.payments ?? [], (choice?.pickable.length ?? 0) > 0),
     );
 
     function close() {
@@ -159,6 +171,7 @@
                     return;
                 case "next_level":
                     neuronConfirmed = false;
+                    picked = undefined;
                     return;
             }
             const step = await submitGates(client, join.target, recorded.gateCheck);
@@ -187,6 +200,13 @@
 
     function confirmNeuron() {
         if (!joining) neuronConfirmed = !neuronConfirmed;
+    }
+
+    // an "any" gate's way in: this payment, and not the neuron
+    function pick(id: number) {
+        if (joining) return;
+        picked = id;
+        neuronConfirmed = false;
     }
 </script>
 
@@ -241,8 +261,25 @@
             <span class="intro">{text(copy.intro)}</span>
             <div class="list" role="list">
                 {#each level.rows as row (row.id)}
-                    {@const met = row.state === "met" || row.state === "pay"}
-                    {#if row.confirmable}
+                    {@const met =
+                        row.state === "met" ||
+                        (row.state === "pay" && (!anyGate || row.id === choice.chosen))}
+                    <!-- an "any" gate's payment is ticked only once it's the way in -->
+                    {#if choice.pickable.includes(row.id)}
+                        <!-- one of the ways in to pick from (#8980): Join pays only this one -->
+                        <div
+                            class="row confirmable"
+                            role="radio"
+                            aria-checked={met}
+                            tabindex="0"
+                            onclick={() => pick(row.id)}
+                            onkeydown={(e) => {
+                                if (e.key === " " || e.key === "Enter") pick(row.id);
+                            }}
+                        >
+                            {@render inside(row, met)}
+                        </div>
+                    {:else if row.confirmable}
                         <!-- the neuron: only the user can say they hold one -->
                         <div
                             class="row confirmable"

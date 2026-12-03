@@ -8,7 +8,7 @@ import {
 import { GateEvaluation } from "@src/logic/access/gateEvaluation.svelte";
 import { recordGateChoice } from "@src/logic/join/joinGate";
 import { afterEach, describe, expect, test } from "vitest";
-import { sheetChoice, sheetRows } from "./joinSheet.adapter";
+import { sheetChoice, sheetRows, type SheetRow } from "./joinSheet.adapter";
 
 const icp = "ryjl3-tyaaa-aaaaa-aaaba-cai";
 const chat = "2ouva-viaaa-aaaaq-aaamq-cai";
@@ -39,6 +39,7 @@ function sheet(
     balances: { icp?: bigint; chat?: bigint },
     diamondMember = false,
     store = false,
+    picked?: (rows: SheetRow[]) => number,
 ) {
     // the wallet's balances, as the client keeps them (the tokens' and the evaluation's)
     cryptoBalanceStore.setBalance(icp, balances.icp ?? 0n);
@@ -51,7 +52,7 @@ function sheet(
     const rows = sheetRows(evaluation.leaves, tokens, evaluation.paymentShortfalls, false, store);
     const gateNow = evaluation.gate;
     if (gateNow === undefined) throw new Error("no gate");
-    return { evaluation, rows, ...sheetChoice(gateNow, rows, false) };
+    return { evaluation, rows, ...sheetChoice(gateNow, rows, false, picked?.(rows)) };
 }
 
 describe("the requirements sheet (#10375)", () => {
@@ -93,6 +94,38 @@ describe("the requirements sheet (#10375)", () => {
         const paying = sheet(either, { chat: 10n ** 12n });
         expect(paying.ready).toBe(true);
         expect(paying.payments).toEqual([{ amount: "5.00", symbol: "CHAT" }]);
+    });
+
+    // #10844 invariant 3 (#8980): with two payments the user can afford, Join waits for a pick,
+    // then approves that branch's payment and no other
+    test("#10844 invariant 3: on an 'any' gate, the payment made is the one the user picked", () => {
+        const either: AccessGate = {
+            kind: "composite_gate",
+            operator: "or",
+            gates: [pay(300_000_000n), pay(500_000_000n, chat), diamond],
+        };
+        const rich = { icp: 10n ** 12n, chat: 10n ** 12n };
+        const byLedger = (symbol: string) => (rows: SheetRow[]) =>
+            rows.find((r) => r.payment?.symbol === symbol)?.id ?? -1;
+
+        const unpicked = sheet(either, rich);
+        expect(unpicked).toMatchObject({ ready: false, payments: [], chosen: undefined });
+        expect(unpicked.pickable).toHaveLength(2);
+
+        for (const [symbol, ledger, amount, index] of [
+            ["CHAT", chat, 500_000_000n, 1],
+            ["ICP", icp, 300_000_000n, 0],
+        ] as const) {
+            const picked = sheet(either, rich, false, false, byLedger(symbol));
+            expect(picked.ready).toBe(true);
+            const result = recordGateChoice(picked.evaluation, picked.choice, () => 10_000n);
+            expect(result).toMatchObject({ kind: "ready" });
+            if (result.kind !== "ready") return;
+            expect([...result.gateCheck.paymentApprovals]).toEqual([
+                [ledger, { amount, approvalFee: 10_000n }],
+            ]);
+            expect(result.gateCheck.compositeGateIndex).toBe(index);
+        }
     });
 
     test("invariant 2: Join can't be pressed while a requirement isn't met or a payment can't be covered", () => {

@@ -2512,10 +2512,12 @@
             "previewingGroup": "You're previewing {group}. Join to send messages.",
             "review": "Review and join",
             "signIn": "Sign in to join",
+            "decline": "Decline",
             "sheet": {
                 "title": "Join {name}",
                 "introAll": "Meet every requirement below to join.",
                 "introAny": "Meet any one requirement below to join.",
+                "introPick": "Meet any one requirement below to join. Pick the one you'll use.",
                 "pay": "Pay {amount} {symbol}",
                 "hold": "Hold {amount} {symbol}",
                 "charged": "Charged when you join",

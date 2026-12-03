@@ -1,7 +1,8 @@
 <!-- The join bar in place of the composer while a group, channel or community is previewed (N8b, native plan 04
      "Joining", 12 "Preview and join"): what's previewed, over Join. What Join joins is logic/join's previewBar;
      "You joined …" or why it didn't go through comes as a toast, and the composer takes the bar's place once
-     joined. -->
+     joined. A private group's or channel's invitation has Decline next to Join (client.cancelPreview: declined, and
+     the preview dropped), back to the list. -->
 <script lang="ts">
     import {
         anonUserStore,
@@ -11,11 +12,14 @@
         currentUserStore,
         selectedCommunitySummaryStore,
         type MultiUserChat,
+        type MultiUserChatIdentifier,
         type OpenChat,
     } from "@client";
     import { interpolateNewUi } from "@i18n/i18n";
+    import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import Icon from "@openchat/ui/src/lib/components/Icon.svelte";
     import { chatPreviewBar } from "@src/logic/join/previewBar";
+    import { navigate } from "@src/utils/navigation";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import type { Overlays } from "../../shell/overlays.svelte";
@@ -43,6 +47,10 @@
         });
     });
     const view = $derived(joinBarView(bar, chat));
+
+    function decline(id: MultiUserChatIdentifier) {
+        navigate(client.cancelPreview(id));
+    }
 </script>
 
 <div class="join-bar">
@@ -50,7 +58,18 @@
         <Icon icon="eye" size={15} />
         {interpolateNewUi($_, view.note)}
     </span>
-    <JoinButton {bar} {view} {overlays} {toast} />
+    <div class="actions">
+        {#if view.decline !== undefined}
+            {@const id = view.decline}
+            <Button
+                label={$_("native.join.decline")}
+                variant="secondary"
+                size="lg"
+                fullWidth
+                onClick={() => decline(id)} />
+        {/if}
+        <JoinButton {bar} {view} {overlays} {toast} />
+    </div>
 </div>
 
 <style lang="scss">
@@ -62,6 +81,11 @@
         padding: 12px 16px 0;
         background: var(--surface-0);
         box-shadow: inset 0 1px 0 var(--line-1);
+    }
+
+    .actions {
+        display: flex;
+        gap: 10px;
     }
 
     .note {

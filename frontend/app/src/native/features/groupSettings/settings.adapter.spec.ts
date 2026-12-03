@@ -183,6 +183,7 @@ describe("the Gates card", () => {
         expect(rows.map((r) => [r.kind, r.gate])).toEqual([
             ["switch", "diamond_gate"],
             ["switch", "lifetime_diamond_gate"],
+            ["switch", "locked_gate"],
             ["setup", "payment_gate"],
             ["setup", "token_balance_gate"],
             ["setup", "neuron_gate"],
@@ -193,9 +194,8 @@ describe("the Gates card", () => {
         );
     });
 
-    // the plan offers neither a locked nor a credential gate, but one already there shows, so it
-    // can be seen and taken off; the suspended unique-person gate never shows (and is kept)
-    test("a locked gate shows where there is one; a unique-person gate never does", () => {
+    // the suspended unique-person gate never shows (and is kept)
+    test("a locked gate shows on where there is one; a unique-person gate never does", () => {
         const rows = gateRows(
             config({
                 kind: "composite_gate",
@@ -211,6 +211,7 @@ describe("the Gates card", () => {
             "lifetime_diamond_gate",
             "locked_gate",
         ]);
+        expect(rows.find((r) => r.gate === "locked_gate")?.on).toBe(true);
     });
 
     test("each entry under its gate, in words, with its token", () => {

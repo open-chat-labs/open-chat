@@ -1,4 +1,10 @@
-import { i18nKey, type Level, type MultiUserChat, type ResourceKey } from "@client";
+import {
+    i18nKey,
+    type Level,
+    type MultiUserChat,
+    type MultiUserChatIdentifier,
+    type ResourceKey,
+} from "@client";
 import { joinFailure, type JoinStep } from "@src/logic/join/joinFlow.svelte";
 import type { PreviewBar } from "@src/logic/join/previewBar";
 
@@ -16,14 +22,26 @@ export type JoinButtonView = {
     disabled: boolean;
 };
 
-export type JoinBarView = JoinButtonView & { note: ResourceKey };
+export type JoinBarView = JoinButtonView & {
+    note: ResourceKey;
+    /**
+     * Decline, next to Join: the chat whose invitation it declines (`client.cancelPreview`, which
+     * declines a private group's or channel's and drops its preview). None where the bar is a
+     * community's (cancelling that drops the community's preview), for a lapsed member or a guest,
+     * or for a public chat, which has no invitation to decline.
+     */
+    decline: MultiUserChatIdentifier | undefined;
+};
 
 export function joinBarView(bar: PreviewBar, chat: MultiUserChat): JoinBarView {
     // a locked gate and a lapse have the old footers' words, which previewBar picks
     const oldWords = bar.locked || bar.lapsed;
+    const invited =
+        !chat.public && bar.community === undefined && !bar.lapsed && bar.state !== "guest";
     return {
         note: (oldWords ? bar.hint : undefined) ?? previewNote(bar, chat),
         ...joinButton(bar, bar.community !== undefined ? "community" : chat.level),
+        decline: invited ? chat.id : undefined,
     };
 }
 

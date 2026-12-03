@@ -2603,10 +2603,12 @@
             "previewingGroup": "Du siehst dir {group} als Vorschau an. Tritt bei, um Nachrichten zu senden.",
             "review": "Prüfen und beitreten",
             "signIn": "Zum Beitreten anmelden",
+            "decline": "Ablehnen",
             "sheet": {
                 "title": "{name} beitreten",
                 "introAll": "Erfülle alle folgenden Anforderungen, um beizutreten.",
                 "introAny": "Erfülle eine der folgenden Anforderungen, um beizutreten.",
+                "introPick": "Erfülle eine der folgenden Anforderungen, um beizutreten. Wähle die, die du nutzen möchtest.",
                 "pay": "{amount} {symbol} zahlen",
                 "hold": "{amount} {symbol} halten",
                 "charged": "Wird beim Beitritt abgebucht",

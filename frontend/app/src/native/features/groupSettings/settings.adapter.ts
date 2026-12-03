@@ -75,11 +75,11 @@ export type SetupGateKind =
     | "neuron_gate"
     | "chit_earned_gate";
 
-// the plan's simple gates (unique person is suspended, so not offered), and its gates
-// with setup, in its order
-const SWITCH_GATES: SwitchGateKind[] = ["diamond_gate", "lifetime_diamond_gate"];
-// offered only where one is already there, so it can be seen and taken off (the plan has neither)
-const KEPT_GATES: SwitchGateKind[] = ["locked_gate", "credential_gate"];
+// the plan's simple gates and the locked gate, which the old editors and the web's offer (unique
+// person is suspended, so not offered), and its gates with setup, in its order
+const SWITCH_GATES: SwitchGateKind[] = ["diamond_gate", "lifetime_diamond_gate", "locked_gate"];
+// offered only where one is already there, so it can be seen and taken off (the plan hasn't it)
+const KEPT_GATES: SwitchGateKind[] = ["credential_gate"];
 const SETUP_GATES: SetupGateKind[] = [
     "payment_gate",
     "token_balance_gate",
@@ -261,9 +261,8 @@ export function gateSummary(
 }
 
 /**
- * The Gates card: the switch gates, on where the group has one (a locked or credential gate only
- * where it has one), then each gate with setup, on with its entries' summary, or off with what
- * it is.
+ * The Gates card: the switch gates, on where the group has one (a credential gate only where it
+ * has one), then each gate with setup, on with its entries' summary, or off with what it is.
  */
 export function gateRows(
     config: AccessGateConfig,
