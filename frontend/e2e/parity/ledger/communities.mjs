@@ -82,7 +82,7 @@ export const rows = [
             "components_mobile/home/communities/details/CommunitySummary.svelte:138",
         ],
         desktop: {
-            untested: "not yet (the language can't be changed, GAPS.md)",
+            untested: "not yet (the language can't be changed, #10819)",
         },
         mobile: NOT_YET,
     },
@@ -124,7 +124,7 @@ export const rows = [
             "components/home/communities/explore/CommunityCard.svelte:51",
             "components_mobile/home/communities/explore/CommunityCard.svelte:60",
         ],
-        desktop: { missing: "no place for the labels in the design (GAPS.md)" },
+        desktop: { missing: "no place for the labels in the design (#10829)" },
         mobile: { missing: "Explore's rows have no labels" },
     },
     {
@@ -195,7 +195,7 @@ export const rows = [
             "components_mobile/home/communities/details/CommunitySummary.svelte:260",
         ],
         desktop: CREATE_CHANNEL,
-        mobile: { missing: "no New channel; Manage's Channels is a placeholder (GAPS.md)" },
+        mobile: { missing: "no New channel; Manage's Channels is a placeholder (#10373)" },
     },
     {
         id: "community-channel-embed",
@@ -206,7 +206,7 @@ export const rows = [
             "components_mobile/home/communities/details/CommunitySummary.svelte:283",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "no way to create a channel (GAPS.md)" },
+        mobile: { missing: "no way to create a channel (#10373)" },
     },
     {
         id: "community-channel-external-view",
@@ -225,7 +225,7 @@ export const rows = [
             "components_mobile/home/communities/CommunityMenu.svelte:116",
             "components_mobile/home/communities/OtherChannels.svelte:58",
         ],
-        desktop: { missing: "Channels lists only the user's own (GAPS.md)" },
+        desktop: { missing: "Channels lists only the user's own (#10818)" },
         mobile: NOT_YET,
     },
     {
@@ -294,7 +294,7 @@ export const rows = [
             "components_mobile/home/communities/details/EditUserGroup.svelte:144",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "Manage's User groups is a placeholder (GAPS.md)" },
+        mobile: { missing: "Manage's User groups is a placeholder (#10373)" },
     },
     {
         id: "community-display-name",

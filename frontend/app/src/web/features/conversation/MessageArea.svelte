@@ -890,7 +890,7 @@
             }
         }),
     );
-    // TODO: the amount and token typed after /crypto aren't put in the transfer dialog yet (GAPS)
+    // the amount and token typed after /crypto aren't put in the transfer dialog (decided 2026-11-19)
     $effect(() =>
         subscribe("tokenTransfer", ({ context: at }) => {
             if (messageContextsEqual(at, context)) openBuilder(at, "crypto");

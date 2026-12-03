@@ -5,7 +5,7 @@
      (TODO(design): the web design has no device choice; the native output menu's pattern).
      Minimise goes back to the chat's messages, the call still up; Leave hangs up. In a broadcast a
      viewer without presence asks to speak (callSend), and the host lets them or not from cards
-     (TODO(design): the minimal controls GAPS.md lists). -->
+     (TODO(design): the minimal controls). -->
 <script lang="ts">
     import { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
     import { allUsersStore, type OpenChat } from "@client";

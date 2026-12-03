@@ -410,7 +410,7 @@ export function showsSenderName(runStart: boolean, direct: boolean): boolean {
 /**
  * A message as MessageGroup shows it, with its sender: a kind with a bubble of its own in it
  * (`kindMessage`), any other as a text bubble, with its text (`kindText` in the app's words, else
- * `contentText`; GAPS.md, "Message kinds").
+ * `contentText`).
  * A reply carries its quote whatever its kind.
  */
 export function messageRow(

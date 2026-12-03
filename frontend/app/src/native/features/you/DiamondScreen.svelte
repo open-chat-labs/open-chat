@@ -3,7 +3,7 @@
      user's invite link to share, and the pinned Upgrade to Diamond (Extend Diamond while one runs).
      Paying isn't here yet: it's paid from the wallet with the PIN (N10b's sheet), through the
      shared payment the web's Diamond dialog uses (logic/diamond), so the button says so in a small
-     alert meanwhile (GAPS.md). An app store build has no Diamond payments, and no button. -->
+     alert meanwhile (#10378). An app store build has no Diamond payments, and no button. -->
 <script lang="ts">
     import {
         currentUserIdStore,

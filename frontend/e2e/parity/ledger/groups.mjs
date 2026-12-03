@@ -168,7 +168,7 @@ export const rows = [
             "components_mobile/home/membership/InvitedUser.svelte:20",
         ],
         desktop: {
-            missing: "the invited aren't listed, so an invite can't be cancelled (GAPS.md)",
+            missing: "the invited aren't listed, so an invite can't be cancelled (#10821)",
         },
         mobile: { untested: "not yet" },
     },
@@ -181,7 +181,7 @@ export const rows = [
             "components_mobile/home/membership/Share.svelte:59",
             "components_mobile/home/membership/Share.svelte:83",
         ],
-        desktop: { untested: "not yet (reset doesn't ask first, GAPS.md)" },
+        desktop: { untested: "not yet (reset doesn't ask first, #10821)" },
         mobile: { untested: "not yet" },
     },
     {

@@ -17,7 +17,7 @@
     let { onEnter, onClose, onForgot }: Props = $props();
 </script>
 
-<!-- TODO(design): no standalone PIN dialog in the design (GAPS.md); WalletSend's has the look -->
+<!-- TODO(design): no standalone PIN dialog in the design (#10795); WalletSend's has the look -->
 <DialogShell title={$_("pinNumber.enterPin")} width={360} height="auto" {onClose}>
     <div class="pin">
         <PinField

@@ -347,7 +347,7 @@
         }
     }
 
-    // A chat mutes without a duration: the panel's spans all mute until unmuted (GAPS.md). A
+    // A chat mutes without a duration: the panel's spans all mute until unmuted (#10822). A
     // community mutes all its channels, which can't be undone from here (as in the old menus)
     // a guest is asked to sign in instead (logic/auth/guestPass), for the favourite too: the panel
     // rolls the mute back, saying nothing (a change given up: CANCELLED)
@@ -386,7 +386,7 @@
               : chatDetailsPermissions(client, collection, community, $anonUserStore),
     );
 
-    // GroupPanel offers Leave to everyone, so the rules are checked here (GAPS.md). Settings and
+    // GroupPanel offers Leave to everyone, so the rules are checked here (#10822). Settings and
     // invite open Manage: the editor or, for someone who can't edit, the About page.
     // TODO(4b): bots, webhooks, convert, import and new channels (parts 4-5)
     // ── bots: a group's, or a channel's community's ──

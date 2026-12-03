@@ -68,7 +68,7 @@ export function joinStep(outcome: JoinOutcome): JoinStep {
 export function joinFailure(
     step: Extract<JoinStep, { kind: "failed" | "gate_check_failed" }>,
 ): ResourceKey {
-    // TODO(design): which gates weren't met (the old AccessGateCheckFailed); GAPS.md
+    // TODO(design): which gates weren't met (the old AccessGateCheckFailed); #10815
     return step.kind === "failed" ? step.message : i18nKey("access.gateCheckFailed");
 }
 

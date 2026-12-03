@@ -16,18 +16,17 @@ this tree and `@openchat/ui` out of the bundle altogether.
 - dev: `npm run dev:web` (from `frontend/`)
 - build: `OC_WEB_LAYOUT=v3 npm run build:prod_test` (or any other web build script)
 
-Native builds leave it out for now (see `GAPS.md`).
+Native builds leave it out for now.
 
 `selectLayout` (`utils/layout.ts`) mounts it on viewports of 768px and up, picked once at load.
 Between 768px and the shell's minimum width (919px) it scrolls sideways. Narrower viewports get the
 old mobile UI until N15, and the native tree after it: in a build that also has the native tree
 (`OC_NATIVE_LAYOUT=v4`, `src/native`), phones and tablets in portrait get that, and a narrow desktop
-window stays on this tree, as before (an open question for the user: GAPS.md, "Layout switch"). The
+window stays on this tree, as before (an open question for the user: #10383). The
 web tree has no narrow layout of its own (PLAN 10b: the narrow pass was dropped on 2026-11-14).
 
 A desktop window resized across 768px isn't re-laid out: it's offered a reload of the same URL,
-which picks again; a phone or a tablet that's turned isn't offered one (`shell/LayoutSwitchBanner`, from `logic/layout`, which the old trees show too; GAPS.md,
-"Layout switch").
+which picks again; a phone or a tablet that's turned isn't offered one (`shell/LayoutSwitchBanner`, from `logic/layout`, which the old trees show too).
 
 ## Layout
 
@@ -36,7 +35,7 @@ web/
   App.svelte     root: styles, behaviours, i18n bridge, theme on <html>, the client
   ROUTES.md      every URL and what each column shows for it
   DATA.md        where each screen's data and actions come from in the app
-  GAPS.md        what the app or the library is missing
+  GAPS.md        what needs design or a product decision
   PLAN.md        the work left: what has to come first, and a pool of workstreams to claim
   router/        the router (page.js registration, web-only route effects) and what each route
                  shows (regions.ts)
@@ -77,9 +76,8 @@ translator it is given) and the stored accent (`theme/accent.ts`).
 - Import library components by file (`@openchat/ui/src/lib/components/Button.svelte`), not from the
   package entry, so a build only pulls in what it uses.
 - Don't edit `@openchat/ui` to fit the app.
-  A change the library needs goes back to the design export; note it in `GAPS.md`. When the app
-  can't wait for it, make the change by hand in the library (with its `EXPORT-LOG.md` entry) and
-  list it in `GAPS.md` under the changes to take back.
+  A change the library needs goes back to the design export. When the app can't wait for it, make
+  the change by hand in the library and log it in `EXPORT-LOG.md`, the list of changes to take back.
 - From the existing app, reuse what's in `app/src/core` and `app/src/logic`, plus `Container`,
   `Row` and `Column` (component-lib) for layout. Nothing from `src/components`,
   `src/components_mobile` or `src/components_shared`: if something there is needed, it moves to

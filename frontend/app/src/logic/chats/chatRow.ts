@@ -235,7 +235,7 @@ export function groupAvatarLookups(
  * A chat's own picture: a DM's user's avatar (ownUserAvatarUrl), else the group's or channel's
  * (ownGroupAvatarUrl: its avatar, a proposals chat's SNS logo, a channel's community's). None when
  * it has none, where the old trees show the client's default pictures and the new web UI's ChatRow
- * shows its swatch (the user's decision, GAPS.md).
+ * shows its swatch (the user's decision).
  */
 export function chatAvatarUrl(
     chat: ChatSummary,

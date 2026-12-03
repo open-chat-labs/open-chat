@@ -10,8 +10,8 @@ const BALANCE = "ICP sent to someone's wallet shows in it";
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 // native N10b builds Send, Receive and Swap; until then their URLs show a placeholder (screens.ts)
-const NO_FLOWS = "Send, Receive and Swap are a placeholder until N10b (GAPS.md)";
-const NO_PIN_SHEET = "no PIN sheet until N10b (GAPS.md)";
+const NO_FLOWS = "Send, Receive and Swap are a placeholder until N10b (#10378)";
+const NO_PIN_SHEET = "no PIN sheet until N10b (#10378)";
 
 export const rows = [
     {
@@ -65,7 +65,7 @@ export const rows = [
             "components/home/profile/AccountTransactions.svelte:50",
             "components_mobile/home/wallet/Transactions.svelte:161",
         ],
-        ...both({ untested: "not yet (the local index canisters failed to load, GAPS.md)" }),
+        ...both({ untested: "not yet (the local index canisters failed to load)" }),
     },
     {
         id: "wallet-history-explorer",
@@ -75,7 +75,7 @@ export const rows = [
             "components_mobile/home/wallet/Transactions.svelte:60",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "a history row opens nothing (GAPS.md)" },
+        mobile: { missing: "a history row opens nothing (#10841)" },
     },
     {
         id: "wallet-receive",
@@ -138,7 +138,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:102",
             "logic/wallet/withdrawForm.svelte.ts:98",
         ],
-        desktop: { missing: "Send refuses a Solana address (GAPS.md)" },
+        desktop: { missing: "Send refuses a Solana address (#10825)" },
         mobile: { missing: NO_FLOWS },
     },
     {
@@ -149,7 +149,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:102",
             "logic/wallet/withdrawForm.svelte.ts:101",
         ],
-        desktop: { missing: "Send refuses an EVM address (GAPS.md)" },
+        desktop: { missing: "Send refuses an EVM address (#10825)" },
         mobile: { missing: NO_FLOWS },
     },
     {
@@ -162,7 +162,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToUser.svelte:92",
         ],
         desktop: {
-            untested: "not yet (under 10 fees is refused by a toast after Confirm, GAPS.md)",
+            untested: "not yet (under 10 fees is refused by a toast after Confirm, #10825)",
         },
         mobile: { missing: NO_FLOWS },
     },
@@ -193,7 +193,7 @@ export const rows = [
             "components/home/profile/SendCrypto.svelte:101",
             "components_mobile/home/wallet/SendToAddress.svelte:264",
         ],
-        desktop: { missing: "the design has no screen for it (GAPS.md)" },
+        desktop: { missing: "the design has no screen for it (#10825)" },
         mobile: { missing: NO_FLOWS },
     },
     {
@@ -218,7 +218,7 @@ export const rows = [
             "components_mobile/home/wallet/WalletToken.svelte:116",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "no row menu in the design (GAPS.md)" },
+        mobile: { missing: "no row menu in the design (#10841)" },
     },
     {
         id: "wallet-settings",
@@ -231,7 +231,7 @@ export const rows = [
             "components_mobile/home/wallet/WalletSettings.svelte:148",
         ],
         desktop: {
-            untested: "not yet (picking by hand offers only tokens with a balance, GAPS.md)",
+            untested: "not yet (picking by hand offers only tokens with a balance, #10826)",
         },
         mobile: { missing: "no wallet settings on native (TODO(design), GAPS.md)" },
     },

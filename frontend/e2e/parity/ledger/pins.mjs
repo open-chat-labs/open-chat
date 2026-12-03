@@ -59,7 +59,7 @@ export const rows = [
         id: "pin-unread",
         capability: "New pins marked on the header's pin icon until they're seen",
         legacy: ["components/home/CurrentChatMenu.svelte:341"],
-        desktop: { missing: "the header's pin icon has no new-pins dot (GAPS.md, group panel)" },
+        desktop: { missing: "the header's pin icon has no new-pins dot (#10802)" },
         mobile: { missing: "no new-pins mark; v2 had none either (difference to decide)" },
     },
     {

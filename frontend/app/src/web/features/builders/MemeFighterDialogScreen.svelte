@@ -3,7 +3,7 @@
      with the theme's surface, ink and accent. Once a meme is made it's shown to send, or to start
      again from (Reset); it's sent at once, as the old builders send it (sendContent, replying to
      the draft's reply), at the size it shows at. The library's MemeFighterDialog renders memes
-     from templates the app doesn't have, so it isn't used (GAPS).
+     from templates the app doesn't have, so it isn't used.
      TODO(design): the design has no frame for the maker; DialogShell with the old builders'
      words. -->
 <script lang="ts">

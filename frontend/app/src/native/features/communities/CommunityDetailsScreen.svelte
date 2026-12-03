@@ -7,7 +7,7 @@
      - the tiles Invite (for those who may invite: communityInviteAccess), Search (its channels,
        CommunitySearchScreen) and Mute / Unmute;
      - About (the description, then its language; when it was created isn't sent to the client:
-       TODO, GAPS.md);
+       TODO, #10838);
      - Members (MembersRow: "Members" over "N members", a few faces) to the Members screen (plan 10) and, for a regular member,
        Channels, Rules and Access gates, read only;
      - Manage for owners and admins, each row with what it holds (Channels, User groups, Invite and

@@ -24,8 +24,8 @@ an open question for the user. A stored "desktop site / mobile site" choice
 (`configKeys.layoutOverride`) beats that. The website's own pages (Landing, Learn, the terms …) are
 never this tree's in a browser: they're the desktop site's at any width, and going between them and
 the app loads the page (`loadsAnotherTree`, #10718). Resizing never swaps trees; switching is a reload of the
-same URL. Only a desktop pointer's window is offered that reload when it crosses 768px (web GAPS,
-"Layout switch"): turning a phone or a tablet never is, so in a build with this tree nothing is
+same URL. Only a desktop pointer's window is offered that reload when it crosses 768px: turning a
+phone or a tablet never is, so in a build with this tree nothing is
 offered yet, and this tree doesn't show the banner (N15).
 
 ## Layout

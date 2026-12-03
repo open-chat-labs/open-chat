@@ -107,7 +107,6 @@ export function closeRightColumn(column: RightColumnState): void {
 /**
  * Closes the open thread: it goes from the right column's history, and from the URL (`/:tmi` and
  * `?open`, keeping the rest of the query: ROUTES.md, "Threads"), as the old right panel closed it.
- * TODO(phase 7): the call's thread state (the old panel's `activeVideoCall.threadOpen(false)`).
  */
 export function closeThread(): void {
     // not setRightPanelHistory, which takes `?open` off the URL itself (a second navigation)

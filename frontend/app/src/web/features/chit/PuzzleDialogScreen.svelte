@@ -67,7 +67,7 @@
     const back = $derived(canGoBack() ? goBack : undefined);
 </script>
 
-<!-- TODO(design): the design's PuzzleDialog plays Bridges only; GAPS.md -->
+<!-- TODO(design): the design's PuzzleDialog plays Bridges only; #10654 -->
 <DialogShell {title} width={560} height="auto" onBack={back} {onClose}>
     {#if available}
         {#key sessionKey}

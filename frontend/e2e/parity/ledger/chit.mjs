@@ -46,7 +46,7 @@ export const rows = [
             "components_mobile/home/insurance/StreakInsuranceBuy.svelte:199",
         ],
         desktop: { untested: "not yet" },
-        mobile: { untested: "not yet; with a wallet PIN it points to oc.app (GAPS.md)" },
+        mobile: { untested: "not yet; with a wallet PIN it points to oc.app (#10378)" },
     },
     {
         id: "chit-achievements",
@@ -99,7 +99,10 @@ export const rows = [
             "components/home/ChitHallOfFame.svelte:182",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "the native design has no leaderboard (GAPS.md); v2 had none either" },
+        mobile: {
+            missing:
+                'the native design has no leaderboard (GAPS.md, "Native daily puzzle leaderboard"); v2 had none either',
+        },
     },
     {
         id: "chit-puzzle",

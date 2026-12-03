@@ -9,7 +9,7 @@ const DM = "ICP sent in a direct chat reaches the other person's wallet @desktop
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 // native N9 builds the "+" builders; until then Send crypto pushes a screen with nothing in it
-const NO_BUILDER = "Send crypto opens a placeholder until N9 (GAPS.md)";
+const NO_BUILDER = "Send crypto opens a placeholder until N9 (#10376)";
 
 export const rows = [
     {
@@ -52,7 +52,7 @@ export const rows = [
             "components_mobile/home/CryptoTransferBuilder.svelte:64",
             "components/home/CurrentChat.svelte:198",
         ],
-        desktop: { untested: "not yet (offers only tokens held, one per symbol, GAPS.md)" },
+        desktop: { untested: "not yet (offers only tokens held, one per symbol, #10813, #10812)" },
         mobile: { missing: NO_BUILDER },
     },
     {
@@ -88,7 +88,7 @@ export const rows = [
         id: "transfer-top-up",
         capability: "Holding none of the token, Send crypto shows where to deposit it",
         legacy: ["components/home/CryptoTransferBuilder.svelte:162"],
-        desktop: { missing: "with no token held the dialog lists none (GAPS.md)" },
+        desktop: { missing: "with no token held the dialog lists none (#10813)" },
         mobile: { missing: NO_BUILDER },
     },
     {
@@ -130,8 +130,7 @@ export const rows = [
             "components_mobile/home/CurrentChat.svelte:144",
         ],
         desktop: {
-            missing:
-                "/crypto opens the dialog empty (decided 2026-11-19, GAPS.md; difference to record)",
+            missing: "/crypto opens the dialog empty (decided 2026-11-19; difference to record)",
         },
         mobile: { missing: NO_BUILDER },
     },

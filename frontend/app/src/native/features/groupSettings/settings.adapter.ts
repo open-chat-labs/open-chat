@@ -75,7 +75,7 @@ export type SetupGateKind =
     | "neuron_gate"
     | "chit_earned_gate";
 
-// the plan's simple gates (unique person is suspended, so not offered: GAPS.md), and its gates
+// the plan's simple gates (unique person is suspended, so not offered), and its gates
 // with setup, in its order
 const SWITCH_GATES: SwitchGateKind[] = ["diamond_gate", "lifetime_diamond_gate"];
 // offered only where one is already there, so it can be seen and taken off (the plan has neither)

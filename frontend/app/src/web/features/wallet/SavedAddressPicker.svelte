@@ -33,7 +33,7 @@
     );
 </script>
 
-<!-- TODO(design): no saved-address picker in the design (GAPS.md); built from DialogShell and MemberRow -->
+<!-- TODO(design): no saved-address picker in the design; built from DialogShell and MemberRow -->
 <DialogShell title={$_("addressBook.title")} width={440} height="auto" flush {onClose}>
     {#if recipients.length === 0}
         <div class="empty">

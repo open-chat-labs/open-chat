@@ -34,7 +34,7 @@
     }
 </script>
 
-<!-- TODO(design): no crop dialog in the design; GAPS.md -->
+<!-- TODO(design): no crop dialog in the design -->
 <DialogShell title={$_("cropImage")} width={560} height="auto" {onClose}>
     <div class="cropper">
         <Cropper

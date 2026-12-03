@@ -8,7 +8,7 @@
      takes the result card into its draft (sharedToChatStore, as the web's share; the conversation
      takes it) and opens, asking first in place of a staged payment (shareStep); nothing is sent
      until the user sends it. The design's PuzzleDialog (layout="screen") plays Bridges only, so
-     it isn't used, as on the web (GAPS.md, "Native CHIT"). -->
+     it isn't used, as on the web. -->
 <script lang="ts">
     import {
         chatListScopeStore,

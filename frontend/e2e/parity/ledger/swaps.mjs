@@ -6,11 +6,11 @@
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 // native N10b builds the wallet's Swap; until then its URL shows a placeholder (screens.ts)
-const NO_SWAP_FLOW = "the wallet's Swap is a placeholder until N10b (GAPS.md)";
+const NO_SWAP_FLOW = "the wallet's Swap is a placeholder until N10b (#10378)";
 // native N9 builds the "+" builders; until then Swap pushes a screen with nothing in it
-const NO_BUILDER = "the attach panel's Swap opens a placeholder until N9 (GAPS.md)";
+const NO_BUILDER = "the attach panel's Swap opens a placeholder until N9 (#10376)";
 // the native card has no Accept or Cancel until N9 / N10b's PIN sheet (ConversationScreen)
-const NO_OFFER_ACTIONS = "the offer card has no Accept or Cancel until N9 / N10b (GAPS.md)";
+const NO_OFFER_ACTIONS = "the offer card has no Accept or Cancel until N9 / N10b (#10376, #10378)";
 
 export const rows = [
     {
@@ -21,7 +21,7 @@ export const rows = [
             "components_mobile/home/wallet/TokenPage.svelte:50",
             "logic/wallet/tokenActions.ts:44",
         ],
-        desktop: { untested: "the local replica has no exchanges (GAPS.md)" },
+        desktop: { untested: "the local replica has no exchanges" },
         mobile: {
             untested: "the local replica has no exchanges; the button's flow is a placeholder",
         },
@@ -36,7 +36,7 @@ export const rows = [
             "components_mobile/home/wallet/SwapCrypto.svelte:78",
             "components_mobile/home/wallet/SwapCrypto.svelte:91",
         ],
-        desktop: { untested: "the local replica has no exchanges (GAPS.md)" },
+        desktop: { untested: "the local replica has no exchanges" },
         mobile: { missing: NO_SWAP_FLOW },
     },
     {
@@ -47,7 +47,7 @@ export const rows = [
             "components_mobile/home/wallet/SwapCrypto.svelte:181",
         ],
         desktop: {
-            untested: "the local replica has no exchanges (only the best quote shows, GAPS.md)",
+            untested: "the local replica has no exchanges (only the best quote shows)",
         },
         mobile: { missing: NO_SWAP_FLOW },
     },
@@ -196,7 +196,7 @@ export const rows = [
             "components/home/P2PSwapContent.svelte:118",
             "components_mobile/home/P2PSwapContent.svelte:249",
         ],
-        desktop: { missing: "who took it isn't shown (GAPS.md)" },
+        desktop: { missing: "who took it isn't shown (#10807)" },
         mobile: { missing: "who took it isn't shown" },
     },
     {
@@ -206,6 +206,6 @@ export const rows = [
             "components/home/P2PSwapContent.svelte:234",
             "components_mobile/home/P2PSwapContent.svelte:202",
         ],
-        ...both({ missing: "no details view (GAPS.md)" }),
+        ...both({ missing: "no details view (#10807)" }),
     },
 ];

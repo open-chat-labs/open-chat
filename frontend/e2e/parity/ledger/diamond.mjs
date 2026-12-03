@@ -35,7 +35,7 @@ export const rows = [
             "components/home/upgrade/Features.svelte:29",
             "components_mobile/home/upgrade/Features.svelte:50",
         ],
-        desktop: { untested: "not yet (the library's own limits table: GAPS.md)" },
+        desktop: { untested: "not yet (the library's own limits table)" },
         mobile: NOT_YET,
     },
     {

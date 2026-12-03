@@ -61,7 +61,7 @@
     }
 
     // with no followed threads left, there's no list to show: back to the chats, as the old
-    // desktop list does (ROUTES.md; GAPS.md, Threads)
+    // desktop list does (ROUTES.md)
     $effect(() => {
         if ($chatsInitialisedStore && $numberOfThreadsStore === 0) untrack(back);
     });

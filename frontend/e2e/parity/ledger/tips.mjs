@@ -6,8 +6,8 @@
 // frontend/app/src.
 
 // the native tree shows the tips a message got but can't tip: its menu leaves Tip out
-// (ConversationScreen passes no `tipRecipient`) until it has a sheet for it (GAPS.md)
-const NO_NATIVE_TIP = { missing: "no tipping yet: no native tip sheet (GAPS.md)" };
+// (ConversationScreen passes no `tipRecipient`) until it has a sheet for it (#10836)
+const NO_NATIVE_TIP = { missing: "no tipping yet: no native tip sheet (#10836)" };
 const NOT_YET = { untested: "not yet" };
 
 const TIP =
@@ -90,7 +90,7 @@ export const rows = [
             "components_mobile/home/TipBuilder.svelte:162",
         ],
         desktop: {
-            untested: "not yet (the IC address only, no network picker or QR: GAPS.md)",
+            untested: "not yet (the IC address only, no network picker or QR)",
         },
         mobile: NO_NATIVE_TIP,
     },
@@ -174,7 +174,7 @@ export const rows = [
             "components/home/TipBuilder.svelte:164",
             "components_mobile/home/TipBuilder.svelte:122",
         ],
-        desktop: { untested: "not yet (needs a tip made to fail; the dialog stays open: GAPS.md)" },
+        desktop: { untested: "not yet (needs a tip made to fail; the dialog stays open)" },
         mobile: NO_NATIVE_TIP,
     },
     {

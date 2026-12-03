@@ -2,7 +2,7 @@
      conversation: the message as the conversation shows it, on a panel of its own, then when it was
      sent, its status (a DM's own message: sending, sent, read, failed), whether it was forwarded or
      edited, and its reactions, each with who added it. Groups' "Read by" / "Delivered to" and an edit
-     history aren't kept by the backend (GAPS.md, "Native conversation"). It follows the message as
+     history aren't kept by the backend. It follows the message as
      it changes (a reaction added, an edit), and holds what it showed while it slides out, or once
      the message is gone (deleted for good, disappeared). -->
 <script lang="ts">

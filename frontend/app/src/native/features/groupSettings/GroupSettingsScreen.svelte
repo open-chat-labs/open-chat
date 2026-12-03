@@ -1,6 +1,6 @@
 <!-- A group's or channel's settings page (native plan 11), pushed from its details without a URL:
      Edit group from the cover, and Manage's Access gates, Rules and Permissions (Bots and webhooks
-     and Stats aren't built: GAPS.md). The chat is the selected one, held while the screen slides
+     and Stats aren't built: #10373). The chat is the selected one, held while the screen slides
      out once it isn't; its page is GroupSettingsEditor's, mounted once the chat is in (and for Rules, its rules). -->
 <script lang="ts">
     import {
@@ -46,10 +46,10 @@
 
 <div class="group-settings">
     {#if screen.page === "bots" || screen.page === "stats"}
-        <!-- not built yet (GAPS.md, "Native group settings") -->
+        <!-- not built yet (#10373) -->
         <Placeholder
             title={pageTitle(screen.page, false, t)}
-            detail="N7 left this page for later (GAPS.md)"
+            detail="N7 left this page for later (#10373)"
             root={false}
             back={context.back}
             links={[]} />

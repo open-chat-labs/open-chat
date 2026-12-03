@@ -1,6 +1,6 @@
 // The chat list's search tabs (web plan 04, "Search"): All / Chats / People / Groups, each with a badge of its results,
 // and what each tab lists. All caps its sections, each ending in "+N more …" that switches to that section's tab; the
-// other tabs list everything found. Messages, the plan's fourth tab, isn't built (the app's GAPS.md, "Chat list").
+// other tabs list everything found. Messages, the plan's fourth tab, isn't built (the app's GAPS.md, "Message search across chats").
 // Groups, the public groups found, isn't in web/04: the user's decision of 2026-11-12, as the old search had them.
 // TODO(design): the Groups tab and All's Groups section (web/04 has no groups).
 

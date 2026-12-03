@@ -20,7 +20,7 @@ export function unpinKey(chatKey: string, messageIndex: number): string {
 /**
  * The pins the strip goes through, newest first. TODO(design): the plan orders them by when they
  * were pinned, which the backend doesn't send (only the pinned messages' indexes), so they go by
- * the message, the latest first (GAPS.md, "Native conversation").
+ * the message, the latest first (#10838).
  */
 export function stripOrder(
     pinned: Iterable<number>,

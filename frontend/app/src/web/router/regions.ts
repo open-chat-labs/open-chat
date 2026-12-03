@@ -178,7 +178,7 @@ function routeRegions(route: RouteParams, signedOut: boolean): Regions {
  * commands, whose panel is useful; and the other DM nobody can write in (`canSendDirectMessage`),
  * the proposals bot's, is no welcome chat and keeps its panel until someone decides otherwise.
  * TODO(design): the plan docks `DmPanel` for every DM and doesn't say whether a bot's, or a
- * read-only DM's, has one (GAPS.md, DmPanel).
+ * read-only DM's, has one (GAPS.md, "Bot and read-only DMs' right panel").
  */
 export function chatHasRightColumn(chatId: ChatIdentifier): boolean {
     return !(chatId.kind === "direct_chat" && chatId.userId === OPENCHAT_BOT_USER_ID);

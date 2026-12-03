@@ -113,7 +113,7 @@ export const rows = [
             "components/home/ChatMessage.svelte:514",
             "components_mobile/home/ChatMessage.svelte:556",
         ],
-        ...both({ untested: "not yet (desktop's picker is about 56 fixed emoji, GAPS.md)" }),
+        ...both({ untested: "not yet" }),
     },
     {
         id: "msg-forward",
@@ -221,7 +221,7 @@ export const rows = [
             "components/home/MessageEntry.svelte:521",
             "components_mobile/home/MessageEntry.svelte:841",
         ],
-        ...both({ missing: "not built (GAPS.md)" }),
+        ...both({ missing: "not built" }),
     },
     {
         id: "msg-gif",
@@ -291,7 +291,7 @@ export const rows = [
             "components/home/TimeAndTicks.svelte:78",
             "components_mobile/home/message/MessageMetadata.svelte:50",
         ],
-        desktop: { untested: "not yet (no tick on voice or file messages, GAPS.md)" },
+        desktop: { untested: "not yet (no tick on voice or file messages, #10803)" },
         mobile: { untested: "not yet" },
     },
     {
@@ -310,7 +310,10 @@ export const rows = [
     {
         id: "msg-throttle",
         capability: "Sending is limited to 10 messages a minute (20 with Diamond)",
-        legacy: ["web/GAPS.md:480"],
+        legacy: [
+            "components/home/MessageEntry.svelte:489",
+            "components_mobile/home/MessageEntry.svelte:738",
+        ],
         ...both({ untested: "not yet" }),
     },
 ];

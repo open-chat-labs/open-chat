@@ -1431,7 +1431,7 @@
     onDestroy(() => voice.stop());
 
     // a swap offer's Accept and Cancel need the confirm alert the native kit doesn't have yet
-    // (GAPS.md, Native conversation): no swap handler, so the card has no button
+    // (#10378): no swap handler, so the card has no button
     const handlers: MessageHandlers = {
         openMedia,
         openUrl: (url) => window.open(url, "_blank", "noopener"),

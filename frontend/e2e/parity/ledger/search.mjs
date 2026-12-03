@@ -37,7 +37,7 @@ export const rows = [
         id: "search-channels",
         capability: "In a community, find channels you haven't joined",
         legacy: ["components/home/communities/details/BrowseChannels.svelte:50"],
-        desktop: { missing: "not carried over: browsing channels needs a design (GAPS.md)" },
+        desktop: { missing: "not carried over: browsing channels needs a design (#10818)" },
         mobile: { untested: "not yet (the community details' Search)" },
     },
     {
@@ -58,7 +58,7 @@ export const rows = [
             "components_mobile/home/CurrentChatSearchHeader.svelte:109",
         ],
         desktop: { missing: "no search in the conversation" },
-        mobile: { untested: "not yet (no @ picker; a typed @name still searches, GAPS.md)" },
+        mobile: { untested: "not yet (no @ picker; a typed @name still searches)" },
     },
     {
         id: "search-explore",

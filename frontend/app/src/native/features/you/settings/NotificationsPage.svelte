@@ -2,7 +2,7 @@
      web push's, as the web's profile has it (logic/profile/notifications): on asks for the browser's
      permission, off stops offering them. The apps' notifications are the phone's (its settings
      turn them off), and the backend has no per-kind choices (direct chats, groups, communities,
-     mentions only) nor lock-screen options, so those aren't here (GAPS.md). -->
+     mentions only) nor lock-screen options, so those aren't here. -->
 <script lang="ts">
     import { askForNotificationPermission, notificationStatus, setSoftDisabled } from "@client";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";

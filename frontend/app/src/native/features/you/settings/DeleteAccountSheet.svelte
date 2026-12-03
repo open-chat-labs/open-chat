@@ -2,7 +2,7 @@
      it's them (logic/auth/reAuthentication, as the old trees' ReAuthenticate), with one of the ways
      linked to the account this phone can use (a passkey, Internet Identity, Google via NFID, or an
      emailed link), then the account is deleted with that sign-in (logic/auth/deleteAccount) and the
-     client signs out. A wallet's sign-in (Ethereum, Solana) isn't offered here (GAPS.md). The host
+     client signs out. A wallet's sign-in (Ethereum, Solana) isn't offered here. The host
      mounts it again each time it opens, and closes it for Android's back through `close`, which
      stops waiting for an emailed link and refuses while deleting (`isDeleting`). -->
 <script lang="ts">

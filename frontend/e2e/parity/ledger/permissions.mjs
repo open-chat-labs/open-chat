@@ -40,8 +40,7 @@ export const rows = [
         ],
         desktop: { untested: "not yet" },
         mobile: {
-            missing:
-                "the ⋯ is only on members below you (native plan 10, GAPS.md; difference to decide)",
+            missing: "the ⋯ is only on members below you (native plan 10; difference to decide)",
         },
     },
     {
@@ -88,7 +87,7 @@ export const rows = [
         ],
         desktop: {
             missing:
-                "Manage has Permissions only for someone who can edit (GAPS.md; difference to decide)",
+                "Manage has Permissions only for someone who can edit (#10823; difference to decide)",
         },
         mobile: {
             missing:
@@ -185,7 +184,7 @@ export const rows = [
             "components_mobile/home/communities/details/UserGroupSummary.svelte:53",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "no New channel or user groups in the native tree yet (GAPS.md)" },
+        mobile: { missing: "no New channel or user groups in the native tree yet (#10373)" },
     },
     {
         id: "perm-composer-read-only",

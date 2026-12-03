@@ -7,7 +7,7 @@
 //
 // The middle panel's foot, not the right column's: web/00 docks a toast at the foot of the panel
 // whose content changed, but the app's toasts (toastStore) don't say which panel raised them
-// (GAPS: Toasts). With the middle panel hidden (the narrow layout showing the list) both play
+// (#10795). With the middle panel hidden (the narrow layout showing the list) both play
 // centred at the window's bottom instead, where the toasts were before. Either way they stay on
 // screen: a window smaller than the shell's minimum scrolls the shell (Shell's frame), and the
 // panel's foot may then be below or beside what shows.

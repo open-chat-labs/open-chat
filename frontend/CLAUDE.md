@@ -10,13 +10,13 @@ The UI is being rebuilt as one component tree, `app/src/web`, on `@openchat/ui` 
 
 - `app/src/web/PLAN.md`: the remaining work and its order.
 - `app/src/web/README.md`: how the web tree is put together.
-- `app/src/web/ROUTES.md`, `DATA.md`, `GAPS.md`: routes, where each screen's data comes from, what's missing.
+- `app/src/web/ROUTES.md`, `DATA.md`, `GAPS.md`: routes, where each screen's data comes from, what needs design or a product decision.
 
 This file applies everywhere, `src/web` included. Where it and the `src/web` docs disagree, stop and ask. Don't pick one.
 
 The existing trees stay live for months (mobile and native until the native tree, `app/src/native`, takes over at its cutover, N15; `src/web` is for desktop widths only). While they do:
 
-- A bug fix goes into the shared layer (client, `@client` functions, `app/src/logic`, `app/src/core`) when it can, so every tree gets it. A fix that can only live in a legacy view gets the matching change in `src/web`, or a `GAPS.md` entry if that screen isn't built yet.
+- A bug fix goes into the shared layer (client, `@client` functions, `app/src/logic`, `app/src/core`) when it can, so every tree gets it. A fix that can only live in a legacy view gets the matching change in `src/web`, or an issue under #10637 (web) or #10793 (native) if that screen isn't built yet.
 - New features are built in `src/web` only (and `src/native` for phones), unless mobile or native needs them before N15.
 - Don't refactor legacy views, except to extract logic as described under "Reuse before writing".
 - The legacy landing pages' roadmap, whitepaper and blog are frozen. Content changes go to Learn's data in `app/src/web/features/marketing/learn` only.
