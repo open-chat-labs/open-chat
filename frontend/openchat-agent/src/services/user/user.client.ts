@@ -69,7 +69,7 @@ import {
     type ToggleMuteNotificationResponse,
     type UnblockUserResponse,
     type UndeleteMessageResponse,
-    type UnfinishedTokenSwap,
+    type RecordedTokenSwap,
     type UnpinChatResponse,
     type UpdatesResponse,
     type Verification,
@@ -158,6 +158,8 @@ import {
     UserSetProfileBackgroundArgs,
     UserTipMessageArgs,
     UserTipMessageResponse,
+    UserTokenSwapsArgs,
+    UserTokenSwapsResponse,
     UserUnfinishedTokenSwapsResponse,
     UserUnblockUserArgs,
     UserUndeleteMessagesArgs,
@@ -222,6 +224,7 @@ import {
     searchDirectChatSuccess,
     sendMessageResponse,
     tipMessageResponse,
+    tokenSwapsResponse,
     unfinishedTokenSwapsResponse,
 } from "./mappersV2";
 
@@ -1183,13 +1186,28 @@ export class UserClient
         );
     }
 
-    unfinishedTokenSwaps(): Promise<UnfinishedTokenSwap[]> {
+    unfinishedTokenSwaps(): Promise<RecordedTokenSwap[]> {
         return this.query(
             "unfinished_token_swaps",
             {},
             unfinishedTokenSwapsResponse,
             TEmpty,
             UserUnfinishedTokenSwapsResponse,
+        );
+    }
+
+    // A page of every swap the user's canister has recorded, which are in no particular order, along
+    // with how many there are in all
+    tokenSwaps(
+        start: number,
+        maxResults: number,
+    ): Promise<{ total: number; swaps: RecordedTokenSwap[] }> {
+        return this.query(
+            "token_swaps",
+            { start, max_results: maxResults },
+            tokenSwapsResponse,
+            UserTokenSwapsArgs,
+            UserTokenSwapsResponse,
         );
     }
 
