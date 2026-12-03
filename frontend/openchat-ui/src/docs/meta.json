@@ -12229,6 +12229,17 @@
         "doc": ""
       },
       {
+        "name": "muteSpans",
+        "type": "MuteKey[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "['8h', '1w', 'always']",
+        "doc": "The mute lengths offered (all of them by default): a host that can't keep a length leaves it out."
+      },
+      {
         "name": "disappearOn",
         "type": "boolean",
         "default": true,
@@ -13314,25 +13325,47 @@
       },
       {
         "name": "ownerCount",
-        "type": "number",
+        "type": "number | null",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Owner count for the summary line (otherwise counted from `members`)."
+        "doc": "Owner count for the summary line (otherwise counted from `members`); null when it isn't known (the host holds only some members): the line gives the member total alone."
       },
       {
         "name": "adminCount",
-        "type": "number",
+        "type": "number | null",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Admin count for the summary line (otherwise counted from `members`)."
+        "doc": "Admin count for the summary line (otherwise counted from `members`); null as for ownerCount."
+      },
+      {
+        "name": "canLeave",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "The Leave entry (true by default)."
+      },
+      {
+        "name": "canCall",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "The Video call tile (true by default; tileHandlers.video is its action)."
       },
       {
         "name": "botsPart",
@@ -13476,6 +13509,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "Host-controlled mute; omitted = kept here."
+      },
+      {
+        "name": "muteSpans",
+        "type": "MuteKey[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "['8h', '1w', 'always']",
+        "doc": "The mute lengths offered (all of them by default): a host that can't keep a length leaves it out."
       },
       {
         "name": "muteEveryone",
@@ -21804,6 +21848,17 @@
         "required": false,
         "componentDefault": "null",
         "doc": ""
+      },
+      {
+        "name": "muteSpans",
+        "type": "MuteKey[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "['8h', '1w', 'always']",
+        "doc": "The mute lengths offered (all of them by default): a host that can't keep a length leaves it out."
       },
       {
         "name": "fav",

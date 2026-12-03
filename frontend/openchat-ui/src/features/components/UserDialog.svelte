@@ -16,8 +16,7 @@
   import { Optimistic } from '../../lib/behaviours/optimistic.svelte';
   import { useT } from '../../lib/i18n';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
-
-  type MuteKey = '8h' | '1w' | 'always';
+  import type { MuteKey } from '../../lib/types';
 
   const GRADIENTS = {
     // a person's, chat's or community's swatch is Avatar's, as everywhere (one gradient per name)
@@ -54,6 +53,8 @@
     dmTabs?: boolean;
     initialTab?: 'profile' | 'chat';
     muted?: MuteKey | null;
+    /** The mute lengths offered (all of them by default): a host that can't keep a length leaves it out. */
+    muteSpans?: MuteKey[];
     fav?: boolean;
     disappearOn?: boolean;
     disappearAfter?: string;
@@ -95,6 +96,7 @@
     dmTabs = false,
     initialTab = 'profile',
     muted = null,
+    muteSpans = ['8h', '1w', 'always'],
     fav = false,
     disappearOn = false,
     disappearAfter = '12 hours',
@@ -141,8 +143,8 @@
   const span = $derived(MUTE_SPANS.find((o) => o.key === isMuted));
   const muteOptions = $derived(
     isMuted
-      ? [{ label: 'ui.userDialog.unmute', key: null }, ...MUTE_SPANS.filter((o) => o.key !== isMuted).map((o) => ({ label: o.label, key: o.key }))]
-      : MUTE_SPANS.map((o) => ({ label: o.label, key: o.key })),
+      ? [{ label: 'ui.userDialog.unmute', key: null }, ...MUTE_SPANS.filter((o) => o.key !== isMuted && muteSpans.includes(o.key)).map((o) => ({ label: o.label, key: o.key }))]
+      : MUTE_SPANS.filter((o) => muteSpans.includes(o.key)).map((o) => ({ label: o.label, key: o.key })),
   );
 
   // Esc, the veil and the cover's close: never while a block / unblock is in flight (it closes itself when done)

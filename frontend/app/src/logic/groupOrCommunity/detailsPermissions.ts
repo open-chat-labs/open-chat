@@ -173,6 +173,16 @@ export function communityMenuPermissions(
 }
 
 /**
+ * Whether the viewer may leave the chat or community, so Leave is offered only when it can work: a
+ * group's or channel's owner can't (`canLeaveGroup`), a community's member can.
+ */
+export function canLeave(client: OpenChat, collection: MultiUserChat | CommunitySummary): boolean {
+    return collection.kind === "community"
+        ? communityMenuPermissions(client, collection).canLeave
+        : client.canLeaveGroup(collection.id);
+}
+
+/**
  * A chat's rules as its details show them: combined with its community's, and only to someone
  * who can send in it ("" otherwise).
  */
