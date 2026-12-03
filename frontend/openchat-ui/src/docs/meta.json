@@ -22516,6 +22516,17 @@
         "doc": "A platform moderator's action on this person (suspend / unsuspend). Label: resource key (or literal text). Hidden without it. It plays the exit, then calls onAction and onCancel; with `handOff` (an action that opens another dialog in this one's place) it calls onAction at once, with no exit, and the host replaces the dialog."
       },
       {
+        "name": "profileAction",
+        "type": "{ label: string; onAction: () => void }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "On your own card (isSelf), the way to your profile. Label: resource key (or literal text). Hidden without it. It plays the exit, then calls onAction and onCancel."
+      },
+      {
         "name": "online",
         "type": "boolean",
         "default": true,
@@ -22547,6 +22558,28 @@
         "required": false,
         "componentDefault": "false",
         "doc": "Their account is suspended: a Suspended tag after the name, and no online dot."
+      },
+      {
+        "name": "lastSeen",
+        "type": "string",
+        "default": "Online now",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When they were last online (\"Online now\", \"Last online 2 hours ago\"), under the handle; hidden while suspended."
+      },
+      {
+        "name": "badges",
+        "type": "{ label: string; variant: 'tag' | 'neutral' | 'chit' }[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "Badges under the name (Diamond, streak, CHIT, their roles), drawn by Badge. Labels: resource keys (or literal text); a chit badge's is the amount."
       },
       {
         "name": "cover",

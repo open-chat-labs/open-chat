@@ -3432,6 +3432,29 @@
     "profile": {
         "backgroundUpdateFailed": "Profile background update failed",
         "block": "Block",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "Edit profile",
+            "lifetimeDiamond": "Lifetime Diamond",
+            "role": {
+                "channel": {
+                    "admin": "Channel admin",
+                    "moderator": "Channel moderator",
+                    "owner": "Channel owner"
+                },
+                "community": {
+                    "admin": "Community admin",
+                    "moderator": "Community moderator",
+                    "owner": "Community owner"
+                },
+                "group": {
+                    "admin": "Group admin",
+                    "moderator": "Group moderator",
+                    "owner": "Group owner"
+                }
+            },
+            "streak": "{days}-day streak"
+        },
         "chat": "Chat",
         "communities": "Communities",
         "earnMore": "Earn more",

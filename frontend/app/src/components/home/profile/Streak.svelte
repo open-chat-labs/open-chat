@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { streakBand, type StreakBand } from "@client";
     import Tooltip from "../../tooltip/Tooltip.svelte";
 
     type Streak =
@@ -18,43 +19,19 @@
 
     let { days = 0, showTooltip = true, disabled = false }: Props = $props();
 
-    function streakFromDays(days: number): Streak {
-        return days < 3
-            ? "none"
-            : days < 7
-              ? "three"
-              : days < 14
-                ? "seven"
-                : days < 30
-                  ? "fourteen"
-                  : days < 100
-                    ? "thirty"
-                    : days < 365
-                      ? "one hundred"
-                      : "three six five";
-    }
+    const STREAK_NAMES: Record<StreakBand, Streak> = {
+        0: "none",
+        3: "three",
+        7: "seven",
+        14: "fourteen",
+        30: "thirty",
+        100: "one hundred",
+        365: "three six five",
+    };
 
-    function streakNumber(streak: Streak): 0 | 3 | 7 | 14 | 30 | 100 | 365 {
-        switch (streak) {
-            case "none":
-                return 0;
-            case "three":
-                return 3;
-            case "seven":
-                return 7;
-            case "fourteen":
-                return 14;
-            case "thirty":
-                return 30;
-            case "one hundred":
-                return 100;
-            case "three six five":
-                return 365;
-        }
-    }
-    let streak = $derived(streakFromDays(days));
+    let num = $derived(streakBand(days));
+    let streak = $derived(STREAK_NAMES[num]);
     let show = $derived(streak !== "none");
-    let num = $derived(streakNumber(streak));
 </script>
 
 {#if show}

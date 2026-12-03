@@ -3369,6 +3369,29 @@
     },
     "profile": {
         "block": "ब्लॉक करें",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "प्रोफ़ाइल संपादित करें",
+            "lifetimeDiamond": "आजीवन Diamond",
+            "role": {
+                "channel": {
+                    "admin": "चैनल के व्यवस्थापक",
+                    "moderator": "चैनल के मॉडरेटर",
+                    "owner": "चैनल के मालिक"
+                },
+                "community": {
+                    "admin": "समुदाय के व्यवस्थापक",
+                    "moderator": "समुदाय के मॉडरेटर",
+                    "owner": "समुदाय के मालिक"
+                },
+                "group": {
+                    "admin": "समूह के व्यवस्थापक",
+                    "moderator": "समूह के मॉडरेटर",
+                    "owner": "समूह के मालिक"
+                }
+            },
+            "streak": "{days} दिन की स्ट्रीक"
+        },
         "chat": "बात करना",
         "communities": "समुदाय",
         "earnMore": "अधिक कमाएं",

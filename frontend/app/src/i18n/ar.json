@@ -3369,6 +3369,29 @@
     },
     "profile": {
         "block": "حاجز",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "تعديل الملف الشخصي",
+            "lifetimeDiamond": "Diamond مدى الحياة",
+            "role": {
+                "channel": {
+                    "admin": "مشرف القناة",
+                    "moderator": "مراقب القناة",
+                    "owner": "مالك القناة"
+                },
+                "community": {
+                    "admin": "مشرف المجتمع",
+                    "moderator": "مراقب المجتمع",
+                    "owner": "مالك المجتمع"
+                },
+                "group": {
+                    "admin": "مشرف المجموعة",
+                    "moderator": "مراقب المجموعة",
+                    "owner": "مالك المجموعة"
+                }
+            },
+            "streak": "سلسلة {days} يومًا"
+        },
         "chat": "محادثة",
         "communities": "المجتمعات",
         "earnMore": "اكسب المزيد",

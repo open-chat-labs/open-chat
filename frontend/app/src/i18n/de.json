@@ -3369,6 +3369,29 @@
     },
     "profile": {
         "block": "Block",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "Profil bearbeiten",
+            "lifetimeDiamond": "Lebenslang Diamond",
+            "role": {
+                "channel": {
+                    "admin": "Kanaladmin",
+                    "moderator": "Kanalmoderator",
+                    "owner": "Kanalinhaber"
+                },
+                "community": {
+                    "admin": "Community-Admin",
+                    "moderator": "Community-Moderator",
+                    "owner": "Community-Inhaber"
+                },
+                "group": {
+                    "admin": "Gruppenadmin",
+                    "moderator": "Gruppenmoderator",
+                    "owner": "Gruppeninhaber"
+                }
+            },
+            "streak": "{days}-Tage-Serie"
+        },
         "chat": "Plaudern",
         "communities": "Gemeinschaften",
         "earnMore": "Mehr verdienen",
