@@ -252,7 +252,11 @@
         "dismiss": "Descartar",
         "reload": "Recargar",
         "toDesktop": "Esta ventana ahora es lo bastante ancha para el diseño de escritorio. Recarga para cambiar.",
-        "toPhone": "Esta ventana ahora tiene tamaño de teléfono. Recarga para cambiar al diseño de teléfono."
+        "toPhone": "Esta ventana ahora tiene tamaño de teléfono. Recarga para cambiar al diseño de teléfono.",
+        "toDesktopSite": "Cambiar a la versión de escritorio",
+        "toDesktopSiteHelp": "Vuelve a cargar OpenChat en este dispositivo con el diseño para pantallas grandes.",
+        "toMobileSite": "Cambiar a la versión móvil",
+        "toMobileSiteHelp": "Vuelve a cargar OpenChat en este dispositivo con el diseño para teléfonos."
     },
     "nativeUpdate": {
         "downloadingTitle": "¡Un momento! Actualizando ...",
@@ -2300,6 +2304,8 @@
                 "lowBandwidthHelp": "Usa menos datos cuando tu conexión es mala. Los archivos multimedia se cargan al abrirlos.",
                 "hideBlocked": "Ocultar mensajes de usuarios bloqueados",
                 "hideBlockedHelp": "También quita sus mensajes de grupos y comunidades. Puede que te pierdas parte de la conversación.",
+                "askBeforeDeleting": "Preguntar antes de eliminar",
+                "askBeforeDeletingHelp": "Confirmar antes de eliminar un mensaje.",
                 "calls": "Llamadas",
                 "cameraOnHelp": "Tu cámara se enciende en cuanto te unes a una llamada.",
                 "micOnHelp": "Te unes a las llamadas con el micrófono activado.",

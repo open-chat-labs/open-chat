@@ -141,6 +141,6 @@
     {:else if page === "rules"}
         <RulesPage {editor} />
     {:else}
-        <PermissionsPage {editor} readOnly={readOnly.includes("permissions")} />
+        <PermissionsPage {editor} readOnly={readOnly.includes("permissions")} {context} />
     {/if}
 </SettingsEditorFrame>

@@ -19352,6 +19352,17 @@
         "doc": "Literal text (the host's translation) in place of the language menu's own heading."
       },
       {
+        "name": "siteSwitchText",
+        "type": "{ title: string; hint: string; action: string }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Literal text (the host's translation) for Appearance's switch to the host's other site (with onSiteSwitch)."
+      },
+      {
         "name": "storageUsedMB",
         "type": "number",
         "default": null,
@@ -19801,6 +19812,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "Switch the interface to a language (its code). Without it, Appearance has no language menu."
+      },
+      {
+        "name": "onSiteSwitch",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Switch to the host's other site (its layout for phones, say). Without it, or siteSwitchText, Appearance has no such row."
       },
       {
         "name": "onClearCache",
@@ -26347,6 +26369,17 @@
         "required": true,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "onMenuChange",
+        "type": "(close: (() => void) | undefined) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The menu opened, with how to close it, or closed (undefined)."
       }
     ],
     "group": "native"

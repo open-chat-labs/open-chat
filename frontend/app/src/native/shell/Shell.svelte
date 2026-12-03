@@ -48,6 +48,7 @@
     import { minimizeApp } from "tauri-plugin-oc-api";
     import ScreenHost from "../features/app/ScreenHost.svelte";
     import CallHost from "../features/call/CallHost.svelte";
+    import AchievementToastHost from "../features/chit/AchievementToastHost.svelte";
     import { screenModules, type ScreenContext } from "../features/app/screens";
     import { messagesIn, messagesShown } from "../features/conversation/messagesIn";
     import { StartStack, startEntry, startStepFor } from "../features/start/startStack.svelte";
@@ -756,6 +757,10 @@
             />
         </div>
 
+        <AchievementToastHost
+            above={toastsAbove(stacks.steps, barHidden)}
+            floor={toastFloor}
+            onOpen={() => void push({ kind: "achievements" })} />
         <Toasts above={toastsAbove(stacks.steps, barHidden)} floor={toastFloor} queue={toasts} />
     </div>
 {:else if location.area === "signed_out"}

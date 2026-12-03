@@ -1,14 +1,16 @@
-<!-- Achievements just earned (the client's chitEarned), as the old UI's earned popup shows them:
-     only with the popup on (chitPopup) and CHIT on, marked seen as they come so they aren't
-     announced again. One toast for each, in turn, with the CHIT it paid (the longest streak with
-     the flame); a click opens the ways to earn, that achievement picked out. It plays just above
+<!-- Achievements just earned (the client's chitEarned), as the old UI's earned popup shows them
+     (logic/chit/achievementToasts: only with the popup on and CHIT on, one toast for each, in
+     turn); a click opens the ways to earn, that achievement picked out. It plays just above
      the composer, centred in the middle panel, above the panel's bottom where there's no
      composer, and above the app's toasts while one shows, on their centre line (web/00 and
      web/13, updated 2026-11-12: shell/bottomPlacement). -->
 <script lang="ts">
-    import { chitEarnedSummary, subscribe, type ChitEvent, type OpenChat } from "@client";
+    import type { OpenChat } from "@client";
     import AchievementToast from "@openchat/ui/src/features/components/AchievementToast.svelte";
-    import { chitPopup, disableChit } from "@src/stores/settings";
+    import {
+        AchievementToasts,
+        type AchievementToastItem,
+    } from "@src/logic/chit/achievementToasts.svelte";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import { openLinked } from "../app/linkedDialogs.svelte";
@@ -23,41 +25,21 @@
 
     const client = getContext<OpenChat>("client");
 
-    type Toast = { key: number; title: string; reward: number; icon: string; highlight: string };
-    // the ones still to show, the first showing
-    let queue = $state<Toast[]>([]);
-    let made = 0;
+    const toasts = new AchievementToasts(client, (key) => $_(key));
 
-    function earned(events: ChitEvent[]) {
-        if (!chitPopup.value || disableChit.value) return;
-        // so they aren't announced again, achievements or not
-        client.markAchievementsSeen();
-        const toasts = chitEarnedSummary(events).achievements.map(
-            (a): Toast => ({
-                key: ++made,
-                // text, not the app's key: the toast translates only its own
-                title: a.kind === "internal" ? $_(`learnToEarn.${a.id}`) : a.name,
-                reward: a.amount,
-                icon: a.kind === "internal" && a.id === "streak_365" ? "flame" : "trophy",
-                highlight: a.kind === "internal" ? a.id : a.name,
-            }),
-        );
-        queue = [...queue, ...toasts];
-    }
-
-    function open(toast: Toast) {
+    function open(toast: AchievementToastItem) {
         // the ways to earn show them all
-        queue = [];
+        toasts.clear();
         openLinked({ kind: "achievements", highlight: toast.highlight });
     }
 
-    $effect(() => subscribe("chitEarned", earned));
+    $effect(() => toasts.listen());
 
     // where it plays, measured only while one shows: again as the middle panel, its composer or
     // the toasts change size (a composer growing, a right column docking, a second toast), the
     // composer opens a popup (it plays above it), the window changes size or the shell scrolls in
     // it, and as any of them comes or goes
-    const showing = $derived(queue.length > 0);
+    const showing = $derived(toasts.current !== undefined);
     let spot = $state<AchievementSpot | undefined>();
     $effect(() => {
         if (!showing) {
@@ -84,8 +66,8 @@
     });
 </script>
 
-{#if queue[0] !== undefined && spot !== undefined}
-    {@const toast = queue[0]}
+{#if toasts.current !== undefined && spot !== undefined}
+    {@const toast = toasts.current}
     <!-- the toast's anchor: its bottom edge, centred (the toast grows up from it) -->
     <div class="anchor" style:left="{spot.x}px" style:top="{spot.y}px">
         {#key toast.key}
@@ -94,7 +76,7 @@
                 reward={toast.reward}
                 icon={toast.icon}
                 onClick={() => open(toast)}
-                onDone={() => (queue = queue.slice(1))} />
+                onDone={() => toasts.next()} />
         {/key}
     </div>
 {/if}

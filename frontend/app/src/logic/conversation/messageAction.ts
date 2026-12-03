@@ -230,17 +230,36 @@ export async function messageAction(
         }
         case "delete":
         case "delete_for_me":
-            // a failed message was never sent: it goes from here only
-            if (target.failed) {
-                void client.deleteFailedMessage(chatId, msg.messageId, threadRootMessageIndex);
-                return DONE;
+            switch (deleteStep(target)) {
+                case "local":
+                    void client.deleteFailedMessage(chatId, msg.messageId, threadRootMessageIndex);
+                    return DONE;
+                case "ask":
+                    return { kind: "ask", dialog: { kind: "delete", evt } };
+                case "send":
+                    return { kind: "deleted", ok: await deleteMessage(client, context, evt) };
             }
-            if (target.confirmDelete) return { kind: "ask", dialog: { kind: "delete", evt } };
-            return { kind: "deleted", ok: await deleteMessage(client, context, evt) };
+            break;
         default:
             // not carried out here yet (a proposal's)
             return DONE;
     }
+}
+
+/**
+ * How a message's delete goes: a failed message was never sent, so it's only removed here
+ * ("local"); a sent one is asked about first while "ask before deleting" is on ("ask"), and only
+ * otherwise goes to the backend at once ("send"). The native tree, which deletes with Undo,
+ * decides with this too.
+ *
+ * Invariant: with "ask before deleting" on, a sent message's delete never goes out before the
+ * user confirms.
+ */
+export function deleteStep(
+    target: Pick<MessageActionTarget, "failed" | "confirmDelete">,
+): "local" | "ask" | "send" {
+    if (target.failed) return "local";
+    return target.confirmDelete ? "ask" : "send";
 }
 
 function failed(key: string): MessageActionOutcome {

@@ -1533,3 +1533,9 @@
 - `meta.json` updated for the new props.
 - Used by the app: the web chat list (and the native Chats rows' `previewAuthorLoading`).
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — SettingsValue's menu for the host, ProfileDialog's site switch (#10833), by hand
+- `SettingsValue`: new `onMenuChange(close | undefined)`: the row's menu opened, with how to close it, or closed (also when the row goes with it open). A host that closes what's open itself registers that close: the native tree's Android back closes the menu before it pops the page.
+- `ProfileDialog`: new `siteSwitchText` (`{ title, hint, action }`, literal text) and `onSiteSwitch`: with both, Appearance ends with a row like Storage's Clear cache, its outline button switching to the host's other site. The design has no such row (TODO(design)).
+- `meta.json`: the three new props.
+- Used by the app: the native settings pages with value menus (You → Chats, a group's and a community's permissions, access gates), and the web's "Switch to mobile site" in a build with the native tree.
