@@ -11,6 +11,11 @@ export function communityNotFound(id: CommunityIdentifier): void {
     missing.add(id.communityId);
 }
 
+/** A new lookup starts (the community selected again): its page waits for it, as at first. */
+export function communityLookupStarted(id: CommunityIdentifier): void {
+    missing.delete(id.communityId);
+}
+
 /** Whether the lookup for this community found none (reactive). */
 export function communityMissing(id: CommunityIdentifier): boolean {
     return missing.has(id.communityId);

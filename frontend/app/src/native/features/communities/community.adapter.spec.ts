@@ -13,7 +13,7 @@ import {
     communityManageRows,
     headerMenuItems,
     matchingCommunities,
-    muteAllRequest,
+    muteAll,
     nextCommunity,
     notJoinedRow,
     rowMenuItems,
@@ -79,10 +79,24 @@ describe("the community's menus", () => {
      * Invariant 2: Mute all mutes every channel, Unmute all unmutes every channel, and Mute
      * @everyone asks for @everyone only, never a channel's own mute.
      */
-    test("each mute asks the client for what it says", () => {
-        expect(muteAllRequest("mute_all")).toEqual({ atEveryone: false, muted: true });
-        expect(muteAllRequest("unmute_all")).toEqual({ atEveryone: false, muted: false });
-        expect(muteAllRequest("mute_everyone").atEveryone).toBe(true);
+    test("each mute asks the client for what it says", async () => {
+        const calls: unknown[][] = [];
+        const client = {
+            muteAllChannels: async (...args: unknown[]) => {
+                calls.push(args);
+                return true;
+            },
+        };
+        const id: CommunityIdentifier = { kind: "community", communityId: "c1" };
+        expect(await muteAll(client, id, "mute_all")).toBe(true);
+        expect(await muteAll(client, id, "unmute_all")).toBe(true);
+        expect(await muteAll(client, id, "mute_everyone")).toBe(true);
+        // the client's `muted` defaults to true: Unmute all has to say false, never leave it out
+        expect(calls).toEqual([
+            [id, false, true],
+            [id, false, false],
+            [id, true, true],
+        ]);
         expect(communityAction("unmute_all")).toBe("unmute_all");
         expect(communityAction("mute_everyone")).toBe("mute_everyone");
     });

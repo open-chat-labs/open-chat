@@ -64,7 +64,7 @@
         channelsNotJoined,
         communityAction,
         headerMenuItems,
-        muteAllRequest,
+        muteAll,
         notJoinedRow,
         rowMenuItems,
         switcherCommunities,
@@ -256,8 +256,7 @@
             case "unmute_all":
             case "mute_everyone": {
                 // said once it has gone through (the client shows the mute meanwhile)
-                const { atEveryone, muted } = muteAllRequest(action);
-                const done = await client.muteAllChannels(target.id, atEveryone, muted);
+                const done = await muteAll(client, target.id, action);
                 context.toast($_(MUTE_TOASTS[action][done ? 0 : 1]));
                 break;
             }
