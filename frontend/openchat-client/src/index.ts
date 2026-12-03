@@ -148,6 +148,7 @@ export {
     chatListSearchResults,
     noChatListSearchResults,
     type ChatListSearch,
+    type ChatListSearchKind,
     type ChatListSearchResults,
 } from "./utils/chatListSearch";
 export {

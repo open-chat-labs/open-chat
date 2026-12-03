@@ -1449,3 +1449,12 @@
 - `ReactionChips`: a touch's long-press on a reaction chip opens its popover (at `LONG_PRESS_MS`, or as the browser's `contextmenu` says it's held), not the message's menu (the chip stops the press reaching `MessageGroup`) nor the browser's menu (`contextmenu` prevented, no iOS callout, the image emoji not the press's target); the release's click doesn't toggle the reaction, and the next touch anywhere closes it. A tap still toggles; a right-click is still the message's menu.
 - `LongPressMenu`, `MessageLongPressMenu`: their layer prevents `contextmenu`, so a browser that fires its own context menu after the app's long-press (on what's under the finger by then, the layer; seen in a desktop browser's touch emulation) doesn't open it over the menu.
 - `LongPressGesture` moves from `native/longPress.ts` to `lib/longPressGesture.ts` (with its spec), so `ReactionChips` uses the same long-press as the native rows (held 450ms, the browser's context menu, the release's click swallowed) without `lib` importing `native`. `native/longPress.ts` re-exports it; nothing that imports it changes. New `pressing` getter: a context menu while a touch is down is the chip's, otherwise a right click (the message's menu).
+
+## 2026-12-03 — chat list: muted counts, pending search counts, loading senders, New message, by hand
+- `ChatRow`: a muted chat's unread count is grey (`--overlay-2` behind `--ink-3`, SegmentedTabs' unpicked count), not the accent. New `previewAuthorLoading`: the preview's sender is still loading, so a `SkeletonText` shows in place of their name.
+- `Badge`: new `muted`, the same grey for a count.
+- `ChatListPanel`: new `threadsMuted` (the Thread replies count in grey when only muted threads are unread); new `searchPending` (with `onSearch`, the kinds still being looked up have no count on their tab, nor has All); new `onNewMessage`, the empty list's New message, which focuses the search so the search typed there opens on People (the host returns false to stop it, as for a guest). `previewAuthorLoading` passes through to its rows.
+- `lib/searchTabs`: `searchTabBadges` takes the pending kinds and gives `null` for their badges and All's.
+- `meta.json` updated for the new props.
+- Used by the app: the web chat list (and the native Chats rows' `previewAuthorLoading`).
+- Not in the design export: to take back to it.

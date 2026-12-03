@@ -453,6 +453,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": ""
+      },
+      {
+        "name": "muted",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "count only: grey, not the accent (a muted chat's or thread's unread count)."
       }
     ],
     "group": "library"
@@ -2502,6 +2513,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The preview's text as the host renders it (markdown, mentions), shown in its place; plain text without it."
+      },
+      {
+        "name": "previewAuthorLoading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The preview's author (a group's latest message's sender) is still loading: a shimmer (SkeletonText) in place of their name, before the preview, which then leaves the name out."
       },
       {
         "name": "time",
@@ -10232,6 +10254,28 @@
         "doc": "Server-side search: called as the user types; local title filtering is then off."
       },
       {
+        "name": "searchPending",
+        "type": "SearchKind[]",
+        "default": [],
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "With onSearch, the kinds the host is still looking up: their tabs, and All, show no count until they're in."
+      },
+      {
+        "name": "onNewMessage",
+        "type": "() => boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The empty list's New message: the search takes the focus and the search typed there opens on People. The host answers whether to go on (false: it did something else, such as asking a guest to sign in). Without it the action does nothing."
+      },
+      {
         "name": "showThreads",
         "type": "boolean",
         "default": true,
@@ -10252,6 +10296,17 @@
         "required": false,
         "componentDefault": "0",
         "doc": ""
+      },
+      {
+        "name": "threadsMuted",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Only muted threads are unread: their count is grey, as a muted chat's."
       },
       {
         "name": "threadsAction",

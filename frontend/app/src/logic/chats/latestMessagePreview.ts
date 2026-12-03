@@ -38,7 +38,18 @@ export type PreviewText = {
      * (`escapeMarkdown`) so it shows as it is, not as formatting. The old trees' rows leave it out.
      */
     markdown?: boolean;
+    /**
+     * Whether a user is still being fetched (the chat list's `userLoading`): a latest message from
+     * one leaves out its author's name rather than show "Unknown user" (`latestMessagePreviewParts`).
+     */
+    userLoading?: (userId: string) => boolean;
 };
+
+/**
+ * A preview with its author apart: whether the author's name is left out of `text` because they're
+ * still loading, for the row to show a placeholder in its place.
+ */
+export type PreviewParts = { text: string; authorLoading: boolean };
 
 /** What naming a message's author needs (see `messageAuthorName`). */
 export type AuthorNames = Pick<
@@ -106,9 +117,22 @@ export function latestMessagePreview(
     names: PreviewText,
     now = Date.now(),
 ): string {
+    return latestMessagePreviewParts(chat, names, now).text;
+}
+
+/**
+ * `latestMessagePreview`, except that a message from a user still loading (`userLoading`) leaves
+ * its author out, saying so (`authorLoading`).
+ */
+export function latestMessagePreviewParts(
+    chat: ChatSummary,
+    names: PreviewText,
+    now = Date.now(),
+): PreviewParts {
+    const text = (text: string): PreviewParts => ({ text, authorLoading: false });
     const { formatter } = names;
     const external = chat.kind === "channel" && chat.externalUrl !== undefined;
-    if (chat.latestMessageIndex === undefined || external) return "";
+    if (chat.latestMessageIndex === undefined || external) return text("");
 
     if (
         (chat.latestMessage !== undefined &&
@@ -117,19 +141,41 @@ export function latestMessagePreview(
             chat.eventsTTL !== undefined &&
             chat.membership.role !== ROLE_NONE)
     ) {
-        return chat.eventsTTL !== undefined
-            ? formatter("disappearingMessages.timeUpdated", {
-                  values: { duration: formatDuration(Number(chat.eventsTTL)) },
-              })
-            : formatter("disappearingMessages.disabled");
+        return text(
+            chat.eventsTTL !== undefined
+                ? formatter("disappearingMessages.timeUpdated", {
+                      values: { duration: formatDuration(Number(chat.eventsTTL)) },
+                  })
+                : formatter("disappearingMessages.disabled"),
+        );
     }
 
-    if (chat.latestMessage === undefined || latestMessageExpired(chat, now)) return "";
+    if (chat.latestMessage === undefined || latestMessageExpired(chat, now)) return text("");
 
-    const text = messageText(chat.latestMessage.event, names);
+    const message = chat.latestMessage.event;
+    const content = messageText(message, names);
 
-    if (chat.kind === "direct_chat") return text;
+    if (chat.kind === "direct_chat") return text(content);
 
-    const author = messageAuthorName(chat.latestMessage.event, names);
-    return `${names.markdown ? escapeMarkdown(author) : author}: ${text}`;
+    if (authorLoading(message, names)) return { text: content, authorLoading: true };
+
+    const author = messageAuthorName(message, names);
+    return text(`${names.markdown ? escapeMarkdown(author) : author}: ${content}`);
+}
+
+/**
+ * Whether a message's author is a user still loading: one shown by their own name (not you, a
+ * webhook or a bridged account; see `messageAuthorName`) who isn't in the user store yet.
+ */
+function authorLoading(
+    { sender, senderContext }: Pick<Message, "sender" | "senderContext">,
+    { me, userLoading }: Pick<PreviewText, "me" | "userLoading">,
+): boolean {
+    return (
+        userLoading !== undefined &&
+        bridgedFrom(senderContext) === undefined &&
+        senderContext?.kind !== "webhook" &&
+        sender !== me &&
+        userLoading(sender)
+    );
 }
