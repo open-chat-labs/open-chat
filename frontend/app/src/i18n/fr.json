@@ -215,6 +215,10 @@
         "unlinkFailed": "Impossible de dissocier le compte"
     },
     "builders": {
+        "noTokens": {
+            "title": "Vous ne détenez encore aucun jeton",
+            "body": "Recevez-en d'abord dans votre portefeuille, puis vous pourrez les envoyer, financer un prix ou proposer un échange."
+        },
         "paymentRefused": "Impossible de joindre ceci. Vérifiez le montant et votre solde, puis réessayez.",
         "replace": {
             "confirm": "Remplacer",

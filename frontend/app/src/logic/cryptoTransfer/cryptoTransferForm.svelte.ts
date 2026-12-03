@@ -8,6 +8,7 @@ import {
     nowNanos,
     validateTokenInput,
     type ChatSummary,
+    type CryptocurrencyContent,
     type CryptoTransferOutcome,
     type MessageContext,
     type OpenChat,
@@ -82,9 +83,18 @@ export function sendInDirectChat(
     );
 }
 
+/**
+ * Where a builder that keeps its own form is: filling in the transfer, or asked to confirm it
+ * (`symbol` is its token's, for the warning).
+ */
+export type TransferStage =
+    | { kind: "editing" }
+    | { kind: "confirming"; content: CryptocurrencyContent; symbol: string };
+
 export class CryptoTransferForm extends TransferForm {
     #chat: ChatSummary;
     receiver = $state<UserSummary>();
+    stage = $state<TransferStage>({ kind: "editing" });
 
     /**
      * `defaultReceiver` is who the tokens go to if the user doesn't choose, and `amount` is the
@@ -136,9 +146,15 @@ export class CryptoTransferForm extends TransferForm {
      * `fromWallet`, and the send itself asks for the approval, from the tap which consumes it.
      */
     attach(messageContext: MessageContext) {
+        const content = this.#content();
+        if (content === undefined) return;
+        localUpdates.draftMessages.setAttachment(messageContext, content);
+    }
+
+    #content(): CryptocurrencyContent | undefined {
         const recipient = this.receiver;
-        if (recipient === undefined) return;
-        localUpdates.draftMessages.setAttachment(messageContext, {
+        if (recipient === undefined) return undefined;
+        return {
             kind: "crypto_content",
             transfer: pendingTransfer(
                 this.tokenState,
@@ -146,23 +162,20 @@ export class CryptoTransferForm extends TransferForm {
                 this.tokenState.draftAmount,
                 { fromWallet: this.sourceWallet?.id },
             ),
-        });
+        };
     }
 
     /**
-     * Attaches the transfer a builder that keeps its own form asks for (the new UI's
+     * Reads the transfer a builder that keeps its own form asks for (the new UI's
      * `SendCryptoDialog`): `amountText` as typed, in `ledger`'s token (read with
      * `validateTokenInput`, so it's exactly what was typed in the token's smallest unit), to
-     * `recipientId`. Only where it's valid here: in a token the registry carries, at least the
-     * minimum and within what the OpenChat account can pay with the fees, to someone other than
-     * the user who can be paid. Otherwise nothing is attached.
+     * `recipientId`. Where it's valid here (in a token the registry carries, at least the minimum
+     * and within what the OpenChat account can pay with the fees, to someone other than the user
+     * who can be paid) it's to be confirmed: a transfer can't be reversed, so nothing is attached
+     * until `confirm`.
      */
-    attachTyped(
-        messageContext: MessageContext,
-        ledger: string,
-        amountText: string,
-        recipientId: string,
-    ): "attached" | "invalid" {
+    review(ledger: string, amountText: string, recipientId: string): "confirm" | "invalid" {
+        this.back();
         this.ledger = ledger;
         // an unknown ledger falls back to ICP: never send ICP for what was typed in another token
         if (this.ledger !== ledger) return "invalid";
@@ -175,9 +188,25 @@ export class CryptoTransferForm extends TransferForm {
             recipientId === currentUserIdStore.value
                 ? undefined
                 : allUsersStore.value.get(recipientId);
-        if (!this.valid) return "invalid";
-        this.attach(messageContext);
-        return "attached";
+        const content = this.valid ? this.#content() : undefined;
+        if (content === undefined) return "invalid";
+        this.stage = { kind: "confirming", content, symbol: this.tokenState.symbol };
+        return "confirm";
+    }
+
+    /** Back to the transfer as it was filled in, with nothing attached. */
+    back(): void {
+        this.stage = { kind: "editing" };
+    }
+
+    /**
+     * Attaches the confirmed transfer to the message being written; it is made when the message
+     * is sent. False when there's nothing confirmed.
+     */
+    confirm(messageContext: MessageContext): boolean {
+        if (this.stage.kind !== "confirming") return false;
+        localUpdates.draftMessages.setAttachment(messageContext, this.stage.content);
+        return true;
     }
 
     /**
