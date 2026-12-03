@@ -221,7 +221,6 @@
         enterSend,
         lowBandwidth,
     } from "@src/stores/settings";
-    import { messageToForwardStore } from "@src/stores/messageToForward";
     import { quickReactions } from "@src/stores/quickReactions";
     import { composerBuildersOff, disableTipsFeature } from "@src/utils/features";
     import {
@@ -1555,20 +1554,6 @@
             });
         }
     }
-
-    // a message forwarded here (ForwardDialogScreen) goes out as the chat opens, as in the old
-    // trees, so the client can ask for its rules first
-    $effect(() => {
-        if (thread !== undefined) return;
-        const current = chat;
-        void contextKey;
-        untrack(() => {
-            const forwarding = $messageToForwardStore;
-            if (forwarding === undefined) return;
-            messageToForwardStore.set(undefined);
-            client.forwardMessage({ chatId: current.id }, forwarding, "prompt");
-        });
-    });
 
     // the composer starts again from the draft's text when something outside it writes the text
     // (a share taken in below): it reads the draft's text only as it mounts

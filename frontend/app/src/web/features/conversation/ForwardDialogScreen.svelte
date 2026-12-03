@@ -12,7 +12,7 @@
     } from "@client";
     import ChatPicker from "@openchat/ui/src/lib/components/ChatPicker.svelte";
     import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
-    import { forwardToChats } from "@src/logic/conversation/forwardToChats";
+    import { forwardOnce } from "@src/logic/conversation/forwardToChats";
     import { typedMentions } from "@src/logic/conversation/typedMentions";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
@@ -39,19 +39,13 @@
     });
 
     // a second Send while the picker closes forwards nothing more
-    let sent = false;
+    const once = forwardOnce(client);
 
     function forward({ chatIds, message }: { chatIds: string[]; message: string }) {
-        if (sent) return;
-        const targets = picker.chatIds(chatIds);
-        if (targets.length === 0) return;
-        sent = true;
+        const action = once(picker.chatIds(chatIds), dialog.message, message);
+        if (action === undefined) return;
         onClose();
-        void runInPendingToast(
-            pendingToasts,
-            forwardToChats(client, targets, dialog.message, message),
-            $_,
-        );
+        void runInPendingToast(pendingToasts, action, $_);
     }
 </script>
 

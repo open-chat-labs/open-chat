@@ -36,3 +36,18 @@ export function forwardToChats(
         },
     };
 }
+
+/**
+ * The picker's Send, which may fire again while the picker closes: the first call with some chats
+ * gives the forward to run, and every later one gives nothing, so one press forwards once.
+ */
+export function forwardOnce(
+    client: Pick<OpenChat, "forwardMessageToChats">,
+): (chatIds: ChatIdentifier[], message: Message, note: string) => PendingToastAction | undefined {
+    let sent = false;
+    return (chatIds, message, note) => {
+        if (sent || chatIds.length === 0) return undefined;
+        sent = true;
+        return forwardToChats(client, chatIds, message, note);
+    };
+}
