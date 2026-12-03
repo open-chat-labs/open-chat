@@ -742,6 +742,7 @@ import {
     swapUnconfirmed,
     swapMinimumOut,
 } from "./utils/swap";
+import { chatsInScope } from "./utils/chatList";
 import { searchTermToSend } from "./utils/searchTerm";
 import { joinGroupFailureMessage, postLoginJoin } from "./utils/join";
 import { rulesAgreedOnJoining, rulesToAccept } from "./utils/rulesOnJoining";
@@ -8325,14 +8326,15 @@ export class OpenChat {
         });
     }
 
-    /** Marks every channel of the community read, whichever scope is showing. */
+    /**
+     * Marks every channel of the community read, whichever scope is showing: the community scope's
+     * chats (chatsInScope, whose spec pins that they are its channels only).
+     */
     markAllReadForCommunity(id: CommunityIdentifier) {
         withPausedStores(() => {
-            allChatsStore.value.forEach((chat) => {
-                if (chat.kind === "channel" && chat.id.communityId === id.communityId) {
-                    messagesRead.markAllRead(chat);
-                }
-            });
+            chatsInScope({ kind: "community", id }, allChatsStore.value, new ChatSet()).forEach(
+                (chat) => messagesRead.markAllRead(chat),
+            );
         });
     }
 
