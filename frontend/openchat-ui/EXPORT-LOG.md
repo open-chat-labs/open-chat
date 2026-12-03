@@ -1454,3 +1454,9 @@
 - `CallPanel`: the top bar's "You're sharing · Stop" pill had the class `sharing`, and the stage gets `class:sharing` while you share. The pill's rule (`display: flex`, `height: 30px`, the accent background) matched the stage too, so while sharing the stage was a 30px pink bar with the shared screen squeezed into it, and the rest of the stage was black. The pill's class is `share-pill` now; the stage and the pill look as the design draws them. No props changed, so `meta.json` is as it was.
 - Used by the app: the web call view (v3 web UI polish, #10653). Other people in the call never had this: they see the share as a person's stream, not on the sharing stage.
 - In the design export too (the stage and the pill came with it): to take back to it.
+
+## 2026-12-03 — UserDialog: last seen, badges and your own profile (#10810), by hand
+- `UserDialog`: new `lastSeen` (when they were last online, under the handle, hidden while suspended), `badges` (a wrapping row of `Badge`s under the name: Diamond, streak, CHIT, their roles) and `profileAction` (on your own card, `isSelf`, a footer button to your profile, styled as Message with the user icon; it plays the exit, then calls `onAction` and `onCancel`). The old desktop card showed all of these.
+- `meta.json`: the three props added to `UserDialog`'s entry.
+- Used by the app: the web user card (v3 web UI polish, #10810).
+- Not in the design export: to take back to it.

@@ -11,8 +11,13 @@ const input: UserDialogInput = {
     coverUrl: undefined,
     online: false,
     suspended: false,
+    lastSeen: "",
     joined: "1 Nov 2021",
     chit: { streak: 3, earned: 1000 },
+    diamond: undefined,
+    streak: undefined,
+    chitBand: undefined,
+    roles: [],
 };
 
 describe("userDialogProps", () => {

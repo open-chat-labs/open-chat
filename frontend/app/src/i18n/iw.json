@@ -3364,6 +3364,29 @@
     },
     "profile": {
         "block": "לַחסוֹם",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "עריכת פרופיל",
+            "lifetimeDiamond": "Diamond לכל החיים",
+            "role": {
+                "channel": {
+                    "admin": "מנהל הערוץ",
+                    "moderator": "מנחה הערוץ",
+                    "owner": "בעלים של הערוץ"
+                },
+                "community": {
+                    "admin": "מנהל הקהילה",
+                    "moderator": "מנחה הקהילה",
+                    "owner": "בעלים של הקהילה"
+                },
+                "group": {
+                    "admin": "מנהל הקבוצה",
+                    "moderator": "מנחה הקבוצה",
+                    "owner": "בעלים של הקבוצה"
+                }
+            },
+            "streak": "רצף של {days} ימים"
+        },
         "chat": "לְשׂוֹחֵחַ",
         "communities": "קהילות",
         "earnMore": "להרוויח יותר",

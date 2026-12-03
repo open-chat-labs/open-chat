@@ -17,10 +17,28 @@ export type UserDialogInput = {
     online: boolean;
     // their account is suspended (by a platform moderator)
     suspended: boolean;
+    // when they were last online (lastOnlineStatus), empty until it's known
+    lastSeen: string;
     joined: string;
     // their CHIT badges, which userBadges leaves out when the viewer has turned CHIT off
     chit: UserBadges["chit"];
+    // their badges' text (profileCardBadges), and their roles' where the card was opened
+    // (profileCardRoles)
+    diamond: string | undefined;
+    streak: string | undefined;
+    chitBand: string | undefined;
+    roles: string[];
 };
+
+type DialogBadge = { label: string; variant: "tag" | "neutral" | "chit" };
+
+function badges(input: UserDialogInput): DialogBadge[] {
+    const badges: DialogBadge[] = [];
+    if (input.diamond !== undefined) badges.push({ label: input.diamond, variant: "tag" });
+    if (input.streak !== undefined) badges.push({ label: input.streak, variant: "neutral" });
+    if (input.chitBand !== undefined) badges.push({ label: input.chitBand, variant: "chit" });
+    return [...badges, ...input.roles.map((label) => ({ label, variant: "neutral" as const }))];
+}
 
 export function userDialogProps(input: UserDialogInput) {
     return {
@@ -32,6 +50,8 @@ export function userDialogProps(input: UserDialogInput) {
         cover: input.coverUrl === undefined ? "" : cssImage(input.coverUrl),
         online: input.online,
         suspended: input.suspended,
+        lastSeen: input.lastSeen,
+        badges: badges(input),
         // the unique-person badge is suspended (userBadges has none)
         verified: false,
         facts: [

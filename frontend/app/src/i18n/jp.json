@@ -3364,6 +3364,29 @@
     },
     "profile": {
         "block": "ブロック",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "プロフィールを編集",
+            "lifetimeDiamond": "永久 Diamond",
+            "role": {
+                "channel": {
+                    "admin": "チャンネルの管理者",
+                    "moderator": "チャンネルのモデレーター",
+                    "owner": "チャンネルのオーナー"
+                },
+                "community": {
+                    "admin": "コミュニティの管理者",
+                    "moderator": "コミュニティのモデレーター",
+                    "owner": "コミュニティのオーナー"
+                },
+                "group": {
+                    "admin": "グループの管理者",
+                    "moderator": "グループのモデレーター",
+                    "owner": "グループのオーナー"
+                }
+            },
+            "streak": "{days}日連続"
+        },
         "chat": "チャット",
         "communities": "コミュニティ",
         "earnMore": "もっと稼ぎます",

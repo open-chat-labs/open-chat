@@ -3364,6 +3364,29 @@
     },
     "profile": {
         "block": "Bloquear",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "Editar perfil",
+            "lifetimeDiamond": "Diamond de por vida",
+            "role": {
+                "channel": {
+                    "admin": "Administrador del canal",
+                    "moderator": "Moderador del canal",
+                    "owner": "Propietario del canal"
+                },
+                "community": {
+                    "admin": "Administrador de la comunidad",
+                    "moderator": "Moderador de la comunidad",
+                    "owner": "Propietario de la comunidad"
+                },
+                "group": {
+                    "admin": "Administrador del grupo",
+                    "moderator": "Moderador del grupo",
+                    "owner": "Propietario del grupo"
+                }
+            },
+            "streak": "Racha de {days} días"
+        },
         "chat": "Charlar",
         "communities": "Comunidades",
         "earnMore": "Ganar mas",
