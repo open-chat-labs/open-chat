@@ -22627,6 +22627,39 @@
         "doc": "The host is still loading `activity` for All activity: it shows the transaction skeleton (after SKELETON_DELAY_MS; by hand, 2026-12-02) until there's something to list."
       },
       {
+        "name": "allHistory",
+        "type": "{ more: boolean; loadingMore: boolean; failed: string[] }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "All activity as the host loads it, a page at a time: older entries to load (`more`, `onMoreAllActivity`) or loading, and the tokens (their ids) whose history failed to load, each said in the list with a retry (`onRetryAllActivity`). Without it, `activity` is all there is. By hand, 2026-12-03."
+      },
+      {
+        "name": "onMoreAllActivity",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "All activity's Load older (see `allHistory`)."
+      },
+      {
+        "name": "onRetryAllActivity",
+        "type": "(token: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Try again on a token whose history failed on All activity (see `allHistory`)."
+      },
+      {
         "name": "onBalanceHiddenChange",
         "type": "(hidden: boolean) => void",
         "default": null,
@@ -23464,7 +23497,7 @@
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": "Wallet tokens; the ones with a balance can be listed."
+        "doc": "Wallet tokens: the automatic list picks from the ones with a balance, the hand-picked list from all of them (a token about to be received can be picked). By hand, 2026-12-03."
       },
       {
         "name": "value",
@@ -23536,6 +23569,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "Turn the PIN off; reject if `current` is wrong."
+      },
+      {
+        "name": "onForgotPin",
+        "type": "(mode: 'change' | 'disable') => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "\"I've forgotten my PIN\", offered where the current PIN is asked for (changing it or turning it off): the sheet closes and the host resets the PIN its own way. Not offered without it. By hand, 2026-12-03."
       },
       {
         "name": "onSaveRecipient",

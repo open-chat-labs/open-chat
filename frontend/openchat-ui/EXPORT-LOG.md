@@ -1472,3 +1472,12 @@
 - Used by the app: the web right column's DM panel and a group's or channel's quick panel, both while their code loads and while their data does, and the user card, which opened only once the profile was in (v3 web UI polish, #10779).
 - Not in the design export: to take back to it.
 - Also: `.oc-loading-part` is 1ms under reduced motion (the delay still applies), as `Skeleton` and `ThreadPanel` are.
+
+## 2026-12-03 — Wallet: All activity paging, the send's receipt ref, settings' forgotten PIN and token list (#10826), by hand
+- `WalletMain`: `allHistory` (`{ more, loadingMore, failed }`), `onMoreAllActivity` and `onRetryAllActivity` (all optional). All activity gets a Load older at its foot, like the token page's, and a line for each token whose history failed (`ui.walletMain.historyFailedBody`) with Try again. A failed token no longer leaves All activity looking empty. Without these props it's as before.
+- `lib/wallet`: `txRefOf(result)`, the result's `ref` (a string) when it has one, else its id (`txIdOf`). `WalletSend`'s receipt shows it, so a host can key its activity by an id people don't know the transaction by (the app's is the ledger and the block index) and show the block index. `onSent`'s docs on `WalletMain` and `WalletSend` say so.
+- `WalletSettingsDialog`: `onForgotPin(mode)` (optional). Where the current PIN is asked for (changing it or turning it off), "I've forgotten my PIN" (`ui.walletSettingsDialog.forgotPin`, new) closes the sheet and hands over to the host. Not offered without it.
+- `WalletSettingsDialog`: the hand-picked token list offers every token in `tokens`, not only those with a balance, so a token about to be received can be picked. Its count is of those. The automatic list still picks from the tokens held.
+- `meta.json`: the new props, and `tokens`' doc.
+- Used by the app: the web wallet (v3 web UI polish, #10826).
+- Not in the design export: to take back to it.

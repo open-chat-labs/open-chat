@@ -130,7 +130,7 @@
     onPickSaved?: (token: string) => Promise<string | null | undefined>;
     onScanQr?: () => Promise<string | null | undefined>;
     /** Make the transfer; reject (e.g. wrong PIN) to keep Send open with an error. Resolve with the transaction's { id }
-     *  to show a pending row until `activity` lists it. */
+     *  to show a pending row until `activity` lists it (and `ref`, what Send's receipt shows for it, see WalletSend). */
     onSent?: (x: WalletSendRequest) => Promise<unknown> | void;
     /** Open the DM with the person a send went to: Send's "View in chat", or the toast's "Message" action. */
     onMessage?: (x: { userId: string; text: string }) => void;
@@ -179,6 +179,12 @@
     allActivityNote?: { title: string; body: string };
     /** The host is still loading `activity` for All activity: it shows a skeleton until there's something to list. */
     allActivityLoading?: boolean;
+    /** All activity as the host loads it, a page at a time: older entries to load (`more`, `onMoreAllActivity`) or
+     *  loading, and the tokens (their ids) whose history failed to load, each said in the list with a retry
+     *  (`onRetryAllActivity`). Without it, `activity` is all there is. */
+    allHistory?: { more: boolean; loadingMore: boolean; failed: string[] };
+    onMoreAllActivity?: () => void;
+    onRetryAllActivity?: (token: string) => void;
     /** The host is still loading `tokens` (and their balances): All activity and a token's page wait, showing a skeleton
      *  (not the welcome, an empty list, a balance of 0 or "Token not found"). */
     tokensLoading?: boolean;
@@ -229,6 +235,9 @@
     onActivity,
     allActivityNote,
     allActivityLoading = false,
+    allHistory,
+    onMoreAllActivity,
+    onRetryAllActivity,
     onBalanceHiddenChange,
     flows = ['send', 'receive', 'swap'],
     tokensLoading = false,
@@ -730,7 +739,14 @@
         {:else if !showToken && allActivityNote}
           <EmptyState icon="receive" title={t(allActivityNote.title)} body={t(allActivityNote.body)} actionLabel="" />
         {:else if !showToken}
+          {@const allFailed = (allHistory?.failed ?? []).flatMap((id) => tokenFor(id) ?? [])}
           <div class="tabs"><SegmentedTabs labels={FILTERS.map((k) => t(k))} selectedIndex={filter} dotOnLast={false} onSelect={(i) => (filter = i)} /></div>
+          {#each allFailed as tk (idOf(tk))}
+            <div class="history-failed" role="alert">
+              <span class="history-failed-text">{t('ui.walletMain.historyFailedBody', { symbol: tk.symbol })}</span>
+              {#if onRetryAllActivity}<Button label="ui.emptyState.tryAgain" variant="secondary" onClick={() => onRetryAllActivity(idOf(tk))} />{/if}
+            </div>
+          {/each}
           {#each allGroups as g}
             <div class="day">
               <ListSectionLabel label={g.label} inset={true} />
@@ -757,9 +773,16 @@
           {/each}
           {#if allGroups.length === 0 && allActivityLoading}
             <div class="history-note"><Skeleton variant="transaction" count={6} delay={SKELETON_DELAY_MS} /></div>
-          {:else if allGroups.length === 0 && filter === 0}
+          {:else if allGroups.length === 0 && allHistory?.more}
+            <!-- nothing of this kind loaded yet: Load older below -->
+          {:else if allGroups.length === 0 && filter === 0 && allFailed.length === 0}
             <EmptyState icon="receive" title={t('ui.walletMain.emptyTitle')} body={t('ui.walletMain.emptyAllBody')} actionLabel="" />
-          {:else if allGroups.length === 0}<span class="none">{t('ui.walletMain.noneOfType')}</span>{/if}
+          {:else if allGroups.length === 0 && allFailed.length === 0}<span class="none">{t('ui.walletMain.noneOfType')}</span>{/if}
+          {#if allHistory?.more && onMoreAllActivity && !(allGroups.length === 0 && allActivityLoading)}
+            <div class="more-history">
+              <Button label={allHistory.loadingMore ? 'ui.walletMain.loadingOlder' : 'ui.walletMain.loadOlder'} variant="secondary" disabled={allHistory.loadingMore} onClick={onMoreAllActivity} />
+            </div>
+          {/if}
         {:else}
           {@const tokenEmpty = EMPTY[tokFilter]}
           <div class="token-page">
@@ -957,6 +980,19 @@
 
   .history-note {
     padding: var(--space-8) 0;
+  }
+
+  .history-failed {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+    padding: var(--space-8) 0;
+  }
+
+  .history-failed-text {
+    font: var(--weight-regular) var(--text-md) / 1.5 var(--font-sans);
+    color: var(--ink-3);
   }
 
   .more-history {

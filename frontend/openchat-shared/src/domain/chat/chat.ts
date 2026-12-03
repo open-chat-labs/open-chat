@@ -2900,10 +2900,10 @@ export type TipOutcome =
 /**
  * How sending tokens to a user in a message went. `pin_failed` means the PIN the user entered was
  * refused; the message to show for that is in the PIN failure store, since it counts down to the
- * next attempt.
+ * next attempt. `sent` carries the ledger block the transfer went in, when the backend says.
  */
 export type CryptoTransferOutcome =
-    | { kind: "sent" }
+    | { kind: "sent"; blockIndex?: bigint }
     | { kind: "cancelled" }
     | { kind: "pin_failed" }
     | { kind: "failed"; message: ResourceKey };

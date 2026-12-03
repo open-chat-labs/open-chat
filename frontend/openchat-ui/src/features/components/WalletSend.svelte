@@ -56,7 +56,7 @@
   import { detectNetwork, type AddressNetwork } from '../../lib/networks';
   import { onDestroy, tick } from 'svelte';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
-  import { txIdOf } from '../../lib/wallet';
+  import { txRefOf } from '../../lib/wallet';
 
   const mask = (n: string) => `var(--icon-${n}) center/contain no-repeat`;
   const PIN_LENGTH = 6;
@@ -102,7 +102,8 @@
     onScanQr?: () => Promise<string | null | undefined>;
     onClose?: () => void;
     /** Make the transfer, when the PIN is submitted. Reject (e.g. wrong PIN) to reopen the PIN dialog with an error.
-     *  Resolve when it's done, optionally with `{ id }` (shown as the receipt's transaction). Without it nothing can be sent. */
+     *  Resolve when it's done, optionally with `{ id }` (shown as the receipt's transaction), or `{ id, ref }` (`ref`
+     *  shown in its place). Without it nothing can be sent. */
     onSent?: (v: WalletSendRequest) => Promise<unknown> | void;
     /** After a completed send, when the user leaves the receipt: Done or Back (openChat false), or "View in chat"
      *  (openChat true; offered for sends to a person when canOpenChat). `result` is what onSent resolved with. Without
@@ -237,7 +238,7 @@
     const r = sent.request;
     const amount = `${fmt(r.amount, inDp)} ${r.symbol}`;
     const name = r.person ? first : r.toLabel;
-    const id = txIdOf(sent.result);
+    const id = txRefOf(sent.result);
     const secs = sent.doneAt ? Math.max(1, Math.round((sent.doneAt - sent.at) / 1000)) : 0;
     const rcRows = [
       { k: t('ui.walletSend.networkFee'), v: `${fmt(r.fee, tk.dp)} ${r.symbol}` },
