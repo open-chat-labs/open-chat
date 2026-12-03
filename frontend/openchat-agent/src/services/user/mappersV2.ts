@@ -894,7 +894,9 @@ function recordedTokenSwap(s: UserTokenSwapsTokenSwap): RecordedTokenSwap {
     };
 }
 
-function exchangeArgs(value: UserSwapTokensExchangeArgs): ExchangeTokenSwapArgs {
+// Undefined for an exchange no longer supported, which only swaps made by the user's old canister
+// can have been made via
+function exchangeArgs(value: UserSwapTokensExchangeArgs): ExchangeTokenSwapArgs | undefined {
     if ("ICPSwap" in value) {
         return {
             dex: "icpswap",
@@ -909,7 +911,7 @@ function exchangeArgs(value: UserSwapTokensExchangeArgs): ExchangeTokenSwapArgs 
             treasuryCanisterId: principalBytesToString(value.Taco.treasury_canister_id),
         };
     }
-    throw new UnsupportedValueError("Unexpected exchange", value as never);
+    return undefined;
 }
 
 export function claimDailyChitResponse(value: UserClaimDailyChitResponse): ClaimDailyChitResponse {
