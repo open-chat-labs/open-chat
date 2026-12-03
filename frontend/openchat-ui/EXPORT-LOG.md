@@ -1471,3 +1471,4 @@
 - `meta.json` updated (the three).
 - Used by the app: the web right column's DM panel and a group's or channel's quick panel, both while their code loads and while their data does, and the user card, which opened only once the profile was in (v3 web UI polish, #10779).
 - Not in the design export: to take back to it.
+- Also: `.oc-loading-part` is 1ms under reduced motion (the delay still applies), as `Skeleton` and `ThreadPanel` are.

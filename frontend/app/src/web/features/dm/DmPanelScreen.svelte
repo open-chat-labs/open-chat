@@ -98,6 +98,9 @@
 <!-- One panel, loading until the person's profile is in (#10779; the column was blank), then
      filled in place: its chrome, the DM's own settings and anything under way stay as they are.
      OpenChat has no read receipts setting, so the panel gets no handler and hides the row -->
+<!-- keyed by the person, so one DM's panel state (a Block confirm, a mute under way, an open
+     menu) never carries into the next; within one DM it loads and fills in place -->
+{#key userId}
 <DmPanel
     {...panel ??
         dmLoadingProps(
@@ -130,3 +133,4 @@
         <Markdown inline={false} text={panel?.about ?? ""} />
     {/snippet}
 </DmPanel>
+{/key}

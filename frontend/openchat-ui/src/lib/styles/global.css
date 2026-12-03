@@ -78,3 +78,4 @@ input::placeholder{color:var(--ink-4)}
    an element that mounts once per load, with pinSkeletonWait. */
 @keyframes oc-loading-in{from{opacity:0}to{opacity:1}}
 .oc-loading-part{animation:oc-loading-in var(--skeleton-fade,220ms) ease-out var(--skeleton-delay-from,300ms) both}
+@media (prefers-reduced-motion:reduce){.oc-loading-part{animation-duration:1ms}}
