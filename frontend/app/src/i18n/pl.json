@@ -215,6 +215,10 @@
         "unlinkFailed": "Nie udało się rozłączyć konta"
     },
     "builders": {
+        "noTokens": {
+            "title": "Nie masz jeszcze żadnych tokenów",
+            "body": "Najpierw odbierz trochę na swój portfel, a potem możesz je wysłać, ufundować nagrodę albo zaproponować wymianę."
+        },
         "paymentRefused": "Nie można tego dołączyć. Sprawdź kwotę i saldo, a potem spróbuj ponownie.",
         "replace": {
             "confirm": "Zastąp",
@@ -3300,6 +3304,7 @@
         "votersPublic": "Wyborcy będą jawni"
     },
     "preferredLanguage": "Preferowany język",
+    "preferredLanguageCaps": "JĘZYK",
     "premiumItem": {
         "botEmojis": "Pakiet emoji bota",
         "customProfileBackground": "Niestandardowe tło profilu",

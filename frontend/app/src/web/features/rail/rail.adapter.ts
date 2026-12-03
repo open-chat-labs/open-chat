@@ -27,11 +27,13 @@ function lit({ unmuted, mentions }: UnreadCounts): boolean {
  * (sortedCommunitiesStore): each with its own picture, none (the swatch) without one, as a
  * person or group without a picture shows its swatch everywhere in the new web UI (the user's
  * decision, 2026-11-10); and a dot while one of its channels is unread (`unread`:
- * unreadCommunityChannelCountsStore, its channels' counts, not their threads').
+ * unreadCommunityChannelCountsStore, its channels' counts, not their threads'); and its menu
+ * (`menu`, the chat list header's: #10801).
  */
 export function pinsFor(
     communities: CommunitySummary[],
     unread: ReadonlyMap<CommunityIdentifier, CombinedUnreadCounts>,
+    menu: (community: CommunitySummary) => Pin["menu"],
 ): Pin[] {
     return communities.map((community) => {
         const counts = unread.get(community.id);
@@ -42,6 +44,7 @@ export function pinsFor(
             // its swatch, as in its panel and a profile's communities (swatchFor)
             color: swatchFor(community.id.communityId),
             dot: counts !== undefined && lit(counts.chats),
+            menu: menu(community),
         };
     });
 }

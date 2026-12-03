@@ -39,7 +39,7 @@
     import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
     import { activeVideoCall } from "@src/stores/video";
     import CallView from "../call/CallView.svelte";
-    import { headerCall } from "../call/call.adapter";
+    import { chatCall, startChatCall } from "../call/chatCall";
     import {
         DirectBotInstallPrompt,
         uninstalledDirectBot,
@@ -139,24 +139,12 @@
             $activeVideoCall !== undefined &&
             chatIdentifiersEqual($activeVideoCall.chatId, chat.id),
     );
-    const showingCall = $derived(inCall && $activeVideoCall?.view !== "minimised");
     // in full screen the call covers the whole window (CallHost), so the column shows the messages
     const callInColumn = $derived(inCall && $activeVideoCall?.view === "default");
     const call = $derived(
-        // a preview (read only) offers no call: the user isn't in the chat
-        chat === undefined || readonly
+        chat === undefined
             ? ({ show: false } as const)
-            : headerCall({
-                  canStart:
-                      !(chat.kind === "direct_chat" && $blockedUsersStore.has(chat.them.userId)) &&
-                      client.canStartVideoCalls(chat.id),
-                  isPublic: !client.isChatPrivate(chat),
-                  chatCall: chat.videoCallInProgress?.callType,
-                  activeCall:
-                      inCall && $activeVideoCall !== undefined
-                          ? { callType: $activeVideoCall.callType, showing: showingCall }
-                          : undefined,
-              }),
+            : chatCall(client, chat, $activeVideoCall, $blockedUsersStore),
     );
 
     // a DM with a bot not installed for the user asks them to install it first, once per chat, as
@@ -179,16 +167,7 @@
     });
 
     function onCall() {
-        if (chat === undefined || !call.show) return;
-        if (call.primary.kind === "return") {
-            activeVideoCall.setView("default");
-        } else {
-            publish("startVideoCall", {
-                chatId: chat.id,
-                callType: call.primary.callType,
-                join: call.primary.join,
-            });
-        }
+        if (chat !== undefined) startChatCall(call, chat.id);
     }
 
     function onVoiceCall() {

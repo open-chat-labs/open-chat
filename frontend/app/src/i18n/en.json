@@ -512,6 +512,10 @@
         "unlinkFailed": "Couldn't unlink the account"
     },
     "builders": {
+        "noTokens": {
+            "title": "You don't hold any tokens yet",
+            "body": "Receive some into your wallet first, then you can send them, fund a prize or offer a swap."
+        },
         "paymentRefused": "That can't be attached. Check the amount and your balance, then try again.",
         "replace": {
             "confirm": "Replace",
@@ -3360,6 +3364,7 @@
         "votersPublic": "Voters will be public"
     },
     "preferredLanguage": "Preferred language",
+    "preferredLanguageCaps": "LANGUAGE",
     "premiumItem": {
         "botEmojis": "Bot emoji pack",
         "customProfileBackground": "Custom profile background",

@@ -215,6 +215,10 @@
         "unlinkFailed": "Không thể hủy liên kết tài khoản"
     },
     "builders": {
+        "noTokens": {
+            "title": "Bạn chưa có token nào",
+            "body": "Hãy nhận một ít vào ví trước, sau đó bạn có thể gửi, tài trợ giải thưởng hoặc đề nghị hoán đổi."
+        },
         "paymentRefused": "Không thể đính kèm. Hãy kiểm tra số tiền và số dư của bạn rồi thử lại.",
         "replace": {
             "confirm": "Thay thế",
@@ -3300,6 +3304,7 @@
         "votersPublic": "Người bỏ phiếu sẽ được công khai"
     },
     "preferredLanguage": "ngôn ngữ ưa thích",
+    "preferredLanguageCaps": "NGÔN NGỮ",
     "premiumItem": {
         "botEmojis": "Gói biểu tượng cảm xúc bot",
         "customProfileBackground": "Nền hồ sơ tùy chỉnh",

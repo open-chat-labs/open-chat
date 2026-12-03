@@ -12,7 +12,7 @@ import {
 import { signInFirst } from "@src/logic/auth/guestPass";
 import { chatMenuActions } from "@src/logic/chats/chatMenu";
 import { muteChat } from "@src/logic/chats/muteChat";
-import { chatDetailsPermissions } from "@src/logic/groupOrCommunity/detailsPermissions";
+import { canLeave, chatDetailsPermissions } from "@src/logic/groupOrCommunity/detailsPermissions";
 import type { PendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
 import {
     moderatorChatActionLabel,
@@ -64,7 +64,7 @@ export function chatMenuState(
         isBot,
         unread: client.unreadMessageCount(chat.id, chat.latestMessage?.event.messageIndex) > 0,
         actions: chatMenuActions(chat, {
-            canLeave: chat.kind !== "direct_chat" && client.canLeaveGroup(chat.id),
+            canLeave: canLeave(client, chat),
             blocked: chat.kind === "direct_chat" && input.blocked.has(chat.them.userId),
             isBot,
         }),
