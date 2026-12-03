@@ -1106,6 +1106,10 @@ export class OpenChat {
     // The latest message window load of each chat (by its key) still in flight, so that one which
     // waited for the chats to catch up knows whether a newer one has started meanwhile
     readonly #windowLoads = new Map<string, WindowLoad>();
+    // The window load of each chat (by its key) that announced its target last
+    // (`loadingMessageWindow`), so that a superseded one knows whether its announcement still
+    // stands, for it to end
+    readonly #windowAnnounced = new Map<string, WindowLoad>();
     readonly #syncPuller: SyncPuller;
     #botsPoller: Poller | undefined = undefined;
     #dailyPuzzlePoller: Poller | undefined = undefined;
@@ -4344,6 +4348,7 @@ export class OpenChat {
                 // window that stops short of the target. Announced now so the list stays hidden
                 // meanwhile instead of showing the wrong messages.
                 publish("loadingMessageWindow", { context, messageIndex });
+                this.#windowAnnounced.set(chatIdentifierToString(chatId), load);
                 load.onAwaitCatchUp?.();
                 await this.#catchUp.whenCaughtUp(CATCH_UP_WAIT_MS);
                 // The user has moved on: the new selection loads its own window
@@ -4352,9 +4357,24 @@ export class OpenChat {
                 // somewhere else in the chat, a pinned message say): it decides where the list
                 // goes. This one ends with it, so that what waits on this one (the empty chat
                 // check) sees its events.
-                const newer = this.#windowLoads.get(chatIdentifierToString(chatId));
+                const key = chatIdentifierToString(chatId);
+                const newer = this.#windowLoads.get(key);
                 if (newer !== load) {
-                    await newer?.loaded;
+                    // Its failure is its own
+                    await newer?.loaded?.catch(() => undefined);
+                    // The newer one may have ended without announcing a target of its own (its
+                    // chat gone, say): then this one's announcement still stands, and ends here
+                    if (
+                        this.#windowAnnounced.get(key) === load &&
+                        selectedChatFor(chatId) === visit
+                    ) {
+                        this.#windowAnnounced.delete(key);
+                        publish("loadedMessageWindow", {
+                            context,
+                            messageIndex: undefined,
+                            initialLoad,
+                        });
+                    }
                     return undefined;
                 }
                 // The fresh summary may have dropped the chat, or left only a preview of it: end
@@ -4383,6 +4403,9 @@ export class OpenChat {
 
             const range = indexRangeForChat(clientChat);
             publish("loadingMessageWindow", { context, messageIndex });
+            if (load !== undefined) {
+                this.#windowAnnounced.set(chatIdentifierToString(chatId), load);
+            }
             const eventsResponse: EventsResponse<ChatEvent> = await this.#worker
                 .stream({
                     kind: "chatEventsWindow",
@@ -5558,7 +5581,13 @@ export class OpenChat {
                               awaitingCatchUp(),
                           )
                         : this.loadPreviousMessages(chatId, undefined, true);
-                void load.then(() => this.#checkForEmptyChat(chatId, path));
+                // Only while this visit lasts: a later visit of the same chat may have its own
+                // load in flight, whose events aren't in yet
+                void load
+                    .then(() => {
+                        if (visit?.current) return this.#checkForEmptyChat(chatId, path);
+                    })
+                    .catch((err) => console.warn("Couldn't check for an empty chat", err));
                 const loaded = Promise.race([load, waiting]).then(() => {
                     if (serverChat !== undefined) {
                         return this.#loadChatDetails(visit, serverChat);
