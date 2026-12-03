@@ -65,6 +65,13 @@
   const t = useT();
 
   const sent = $derived(side === 'sent');
+
+  // the amounts as a button (onDetails): Enter and Space press it, as a button's
+  function detailsKey(e: KeyboardEvent) {
+    if (!onDetails || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    onDetails();
+  }
   const WHEN = { pending: 'ui.swapOffer.inProgress', done: 'ui.swapOffer.finished', cancelled: 'ui.swapOffer.cancelled', expired: 'ui.swapOffer.expired' };
   const when = $derived(state === 'open' ? (expiresIn ? t('ui.swapOffer.timeLeft', { time: expiresIn }) : '') : t(WHEN[state]));
   const legs = $derived([
@@ -77,15 +84,11 @@
   {#if quoteName}<ReplyQuote name={quoteName} text={quoteText} sent={side === 'sent'} tile {mirror} onOpen={onQuote} />{/if}
   <div class="stack">
     <div class="head"><span class="label"><span class="swap-icon"></span><span class="grow">{t('ui.swapOffer.title')}</span><span class="when">{when}</span></span></div>
-    <div class="legs" class:details={!!onDetails} onclick={onDetails} role={onDetails ? 'button' : undefined} tabindex={onDetails ? 0 : undefined}>
-      {#each legs as { leg, sign, incoming }}
-        <div class="leg">
-          <TokenAvatar symbol={leg.symbol} mark={leg.mark ?? leg.symbol[0]} gradient={leg.gradient} size={40} />
-          <span class="figures"><span class="amount" class:incoming>{sign}{leg.amount} {leg.symbol}</span><span class="usd">{leg.usd ?? ''}</span></span>
-        </div>
-      {/each}
-      <span class="arrow" aria-hidden="true"><span class="arrow-icon"></span></span>
-    </div>
+    {#if onDetails}
+      <div class="legs details" onclick={onDetails} onkeydown={detailsKey} role="button" tabindex="0">{@render legsBody()}</div>
+    {:else}
+      <div class="legs">{@render legsBody()}</div>
+    {/if}
     {#if sending}
       <span class="done pending" role="status"><Spinner size={14} tone="ink" label="ui.swapOffer.sending" />{t('ui.swapOffer.sending')}</span>
     {:else if state === 'open' && canAct}
@@ -99,6 +102,16 @@
   {#if caption}<p class="caption">{caption}</p>{/if}
   <div class="time"><MessageStamp {time} {sent} {status} {revealed} {deletedBy} {deletedAt} /></div>
 </div>
+
+{#snippet legsBody()}
+  {#each legs as { leg, sign, incoming }}
+    <div class="leg">
+      <TokenAvatar symbol={leg.symbol} mark={leg.mark ?? leg.symbol[0]} gradient={leg.gradient} size={40} />
+      <span class="figures"><span class="amount" class:incoming>{sign}{leg.amount} {leg.symbol}</span><span class="usd">{leg.usd ?? ''}</span></span>
+    </div>
+  {/each}
+  <span class="arrow" aria-hidden="true"><span class="arrow-icon"></span></span>
+{/snippet}
 
 <style lang="scss">
   @use '../styles/mixins' as *;
