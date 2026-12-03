@@ -435,7 +435,9 @@
         "direct": {
             "placeholder": "Wpisz „/”, aby wybrać polecenie...",
             "warning": "Możesz wysyłać polecenia slash tylko do botów. \n\nProszę wpisać \"/\", aby zobaczyć, jakie polecenia są dostępne.",
-            "warningTitle": "Bezpośredni czat z botem"
+            "warningTitle": "Bezpośredni czat z botem",
+            "installBot": "Zainstaluj bota",
+            "thisChat": "ten czat"
         },
         "edit": {
             "failure": "Przepraszamy, nie udało nam się zaktualizować uprawnień bota",
@@ -542,6 +544,9 @@
         },
         "register_bot": {
             "desc": "Zarejestruj nowego bota w OpenChat"
+        },
+        "register_webhook": {
+            "desc": "Zarejestruj webhook w tym czacie"
         },
         "search": {
             "desc": "Rozpocznij wyszukiwanie w bieżącym czacie",
@@ -1640,10 +1645,257 @@
         "community": "Wspólnota",
         "group": "Grupa"
     },
-    "levelNoun": {
-        "channel": "kanał",
-        "community": "społeczność",
-        "group": "grupa"
+    "levelText": {
+        "joinGroup": {
+            "group": "Dołącz do grupy",
+            "channel": "Dołącz do kanału",
+            "community": "Dołącz do społeczności"
+        },
+        "access": {
+            "lockedGateInfo": {
+                "group": "Ta grupa jest zablokowana i nie można do niej dołączyć",
+                "channel": "Ten kanał jest zablokowany i nie można do niego dołączyć",
+                "community": "Ta społeczność jest zablokowana i nie można do niej dołączyć"
+            },
+            "lapsed": {
+                "rejoin": {
+                    "group": "Dołącz ponownie do grupy",
+                    "channel": "Dołącz ponownie do kanału",
+                    "community": "Dołącz ponownie do społeczności"
+                }
+            },
+            "paymentDistributionMessage": {
+                "group": "Z tej kwoty 98% trafia do właściciela(-i) grupy, a 2% do skarbca OpenChat SNS.",
+                "channel": "Z tej kwoty 98% trafia do właściciela(-i) kanału, a 2% do skarbca OpenChat SNS.",
+                "community": "Z tej kwoty 98% trafia do właściciela(-i) społeczności, a 2% do skarbca OpenChat SNS."
+            }
+        },
+        "group": {
+            "membersOnlyInfo": {
+                "group": "Tylko członkowie mogą widzieć wiadomości w tej grupie.",
+                "channel": "Tylko członkowie mogą widzieć wiadomości w tym kanale.",
+                "community": "Tylko członkowie mogą widzieć wiadomości w tej społeczności."
+            },
+            "privateGroup": {
+                "group": "Grupa prywatna",
+                "channel": "Kanał prywatny",
+                "community": "Społeczność prywatna"
+            },
+            "privateGroupInfo": {
+                "group": "Użytkownicy nie mogą swobodnie dołączyć do tej grupy. Musi ich dodać lub zaprosić uprawniony członek.",
+                "channel": "Użytkownicy nie mogą swobodnie dołączyć do tego kanału. Musi ich dodać lub zaprosić uprawniony członek.",
+                "community": "Użytkownicy nie mogą swobodnie dołączyć do tej społeczności. Musi ich dodać lub zaprosić uprawniony członek."
+            },
+            "inviteUsers": {
+                "group": "Zaproś członków do grupy",
+                "channel": "Zaproś członków do kanału",
+                "community": "Zaproś członków do społeczności"
+            }
+        },
+        "native": {
+            "invite": {
+                "notAllowed": {
+                    "owner": {
+                        "group": "Tylko właściciele mogą zapraszać do tej grupy",
+                        "channel": "Tylko właściciele mogą zapraszać do tego kanału",
+                        "community": "Tylko właściciele mogą zapraszać do tej społeczności"
+                    },
+                    "admin": {
+                        "group": "Tylko administratorzy mogą zapraszać do tej grupy",
+                        "channel": "Tylko administratorzy mogą zapraszać do tego kanału",
+                        "community": "Tylko administratorzy mogą zapraszać do tej społeczności"
+                    },
+                    "moderator": {
+                        "group": "Tylko moderatorzy mogą zapraszać do tej grupy",
+                        "channel": "Tylko moderatorzy mogą zapraszać do tego kanału",
+                        "community": "Tylko moderatorzy mogą zapraszać do tej społeczności"
+                    },
+                    "member": {
+                        "group": "Tylko członkowie mogą zapraszać do tej grupy",
+                        "channel": "Tylko członkowie mogą zapraszać do tego kanału",
+                        "community": "Tylko członkowie mogą zapraszać do tej społeczności"
+                    }
+                },
+                "alwaysOnHelp": {
+                    "group": "Ta grupa jest publiczna: każdy może ją znaleźć i dołączyć, więc jej link jest zawsze włączony.",
+                    "channel": "Ten kanał jest publiczny: każdy może go znaleźć i dołączyć, więc jego link jest zawsze włączony.",
+                    "community": "Ta społeczność jest publiczna: każdy może ją znaleźć i dołączyć, więc jej link jest zawsze włączony."
+                },
+                "shareViaLinkHelp": {
+                    "group": "Każdy, kto ma link, może dołączyć do tej grupy.",
+                    "channel": "Każdy, kto ma link, może dołączyć do tego kanału.",
+                    "community": "Każdy, kto ma link, może dołączyć do tej społeczności."
+                }
+            },
+            "details": {
+                "members": {
+                    "lapsedNote": {
+                        "group": "Członkowie, którzy nie spełniają już warunków dostępu tej grupy. Warunki są sprawdzane ponownie zgodnie z harmonogramem w Warunkach dostępu.",
+                        "channel": "Członkowie, którzy nie spełniają już warunków dostępu tego kanału. Warunki są sprawdzane ponownie zgodnie z harmonogramem w Warunkach dostępu.",
+                        "community": "Członkowie, którzy nie spełniają już warunków dostępu tej społeczności. Warunki są sprawdzane ponownie zgodnie z harmonogramem w Warunkach dostępu."
+                    },
+                    "blockedNote": {
+                        "group": "Osoby zablokowane w tej grupie. Odblokuj kogoś, aby mógł znów dołączyć.",
+                        "channel": "Osoby zablokowane w tym kanale. Odblokuj kogoś, aby mógł znów dołączyć.",
+                        "community": "Osoby zablokowane w tej społeczności. Odblokuj kogoś, aby mógł znów dołączyć."
+                    },
+                    "removeFrom": {
+                        "group": "Usuń z grupy",
+                        "channel": "Usuń z kanału",
+                        "community": "Usuń ze społeczności"
+                    }
+                }
+            }
+        },
+        "verified": {
+            "nameChangeWarning": {
+                "group": "Jeśli zmienisz nazwę tej grupy, utracisz status zweryfikowanej!",
+                "channel": "Jeśli zmienisz nazwę tego kanału, utracisz status zweryfikowanego!",
+                "community": "Jeśli zmienisz nazwę tej społeczności, utracisz status zweryfikowanej!"
+            }
+        },
+        "confirmMakeGroupPublic": {
+            "group": "Czy na pewno chcesz, aby ta grupa była publiczna?\n\nIstniejące wiadomości pozostaną prywatne, wszystkie nowe wiadomości będą publiczne.",
+            "channel": "Czy na pewno chcesz, aby ten kanał był publiczny?\n\nIstniejące wiadomości pozostaną prywatne, wszystkie nowe wiadomości będą publiczne.",
+            "community": "Czy na pewno chcesz, aby ta społeczność była publiczna?\n\nIstniejące wiadomości pozostaną prywatne, wszystkie nowe wiadomości będą publiczne."
+        },
+        "confirmMakeGroupPrivate": {
+            "group": "Czy na pewno chcesz, aby ta grupa była prywatna?",
+            "channel": "Czy na pewno chcesz, aby ten kanał był prywatny?",
+            "community": "Czy na pewno chcesz, aby ta społeczność była prywatna?"
+        },
+        "invite": {
+            "confirmReset": {
+                "group": "Czy na pewno chcesz zresetować link grupy? Nie będzie już można dołączyć do grupy przez obecny link.",
+                "channel": "Czy na pewno chcesz zresetować link kanału? Nie będzie już można dołączyć do kanału przez obecny link.",
+                "community": "Czy na pewno chcesz zresetować link społeczności? Nie będzie już można dołączyć do społeczności przez obecny link."
+            }
+        },
+        "leaveGroup": {
+            "group": "Opuść grupę",
+            "channel": "Opuść kanał",
+            "community": "Opuść społeczność"
+        },
+        "joinGroupFailed": {
+            "group": "Nie można dołączyć do grupy",
+            "channel": "Nie można dołączyć do kanału",
+            "community": "Nie można dołączyć do społeczności"
+        },
+        "deleteGroupSuccess": {
+            "group": "Grupa została usunięta",
+            "channel": "Kanał został usunięty",
+            "community": "Społeczność została usunięta"
+        },
+        "ownerCantLeave": {
+            "group": "Zanim opuścisz grupę, musisz dodać kolejnego właściciela",
+            "channel": "Zanim opuścisz kanał, musisz dodać kolejnego właściciela",
+            "community": "Zanim opuścisz społeczność, musisz dodać kolejnego właściciela"
+        },
+        "failedToLeaveGroup": {
+            "group": "Wystąpił błąd podczas usuwania cię z grupy",
+            "channel": "Wystąpił błąd podczas usuwania cię z kanału",
+            "community": "Wystąpił błąd podczas usuwania cię ze społeczności"
+        },
+        "deleteGroupFailure": {
+            "group": "Nie można usunąć grupy",
+            "channel": "Nie można usunąć kanału",
+            "community": "Nie można usunąć społeczności"
+        },
+        "publicGroupWithN": {
+            "group": "Grupa publiczna, członkowie: {number}",
+            "channel": "Kanał publiczny, członkowie: {number}",
+            "community": "Społeczność publiczna, członkowie: {number}"
+        },
+        "privateGroupWithN": {
+            "group": "Grupa prywatna, członkowie: {number}",
+            "channel": "Kanał prywatny, członkowie: {number}",
+            "community": "Społeczność prywatna, członkowie: {number}"
+        },
+        "groupDescTooLong": {
+            "group": "Opis grupy jest za długi",
+            "channel": "Opis kanału jest za długi",
+            "community": "Opis społeczności jest za długi"
+        },
+        "groupNameReserved": {
+            "group": "Ta nazwa grupy jest zarezerwowana",
+            "channel": "Ta nazwa kanału jest zarezerwowana",
+            "community": "Ta nazwa społeczności jest zarezerwowana"
+        },
+        "groupNameTooLong": {
+            "group": "Nazwa grupy jest za długa",
+            "channel": "Nazwa kanału jest za długa",
+            "community": "Nazwa społeczności jest za długa"
+        },
+        "groupNameTooShort": {
+            "group": "Nazwa grupy jest za krótka",
+            "channel": "Nazwa kanału jest za krótka",
+            "community": "Nazwa społeczności jest za krótka"
+        },
+        "groupAlreadyExists": {
+            "group": "Publiczna grupa o tej nazwie już istnieje",
+            "channel": "Publiczny kanał o tej nazwie już istnieje",
+            "community": "Publiczna społeczność o tej nazwie już istnieje"
+        },
+        "maxGroupsCreated": {
+            "group": "Utworzono już maksymalną liczbę grup",
+            "channel": "Utworzono już maksymalną liczbę kanałów",
+            "community": "Utworzono już maksymalną liczbę społeczności"
+        },
+        "groupCreatedBy": {
+            "group": "{username} utworzył(a) grupę",
+            "channel": "{username} utworzył(a) kanał",
+            "community": "{username} utworzył(a) społeczność"
+        },
+        "addedBy": {
+            "group": "{changedBy} dodał(a) {changed} do grupy",
+            "channel": "{changedBy} dodał(a) {changed} do kanału",
+            "community": "{changedBy} dodał(a) {changed} do społeczności"
+        },
+        "invitedBy": {
+            "group": "{changedBy} zaprosił(a) {changed} do grupy",
+            "channel": "{changedBy} zaprosił(a) {changed} do kanału",
+            "community": "{changedBy} zaprosił(a) {changed} do społeczności"
+        },
+        "removedBy": {
+            "group": "{changedBy} usunął(-ęła) {changed} z grupy",
+            "channel": "{changedBy} usunął(-ęła) {changed} z kanału",
+            "community": "{changedBy} usunął(-ęła) {changed} ze społeczności"
+        },
+        "groupNameChangedBy": {
+            "group": "{changedBy} zmienił(a) nazwę grupy",
+            "channel": "{changedBy} zmienił(a) nazwę kanału",
+            "community": "{changedBy} zmienił(a) nazwę społeczności"
+        },
+        "groupDescChangedBy": {
+            "group": "{changedBy} zmienił(a) opis grupy",
+            "channel": "{changedBy} zmienił(a) opis kanału",
+            "community": "{changedBy} zmienił(a) opis społeczności"
+        },
+        "groupAvatarChangedBy": {
+            "group": "{changedBy} zmienił(a) awatar grupy",
+            "channel": "{changedBy} zmienił(a) awatar kanału",
+            "community": "{changedBy} zmienił(a) awatar społeczności"
+        },
+        "groupVisibilityChangedBy": {
+            "group": "{changedBy} zmienił(a) widoczność grupy",
+            "channel": "{changedBy} zmienił(a) widoczność kanału",
+            "community": "{changedBy} zmienił(a) widoczność społeczności"
+        },
+        "permissionsChangedBy": {
+            "group": "{changedBy} zmienił(a) uprawnienia grupy",
+            "channel": "{changedBy} zmienił(a) uprawnienia kanału",
+            "community": "{changedBy} zmienił(a) uprawnienia społeczności"
+        },
+        "nUsersJoined": {
+            "group": "Do grupy dołączyli użytkownicy: {number}",
+            "channel": "Do kanału dołączyli użytkownicy: {number}",
+            "community": "Do społeczności dołączyli użytkownicy: {number}"
+        },
+        "userJoined": {
+            "group": "{username} dołączył(a) do grupy",
+            "channel": "{username} dołączył(a) do kanału",
+            "community": "{username} dołączył(a) do społeczności"
+        }
     },
     "light": "światło",
     "linkCopiedToClipboard": "Link skopiowany do schowka",
@@ -3040,6 +3292,7 @@
     "no": "NIE",
     "noAccess": "Brak dostępu",
     "noAccessText": "Przepraszamy, ale nie masz dostępu do społeczności, grupy lub kanału, do którego próbujesz uzyskać dostęp.",
+    "pageNotFound": "Nie znaleziono strony",
     "noAudio": "Twoja przeglądarka nie obsługuje osadzonego dźwięku",
     "noChangeToStorage": "Wybierz nowy limit miejsca za pomocą suwaka powyżej, abyśmy mogli obliczyć dla Ciebie cenę za uaktualnienie.",
     "noChannelSelected": "Aktualnie nie wybrano żadnego kanału",

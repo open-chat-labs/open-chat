@@ -435,7 +435,9 @@
         "direct": {
             "placeholder": "输入“/”选择命令...",
             "warning": "您只能向机器人发送斜线命令。\n\n请输入“/”查看可用的命令。",
-            "warningTitle": "直接与机器人聊天"
+            "warningTitle": "直接与机器人聊天",
+            "installBot": "安装机器人",
+            "thisChat": "此聊天"
         },
         "edit": {
             "failure": "抱歉，我们无法更新机器人权限",
@@ -542,6 +544,9 @@
         },
         "register_bot": {
             "desc": "使用 OpenChat 注册一个新的机器人"
+        },
+        "register_webhook": {
+            "desc": "在此聊天中注册一个 webhook"
         },
         "search": {
             "desc": "在当前聊天中发起搜索",
@@ -1640,10 +1645,257 @@
         "community": "社区",
         "group": "群聊"
     },
-    "levelNoun": {
-        "channel": "频道",
-        "community": "社区",
-        "group": "群聊"
+    "levelText": {
+        "joinGroup": {
+            "group": "加入群聊",
+            "channel": "加入频道",
+            "community": "加入社区"
+        },
+        "access": {
+            "lockedGateInfo": {
+                "group": "此群聊已锁定，无法加入",
+                "channel": "此频道已锁定，无法加入",
+                "community": "此社区已锁定，无法加入"
+            },
+            "lapsed": {
+                "rejoin": {
+                    "group": "重新加入群聊",
+                    "channel": "重新加入频道",
+                    "community": "重新加入社区"
+                }
+            },
+            "paymentDistributionMessage": {
+                "group": "其中 98% 归群聊所有者，2% 归 OpenChat SNS 金库。",
+                "channel": "其中 98% 归频道所有者，2% 归 OpenChat SNS 金库。",
+                "community": "其中 98% 归社区所有者，2% 归 OpenChat SNS 金库。"
+            }
+        },
+        "group": {
+            "membersOnlyInfo": {
+                "group": "只有成员才能查看此群聊中的消息。",
+                "channel": "只有成员才能查看此频道中的消息。",
+                "community": "只有成员才能查看此社区中的消息。"
+            },
+            "privateGroup": {
+                "group": "私密群聊",
+                "channel": "私密频道",
+                "community": "私密社区"
+            },
+            "privateGroupInfo": {
+                "group": "用户不能自由加入此群聊。他们必须由授权成员添加或邀请。",
+                "channel": "用户不能自由加入此频道。他们必须由授权成员添加或邀请。",
+                "community": "用户不能自由加入此社区。他们必须由授权成员添加或邀请。"
+            },
+            "inviteUsers": {
+                "group": "邀请成员加入群聊",
+                "channel": "邀请成员加入频道",
+                "community": "邀请成员加入社区"
+            }
+        },
+        "native": {
+            "invite": {
+                "notAllowed": {
+                    "owner": {
+                        "group": "只有所有者可以邀请他人加入此群聊",
+                        "channel": "只有所有者可以邀请他人加入此频道",
+                        "community": "只有所有者可以邀请他人加入此社区"
+                    },
+                    "admin": {
+                        "group": "只有管理员可以邀请他人加入此群聊",
+                        "channel": "只有管理员可以邀请他人加入此频道",
+                        "community": "只有管理员可以邀请他人加入此社区"
+                    },
+                    "moderator": {
+                        "group": "只有版主可以邀请他人加入此群聊",
+                        "channel": "只有版主可以邀请他人加入此频道",
+                        "community": "只有版主可以邀请他人加入此社区"
+                    },
+                    "member": {
+                        "group": "只有成员可以邀请他人加入此群聊",
+                        "channel": "只有成员可以邀请他人加入此频道",
+                        "community": "只有成员可以邀请他人加入此社区"
+                    }
+                },
+                "alwaysOnHelp": {
+                    "group": "此群聊是公开的：任何人都可以找到并加入，因此它的链接始终开启。",
+                    "channel": "此频道是公开的：任何人都可以找到并加入，因此它的链接始终开启。",
+                    "community": "此社区是公开的：任何人都可以找到并加入，因此它的链接始终开启。"
+                },
+                "shareViaLinkHelp": {
+                    "group": "任何拥有链接的人都可以加入此群聊。",
+                    "channel": "任何拥有链接的人都可以加入此频道。",
+                    "community": "任何拥有链接的人都可以加入此社区。"
+                }
+            },
+            "details": {
+                "members": {
+                    "lapsedNote": {
+                        "group": "不再满足此群聊访问门槛的成员。门槛会按照“访问门槛”中设置的时间表重新检查。",
+                        "channel": "不再满足此频道访问门槛的成员。门槛会按照“访问门槛”中设置的时间表重新检查。",
+                        "community": "不再满足此社区访问门槛的成员。门槛会按照“访问门槛”中设置的时间表重新检查。"
+                    },
+                    "blockedNote": {
+                        "group": "被此群聊屏蔽的人。解除屏蔽后，对方可以重新加入。",
+                        "channel": "被此频道屏蔽的人。解除屏蔽后，对方可以重新加入。",
+                        "community": "被此社区屏蔽的人。解除屏蔽后，对方可以重新加入。"
+                    },
+                    "removeFrom": {
+                        "group": "从群聊中移除",
+                        "channel": "从频道中移除",
+                        "community": "从社区中移除"
+                    }
+                }
+            }
+        },
+        "verified": {
+            "nameChangeWarning": {
+                "group": "如果您更改此群聊的名称，您将失去已验证状态！",
+                "channel": "如果您更改此频道的名称，您将失去已验证状态！",
+                "community": "如果您更改此社区的名称，您将失去已验证状态！"
+            }
+        },
+        "confirmMakeGroupPublic": {
+            "group": "您确定要将此群聊设为公开吗？\n\n现有消息将保持私密，所有新消息都将公开。",
+            "channel": "您确定要将此频道设为公开吗？\n\n现有消息将保持私密，所有新消息都将公开。",
+            "community": "您确定要将此社区设为公开吗？\n\n现有消息将保持私密，所有新消息都将公开。"
+        },
+        "confirmMakeGroupPrivate": {
+            "group": "您确定要将此群聊设为私密吗？",
+            "channel": "您确定要将此频道设为私密吗？",
+            "community": "您确定要将此社区设为私密吗？"
+        },
+        "invite": {
+            "confirmReset": {
+                "group": "您确定要重置群聊链接吗？之后将无法再通过当前链接加入群聊。",
+                "channel": "您确定要重置频道链接吗？之后将无法再通过当前链接加入频道。",
+                "community": "您确定要重置社区链接吗？之后将无法再通过当前链接加入社区。"
+            }
+        },
+        "leaveGroup": {
+            "group": "离开群聊",
+            "channel": "离开频道",
+            "community": "离开社区"
+        },
+        "joinGroupFailed": {
+            "group": "无法加入群聊",
+            "channel": "无法加入频道",
+            "community": "无法加入社区"
+        },
+        "deleteGroupSuccess": {
+            "group": "群聊已成功删除",
+            "channel": "频道已成功删除",
+            "community": "社区已成功删除"
+        },
+        "ownerCantLeave": {
+            "group": "您必须先添加另一位所有者，才能离开群聊",
+            "channel": "您必须先添加另一位所有者，才能离开频道",
+            "community": "您必须先添加另一位所有者，才能离开社区"
+        },
+        "failedToLeaveGroup": {
+            "group": "尝试将您移出群聊时出错",
+            "channel": "尝试将您移出频道时出错",
+            "community": "尝试将您移出社区时出错"
+        },
+        "deleteGroupFailure": {
+            "group": "无法删除群聊",
+            "channel": "无法删除频道",
+            "community": "无法删除社区"
+        },
+        "publicGroupWithN": {
+            "group": "公开群聊，{number} 位成员",
+            "channel": "公开频道，{number} 位成员",
+            "community": "公开社区，{number} 位成员"
+        },
+        "privateGroupWithN": {
+            "group": "私密群聊，{number} 位成员",
+            "channel": "私密频道，{number} 位成员",
+            "community": "私密社区，{number} 位成员"
+        },
+        "groupDescTooLong": {
+            "group": "群聊描述太长",
+            "channel": "频道描述太长",
+            "community": "社区描述太长"
+        },
+        "groupNameReserved": {
+            "group": "该群聊名称已被保留",
+            "channel": "该频道名称已被保留",
+            "community": "该社区名称已被保留"
+        },
+        "groupNameTooLong": {
+            "group": "群聊名称太长",
+            "channel": "频道名称太长",
+            "community": "社区名称太长"
+        },
+        "groupNameTooShort": {
+            "group": "群聊名称太短",
+            "channel": "频道名称太短",
+            "community": "社区名称太短"
+        },
+        "groupAlreadyExists": {
+            "group": "已存在同名的公开群聊",
+            "channel": "已存在同名的公开频道",
+            "community": "已存在同名的公开社区"
+        },
+        "maxGroupsCreated": {
+            "group": "您创建的群聊数量已达上限",
+            "channel": "您创建的频道数量已达上限",
+            "community": "您创建的社区数量已达上限"
+        },
+        "groupCreatedBy": {
+            "group": "{username} 创建了群聊",
+            "channel": "{username} 创建了频道",
+            "community": "{username} 创建了社区"
+        },
+        "addedBy": {
+            "group": "{changedBy} 将 {changed} 添加到群聊",
+            "channel": "{changedBy} 将 {changed} 添加到频道",
+            "community": "{changedBy} 将 {changed} 添加到社区"
+        },
+        "invitedBy": {
+            "group": "{changedBy} 邀请 {changed} 加入群聊",
+            "channel": "{changedBy} 邀请 {changed} 加入频道",
+            "community": "{changedBy} 邀请 {changed} 加入社区"
+        },
+        "removedBy": {
+            "group": "{changedBy} 将 {changed} 移出群聊",
+            "channel": "{changedBy} 将 {changed} 移出频道",
+            "community": "{changedBy} 将 {changed} 移出社区"
+        },
+        "groupNameChangedBy": {
+            "group": "{changedBy} 更改了群聊名称",
+            "channel": "{changedBy} 更改了频道名称",
+            "community": "{changedBy} 更改了社区名称"
+        },
+        "groupDescChangedBy": {
+            "group": "{changedBy} 更改了群聊描述",
+            "channel": "{changedBy} 更改了频道描述",
+            "community": "{changedBy} 更改了社区描述"
+        },
+        "groupAvatarChangedBy": {
+            "group": "{changedBy} 更改了群聊头像",
+            "channel": "{changedBy} 更改了频道头像",
+            "community": "{changedBy} 更改了社区头像"
+        },
+        "groupVisibilityChangedBy": {
+            "group": "{changedBy} 更改了群聊的可见性",
+            "channel": "{changedBy} 更改了频道的可见性",
+            "community": "{changedBy} 更改了社区的可见性"
+        },
+        "permissionsChangedBy": {
+            "group": "{changedBy} 更改了群聊权限",
+            "channel": "{changedBy} 更改了频道权限",
+            "community": "{changedBy} 更改了社区权限"
+        },
+        "nUsersJoined": {
+            "group": "{number} 位用户加入了群聊",
+            "channel": "{number} 位用户加入了频道",
+            "community": "{number} 位用户加入了社区"
+        },
+        "userJoined": {
+            "group": "{username} 加入了群聊",
+            "channel": "{username} 加入了频道",
+            "community": "{username} 加入了社区"
+        }
     },
     "light": "浅色模式",
     "linkCopiedToClipboard": "链接已复制到剪贴板",
@@ -3040,6 +3292,7 @@
     "no": "不",
     "noAccess": "无法访问",
     "noAccessText": "抱歉，您无权访问您尝试访问的社区、群组或频道。",
+    "pageNotFound": "页面未找到",
     "noAudio": "您的浏览器不支持音频",
     "noChangeToStorage": "使用上面的滑块选择新的存储限制，以便我们为您计算升级价格。",
     "noChannelSelected": "当前未选择频道",

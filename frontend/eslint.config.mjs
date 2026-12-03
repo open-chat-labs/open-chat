@@ -52,21 +52,21 @@ const logicSideEffects = [
     { regex: "^@(client|shared)$", importNames: ["publish"], message: logicMessage },
 ];
 
-// The new UIs name groups, channels and communities with levelNoun.* (interpolateNewUi, and the
-// timeline's ...NewUi functions); the old trees' interpolate and timeline text keep level.*, whose
-// words are wrong in some languages. Static imports only: a dynamic import() hands over the whole
-// module, so it can't be restricted by name.
+// The new UIs name groups, channels and communities with a whole phrase per level, levelText.*
+// (interpolateNewUi, and the timeline's ...NewUi functions); the old trees' interpolate and timeline
+// text put level.* in a {level}, whose words are wrong in some languages. Static imports only: a
+// dynamic import() hands over the whole module, so it can't be restricted by name.
 const oldLevelWords = [
     {
         regex: "(^|[/@])i18n/i18n$",
         importNames: ["interpolate"],
-        message: "The new UIs use interpolateNewUi: its {level} words are levelNoun.*.",
+        message: "The new UIs use interpolateNewUi: it names the level with levelText.*.",
     },
     {
         regex: "(^|/)logic/conversation/timelineEventText$",
         importNames: ["timelineEventText", "aggregateEventText"],
         message:
-            "The new UIs use timelineEventTextNewUi / aggregateEventTextNewUi: their {level} words are levelNoun.*.",
+            "The new UIs use timelineEventTextNewUi / aggregateEventTextNewUi: they name the level with levelText.*.",
     },
 ];
 // app/src/logic modules only the new UIs use that word a {level}: they get oldLevelWords too.
