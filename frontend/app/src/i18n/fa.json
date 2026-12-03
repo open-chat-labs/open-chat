@@ -215,6 +215,10 @@
         "unlinkFailed": "لغو پیوند حساب ممکن نشد"
     },
     "builders": {
+        "noTokens": {
+            "title": "هنوز هیچ توکنی ندارید",
+            "body": "ابتدا مقداری توکن در کیف پول خود دریافت کنید، سپس می‌توانید آن‌ها را بفرستید، جایزه تأمین کنید یا پیشنهاد مبادله بدهید."
+        },
         "paymentRefused": "این قابل پیوست نیست. مبلغ و موجودی خود را بررسی کنید و دوباره تلاش کنید.",
         "replace": {
             "confirm": "جایگزینی",
@@ -1415,6 +1419,7 @@
         "searchForCommunityMember": "جستجوی یک عضو انجمن",
         "searchForUser": "جستجوی کاربر",
         "shareTab": "به اشتراک بگذارید",
+        "shareToChat": "اشتراک در گفتگو",
         "tooManyInvites": "شما فقط می توانید 100 دعوتنامه برجسته داشته باشید",
         "update": "به‌روزرسانی {level}",
         "updateInfo": "به‌روزرسانی اطلاعات {level}",
@@ -2459,7 +2464,6 @@
             "resetLink": "بازنشانی پیوند",
             "resetHelp": "پیوند فعلی دیگر کار نمی‌کند. کسانی که پیوسته‌اند می‌مانند.",
             "linkReset": "پیوند بازنشانی شد",
-            "gatesIgnored": "شرایط دسترسی برای کسانی که با پیوند می‌پیوندند اعمال نمی‌شود.",
             "linkFailed": "پیوند دعوت بارگیری نشد.",
             "retry": "دوباره امتحان کنید",
             "notAllowed": {
@@ -3299,6 +3303,7 @@
         "votersPublic": "رای دهندگان عمومی خواهند بود"
     },
     "preferredLanguage": "زبان ترجیحی",
+    "preferredLanguageCaps": "زبان",
     "premiumItem": {
         "botEmojis": "بسته ایموجی ربات",
         "customProfileBackground": "پس‌زمینه پروفایل سفارشی",
@@ -3364,6 +3369,29 @@
     },
     "profile": {
         "block": "مسدود کردن",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "ویرایش نمایه",
+            "lifetimeDiamond": "Diamond مادام‌العمر",
+            "role": {
+                "channel": {
+                    "admin": "مدیر کانال",
+                    "moderator": "ناظر کانال",
+                    "owner": "مالک کانال"
+                },
+                "community": {
+                    "admin": "مدیر انجمن",
+                    "moderator": "ناظر انجمن",
+                    "owner": "مالک انجمن"
+                },
+                "group": {
+                    "admin": "مدیر گروه",
+                    "moderator": "ناظر گروه",
+                    "owner": "مالک گروه"
+                }
+            },
+            "streak": "{days} روز پیاپی"
+        },
         "chat": "چت کنید",
         "communities": "جوامع",
         "earnMore": "بیشتر بدست آوردن",

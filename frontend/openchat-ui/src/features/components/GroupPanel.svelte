@@ -14,7 +14,7 @@
   import { getI18n, useT, durationText } from '../../lib/i18n';
   import Translate from '../../lib/components/Translate.svelte';
   import { onDestroy, onMount, tick, untrack, type ComponentProps } from 'svelte';
-  import type { GroupRole, GroupSettings, MenuItem } from '../../lib/types';
+  import type { GroupRole, GroupSettings, MenuItem, MuteKey } from '../../lib/types';
   import type { GateAsset } from './AccessGates.svelte';
   import Field from '../../lib/components/Field.svelte';
   import GroupStats from './GroupStats.svelte';
@@ -35,7 +35,6 @@
 
   type MemberColor = ComponentProps<typeof MemberRow>['color'];
   type View = 'main' | 'usergroups' | 'usergroup' | 'members' | 'bots' | 'permissions' | 'gates' | 'rules' | 'stats' | 'pinned';
-  type MuteKey = '8h' | '1w' | 'always';
   type Dialog = 'settings' | 'usergroup' | 'user' | 'bot' | 'webhook' | 'invite' | 'convert' | 'delete' | 'import' | 'newchannel' | 'embed' | 'leave';
   type Permissions = GroupSettings['permissions'];
 
@@ -294,9 +293,14 @@
     canManageUserGroups?: boolean;
     /** Unpin pinned messages. */
     canPin?: boolean;
-    /** Owner and admin counts for the summary line (otherwise counted from `members`). */
-    ownerCount?: number;
-    adminCount?: number;
+    /** Owner and admin counts for the summary line (otherwise counted from `members`); null when they aren't known
+     *  (the host holds only some members): the line gives the member total alone. */
+    ownerCount?: number | null;
+    adminCount?: number | null;
+    /** The Leave entry (true by default). */
+    canLeave?: boolean;
+    /** The Video call tile (true by default; tileHandlers.video is its action). */
+    canCall?: boolean;
     /** Manage dialog: show only bots or only webhooks. */
     botsPart?: '' | 'bots' | 'webhooks';
     userGroups?: UserGroup[];
@@ -318,6 +322,8 @@
     isFavourite?: boolean;
     /** Host-controlled mute; omitted = kept here. */
     mutedUntil?: MuteKey | null;
+    /** The mute lengths offered (all of them by default): a host that can't keep a length leaves it out. */
+    muteSpans?: MuteKey[];
     muteEveryone?: boolean;
     quick?: boolean;
     embedded?: boolean;
@@ -402,6 +408,8 @@
     canPin = false,
     ownerCount,
     adminCount,
+    canLeave = true,
+    canCall = true,
     botsPart = '',
     userGroups = [],
     permissions,
@@ -416,6 +424,7 @@
     stats = null,
     isFavourite,
     mutedUntil,
+    muteSpans = ['8h', '1w', 'always'],
     muteEveryone,
     quick = false,
     embedded = false,
@@ -801,13 +810,14 @@
   );
   // role split reads at a glance; the raw total lives in "View all"
   const roleSummary = $derived.by(() => {
+    if (ownerCount === null || adminCount === null) return t('ui.groupPanel.memberCount', { count: total });
     const owners = ownerCount ?? members.filter((m) => m.tag === 'OWNER').length;
     const admins = adminCount ?? members.filter((m) => m.tag === 'ADMIN').length;
     return t('ui.groupPanel.roleSummary', { owners, admins, members: Math.max(total - owners - admins, 0) });
   });
   const muteSpan = $derived(MUTE_SPANS.find((o) => o.key === muted));
   const tiles = $derived([
-    ...(scope === 'community' ? [] : (['video'] as const)),
+    ...(scope === 'community' || !canCall ? [] : (['video'] as const)),
     { icon: 'mute' as const, label: t(scope === 'community' && !muted ? 'ui.groupPanel.muteAllChannels' : muted ? (muteSpan?.tile ?? 'ui.mute.muted') : 'ui.mute.mute'), on: !!muted },
     { icon: 'everyone' as const, label: t(muteAll ? 'ui.groupPanel.everyoneMuted' : 'ui.groupPanel.muteEveryone'), on: muteAll },
   ]);
@@ -822,7 +832,7 @@
     everyone: toggleMuteAll,
   });
   const muteOptions = $derived<{ label: string; key: MuteKey | null; separator?: boolean }[]>(
-    muted && quick ? [{ label: 'ui.mute.unmute', key: null }] : MUTE_SPANS.map((o) => ({ label: o.label, key: o.key })),
+    muted && quick ? [{ label: 'ui.mute.unmute', key: null }] : MUTE_SPANS.filter((o) => muteSpans.includes(o.key)).map((o) => ({ label: o.label, key: o.key })),
   );
 
   // ── permissions, gates, rules ──
@@ -951,7 +961,9 @@
             ? canDelete
             : a === 'newusergroup'
               ? canManageUserGroups
-              : true;
+              : a === 'leave'
+                ? canLeave
+                : true;
     const entries = MENU_ITEMS.filter((it) => scope === 'group' || !['convert', 'import', 'sep-after-bots'].includes(it.action ?? ''))
       .filter((it) => scope !== 'community' || !['favourite', 'webhook'].includes(it.action ?? ''))
       .flatMap((it) => (scope === 'community' && it.view === 'stats' ? [it, ...SCOPE_MENU_EXTRA] : [it]))

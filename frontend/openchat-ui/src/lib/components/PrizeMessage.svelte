@@ -5,10 +5,13 @@
      Without onClaim it marks itself claimed; onClaim gets the click (a claim needs a trusted one). canClaim false offers no Claim
      (the sender, a DM, all claimed). claiming: a claim is on its way, "Claiming…" with a spinner in place of Claim.
      sending: still on its way (its own, before it lands), the card as it will be with "Sending prize…" where Claim would go.
-     By hand: `side` (the sent bubble's colours, as PollMessage), `sending` and `claiming`. -->
+     By hand: `side` (the sent bubble's colours, as PollMessage), `sending` and `claiming`. By hand (2026-12-03, #10803):
+     the stamp is MessageStamp, with your own's `status` tick and a revealed deleted message's bin (`revealed`, `deletedBy`,
+     `deletedAt`). -->
 <script lang="ts">
   import { untrack } from 'svelte';
   import { useT } from '../i18n';
+  import MessageStamp, { type MessageStatus } from './MessageStamp.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
   import Confetti from './Confetti.svelte';
   import RequirementChip from './RequirementChip.svelte';
@@ -35,6 +38,14 @@
     note?: string;
     side?: 'received' | 'sent';
     time: string;
+    /** Your own's tick (MessageStamp); sent messages default to delivered. */
+    status?: MessageStatus | null;
+    /** A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when. */
+    revealed?: boolean;
+    /** Who deleted it, the bin's popover's first line as the host words it ("Deleted by Alice"). */
+    deletedBy?: string;
+    /** When it was deleted ("Today at 14:32"), the popover's second line. */
+    deletedAt?: string;
     lastInGroup?: boolean;
     /** Your own at the inline end (native): the corners mirrored, as ChatBubble's `mirror`. */
     mirror?: boolean;
@@ -61,6 +72,11 @@
     note = '',
     side = 'received',
     time,
+    // `status` is the prize's state here
+    status: delivery,
+    revealed = false,
+    deletedBy = '',
+    deletedAt = '',
     lastInGroup = true,
     mirror = false,
     quoteName = '',
@@ -136,9 +152,9 @@
     {/if}
   </div>
   {#if note}
-    <p class="note">{note}<span class="time spacer" aria-hidden="true">{time}</span><span class="time corner">{time}</span></p>
+    <p class="note">{note}<span class="time spacer" aria-hidden="true"><MessageStamp {time} sent={side === 'sent'} status={delivery} {revealed} live={false} /></span><span class="time corner"><MessageStamp {time} sent={side === 'sent'} status={delivery} {revealed} {deletedBy} {deletedAt} /></span></p>
   {:else}
-    <div class="time foot">{time}</div>
+    <div class="time foot"><MessageStamp {time} sent={side === 'sent'} status={delivery} {revealed} {deletedBy} {deletedAt} /></div>
   {/if}
 </div>
 
@@ -384,6 +400,9 @@
   }
 
   .time {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     font: 400 11px/1 var(--font-mono);
     color: var(--msg-faint);
   }

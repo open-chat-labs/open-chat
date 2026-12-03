@@ -1,8 +1,10 @@
-import type { CommunitySummary, MultiUserChat, OpenChat } from "@client";
+import type { ChatSummary, CommunitySummary, MultiUserChat, OpenChat } from "@client";
 import { describe, expect, test } from "vitest";
-import { ROLE_ADMIN, ROLE_MEMBER, ROLE_OWNER } from "@client";
+import { ROLE_ADMIN, ROLE_MEMBER, ROLE_NONE, ROLE_OWNER } from "@client";
+import { canLeaveGroup } from "@client/utils/chat";
 import {
     canChangeDisappearing,
+    canLeave,
     chatDetailsPermissions,
     chatManageAccess,
     communityManageAccess,
@@ -156,6 +158,43 @@ test("a channel's bots are managed by whoever may manage its community's", () =>
         canManageBots: (id: { kind: string }) => id.kind !== "community",
     } as never as OpenChat;
     expect(chatDetailsPermissions(byChannel, channel, community, false).canManageBots).toBe(false);
+});
+
+// #10822 invariant 1: the group panel offers Leave only when the user can leave, both its own menu
+// and the chat menu the right column's panel shows (chatMenuState). A group's or channel's owner
+// can't, nor anyone in a frozen chat; a community's member can, its non-member can't
+test("the group panel offers Leave only when the user can leave", () => {
+    const viewer = {
+        ...client({}),
+        canLeaveGroup: () => false,
+        canCreateChannel: () => true,
+    } as never as OpenChat;
+    const group = (role: number, frozen = false) =>
+        ({
+            kind: "group_chat",
+            id: { kind: "group_chat", groupId: "g" },
+            frozen,
+            membership: { role },
+        }) as MultiUserChat;
+    // the client's predicate, on the chat it would look up
+    const leaves = (chat: MultiUserChat) =>
+        canLeave(
+            { ...viewer, canLeaveGroup: () => canLeaveGroup(chat) } as never as OpenChat,
+            chat,
+        );
+    expect(leaves(group(ROLE_MEMBER))).toBe(true);
+    expect(leaves(group(ROLE_ADMIN))).toBe(true);
+    expect(leaves(group(ROLE_OWNER))).toBe(false);
+    expect(leaves(group(ROLE_MEMBER, true))).toBe(false);
+    expect(leaves({ ...group(ROLE_OWNER), kind: "channel", id: channel.id } as MultiUserChat)).toBe(
+        false,
+    );
+    const joined = (role: number) => ({ ...community, membership: { role } }) as CommunitySummary;
+    expect(canLeave(viewer, joined(ROLE_MEMBER))).toBe(true);
+    expect(canLeave(viewer, joined(ROLE_NONE))).toBe(false);
+    // the chat menu asks too: a DM has nothing to leave, whatever the group predicate says
+    const dm = { kind: "direct_chat", id: { kind: "direct_chat", userId: "u" } } as ChatSummary;
+    expect(canLeave({ ...viewer, canLeaveGroup: () => true } as never as OpenChat, dm)).toBe(false);
 });
 
 describe("chat rules text", () => {

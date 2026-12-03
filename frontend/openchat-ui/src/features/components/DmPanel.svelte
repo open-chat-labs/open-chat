@@ -4,7 +4,7 @@
 <script lang="ts">
   import { useT } from '../../lib/i18n';
   import { untrack, type ComponentProps, type Snippet } from 'svelte';
-  import type { MenuItem } from '../../lib/types';
+  import type { MenuItem, MuteKey } from '../../lib/types';
   import DetailSection from '../../lib/components/DetailSection.svelte';
   import DmChatSettings from './DmChatSettings.svelte';
   import { Optimistic } from '../../lib/behaviours/optimistic.svelte';
@@ -14,8 +14,6 @@
   import SkeletonText from '../../lib/components/SkeletonText.svelte';
   import { pinSkeletonWait } from '../../lib/components/skeleton';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
-
-  type MuteKey = '8h' | '1w' | 'always';
 
   const MUTE_SPANS: { key: MuteKey; label: string; tile: string }[] = [
     { key: '8h', label: 'ui.mute.for8h', tile: 'ui.mute.muted8h' },
@@ -48,6 +46,8 @@
     chit?: string;
     fav?: boolean;
     muted?: MuteKey | null;
+    /** The mute lengths offered (all of them by default): a host that can't keep a length leaves it out. */
+    muteSpans?: MuteKey[];
     disappearOn?: boolean;
     disappearAfter?: string;
     readReceipts?: boolean;
@@ -86,6 +86,7 @@
     chit,
     fav = false,
     muted = null,
+    muteSpans = ['8h', '1w', 'always'],
     disappearOn = false,
     disappearAfter = '12 hours',
     readReceipts = false,
@@ -141,8 +142,8 @@
   );
   const muteOptions = $derived(
     isMuted
-      ? [{ label: 'ui.mute.unmute', key: null }, ...MUTE_SPANS.filter((o) => o.key !== isMuted).map((o) => ({ label: o.label, key: o.key }))]
-      : MUTE_SPANS.map((o) => ({ label: o.label, key: o.key })),
+      ? [{ label: 'ui.mute.unmute', key: null }, ...MUTE_SPANS.filter((o) => o.key !== isMuted && muteSpans.includes(o.key)).map((o) => ({ label: o.label, key: o.key }))]
+      : MUTE_SPANS.filter((o) => muteSpans.includes(o.key)).map((o) => ({ label: o.label, key: o.key })),
   );
 
   function setMute(key: MuteKey | null) {
