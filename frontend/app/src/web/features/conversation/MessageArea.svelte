@@ -1631,7 +1631,8 @@
         const { context, evt } = menu;
         const picked = pickedReaction(item, customEmojis);
         if (picked.kind === "react") {
-            pickerEmoji.picked(item);
+            // Recent keeps it; toggleReaction counts it towards the favourites
+            pickerEmoji.sections.picked(picked.reaction);
             react(context, evt, picked.reaction);
         } else if (picked.kind === "buy") {
             buyingReaction = { item: picked.item, reaction: picked.reaction, context, evt };

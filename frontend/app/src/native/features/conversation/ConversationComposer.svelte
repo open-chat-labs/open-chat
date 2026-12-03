@@ -43,6 +43,7 @@
         type LazyFile,
         type MessageContext,
         type OpenChat,
+        type PremiumItem,
     } from "@client";
     import { interpolateNewUi } from "@i18n/i18n";
     import Banner from "@openchat/ui/src/lib/components/Banner.svelte";
@@ -84,6 +85,7 @@
         composerStartText,
     } from "@src/logic/composer/composerProps";
     import { customEmojiPacks } from "@src/logic/composer/customEmoji";
+    import { pickedReaction } from "@src/logic/composer/emojiPicker.svelte";
     import {
         leftMedia,
         MAX_MEDIA,
@@ -530,24 +532,30 @@
     }
 
     // the custom emoji packs; one picked from a pack not bought yet offers the pack (as the web's
-    // composer), then goes in once it's paid for
+    // composer), then goes in once it's paid for. Nothing else checks the pack is owned, so this
+    // goes by the reaction sheet's rule (pickedReaction): locked, it's offered, never used
     const emojiPacks = $derived(customEmojiPacks(customEmojis, $premiumItemsStore));
-    let buyingEmoji = $state<CustomPick>();
+    let buyingEmoji = $state<{ emoji: CustomPick; item: PremiumItem }>();
     useOverlay(
         untrack(() => overlays),
         () => buyingEmoji !== undefined,
         () => (buyingEmoji = undefined),
     );
 
+    function putIn(emoji: CustomPick) {
+        inserted = { key: (inserted?.key ?? 0) + 1, emoji };
+    }
+
     function customEmoji(emoji: CustomPick) {
-        if (emoji.locked) buyingEmoji = emoji;
-        else inserted = { key: (inserted?.key ?? 0) + 1, emoji };
+        const picked = pickedReaction(emoji, customEmojis);
+        if (picked.kind === "buy") buyingEmoji = { emoji, item: picked.item };
+        else if (picked.kind === "react") putIn(emoji);
     }
 
     function boughtEmoji() {
         const bought = buyingEmoji;
         buyingEmoji = undefined;
-        if (bought !== undefined) customEmoji({ ...bought, locked: false });
+        if (bought !== undefined) putIn({ ...bought.emoji, locked: false });
     }
 
     // a GIF is sent as it's tapped, as a reply to the draft's reply, and the panel goes (07);
@@ -765,7 +773,7 @@
         <input bind:this={fileInput} hidden type="file" onchange={picked} />
     {/if}
     <PremiumItemSheet
-        item={buyingEmoji && customEmojis.get(buyingEmoji.code)?.premiumItem}
+        item={buyingEmoji?.item}
         onUse={boughtEmoji}
         onFailed={toast}
         onClose={() => (buyingEmoji = undefined)} />
