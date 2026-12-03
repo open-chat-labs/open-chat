@@ -13,7 +13,7 @@
     import { _ } from "svelte-i18n";
     import type { Overlays } from "../../shell/overlays.svelte";
     import { joinStepToast, type JoinButtonView } from "./joinBar.adapter";
-    import type { JoinSheetStart } from "./joinSheet.adapter";
+    import { joinsTogether, type JoinSheetStart } from "./joinSheet.adapter";
     import JoinSheet from "./JoinSheet.svelte";
 
     interface Props {
@@ -33,6 +33,7 @@
         target: JoinTarget;
         start: JoinSheetStart;
         name: string;
+        together: boolean;
     }>();
 
     let mounted = true;
@@ -47,7 +48,13 @@
                 step.kind === "agree_to_rules"
                     ? { kind: "rules", rules: step.rules }
                     : { kind: "gates", gates: step.gates };
-            sheet = { id: (sheet?.id ?? 0) + 1, target, start, name };
+            sheet = {
+                id: (sheet?.id ?? 0) + 1,
+                target,
+                start,
+                name,
+                together: joinsTogether(bar),
+            };
             return;
         }
         const message = joinStepToast(step, name);

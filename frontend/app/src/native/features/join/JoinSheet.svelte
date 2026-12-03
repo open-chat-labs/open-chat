@@ -6,8 +6,9 @@
      PIN dismissed, the approval or the join failed, a gate the backend found unmet) it stays, with a toast saying
      why. Closing drops the join. Get Diamond closes it for the Diamond screen; joining again after buying finds
      that requirement met.
-     An "any" gate with no way in met yet and more than one to take asks which: its payments are a choice, and
-     Join pays only the one picked (sheetChoice, #8980).
+     On a single-level join, an "any" gate with no way in met yet and more than one to take asks which: its payments
+     are a choice, and Join pays only the one picked (sheetChoice, #8980). A community and channel joined together
+     pays the first payment the user can afford, the one the backend pulls (joinsTogether).
      A join with rules to agree to first (logic/join beginJoin) opens the sheet on them: the rules, then "Agree and
      join" (agreeAndJoin), and requirements to meet next take their place in the same sheet. The client keeps what
      was agreed to for the first message there to accept. Cancel, or closing, joins nothing.
@@ -52,8 +53,12 @@
     } from "./joinSheet.adapter";
 
     interface Props {
-        /** The join whose rules or requirements these are (the client asked for them). */
-        join: { target: JoinTarget; start: JoinSheetStart; name: string };
+        /**
+         * The join whose rules or requirements these are (the client asked for them). `together`:
+         * it takes a community and its channel together, so an "any" gate's way in can't be picked
+         * (joinsTogether).
+         */
+        join: { target: JoinTarget; start: JoinSheetStart; name: string; together: boolean };
         overlays: Overlays;
         toast: (message: string) => void;
     }
@@ -101,7 +106,10 @@
     const choice = $derived(
         level === undefined
             ? undefined
-            : sheetChoice(level.gate, level.rows, neuronConfirmed, picked),
+            : sheetChoice(level.gate, level.rows, neuronConfirmed, {
+                  together: join.together,
+                  picked,
+              }),
     );
     const copy = $derived(
         level === undefined
