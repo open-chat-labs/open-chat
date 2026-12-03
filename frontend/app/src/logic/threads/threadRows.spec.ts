@@ -1,7 +1,12 @@
 import type { ChatSummary, EventWrapper, Message, ThreadPreview } from "@client";
 import { describe, expect, test, vi } from "vitest";
 import { senderColor } from "@src/logic/conversation/messageRow";
-import { threadListGroups, threadSummaryProps, type ThreadListContext } from "./threadRows";
+import {
+    markListedThreadsRead,
+    threadListGroups,
+    threadSummaryProps,
+    type ThreadListContext,
+} from "./threadRows";
 
 function message(messageIndex: number, sender: string, fields: Partial<Message> = {}) {
     return {
@@ -174,5 +179,79 @@ describe("threadListGroups", () => {
     test("leaves out a thread whose chat isn't in the list any more", () => {
         const gone = { kind: "group_chat" as const, groupId: "gone" };
         expect(threadListGroups([preview(gone, 1)], context())).toEqual([]);
+    });
+
+    test("a chat's group shows its picture where it has one", () => {
+        const groups = threadListGroups(
+            [preview(g1, 1), preview(g2, 2)],
+            context({
+                chatAvatar: (chat) => (chat.id === g1 ? "https://pics/g1.png" : undefined),
+            }),
+        );
+        expect(groups.map((g) => g.avatarUrl)).toEqual(["https://pics/g1.png", undefined]);
+    });
+});
+
+describe("markListedThreadsRead", () => {
+    const g1 = { kind: "group_chat" as const, groupId: "g1" };
+    const g2 = { kind: "group_chat" as const, groupId: "g2" };
+    const gone = { kind: "group_chat" as const, groupId: "gone" };
+    const dm = { kind: "direct_chat" as const, userId: "bob" };
+    const group = (id: typeof g1, latestThreads: [number, number][]) =>
+        ({
+            kind: "group_chat",
+            id,
+            name: id.groupId,
+            membership: {
+                latestThreads: latestThreads.map(
+                    ([threadRootMessageIndex, latestMessageIndex]) => ({
+                        threadRootMessageIndex,
+                        latestMessageIndex,
+                        lastUpdated: 0n,
+                    }),
+                ),
+            },
+        }) as unknown as ChatSummary;
+    // g1 follows the threads at roots 1 and 7; g2 those at 2 and 9, and 9 isn't in the list
+    const chats: Record<string, ChatSummary> = {
+        g1: group(g1, [
+            [1, 4],
+            [7, 3],
+        ]),
+        g2: group(g2, [
+            [2, 6],
+            [9, 5],
+        ]),
+        bob: { kind: "direct_chat", id: dm, them: dm } as unknown as ChatSummary,
+    };
+    const chat = (id: ThreadPreview["chatId"]) =>
+        chats[id.kind === "direct_chat" ? id.userId : id.kind === "group_chat" ? id.groupId : ""];
+    const preview = (chatId: ThreadPreview["chatId"], root: number): ThreadPreview => ({
+        chatId,
+        rootMessage: message(root, "alice"),
+        latestReplies: [],
+        totalReplies: 3,
+    });
+
+    // Invariant: "Mark all as read" marks exactly the threads listed, each up to its latest
+    // message, and no others (not another followed thread, not a chat's own messages)
+    test("Mark all as read marks exactly the threads listed and no others", () => {
+        const markRead = vi.fn();
+        markListedThreadsRead(
+            [preview(g1, 1), preview(g2, 2), preview(g1, 7), preview(gone, 3), preview(dm, 5)],
+            chat,
+            markRead,
+        );
+        expect(markRead.mock.calls).toEqual([
+            [g1, 1, 4],
+            [g2, 2, 6],
+            [g1, 7, 3],
+        ]);
+    });
+
+    test("a row's Mark as read marks that thread alone", () => {
+        const markRead = vi.fn();
+        markListedThreadsRead([preview(g2, 2)], chat, markRead);
+        expect(markRead.mock.calls).toEqual([[g2, 2, 6]]);
     });
 });

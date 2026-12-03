@@ -1487,3 +1487,10 @@
 - `VoiceMessage`: `caption` (under the controls; the stamp moves to its end), `edited`, `status`, `revealed`, `deletedBy`, `deletedAt` (through `MessageStamp`), and `upload` as `MediaMessage`'s: uploading puts a progress ring with cancel (`onCancel`) in the play button's place, failed puts retry (`onRetry`) there and a red line under the bubble (`failedText`, default the new `ui.voiceMessage.failed`). Its root is now a column (for the line under the bubble), aligned to the start or, mirrored, the end, as before. New strings `ui.voiceMessage.cancelUpload`, `failed`, `retryUpload`. `meta.json` (the new props).
 - Used by the app: every message card in the conversation (web and native), from `messageRow`'s `kindMessage`; a failed voice message's Retry from `retryFor`.
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — ThreadList: menus and chat pictures (#10800), by hand
+- `ThreadList`: `menuItems` (new): the header's ⋯ (`IconButton` `more`) after the title, opening them in a `ContextMenu` under itself; no ⋯ without them.
+- `ThreadList`: a thread's `menu` (new): its row menu, opened by a kebab at the row's end (shown on hover, focus, or while the menu is open) or by a right-click at the cursor; one `ContextMenu` for the header's and the rows'. Its aria label is `ui.common.moreOptions`.
+- `ThreadList`: a group's `avatarUrl` (new): the chat's picture over its `grad` mark, which shows without one and if it fails to load. `meta.json` (`groups`, `menuItems`).
+- Used by the app: the web list of threads' ⋯ (Mark all as read), each thread's menu (Mark as read, Unfollow this thread) and each chat's picture.
+- Not in the design export: to take back to it.

@@ -21157,14 +21157,14 @@
       },
       {
         "name": "groups",
-        "type": "{ name: string; grad: string; radius: string; threads: Thread[] }[]",
+        "type": "{ name: string; grad: string; radius: string; avatarUrl?: string; threads: Thread[] }[]",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": ""
+        "doc": "A group's `avatarUrl`: its chat's picture over the `grad` mark; a thread's `menu`: its row menu (by hand, 2026-12-03)."
       },
       {
         "name": "headerHeight",
@@ -21220,6 +21220,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": "The threads are still loading: the list shows the thread skeleton (after SKELETON_DELAY_MS), not that there are none; the header and the filter stay (by hand, 2026-11-30)."
+      },
+      {
+        "name": "menuItems",
+        "type": "MenuItem[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "The header's ⋯ menu; no ⋯ without it (by hand, 2026-12-03)."
       }
     ],
     "group": "features"
