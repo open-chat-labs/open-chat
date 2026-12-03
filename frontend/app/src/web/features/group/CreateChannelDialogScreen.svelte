@@ -33,7 +33,6 @@
     import { AVATAR_SIZE, cropCentred } from "@src/utils/imageCrop";
     import { navigateAfterTick } from "@src/utils/navigation";
     import { getContext } from "svelte";
-    import { MAX_GATES, OFFERED_GATE_TYPES } from "@src/logic/access/gateRules";
     import { gateAssets } from "../access/gates.adapter";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
     import { invitePerson } from "./group.adapter";
@@ -138,11 +137,7 @@
         onSearchPeople={search}
         isDiamond={$isDiamondStore}
         onUpgrade={() => publish("upgrade")}
-        gateTokens={assets.tokens}
-        gateSystems={assets.nervousSystems}
-        gateBalanceTokens={assets.balanceTokens}
-        gateTypes={OFFERED_GATE_TYPES}
-        gateMax={MAX_GATES}
+        {...assets}
         {checkName}
         onCreate={create}
         onCancel={onClose}

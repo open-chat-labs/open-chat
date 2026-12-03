@@ -139,6 +139,60 @@ describe("group settings adapter", () => {
         expect(candidate.messagesVisibleToNonMembers).toBe(false);
     });
 
+    // #10817 invariant 7: a save that doesn't touch the gates never changes previews or resends
+    // the gate, whatever order the composite's keys and gates came in
+    test("renaming a group with several gates changes only its name", () => {
+        const composites: CandidateGroupChat["gateConfig"]["gate"][] = [
+            // as the agent maps it: kind, operator, gates
+            {
+                kind: "composite_gate",
+                operator: "or",
+                gates: [{ kind: "diamond_gate" }, { kind: "chit_earned_gate", minEarned: 100 }],
+            },
+            // a dormant unique-person gate first, which writing back moves to the end
+            {
+                kind: "composite_gate",
+                operator: "and",
+                gates: [
+                    { kind: "unique_person_gate" },
+                    { kind: "diamond_gate" },
+                    { kind: "locked_gate" },
+                ],
+            },
+        ];
+        for (const gate of composites) {
+            const original = group({
+                public: true,
+                messagesVisibleToNonMembers: true,
+                gateConfig: { gate, expiry: undefined },
+            });
+            const saved = savedUnchanged(groupSettings(original, lookups));
+            saved.info.name = "Ramblers";
+            const changes = groupChanges(original, candidateFromSettings(saved, original, lookups));
+            expect(changes).toEqual({ name: "Ramblers" });
+        }
+
+        // and a changed gate in the composite is still a change
+        const original = group({
+            gateConfig: {
+                gate: {
+                    kind: "composite_gate",
+                    operator: "or",
+                    gates: [{ kind: "diamond_gate" }, { kind: "chit_earned_gate", minEarned: 100 }],
+                },
+                expiry: undefined,
+            },
+        });
+        const saved = savedUnchanged(groupSettings(original, lookups));
+        saved.gates = {
+            ...saved.gates!,
+            rules: saved.gates!.rules.map((r) => (r.type === "chit" ? { ...r, a: "200" } : r)),
+        };
+        expect(
+            Object.keys(groupChanges(original, candidateFromSettings(saved, original, lookups))),
+        ).toEqual(["gateConfig"]);
+    });
+
     test("a group that isn't embedded has no URL to edit", () => {
         expect(groupSettings(group(), lookups).info.url).toBeUndefined();
     });

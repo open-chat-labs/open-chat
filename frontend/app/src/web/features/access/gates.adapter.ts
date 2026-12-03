@@ -8,7 +8,13 @@ import {
 } from "@client";
 import type { GateAsset } from "@openchat/ui/src/features/components/AccessGates.svelte";
 import type { AccessGateRule, AccessGatesState } from "@openchat/ui/src/lib/types";
-import { gateCountProblem, ruleGate, ruleProblem } from "@src/logic/access/gateRules";
+import {
+    gateCountProblem,
+    MAX_GATES,
+    OFFERED_GATE_TYPES,
+    ruleGate,
+    ruleProblem,
+} from "@src/logic/access/gateRules";
 import {
     DAY_MS,
     gateAmountText,
@@ -156,27 +162,35 @@ export function gateConfig(
     return { gate, expiry };
 }
 
+/** The gate editor's props, as GroupSettingsDialog and CreateGroupDialog take them. */
+export type GateEditorProps = {
+    gateTokens: GateAsset[];
+    gateBalanceTokens: GateAsset[];
+    gateSystems: GateAsset[];
+    gateTypes: string[];
+    gateMax: number;
+};
+
 /**
- * AccessGates' `tokens` (payment gates'), `balanceTokens` and `nervousSystems`: those the old gate
- * editors offered.
+ * The gate editor's props (spread onto the dialogs): the tokens and nervous systems the old gate
+ * editors offered (payment gates' tokens, every token for balance gates), the gate types offered to
+ * add (never unique-person) and the most gates there may be.
  */
-export function gateAssets(lookups: GateLookups): {
-    tokens: GateAsset[];
-    balanceTokens: GateAsset[];
-    nervousSystems: GateAsset[];
-} {
+export function gateAssets(lookups: GateLookups): GateEditorProps {
     const asset = (token: CryptocurrencyDetails): GateAsset => ({
         id: token.ledger,
         symbol: token.symbol,
         name: token.name,
     });
     return {
-        tokens: gateTokens(lookups).map(asset),
-        balanceTokens: gateBalanceTokens(lookups).map(asset),
-        nervousSystems: gateNervousSystems(lookups).map((ns) => ({
+        gateTokens: gateTokens(lookups).map(asset),
+        gateBalanceTokens: gateBalanceTokens(lookups).map(asset),
+        gateSystems: gateNervousSystems(lookups).map((ns) => ({
             id: ns.governanceCanisterId,
             symbol: ns.token.symbol,
             name: ns.token.name,
         })),
+        gateTypes: OFFERED_GATE_TYPES,
+        gateMax: MAX_GATES,
     };
 }

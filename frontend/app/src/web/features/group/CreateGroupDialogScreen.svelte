@@ -37,7 +37,6 @@
     import { getContext } from "svelte";
     import { locale } from "svelte-i18n";
     import { supportedLanguages } from "@i18n/i18n";
-    import { MAX_GATES, OFFERED_GATE_TYPES } from "@src/logic/access/gateRules";
     import { gateAssets } from "../access/gates.adapter";
     import { exploreLanguageOptions } from "../explore/explore.adapter";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
@@ -165,11 +164,7 @@
     onSearchPeople={searchAndKeep}
     isDiamond={$isDiamondStore}
     onUpgrade={() => publish("upgrade")}
-    gateTokens={assets.tokens}
-    gateSystems={assets.nervousSystems}
-    gateBalanceTokens={assets.balanceTokens}
-    gateTypes={OFFERED_GATE_TYPES}
-    gateMax={MAX_GATES}
+    {...assets}
     languages={communityLanguages}
     defaultLanguage={($locale ?? "en").split("-")[0]}
     communityDefaults={communityPermissionsValue(newCommunity().permissions).general}

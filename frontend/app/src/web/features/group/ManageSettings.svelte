@@ -51,7 +51,7 @@
     import { AVATAR_SIZE, BANNER_SIZE, cropCentred, type CroppedImage } from "@src/utils/imageCrop";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
-    import { canAddGates, MAX_GATES, OFFERED_GATE_TYPES } from "@src/logic/access/gateRules";
+    import { canAddGates } from "@src/logic/access/gateRules";
     import { gateAssets, gatesProblem, type GateLookups } from "../access/gates.adapter";
     import type { GroupSettingsTab } from "../app/dialogs";
     import {
@@ -276,11 +276,7 @@
         isDiamond={$isDiamondStore}
         canEditGates={canAddGates($isDiamondStore, false, target.level)}
         onUpgrade={() => publish("upgrade")}
-        gateTokens={assets.tokens}
-        gateSystems={assets.nervousSystems}
-        gateBalanceTokens={assets.balanceTokens}
-        gateTypes={OFFERED_GATE_TYPES}
-        gateMax={MAX_GATES}
+        {...assets}
         {readOnlySections}
         {checkName}
         onSave={save}

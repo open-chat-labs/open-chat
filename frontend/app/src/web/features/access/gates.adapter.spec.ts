@@ -1,7 +1,13 @@
 import type { AccessGateConfig, CryptocurrencyDetails, NervousSystemDetails } from "@client";
 import { describe, expect, test } from "vitest";
 import { i18nKey } from "@src/i18n/i18n";
-import { gateConfig, gatesProblem, gatesState, type GateLookups } from "./gates.adapter";
+import {
+    gateAssets,
+    gateConfig,
+    gatesProblem,
+    gatesState,
+    type GateLookups,
+} from "./gates.adapter";
 
 const icp = { ledger: "icp-ledger", symbol: "ICP", name: "ICP", decimals: 8, transferFee: 10_000n };
 const eth = {
@@ -249,5 +255,28 @@ describe("the gates adapter", () => {
         ).toEqual({
             kind: "diamond_gate",
         });
+    });
+
+    // #10817 invariants 2, 3 and 6: what the dialogs are handed for the gate editor (they spread
+    // gateAssets): never the unique-person gate, at most 10 gates, and every token for balance gates
+    test("the gate editor is handed its types, its limit and every token for balance gates", () => {
+        const icrc2 = { ...icp, supportedStandards: ["ICRC-1", "ICRC-2"] } as CryptocurrencyDetails;
+        const icrc1 = {
+            ...icp,
+            ledger: "icrc1-ledger",
+            symbol: "OLD",
+            supportedStandards: ["ICRC-1"],
+        } as CryptocurrencyDetails;
+        const assets = gateAssets({
+            tokens: new Map([
+                [icrc2.ledger, icrc2],
+                [icrc1.ledger, icrc1],
+            ]),
+            nervousSystems: new Map(),
+        });
+        expect(assets.gateBalanceTokens.map((t) => t.id)).toContain(icrc1.ledger);
+        expect(assets.gateTokens.map((t) => t.id)).toEqual([icrc2.ledger]);
+        expect(assets.gateTypes).not.toContain("unique");
+        expect(assets.gateMax).toBe(10);
     });
 });
