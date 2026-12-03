@@ -34,6 +34,7 @@ import {
     type GroupChatSummary,
     type Message,
     type EventWrapper,
+    type User,
     type WorkerRequest,
 } from "@shared";
 import type { OpenChatConfig } from "./config";
@@ -65,6 +66,7 @@ function config(queueOfflineSends: boolean): OpenChatConfig {
 
 const chatId: GroupChatIdentifier = { kind: "group_chat", groupId: "aaaaa-aa" };
 const context = { chatId };
+const bob: User = { userId: "bob", username: "bob", displayName: undefined };
 
 function group(): GroupChatSummary {
     return {
@@ -158,8 +160,8 @@ describe("a message sent without a connection", () => {
         localUpdates.draftMessages.delete(context);
     });
 
-    async function send(attachment?: AttachmentContent): Promise<bigint> {
-        void client.sendMessage(context, "hello", false, attachment, []);
+    async function send(attachment?: AttachmentContent, mentioned: User[] = []): Promise<bigint> {
+        void client.sendMessage(context, "hello", false, attachment, mentioned);
         await vi.advanceTimersByTimeAsync(0);
         const req = sends[sends.length - 1].req;
         if (req.kind !== "sendMessage") throw new Error("not a send");
@@ -266,10 +268,11 @@ describe("a message sent without a connection", () => {
             expect(requests.some((r) => r.kind === "deleteFailedMessage")).toBe(true);
         });
 
-        test("deleting the first of two queued messages keeps the second, in its place (#10591)", async () => {
+        // and invariant 1 of #10811: kept there with its mentions, which a reload then sends
+        test("deleting the first of two queued messages keeps the second, in its place, with its mentions (#10591, #10811 invariant 1)", async () => {
             online = false;
             const first = await send();
-            const second = await send();
+            const second = await send(undefined, [bob]);
             for (const { handlers } of sends) {
                 handlers.onResult([CommonResponses.offline(), {} as Message], true);
             }
@@ -288,7 +291,10 @@ describe("a message sent without a connection", () => {
                 (r) => r.kind === "recordFailedMessage" && r.event.event.messageId === second,
             );
             expect(kept?.kind === "recordFailedMessage" && kept.event.index).toBe(firstIndex);
-            expect(kept?.kind === "recordFailedMessage" && kept.queued).toBeTruthy();
+            expect(kept?.kind === "recordFailedMessage" && kept.queued).toEqual({
+                mentioned: [bob],
+                acceptedRules: undefined,
+            });
             // only the deleted one leaves the device
             const removed = requests.filter((r) => r.kind === "deleteFailedMessage");
             expect(removed.map((r) => r.kind === "deleteFailedMessage" && r.messageId)).toEqual([
@@ -483,8 +489,9 @@ describe("a message sent without a connection", () => {
         });
 
         // #10595: the queue used to try a throttled message again on its retry delays, and each
-        // try counted towards the throttle, so the window never cleared
-        test("held back by the send throttle, queued messages go as soon as it allows, in order, once each", async () => {
+        // try counted towards the throttle, so the window never cleared. Also #10811 invariant 1:
+        // the second, kept after the first once it goes, keeps its mentions on the device.
+        test("held back by the send throttle, queued messages go as soon as it allows, in order, once each, keeping their mentions (#10811 invariant 1)", async () => {
             const queuedCalls = vi.spyOn(OfflineSendQueue.prototype, "queued");
             const setOnline = (value: boolean) => {
                 online = value;
@@ -505,7 +512,7 @@ describe("a message sent without a connection", () => {
             const first = await send();
             await answer([CommonResponses.offline(), {} as Message]);
             await vi.advanceTimersByTimeAsync(1_000);
-            void client.sendMessage(context, "second", false, undefined, []);
+            void client.sendMessage(context, "second", false, undefined, [bob]);
             await vi.advanceTimersByTimeAsync(0);
             await vi.advanceTimersByTimeAsync(0);
             const second = localUpdates
@@ -533,11 +540,23 @@ describe("a message sent without a connection", () => {
             expect(sentIds().slice(9)).toEqual([first]);
             expect(localUpdates.isQueued(context, second)).toBe(true);
             const resent = sends[9].req;
+            const recordsOfSecond = () =>
+                requests.filter(
+                    (r) => r.kind === "recordFailedMessage" && r.event.event.messageId === second,
+                );
+            const recordedBefore = recordsOfSecond().length;
             await answer([
                 { kind: "success", timestamp: BigInt(Date.now()), messageIndex: 1, eventIndex: 1 },
                 resent.kind === "sendMessage" ? resent.event.event : ({} as Message),
             ]);
             expect(localUpdates.isQueued(context, second)).toBe(true);
+            // kept on the device after the first, retimed, with its mentions (#10811 invariant 1)
+            expect(recordsOfSecond().length).toBeGreaterThan(recordedBefore);
+            const kept = recordsOfSecond().at(-1);
+            expect(kept?.kind === "recordFailedMessage" && kept.queued).toEqual({
+                mentioned: [bob],
+                acceptedRules: undefined,
+            });
 
             // the second once the next leaves it, a second later
             await vi.advanceTimersByTimeAsync(1_000 - 1);
