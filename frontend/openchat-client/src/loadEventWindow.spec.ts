@@ -35,6 +35,7 @@ import { OpenChat } from "./openchat";
 import { routeStore, serverEventsStore, serverGroupChatsStore } from "./state";
 import { selectedChatIdStore } from "./state";
 import { startChatVisit } from "./state/selectedChat";
+import { CatchUpGate } from "./utils/eventWindowTarget";
 import { WorkerAgent } from "./workerAgent";
 
 // Invariants from #9358 (chat selection focused message jitter):
@@ -194,5 +195,121 @@ describe("loadEventWindow announces its target (#9358)", () => {
 
         expect(loaded).toEqual([undefined]);
         unsub();
+    });
+});
+
+// #10789: on a cold load the cached summary arrives first, and a link to a message posted since
+// it was written is past its latest message
+describe("loadEventWindow past the summary's latest message (#10789)", () => {
+    let client: OpenChat;
+    let requested: number[];
+
+    beforeEach(() => {
+        vi.stubGlobal("Worker", FakeWorker);
+        vi.spyOn(console, "debug").mockImplementation(() => {});
+        routeStore.set({
+            kind: "global_chat_selected_route",
+            scope: { kind: "chats" },
+            chatId,
+            chatType: "group_chat",
+            open: false,
+        });
+        const chats = new ChatMap<GroupChatSummary>();
+        chats.set(chatId, groupChat());
+        serverGroupChatsStore.set(chats);
+        client = new OpenChat(config());
+        requested = [];
+        vi.spyOn(WorkerAgent.prototype, "stream").mockImplementation((req) => {
+            if (req.kind === "chatEventsWindow") requested.push(req.messageIndex);
+            const resp = {
+                events: [],
+                expiredEventRanges: [],
+                latestEventIndex: 40,
+            } as unknown as EventsResponse<ChatEvent>;
+            return new Stream((resolve) => setTimeout(() => resolve(resp, true), 0)) as never;
+        });
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        startChatVisit(selectedChatIdStore.value);
+    });
+
+    function freshSummary(latestMessageIndex: number, latestEventIndex: number) {
+        const chats = new ChatMap<GroupChatSummary>();
+        chats.set(chatId, {
+            ...groupChat(),
+            latestEventIndex,
+            latestMessageIndex,
+            latestMessage: messageEvent(latestMessageIndex, latestEventIndex),
+        } as unknown as GroupChatSummary);
+        serverGroupChatsStore.set(chats);
+    }
+
+    test("caught up: the target moves down to the latest message, as it always has", async () => {
+        const wait = vi.spyOn(CatchUpGate.prototype, "whenCaughtUp");
+        await client.loadEventWindow(chatId, 30, undefined, false);
+        expect(wait).not.toHaveBeenCalled();
+        expect(requested).toEqual([20]);
+    });
+
+    test("not caught up: a target within the chat loads at once", async () => {
+        vi.spyOn(CatchUpGate.prototype, "caughtUp", "get").mockReturnValue(false);
+        const wait = vi.spyOn(CatchUpGate.prototype, "whenCaughtUp");
+        await client.loadEventWindow(chatId, 5, undefined, false);
+        expect(wait).not.toHaveBeenCalled();
+        expect(requested).toEqual([5]);
+    });
+
+    test("not caught up: a target past the latest message waits for the fresh summary", async () => {
+        vi.spyOn(CatchUpGate.prototype, "caughtUp", "get").mockReturnValue(false);
+        let caughtUp: () => void = () => {};
+        vi.spyOn(CatchUpGate.prototype, "whenCaughtUp").mockReturnValue(
+            new Promise((resolve) => (caughtUp = resolve)),
+        );
+        const announced: number[] = [];
+        const unsub = subscribe("loadingMessageWindow", ({ messageIndex }) =>
+            announced.push(messageIndex),
+        );
+
+        const load = client.loadEventWindow(chatId, 30, undefined, false);
+        await new Promise((r) => setTimeout(r, 10));
+        // nothing loads against the stale summary, but the target is announced
+        expect(requested).toEqual([]);
+        expect(announced).toEqual([30]);
+
+        freshSummary(35, 70);
+        caughtUp();
+        expect(await load).toBe(30);
+        expect(requested).toEqual([30]);
+        unsub();
+    });
+
+    test("a target past even the fresh summary's latest message moves down to it", async () => {
+        vi.spyOn(CatchUpGate.prototype, "caughtUp", "get").mockReturnValue(false);
+        vi.spyOn(CatchUpGate.prototype, "whenCaughtUp").mockResolvedValue();
+
+        const load = client.loadEventWindow(chatId, 30, undefined, false);
+        // the catch-up brings a fresh summary, still short of the target
+        freshSummary(25, 50);
+        expect(await load).toBe(25);
+        expect(requested).toEqual([25]);
+    });
+
+    test("nothing loads if the user moved on while it waited", async () => {
+        vi.spyOn(CatchUpGate.prototype, "caughtUp", "get").mockReturnValue(false);
+        let caughtUp: () => void = () => {};
+        vi.spyOn(CatchUpGate.prototype, "whenCaughtUp").mockReturnValue(
+            new Promise((resolve) => (caughtUp = resolve)),
+        );
+
+        const load = client.loadEventWindow(chatId, 30, undefined, false);
+        await new Promise((r) => setTimeout(r, 0));
+        // a new visit: the selection the load was for has gone
+        startChatVisit(selectedChatIdStore.value);
+        caughtUp();
+        expect(await load).toBeUndefined();
+        expect(requested).toEqual([]);
     });
 });

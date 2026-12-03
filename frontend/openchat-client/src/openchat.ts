@@ -611,6 +611,7 @@ import { recommendedGroupExclusions } from "./stores/recommendedGroupExclusions"
 import { captureRulesAcceptanceStore } from "./stores/rules";
 import { rulesAgreedOnJoiningStore } from "./stores/rulesAgreedOnJoining";
 import { groupCreation } from "./utils/groupCreation";
+import { CatchUpGate, eventWindowTarget } from "./utils/eventWindowTarget";
 import {
     initialiseMostRecentSentMessageTimes,
     msUntilNextSendAllowed,
@@ -904,6 +905,8 @@ const MARK_ONLINE_INTERVAL = 61 * 1000;
 const SESSION_TIMEOUT_NANOS = BigInt(30 * 24 * 60 * 60 * 1000 * 1000 * 1000); // 30 days
 const MAX_TIMEOUT_MS = Math.pow(2, 31) - 1;
 const CHAT_UPDATE_INTERVAL = 5000;
+// The longest a message window waits for the chats to catch up before loading against what it has
+const CATCH_UP_WAIT_MS = 15_000;
 const CHAT_UPDATE_IDLE_INTERVAL = ONE_MINUTE_MILLIS;
 // how long an access gate payment's approval lasts, for the join that uses it; one with less than
 // the margin left is made again rather than trusted to outlast the join call
@@ -1089,6 +1092,9 @@ export class OpenChat {
     #stopWatchingForResume: (() => void) | undefined = undefined;
     // The app came back, so the next chats pass to start announces `chatsCaughtUp`
     #catchUpOwed = false;
+    // Whether the chats have caught up with the server since they last may have fallen behind
+    // (a session's first pass, or the app coming back): until then a summary may be stale
+    readonly #catchUp = new CatchUpGate();
     readonly #syncPuller: SyncPuller;
     #botsPoller: Poller | undefined = undefined;
     #dailyPuzzlePoller: Poller | undefined = undefined;
@@ -2095,6 +2101,7 @@ export class OpenChat {
             .send({ kind: "abortInFlightQueries" })
             .catch((err) => console.warn("Unable to abort in-flight queries", err));
         this.#catchUpOwed = true;
+        this.#catchUp.begin();
         // Deferred so that the poller has seen the visibility change first. A hidden app
         // ignores triggers.
         window.setTimeout(() => this.#chatsPoller?.triggerNow(), 0);
@@ -4247,11 +4254,21 @@ export class OpenChat {
         }
     }
 
-    async loadEventWindow(
+    loadEventWindow(
         chatId: ChatIdentifier,
         messageIndex: number,
         threadRootEvent?: EventWrapper<Message>,
         initialLoad = false,
+    ): Promise<number | undefined> {
+        return this.#loadEventWindow(chatId, messageIndex, threadRootEvent, initialLoad, true);
+    }
+
+    async #loadEventWindow(
+        chatId: ChatIdentifier,
+        messageIndex: number,
+        threadRootEvent: EventWrapper<Message> | undefined,
+        initialLoad: boolean,
+        mayAwaitCatchUp: boolean,
     ): Promise<number | undefined> {
         const clientChat = chatSummariesStore.value.get(chatId);
         const serverChat = allServerChatsStore.value.get(chatId);
@@ -4270,14 +4287,33 @@ export class OpenChat {
                 );
             }
 
-            const latestMessageIndex = clientChat.latestMessage?.event.messageIndex ?? 0;
-            if (messageIndex > latestMessageIndex) {
-                messageIndex = latestMessageIndex;
-            }
-
-            const range = indexRangeForChat(clientChat);
             const context = { chatId: clientChat.id, threadRootMessageIndex: undefined };
             const visit = selectedChatFor(chatId);
+            const target = eventWindowTarget(
+                messageIndex,
+                clientChat.latestMessage?.event.messageIndex,
+                !mayAwaitCatchUp || this.#catchUp.caughtUp,
+            );
+            if (target.kind === "await_catch_up") {
+                // The target is past the latest message of a summary that may be the cached one
+                // (a link to a message posted since): wait for the fresh one, rather than load a
+                // window that stops short of the target. Announced now so the list stays hidden
+                // meanwhile instead of showing the wrong messages.
+                publish("loadingMessageWindow", { context, messageIndex });
+                await this.#catchUp.whenCaughtUp(CATCH_UP_WAIT_MS);
+                // The user has moved on: the new selection loads its own window
+                if (selectedChatFor(chatId) !== visit) return undefined;
+                return this.#loadEventWindow(
+                    chatId,
+                    messageIndex,
+                    threadRootEvent,
+                    initialLoad,
+                    false,
+                );
+            }
+            messageIndex = target.messageIndex;
+
+            const range = indexRangeForChat(clientChat);
             publish("loadingMessageWindow", { context, messageIndex });
             const eventsResponse: EventsResponse<ChatEvent> = await this.#worker
                 .stream({
@@ -11517,6 +11553,7 @@ export class OpenChat {
         // when the app came back may have read the chats before the change it is waiting for.
         const catchingUp = initialLoad || this.#catchUpOwed;
         this.#catchUpOwed = false;
+        const catchUpPass = catchingUp ? this.#catchUp.begin() : undefined;
 
         return new Promise<void>((resolve) => {
             // The stream ends without waiting for an async onResult, so the pass is only done
@@ -11528,8 +11565,11 @@ export class OpenChat {
                     resolve();
                     // The pass announced its head before it ended, so what it changed is
                     // folded once the puller settles
-                    if (catchingUp) {
-                        this.#syncPuller.settled().then(() => publish("chatsCaughtUp"));
+                    if (catchUpPass !== undefined) {
+                        this.#syncPuller.settled().then(() => {
+                            this.#catchUp.settle(catchUpPass);
+                            publish("chatsCaughtUp");
+                        });
                     }
                 });
             this.#worker
