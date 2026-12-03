@@ -100,6 +100,22 @@ describe("a search in a chat", () => {
         expect(options.search).toHaveBeenCalledWith("hello", []);
     });
 
+    test("says when the chat had no matches, but not for a term too short or a failure", async () => {
+        const none = setup([]);
+        await none.search.search("hi");
+        expect(none.search.noMatches).toBe(false);
+        await none.search.search("hello");
+        expect(none.search.noMatches).toBe(true);
+        none.search.dispose();
+        expect(none.search.noMatches).toBe(false);
+        const some = setup();
+        await some.search.search("hello");
+        expect(some.search.noMatches).toBe(false);
+        const failed = setup("failed");
+        await failed.search.search("hello");
+        expect(failed.search.noMatches).toBe(false);
+    });
+
     test("a failed search shows nothing, and ending it unmarks the match", async () => {
         const { search, options } = setup("failed");
         await search.search("hello");

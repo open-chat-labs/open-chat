@@ -58,6 +58,8 @@ export class ChatSearch {
     #matches = $state<MessageMatch[]>([]);
     #current = $state(0);
     #searching = $state(false);
+    // the last search went to the chat and came back (a term too short, or a failure, doesn't)
+    #answered = $state(false);
     // what was last searched for: typing the same again doesn't search again
     #searched = "";
     #timer: ReturnType<typeof setTimeout> | undefined;
@@ -78,6 +80,11 @@ export class ChatSearch {
 
     get searching(): boolean {
         return this.#searching;
+    }
+
+    /** The chat was searched for what's typed and nothing matched (not: too short to search, failed). */
+    get noMatches(): boolean {
+        return this.#answered && this.#matches.length === 0;
     }
 
     /** Whether `text` is what was last searched for. */
@@ -109,6 +116,7 @@ export class ChatSearch {
             // a later search has started since: its results are the ones to show
             if (this.#searched !== text || found === undefined) return;
             this.#matches = rankedMatches(found);
+            this.#answered = true;
             if (this.#matches.length > 0) this.#show(0);
         } catch {
             // a failed search shows no matches
@@ -161,6 +169,7 @@ export class ChatSearch {
 
     #clear() {
         this.#matches = [];
+        this.#answered = false;
         this.#current = 0;
         this.#searching = false;
         this.#options.onGoTo(-1);

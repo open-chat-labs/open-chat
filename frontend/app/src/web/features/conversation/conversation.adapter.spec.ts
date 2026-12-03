@@ -1,6 +1,7 @@
 import type { MessageMenuAction } from "@client";
 import {
     headerMenuItems,
+    headerSearchStatus,
     messageMenuItems,
     moderationMenuItems,
     type HeaderMenuState,
@@ -110,5 +111,20 @@ describe("the header menu's moderator items", () => {
         ).toEqual([["unfreeze", "regular"]]);
         expect(moderationMenuItems(state([]))).toEqual([]);
         expect(headerMenuItems(state([])).some((i) => i.id.includes("reeze"))).toBe(false);
+    });
+});
+
+describe("the header's search", () => {
+    const at = (over: Partial<Parameters<typeof headerSearchStatus>[0]>) =>
+        headerSearchStatus({ searching: false, total: 0, current: 0, noMatches: false, ...over });
+
+    test("counts the match shown of how many, says when there are none, and else nothing", () => {
+        expect(at({ total: 4, current: 1 })).toEqual({ kind: "matches", current: 1, total: 4 });
+        expect(at({ noMatches: true })).toEqual({ kind: "none" });
+        expect(at({})).toEqual({ kind: "idle" });
+    });
+
+    test("is searching while a search is under way, whatever the last one found", () => {
+        expect(at({ searching: true, total: 4 })).toEqual({ kind: "searching" });
     });
 });

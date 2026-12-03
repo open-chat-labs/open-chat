@@ -709,6 +709,15 @@
       "mutedFor1w": "Muted for 1 week",
       "mutedFor8h": "Muted for 8 hours",
       "online": "Online",
+      "search": {
+        "close": "Close search",
+        "count": "{current} of {total}",
+        "newer": "Next match",
+        "noMatches": "No matches",
+        "older": "Previous match",
+        "open": "Search in this chat",
+        "placeholder": "Search in this chat"
+      },
       "showPanel": "Show side panel",
       "videoCall": "Video call",
       "voiceCall": "Voice call"

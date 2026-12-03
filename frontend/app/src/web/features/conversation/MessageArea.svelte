@@ -1018,6 +1018,11 @@
     // the message replied to or edited, if it's here (a private reply quotes another chat's)
     const composingIndex = $derived(composingMessageIndex(draft, context));
 
+    /** Shows a match of the header's search, kept marked; -1 unmarks it. */
+    export function showSearchMatch(messageIndex: number): void {
+        void list?.scrollToMessageIndex(context, messageIndex, messageIndex >= 0);
+    }
+
     function jumpToComposing(context: MessageContext, index: number) {
         list?.scrollToMessageIndex(context, index, false);
     }

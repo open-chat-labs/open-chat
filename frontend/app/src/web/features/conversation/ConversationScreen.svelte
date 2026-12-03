@@ -20,12 +20,13 @@
         selectedChatSummaryStore,
         selectedCommunitySummaryStore,
         publish,
+        userOrUserGroupId,
         type OpenChat,
     } from "@client";
     import ConversationHeader from "@openchat/ui/src/features/components/ConversationHeader.svelte";
     import ConversationSkeleton from "./ConversationSkeleton.svelte";
     import { conversationHeaderKind } from "./conversationChrome";
-    import { getContext, untrack } from "svelte";
+    import { getContext, onDestroy, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { interpolateNewUi } from "@src/i18n/i18n";
     import type { MiddleRegion, ScreenProps } from "../app/screens";
@@ -34,8 +35,9 @@
     import { senderColor } from "@src/logic/conversation/messageRow";
     import { now } from "@src/stores/time";
     import { chatAvatarUrl, groupAvatarLookups, userLoading } from "@src/logic/chats/chatRow";
-    import { headerMenuItems, moderationMenuItems } from "./conversation.adapter";
+    import { headerMenuItems, headerSearchStatus, moderationMenuItems } from "./conversation.adapter";
     import MessageArea from "./MessageArea.svelte";
+    import { ChatSearch } from "@src/logic/conversation/chatSearch.svelte";
     import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
     import { activeVideoCall } from "@src/stores/video";
     import CallView from "../call/CallView.svelte";
@@ -175,7 +177,68 @@
         publish("startVideoCall", { chatId: chat.id, callType: "audio", join: false });
     }
 
-    // TODO(4b): convert, import and the webhook (parts 4 and 5); the search action
+    // ── search in the chat (logic/conversation/chatSearch): the header's search icon turns the
+    // header into a search, the match shown kept marked and scrolled to in the messages. The
+    // screen stays as the chat changes, so a search is for the chat it was opened in
+
+    let area: MessageArea | undefined = $state();
+    let searchFor = $state<string>();
+    let query = $state("");
+    const chatKey = $derived(chat === undefined ? undefined : chatIdentifierToString(chat.id));
+    const searchOpen = $derived(searchFor !== undefined && searchFor === chatKey);
+
+    const search = new ChatSearch({
+        search: async (term, mentions) => {
+            const current = chat;
+            if (current === undefined) return undefined;
+            const response = await client.searchChat(current.id, term, mentions, 200);
+            return response.kind === "success" ? response.matches : undefined;
+        },
+        get group() {
+            return chat !== undefined && chat.kind !== "direct_chat";
+        },
+        lookup: (name) => {
+            const found = client.lookupUserForMention(name, true);
+            return found === undefined ? undefined : (userOrUserGroupId(found) ?? "");
+        },
+        onGoTo: (index) => {
+            if (searchFor !== undefined && searchFor === chatKey) area?.showSearchMatch(index);
+        },
+    });
+    onDestroy(() => search.dispose());
+
+    function openSearch() {
+        search.dispose();
+        query = "";
+        searchFor = chatKey;
+    }
+
+    function closeSearch() {
+        search.dispose();
+        query = "";
+        searchFor = undefined;
+    }
+
+    const headerSearch = $derived({
+        open: searchOpen,
+        query,
+        status: headerSearchStatus({
+            searching: search.searching,
+            total: search.matches.length,
+            current: search.current,
+            noMatches: search.noMatches,
+        }),
+        onInput: (next: string) => {
+            query = next;
+            search.typed(next);
+        },
+        // up is older, down newer, going round past the ends (as the old header)
+        onOlder: () => search.older(true),
+        onNewer: () => search.newer(true),
+        onClose: closeSearch,
+    });
+
+    // TODO(4b): convert, import and the webhook (parts 4 and 5)
     function onMenu(id: string) {
         if (chat === undefined) return;
         runChatMenuItem(id, {
@@ -213,7 +276,7 @@
         onTogglePanel={screen.hasRightColumn ? () => screen.rightColumn.toggle() : undefined}
         panelOpen={screen.rightColumn.open} />
 {:else}
-    <MessageArea {chat} thread={undefined} {screen}>
+    <MessageArea bind:this={area} {chat} thread={undefined} {screen}>
         {#snippet frame(list, composer)}
             <ConversationHeader
                 {title}
@@ -221,7 +284,9 @@
                 kind={headerKind}
                 {avatarUrl}
                 color={senderColor(
-                    chat.kind === "direct_chat" ? chat.them.userId : chatIdentifierToString(chat.id),
+                    chat.kind === "direct_chat"
+                        ? chat.them.userId
+                        : chatIdentifierToString(chat.id),
                 )}
                 verified={chat.kind === "group_chat" && chat.verified}
                 visibility={chat.kind === "direct_chat"
@@ -242,17 +307,28 @@
                 callIcon={call.show ? call.icon : undefined}
                 {onCall}
                 onVoiceCall={call.show && call.voice ? onVoiceCall : undefined}
-                actions={screen.hasRightColumn && $selectedChatPinnedMessagesStore.size > 0
-                    ? [
-                          {
-                              icon: "pin",
-                              label: $_("pinnedMessages"),
-                              dot: unreadPins,
-                              onPress: () =>
-                                  showInRightColumn(screen.rightColumn, { kind: "show_pinned" }),
-                          },
-                      ]
-                    : []}
+                actions={[
+                    // search in the chat, right after the call buttons
+                    {
+                        icon: "search",
+                        label: "ui.conversationHeader.search.open",
+                        onPress: openSearch,
+                    },
+                    ...(screen.hasRightColumn && $selectedChatPinnedMessagesStore.size > 0
+                        ? [
+                              {
+                                  icon: "pin",
+                                  label: $_("pinnedMessages"),
+                                  dot: unreadPins,
+                                  onPress: () =>
+                                      showInRightColumn(screen.rightColumn, {
+                                          kind: "show_pinned",
+                                      }),
+                              },
+                          ]
+                        : []),
+                ]}
+                search={headerSearch}
                 {menuItems}
                 {onMenu}
                 onLeave={() => onMenu("leave")}
@@ -266,8 +342,7 @@
                 onTogglePanel={screen.hasRightColumn
                     ? () => screen.rightColumn.toggle()
                     : undefined}
-                panelOpen={screen.rightColumn.open}
-            />
+                panelOpen={screen.rightColumn.open} />
             {#if callInColumn}
                 <CallView
                     session={screen.call}
