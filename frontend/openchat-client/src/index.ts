@@ -85,6 +85,7 @@ export {
 } from "./utils/group.svelte";
 export {
     communityChanges,
+    communityFlagLabels,
     defaultCommunity,
     isCommunityMember,
     isPreviewingCommunity,

@@ -1258,6 +1258,7 @@
     "exploreCommunities": {
       "allCommunities": "All communities",
       "anyLanguage": "Any language",
+      "backToTop": "Back to top",
       "bestMatch": "BEST MATCH",
       "bigMeta": "{count, plural, one {{members} member} other {{members} members}} · {channels, plural, one {# channel} other {# channels}} · {language}",
       "channelsTitle": "{count, plural, one {# channel} other {# channels}}",
@@ -3158,8 +3159,11 @@
       "label": "{name}{muted, select, true {, muted} other {}}{speaking, select, true {, speaking} other {}}"
     },
     "voiceMessage": {
+      "cancelUpload": "Cancel upload",
+      "failed": "Couldn't send the voice message",
       "pause": "Pause voice message",
       "play": "Play voice message",
+      "retryUpload": "Retry upload",
       "seek": "Seek voice message"
     },
     "walletMain": {

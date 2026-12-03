@@ -3,11 +3,13 @@
 <script lang="ts" generics="R extends { kind: string }">
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
-    import { untrack, type Component, type Snippet } from "svelte";
+    import { getContext, untrack, type Component, type Snippet } from "svelte";
+    import type { OpenChat } from "@client";
     import { _ } from "svelte-i18n";
     import Placeholder from "./Placeholder.svelte";
     import RegionSkeleton from "./RegionSkeleton.svelte";
-    import { regionSkeleton, skeletonDrawsOwnBack } from "./regionSkeleton";
+    import { regionSkeleton, skeletonClosesPanel, skeletonDrawsOwnBack } from "./regionSkeleton";
+    import { closeRightColumn, panelCloseAction } from "./rightPanel";
     import { CARRY_MS, carriedWait } from "./skeletonWait";
     import {
         regionSummary,
@@ -31,6 +33,16 @@
     };
 
     let { region, screens, context, column, toolbar }: Props = $props();
+
+    const client = getContext<OpenChat>("client");
+
+    // a right-column panel's skeleton keeps its Close / back live while the panel's code loads,
+    // doing what the panel's does (panelCloseAction): on a narrow window it's the only way out
+    function closePanel() {
+        const back = "back" in region && region.back === true;
+        if (panelCloseAction(back) === "back") client.popRightPanelHistory();
+        else closeRightColumn(context.rightColumn);
+    }
 
     type Loaded = { default: Component<ScreenProps<R>> };
     const load = $derived(screens[region.kind as R["kind"]] as (() => Promise<Loaded>) | undefined);
@@ -98,7 +110,9 @@
                 </div>
             {:else if skeleton !== undefined}
                 <!-- the list the screen will show, after the skeletons' delay (#10705) -->
-                <RegionSkeleton {skeleton} />
+                <RegionSkeleton
+                    {skeleton}
+                    onClose={skeletonClosesPanel(skeleton) ? closePanel : undefined} />
             {:else}
                 <!-- a chunk that loads within a second (the usual case) shows no spinner -->
                 <div class="centred"><Spinner delay={1000} /></div>

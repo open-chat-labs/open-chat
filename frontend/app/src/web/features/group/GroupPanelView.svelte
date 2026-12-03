@@ -44,6 +44,8 @@
         type MultiUserChat,
     } from "@client";
     import { membersLoading, pinnedLoading } from "./membersLoading";
+    import GroupPanelLoading from "./GroupPanelLoading.svelte";
+    import type { GroupPanelScope } from "../app/regionSkeleton";
     import Skeleton from "@openchat/ui/src/lib/components/Skeleton.svelte";
     import { SKELETON_DELAY_MS } from "@openchat/ui/src/lib/components/skeleton";
     import GroupPanel, {
@@ -119,6 +121,8 @@
         onOpenCommunity?: (view?: "members") => void;
         onViewChange?: (view: string) => void;
         onClose: () => void;
+        /** The quick panel this is (a group's or a channel's), for its loading state while its chat isn't known. */
+        loadingScope?: GroupPanelScope;
     }
 
     let {
@@ -134,6 +138,7 @@
         onOpenCommunity,
         onViewChange,
         onClose,
+        loadingScope,
     }: Props = $props();
 
     const client = getContext<OpenChat>("client");
@@ -605,6 +610,10 @@
         {back}
         {onClose}
     />
+{:else if quick && loadingScope !== undefined}
+    <!-- the chat isn't known yet (a link opening it while it loads): the quick panel loading, its
+         chrome real (#10779) -->
+    <GroupPanelLoading scope={loadingScope} {back} {onClose} />
 {:else}
     <!-- the chat or community isn't known yet (a link opening it while it loads): its members to
          come (#10705), where the panel was blank -->
