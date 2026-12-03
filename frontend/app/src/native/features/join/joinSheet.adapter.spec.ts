@@ -115,17 +115,9 @@ describe("the requirements sheet (#10375)", () => {
     });
 
     test("invariant 8: a store build's sheet never offers Get Diamond, and never pays", () => {
-        const all: AccessGate = {
-            kind: "composite_gate",
-            operator: "and",
-            gates: [pay(1n), diamond],
-        };
+        const all: AccessGate = { kind: "composite_gate", operator: "and", gates: [pay(1n), diamond] };
         const unmet = sheet(all, { icp: 10n ** 12n }, false, true);
-        const either: AccessGate = {
-            kind: "composite_gate",
-            operator: "or",
-            gates: [pay(1n), diamond],
-        };
+        const either: AccessGate = { kind: "composite_gate", operator: "or", gates: [pay(1n), diamond] };
         const met = sheet(either, { icp: 10n ** 12n }, true, true);
         for (const row of [...unmet.rows, ...met.rows]) {
             expect(row.getDiamond).toBe(false);
