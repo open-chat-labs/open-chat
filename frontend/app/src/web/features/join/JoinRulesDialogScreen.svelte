@@ -2,8 +2,9 @@
      channel's own rules, then its community's when the user isn't a member of that yet). "Agree and
      join" carries the join on (agreeAndJoin), and the client keeps what was agreed to for the first
      message there to accept. Requirements to meet next take this dialog's place over its backdrop
-     (the join gate dialog, DialogStack.handOff); once joined it leaves, and while the join doesn't
-     go through it stays, with a toast saying why. Cancel, × and the backdrop join nothing. A
+     (the join gate dialog, DialogStack.handOff), as they do on a gate the backend found unmet (the
+     requirement it names not met); once joined it leaves, and while the join doesn't go through
+     it stays, with a toast saying why. Cancel, × and the backdrop join nothing. A
      channel's rules and its community's are each headed with whose they are, and the title names
      the first (rulesToAcceptSections).
      TODO(design): no such dialog in the design; the pre-send RulesDialog's look. -->
@@ -34,10 +35,10 @@
             const step = await agreeAndJoin(client, dialog.target, dialog.rules);
             switch (step.kind) {
                 case "evaluate_gates":
+                case "gate_check_failed":
                     showJoinStep(step, dialog.target, dialogs, dialog.name, dialog);
                     return;
                 case "failed":
-                case "gate_check_failed":
                     toastStore.showFailureToast(joinFailure(step));
                     return;
                 case "cancelled":

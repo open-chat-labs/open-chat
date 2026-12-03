@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "Dieses Zugangstor wird alle {interval} neu bewertet.",
         "gate": "Zugangstor",
         "gateCheckFailed": "Zugangstor nicht erreicht",
+        "refusedRequirement": "Beim Beitrittsversuch nicht erfüllt",
         "gateInvalid": "Das Zugangstor ist ungültig",
         "join": "Verbinden",
         "joined": "Du bist {name} beigetreten",

@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "इस प्रवेश द्वार का हर {interval} पर पुनः मूल्यांकन किया जाएगा",
         "gate": "प्रवेश द्वार",
         "gateCheckFailed": "प्रवेश द्वार नहीं मिला",
+        "refusedRequirement": "शामिल होने की कोशिश के समय पूरा नहीं हुआ",
         "gateInvalid": "प्रवेश द्वार अमान्य है",
         "join": "जोड़ना",
         "joined": "आप {name} से जुड़ गए",

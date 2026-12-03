@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "此通道门将每 {interval} 次重新评估一次",
         "gate": "门禁",
         "gateCheckFailed": "未满足访问门禁",
+        "refusedRequirement": "你尝试加入时未满足此要求",
         "gateInvalid": "访问门无效",
         "join": "加入",
         "joined": "你已加入 {name}",

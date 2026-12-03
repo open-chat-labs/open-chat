@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "Cổng truy cập này sẽ được đánh giá lại sau mỗi {interval}",
         "gate": "cổng ra vào",
         "gateCheckFailed": "Cổng truy cập không được đáp ứng",
+        "refusedRequirement": "Chưa đáp ứng khi bạn thử tham gia",
         "gateInvalid": "Cổng truy cập không hợp lệ",
         "join": "Tham gia",
         "joined": "Bạn đã tham gia {name}",

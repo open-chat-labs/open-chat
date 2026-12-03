@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "このアクセスゲートは{interval}ごとに再評価されます",
         "gate": "アクセスゲート",
         "gateCheckFailed": "アクセスゲートが満たされていません",
+        "refusedRequirement": "参加しようとしたときに満たされていませんでした",
         "gateInvalid": "アクセスゲートが無効です",
         "join": "参加する",
         "joined": "{name} に参加しました",

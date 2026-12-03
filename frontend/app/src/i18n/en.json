@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "This access gate will be re-evaluated every {interval}",
         "gate": "Access gate",
         "gateCheckFailed": "Access gate not met",
+        "refusedRequirement": "Not met when you tried to join",
         "gateInvalid": "Access gate is invalid",
         "join": "Join",
         "joined": "You joined {name}",

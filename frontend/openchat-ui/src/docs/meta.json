@@ -14865,6 +14865,17 @@
         "doc": ""
       },
       {
+        "name": "title",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "'ui.joinGateDialog.title'",
+        "doc": "The dialog's title and its Join (without a payment): what's joined, e.g. \"Join channel\"."
+      },
+      {
         "name": "rule",
         "type": "'all' | 'any'",
         "default": "all",
@@ -14987,6 +14998,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "onAction",
+        "type": "(gate: Gate) => Promise<unknown> | void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "A row's `action` pressed: the host meets the requirement (then passes `met`) or says why it couldn't."
       },
       {
         "name": "onJoin",

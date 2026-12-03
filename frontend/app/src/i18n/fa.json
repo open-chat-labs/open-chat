@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "این دروازه دسترسی هر {interval} دوباره ارزیابی می‌شود",
         "gate": "دروازه دسترسی",
         "gateCheckFailed": "دروازه دسترسی برقرار نشد",
+        "refusedRequirement": "هنگام تلاش برای پیوستن برآورده نشده بود",
         "gateInvalid": "دروازه دسترسی نامعتبر است",
         "join": "پیوستن",
         "joined": "به {name} پیوستید",

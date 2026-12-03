@@ -5,6 +5,7 @@ import type {
     CommunityIdentifier,
     CryptocurrencyContent,
     EnhancedAccessGate,
+    GateCheckFailedReason,
     ExternalBotLike,
     GroupChatIdentifier,
     LeaveOrDelete,
@@ -20,6 +21,7 @@ import type { DialogStack } from "../../shell/dialogStack.svelte";
 import type { FreezeTarget } from "@src/logic/moderation/freeze";
 import type { ReviewOutcome } from "@src/logic/moderation/vaultMediaReview.svelte";
 import type { ManageSection } from "@src/logic/groupOrCommunity/manage.svelte";
+import type { GateEvaluation } from "@src/logic/access/gateEvaluation.svelte";
 import type { JoinTarget } from "@src/logic/join/joinFlow.svelte";
 import type { ProfileCard } from "@src/logic/profile/profileCard";
 import type { ProfileCardShown } from "@src/logic/profile/profileCardData.svelte";
@@ -126,8 +128,20 @@ export type LocalDialog =
     // a suspended user's suspension notice: why, until when, and asking for a human review
     | { kind: "suspended" }
     // the requirements joining a group, channel or community has (`gates`, a level at a time),
-    // paid for and met before the join is carried on (8b); `name` is what "You joined …" names
-    | { kind: "join_gate"; target: JoinTarget; gates: EnhancedAccessGate[]; name: string }
+    // paid for and met before the join is carried on (8b); `name` is what "You joined …" names;
+    // `refusal`, why the backend refused the join, when it did (the requirement it names not met);
+    // `evaluation`, the one under way, when the Diamond dialog hands back to it
+    | {
+          kind: "join_gate";
+          target: JoinTarget;
+          gates: EnhancedAccessGate[];
+          name: string;
+          refusal?: GateCheckFailedReason;
+          evaluation?: GateEvaluation;
+      }
+    // Diamond, from the join gate dialog's "Get Diamond", in its place over the same backdrop
+    // (DialogStack.handOff), its back arrow handing back to `back`
+    | { kind: "join_diamond"; back: JoinGateDialog }
     // the rules of what's being joined, agreed to before the join (and its gates, which take
     // this dialog's place); `name` as the join gate's
     | { kind: "join_rules"; target: JoinTarget; rules: RulesToAccept; name: string }
@@ -218,6 +232,8 @@ export type ProfileLinkSection = "chit";
 const PROFILE_LINK_SECTIONS: string[] = ["chit"] satisfies ProfileLinkSection[];
 
 export type AppDialog = LinkedDialog | LocalDialog;
+
+export type JoinGateDialog = Extract<LocalDialog, { kind: "join_gate" }>;
 
 /**
  * A dialog's screen gets the dialog it shows, closes it with onClose, and can open the app's own
@@ -311,6 +327,7 @@ export const dialogs: Dialogs = {
 
     // the requirements to join a group, channel or community, paid for and met (8b)
     join_gate: () => import("../join/JoinGateDialogScreen.svelte"),
+    join_diamond: () => import("../diamond/DiamondDialogScreen.svelte"),
 
     // the rules to agree to before joining (8b)
     join_rules: () => import("../join/JoinRulesDialogScreen.svelte"),

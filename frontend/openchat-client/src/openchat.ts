@@ -3266,7 +3266,7 @@ export class OpenChat {
                 // With no gates to show the user would see nothing, so report a plain failure
                 const gates = this.accessGatesForChat(chat);
                 return gates.length > 0
-                    ? { kind: "gate_check_failed", gates }
+                    ? { kind: "gate_check_failed", gates, reason: resp.reason }
                     : {
                           kind: "failed",
                           message: joinGroupFailureMessage(CommonResponses.failure(), chat.level),
@@ -14848,7 +14848,9 @@ export class OpenChat {
         if (resp.kind === "gate_check_failed") {
             // With no gates to show the user would see nothing, so report a plain failure
             const gates = this.accessGatesForCommunity(community);
-            if (gates.length > 0) return { kind: "gate_check_failed", gates };
+            if (gates.length > 0) {
+                return { kind: "gate_check_failed", gates, reason: resp.reason };
+            }
         }
         return { kind: "failed", message: i18nKey("communities.errors.joinFailed") };
     }

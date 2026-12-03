@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "سيتم إعادة تقييم بوابة الوصول هذه كل {interval}",
         "gate": "بوابة الوصول",
         "gateCheckFailed": "لم يتم الوصول إلى بوابة الدخول",
+        "refusedRequirement": "لم يُستوفَ عندما حاولت الانضمام",
         "gateInvalid": "بوابة الدخول غير صالحة",
         "join": "ينضم",
         "joined": "لقد انضممت إلى {name}",

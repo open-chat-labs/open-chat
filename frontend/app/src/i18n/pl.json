@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "Ta bramka dostępowa będzie ponownie oceniana co {interval}",
         "gate": "Brama dostępowa",
         "gateCheckFailed": "Brama dostępu nie została spełniona",
+        "refusedRequirement": "Niespełnione podczas próby dołączenia",
         "gateInvalid": "Brama dostępu jest nieprawidłowa",
         "join": "Dołączyć",
         "joined": "Dołączyłeś do {name}",
