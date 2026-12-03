@@ -3,21 +3,19 @@ import {
     gateWithHidden,
     type AccessGateConfig,
     type ActiveLeafGate,
+    type CryptocurrencyDetails,
     type ResourceKey,
 } from "@client";
 import type { GateAsset } from "@openchat/ui/src/features/components/AccessGates.svelte";
 import type { AccessGateRule, AccessGatesState } from "@openchat/ui/src/lib/types";
+import { gateCountProblem, ruleGate, ruleProblem } from "@src/logic/access/gateRules";
 import {
-    balanceGateOf,
-    chitGateOf,
     DAY_MS,
     gateAmountText,
+    gateBalanceTokens,
     gateNervousSystems,
     gateTokens,
-    neuronGateOf,
     neuronGateText,
-    paymentGateOf,
-    paymentPriceProblem,
     type GateLookups,
 } from "@src/logic/access/gateValues";
 
@@ -28,20 +26,6 @@ export type { GateLookups };
 // (editableGates / gateWithHidden). A rule the user left as it was is written back as the gate it
 // came from, so reading and saving never changes a gate. The values themselves are read and
 // written as the native gates page does (logic/access/gateValues).
-
-/**
- * The gate types offered to add: not unique-person (suspended) or credential (AccessGates can't
- * pick a credential yet; one already there still shows).
- */
-export const OFFERED_GATE_TYPES = [
-    "lifetime",
-    "diamond",
-    "neuron",
-    "payment",
-    "balance",
-    "locked",
-    "chit",
-];
 
 // AccessGates' own interval labels, by their length in days
 const INTERVAL_LABELS: Record<number, string> = {
@@ -96,34 +80,6 @@ function toRule(
     }
 }
 
-function toGate(rule: AccessGateRule, lookups: GateLookups): ActiveLeafGate | undefined {
-    switch (rule.type) {
-        case "lifetime":
-            return { kind: "lifetime_diamond_gate" };
-        case "diamond":
-            return { kind: "diamond_gate" };
-        case "locked":
-            return { kind: "locked_gate" };
-        case "chit":
-            return chitGateOf(rule.a);
-        case "payment": {
-            const token = lookups.tokens.get(rule.asset);
-            return token && paymentGateOf(token, rule.a);
-        }
-        case "balance": {
-            const token = lookups.tokens.get(rule.asset);
-            return token && balanceGateOf(token, rule.a);
-        }
-        case "neuron": {
-            const ns = lookups.nervousSystems.get(rule.asset);
-            return ns && neuronGateOf(ns, rule.a, rule.b);
-        }
-        // unique-person is suspended, and a new credential gate has no credential to name
-        default:
-            return undefined;
-    }
-}
-
 /** AccessGates' `value` for a gate config. */
 export function gatesState(config: AccessGateConfig, lookups: GateLookups): AccessGatesState {
     const { shown, operator } = editableGates(config.gate);
@@ -156,8 +112,8 @@ function untouchedGate(
 }
 
 /**
- * Why AccessGates' state can't be saved: a new or changed payment gate priced below the minimum
- * (which `gateConfig` would otherwise leave out). Undefined when it can.
+ * Why AccessGates' state can't be saved: a new or changed rule that makes no gate (which
+ * `gateConfig` would otherwise leave out), or more than MAX_GATES gates. Undefined when it can.
  */
 export function gatesProblem(
     state: AccessGatesState,
@@ -165,17 +121,16 @@ export function gatesProblem(
     lookups: GateLookups,
 ): ResourceKey | undefined {
     for (const rule of state.rules) {
-        if (rule.type !== "payment" || untouchedGate(rule, original, lookups)) continue;
-        const token = lookups.tokens.get(rule.asset);
-        const problem = token && paymentPriceProblem(token, rule.a);
+        if (untouchedGate(rule, original, lookups)) continue;
+        const problem = ruleProblem(rule, lookups);
         if (problem) return problem;
     }
-    return undefined;
+    return gateCountProblem(gateConfig(state, original, lookups).gate);
 }
 
 /**
  * The gate config AccessGates' state makes, from the `original` it was opened with. Rules left as
- * they were are their original gates; an incomplete rule is left out (AccessGates' `complete`
+ * they were are their original gates; a rule that makes no gate is left out (`gatesProblem`
  * says so first).
  */
 export function gateConfig(
@@ -185,7 +140,7 @@ export function gateConfig(
 ): AccessGateConfig {
     const before = gatesState(original, lookups);
     const gates = state.rules.flatMap(
-        (rule) => untouchedGate(rule, original, lookups) ?? toGate(rule, lookups) ?? [],
+        (rule) => untouchedGate(rule, original, lookups) ?? ruleGate(rule, lookups) ?? [],
     );
     const gate = gateWithHidden(gates, state.joiner === "Any" ? "or" : "and", original.gate);
 
@@ -201,17 +156,23 @@ export function gateConfig(
     return { gate, expiry };
 }
 
-/** AccessGates' `tokens` and `nervousSystems`: those the old gate editors offered. */
+/**
+ * AccessGates' `tokens` (payment gates'), `balanceTokens` and `nervousSystems`: those the old gate
+ * editors offered.
+ */
 export function gateAssets(lookups: GateLookups): {
     tokens: GateAsset[];
+    balanceTokens: GateAsset[];
     nervousSystems: GateAsset[];
 } {
+    const asset = (token: CryptocurrencyDetails): GateAsset => ({
+        id: token.ledger,
+        symbol: token.symbol,
+        name: token.name,
+    });
     return {
-        tokens: gateTokens(lookups).map((token) => ({
-            id: token.ledger,
-            symbol: token.symbol,
-            name: token.name,
-        })),
+        tokens: gateTokens(lookups).map(asset),
+        balanceTokens: gateBalanceTokens(lookups).map(asset),
         nervousSystems: gateNervousSystems(lookups).map((ns) => ({
             id: ns.governanceCanisterId,
             symbol: ns.token.symbol,

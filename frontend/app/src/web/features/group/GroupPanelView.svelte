@@ -559,7 +559,7 @@
         canPin={collection.kind !== "community" && client.canPinMessages(collection.id)}
         userGroups={collection.kind === "community" ? userGroups : undefined}
         gateState={gates}
-        gateTokens={assets.tokens}
+        gateTokens={assets.balanceTokens}
         gateSystems={assets.nervousSystems}
         {rules}
         pinned={pins}

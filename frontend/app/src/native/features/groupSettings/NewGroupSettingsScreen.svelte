@@ -30,7 +30,7 @@
     {#if editor !== undefined}
         <div class="body" {@attach aboveKeyboard()}>
             {#if screen.page === "gates"}
-                <GatesPage {editor} {context} />
+                <GatesPage {editor} {context} creating />
             {:else if screen.page === "rules"}
                 <RulesPage {editor} />
             {:else}

@@ -20,6 +20,7 @@ import type {
     GroupRole,
     GroupSettings,
 } from "@openchat/ui/src/lib/types";
+import { messagesVisibleWithGates } from "@src/logic/access/gateRules";
 import { gateConfig, gatesProblem, gatesState, type GateLookups } from "../access/gates.adapter";
 
 // A group or channel being edited (UpdateGroupState's candidate), or a community (UpdateCommunityState's),
@@ -163,7 +164,8 @@ export function groupSettings(candidate: CandidateGroupChat, lookups: GateLookup
 /**
  * The candidate GroupSettingsDialog's save makes from the group as it was (`original`). `avatar` is
  * a newly picked image, read by the caller. The dialog's empty `avatar` without one clears it here,
- * but the client can't send a removal, so the avatar stays (#10819).
+ * but the client can't send a removal, so the avatar stays (#10819). Non-members stop seeing its
+ * messages once a gate is added or changed (`messagesVisibleWithGates`).
  */
 export function candidateFromSettings(
     all: GroupSettings,
@@ -183,6 +185,10 @@ export function candidateFromSettings(
     const ms = all.settings.disappearOn
         ? (all.settings.afterMs ?? durationMs(all.settings.after))
         : null;
+    const gates =
+        all.gates === null
+            ? original.gateConfig
+            : gateConfig(all.gates, original.gateConfig, lookups);
     return {
         ...original,
         name: all.info.name,
@@ -192,10 +198,12 @@ export function candidateFromSettings(
         public: all.settings.isPublic,
         historyVisible: all.settings.history,
         eventsTTL: ms === null ? undefined : BigInt(ms),
-        gateConfig:
-            all.gates === null
-                ? original.gateConfig
-                : gateConfig(all.gates, original.gateConfig, lookups),
+        gateConfig: gates,
+        messagesVisibleToNonMembers: messagesVisibleWithGates(
+            original.messagesVisibleToNonMembers,
+            original.gateConfig,
+            gates,
+        ),
         rules: {
             ...original.rules,
             enabled: all.rules.enabled,
@@ -246,7 +254,8 @@ export function createGatesProblem(
  * The group or channel CreateGroupDialog's create makes, from the client's blank one
  * (`createCandidateGroup`): the dialog's result read as the settings dialog's value, so a new group
  * and an edited one are made the same way (`candidateFromSettings`), plus what only creating has:
- * an embedded channel's URL and whether non-members can see its messages. `avatar` is the picked
+ * an embedded channel's URL and whether non-members can see its messages (not once it has a gate,
+ * `messagesVisibleWithGates`). `avatar` is the picked
  * photo, read by the caller.
  */
 export function candidateFromCreate(
@@ -255,10 +264,15 @@ export function candidateFromCreate(
     lookups: GateLookups,
     avatar?: DataContent,
 ): CandidateGroupChat {
+    const candidate = candidateFromSettings(settingsFromCreate(result), blank, lookups, avatar);
     return {
-        ...candidateFromSettings(settingsFromCreate(result), blank, lookups, avatar),
+        ...candidate,
         externalUrl: result.embedded ? result.url : undefined,
-        messagesVisibleToNonMembers: result.previewForNonMembers,
+        messagesVisibleToNonMembers: messagesVisibleWithGates(
+            result.previewForNonMembers,
+            blank.gateConfig,
+            candidate.gateConfig,
+        ),
     };
 }
 

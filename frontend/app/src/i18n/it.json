@@ -51,6 +51,11 @@
         "gate": "Cancello di accesso",
         "gateCheckFailed": "Cancello di accesso non rispettato",
         "gateInvalid": "Il cancello di accesso non è valido",
+        "chitInvalid": "Il minimo di CHIT deve essere un numero intero maggiore di 0",
+        "priceInvalid": "Inserisci un prezzo maggiore di 0",
+        "minBalanceInvalid": "Inserisci un saldo minimo maggiore di 0",
+        "neuronInvalid": "Il ritardo di scioglimento e lo stake di un gate neurone devono essere numeri maggiori di 0, oppure restare vuoti",
+        "tooManyGates": "Puoi aggiungere fino a {n} gate di accesso",
         "join": "Giuntura",
         "joined": "Ti sei unito a {name}",
         "lapsed": {

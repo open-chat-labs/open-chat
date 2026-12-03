@@ -51,6 +51,11 @@
         "gate": "cổng ra vào",
         "gateCheckFailed": "Cổng truy cập không được đáp ứng",
         "gateInvalid": "Cổng truy cập không hợp lệ",
+        "chitInvalid": "CHIT tối thiểu phải là số nguyên lớn hơn 0",
+        "priceInvalid": "Nhập mức giá lớn hơn 0",
+        "minBalanceInvalid": "Nhập số dư tối thiểu lớn hơn 0",
+        "neuronInvalid": "Thời gian chờ giải thể và số tiền stake của cổng neuron phải là số lớn hơn 0, hoặc để trống",
+        "tooManyGates": "Bạn có thể thêm tối đa {n} cổng truy cập",
         "join": "Tham gia",
         "joined": "Bạn đã tham gia {name}",
         "lapsed": {

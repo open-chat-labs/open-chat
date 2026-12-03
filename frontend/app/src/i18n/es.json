@@ -51,6 +51,11 @@
         "gate": "Puerta de acceso",
         "gateCheckFailed": "Puerta de acceso no cumplida",
         "gateInvalid": "La puerta de acceso no es válida",
+        "chitInvalid": "El mínimo de CHIT debe ser un número entero mayor que 0",
+        "priceInvalid": "Introduce un precio mayor que 0",
+        "minBalanceInvalid": "Introduce un saldo mínimo mayor que 0",
+        "neuronInvalid": "El retraso de disolución y el stake de una puerta de neurona deben ser números mayores que 0, o quedar vacíos",
+        "tooManyGates": "Puedes añadir hasta {n} puertas de acceso",
         "join": "Unirse",
         "joined": "Te has unido a {name}",
         "lapsed": {

@@ -51,6 +51,11 @@
         "gate": "Zugangstor",
         "gateCheckFailed": "Zugangstor nicht erreicht",
         "gateInvalid": "Das Zugangstor ist ungültig",
+        "chitInvalid": "Das CHIT-Minimum muss eine ganze Zahl über 0 sein",
+        "priceInvalid": "Gib einen Preis über 0 ein",
+        "minBalanceInvalid": "Gib ein Mindestguthaben über 0 ein",
+        "neuronInvalid": "Auflösungsverzögerung und Einsatz eines Neuron-Zugangstors müssen Zahlen über 0 sein oder leer bleiben",
+        "tooManyGates": "Du kannst bis zu {n} Zugangstore hinzufügen",
         "join": "Verbinden",
         "joined": "Du bist {name} beigetreten",
         "lapsed": {

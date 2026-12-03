@@ -119,6 +119,26 @@ describe("group settings adapter", () => {
         expect(changes).toEqual({ externalUrl: "https://other.example.com/app" });
     });
 
+    // #10817 invariant 5: adding a gate to a public group stops non-members seeing its messages,
+    // as the old editors did; saving without touching the gates leaves it on
+    test("adding a gate turns off non-members seeing messages", () => {
+        const original = group({ public: true, messagesVisibleToNonMembers: true });
+        const unchanged = savedUnchanged(groupSettings(original, lookups));
+        expect(groupChanges(original, candidateFromSettings(unchanged, original, lookups))).toEqual(
+            {},
+        );
+
+        const gated = savedUnchanged(groupSettings(original, lookups));
+        gated.gates = {
+            ...gated.gates!,
+            count: 1,
+            rules: [{ id: "n", type: "diamond", asset: "", a: "", b: "" }],
+        };
+        const candidate = candidateFromSettings(gated, original, lookups);
+        expect(candidate.gateConfig.gate).toEqual({ kind: "diamond_gate" });
+        expect(candidate.messagesVisibleToNonMembers).toBe(false);
+    });
+
     test("a group that isn't embedded has no URL to edit", () => {
         expect(groupSettings(group(), lookups).info.url).toBeUndefined();
     });
@@ -285,6 +305,27 @@ describe("a channel created from CreateGroupDialog", () => {
             ).messagesVisibleToNonMembers;
         expect(preview(true)).toBe(true);
         expect(preview(false)).toBe(false);
+    });
+
+    // #10817 invariant 5: a new public channel with a gate doesn't show its messages to non-members
+    test("a gate turns off non-members seeing its messages", () => {
+        const channel = candidateFromCreate(
+            result({
+                previewForNonMembers: true,
+                gates: {
+                    count: 1,
+                    joiner: "All",
+                    rules: [{ id: "n", type: "diamond", asset: "", a: "", b: "" }],
+                    complete: true,
+                    intervalOn: false,
+                    every: "1 month",
+                },
+            }),
+            blank,
+            lookups,
+        );
+        expect(channel.gateConfig.gate).toEqual({ kind: "diamond_gate" });
+        expect(channel.messagesVisibleToNonMembers).toBe(false);
     });
 });
 
