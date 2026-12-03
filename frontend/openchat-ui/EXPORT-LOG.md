@@ -1450,6 +1450,34 @@
 - `LongPressMenu`, `MessageLongPressMenu`: their layer prevents `contextmenu`, so a browser that fires its own context menu after the app's long-press (on what's under the finger by then, the layer; seen in a desktop browser's touch emulation) doesn't open it over the menu.
 - `LongPressGesture` moves from `native/longPress.ts` to `lib/longPressGesture.ts` (with its spec), so `ReactionChips` uses the same long-press as the native rows (held 450ms, the browser's context menu, the release's click swallowed) without `lib` importing `native`. `native/longPress.ts` re-exports it; nothing that imports it changes. New `pressing` getter: a context menu while a touch is down is the chip's, otherwise a right click (the message's menu).
 
+## 2026-12-03 — CallPanel: the shared screen shows to the one sharing it (#10653), by hand
+- `CallPanel`: the top bar's "You're sharing · Stop" pill had the class `sharing`, and the stage gets `class:sharing` while you share. The pill's rule (`display: flex`, `height: 30px`, the accent background) matched the stage too, so while sharing the stage was a 30px pink bar with the shared screen squeezed into it, and the rest of the stage was black. The pill's class is `share-pill` now; the stage and the pill look as the design draws them. No props changed, so `meta.json` is as it was.
+- Used by the app: the web call view (v3 web UI polish, #10653). Other people in the call never had this: they see the share as a person's stream, not on the sharing stage.
+- In the design export too (the stage and the pill came with it): to take back to it.
+
+## 2026-12-03 — DmPanel, GroupPanel and UserDialog: loading (#10779), by hand
+- `DmPanel`: `loading` (optional). The cover with Close, the Mute / Favourite pills, the cards' labels (Member since, About), This chat's settings and the footer are real. The picture is Skeleton's shimmer (the `skeleton-shimmer` mixin), the name and the handle are `SkeletonText`, and the cards' values are `SkeletonText` inside `DetailSection`'s prose slot. Nothing opens the profile meanwhile, and `title` / `memberSince` may be empty.
+- `GroupPanel`: `loading` (optional), on the main page (the quick panel). The cover with Close or back, the pills and the online card are real. The picture, the title, the byline and the about are the shimmer, "View all N" is a short shimmer bar, and the online list shows `membersLoading`'s skeleton. `title` may be empty.
+- `UserDialog`: `loading` (optional). The dialog opens at once with its cover, Close, the DM pills and tabs, the facts' labels and the footer real. The picture, the name, the handle, the facts' values and an About card are the shimmer. The host passes `facts` with their labels and empty values.
+- After review:
+  - **The delay:** the loading parts (the picture's shimmer, the text bars) wait the skeletons' delay and then fade in, like `Skeleton`'s rows. This uses `global.css`'s new `.oc-loading-part` (keyframes `oc-loading-in`, reading `--skeleton-delay-from` / `--skeleton-fade`), with `pinSkeletonWait` on each, all per-load elements. A profile that arrives a moment later never flashes them. The picture's place shows plain (`--surface-1`, its ring) meanwhile.
+  - **Inert controls:** while loading, the controls are inert, and only the cover's Close / back is live:
+    - `DmPanel`: the pills, This chat and the footer.
+    - `UserDialog`: the pills, the tabs and the footer.
+    - `GroupPanel`: the pills keep their room but are unseen (the chat's settings aren't known), the online card's footer is inert, and the cover has no other buttons. `loading` implies `membersLoading`.
+  - **Layout:** `DmPanel`'s loading cards keep the loaded layout (Member since in its pair, no About).
+- `skeleton-shimmer` takes an optional `$under`: an opaque colour under the translucent tint, so a picture's shimmer hides what it sits over (the cover), as the picture does. The three panels' pictures use it with `--surface-1`.
+- Docs: the DM panel and the group's quick panel in their loading state, beside the loaded ones (Features).
+- `meta.json` updated (the three).
+- Used by the app: the web right column's DM panel and a group's or channel's quick panel, both while their code loads and while their data does, and the user card, which opened only once the profile was in (v3 web UI polish, #10779).
+- Not in the design export: to take back to it.
+- Also: `.oc-loading-part` is 1ms under reduced motion (the delay still applies), as `Skeleton` and `ThreadPanel` are.
+
+## 2026-12-03 — ExploreCommunities: flag badges and back to top (#10829), by hand
+- `ExploreCommunity.badges` (optional): labels (resource keys or literal text) shown as neutral `Badge`s under a card's name, under the featured card's meta line, and after a table row's name.
+- `ExploreCommunities`: once its pane is scrolled past 500px, a round accent button (`RoundIconButton`, `arrow-up`, "Back to top", `ui.exploreCommunities.backToTop`, new) at the pane's foot, above the guest banner when there is one, scrolls it back to the top (smoothly, unless reduced motion is asked for).
+- Used by the app: the web Explore labels adult, offensive and under-review communities, as both old Explores did, and has the old Explores' scroll-to-top button.
+
 ## 2026-12-03 — ticks, the revealed bin and "Edited" on every message card; voice captions and failed sends (#10803), by hand
 - `MessageStamp` (new): a card's stamp, "Edited · " (`edited`), the time, then the mark in its ticks' place, as `ChatBubble`'s: a revealed deleted message's bin (either side) opening `DeletedPopover`'s mark popover (`deletedBy`, `deletedAt`), else on your own (`sent`) its `status`'s tick (clock sending, check sent, double check delivered or read, the failed mark in `--status-danger`). `live` false for a caption's invisible spacer copy. The tick is `--msg-tick`, else `--bubble-tick`; the bin the stamp's text colour. Exports the `MessageStatus` type. `meta.json` (new entry).
 - `TransferMessage`, `PollMessage`, `SwapOffer`, `PrizeMessage`, `DailyResultMessage`: `status`, `revealed`, `deletedBy`, `deletedAt`; the stamp is `MessageStamp` (their time rows centre it with a 4px gap). Inside `PrizeMessage` the prop is `delivery`, its `state` being `status` there. `meta.json` (the four each).

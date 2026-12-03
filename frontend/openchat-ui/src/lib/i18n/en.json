@@ -1258,6 +1258,7 @@
     "exploreCommunities": {
       "allCommunities": "All communities",
       "anyLanguage": "Any language",
+      "backToTop": "Back to top",
       "bestMatch": "BEST MATCH",
       "bigMeta": "{count, plural, one {{members} member} other {{members} members}} · {channels, plural, one {# channel} other {# channels}} · {language}",
       "channelsTitle": "{count, plural, one {# channel} other {# channels}}",
