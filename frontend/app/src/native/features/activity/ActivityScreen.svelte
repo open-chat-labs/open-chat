@@ -39,6 +39,7 @@
         markActivityRead,
     } from "@src/logic/activity/activityFeed.svelte";
     import { activityId, activityItem, activityLink, readUpTo } from "@src/logic/activity/activityItem";
+    import { unrestrictedActivity } from "@src/logic/activity/unrestrictedActivity";
     import { navigate } from "@src/utils/navigation";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
@@ -72,7 +73,11 @@
         });
     });
 
-    const events = $derived(activityFeedState.activityEvents);
+    // none from a restricted chat in a store build; read from the store so an event whose chat
+    // comes in after the feed is left out then
+    const events = $derived(
+        unrestrictedActivity(activityFeedState.activityEvents, (id) => $allChatsStore.get(id)),
+    );
     const items = $derived(events.map((event) => activityItem(event, ctx)));
 
     let tab = $state(0);

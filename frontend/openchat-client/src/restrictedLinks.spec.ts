@@ -41,6 +41,7 @@ import {
     chatsInitialisedStore,
     chatSummariesStore,
     communitiesStore,
+    routeStore,
     serverGroupChatsStore,
 } from "./state";
 import { WorkerAgent } from "./workerAgent";
@@ -146,7 +147,20 @@ describe("a store build's link to restricted content", () => {
 
     /** #10846 invariant 2: a restricted group the user is in is turned away too */
     test("to a group the user is in is turned away", async () => {
+        routeStore.set({
+            kind: "global_chat_selected_route",
+            scope: { kind: "chats" },
+            chatId: groupId,
+            chatType: "group_chat",
+            open: false,
+        });
         serverGroupChatsStore.set(ChatMap.fromList([restrictedGroup()]));
+        // the user's own group, so it's the member check that turns it away, not the preview's
+        expect(chatSummariesStore.value.get(groupId)).toBeDefined();
+        vi.mocked(WorkerAgent.prototype.send).mockImplementation(((req: WorkerRequest) =>
+            req.kind === "getPublicGroupSummary"
+                ? Promise.reject(new Error("a member's group isn't previewed"))
+                : new Promise(() => {})) as never);
 
         await client.setSelectedChat(groupId);
 
