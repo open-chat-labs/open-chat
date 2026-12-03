@@ -8,6 +8,7 @@
     import {
         allUsersStore,
         anonUserStore,
+        bridgedUsersStore,
         favouritesStore,
         chatIdentifierToString,
         chatListScopeStore,
@@ -56,6 +57,7 @@
     } from "@src/logic/members/memberManagement.svelte";
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
     import { typedMentions } from "@src/logic/conversation/typedMentions";
+    import { messageAuthorId, messageAuthorName } from "@src/logic/chats/latestMessagePreview";
     import { muteChat } from "@src/logic/chats/muteChat";
     import { signInFirst, signInFirstOrCancel } from "@src/logic/auth/guestPass";
     import {
@@ -295,12 +297,22 @@
             users: $allUsersStore,
             userGroups: $userGroupSummariesStore,
         });
+        // a relayed message as the conversation shows it: whoever linked the account it came from,
+        // else the account and its platform ("Nelly (Telegram)")
+        const authors = {
+            formatter: $_,
+            me: $currentUserIdStore,
+            displayName: (userId: string) =>
+                client.getDisplayName(userId, $selectedCommunityMembersStore),
+            bridgedUsers: $bridgedUsersStore,
+            users: $allUsersStore,
+        };
         return pinnedEvents.map((ev) => {
             const sent = new Date(Number(ev.timestamp));
             return pinRow({
                 messageId: ev.event.messageId,
-                senderId: ev.event.sender,
-                author: client.getDisplayName(ev.event.sender, $selectedCommunityMembersStore),
+                senderId: messageAuthorId(ev.event, authors),
+                author: messageAuthorName(ev.event, authors),
                 text: typed(client.getContentAsText($_, ev.event.content)),
                 date: client.formatMessageDate(ev.timestamp, $_("today"), $_("yesterday")),
                 time: client.toShortTimeString(sent),

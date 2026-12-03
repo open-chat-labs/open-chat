@@ -1115,6 +1115,28 @@
         "type": "Omit<ComponentProps<typeof PlayerCard>, 'side'>[]"
       },
       {
+        "name": "linked",
+        "type": "{ name: string; text: string }[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "The OpenChat messages the text links to, each a quote (who wrote it, its text) first in the card area."
+      },
+      {
+        "name": "onOpenLinked",
+        "type": "(index: number) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "A linked message's quote tapped (by its index in `linked`): the host goes to it. Only shown without it."
+      },
+      {
         "name": "mirror",
         "type": "boolean",
         "default": false,
@@ -5474,6 +5496,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The sender's picture over their colour (Avatar's `url`); the colour alone without it."
+      },
+      {
+        "name": "avatarBadge",
+        "type": "{ url: string; label: string }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "A small logo over the avatar's bottom end corner, named by `label` (a relayed message's platform)."
       },
       {
         "name": "showAvatar",
