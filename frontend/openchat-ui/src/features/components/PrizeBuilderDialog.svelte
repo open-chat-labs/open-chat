@@ -1,18 +1,24 @@
 <!-- Prize builder (composer + → Prize). Amount first; winners, expiry and claim restrictions as summary rows that open in place.
      Preview + cost column beside the form at ≥960px. "Attach prize" → onAttach(prize): the host puts it in the composer,
-     where the user adds a caption and sends. Pass `initial` (a previous onAttach value) to edit. Ctrl/⌘+Enter attaches, Esc closes. -->
+     where the user adds a caption and sends. Pass `initial` (a previous onAttach value) to edit. Ctrl/⌘+Enter attaches, Esc closes.
+     Tokens are told apart by `id` (several can share a symbol); amounts are exact counts of a token's smallest unit. -->
 <script lang="ts" module>
   /** A token the prize can be paid in, with what the builder needs to price and validate it. */
   export interface PrizeToken {
+    /** Identifies the token (e.g. its ledger) when several share a symbol, as the draft's `tok` names it; defaults
+     *  to the symbol. */
+    id?: string;
     symbol: string;
     mark: string;
     gradient: string;
-    /** Wallet balance. */
-    bal: number;
-    /** Ledger fee per transfer. */
-    fee: number;
-    /** Minimum amount per winner. */
-    minPer: number;
+    /** Its decimals: the amounts below are counts of 10^-decimals. */
+    decimals: number;
+    /** Wallet balance, in the token's smallest unit. */
+    bal: bigint;
+    /** Ledger fee per transfer, in the token's smallest unit. */
+    fee: bigint;
+    /** Minimum amount per winner, in the token's smallest unit. */
+    minPer: bigint;
     /** Display decimals. */
     dp: number;
   }
@@ -20,7 +26,7 @@
 
 <script lang="ts">
   import { getI18n, useT } from '../../lib/i18n';
-  import { cleanAmount, parseAmount } from '../../lib/amount';
+  import { cleanAmount, formatUnits, shareUnits, textUnits, unitsInput } from '../../lib/amount';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import type { Prize, PrizeDraft, PrizeGateKind } from '../../lib/types';
@@ -63,7 +69,8 @@
     },
     age: { title: 'ui.prizeBuilderDialog.minAge', opts: [7, 30, 90, 180, 365], amount: 'ui.prizeBuilderDialog.ageDays', short: (n: number) => n },
   };
-  const fmt = (n: number, dp: number) => Number(n.toFixed(dp)).toLocaleString(i18n.locale ?? 'en', { maximumFractionDigits: dp });
+  const fmt = (units: bigint, tk: PrizeToken) => formatUnits(units, tk.decimals, tk.dp, i18n.locale ?? 'en');
+  const idOf = (x: PrizeToken) => x.id ?? x.symbol;
 
   interface Props {
     /** Tokens the prize can be paid in; the first is the default. */
@@ -78,9 +85,10 @@
     /** Lets the sender exclude users from claiming (none without it): finds users by name, names one by id, and
      *  the most that can be excluded. */
     exclusions?: { search: (query: string) => Promise<{ id: string; name: string }[]>; nameOf: (id: string) => string; max: number };
-    /** The host's prices for `amount` among `winners`: every fee on top of the amount, and the least the amount
-     *  can be. Without it a fee per winner plus one for the fund, and `minPer` a winner. */
-    pricing?: (token: PrizeToken, amount: number, winners: number) => { fees: number; min: number };
+    /** The host's prices for `amount` (in the token's smallest unit) among `winners`: every fee on top of the
+     *  amount, and the least the amount can be, in the same units. Without it a fee per winner plus one for the
+     *  fund, and `minPer` a winner. */
+    pricing?: (token: PrizeToken, amount: bigint, winners: number) => { fees: bigint; min: bigint };
     onAttach?: (prize: Prize) => void;
     onClose?: () => void;
   }
@@ -94,7 +102,7 @@
   const i18n = getI18n();
   const K = 'ui.prizeBuilderDialog.';
 
-  const start: PrizeDraft = untrack(() => ({ tok: tokens[0].symbol, amt: '', win: '20', dur: 2, even: false, gates: {}, streak: 7, chit: 10000, age: 30, excluded: [], ...defaults, ...initial?.draft }));
+  const start: PrizeDraft = untrack(() => ({ tok: idOf(tokens[0]), amt: '', win: '20', dur: 2, even: false, gates: {}, streak: 7, chit: 10000, age: 30, excluded: [], ...defaults, ...initial?.draft }));
   const offered = $derived(restrictions ? GATES.filter((g) => restrictions.includes(g.k)) : GATES);
   let tok = $state(start.tok);
   let amt = $state(start.amt);
@@ -118,14 +126,14 @@
   let vw = $state(typeof window === 'undefined' ? 1200 : window.innerWidth);
   let amountInput: HTMLInputElement;
 
-  const T = $derived(tokens.find((t) => t.symbol === tok) ?? tokens[0]);
-  const a = $derived(parseAmount(amt));
+  const T = $derived(tokens.find((t) => idOf(t) === tok) ?? tokens[0]);
+  const a = $derived(textUnits(amt, T.decimals));
   const w = $derived(parseInt(win, 10) || 0);
   const priced = $derived(pricing?.(T, a, Math.max(w, 1)));
-  const fee = $derived(priced ? priced.fees : T.fee * (Math.max(w, 1) + 1));
-  const min = $derived(priced ? priced.min : T.minPer * Math.max(w, 1));
-  const max = $derived(Math.max(0, T.bal - fee));
-  const F = (n: number) => fmt(n, T.dp);
+  const fee = $derived(priced ? priced.fees : T.fee * BigInt(Math.max(w, 1) + 1));
+  const min = $derived(priced ? priced.min : T.minPer * BigInt(Math.max(w, 1)));
+  const max = $derived(T.bal > fee ? T.bal - fee : 0n);
+  const F = (units: bigint) => fmt(units, T);
   const pickAmount = (p: Pick, n: number) => t(PICKS[p].amount, { count: n, n: PICKS[p].short(n) });
   // why Attach is disabled: a resource key under ui.prizeBuilderDialog ('' = ready)
   const reason = $derived(
@@ -157,7 +165,7 @@
   const total = $derived(a + fee);
   const wide = $derived(vw >= 960);
   const perWinner = $derived(
-    !a || !w ? t(K + 'perWinnerShare') : t(even ? K + 'perWinnerEach' : K + 'perWinnerRandom', { amount: F(a / w), symbol: T.symbol }),
+    !a || !w ? t(K + 'perWinnerShare') : t(even ? K + 'perWinnerEach' : K + 'perWinnerRandom', { amount: F(a / BigInt(w)), symbol: T.symbol }),
   );
   const rows = $derived([
     { k: 'win' as const, icon: 'trophy', label: t(K + 'winners'), value: `${w} · ${t(even ? K + 'evenSplit' : K + 'randomAmounts')}` },
@@ -186,7 +194,7 @@
     { label: t(K + 'costPrize'), value: `${F(a)} ${T.symbol}` },
     { label: t(K + 'costFees'), value: `${F(fee)} ${T.symbol}` },
     { label: t(K + 'costTotal'), value: `${F(total)} ${T.symbol}`, strong: true },
-    { label: t(K + 'balanceAfter'), value: `${F(Math.max(0, T.bal - total))} ${T.symbol}`, short: T.bal - total < 0 },
+    { label: t(K + 'balanceAfter'), value: `${F(T.bal - total)} ${T.symbol}`, short: T.bal < total },
   ]);
   const quiet = $derived(ok || reason === 'enterAmount');
 
@@ -251,7 +259,7 @@
       feeText: `${F(fee)} ${T.symbol}`,
       totalText: `${F(total)} ${T.symbol}`,
       summary: [t(K + 'summaryWinners', { count: w }), t(DURS[dur][1]), ...(gateOn.length ? [t(K + 'summaryRules', { count: gateOn.length })] : [])].join(' · '),
-      draft: { tok, amt, win, dur, even, gates, streak, chit, age, excluded },
+      draft: { tok: idOf(T), amt, win, dur, even, gates, streak, chit, age, excluded },
     });
   }
 
@@ -302,7 +310,7 @@
           <span class="amount-hint" class:warn={!quiet}
             >{ok ? (priced ? t(K + 'feesAdded', { fee: F(fee), symbol: T.symbol }) : t(K + 'feeAdded', { fee: F(fee), symbol: T.symbol, count: Math.max(w, 1) + 1 })) : reasonText}</span
           >
-          <QuickAmountChips size="sm" onSelect={(f) => (amt = String(Number((max * f).toFixed(T.dp))))} />
+          <QuickAmountChips size="sm" onSelect={(f) => (amt = unitsInput(shareUnits(max, f, T.decimals, T.dp), T.decimals))} />
         </div>
         <div class="rows">
           {#each rows as r, i}
@@ -459,12 +467,12 @@
         <div class="token-sheet" role="dialog" aria-label={t(K + 'prizeToken')}>
           <div class="sheet-head"><span class="sheet-title">{t(K + 'prizeToken')}</span><IconButton variant="ghost" icon="close" label="ui.common.close" onClick={() => (tokOpen = false)} /></div>
           <div class="sheet-list">
-            {#each tokens as tk}
+            {#each tokens as tk (idOf(tk))}
               <div
                 class="sheet-row"
-                class:current={tk.symbol === T.symbol}
+                class:current={idOf(tk) === idOf(T)}
                 onclick={() => {
-                  tok = tk.symbol;
+                  tok = idOf(tk);
                   tokOpen = false;
                 }}
                 role="button"
@@ -472,7 +480,7 @@
               >
                 <TokenAvatar symbol={tk.symbol} mark={tk.mark} gradient={tk.gradient} size={40} />
                 <span class="sheet-symbol">{tk.symbol}</span>
-                <span class="sheet-bal">{fmt(tk.bal, tk.dp)}</span>
+                <span class="sheet-bal">{fmt(tk.bal, tk)}</span>
               </div>
             {/each}
           </div>

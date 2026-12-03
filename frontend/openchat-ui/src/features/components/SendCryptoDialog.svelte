@@ -1,21 +1,27 @@
 <!-- Send crypto (composer + → Send crypto). Recipient at the top: fixed in a DM (`recipient`), picked from `members` in a group.
      Token pill + amount with live USD, quick chips, fee in the hint; irreversibility line by the button.
      "Attach" → onAttach(transfer): host puts it in the composer as a chip; caption + Send posts it. `initial` edits a previous value.
-     Tokens (balances, fees, minimums, prices) and the people you can pay come from the host; recipients are identified by id.
+     Tokens (balances, fees, minimums, prices) and the people you can pay come from the host; recipients are identified by id,
+     tokens by `id` (several can share a symbol). Amounts are exact counts of a token's smallest unit, never floats.
      Esc closes the open picker, then the dialog; Cmd/Ctrl+Enter attaches. -->
 <script lang="ts" module>
   /** A token you can send or offer: wallet balance, ledger fee, minimum amount and USD price. */
   export interface CryptoToken {
+    /** Identifies the token (e.g. its ledger) when several share a symbol, as the draft's `tok` names it; defaults
+     *  to the symbol. */
+    id?: string;
     symbol: string;
     name?: string;
     mark: string;
     gradient: string;
-    /** Wallet balance. */
-    bal: number;
-    /** Ledger fee per transfer. */
-    fee: number;
-    /** Smallest amount accepted. */
-    min: number;
+    /** Its decimals: the amounts below are counts of 10^-decimals. */
+    decimals: number;
+    /** Wallet balance, in the token's smallest unit. */
+    bal: bigint;
+    /** Ledger fee per transfer, in the token's smallest unit. */
+    fee: bigint;
+    /** Smallest amount accepted, in the token's smallest unit. */
+    min: bigint;
     /** USD per unit. */
     usd: number;
     /** Display decimals. */
@@ -34,7 +40,7 @@
 
 <script lang="ts">
   import { getI18n, useT } from '../../lib/i18n';
-  import { cleanAmount, parseAmount } from '../../lib/amount';
+  import { cleanAmount, formatUnits, fromUnits, shareUnits, textUnits, unitsInput } from '../../lib/amount';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import type { Transfer } from '../../lib/types';
@@ -44,9 +50,10 @@
   import TokenAvatar from '../../lib/components/TokenAvatar.svelte';
 
   const DEFAULT_GRAD = 'linear-gradient(140deg,#2EE6A8,#1FB6FF)';
-  const EMPTY: CryptoToken = { symbol: '', mark: '', gradient: DEFAULT_GRAD, bal: 0, fee: 0, min: 0, usd: 0, dp: 2 };
+  const EMPTY: CryptoToken = { symbol: '', mark: '', gradient: DEFAULT_GRAD, decimals: 0, bal: 0n, fee: 0n, min: 0n, usd: 0, dp: 2 };
+  const idOf = (x: CryptoToken) => x.id ?? x.symbol;
 
-  const fmt = (n: number, dp: number) => Number(n.toFixed(dp)).toLocaleString(i18n.locale ?? 'en', { maximumFractionDigits: dp });
+  const fmt = (units: bigint, tk: CryptoToken) => formatUnits(units, tk.decimals, tk.dp, i18n.locale ?? 'en');
   const usdFmt = (v: number) => (v === 0 ? '$0.00' : v < 0.01 ? '<$0.01' : `$${v.toLocaleString(i18n.locale ?? 'en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 
   type Member = CryptoMember;
@@ -90,12 +97,14 @@
   });
 
   // an edited transfer keeps its token; one the host no longer lists can't be sent until another is picked
-  const T = $derived(tokens.find((x) => x.symbol === tok) ?? (draft?.tok ? { ...EMPTY, symbol: draft.tok } : (tokens[0] ?? EMPTY)));
-  const F = (n: number) => fmt(n, T.dp);
+  const T = $derived(
+    tokens.find((x) => idOf(x) === tok) ?? (draft?.tok ? { ...EMPTY, id: draft.tok, symbol: untrack(() => initial?.token.symbol) ?? draft.tok } : (tokens[0] ?? EMPTY)),
+  );
+  const F = (units: bigint) => fmt(units, T);
   const canPick = $derived(!recipient && members.length > 0);
   const toMember = $derived(recipient ?? members.find((m) => m.id === to) ?? null);
-  const a = $derived(parseAmount(amt));
-  const max = $derived(Math.max(0, T.bal - T.fee));
+  const a = $derived(textUnits(amt, T.decimals));
+  const max = $derived(T.bal > T.fee ? T.bal - T.fee : 0n);
   // why Attach is disabled: a resource key ('' = ready) and its params
   const reason = $derived(
     !toMember
@@ -115,7 +124,7 @@
 
   function attach() {
     if (!ok || !toMember || !onAttach) return;
-    const usd = a * T.usd;
+    const usd = fromUnits(a, T.decimals) * T.usd;
     onAttach({
       type: 'transfer',
       token: { symbol: T.symbol, mark: T.mark, gradient: T.gradient },
@@ -129,7 +138,7 @@
       totalText: `${F(a + T.fee)} ${T.symbol}`,
       title: `${F(a)} ${T.symbol}`,
       summary: t('ui.sendCryptoDialog.summary', { handle: toMember.handle, usd: usdFmt(usd) }),
-      draft: { tok: T.symbol, amt, to: toMember.id },
+      draft: { tok: idOf(T), amt, to: toMember.id },
     });
   }
 
@@ -224,8 +233,8 @@
           placeholder="0"
           aria-label={t('ui.sendCryptoDialog.amount')}
         />
-        <span class="usd">≈ {usdFmt(a * T.usd)}</span>
-        <QuickAmountChips size="sm" onSelect={(f) => (amt = String(Number((max * f).toFixed(T.dp))))} />
+        <span class="usd">≈ {usdFmt(fromUnits(a, T.decimals) * T.usd)}</span>
+        <QuickAmountChips size="sm" onSelect={(f) => (amt = unitsInput(shareUnits(max, f, T.decimals, T.dp), T.decimals))} />
         <span class="hint" class:warn={!ok && reason !== 'enterAmount' && reason !== 'chooseRecipient'}
           >{t('ui.sendCryptoDialog.' + (ok ? 'feeAdded' : reason), { fee: F(T.fee), min: F(T.min), max: F(max), symbol: T.symbol })}</span
         >
@@ -241,12 +250,12 @@
         <div class="token-dialog" role="dialog" aria-label={t('ui.sendCryptoDialog.token')}>
           <div class="token-head"><span class="token-title">{t('ui.sendCryptoDialog.token')}</span><IconButton variant="ghost" icon="close" label="ui.common.close" onClick={() => (tokOpen = false)} /></div>
           <div class="token-list">
-            {#each tokens as tk (tk.symbol)}
+            {#each tokens as tk (idOf(tk))}
               <div
                 class="token-row"
-                class:sel={tk.symbol === T.symbol}
+                class:sel={idOf(tk) === idOf(T)}
                 onclick={() => {
-                  tok = tk.symbol;
+                  tok = idOf(tk);
                   tokOpen = false;
                 }}
                 role="button"
@@ -254,7 +263,7 @@
               >
                 <TokenAvatar symbol={tk.symbol} mark={tk.mark} gradient={tk.gradient} size={40} />
                 <span class="token-row-symbol">{tk.symbol}</span>
-                <span class="token-row-balance">{fmt(tk.bal, tk.dp)}</span>
+                <span class="token-row-balance">{fmt(tk.bal, tk)}</span>
               </div>
             {/each}
           </div>

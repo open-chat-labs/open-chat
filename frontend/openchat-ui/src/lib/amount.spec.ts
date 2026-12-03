@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { amountText, cleanAmount, floorTo, fromUnits, parseAmount, toUnits, usdText } from './amount';
+import { amountText, cleanAmount, floorTo, formatUnits, fromUnits, parseAmount, shareUnits, textUnits, toUnits, unitsInput, usdText } from './amount';
 
 describe('cleanAmount', () => {
   test.each([
@@ -98,5 +98,43 @@ describe('toUnits / fromUnits', () => {
   test('round trip', () => {
     expect(fromUnits(44038500211371456n, 18)).toBe(0.044038500211371456);
     expect(fromUnits(1960583133811045n, 8)).toBe(19605831.33811045);
+  });
+});
+
+describe('exact amounts (the payment builders)', () => {
+  // 2^53 + 3 units of an 18-decimal token: about 0.009, past what a double holds exactly
+  const balance = 9_007_199_254_740_995n;
+  const fee = 1_000n;
+
+  // #10812 invariant 2: the amount a builder sends is exactly the amount shown, with no rounding past 2^53 units
+  test('Max picks exactly the balance less the fee, and its text reads back as exactly that', () => {
+    const max = shareUnits(balance - fee, 1, 18, 8);
+    expect(max).toBe(balance - fee);
+    expect(unitsInput(max, 18)).toBe('0.009007199254739995');
+    expect(textUnits(unitsInput(max, 18), 18)).toBe(balance - fee);
+  });
+
+  // #10812 invariant 2
+  test('a typed amount is read exactly, past 2^53 units', () => {
+    expect(textUnits('0.009007199254740995', 18)).toBe(balance);
+    expect(textUnits('0,009007199254740995', 18)).toBe(balance);
+    expect(textUnits('1.234567891', 8)).toBe(123_456_789n);
+    expect(textUnits('', 8)).toBe(0n);
+    expect(textUnits('.', 8)).toBe(0n);
+    expect(textUnits('12', 0)).toBe(12n);
+  });
+
+  test('a balance is shown rounded down to its display decimals, never up', () => {
+    expect(formatUnits(balance, 18, 18)).toBe('0.009007199254740995');
+    expect(formatUnits(199_999_999n, 8, 4)).toBe('1.9999');
+    expect(formatUnits(123_456_700_000_000n, 8, 2)).toBe('1,234,567');
+    expect(formatUnits(150_000_000n, 8, 4, 'de')).toBe('1,5');
+    expect(formatUnits(0n, 8, 4)).toBe('0');
+  });
+
+  test('a share chip is rounded down to the display decimals', () => {
+    expect(shareUnits(1_000_000_001n, 0.5, 8, 4)).toBe(500_000_000n);
+    expect(shareUnits(399_990_000n, 0.25, 8, 4)).toBe(99_990_000n);
+    expect(shareUnits(0n, 1, 8, 4)).toBe(0n);
   });
 });

@@ -1541,3 +1541,11 @@
 - `meta.json` updated (the new props; `ownerCount` and `adminCount`'s type and doc).
 - Used by the app: the web group panel offers Leave only when the user can leave, wires the Video call tile to the header's call, gives a large chat's member total without role counts, and offers only "Until I turn it back on" in every mute menu (the client keeps no mute length yet, #1255).
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — the payment builders key tokens by id and hold exact amounts (#10812), by hand
+- `SendCryptoDialog`, `PrizeBuilderDialog`, `SwapOfferDialog`: a token is told apart by `id` (`CryptoToken.id`, `PrizeToken.id`; the symbol without it), as the wallet's are since 2026-10-27, so two tokens sharing a symbol are both offered and each is its own. The drafts' `tok`, `give` and `get` name the id; the token pickers key their rows by it (`SwapOfferDialog` passes it to `TokenPicker`).
+- The same dialogs hold amounts exactly: `CryptoToken` and `PrizeToken` take `decimals`, and `bal`, `fee`, `min` / `minPer` are bigint counts of the token's smallest unit. What's typed is read with `textUnits`, compared as bigints, shown with `formatUnits` (rounded down to `dp`), and the quick chips pick with `shareUnits` (Max is all of what's available, exactly). `pricing` takes and returns units (`amount: bigint` → `{ fees: bigint; min: bigint }`); `depositFees` returns them. `Transfer.amount` / `fee`, `Prize.amount` / `fee` and `SwapOffer.giveAmount` / `getAmount` are bigint units.
+- `SwapOfferDialog`: the ask its price chips fill in is never in exponent form ("1.234e-7" read back as 1.2347).
+- `lib/amount.ts`: `textUnits`, `unitsInput`, `formatUnits`, `shareUnits`, spec'd. `meta.json` (`pricing`, `depositFees`) and the docs' sample tokens updated.
+- Used by the app: the web composer's Send crypto, Prize and Swap builders.
+- Not in the design export: to take back to it.
