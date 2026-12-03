@@ -2388,6 +2388,7 @@
       "costFees": "Fees",
       "costPrize": "Prize",
       "costTotal": "Total",
+      "customAge": "Or type a number of days",
       "durations": {
         "ninetyDays": "90 days",
         "ninetyDaysShort": "90d",

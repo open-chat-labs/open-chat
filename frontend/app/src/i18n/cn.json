@@ -215,6 +215,10 @@
         "unlinkFailed": "无法取消关联该账号"
     },
     "builders": {
+        "noTokens": {
+            "title": "你还没有任何代币",
+            "body": "请先向钱包里接收一些代币，然后就可以发送、设立奖品或发起兑换。"
+        },
         "paymentRefused": "无法附加。请检查金额和余额，然后重试。",
         "replace": {
             "confirm": "替换",
