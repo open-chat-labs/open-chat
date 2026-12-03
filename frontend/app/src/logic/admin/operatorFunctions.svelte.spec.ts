@@ -335,10 +335,13 @@ describe("OperatorFunctions", () => {
         expect(setCost).toHaveBeenCalledTimes(3);
     });
 
-    test("premium item prices: a refused call is a failure", async () => {
+    test("premium item prices: one refused call is a failure, though the others went through", async () => {
         const ops = new OperatorFunctions(
             client({
-                setPremiumItemCost: async () => Promise.reject(new Error("not an operator")),
+                setPremiumItemCost: async (item) =>
+                    item === PremiumItem.PopularEmojis
+                        ? Promise.reject(new Error("refused"))
+                        : undefined,
             }),
         );
         const outcome = await ops.setPremiumItemCosts();
