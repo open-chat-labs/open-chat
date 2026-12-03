@@ -3299,6 +3299,7 @@
         "votersPublic": "选民将公开"
     },
     "preferredLanguage": "首选语言",
+    "preferredLanguageCaps": "语言",
     "premiumItem": {
         "botEmojis": "机器人表情符号包",
         "customProfileBackground": "自定义个人资料背景",

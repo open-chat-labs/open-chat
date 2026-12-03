@@ -3299,6 +3299,7 @@
         "votersPublic": "Избиратели будут публичными"
     },
     "preferredLanguage": "Предпочтительный язык",
+    "preferredLanguageCaps": "ЯЗЫК",
     "premiumItem": {
         "botEmojis": "Пакет эмодзи бота",
         "customProfileBackground": "Пользовательский фон профиля",
