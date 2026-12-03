@@ -30,6 +30,13 @@ export type HeaderMenuState = {
     /** Someone who can edit the group or channel: "Manage", else its details. */
     canEdit: boolean;
     /**
+     * "Invite {level} members", the app's words, for someone the chat's permissions let invite
+     * (`chatDetailsPermissions`' `canInvite`); none for anyone else.
+     */
+    inviteLabel: string | undefined;
+    /** "Share to chat", the app's words, where Invite & share opens (`canOpenInvite`); else none. */
+    shareLabel: string | undefined;
+    /**
      * A platform moderator's items (logic/moderation/chatModeration), with the app's words:
      * freeze or unfreeze a group, suspend or unsuspend the person in a DM (none on a channel).
      */
@@ -38,7 +45,8 @@ export type HeaderMenuState = {
 
 /**
  * ConversationHeader's menu, as the design's (`_chatMenu`): for a group or channel, Manage (or its
- * details), favourite, mute, @everyone, mark as read and copy link, then leave; for a DM,
+ * details), Invite members (not in `_chatMenu`: the old desktop menu's), favourite, mute,
+ * @everyone, mark as read, copy link and Share to chat, then leave; for a DM,
  * favourite, mute, chat settings, then block and delete. Leave, delete, block and unblock show only where the
  * app allows them. Last, a platform moderator's items (`moderationMenuItems`). Picking one reports its id
  * (`onMenu`, or `onLeave`).
@@ -53,6 +61,9 @@ export function headerMenuItems(state: HeaderMenuState): HeaderMenuItem[] {
             label: K + (state.canEdit ? `manage${noun}` : `${noun.toLowerCase()}Details`),
             mask: icon(state.canEdit ? "gear" : "info"),
         });
+        if (state.inviteLabel !== undefined) {
+            items.push({ id: "invite", label: state.inviteLabel, mask: icon("invite") });
+        }
     }
     items.push(
         state.favourite
@@ -79,6 +90,9 @@ export function headerMenuItems(state: HeaderMenuState): HeaderMenuItem[] {
             items.push({ id: "markRead", label: K + "markAsRead", mask: icon("check") });
         }
         items.push({ id: "copyUrl", label: K + "copyUrl", mask: icon("link") });
+        if (state.shareLabel !== undefined) {
+            items.push({ id: "share", label: state.shareLabel, mask: icon("share") });
+        }
     }
     for (const action of state.actions) {
         items.push(actionItem(action, state));
@@ -111,10 +125,11 @@ export function moderationMenuItems(state: HeaderMenuState): HeaderMenuItem[] {
 }
 
 /** The quick panel's menu: the header's without what the panel shows as buttons (favourite,
- *  mute, @everyone) or its own cog (Manage), as the design's `_panelMenu`. */
+ *  mute, @everyone, Invite) or its own cog (Manage), as the design's `_panelMenu`. */
 export function panelMenuItems(state: HeaderMenuState): HeaderMenuItem[] {
     const shown = new Set([
         "manage",
+        "invite",
         "favourite",
         "unfavourite",
         "mute",
