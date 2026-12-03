@@ -21,7 +21,7 @@ import {
     type PendingCryptocurrencyWithdrawal,
     type PrizeContentInitial,
     type TokenInfo,
-    type UnfinishedTokenSwap,
+    type RecordedTokenSwap,
 } from "@shared";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { CkbtcMinterClient } from "./ckbtcMinter/ckbtcMinter.client";
@@ -1674,7 +1674,10 @@ describe("OpenChatAgent swapping tokens", () => {
         | { ledger: string; balance: bigint }[]
         | (() => { ledger: string; balance: bigint }[]);
     let withdrawSucceeds: boolean;
-    let unfinishedSwaps: UnfinishedTokenSwap[];
+    let unfinishedSwaps: RecordedTokenSwap[];
+    let recordedSwaps: RecordedTokenSwap[];
+    // When each pool was last found holding nothing worth withdrawing, keyed by its canister id
+    let poolChecks: Map<string, number>;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let agent: any;
 
@@ -1724,8 +1727,25 @@ describe("OpenChatAgent swapping tokens", () => {
             markTokenSwapStarted: called("started"),
             markTokenSwapCompleted: called("completed"),
             unfinishedTokenSwaps: () => Promise.resolve(unfinishedSwaps),
+            tokenSwaps: (start: number, maxResults: number) => {
+                calls.push(["tokenSwaps", start, maxResults]);
+                return Promise.resolve({
+                    total: recordedSwaps.length,
+                    swaps: recordedSwaps.slice(start, start + maxResults),
+                });
+            },
+        };
+        agent._swapPoolChecks = {
+            lastChecked: (principal: string) =>
+                Promise.resolve(principal === ME.toText() ? new Map(poolChecks) : new Map()),
+            recordChecked: (principal: string, canisterId: string, checkedAt: number) => {
+                expect(principal).toBe(ME.toText());
+                poolChecks.set(canisterId, checkedAt);
+                return Promise.resolve();
+            },
         };
         agent.icpSwapPoolClient = (canisterId: string, token0: string, token1: string) => ({
+            canisterId,
             swapFromWallet: (...args: unknown[]) => {
                 calls.push(["swap", canisterId, ...args]);
                 return swapResult();
@@ -1756,6 +1776,8 @@ describe("OpenChatAgent swapping tokens", () => {
         unusedBalances = [];
         withdrawSucceeds = true;
         unfinishedSwaps = [];
+        recordedSwaps = [];
+        poolChecks = new Map();
         setup(MULTI_USER_CANISTER_USER);
     });
 
@@ -1897,9 +1919,8 @@ describe("OpenChatAgent swapping tokens", () => {
         }
     });
 
-    // The pool's own withdrawals join the queue it pays out from, so withdrawing the output would
-    // only put it at the back
-    test("leaves the output to the pool if it hasn't paid it out in time", async () => {
+    // As ICPSwap did with a user's 15.77 ICP on 2 Dec 2026
+    test("withdraws the output if the pool hasn't paid it out in time", async () => {
         unusedBalances = [{ ledger: LEDGER_CANISTER_CHAT, balance: 5_000n }];
 
         vi.useFakeTimers();
@@ -1909,8 +1930,30 @@ describe("OpenChatAgent swapping tokens", () => {
             const { response } = await swapped;
 
             expect(response).toEqual({ kind: "success", amountOut: 400n });
-            expect(calls.filter((c) => c[0] === "unusedBalances")).toHaveLength(10);
-            expect(calls.some((c) => c[0] === "withdraw")).toBe(false);
+            // Checked 10 times while waiting, then once more as it is withdrawn
+            expect(calls.filter((c) => c[0] === "unusedBalances")).toHaveLength(11);
+            expect(calls.at(-1)).toEqual([
+                "withdraw",
+                POOL,
+                LEDGER_CANISTER_CHAT,
+                5_000n,
+                CHAT_FEE,
+            ]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    test("a swap is still reported as done if its output can't be withdrawn", async () => {
+        unusedBalances = [{ ledger: LEDGER_CANISTER_CHAT, balance: 5_000n }];
+        withdrawSucceeds = false;
+
+        vi.useFakeTimers();
+        try {
+            const swapped = swap();
+            await vi.runAllTimersAsync();
+
+            expect((await swapped).response).toEqual({ kind: "success", amountOut: 400n });
         } finally {
             vi.useRealTimers();
         }
@@ -1918,6 +1961,7 @@ describe("OpenChatAgent swapping tokens", () => {
 
     test("a pool whose balances can't be read is left to pay out", async () => {
         agent.icpSwapPoolClient = () => ({
+            canisterId: POOL,
             swapFromWallet: () => swapResult(),
             unusedBalances: () => {
                 calls.push(["unusedBalances"]);
@@ -1978,13 +2022,26 @@ describe("OpenChatAgent swapping tokens", () => {
         expect(agent.swapProviders()).toEqual(["icpswap", "taco"]);
     });
 
+    // Recovers swaps as on load, running down the wait before a balance a pool holds is withdrawn
+    const recover = async () => {
+        vi.useFakeTimers();
+        try {
+            const recovered = agent.recoverUnfinishedTokenSwaps();
+            await vi.runAllTimersAsync();
+            await recovered;
+        } finally {
+            vi.useRealTimers();
+        }
+    };
+
     describe("recovering unfinished swaps", () => {
-        const unfinished = (swapId: bigint): UnfinishedTokenSwap => ({
+        const unfinished = (swapId: bigint): RecordedTokenSwap => ({
             swapId,
             started: 0n,
             inputLedger: LEDGER_CANISTER_CHAT,
             outputLedger: ICP_LEDGER,
             exchangeArgs: { dex: "icpswap", swapCanisterId: POOL, zeroForOne: false },
+            completed: false,
         });
 
         test("withdraws what the pool holds for the user, then marks the swap completed", async () => {
@@ -1994,11 +2051,12 @@ describe("OpenChatAgent swapping tokens", () => {
                 { ledger: LEDGER_CANISTER_CHAT, balance: CHAT_FEE },
             ];
 
-            await agent.recoverUnfinishedTokenSwaps();
+            await recover();
 
             // The pool's tokens are put back in its order, and a balance too small to cover the
             // fee is left where it is
             expect(calls).toEqual([
+                ["unusedBalances", POOL, ICP_LEDGER, LEDGER_CANISTER_CHAT, ME],
                 ["unusedBalances", POOL, ICP_LEDGER, LEDGER_CANISTER_CHAT, ME],
                 ["withdraw", POOL, ICP_LEDGER, 500n, FEE],
                 [
@@ -2009,6 +2067,7 @@ describe("OpenChatAgent swapping tokens", () => {
                         reason: "Never marked as completed, so how it ended isn't known",
                     },
                 ],
+                ["tokenSwaps", 0, 1000],
             ]);
         });
 
@@ -2016,9 +2075,9 @@ describe("OpenChatAgent swapping tokens", () => {
             unfinishedSwaps = [unfinished(1n)];
             unusedBalances = [{ ledger: THEM, balance: 0n }];
 
-            await agent.recoverUnfinishedTokenSwaps();
+            await recover();
 
-            expect(calls.map((c) => c[0])).toEqual(["unusedBalances", "completed"]);
+            expect(calls.map((c) => c[0])).toEqual(["unusedBalances", "completed", "tokenSwaps"]);
         });
 
         test("leaves a swap unfinished if its funds can't be withdrawn", async () => {
@@ -2026,9 +2085,264 @@ describe("OpenChatAgent swapping tokens", () => {
             unusedBalances = [{ ledger: ICP_LEDGER, balance: 500n }];
             withdrawSucceeds = false;
 
-            await agent.recoverUnfinishedTokenSwaps();
+            await recover();
 
-            expect(calls.map((c) => c[0])).toEqual(["unusedBalances", "withdraw"]);
+            expect(calls.map((c) => c[0])).toEqual([
+                "unusedBalances",
+                "unusedBalances",
+                "withdraw",
+                "tokenSwaps",
+            ]);
+        });
+    });
+
+    describe("recovering what the pools of past swaps hold", () => {
+        const OTHER_POOL = "mohjv-bqaaa-aaaag-qjyia-cai";
+        const DAY_MS = 24 * 60 * 60 * 1000;
+        const daysAgo = (days: number) => Date.now() - days * DAY_MS;
+        const recorded = (
+            swapId: bigint,
+            pool: string,
+            days: number,
+            completed = true,
+        ): RecordedTokenSwap => ({
+            swapId,
+            started: BigInt(daysAgo(days)),
+            inputLedger: LEDGER_CANISTER_CHAT,
+            outputLedger: ICP_LEDGER,
+            exchangeArgs: { dex: "icpswap", swapCanisterId: pool, zeroForOne: false },
+            completed,
+        });
+        const checked = (pool: string, days: number) => poolChecks.set(pool, daysAgo(days));
+
+        // The pool reports a balance of each of its tokens, as ICPSwap's pools do
+        beforeEach(() => {
+            unusedBalances = [
+                { ledger: ICP_LEDGER, balance: 1_577_279_701n },
+                { ledger: LEDGER_CANISTER_CHAT, balance: 0n },
+            ];
+        });
+
+        test("withdraws what each pool swapped in holds, however long ago, checking each once", async () => {
+            recordedSwaps = [
+                recorded(1n, POOL, 1),
+                recorded(2n, OTHER_POOL, 400),
+                recorded(3n, POOL, 3),
+            ];
+
+            await recover();
+
+            expect(calls).toEqual([
+                ["tokenSwaps", 0, 1000],
+                ["unusedBalances", POOL, ICP_LEDGER, LEDGER_CANISTER_CHAT, ME],
+                ["unusedBalances", POOL, ICP_LEDGER, LEDGER_CANISTER_CHAT, ME],
+                ["withdraw", POOL, ICP_LEDGER, 1_577_279_701n, FEE],
+                ["unusedBalances", OTHER_POOL, ICP_LEDGER, LEDGER_CANISTER_CHAT, ME],
+                ["unusedBalances", OTHER_POOL, ICP_LEDGER, LEDGER_CANISTER_CHAT, ME],
+                ["withdraw", OTHER_POOL, ICP_LEDGER, 1_577_279_701n, FEE],
+            ]);
+        });
+
+        test("records each check, so a pool isn't checked again for the swaps before it", async () => {
+            recordedSwaps = [recorded(1n, POOL, 1), recorded(2n, OTHER_POOL, 2)];
+
+            await recover();
+            expect([...poolChecks.keys()]).toEqual([POOL, OTHER_POOL]);
+
+            calls = [];
+            await recover();
+            expect(calls).toEqual([["tokenSwaps", 0, 1000]]);
+        });
+
+        test("checks a pool again once it has been swapped in since its last check", async () => {
+            checked(POOL, 2);
+            checked(OTHER_POOL, 2);
+            recordedSwaps = [
+                recorded(1n, POOL, 3),
+                recorded(2n, OTHER_POOL, 3),
+                recorded(3n, OTHER_POOL, 1),
+            ];
+
+            await recover();
+
+            expect(calls.map((c) => c.slice(0, 2))).toEqual([
+                ["tokenSwaps", 0],
+                ["unusedBalances", OTHER_POOL],
+                ["unusedBalances", OTHER_POOL],
+                ["withdraw", OTHER_POOL],
+            ]);
+        });
+
+        test("a pool holding a token it doesn't know the fee of is checked again next time", async () => {
+            recordedSwaps = [recorded(1n, POOL, 1)];
+            unusedBalances = [
+                { ledger: ICP_LEDGER, balance: 500n },
+                { ledger: THEM, balance: 500n },
+            ];
+
+            await recover();
+            expect(calls.at(-1)).toEqual(["withdraw", POOL, ICP_LEDGER, 500n, FEE]);
+            expect(poolChecks.size).toBe(0);
+        });
+
+        test("a pool holding only a token it doesn't know the fee of isn't waited on", async () => {
+            recordedSwaps = [recorded(1n, POOL, 1)];
+            unusedBalances = [{ ledger: THEM, balance: 500n }];
+
+            await recover();
+            expect(calls.map((c) => c[0])).toEqual(["tokenSwaps", "unusedBalances"]);
+            expect(poolChecks.size).toBe(0);
+        });
+
+        test("a pool whose balance can't be withdrawn is checked again next time", async () => {
+            recordedSwaps = [recorded(1n, POOL, 1)];
+            withdrawSucceeds = false;
+
+            await recover();
+            expect(poolChecks.size).toBe(0);
+
+            calls = [];
+            await recover();
+            expect(calls.map((c) => c[0])).toEqual([
+                "tokenSwaps",
+                "unusedBalances",
+                "unusedBalances",
+                "withdraw",
+            ]);
+        });
+
+        test("checks every pool if when they were last checked can't be read", async () => {
+            checked(POOL, 0);
+            recordedSwaps = [recorded(1n, POOL, 1)];
+            agent._swapPoolChecks.lastChecked = () => Promise.reject(new Error("no IndexedDB"));
+
+            await recover();
+
+            expect(calls.map((c) => c[0])).toEqual([
+                "tokenSwaps",
+                "unusedBalances",
+                "unusedBalances",
+                "withdraw",
+            ]);
+        });
+
+        test("leaves a balance gone a minute later, eg. the input of a swap just started", async () => {
+            recordedSwaps = [recorded(1n, POOL, 1)];
+            let checks = 0;
+            unusedBalances = () => [
+                { ledger: ICP_LEDGER, balance: ++checks === 1 ? 500n : 0n },
+                { ledger: LEDGER_CANISTER_CHAT, balance: 0n },
+            ];
+
+            await recover();
+
+            expect(calls.map((c) => c[0])).toEqual([
+                "tokenSwaps",
+                "unusedBalances",
+                "unusedBalances",
+            ]);
+            expect([...poolChecks.keys()]).toEqual([POOL]);
+        });
+
+        test("leaves a balance which changed a minute later, withdrawing only those which didn't", async () => {
+            recordedSwaps = [recorded(1n, POOL, 1)];
+            let checks = 0;
+            unusedBalances = () => [
+                { ledger: ICP_LEDGER, balance: 1_577_279_701n },
+                { ledger: LEDGER_CANISTER_CHAT, balance: ++checks === 1 ? 5_000n : 6_000n },
+            ];
+
+            await recover();
+
+            expect(calls.slice(-1)).toEqual([["withdraw", POOL, ICP_LEDGER, 1_577_279_701n, FEE]]);
+            expect(calls.filter((c) => c[0] === "withdraw")).toHaveLength(1);
+            expect(poolChecks.size).toBe(0);
+        });
+
+        test("withdraws nothing until a minute after finding a balance", async () => {
+            recordedSwaps = [recorded(1n, POOL, 1)];
+
+            vi.useFakeTimers();
+            try {
+                const recovered = agent.recoverUnfinishedTokenSwaps();
+                await vi.advanceTimersByTimeAsync(59_999);
+                expect(calls.map((c) => c[0])).toEqual(["tokenSwaps", "unusedBalances"]);
+
+                await vi.advanceTimersByTimeAsync(1);
+                await recovered;
+                expect(calls.map((c) => c[0])).toEqual([
+                    "tokenSwaps",
+                    "unusedBalances",
+                    "unusedBalances",
+                    "withdraw",
+                ]);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
+        test("leaves the pools of swaps via TACO", async () => {
+            recordedSwaps = [
+                {
+                    ...recorded(1n, TACO_EXCHANGE, 1),
+                    exchangeArgs: {
+                        dex: "taco",
+                        swapCanisterId: TACO_EXCHANGE,
+                        treasuryCanisterId: "qbnpl-laaaa-aaaan-q52aq-cai",
+                    },
+                },
+            ];
+
+            await recover();
+
+            expect(calls.map((c) => c[0])).toEqual(["tokenSwaps"]);
+        });
+
+        test("leaves a pool with a swap which may still be in progress", async () => {
+            recordedSwaps = [recorded(1n, POOL, 1), recorded(2n, POOL, 0, false)];
+
+            await recover();
+
+            expect(calls.map((c) => c[0])).toEqual(["tokenSwaps"]);
+        });
+
+        test("pages through every swap, since they are in no particular order", async () => {
+            checked(POOL, 30);
+            recordedSwaps = [
+                ...Array.from({ length: 1500 }, (_, i) => recorded(BigInt(i), POOL, 40)),
+                recorded(1500n, OTHER_POOL, 1),
+            ];
+
+            await recover();
+
+            expect(calls).toEqual([
+                ["tokenSwaps", 0, 1000],
+                ["tokenSwaps", 1000, 1000],
+                ["unusedBalances", OTHER_POOL, ICP_LEDGER, LEDGER_CANISTER_CHAT, ME],
+                ["unusedBalances", OTHER_POOL, ICP_LEDGER, LEDGER_CANISTER_CHAT, ME],
+                ["withdraw", OTHER_POOL, ICP_LEDGER, 1_577_279_701n, FEE],
+            ]);
+        });
+
+        test("a swap whose output was paid out leaves its pool checked", async () => {
+            unusedBalances = [
+                { ledger: ICP_LEDGER, balance: 0n },
+                { ledger: LEDGER_CANISTER_CHAT, balance: 0n },
+            ];
+            recordedSwaps = [
+                {
+                    ...recorded(123n, POOL, 0),
+                    inputLedger: ICP_LEDGER,
+                    outputLedger: LEDGER_CANISTER_CHAT,
+                    started: BigInt(Date.now() - 1),
+                },
+            ];
+
+            await swap();
+            calls = [];
+            await recover();
+
+            expect(calls).toEqual([["tokenSwaps", 0, 1000]]);
         });
     });
 });

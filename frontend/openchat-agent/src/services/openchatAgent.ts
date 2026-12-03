@@ -203,7 +203,7 @@ import type {
     TopUpNeuronResponse,
     UnblockUserResponse,
     UndeleteMessageResponse,
-    UnfinishedTokenSwap,
+    RecordedTokenSwap,
     UnfreezeCommunityResponse,
     UnfreezeGroupResponse,
     UnpinChatResponse,
@@ -327,6 +327,7 @@ import {
     getCommunityReferral,
     setCommunityReferral,
 } from "../utils/referralCache";
+import { type SwapPoolChecks, swapPoolChecksDb } from "../utils/swapPoolChecks";
 import { RegistryDb } from "../utils/registryDb";
 import { Updatable, UpdatableOption } from "../utils/updatable";
 import { UserDb } from "../utils/userCache";
@@ -408,6 +409,10 @@ const MARK_TOKEN_SWAP_COMPLETED_ATTEMPTS = 3;
 // output
 const POOL_PAYOUT_CHECKS = 10;
 const POOL_PAYOUT_CHECK_INTERVAL_MS = 1000;
+// How long a balance found in a pool on load must stay there before it is withdrawn (see
+// `withdrawAllHeldByPool`)
+const POOL_RECHECK_DELAY_MS = 60_000;
+const TOKEN_SWAPS_PAGE_SIZE = 1000;
 const PINNED_STABLECOIN_LEDGERS = [
     "xevnm-gaaaa-aaaar-qafnq-cai", // ckUSDC
     "cngnf-vqaaa-aaaar-qag4q-cai", // ckUSDT
@@ -450,6 +455,7 @@ export class OpenChatAgent extends EventTarget {
     private _chatsDb: ChatsDb;
     private _userDb: UserDb;
     private _registryDb: RegistryDb;
+    private _swapPoolChecks: SwapPoolChecks = swapPoolChecksDb;
 
     // Lazy loaded clients which may never end up being used
     private _bitcoinClient: Lazy<BitcoinClient>;
@@ -4936,11 +4942,15 @@ export class OpenChatAgent extends EventTarget {
                 onStep({ step: "withdraw", amountOut: result.amountOut });
                 // TACO queues its payout too, but holds nothing for the user meanwhile to check
                 if (icpSwapPool !== undefined) {
-                    await this.waitForPoolToPayOut(
+                    const paidOut = await this.waitForPoolToPayOut(
                         icpSwapPool,
                         outputTokenDetails.ledger,
-                        outputTokenDetails.transferFee,
                     );
+                    if (!paidOut) {
+                        await this.withdrawAllHeldByPool(icpSwapPool).catch((err) =>
+                            console.warn("Failed to withdraw a swap's output from ICPSwap", err),
+                        );
+                    }
                 }
                 return { kind: "success", amountOut: result.amountOut };
             // Quoting again is only any better if the rate has changed. A refused swap's input is
@@ -4957,25 +4967,27 @@ export class OpenChatAgent extends EventTarget {
 
     // ICPSwap pays the output of a swap made from the wallet out of a queue, normally within a round
     // or two, holding it for the user until the queue takes it. This waits, for a while, for the
-    // queue to have taken it, after which the payout is on its way to the wallet. It is left to the
-    // queue either way: the pool's own withdrawals join the same queue, so withdrawing it would only
-    // put the payout at the back. A balance which can't be read is left to the queue too.
+    // queue to have taken it, after which the payout is on its way to the wallet, returning whether
+    // it has. The queue doesn't always take it: on 2 Dec 2026 a pool kept a user's 15.77 ICP output
+    // for them and never paid it out. So the caller withdraws an output still held after the wait,
+    // which is harmless if the queue was only slow, as the pool won't pay out the same balance twice.
+    // A balance which can't be read is left to the queue.
     private async waitForPoolToPayOut(
         poolClient: IcpSwapPoolClient,
         ledger: string,
-        fee: bigint,
-    ): Promise<void> {
+    ): Promise<boolean> {
         for (let check = 1; check <= POOL_PAYOUT_CHECKS; check++) {
             if (check > 1) {
                 await delay(POOL_PAYOUT_CHECK_INTERVAL_MS);
             }
-            const balances = await poolClient.unusedBalances(this.principal).catch((err) => {
+            const checked = await this.checkPool(poolClient).catch((err) => {
                 console.warn("Failed to check what ICPSwap holds after a swap", err);
                 return undefined;
             });
-            const held = balances?.find((b) => b.ledger === ledger)?.balance ?? 0n;
-            if (balances === undefined || held <= fee) return;
+            const held = checked?.balances.find((b) => b.ledger === ledger);
+            if (held === undefined || !held.worthWithdrawing) return true;
         }
+        return false;
     }
 
     // Records how a swap made straight from the wallet ended, trying a few times, since the swap is
@@ -5002,15 +5014,21 @@ export class OpenChatAgent extends EventTarget {
     // completed, eg. because they left part way through, withdrawing to their wallet anything
     // ICPSwap still holds for them, then marking the swap as completed. The user's canister only
     // lists swaps which can't still be in progress. A swap whose pool can't be checked, or whose
-    // funds can't be withdrawn, is left to be tried again next time.
+    // funds can't be withdrawn, is left to be tried again next time. Then anything still held for
+    // the user in the pools of their other swaps is withdrawn too (see
+    // `withdrawFromPoolsOfPastSwaps`).
     async recoverUnfinishedTokenSwaps(): Promise<void> {
         if (offline()) return;
 
         for (const swap of await this.userClient.unfinishedTokenSwaps()) {
-            const recovered = await this.withdrawFromPool(swap).catch((err) => {
-                console.warn("Failed to withdraw an unfinished token swap's funds", err);
-                return false;
-            });
+            const pool = this.icpSwapPoolOf(swap);
+            // A TACO swap pays out or refunds itself, so leaves nothing to withdraw
+            const recovered =
+                pool === undefined ||
+                (await this.withdrawAllHeldByPool(pool, POOL_RECHECK_DELAY_MS).catch((err) => {
+                    console.warn("Failed to withdraw an unfinished token swap's funds", err);
+                    return false;
+                }));
             if (recovered) {
                 await this.markTokenSwapCompleted(swap.swapId, {
                     kind: "failed",
@@ -5018,45 +5036,142 @@ export class OpenChatAgent extends EventTarget {
                 });
             }
         }
+
+        await this.withdrawFromPoolsOfPastSwaps().catch((err) =>
+            console.warn("Failed to check the pools of past token swaps", err),
+        );
     }
 
-    // Withdraws to the user's wallet whatever the pool an unfinished swap was made in holds for them,
-    // returning whether there is nothing left there
-    private withdrawFromPool(swap: UnfinishedTokenSwap): Promise<boolean> {
+    // A swap marked as completed can still have left funds in its ICPSwap pool, eg. an output the
+    // pool never paid out (see `waitForPoolToPayOut`) when the user left before it could be
+    // withdrawn. So this withdraws to the user's wallet whatever is held for them by each pool they
+    // have swapped in. Each time a pool is found holding nothing worth withdrawing for the user, or
+    // everything it held is withdrawn, that is recorded on this device (see `checkPool`), so a swap
+    // whose pool has been checked since the swap started is skipped. As most swaps are in pools the
+    // user has swapped in before, few pools are checked each time. A
+    // pool with a swap not yet marked as completed is skipped, since that swap may still be in
+    // progress, with its input deposited in the pool.
+    private async withdrawFromPoolsOfPastSwaps(): Promise<void> {
+        const lastChecked = await this._swapPoolChecks
+            .lastChecked(this.principal.toText())
+            .catch((err) => {
+                console.warn("Failed to read when swap pools were last checked", err);
+                return new Map<string, number>();
+            });
+
+        // A swap made in each pool, from which to build its client
+        const pools = new Map<string, RecordedTokenSwap>();
+        const inProgress = new Set<string>();
+        for (const swap of await this.allTokenSwaps()) {
+            if (swap.exchangeArgs.dex !== "icpswap") continue;
+
+            const poolId = swap.exchangeArgs.swapCanisterId;
+            if (!swap.completed) {
+                inProgress.add(poolId);
+            } else if ((lastChecked.get(poolId) ?? 0) <= Number(swap.started)) {
+                pools.set(poolId, swap);
+            }
+        }
+
+        for (const [poolId, swap] of pools) {
+            const pool = this.icpSwapPoolOf(swap);
+            if (pool === undefined || inProgress.has(poolId)) continue;
+
+            await this.withdrawAllHeldByPool(pool, POOL_RECHECK_DELAY_MS).catch((err) =>
+                console.warn("Failed to withdraw what an ICPSwap pool holds", poolId, err),
+            );
+        }
+    }
+
+    // Every swap the user's canister has recorded, which it lists in no particular order
+    private async allTokenSwaps(): Promise<RecordedTokenSwap[]> {
+        const swaps: RecordedTokenSwap[] = [];
+        while (true) {
+            const page = await this.userClient.tokenSwaps(swaps.length, TOKEN_SWAPS_PAGE_SIZE);
+            swaps.push(...page.swaps);
+            if (page.swaps.length === 0 || swaps.length >= page.total) return swaps;
+        }
+    }
+
+    // The ICPSwap pool a swap was made in, or undefined for a swap made via TACO
+    private icpSwapPoolOf(swap: RecordedTokenSwap): IcpSwapPoolClient | undefined {
         const { exchangeArgs } = swap;
-        // A TACO swap pays out or refunds itself, so leaves nothing to withdraw
-        if (exchangeArgs.dex !== "icpswap") return Promise.resolve(true);
+        if (exchangeArgs.dex !== "icpswap") return undefined;
 
         const [token0, token1] = exchangeArgs.zeroForOne
             ? [swap.inputLedger, swap.outputLedger]
             : [swap.outputLedger, swap.inputLedger];
-        return this.withdrawAllHeldByPool(
-            this.icpSwapPoolClient(exchangeArgs.swapCanisterId, token0, token1),
-        );
+        return this.icpSwapPoolClient(exchangeArgs.swapCanisterId, token0, token1);
     }
 
-    // What a pool holds for the user which is worth withdrawing, ie. more than the fee for doing so,
-    // with that fee, which is undefined for a token the Registry doesn't know
-    private async heldByPool(
-        poolClient: IcpSwapPoolClient,
-    ): Promise<{ ledger: string; balance: bigint; fee: bigint | undefined }[]> {
-        const balances = await poolClient.unusedBalances(this.principal);
-        return balances
-            .filter(({ balance }) => balance > 0n)
-            .map((b) => ({ ...b, fee: this.ledgerFee(b.ledger) }))
-            .filter(({ balance, fee }) => fee === undefined || balance > fee);
+    // What a pool holds for the user of each of its tokens, with the token's fee, which is undefined
+    // for a token the Registry doesn't know, and whether the balance is worth withdrawing, ie. more
+    // than that fee. A pool holding nothing worth withdrawing is recorded as checked (see
+    // `withdrawFromPoolsOfPastSwaps`).
+    private async checkPool(poolClient: IcpSwapPoolClient): Promise<{
+        checkedAt: number;
+        balances: {
+            ledger: string;
+            balance: bigint;
+            fee: bigint | undefined;
+            worthWithdrawing: boolean;
+        }[];
+    }> {
+        const checkedAt = Date.now();
+        const balances = (await poolClient.unusedBalances(this.principal)).map((b) => {
+            const fee = this.ledgerFee(b.ledger);
+            const worthWithdrawing = b.balance > 0n && (fee === undefined || b.balance > fee);
+            return { ...b, fee, worthWithdrawing };
+        });
+        if (!balances.some((b) => b.worthWithdrawing)) {
+            await this.recordPoolChecked(poolClient.canisterId, checkedAt);
+        }
+        return { checkedAt, balances };
     }
 
     // Withdraws to the user's wallet everything a pool holds for them which is worth withdrawing,
-    // returning whether there is nothing left there
-    private async withdrawAllHeldByPool(poolClient: IcpSwapPoolClient): Promise<boolean> {
+    // returning whether there is nothing left there, in which case the pool is recorded as checked.
+    // With `recheckAfterMs`, a balance is only withdrawn if it is exactly the same that long after
+    // first finding it, since one which changes may be the input of a swap the user has just started
+    // elsewhere, deposited in the pool and about to be swapped. One which changes is left there.
+    private async withdrawAllHeldByPool(
+        poolClient: IcpSwapPoolClient,
+        recheckAfterMs?: number,
+    ): Promise<boolean> {
+        let check = await this.checkPool(poolClient);
+        let unchanged = (_ledger: string, _balance: bigint) => true;
+        // A balance of a token whose fee isn't known can't be withdrawn, so isn't worth waiting for
+        const withdrawable = check.balances.some((b) => b.worthWithdrawing && b.fee !== undefined);
+        if (recheckAfterMs !== undefined && withdrawable) {
+            const first = new Map(check.balances.map((b) => [b.ledger, b.balance]));
+            unchanged = (ledger, balance) => first.get(ledger) === balance;
+            await delay(recheckAfterMs);
+            check = await this.checkPool(poolClient);
+        }
+        const { checkedAt, balances } = check;
+        const held = balances.filter((b) => b.worthWithdrawing);
+        if (held.length === 0) return true;
+
         let withdrawnAll = true;
-        for (const { ledger, balance, fee } of await this.heldByPool(poolClient)) {
+        for (const { ledger, balance, fee } of held) {
             const withdrawn =
-                fee !== undefined && (await poolClient.withdraw(ledger, balance, fee));
+                fee !== undefined &&
+                unchanged(ledger, balance) &&
+                (await poolClient.withdraw(ledger, balance, fee));
             withdrawnAll = withdrawn && withdrawnAll;
         }
+        if (withdrawnAll) {
+            await this.recordPoolChecked(poolClient.canisterId, checkedAt);
+        }
         return withdrawnAll;
+    }
+
+    // Records that a pool held nothing for the user worth withdrawing as of `checkedAt`. Failing to
+    // record it only means the pool is checked again.
+    private async recordPoolChecked(canisterId: string, checkedAt: number): Promise<void> {
+        await this._swapPoolChecks
+            .recordChecked(this.principal.toText(), canisterId, checkedAt)
+            .catch((err) => console.warn("Failed to record that a swap pool was checked", err));
     }
 
     // An ICPSwap pool, which the user calls as themselves, so as the owner of their wallet

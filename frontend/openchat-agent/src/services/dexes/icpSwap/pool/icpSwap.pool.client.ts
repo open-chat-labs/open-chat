@@ -13,7 +13,7 @@ export class IcpSwapPoolClient
     constructor(
         identity: Identity,
         agent: HttpAgent,
-        canisterId: string,
+        readonly canisterId: string,
         private token0: string,
         private token1: string,
     ) {

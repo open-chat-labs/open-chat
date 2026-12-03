@@ -37,7 +37,7 @@ import type {
     SendMessageResponse,
     StreakInsurance,
     TipMessageResponse,
-    UnfinishedTokenSwap,
+    RecordedTokenSwap,
     UpdatedEvent,
     UpdatesResponse,
     UserCanisterChannelSummary,
@@ -94,6 +94,8 @@ import type {
     UserSetPinNumberPinNumberVerification,
     UserSwapTokensExchangeArgs,
     UserTipMessageResponse,
+    UserTokenSwapsSuccessResult,
+    UserTokenSwapsTokenSwap,
     UserUnfinishedTokenSwapsResponse,
     UserUpdatesCommunitiesUpdates,
     UserUpdatesDirectChatsUpdates,
@@ -870,14 +872,26 @@ export function apiExchangeArgs(args: ExchangeTokenSwapArgs): UserSwapTokensExch
 
 export function unfinishedTokenSwapsResponse(
     value: UserUnfinishedTokenSwapsResponse,
-): UnfinishedTokenSwap[] {
-    return value.Success.map((s) => ({
+): RecordedTokenSwap[] {
+    return value.Success.map(recordedTokenSwap);
+}
+
+export function tokenSwapsResponse(value: { Success: UserTokenSwapsSuccessResult }): {
+    total: number;
+    swaps: RecordedTokenSwap[];
+} {
+    return { total: value.Success.total, swaps: value.Success.swaps.map(recordedTokenSwap) };
+}
+
+function recordedTokenSwap(s: UserTokenSwapsTokenSwap): RecordedTokenSwap {
+    return {
         swapId: s.args.swap_id,
         started: s.started,
         inputLedger: principalBytesToString(s.args.input_token.ledger),
         outputLedger: principalBytesToString(s.args.output_token.ledger),
         exchangeArgs: exchangeArgs(s.args.exchange_args),
-    }));
+        completed: s.success !== undefined,
+    };
 }
 
 function exchangeArgs(value: UserSwapTokensExchangeArgs): ExchangeTokenSwapArgs {

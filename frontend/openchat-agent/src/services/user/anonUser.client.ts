@@ -55,7 +55,7 @@ import type {
     Stream,
     TipMessageResponse,
     ToggleMuteNotificationResponse,
-    UnfinishedTokenSwap,
+    RecordedTokenSwap,
     UnblockUserResponse,
     UndeleteMessageResponse,
     UnpinChatResponse,
@@ -406,8 +406,15 @@ export class AnonUserClient implements IChatEventsReader<DirectChatIdentifier> {
         throw new AnonymousOperationError();
     }
 
-    unfinishedTokenSwaps(): Promise<UnfinishedTokenSwap[]> {
+    unfinishedTokenSwaps(): Promise<RecordedTokenSwap[]> {
         return Promise.resolve([]);
+    }
+
+    tokenSwaps(
+        _start: number,
+        _maxResults: number,
+    ): Promise<{ total: number; swaps: RecordedTokenSwap[] }> {
+        return Promise.resolve({ total: 0, swaps: [] });
     }
 
     deleteDirectChat(_userId: string, _blockUser: boolean): Promise<boolean> {
