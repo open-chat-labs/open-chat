@@ -1455,3 +1455,5 @@
 - `AuthDialog`: the referrer field's icon, in paste-a-link mode, had `class:link`, and took the resend button's `.link` rule (`margin-top: 6px`, its font). The icon's class is `link-glyph` now, so it sits where the search icon does.
 - `classClash.spec.ts` (new, `src/lib/styles`): fails when a `class:x` directive in a library component meets a rule `.x` written for another element whose own class is `x`. Known and left: `ProfileDialog`'s `step-primary` `class:locked` (harmless: the later `.step-primary` rules override all of `.locked` but `flex: none`) and `CallPanel`'s `class:sharing` (#10782 renames the pill's class).
 - No props changed, so `meta.json` is as it was.
+- Used by the app: the web bot dialog's permissions step (a blocked command's chip) and the web sign-up's referrer field in paste-a-link mode (v3 web UI polish, #10783).
+- Not in the design export: to take back to it.
