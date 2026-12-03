@@ -2643,11 +2643,15 @@
             "menu": {
                 "moveToTop": "Chuyển lên đầu",
                 "invite": "Mời mọi người",
+                "unmuteAll": "Bật tiếng tất cả các kênh",
+                "muteEveryone": "Tắt tiếng @everyone trong tất cả các kênh",
                 "manage": "Quản lý"
             },
             "toast": {
                 "mutedAll": "Đã tắt tiếng tất cả kênh",
                 "muteFailed": "Không thể tắt tiếng các kênh",
+                "mutedEveryone": "Đã tắt tiếng @everyone trong tất cả các kênh",
+                "muteEveryoneFailed": "Không thể tắt tiếng @everyone",
                 "left": "Bạn đã rời {name}"
             },
             "switcher": {

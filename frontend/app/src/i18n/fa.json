@@ -2643,11 +2643,15 @@
             "menu": {
                 "moveToTop": "انتقال به بالا",
                 "invite": "دعوت از افراد",
+                "unmuteAll": "باز کردن صدای همه کانال‌ها",
+                "muteEveryone": "بی‌صدا کردن @everyone در همه کانال‌ها",
                 "manage": "مدیریت"
             },
             "toast": {
                 "mutedAll": "همه کانال‌ها بی‌صدا شدند",
                 "muteFailed": "بی‌صدا کردن کانال‌ها ممکن نشد",
+                "mutedEveryone": "@everyone در همه کانال‌ها بی‌صدا شد",
+                "muteEveryoneFailed": "بی‌صدا کردن @everyone ممکن نشد",
                 "left": "از {name} خارج شدید"
             },
             "switcher": {

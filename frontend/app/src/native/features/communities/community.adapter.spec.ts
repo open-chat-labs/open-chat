@@ -13,6 +13,7 @@ import {
     communityManageRows,
     headerMenuItems,
     matchingCommunities,
+    muteAllRequest,
     nextCommunity,
     notJoinedRow,
     rowMenuItems,
@@ -25,14 +26,16 @@ const all: CommunityMenuState = {
     canInvite: true,
     canManage: true,
     canLeave: true,
+    muted: false,
 };
 const label = (a: string) => a;
 
 describe("the community's menus", () => {
-    test("the header's kebab: Invite, Mute all, Mark all as read, Manage, Leave", () => {
+    test("the header's kebab: Invite, Mute all, Mute @everyone, Mark all as read, Manage, Leave", () => {
         expect(headerMenuItems(all, label).map((i) => i.id)).toEqual([
             "invite",
             "mute_all",
+            "mute_everyone",
             "mark_all_read",
             "manage",
             "leave",
@@ -42,13 +45,46 @@ describe("the community's menus", () => {
     });
 
     // a plain member: Invite only where the community's permissions let members invite
-    test("a member who can't invite or manage: Mute all channels, Mark all as read, Leave", () => {
+    test("a member who can't invite or manage: the mutes, Mark all as read, Leave", () => {
         const member = { ...all, canInvite: false, canManage: false };
         expect(headerMenuItems(member, label).map((i) => i.id)).toEqual([
             "mute_all",
+            "mute_everyone",
             "mark_all_read",
             "leave",
         ]);
+    });
+
+    /**
+     * Invariant 1: the menus offer Unmute all channels only while every one of the user's channels
+     * in the community is muted (`muted`, allChannelsMuted), and Mute all channels otherwise.
+     */
+    test("Unmute all channels in place of Mute all only while every channel is muted", () => {
+        for (const items of [
+            headerMenuItems({ ...all, muted: true }, label),
+            rowMenuItems({ ...all, muted: true }, false, label),
+        ]) {
+            const ids = items.map((i) => i.id);
+            expect(ids).toContain("unmute_all");
+            expect(ids).not.toContain("mute_all");
+        }
+        for (const items of [headerMenuItems(all, label), rowMenuItems(all, false, label)]) {
+            const ids = items.map((i) => i.id);
+            expect(ids).toContain("mute_all");
+            expect(ids).not.toContain("unmute_all");
+        }
+    });
+
+    /**
+     * Invariant 2: Mute all mutes every channel, Unmute all unmutes every channel, and Mute
+     * @everyone asks for @everyone only, never a channel's own mute.
+     */
+    test("each mute asks the client for what it says", () => {
+        expect(muteAllRequest("mute_all")).toEqual({ atEveryone: false, muted: true });
+        expect(muteAllRequest("unmute_all")).toEqual({ atEveryone: false, muted: false });
+        expect(muteAllRequest("mute_everyone").atEveryone).toBe(true);
+        expect(communityAction("unmute_all")).toBe("unmute_all");
+        expect(communityAction("mute_everyone")).toBe("mute_everyone");
     });
 
     test("a community's long-press: Move to top but for the first", () => {

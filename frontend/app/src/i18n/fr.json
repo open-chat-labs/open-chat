@@ -2643,11 +2643,15 @@
             "menu": {
                 "moveToTop": "Placer en premier",
                 "invite": "Inviter des personnes",
+                "unmuteAll": "Réactiver toutes les chaînes",
+                "muteEveryone": "Mettre @everyone en sourdine dans toutes les chaînes",
                 "manage": "Gérer"
             },
             "toast": {
                 "mutedAll": "Tous les canaux sont en sourdine",
                 "muteFailed": "Impossible de mettre les canaux en sourdine",
+                "mutedEveryone": "@everyone en sourdine dans toutes les chaînes",
+                "muteEveryoneFailed": "Impossible de mettre @everyone en sourdine",
                 "left": "Vous avez quitté {name}"
             },
             "switcher": {

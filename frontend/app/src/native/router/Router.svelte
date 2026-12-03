@@ -7,6 +7,7 @@
      is opened here as soon as it lands once the chats are in. -->
 <script lang="ts">
     import RouteEffects from "@src/core/RouteEffects.svelte";
+    import { communityNotFound } from "../features/communities/missingCommunities.svelte";
     import {
         flushPendingNavigation,
         initNavigationHistoryTracking,
@@ -104,6 +105,6 @@
     }
 </script>
 
-<RouteEffects />
+<RouteEffects onCommunityNotFound={communityNotFound} />
 
 {@render children()}

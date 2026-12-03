@@ -2643,11 +2643,15 @@
             "menu": {
                 "moveToTop": "Mover arriba del todo",
                 "invite": "Invitar a personas",
+                "unmuteAll": "Activar el sonido de todos los canales",
+                "muteEveryone": "Silenciar @everyone en todos los canales",
                 "manage": "Gestionar"
             },
             "toast": {
                 "mutedAll": "Todos los canales silenciados",
                 "muteFailed": "No se pudieron silenciar los canales",
+                "mutedEveryone": "@everyone silenciado en todos los canales",
+                "muteEveryoneFailed": "No se pudo silenciar @everyone",
                 "left": "Has salido de {name}"
             },
             "switcher": {

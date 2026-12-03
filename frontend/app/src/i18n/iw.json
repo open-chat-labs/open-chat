@@ -2643,11 +2643,15 @@
             "menu": {
                 "moveToTop": "העבר לראש",
                 "invite": "הזמן אנשים",
+                "unmuteAll": "ביטול השתקת כל הערוצים",
+                "muteEveryone": "השתקת @everyone בכל הערוצים",
                 "manage": "ניהול"
             },
             "toast": {
                 "mutedAll": "כל הערוצים הושתקו",
                 "muteFailed": "לא ניתן היה להשתיק את הערוצים",
+                "mutedEveryone": "@everyone הושתק בכל הערוצים",
+                "muteEveryoneFailed": "לא ניתן היה להשתיק את @everyone",
                 "left": "עזבת את {name}"
             },
             "switcher": {

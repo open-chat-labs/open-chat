@@ -1,6 +1,7 @@
 <!-- A community's page for its members (native plan 12, Design Notes §3.8): the Communities tab's root at
      /community/x. The header (its 42px avatar, name and "Public · 1,284 members", which open the community's
-     details, and the kebab: Invite people, Mute all channels, Mark all as read, Manage, Leave); the Threads row,
+     details, and the kebab: Invite people, Mute all channels (Unmute all once they all are), Mute @everyone in all
+     channels, Mark all as read, Manage, Leave); the Threads row,
      which pushes the threads followed in its channels (?threads); its channels as ChatRows, the user's (a tap opens
      one, a long-press its menu) and then those they're not in ("Not joined · tap to read": a tap opens it to read
      with the join bar); and the switcher at the bottom (CommunitySwitcher: the strip of the user's communities, which
@@ -63,12 +64,16 @@
         channelsNotJoined,
         communityAction,
         headerMenuItems,
+        muteAllRequest,
         notJoinedRow,
         rowMenuItems,
         switcherCommunities,
         type CommunityAction,
+        type CommunityMenuState,
+        type MuteAllAction,
         type SwitcherCommunity,
     } from "./community.adapter";
+    import { allChannelsMuted } from "./communityDetails.adapter";
     import CommunitySwitcher from "./CommunitySwitcher.svelte";
     import { removeCommunityWithUndo } from "./leaveCommunity";
 
@@ -177,14 +182,26 @@
 
     // ---- the header's kebab, and a community's long-press menu in the switcher
 
-    function menuState(c: CommunitySummary) {
+    function menuState(c: CommunitySummary): CommunityMenuState {
         const permissions = communityMenuPermissions(client, c);
+        const own = chatsInScope({ kind: "community", id: c.id }, $allChatsStore, $favouritesStore);
         return {
             canInvite: permissions.canInvite,
             canManage: permissions.canEdit,
             canLeave: permissions.canLeave,
+            muted: allChannelsMuted(own.values()),
         };
     }
+
+    // what each mute says once it's gone through, and when it hasn't
+    const MUTE_TOASTS: Record<MuteAllAction, [string, string]> = {
+        mute_all: ["native.community.toast.mutedAll", "native.community.toast.muteFailed"],
+        unmute_all: ["native.communityDetails.unmutedAll", "native.communityDetails.unmuteFailed"],
+        mute_everyone: [
+            "native.community.toast.mutedEveryone",
+            "native.community.toast.muteEveryoneFailed",
+        ],
+    };
 
     function actionLabel(action: CommunityAction): string {
         switch (action) {
@@ -193,7 +210,11 @@
             case "invite":
                 return $_("native.community.menu.invite");
             case "mute_all":
-                return $_("communities.muteAllChannels");
+                return $_("native.communityDetails.muteAll");
+            case "unmute_all":
+                return $_("native.community.menu.unmuteAll");
+            case "mute_everyone":
+                return $_("native.community.menu.muteEveryone");
             case "mark_all_read":
                 return $_("markAllRead");
             case "manage":
@@ -232,15 +253,14 @@
                 });
                 break;
             case "mute_all":
+            case "unmute_all":
+            case "mute_everyone": {
                 // said once it has gone through (the client shows the mute meanwhile)
-                context.toast(
-                    $_(
-                        (await client.muteAllChannels(target.id, false))
-                            ? "native.community.toast.mutedAll"
-                            : "native.community.toast.muteFailed",
-                    ),
-                );
+                const { atEveryone, muted } = muteAllRequest(action);
+                const done = await client.muteAllChannels(target.id, atEveryone, muted);
+                context.toast($_(MUTE_TOASTS[action][done ? 0 : 1]));
                 break;
+            }
             case "mark_all_read": {
                 const own = chatsInScope(
                     { kind: "community", id: target.id },

@@ -2643,11 +2643,15 @@
             "menu": {
                 "moveToTop": "Переместить наверх",
                 "invite": "Пригласить людей",
+                "unmuteAll": "Включить звук всех каналов",
+                "muteEveryone": "Отключить звук @everyone во всех каналах",
                 "manage": "Управлять"
             },
             "toast": {
                 "mutedAll": "Все каналы без звука",
                 "muteFailed": "Не удалось отключить звук каналов",
+                "mutedEveryone": "Звук @everyone отключён во всех каналах",
+                "muteEveryoneFailed": "Не удалось отключить звук @everyone",
                 "left": "Вы покинули {name}"
             },
             "switcher": {

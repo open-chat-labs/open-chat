@@ -19,6 +19,8 @@ export type CommunityAction =
     | "move_to_top"
     | "invite"
     | "mute_all"
+    | "unmute_all"
+    | "mute_everyone"
     | "mark_all_read"
     | "manage"
     | "leave";
@@ -29,12 +31,16 @@ export type CommunityMenuState = {
     /** Owners and admins: Manage. */
     canManage: boolean;
     canLeave: boolean;
+    /** Every one of the user's channels in it is muted (the details' rule, allChannelsMuted). */
+    muted: boolean;
 };
 
 const ICONS: Record<CommunityAction, string> = {
     move_to_top: "pin",
     invite: "invite",
     mute_all: "bell-off",
+    unmute_all: "bell",
+    mute_everyone: "at",
     mark_all_read: "check-double",
     manage: "gear",
     leave: "exit",
@@ -45,8 +51,9 @@ function item(action: CommunityAction, label: (a: CommunityAction) => string): N
 }
 
 /**
- * The header's kebab (plan 12 "Header"): Invite people, Mute all channels, Mark all as read, Manage
- * (owners and admins), Leave, each where the user may.
+ * The header's kebab (plan 12 "Header"): Invite people, Mute all channels (or Unmute all channels),
+ * Mute @everyone in all channels, Mark all as read, Manage (owners and admins), Leave, each where
+ * the user may.
  */
 export function headerMenuItems(
     state: CommunityMenuState,
@@ -57,8 +64,8 @@ export function headerMenuItems(
 
 /**
  * A community's long-press menu, in the strip or the sheet (plan 01 "Long-press row menu"; the
- * prototype's items, the plan having none): Move to top (but the first), Mute all channels, Mark
- * all as read, Manage, Leave.
+ * prototype's items, the plan having none): Move to top (but the first), Mute all channels (or
+ * Unmute all channels), Mute @everyone in all channels, Mark all as read, Manage, Leave.
  */
 export function rowMenuItems(
     state: CommunityMenuState,
@@ -73,13 +80,34 @@ function commonItems(
     label: (action: CommunityAction) => string,
 ): NativeMenuItem[] {
     return [
-        // every member's, whether or not its channels are muted already (the user's decision,
-        // 2026-11-24: joined channels can start muted, and it hid the item)
-        item("mute_all", label),
+        // every member's (the user's decision, 2026-11-24: joined channels can start muted, and
+        // hiding the item left no mute): Unmute all once every channel is, as the details' switch
+        item(state.muted ? "unmute_all" : "mute_all", label),
+        // the old menus' and the web's; @everyone can't be unmuted in them all at once
+        item("mute_everyone", label),
         item("mark_all_read", label),
         ...(state.canManage ? [item("manage", label)] : []),
         ...(state.canLeave ? [{ ...item("leave", label), danger: true, separator: true }] : []),
     ];
+}
+
+/** The menus' mutes, each of every one of the user's channels in the community. */
+export type MuteAllAction = Extract<CommunityAction, "mute_all" | "unmute_all" | "mute_everyone">;
+
+/**
+ * What a menu's mute asks the client's muteAllChannels for: Mute all mutes every channel, Unmute
+ * all unmutes every one, and Mute @everyone mutes only their @everyone (`atEveryone`, which leaves
+ * each channel's own mute as it is: the client ignores `muted` then).
+ */
+export function muteAllRequest(action: MuteAllAction): { atEveryone: boolean; muted: boolean } {
+    switch (action) {
+        case "mute_all":
+            return { atEveryone: false, muted: true };
+        case "unmute_all":
+            return { atEveryone: false, muted: false };
+        case "mute_everyone":
+            return { atEveryone: true, muted: true };
+    }
 }
 
 /** What a picked menu row (by its id) does. */

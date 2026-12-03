@@ -2643,11 +2643,15 @@
             "menu": {
                 "moveToTop": "Przenieś na górę",
                 "invite": "Zaproś osoby",
+                "unmuteAll": "Wyłącz wyciszenie wszystkich kanałów",
+                "muteEveryone": "Wycisz @everyone we wszystkich kanałach",
                 "manage": "Zarządzaj"
             },
             "toast": {
                 "mutedAll": "Wyciszono wszystkie kanały",
                 "muteFailed": "Nie udało się wyciszyć kanałów",
+                "mutedEveryone": "Wyciszono @everyone we wszystkich kanałach",
+                "muteEveryoneFailed": "Nie udało się wyciszyć @everyone",
                 "left": "Opuszczono {name}"
             },
             "switcher": {

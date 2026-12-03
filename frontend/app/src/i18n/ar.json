@@ -2643,11 +2643,15 @@
             "menu": {
                 "moveToTop": "نقل إلى الأعلى",
                 "invite": "دعوة أشخاص",
+                "unmuteAll": "إلغاء كتم كل القنوات",
+                "muteEveryone": "كتم @everyone في كل القنوات",
                 "manage": "إدارة"
             },
             "toast": {
                 "mutedAll": "تم كتم جميع القنوات",
                 "muteFailed": "تعذر كتم القنوات",
+                "mutedEveryone": "تم كتم @everyone في كل القنوات",
+                "muteEveryoneFailed": "تعذر كتم @everyone",
                 "left": "غادرت {name}"
             },
             "switcher": {

@@ -2643,11 +2643,15 @@
             "menu": {
                 "moveToTop": "सबसे ऊपर ले जाएँ",
                 "invite": "लोगों को आमंत्रित करें",
+                "unmuteAll": "सभी चैनल अनम्यूट करें",
+                "muteEveryone": "सभी चैनलों में @everyone म्यूट करें",
                 "manage": "प्रबंधित करें"
             },
             "toast": {
                 "mutedAll": "सभी चैनल म्यूट किए गए",
                 "muteFailed": "चैनल म्यूट नहीं हो सके",
+                "mutedEveryone": "सभी चैनलों में @everyone म्यूट किया गया",
+                "muteEveryoneFailed": "@everyone म्यूट नहीं हो सका",
                 "left": "आपने {name} छोड़ दिया"
             },
             "switcher": {
