@@ -1149,6 +1149,8 @@ describe("proposals", () => {
         });
     });
 
+    // Invariant (#10837): Adopt and Reject are offered only where the reader may vote: an open
+    // proposal they haven't voted on, in a chat that isn't read-only (previewed, or suspended)
     test("can't be voted on once voted, once voting has ended, or read-only", () => {
         const row = (p: EventWrapper<Message>, c = words) =>
             messageRow(p, "sent", c).message as { canVote: boolean; myVote: string | null };
