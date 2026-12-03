@@ -172,7 +172,7 @@ export function settingsPageEditable(access: ManageAccess, page: string): boolea
     );
 }
 
-/** What a community's menu offers:a member may leave, and the rest needs it not to be frozen. */
+/** What a community's menu offers: a member may leave, and the rest needs it not to be frozen. */
 export type CommunityMenuPermissions = {
     canLeave: boolean;
     canDelete: boolean;

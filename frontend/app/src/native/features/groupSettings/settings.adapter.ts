@@ -742,10 +742,7 @@ export function changeQuestion(
 }
 
 /** Why the rules can't be saved: switched on with no text, or text too long; undefined if they can. */
-export function rulesProblem(rules: {
-    enabled: boolean;
-    text: string;
-}): "needed" | "tooLong" | undefined {
+export function rulesProblem(rules: { enabled: boolean; text: string }): "needed" | "tooLong" | undefined {
     if (!rules.enabled) return undefined;
     if (rules.text.length === 0) return "needed";
     return rules.text.length > MAX_RULES_LENGTH ? "tooLong" : undefined;
@@ -771,7 +768,9 @@ export function nameLengthValid(name: string): boolean {
  */
 export function draftSavable(group: CandidateGroupChat, editorValid: boolean): boolean {
     return (
-        editorValid && nameLengthValid(group.name) && group.description.length <= MAX_DESC_LENGTH
+        editorValid &&
+        nameLengthValid(group.name) &&
+        group.description.length <= MAX_DESC_LENGTH
     );
 }
 
@@ -789,8 +788,7 @@ export function gateRemovalLosses(
             isCompositeGate(before.gate) && !isCompositeGate(after.gate)
                 ? before.gate.operator
                 : undefined,
-        expiry:
-            before.expiry !== undefined && after.expiry === undefined ? before.expiry : undefined,
+        expiry: before.expiry !== undefined && after.expiry === undefined ? before.expiry : undefined,
     };
 }
 
