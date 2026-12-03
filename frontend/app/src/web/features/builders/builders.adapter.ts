@@ -9,6 +9,7 @@ import {
     ONE_DAY,
     ONE_HOUR,
     ONE_WEEK,
+    ownUserAvatarUrl,
     pollAnswerBytes,
     prizeCosts,
     swapOfferCosts,
@@ -118,12 +119,13 @@ export function builderTokens(
     });
 }
 
-/** Someone a transfer can go to, as `SendCryptoDialog` lists them. */
+/** Someone a transfer can go to, as `SendCryptoDialog` lists them, with their own picture. */
 export function cryptoMember(user: UserSummary): CryptoMember {
     return {
         id: user.userId,
         name: user.displayName ?? user.username,
         handle: `@${user.username}`,
+        avatarUrl: ownUserAvatarUrl(user),
     };
 }
 

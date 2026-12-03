@@ -6656,7 +6656,8 @@ export class OpenChat {
     /**
      * Forwards a message to each of these chats without opening them (the native forward sheet's
      * several picks): a copy marked forwarded, then the note, if any, as a message of its own once
-     * the copy is in, mentioning those typed in it as @username who are members of that chat. Each
+     * the copy is in, mentioning those typed in it as @username who are members of that chat. A chat
+     * named more than once gets one copy. Each
      * chat's draft is left as it was (the note doesn't reply to its reply). If that's more sends
      * than the send throttle allows now, nothing is sent (`throttled`). Otherwise it settles once
      * every chat has answered, and never rejects: `forwarded` if every copy (and note) went. One
@@ -6669,12 +6670,13 @@ export class OpenChat {
         note: string,
     ): Promise<ForwardMessageOutcome> {
         const text = note.trim();
-        const sends = chatIds.length * (text === "" ? 1 : 2);
+        const targets = [...new ChatSet(chatIds)];
+        const sends = targets.length * (text === "" ? 1 : 2);
         if (sends > sendsLeftNow(isDiamondStore.value)) return { kind: "throttled" };
         const sent = (resp: SendMessageResponse) =>
             resp.kind === "success" || resp.kind === "transfer_success";
         const results = await Promise.all(
-            chatIds.map(async (chatId) => {
+            targets.map(async (chatId) => {
                 const context = { chatId };
                 try {
                     const copied = await this.#sendForwardedCopy(context, msg);

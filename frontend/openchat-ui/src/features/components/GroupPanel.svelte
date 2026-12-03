@@ -96,6 +96,8 @@
     author: string;
     authorId?: string;
     color?: 'violet' | 'blue' | 'teal' | 'amber' | 'plum';
+    /** The author's picture over their colour (MessageGroup's `avatarUrl`). */
+    avatarUrl?: string;
     text?: string;
     code?: string;
     time: string;
@@ -1603,7 +1605,7 @@
             <div class="pin-day">
               <span class="pin-date">{day.date}</span>
               {#each day.items as p (p.messageId)}
-                <div class="cell"><MessageGroup side="received" senderName={p.author} color={p.color} showAvatar={true} showName={true} messages={p.messages} /></div>
+                <div class="cell"><MessageGroup side="received" senderName={p.author} color={p.color} avatarUrl={p.avatarUrl} showAvatar={true} showName={true} messages={p.messages} /></div>
                 {#if onOpenPinned || (canPin && onUnpin)}
                   <div class="pin-actions">
                     {#if onOpenPinned}<span class="pin-action" onclick={() => onOpenPinned(p.messageId)} role="button" tabindex="0">{t('ui.groupPanel.goToMessage')}</span>{/if}

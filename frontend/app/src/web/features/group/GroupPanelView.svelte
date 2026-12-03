@@ -322,9 +322,11 @@
         };
         return pinnedEvents.map((ev) => {
             const sent = new Date(Number(ev.timestamp));
+            const senderId = messageAuthorId(ev.event, authors);
             return pinRow({
                 messageId: ev.event.messageId,
-                senderId: messageAuthorId(ev.event, authors),
+                senderId,
+                sender: $allUsersStore.get(senderId),
                 author: messageAuthorName(ev.event, authors),
                 text: typed(client.getContentAsText($_, ev.event.content)),
                 date: client.formatMessageDate(ev.timestamp, $_("today"), $_("yesterday")),
