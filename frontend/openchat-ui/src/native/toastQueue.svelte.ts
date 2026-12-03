@@ -11,8 +11,10 @@ export type NativeToast = {
   id: number;
   /** Resource key (or literal text). */
   message: string;
-  /** Offers Undo. */
+  /** Offers Undo (or its `actionLabel`). */
   undoable: boolean;
+  /** An action of its own in place of Undo (View): its label, translated. */
+  actionLabel?: string;
   /** Its operation is still on its way: a loader in place of Undo and the close, and no timeout. */
   pending: boolean;
 };
@@ -26,6 +28,12 @@ export type AsyncUndo = { pending: string; run: () => Promise<string | undefined
 
 /** What Undo does: something done at once, or an operation of its own. */
 export type ToastUndo = (() => void) | AsyncUndo;
+
+/**
+ * An action a toast offers in place of Undo (View, by hand, #10836): its label (translated) and what it does. It stays
+ * as long as one with Undo, and goes as the action is used.
+ */
+export type ToastAction = { label: string; run: () => void };
 
 /** A toast shown while its operation is on its way (`ToastQueue.showPending`). */
 export type PendingToast = {
@@ -50,10 +58,11 @@ export class ToastQueue {
   #nextId = 1;
 
   /**
-   * Shows a toast in place of the current one; with `undo`, it offers Undo, which runs it. Returns what takes this
-   * toast down early (an Undo that can't work any more), and leaves a toast that has taken its place alone.
+   * Shows a toast in place of the current one; with `undo`, it offers Undo, which runs it (or a `ToastAction` in its
+   * place). Returns what takes this toast down early (an Undo that can't work any more), and leaves a toast that has
+   * taken its place alone.
    */
-  show(message: string, undo?: ToastUndo): () => void {
+  show(message: string, undo?: ToastUndo | ToastAction): () => void {
     const id = this.#nextId++;
     this.#settle(id, message, undo);
     return this.#dismissFor(id);
@@ -86,10 +95,17 @@ export class ToastQueue {
   }
 
   // the toast `id` showing a result, with a fresh timer (longer with Undo)
-  #settle(id: number, message: string, undo: ToastUndo | undefined): void {
+  #settle(id: number, message: string, undo: ToastUndo | ToastAction | undefined): void {
     clearTimeout(this.#timer);
-    this.#undo = undo ?? null;
-    this.current = { id, message, undoable: !!undo, pending: false };
+    const action = typeof undo === 'object' && 'label' in undo;
+    this.#undo = action ? undo.run : (undo ?? null);
+    this.current = {
+      id,
+      message,
+      undoable: !!undo,
+      pending: false,
+      ...(action && { actionLabel: undo.label }),
+    };
     this.#timer = setTimeout(() => this.dismiss(), undo ? UNDO_TOAST_MS : TOAST_MS);
   }
 
