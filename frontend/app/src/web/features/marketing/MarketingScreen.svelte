@@ -26,7 +26,7 @@
     import type { PageMode } from "@openchat/ui/src/pages/types";
     import { showsCseaChecklist } from "@src/logic/moderation/cseaChecklist.svelte";
     import { currentThemeMode, themeType } from "@theme/themes";
-    import { supportedLanguagesByCode } from "@i18n/i18n";
+    import { interpolateNewUi, supportedLanguagesByCode } from "@i18n/i18n";
     import { navigate } from "@src/utils/navigation";
     import {
         ANDROID_APK_URL,
@@ -264,6 +264,7 @@
                 // own pictures only: a card without one shows its swatch (2026-11-10)
                 (m) => m.avatar.blobUrl,
                 supportedLanguagesByCode,
+                (key) => interpolateNewUi($_, key),
             ),
             openCommunity,
         );

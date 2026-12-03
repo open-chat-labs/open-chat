@@ -1,4 +1,4 @@
-import type { CommunityMatch } from "@client";
+import { communityFlagLabels, type CommunityMatch, type ResourceKey } from "@client";
 import { swatchFor, type Swatch } from "@src/logic/swatch";
 
 // Explore (N8b PR 4, native plan 12 "Explore", Design Notes §3.8): the communities found as the
@@ -24,6 +24,8 @@ export type ExploreRow = {
     language: string;
     /** Its place in the ranking, from 1. */
     rank: number;
+    /** What its moderation flags label it (adult, offensive, under review): its chips. */
+    flags: ResourceKey[];
 };
 
 export type ExploreShelfKey = "popular";
@@ -65,6 +67,7 @@ export function exploreRows(
         joined: joined.has(match.id.communityId),
         language: match.primaryLanguage,
         rank: i + 1,
+        flags: communityFlagLabels(match.flags),
     }));
 }
 

@@ -12,6 +12,8 @@
     handle: string;
     /** violet | teal | amber | blue | plum | rose | slate */
     color?: string;
+    /** Their picture over the colour; the colour alone without one. */
+    avatarUrl?: string;
   }
 </script>
 
@@ -22,6 +24,7 @@
   import { modal } from '../../lib/behaviours/modal';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
+  import { cssUrl } from '../../lib/cssUrl';
 
   const GRADIENTS: Record<string, string> = {
     // a person's, chat's or community's swatch is Avatar's, as everywhere (one gradient per name)
@@ -76,6 +79,8 @@
 
   const byId = (id: string): Person => known[id] ?? people.find((x) => x.userId === id) ?? group?.members.find((x) => x.userId === id) ?? { userId: id, name: id, handle: '', color: 'slate' };
   const grad = (p: Person) => GRADIENTS[p.color ?? 'slate'] ?? GRADIENTS.slate;
+  // their picture over their colour
+  const face = (p: Person) => (p.avatarUrl ? `${cssUrl(p.avatarUrl)} center/cover no-repeat, ${grad(p)}` : grad(p));
   const mentionOf = (title: string) => group?.mention ?? slug(title);
   const haystack = (p: Person) => `${p.name} ${p.handle}`.toLowerCase();
 
@@ -213,7 +218,7 @@
                     aria-selected={i === hi}
                     tabindex="-1"
                   >
-                    <span class="face small" style:background={grad(person)}></span>
+                    <span class="face small" style:background={face(person)}></span>
                     <div class="who">
                       <span class="who-name small">{person.name}</span>
                       <span class="who-handle">{person.handle}</span>
@@ -236,7 +241,7 @@
             {#each picked as id (id)}
               {@const person = byId(id)}
               <div class="member">
-                <span class="face" style:background={grad(person)}></span>
+                <span class="face" style:background={face(person)}></span>
                 <div class="who">
                   <span class="who-name">{person.name}</span>
                   <span class="who-handle">{person.handle}</span>
