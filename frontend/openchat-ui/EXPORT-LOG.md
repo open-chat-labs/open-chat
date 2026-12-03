@@ -1541,3 +1541,7 @@
 - `meta.json` updated (the new props; `ownerCount` and `adminCount`'s type and doc).
 - Used by the app: the web group panel offers Leave only when the user can leave, wires the Video call tile to the header's call, gives a large chat's member total without role counts, and offers only "Until I turn it back on" in every mute menu (the client keeps no mute length yet, #1255).
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — the type-the-name check moves to `lib/typedName.ts` (#10842), by hand
+- `DeleteGroupDialog`'s check that the typed name matches (case and the spaces around it aside) is now `nameTyped` in `lib/typedName.ts`, so the app's native delete sheet arms its Delete by the same rule. The dialog behaves as before.
+- Not in the design export: to take back to it.

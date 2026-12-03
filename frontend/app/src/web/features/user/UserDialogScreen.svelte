@@ -26,7 +26,10 @@
     import { profileCardChat } from "@src/logic/profile/profileCard";
     import { askToSignIn } from "@src/logic/auth/guestPass";
     import { chatWithRoute } from "@src/logic/appEvents/appEvents";
-    import { unsuspend as unsuspendAction } from "@src/logic/moderation/chatModeration";
+    import {
+        profileModeratorAction,
+        unsuspend as unsuspendAction,
+    } from "@src/logic/moderation/chatModeration";
     import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
     import { runInPendingToast } from "../../shell/pendingToast";
     import { ProfileCardBlock, ProfileCardData } from "@src/logic/profile/profileCardData.svelte";
@@ -154,10 +157,16 @@
     }
 
     // TODO(design): the design has no place for a moderator's suspend / unsuspend
+    const moderatorKind = $derived(
+        profileModeratorAction(
+            $platformModeratorStore,
+            card.user === undefined ? undefined : suspended,
+        ),
+    );
     const moderatorAction = $derived(
-        !$platformModeratorStore || card.user === undefined
+        moderatorKind === undefined
             ? undefined
-            : suspended
+            : moderatorKind === "unsuspend"
               ? { label: $_("unsuspendUser"), onAction: unsuspend }
               : { label: $_("suspendUser"), onAction: suspend, handOff: true },
     );

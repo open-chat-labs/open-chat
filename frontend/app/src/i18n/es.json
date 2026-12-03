@@ -2514,11 +2514,29 @@
                 "rules": "Normas",
                 "permissions": "Permisos",
                 "bots": "Bots y webhooks",
-                "stats": "Estadísticas"
+                "stats": "Estadísticas",
+                "convert": "Convertir en comunidad",
+                "import": "Importar a una comunidad"
+            },
+            "convert": {
+                "title": "¿Convertir {name} en una comunidad?",
+                "message": "Se convierte en una comunidad con el mismo nombre, y un canal público conserva sus miembros y su historial. Después se elimina el grupo. Esto no se puede deshacer.",
+                "confirm": "Convertir",
+                "done": "{name} ahora es una comunidad"
+            },
+            "import": {
+                "title": "Importar a una comunidad",
+                "pick": "Comunidades de las que eres propietario",
+                "confirmTitle": "¿Importar {group} a {community}?",
+                "message": "Se convierte allí en un canal con sus miembros y su historial, y el grupo se elimina. Esto no se puede deshacer.",
+                "confirm": "Importar",
+                "done": "{group} ahora es un canal de {community}"
             },
             "deleteGroup": "Eliminar grupo",
             "deleteChannel": "Eliminar canal",
             "deleted": "{name} eliminado",
+            "deleteMessage": "Desaparece para todos, con todos sus mensajes. Esto no se puede deshacer.",
+            "typeName": "Escribe su nombre para confirmar",
             "menu": {
                 "editGroup": "Editar grupo",
                 "editChannel": "Editar canal"
@@ -2536,6 +2554,14 @@
                     "admin": "Hacer administrador",
                     "moderator": "Hacer moderador",
                     "member": "Hacer miembro"
+                },
+                "stepDown": {
+                    "admin": "Bajar a administrador",
+                    "moderator": "Bajar a moderador",
+                    "member": "Bajar a miembro",
+                    "title": "¿Bajar de rol?",
+                    "message": "Perderás tu rol aquí. Solo alguien con un rol superior puede devolvértelo.",
+                    "confirm": "Bajar de rol"
                 },
                 "remove": "Eliminar",
                 "block": "Bloquear",

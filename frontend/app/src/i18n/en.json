@@ -2423,11 +2423,29 @@
                 "rules": "Rules",
                 "permissions": "Permissions",
                 "bots": "Bots and webhooks",
-                "stats": "Stats"
+                "stats": "Stats",
+                "convert": "Convert to community",
+                "import": "Import into community"
+            },
+            "convert": {
+                "title": "Convert {name} to a community?",
+                "message": "It becomes a community with the same name, and a public channel keeps its members and history. The group is then deleted. This can't be undone.",
+                "confirm": "Convert",
+                "done": "{name} is now a community"
+            },
+            "import": {
+                "title": "Import into community",
+                "pick": "Communities you own",
+                "confirmTitle": "Import {group} into {community}?",
+                "message": "It becomes a channel there with its members and history, and the group is deleted. This can't be undone.",
+                "confirm": "Import",
+                "done": "{group} is now a channel in {community}"
             },
             "deleteGroup": "Delete group",
             "deleteChannel": "Delete channel",
             "deleted": "Deleted {name}",
+            "deleteMessage": "It goes for everyone, with all its messages. This can't be undone.",
+            "typeName": "Type its name to confirm",
             "menu": {
                 "editGroup": "Edit group",
                 "editChannel": "Edit channel"
@@ -2445,6 +2463,14 @@
                     "admin": "Make admin",
                     "moderator": "Make moderator",
                     "member": "Make member"
+                },
+                "stepDown": {
+                    "admin": "Step down to admin",
+                    "moderator": "Step down to moderator",
+                    "member": "Step down to member",
+                    "title": "Step down?",
+                    "message": "You'll lose your role here. Only someone with a higher role can give it back.",
+                    "confirm": "Step down"
                 },
                 "remove": "Remove",
                 "block": "Block",

@@ -3,7 +3,8 @@
      earned: the web's user card's facts, filled in as their profile loads, logic/profile's
      ProfileCardData), and the web's user card's actions: Message, which opens your DM with them
      (not on your own), and Block or Unblock where the card offers it here (ProfileCardBlock: in the
-     group, for a role that may block; in a channel, its community's). -->
+     group, for a role that may block; in a channel, its community's), and for a platform moderator
+     Suspend user (SuspendSheet, opened by the host) or Un-suspend user (profileModeratorAction). -->
 <script lang="ts" module>
     /** Whose profile: their name where it was opened, and whether it's yours. */
     export type ProfilePerson = { userId: string; name: string; isMe: boolean };
@@ -12,6 +13,7 @@
 <script lang="ts">
     import {
         allUsersStore,
+        platformModeratorStore,
         toMonthYearString,
         userBadges,
         type BlockContext,
@@ -23,6 +25,7 @@
     import SettingsAction from "@openchat/ui/src/native/SettingsAction.svelte";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
     import { senderColor } from "@src/logic/conversation/messageRow";
+    import { profileModeratorAction } from "@src/logic/moderation/chatModeration";
     import {
         closeIfShowing,
         ProfileCardBlock,
@@ -40,10 +43,14 @@
         onMessage: (userId: string) => void;
         /** Blocks or unblocks them where the sheet was opened; the sheet closes first. */
         onBlock: (person: ProfilePerson, blocking: boolean, context: BlockContext) => void;
+        /** A platform moderator suspends them (with a reason: SuspendSheet); the sheet closes first. */
+        onSuspend: (person: ProfilePerson) => void;
+        /** A platform moderator lifts their suspension; the sheet closes first. */
+        onUnsuspend: (person: ProfilePerson) => void;
         onClose: () => void;
     };
 
-    let { person, onMessage, onBlock, onClose }: Props = $props();
+    let { person, onMessage, onBlock, onSuspend, onUnsuspend, onClose }: Props = $props();
 
     const client = getContext<OpenChat>("client");
 
@@ -75,6 +82,15 @@
 
     const user = $derived(shownId === undefined ? undefined : $allUsersStore.get(shownId));
     const isBot = $derived(user?.kind === "bot");
+
+    // suspend or unsuspend, for a platform moderator only, as the web's user card: as the users
+    // store has it, so a moderator's change shows at once, once their profile is in
+    const moderatorAction = $derived(
+        profileModeratorAction(
+            $platformModeratorStore,
+            card?.user === undefined ? undefined : (user?.suspended ?? card.user.suspended),
+        ),
+    );
 
     const profile = $derived(card?.profile);
     const memberSince = $derived(
@@ -147,6 +163,18 @@
                         )}
                         danger={blocking}
                         onClick={() => onBlock(shown, blocking, context)} />
+                </SettingsGroup>
+            {/if}
+
+            {#if moderatorAction !== undefined}
+                {@const suspending = moderatorAction === "suspend"}
+                <!-- TODO(design): the design has no place for a moderator's suspend / unsuspend -->
+                <SettingsGroup>
+                    <SettingsAction
+                        icon="ban"
+                        label={$_(suspending ? "suspendUser" : "unsuspendUser")}
+                        danger={suspending}
+                        onClick={() => (suspending ? onSuspend(shown) : onUnsuspend(shown))} />
                 </SettingsGroup>
             {/if}
         </div>

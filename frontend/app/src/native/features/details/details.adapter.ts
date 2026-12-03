@@ -1,5 +1,4 @@
 import {
-    compareRoles,
     ROLE_ADMIN,
     ROLE_MEMBER,
     ROLE_MODERATOR,
@@ -11,6 +10,7 @@ import {
 } from "@client";
 import type { NativeMenuItem } from "@openchat/ui/src/native/types";
 import { durationParts, ttlDurationId } from "@src/logic/chats/disappearingMessages";
+import type { ManageAccess } from "@src/logic/groupOrCommunity/detailsPermissions";
 import type { GroupSettingsPage } from "../../router/locations";
 
 // A chat's details as the native screens show them (native plan 10, Design Notes §3.6): the tiles
@@ -85,9 +85,12 @@ export function groupTiles(state: { canInvite: boolean; muted: boolean; embedded
     ];
 }
 
-/** Manage is for owners and admins (plan 10's acceptance), in a chat they can act in. */
-export function showsManage(role: MemberRole, frozen: boolean): boolean {
-    return !frozen && compareRoles(role, ROLE_ADMIN) >= 0;
+/**
+ * Manage is for whoever the chat's "Update group" permission lets edit it (`chatManageAccess`, as
+ * the web's settings decide it), in a chat they can act in, whatever their role's name.
+ */
+export function showsManage(access: ManageAccess): boolean {
+    return access.kind === "edit";
 }
 
 export type ManageRow = { page: GroupSettingsPage; icon: string; label: string };
@@ -176,14 +179,18 @@ export function roleWord(role: MemberRole): string {
     return ROLE_WORDS.find(([r]) => r === role)?.[1] ?? "member";
 }
 
-/** A member's ⋯ as menu items: the roles first (`role:<n>`), then Remove and Block, after a divider. */
+/**
+ * A member's ⋯ as menu items: the roles first (`role:<n>`), then Remove and Block, after a divider.
+ * On your own row (`isMe`) the roles are steps down ("Step down to admin").
+ */
 export function memberMenuItems(
     menu: Extract<MemberMenu, { kind: "actions" }>,
     t: Translate,
+    isMe = false,
 ): NativeMenuItem[] {
     const roles: NativeMenuItem[] = menu.roles.map((role) => ({
         id: `role:${role}`,
-        label: t(`native.details.members.make.${roleWord(role)}`),
+        label: t(`native.details.members.${isMe ? "stepDown" : "make"}.${roleWord(role)}`),
         icon: role === ROLE_MEMBER ? "user" : "shield",
     }));
     const danger: NativeMenuItem[] = [

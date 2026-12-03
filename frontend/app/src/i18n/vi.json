@@ -2514,11 +2514,29 @@
                 "rules": "Quy tắc",
                 "permissions": "Quyền",
                 "bots": "Bot và webhook",
-                "stats": "Thống kê"
+                "stats": "Thống kê",
+                "convert": "Chuyển thành cộng đồng",
+                "import": "Nhập vào cộng đồng"
+            },
+            "convert": {
+                "title": "Chuyển {name} thành cộng đồng?",
+                "message": "Nhóm trở thành một cộng đồng cùng tên, và một kênh công khai giữ lại thành viên và lịch sử. Sau đó nhóm bị xóa. Không thể hoàn tác.",
+                "confirm": "Chuyển",
+                "done": "{name} giờ là một cộng đồng"
+            },
+            "import": {
+                "title": "Nhập vào cộng đồng",
+                "pick": "Cộng đồng bạn sở hữu",
+                "confirmTitle": "Nhập {group} vào {community}?",
+                "message": "Nhóm trở thành một kênh ở đó với thành viên và lịch sử, và nhóm bị xóa. Không thể hoàn tác.",
+                "confirm": "Nhập",
+                "done": "{group} giờ là một kênh trong {community}"
             },
             "deleteGroup": "Xóa nhóm",
             "deleteChannel": "Xóa kênh",
             "deleted": "Đã xóa {name}",
+            "deleteMessage": "Nó sẽ biến mất với mọi người, cùng toàn bộ tin nhắn. Không thể hoàn tác.",
+            "typeName": "Nhập tên để xác nhận",
             "menu": {
                 "editGroup": "Chỉnh sửa nhóm",
                 "editChannel": "Chỉnh sửa kênh"
@@ -2536,6 +2554,14 @@
                     "admin": "Đặt làm quản trị viên",
                     "moderator": "Đặt làm điều hành viên",
                     "member": "Đặt làm thành viên"
+                },
+                "stepDown": {
+                    "admin": "Hạ xuống quản trị viên",
+                    "moderator": "Hạ xuống người kiểm duyệt",
+                    "member": "Hạ xuống thành viên",
+                    "title": "Hạ vai trò của bạn?",
+                    "message": "Bạn sẽ mất vai trò của mình ở đây. Chỉ người có vai trò cao hơn mới có thể trả lại.",
+                    "confirm": "Hạ vai trò"
                 },
                 "remove": "Xóa",
                 "block": "Chặn",

@@ -4,8 +4,10 @@
      / Search / Invite; About (the description, when it was created, whether new members see the
      history); Members (MembersRow: "Members" over "N members", a few faces) to the Members screen; This chat (the
      disappearing messages, the library's TimedToggle for those its settings let change them
-     (DisappearingRow), read only for the rest, then muting @everyone); the rules, read only; Manage for owners and admins (Access gates, Rules,
-     Permissions, Bots and webhooks, Stats: N7's group_settings); Leave and Delete, each with Undo. What
+     (DisappearingRow), read only for the rest, then muting @everyone); the rules, read only; Manage for those whose role meets "Update group" (Access gates, Rules,
+     Permissions, Bots and webhooks, Stats: N7's group_settings; Convert to community and Import
+     into community for a group's owner: MoveGroup); Leave and Delete, each with Undo, Delete once
+     the name is typed (DeleteByNameSheet). What
      the viewer may do is the web panel's (logic/groupOrCommunity/detailsPermissions). -->
 <script lang="ts">
     import {
@@ -13,6 +15,7 @@
         anonUserStore,
         chatIdentifierToString,
         chatListScopeStore,
+        communitiesStore,
         compareMembers,
         currentUserIdStore,
         favouritesStore,
@@ -36,9 +39,11 @@
     import { chatMenuActions } from "@src/logic/chats/chatMenu";
     import { muteChat } from "@src/logic/chats/muteChat";
     import { senderColor } from "@src/logic/conversation/messageRow";
+    import { importTargets } from "@src/logic/communities/importTargets";
     import {
         canChangeDisappearing,
         chatDetailsPermissions,
+        chatManageAccess,
         chatRulesText,
     } from "@src/logic/groupOrCommunity/detailsPermissions";
     import { visibilityLabel } from "@src/logic/groupOrCommunity/visibility";
@@ -49,15 +54,18 @@
     import { getContext, onMount, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import { afterChatRemoved } from "../../router/locations";
+    import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenContext } from "../app/screens";
     import { favouriteWithToast, muteWithToast } from "../chats/chatToasts";
     import { removeWithUndo } from "../chats/removeWithUndo";
     import { requestSearch } from "../conversation/searchRequests";
+    import DeleteByNameSheet from "./DeleteByNameSheet.svelte";
     import DetailsHead from "./DetailsHead.svelte";
     import DetailTiles from "./DetailTiles.svelte";
     import DisappearingRow from "./DisappearingRow.svelte";
     import FactRow from "./FactRow.svelte";
     import MembersRow from "./MembersRow.svelte";
+    import MoveGroup from "./MoveGroup.svelte";
     import TextRow from "./TextRow.svelte";
     import { openInvite } from "./openInvite";
     import {
@@ -167,9 +175,17 @@
         );
     }
 
-    // back to the list, where the chat has gone (or the activity feed: afterChatRemoved), with
+    // Delete asks for the name to be typed first (DeleteByNameSheet), then it's back to the list,
+    // where the chat has gone (or the activity feed: afterChatRemoved), with
     // Undo: the delete is sent once the toast has
     // gone (the shell's PendingRemovals), and Undo sends nothing
+    let deleting = $state(false);
+    useOverlay(
+        untrack(() => context.overlays),
+        () => deleting,
+        () => (deleting = false),
+    );
+
     function deleteChat() {
         navigate(afterChatRemoved($chatListScopeStore, $querystringStore), "dismiss");
         removeWithUndo(
@@ -179,6 +195,18 @@
             { kind: "delete", chatId: chat.id },
             $_("native.details.deleted", { values: { name: chat.name } }),
         );
+    }
+
+    // ---- Manage's Convert to community and Import into community, for the group's owner
+    // (MoveGroup); with no community of their own there's nothing to import into, as on the web
+    let moving = $state<"convert" | "import">();
+
+    function startImport() {
+        if (importTargets($communitiesStore.values()).length === 0) {
+            context.toast($_("communities.noOwned"));
+        } else {
+            moving = "import";
+        }
     }
 
     // ---- the cover's Edit (N7's Edit group), for those who may edit the group; sharing its link is
@@ -300,7 +328,7 @@
             </SettingsGroup>
         {/if}
 
-        {#if showsManage(chat.membership.role, frozen)}
+        {#if showsManage(chatManageAccess(client, chat, community, $anonUserStore))}
             <SettingsGroup label={$_("native.details.manage.title")}>
                 {#each manageRows(t, embedded) as row (row.page)}
                     <SettingsLink
@@ -309,6 +337,18 @@
                         onClick={() =>
                             context.push({ kind: "group_settings", chatId: chat.id, page: row.page })} />
                 {/each}
+                {#if permissions.canConvert}
+                    <SettingsLink
+                        icon="community"
+                        label={$_("native.details.manage.convert")}
+                        onClick={() => (moving = "convert")} />
+                {/if}
+                {#if permissions.canImport}
+                    <SettingsLink
+                        icon="import"
+                        label={$_("native.details.manage.import")}
+                        onClick={startImport} />
+                {/if}
             </SettingsGroup>
         {/if}
 
@@ -332,12 +372,27 @@
                             channel ? "native.details.deleteChannel" : "native.details.deleteGroup",
                         )}
                         danger
-                        onClick={deleteChat} />
+                        onClick={() => (deleting = true)} />
                 {/if}
             </SettingsGroup>
         {/if}
     </div>
 </div>
+
+<DeleteByNameSheet
+    open={deleting}
+    name={chat.name}
+    message={$_("native.details.deleteMessage")}
+    onClose={() => (deleting = false)}
+    onDelete={deleteChat} />
+
+{#if chat.kind === "group_chat"}
+    <MoveGroup
+        group={chat}
+        {moving}
+        {context}
+        onClose={() => (moving = undefined)} />
+{/if}
 
 <style lang="scss">
     @use "@openchat/ui/src/lib/styles/mixins" as *;
