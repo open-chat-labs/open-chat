@@ -1507,4 +1507,9 @@
 ## 2026-12-03 — NavRail: a pin's move announced (#10801), by hand
 - `NavRail`: moving a pin (Move up / Move down in its menu, Alt+↑ / Alt+↓, or a drag) says its new place in a polite live region, visually hidden: "Moved to 3 of 8" (`ui.navRail.movedTo`, new). The region is emptied before each move, so the same words twice running are read again.
 - Used by the app: the web rail's community pins, which now also carry the chat list header's community menu (`menu`).
+
+## 2026-12-03 — demote a broadcast's speaker (#10828), by hand
+- `CallPanel`: `CallPerson.demotable` and `onDemote(id)` (optional). A demotable person's tile, on stage or in the sharing strip, gets Make viewer (`ui.callPanel.demote`) in its top corner, a small overlay `RoundIconButton` like the request cards' buttons. Without `onDemote`, nothing shows.
+- `meta.json`: `CallPanel.onDemote`, and `people`'s doc names `demotable`.
+- Used by the app: the web call view, for a broadcast's host.
 - Not in the design export: to take back to it.

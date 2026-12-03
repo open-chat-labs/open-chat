@@ -465,6 +465,7 @@
       "cameraOn": "Turn camera on",
       "cameras": "Cameras",
       "controls": "Call controls",
+      "demote": "Make viewer",
       "details": "Details",
       "dragToMove": "Drag to move",
       "duration": "{time} · {count} in call",
