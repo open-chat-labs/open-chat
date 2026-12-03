@@ -407,16 +407,24 @@
         onUnblock={async () => {}}
       />
     </div>
+    <!-- the person still loading: its chrome real, its data shimmering (loading) -->
+    <div class="panel" style:height="900px">
+      <DmPanel title="" memberSince="" loading disappearOn onMuteChange={async () => {}} onToggleFavourite={async () => {}} />
+    </div>
   </Frame>
 </Section>
 
 <Section {...sec(features, 'pattern-group-panel')}>
-  <Frame cols="minmax(0, 400px) minmax(0, 340px)" style="justify-content: center">
+  <Frame cols="minmax(0, 400px) minmax(0, 340px) minmax(0, 400px)" style="justify-content: center">
     <div class="panel" style:height="720px">
       <GroupPanel {...groupPanel} title="The Awesome Group" memberTotal={18} storageKey="oc.docs.groupPanel.view" />
     </div>
     <div class="panel" style:height="720px">
       <GroupStats {...groupStats} />
+    </div>
+    <!-- the quick panel still loading: its chrome real, its data shimmering (loading) -->
+    <div class="panel" style:height="720px">
+      <GroupPanel title="" ownerHandle="" quick loading membersLoading storageKey="" />
     </div>
   </Frame>
 </Section>

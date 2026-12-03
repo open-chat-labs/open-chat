@@ -29,6 +29,7 @@ function countsOf(entries: [string, CombinedUnreadCounts][]) {
 }
 
 const none = countsOf([]);
+const noMenu = () => undefined;
 
 const chats = (counts: Partial<UnreadCounts>): CombinedUnreadCounts => ({
     ...emptyCombinedUnreadCounts(),
@@ -42,7 +43,7 @@ const threads = (counts: Partial<UnreadCounts>): CombinedUnreadCounts => ({
 
 describe("the rail's pins", () => {
     test("are the communities, in order, by id", () => {
-        const pins = pinsFor([community("c2", "Second"), community("c1", "First")], none);
+        const pins = pinsFor([community("c2", "Second"), community("c1", "First")], none, noMenu);
         expect(pins.map((p) => [p.id, p.name])).toEqual([
             ["c2", "Second"],
             ["c1", "First"],
@@ -53,13 +54,14 @@ describe("the rail's pins", () => {
         const [withOne, without] = pinsFor(
             [community("c1", "First", "https://blobs/c1"), community("c2", "Second")],
             none,
+            noMenu,
         );
         expect(withOne.avatarUrl).toBe("https://blobs/c1");
         expect(without.avatarUrl).toBeUndefined();
     });
 
     test("keep the same fallback colour for a community", () => {
-        const colour = (id: string) => pinsFor([community(id, "x")], none)[0].color;
+        const colour = (id: string) => pinsFor([community(id, "x")], none, noMenu)[0].color;
         expect(colour("c1")).toBe(colour("c1"));
         expect(new Set(["a", "b", "c", "d", "e", "f", "g", "h"].map(colour)).size).toBeGreaterThan(
             1,
@@ -81,6 +83,7 @@ describe("the rail's pins", () => {
                 ["muted", chats({ muted: 5 })],
                 ["thread", threads({ unmuted: 3 })],
             ]),
+            noMenu,
         ).map((p) => [p.id, p.dot]);
         expect(dots).toEqual([
             ["unread", true],

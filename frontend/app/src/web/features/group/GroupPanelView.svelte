@@ -8,6 +8,7 @@
     import {
         allUsersStore,
         anonUserStore,
+        bridgedUsersStore,
         favouritesStore,
         chatIdentifierToString,
         chatListScopeStore,
@@ -43,6 +44,8 @@
         type MultiUserChat,
     } from "@client";
     import { membersLoading, pinnedLoading } from "./membersLoading";
+    import GroupPanelLoading from "./GroupPanelLoading.svelte";
+    import type { GroupPanelScope } from "../app/regionSkeleton";
     import Skeleton from "@openchat/ui/src/lib/components/Skeleton.svelte";
     import { SKELETON_DELAY_MS } from "@openchat/ui/src/lib/components/skeleton";
     import GroupPanel, {
@@ -54,6 +57,7 @@
     } from "@src/logic/members/memberManagement.svelte";
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
     import { typedMentions } from "@src/logic/conversation/typedMentions";
+    import { messageAuthorId, messageAuthorName } from "@src/logic/chats/latestMessagePreview";
     import { muteChat } from "@src/logic/chats/muteChat";
     import { signInFirst, signInFirstOrCancel } from "@src/logic/auth/guestPass";
     import {
@@ -117,6 +121,8 @@
         onOpenCommunity?: (view?: "members") => void;
         onViewChange?: (view: string) => void;
         onClose: () => void;
+        /** The quick panel this is (a group's or a channel's), for its loading state while its chat isn't known. */
+        loadingScope?: GroupPanelScope;
     }
 
     let {
@@ -132,6 +138,7 @@
         onOpenCommunity,
         onViewChange,
         onClose,
+        loadingScope,
     }: Props = $props();
 
     const client = getContext<OpenChat>("client");
@@ -290,12 +297,22 @@
             users: $allUsersStore,
             userGroups: $userGroupSummariesStore,
         });
+        // a relayed message as the conversation shows it: whoever linked the account it came from,
+        // else the account and its platform ("Nelly (Telegram)")
+        const authors = {
+            formatter: $_,
+            me: $currentUserIdStore,
+            displayName: (userId: string) =>
+                client.getDisplayName(userId, $selectedCommunityMembersStore),
+            bridgedUsers: $bridgedUsersStore,
+            users: $allUsersStore,
+        };
         return pinnedEvents.map((ev) => {
             const sent = new Date(Number(ev.timestamp));
             return pinRow({
                 messageId: ev.event.messageId,
-                senderId: ev.event.sender,
-                author: client.getDisplayName(ev.event.sender, $selectedCommunityMembersStore),
+                senderId: messageAuthorId(ev.event, authors),
+                author: messageAuthorName(ev.event, authors),
                 text: typed(client.getContentAsText($_, ev.event.content)),
                 date: client.formatMessageDate(ev.timestamp, $_("today"), $_("yesterday")),
                 time: client.toShortTimeString(sent),
@@ -593,6 +610,10 @@
         {back}
         {onClose}
     />
+{:else if quick && loadingScope !== undefined}
+    <!-- the chat isn't known yet (a link opening it while it loads): the quick panel loading, its
+         chrome real (#10779) -->
+    <GroupPanelLoading scope={loadingScope} {back} {onClose} />
 {:else}
     <!-- the chat or community isn't known yet (a link opening it while it loads): its members to
          come (#10705), where the panel was blank -->

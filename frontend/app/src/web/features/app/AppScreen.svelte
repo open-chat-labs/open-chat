@@ -13,6 +13,7 @@
         lastRightPanelState,
         latestSuccessfulUpdatesLoop,
         messageActivitySummaryStore,
+        platformModeratorStore,
         platformOperatorStore,
         OpenChat,
         ownUserAvatarUrl,
@@ -20,13 +21,16 @@
         postLoginPath,
         publish,
         routeStore,
+        selectedCommunitySummaryStore,
         sortedCommunitiesStore,
         subscribe,
         unreadCommunityChannelCountsStore,
         unreadDirectAndGroupCountsStore,
         unreadFavouriteCountsStore,
+        type CommunitySummary,
     } from "@client";
     import NavRail from "@openchat/ui/src/features/components/NavRail.svelte";
+    import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
     import { i18nKey } from "@i18n/i18n";
     import { toastStore } from "@src/stores/toast";
     import { navigate } from "@src/utils/navigation";
@@ -65,6 +69,12 @@
         railItemUnread,
     } from "../rail/rail.adapter";
     import { senderColor } from "@src/logic/conversation/messageRow";
+    import {
+        communityMenuItems,
+        communityOpened,
+        opensOverCommunity,
+        pickCommunityMenuItem,
+    } from "../chats/communityMenu";
     import { chitRailProps } from "../chit/chit.adapter";
     import AchievementToastHost from "../chit/AchievementToastHost.svelte";
     import { openLinked } from "./linkedDialogs.svelte";
@@ -82,6 +92,7 @@
     let { regions }: { regions: Extract<Regions, { area: "app" }> } = $props();
 
     const client = getContext<OpenChat>("client");
+    const pendingToasts = getPendingToastHost();
 
     const rightMode = $derived(currentShellLayout().right);
     const narrow = $derived(currentShellLayout().narrow);
@@ -155,8 +166,35 @@
             ? { item: "notifications" }
             : railSelectionFor($routeStore),
     );
-    // the communities, each with its own picture (the swatch without one) and its unread dot
-    const pins = $derived(pinsFor($sortedCommunitiesStore, $unreadCommunityChannelCountsStore));
+    // the communities, each with its own picture (the swatch without one), its unread dot and the
+    // chat list header's menu (#10801)
+    const pins = $derived(
+        pinsFor($sortedCommunitiesStore, $unreadCommunityChannelCountsStore, (community) =>
+            communityMenuItems(
+                client,
+                community,
+                $anonUserStore,
+                $platformModeratorStore,
+                $_,
+            ).map((item) => ({ ...item, onSelect: () => pickPinMenu(community, item.id) })),
+        ),
+    );
+
+    // a pin's menu item: one whose dialog reads the open community opens the community first, then
+    // the dialog over it once the community and its channel are open
+    async function pickPinMenu(community: CommunitySummary, item: string) {
+        let target: CommunitySummary | undefined = community;
+        if (
+            opensOverCommunity(item) &&
+            $selectedCommunitySummaryStore?.id.communityId !== community.id.communityId
+        ) {
+            navigate(`/community/${community.id.communityId}`);
+            target = await communityOpened(community.id);
+        }
+        if (target !== undefined) {
+            pickCommunityMenuItem(client, target, item, dialogStack, pendingToasts, $_);
+        }
+    }
     const activePin = $derived.by(() => {
         const index = pins.findIndex((p) => p.id === selection.communityId);
         return index < 0 ? null : index;

@@ -1,9 +1,10 @@
 <!-- A community in Explore's lists (Design Notes §3.8): its place in the ranking (a shelf's, View all's), the 44px
      rounded-square avatar, the name, and under it the members (people icon + "12.9k"), its language, a lock if it's
-     gated and "· Joined" if the user is in it. -->
+     gated and "· Joined" if the user is in it, then its moderation flags' labels as chips (Adult, Offensive). -->
 <script lang="ts">
-    import { supportedLanguagesByCode } from "@i18n/i18n";
+    import { interpolateNewUi, supportedLanguagesByCode } from "@i18n/i18n";
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
+    import Badge from "@openchat/ui/src/lib/components/Badge.svelte";
     import { _, locale } from "svelte-i18n";
     import { compactCount, type ExploreRow } from "./explore.adapter";
 
@@ -29,6 +30,13 @@
             {#if row.gated}<span class="lock"></span>{/if}
             {#if row.joined}<span class="joined">· {$_("native.explore.joined")}</span>{/if}
         </span>
+        {#if row.flags.length > 0}
+            <span class="flags">
+                {#each row.flags as flag}
+                    <Badge label={interpolateNewUi($_, flag)} variant="neutral" />
+                {/each}
+            </span>
+        {/if}
     </span>
 </button>
 
@@ -110,6 +118,12 @@
 
     .lock {
         @include icon(lock, 11px, var(--ink-3));
+    }
+
+    .flags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
     }
 
     .joined {

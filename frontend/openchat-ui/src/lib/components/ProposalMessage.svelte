@@ -2,9 +2,12 @@
      Native's two-threshold bar: ▾ softThreshold = passes when voting ends, ▼ hardThreshold = adopted immediately. Adopt/Reject only while you can vote.
      Without myVote it remembers the vote cast here; a host that passes myVote (null for none) owns it.
      By hand (web 5a): its type is `topic` (it was `kind`, which a message's kind in MessageGroup takes), and a decided
-     proposal can also be adopted (not yet executed) or failed (adopted, but its execution failed). -->
+     proposal can also be adopted (not yet executed) or failed (adopted, but its execution failed).
+     By hand (2026-12-03, #10803): the stamp is MessageStamp, with a revealed deleted message's bin (`revealed`, `deletedBy`,
+     `deletedAt`). No tick: a proposal is never the viewer's own (it has no `side`). -->
 <script lang="ts">
   import { useT } from '../i18n';
+  import MessageStamp from './MessageStamp.svelte';
   import Translate from './Translate.svelte';
   import ThresholdBar from './ThresholdBar.svelte';
 
@@ -29,6 +32,12 @@
     myVote?: Vote | null;
     canVote?: boolean;
     time: string;
+    /** A deleted message revealed: a bin beside its time, with who deleted it and when. */
+    revealed?: boolean;
+    /** Who deleted it, the bin's popover's first line as the host words it ("Deleted by Alice"). */
+    deletedBy?: string;
+    /** When it was deleted ("Today at 14:32"), the popover's second line. */
+    deletedAt?: string;
     lastInGroup?: boolean;
     onVote?: (side: Vote) => void;
     onDetails?: () => void;
@@ -48,6 +57,9 @@
     myVote,
     canVote = true,
     time,
+    revealed = false,
+    deletedBy = '',
+    deletedAt = '',
     lastInGroup = true,
     onVote,
     onDetails,
@@ -150,7 +162,7 @@
     {/if}
     <span class="details" onclick={onDetails} onkeydown={keys(() => onDetails?.())} role="button" tabindex="0">{t('ui.proposalMessage.details')}<span class="external"></span></span>
   </div>
-  <div class="time">{time}</div>
+  <div class="time"><MessageStamp {time} {revealed} {deletedBy} {deletedAt} /></div>
 </div>
 
 <style lang="scss">
@@ -403,7 +415,9 @@
 
   .time {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
+    gap: 4px;
     padding: 6px 10px 4px;
     font: 400 11px/1 var(--font-mono);
     color: var(--ink-4);

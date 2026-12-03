@@ -1,11 +1,12 @@
 <!-- The call going on, as CallPanel over the session's media (logic/video/callMedia): in the middle
      column under the chat's header, or over the whole window in full screen (CallHost), as the
      design's §7. The user's own microphone, camera and screen share go through the active call
-     (stores/video), and the chevrons on Mute and Camera pick the microphone, speaker and camera
-     (TODO(design): the web design has no device choice; the native output menu's pattern).
+     (stores/video), and the chevrons on Mute and Camera pick the microphone, speaker and camera,
+     used again at the next call's start (callMedia) (TODO(design): the web design has no device choice; the native output menu's pattern).
      Minimise goes back to the chat's messages, the call still up; Leave hangs up. In a broadcast a
-     viewer without presence asks to speak (callSend), and the host lets them or not from cards
-     (TODO(design): the minimal controls). -->
+     viewer without presence asks to speak (callSend), and the host lets them or not from cards,
+     and sends a speaker back to the audience from their tile (canDemote) (TODO(design): the
+     minimal controls). -->
 <script lang="ts">
     import { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
     import { allUsersStore, type OpenChat } from "@client";
@@ -15,7 +16,11 @@
     import { activeVideoCall, camera, microphone, sharing } from "@src/stores/video";
     import { getContext } from "svelte";
     import { callFace } from "@src/logic/video/callPeople";
-    import { answerSpeakRequest, speakRequestCards } from "@src/logic/video/speakRequests";
+    import {
+        answerSpeakRequest,
+        demoteSpeaker,
+        speakRequestCards,
+    } from "@src/logic/video/speakRequests";
 
     let {
         session,
@@ -32,6 +37,7 @@
             session.media.activeSpeaker,
             face,
             session.media.streamOf,
+            $activeVideoCall?.callType,
         ),
     );
     const voice = $derived($activeVideoCall?.callType === "audio");
@@ -71,4 +77,5 @@
     onAskToSpeak={() => session.askToSpeak()}
     requests={requestCards}
     onApprove={(id) => answerSpeakRequest(requests, id, true)}
-    onReject={(id) => answerSpeakRequest(requests, id, false)} />
+    onReject={(id) => answerSpeakRequest(requests, id, false)}
+    onDemote={(id) => demoteSpeaker(session.media.participants, id)} />
