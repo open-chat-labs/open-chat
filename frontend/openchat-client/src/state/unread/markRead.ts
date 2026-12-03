@@ -104,8 +104,12 @@ export class MessageReadTracker {
     #timeout: number | undefined;
     #stopped: boolean = false;
     #api: MarkReadSender | undefined;
+    // What the timer is for: the loop's next turn, or a send soon (`sendSoon`)
+    #timerKind: "loop" | "soon" | undefined;
     // A send to the server is on its way, after which the loop carries on by itself
     #sending: boolean = false;
+    // `sendSoon` was asked for while a send was on its way
+    #sendSoonPending: boolean = false;
     // Bumped whenever the read state of a chat changes, keyed by chat id string
     #versions = new Map<string, number>();
     #contributions = new Map<string, UnreadContribution>();
@@ -132,17 +136,33 @@ export class MessageReadTracker {
         return this.#store.subscribe(sub, invalidate);
     }
 
+    // The one timer that sends to the server: scheduling replaces it, so there is only ever one
+    // loop, even when the tracker is started again while a send is on its way
+    #schedule(api: MarkReadSender, kind: "loop" | "soon"): void {
+        window.clearTimeout(this.#timeout);
+        this.#timerKind = kind;
+        this.#timeout = window.setTimeout(
+            () => {
+                this.#timerKind = undefined;
+                this.#sendToServer(api);
+            },
+            kind === "soon" ? SEND_SOON_DELAY : MARK_READ_INTERVAL,
+        );
+    }
+
     #triggerLoop(api: MarkReadSender): void {
         if (!this.#stopped) {
-            this.#timeout = window.setTimeout(() => this.#sendToServer(api), MARK_READ_INTERVAL);
+            this.#schedule(api, "loop");
         }
     }
 
-    start(api: MarkReadSender): void {
+    // `runLoop`: off in the test env, where the app-wide tracker is never stopped; a spec turns it
+    // on for its own tracker
+    start(api: MarkReadSender, runLoop: boolean = import.meta.env.OC_NODE_ENV !== "test"): void {
         console.log("starting the mark read poller");
         this.#stopped = false;
         this.#api = api;
-        if (import.meta.env.OC_NODE_ENV !== "test") {
+        if (runLoop) {
             this.#triggerLoop(api);
         }
         if (import.meta.env.OC_NODE_ENV !== "test") {
@@ -153,6 +173,8 @@ export class MessageReadTracker {
     stop(): void {
         console.log("stopping the mark read poller");
         this.#stopped = true;
+        this.#sendSoonPending = false;
+        this.#timerKind = undefined;
         if (this.#timeout !== undefined) {
             window.clearTimeout(this.#timeout);
         }
@@ -180,7 +202,14 @@ export class MessageReadTracker {
                 })
                 .finally(() => {
                     this.#sending = false;
-                    this.#triggerLoop(api);
+                    // A reply confirmed while this was on its way goes a second from now
+                    const soon = this.#sendSoonPending;
+                    this.#sendSoonPending = false;
+                    if (soon && !this.#stopped) {
+                        this.#schedule(api, "soon");
+                    } else {
+                        this.#triggerLoop(api);
+                    }
                 });
         } else {
             this.#triggerLoop(api);
@@ -196,10 +225,15 @@ export class MessageReadTracker {
      */
     sendSoon(): void {
         const api = this.#api;
-        // A send on its way picks the loop up again once it's back
-        if (api === undefined || this.#stopped || this.#sending) return;
-        window.clearTimeout(this.#timeout);
-        this.#timeout = window.setTimeout(() => this.#sendToServer(api), SEND_SOON_DELAY);
+        if (api === undefined || this.#stopped) return;
+        if (this.#sending) {
+            // The send on its way may not have this read: the next goes a second after it's back
+            this.#sendSoonPending = true;
+            return;
+        }
+        // One already due within the second takes this read too, so the wait is never longer
+        if (this.#timerKind === "soon") return;
+        this.#schedule(api, "soon");
     }
 
     #touch(chatId: ChatIdentifier): void {
@@ -258,14 +292,21 @@ export class MessageReadTracker {
         this.#store.update((s) => ({ ...s, state }));
     }
 
-    confirmMessage(context: MessageContext, messageIndex: number, messageId: bigint): boolean {
+    // `own`: the message is the user's own (others' messages relayed over WebRTC are unconfirmed
+    // too until the server's copy arrives)
+    confirmMessage(
+        context: MessageContext,
+        messageIndex: number,
+        messageId: bigint,
+        own: boolean,
+    ): boolean {
         // this is called when a message is confirmed so that we can move it from
         // the unconfirmed read to the confirmed read. This means that it will get
         // marked as read on the back end
         return withPausedStores(() => {
             if (this.removeUnconfirmedMessage(context, messageId)) {
                 this.markMessageRead(context, messageIndex, messageId);
-                if (context.threadRootMessageIndex !== undefined) {
+                if (own && context.threadRootMessageIndex !== undefined) {
                     this.sendSoon();
                 }
                 return true;
