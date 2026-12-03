@@ -1782,7 +1782,6 @@
       "enableSharing": "Enable sharing via link",
       "failed": "That didn't go through. Try again.",
       "frequent": "FREQUENTLY CONTACTED",
-      "gatesIgnored": "Access gates are ignored for people who join by link.",
       "inChannel": "IN CHANNEL",
       "inviteAndShare": "Invite and share",
       "inviteInstead": "Invite “{query}” instead",

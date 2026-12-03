@@ -15049,14 +15049,14 @@
       },
       {
         "name": "onResetLink",
-        "type": "() => Promise<{ link: string }>",
+        "type": "() => Promise<{ link: string } | undefined>",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Issue a new link (the old one stops working). Hidden without it."
+        "doc": "Issue a new link (the old one stops working). Resolve `undefined` when nothing was reset and there's nothing to say (the user backed out of the host's confirm). Hidden without it."
       },
       {
         "name": "qr",

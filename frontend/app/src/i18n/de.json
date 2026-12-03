@@ -2464,7 +2464,6 @@
             "resetLink": "Link zurücksetzen",
             "resetHelp": "Der aktuelle Link funktioniert nicht mehr. Wer schon beigetreten ist, bleibt.",
             "linkReset": "Link zurückgesetzt",
-            "gatesIgnored": "Für Personen, die per Link beitreten, gelten die Zugangsschranken nicht.",
             "linkFailed": "Der Einladungslink konnte nicht geladen werden.",
             "retry": "Erneut versuchen",
             "notAllowed": {
