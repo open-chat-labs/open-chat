@@ -20,12 +20,14 @@ export type ExchangeTokenSwapArgs =
 
 // A swap the user started straight from their own wallet, as their canister recorded it. `completed`
 // is whether it was ever marked as completed, which one the user left part way through never is.
+// `exchangeArgs` is undefined for a swap made via an exchange no longer supported (Sonic or
+// KongSwap), which the user's old canister made itself.
 export type RecordedTokenSwap = {
     swapId: bigint;
     started: bigint;
     inputLedger: string;
     outputLedger: string;
-    exchangeArgs: ExchangeTokenSwapArgs;
+    exchangeArgs: ExchangeTokenSwapArgs | undefined;
     completed: boolean;
 };
 

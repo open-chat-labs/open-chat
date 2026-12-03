@@ -5021,6 +5021,10 @@ export class OpenChatAgent extends EventTarget {
         if (offline()) return;
 
         for (const swap of await this.userClient.unfinishedTokenSwaps()) {
+            // A swap via an exchange no longer supported was made by the user's old canister, which
+            // this can neither withdraw from nor know the outcome of
+            if (swap.exchangeArgs === undefined) continue;
+
             const pool = this.icpSwapPoolOf(swap);
             // A TACO swap pays out or refunds itself, so leaves nothing to withdraw
             const recovered =
@@ -5063,7 +5067,7 @@ export class OpenChatAgent extends EventTarget {
         const pools = new Map<string, RecordedTokenSwap>();
         const inProgress = new Set<string>();
         for (const swap of await this.allTokenSwaps()) {
-            if (swap.exchangeArgs.dex !== "icpswap") continue;
+            if (swap.exchangeArgs?.dex !== "icpswap") continue;
 
             const poolId = swap.exchangeArgs.swapCanisterId;
             if (!swap.completed) {
@@ -5093,10 +5097,10 @@ export class OpenChatAgent extends EventTarget {
         }
     }
 
-    // The ICPSwap pool a swap was made in, or undefined for a swap made via TACO
+    // The ICPSwap pool a swap was made in, or undefined for a swap made via another exchange
     private icpSwapPoolOf(swap: RecordedTokenSwap): IcpSwapPoolClient | undefined {
         const { exchangeArgs } = swap;
-        if (exchangeArgs.dex !== "icpswap") return undefined;
+        if (exchangeArgs?.dex !== "icpswap") return undefined;
 
         const [token0, token1] = exchangeArgs.zeroForOne
             ? [swap.inputLedger, swap.outputLedger]
