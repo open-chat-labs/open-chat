@@ -12,6 +12,7 @@ describe("userGroupName", () => {
         expect(userGroupName("ab").problem).toBeDefined();
         expect(userGroupName("a".repeat(26)).problem).toBeDefined();
         expect(userGroupName("a".repeat(25)).problem).toBeUndefined();
+        expect(userGroupName("😀😀").problem).toBeDefined();
     });
 
     test("a reserved name is refused whatever its case", () => {
