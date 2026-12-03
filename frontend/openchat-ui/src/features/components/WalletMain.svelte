@@ -149,6 +149,7 @@
     /** Send: user search and BTC route fees (see WalletSend). */
     onSearchUsers?: (query: string) => Promise<SendContact[]>;
     btcFees?: Partial<Record<'btc' | 'ckbtc', number>>;
+    btcDeducted?: Partial<Record<'btc' | 'ckbtc', number>>;
     btcRoutes?: ('btc' | 'ckbtc')[];
     /** Send: the host asks for the PIN itself, and its say on an address (see WalletSend). */
     sendHostPin?: boolean;
@@ -161,9 +162,9 @@
     /** Swap: quote and execution (see WalletSwap). */
     onQuote?: ComponentProps<typeof WalletSwap>['onQuote'];
     onSwap?: ComponentProps<typeof WalletSwap>['onSwap'];
-    /** Swap: the host's tokens to pay with and buy, its pick of the token paid with, and a restriction (see
-     *  WalletSwap's payable, targets, onPay and restricted). */
-    swapOptions?: Pick<ComponentProps<typeof WalletSwap>, 'payable' | 'targets' | 'onPay' | 'restricted'>;
+    /** Swap: the host's tokens to pay with and buy, its pick of the token paid with, a restriction, a fixed
+     *  slippage and a minimum (see WalletSwap's payable, targets, onPay, restricted, slippagePct and minFees). */
+    swapOptions?: Pick<ComponentProps<typeof WalletSwap>, 'payable' | 'targets' | 'onPay' | 'restricted' | 'slippagePct' | 'minFees'>;
     /** Receive: chats to share to, sharing, and the QR renderer (see WalletReceive). */
     chats?: ShareChat[];
     onShare?: (v: { chatId: string; message: string; symbol: string; network: string; address: string }) => Promise<unknown> | void;
@@ -216,6 +217,7 @@
     recipientOptions,
     onSearchUsers,
     btcFees,
+    btcDeducted,
     btcRoutes,
     sendHostPin = false,
     checkAddress,
@@ -666,6 +668,7 @@
         {contacts}
         {onSearchUsers}
         {btcFees}
+        {btcDeducted}
         {btcRoutes}
         {onPickSaved}
         {onScanQr}

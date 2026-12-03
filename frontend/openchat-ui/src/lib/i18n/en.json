@@ -3526,6 +3526,7 @@
       "notEnough": "Not enough {symbol}",
       "overBalance": "More than your balance",
       "tooSmall": "Must be more than {min} {symbol} (the swap's ledger fees)",
+      "belowMinimum": "Must be at least {min} {symbol}",
       "pickFrom": "Pay with which token?",
       "pickTo": "Get which token?",
       "quoteDropNote": "Changing the amount or tokens drops this quote.",

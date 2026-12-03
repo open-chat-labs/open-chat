@@ -103,6 +103,9 @@
     onSearchUsers?: (query: string) => Promise<SendContact[]>;
     /** Current fee (in BTC) for sending BTC to a Bitcoin address natively or as ckBTC; a route without a fee can't be used. */
     btcFees?: Partial<Record<'btc' | 'ckbtc', number>>;
+    /** What each of those routes takes (in BTC) from what arrives, e.g. the minter's fee when it comes out of the amount;
+     *  nothing without it. */
+    btcDeducted?: Partial<Record<'btc' | 'ckbtc', number>>;
     /** The routes the host can send BTC to a Bitcoin address over (e.g. only `btc`: a ckBTC transfer can't reach one);
      *  both without it. */
     btcRoutes?: ('btc' | 'ckbtc')[];
@@ -139,7 +142,7 @@
     addressMemo?: boolean;
   }
 
-  let { tokens, token, address: initialAddress = '', contacts = [], onSearchUsers, btcFees = {}, btcRoutes, onPickSaved, onScanQr, onClose, onSent, onDone, canOpenChat = false, hostPin = false, checkAddress, chainRoutes, minimum, addressMemo = true }: Props = $props();
+  let { tokens, token, address: initialAddress = '', contacts = [], onSearchUsers, btcFees = {}, btcDeducted = {}, btcRoutes, onPickSaved, onScanQr, onClose, onSent, onDone, canOpenChat = false, hostPin = false, checkAddress, chainRoutes, minimum, addressMemo = true }: Props = $props();
   const t = useT();
   const i18n = getI18n();
 
@@ -199,7 +202,7 @@
   const btcMulti = $derived(mode === 'address' && tk?.symbol === 'BTC' && det === 'BTC');
   // the routes offered: Bitcoin's (the host's, else both), or the host's to another chain's address
   const routes = $derived.by((): Route[] => {
-    if (btcMulti) return (btcRoutes ? NETS.filter((x) => btcRoutes.includes(x.id)) : NETS).map((x) => ({ ...x, fee: btcFees[x.id] }));
+    if (btcMulti) return (btcRoutes ? NETS.filter((x) => btcRoutes.includes(x.id)) : NETS).map((x) => ({ ...x, fee: btcFees[x.id], deducted: btcDeducted[x.id] }));
     if (mode !== 'address' || !tk || !chainRoutes || !det || det === 'unknown') return [];
     return chainRoutes({ token: idOf(tk), chain: det, amount: n });
   });

@@ -1508,3 +1508,12 @@
 - `NavRail`: moving a pin (Move up / Move down in its menu, Alt+↑ / Alt+↓, or a drag) says its new place in a polite live region, visually hidden: "Moved to 3 of 8" (`ui.navRail.movedTo`, new). The region is emptied before each move, so the same words twice running are read again.
 - Used by the app: the web rail's community pins, which now also carry the chat list header's community menu (`menu`).
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — WalletSwap and WalletSend: the old wallet's money rules (#10827), by hand
+- `WalletSwap`: `slippagePct` (optional): the slippage every swap allows, fixed by the host. With it there's no slippage picker, and "Minimum received" and the swap step's hint use it. Without it, the user picks one as before.
+- `WalletSwap`: `minFees` (optional): the least a swap may be, in the token's fees. An amount under it is too small, and the amount reads "Must be at least {min} {symbol}" (`ui.walletSwap.belowMinimum`, new). Without it, 3 fees or less is too small, as before.
+- `WalletSend`: `btcDeducted` (optional): what each Bitcoin route takes from what arrives, shown in its fee and taken off "They receive", as a chain route's `deducted` is.
+- `WalletMain`: `btcDeducted`, passed to `WalletSend`; `swapOptions` takes `slippagePct` and `minFees`.
+- `meta.json` updated.
+- Used by the app: the web wallet's Swap at a fixed 2% slippage with a 10-fee minimum, and its Bitcoin sends, where the ckBTC minter's fee comes out of the amount.
+- Not in the design export: to take back to it.
