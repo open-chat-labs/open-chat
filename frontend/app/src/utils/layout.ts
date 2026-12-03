@@ -96,14 +96,15 @@ export type StartupLayout = { layout: AppLayout; inputs: LayoutInputs };
 
 /**
  * The site settings offer to switch this browser to ("Switch to desktop site / mobile site"): the
- * other one, if storing it as the override would mount another tree in the app. None in the apps,
+ * other one, if storing it as the override would mount another tree in the app, and that tree is a
+ * new one, whose settings offer the switch back (the old desktop tree's don't). None in the apps,
  * or in a build without the native tree, where the override changes nothing.
  */
 export function siteSwitchOffered({ layout, inputs }: StartupLayout): LayoutOverride | undefined {
     const other: LayoutOverride = layout === "v4" ? "desktop" : "mobile";
     // settings are the app's, wherever the page was loaded
     const next = selectLayout({ ...inputs, websitePage: false, override: other });
-    return next !== layout ? other : undefined;
+    return next !== layout && isNewTree(next) ? other : undefined;
 }
 
 export const STARTUP_LAYOUT_CONTEXT = "startupLayout";

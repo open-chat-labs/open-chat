@@ -210,6 +210,10 @@ describe("the site settings offer to switch to", () => {
         expect(siteSwitchOffered(app)).toBeUndefined();
         const web = { layout: "v3" as const, inputs: inputs({ webLayoutFlag: "v3" }) };
         expect(siteSwitchOffered(web)).toBeUndefined();
+        // invariant 2 (#10833): a switch is offered only when the tree it lands on offers the
+        // switch back; the old desktop tree (v1, a build without the new web UI) has none
+        const noWebUi = { ...phone, webLayoutFlag: undefined };
+        expect(siteSwitchOffered({ layout: "v4", inputs: inputs(noWebUi) })).toBeUndefined();
     });
 });
 
