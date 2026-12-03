@@ -23096,7 +23096,7 @@
       },
       {
         "name": "checkAddress",
-        "type": "(address: string, symbol: string) => boolean",
+        "type": "(address: string, symbol: string, token: string) => boolean",
         "default": null,
         "editor": null,
         "options": null,
@@ -23104,6 +23104,39 @@
         "required": false,
         "componentDefault": null,
         "doc": "Send: the host asks for the PIN itself, and its say on an address (see WalletSend)."
+      },
+      {
+        "name": "chainRoutes",
+        "type": "ComponentProps<typeof WalletSend>['chainRoutes']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Send: the routes to another chain's address, the least a send may be, and whether an address send takes a note (see WalletSend's chainRoutes, minimum and addressMemo)."
+      },
+      {
+        "name": "sendMinimum",
+        "type": "ComponentProps<typeof WalletSend>['minimum']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Send: the routes to another chain's address, the least a send may be, and whether an address send takes a note (see WalletSend's chainRoutes, minimum and addressMemo)."
+      },
+      {
+        "name": "sendAddressMemo",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "Send: the routes to another chain's address, the least a send may be, and whether an address send takes a note (see WalletSend's chainRoutes, minimum and addressMemo)."
       },
       {
         "name": "onQuote",
@@ -23867,6 +23900,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The longest name the host keeps."
+      },
+      {
+        "name": "addAddress",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Opens on the add form for this address, which can't be changed there (e.g. one just sent to); Back goes to the list. Read once, as the view opens."
       }
     ],
     "group": "features"
@@ -24044,14 +24088,47 @@
       },
       {
         "name": "checkAddress",
-        "type": "(address: string, symbol: string) => boolean",
+        "type": "(address: string, symbol: string, token: string) => boolean",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "The host's say on an address for a token (e.g. not the user's own, on a network the send can reach); without it, the detected network and the token's `nets` decide."
+        "doc": "The host's say on an address for a token (its symbol and id; e.g. not the user's own, on a network the send can reach); without it, the detected network and the token's `nets` decide."
+      },
+      {
+        "name": "chainRoutes",
+        "type": "(x: { token: string; chain: AddressNetwork; amount: number }) => SendRoute[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The routes the host sends a token (its id) over to an address Send reads as on `chain`, other than Bitcoin's (`btcRoutes`), for `amount` (in the token): offered in the network picker, the first picked. None: the address's own network, at the token's fee."
+      },
+      {
+        "name": "minimum",
+        "type": "(x: { token: string; to: string; person: boolean; network: string }) => number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The least the host sends (in the token) for a send to `to` (a user id when `person`) over `network` (the request's); the amount says so and Send can't be confirmed under it. None without it."
+      },
+      {
+        "name": "addressMemo",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "An address send takes a note (for the user's own records); false: only a send to a person offers one."
       }
     ],
     "group": "features"

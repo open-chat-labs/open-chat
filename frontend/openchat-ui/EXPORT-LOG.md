@@ -1492,4 +1492,15 @@
 - `MessageGroup`: `avatarBadge` (`{ url, label }`), a small logo over the avatar's bottom end corner, named by its label.
 - `meta.json` updated (`ChatBubble.linked`, `onOpenLinked`; `MessageGroup.avatarBadge`).
 - Used by the app: the web conversation's text messages that link to other OpenChat messages, and the platform logo on a message a Telegram, Discord or Twitch bridge relayed.
+
+## 2026-12-03 — WalletSend: other chains' routes, a minimum, the note; Save address after a send (#10825), by hand
+- `lib/networks`: `detectNetwork` reads a Solana address (`SOL`, a 32-byte key in base58, tested last). `WalletSend` and `WalletRecipients` name it Solana; `RecipientNetwork` takes `SOL`.
+- `WalletSend`: `chainRoutes` (optional): the host's routes to an address on a chain other than Bitcoin (Solana, an Ethereum address's chains), shown in the network picker Bitcoin's routes use, the first picked; the request's `network` is the route's id. A route (`SendRoute`, exported) has a `fee` on top of the amount and what the network takes from what arrives (`deducted`): the summary's network fee is both, "They receive" the amount less `deducted`, the total the amount plus `fee`; the receipt's network fee is both too. A route without `fee` can't be sent over ("Network fee unavailable"). A route's time and description are optional.
+- `WalletSend`: `minimum` (optional): the least the host sends for the send as it stands. Under it, the amount reads "The least you can send is {amount} {symbol}" (`ui.walletSend.minimumAmount`, new) in the over-balance style, and the button reads "Amount too low" (`ui.walletSend.tooLow`, new) and can't be pressed.
+- `WalletSend`: `addressMemo` (default true): false offers no note on an address send, and none goes in its request.
+- `WalletSend`, `WalletMain`: `checkAddress` gets the token's id as a third argument (two tokens can share a symbol).
+- `WalletMain`: `chainRoutes`, `sendMinimum`, `sendAddressMemo`, passed to `WalletSend`. After a send to an address that isn't in `recipients`, with `onAddRecipient`, the toast's action is "Save address" (`ui.walletMain.saveAddress`, new), which opens Recipients on its add form for that address.
+- `WalletRecipients`: `addAddress` (optional): opens on the add form for that address, read-only there; Back goes to the list.
+- `meta.json` updated.
+- Used by the app: the web wallet's Send, for ckSOL to Solana and oneSec's tokens to Ethereum, Arbitrum and Base, the minimum for a send to a person or through a minter, no note on an address send (the app doesn't keep one), and saving an address just sent to.
 - Not in the design export: to take back to it.
