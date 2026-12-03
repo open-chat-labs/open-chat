@@ -1508,3 +1508,9 @@
 - `NavRail`: moving a pin (Move up / Move down in its menu, Alt+↑ / Alt+↓, or a drag) says its new place in a polite live region, visually hidden: "Moved to 3 of 8" (`ui.navRail.movedTo`, new). The region is emptied before each move, so the same words twice running are read again.
 - Used by the app: the web rail's community pins, which now also carry the chat list header's community menu (`menu`).
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — a swap offer's details, and the hover bar at its measured width (#10807), by hand
+- `SwapOffer`: `onDetails` (optional): the amounts are a button that opens the offer's details. Without it they're only shown, as before. `meta.json` (the new prop).
+- `lib/hoverBar`: `barPlacement` and `overBubble` take the bar's width (`barW`, default `BAR_W`, the widest bar). `MessageGroup` measures the bar it shows once it's laid out and places it again at that width, so a bar with fewer buttons sits at the bubble's end too; the pointer's way to a bar beside a deleted placeholder uses it as well.
+- Used by the app: the web conversation's swap offers open a details dialog (DialogShell, ProgressTimeline); every message's hover bar.
+- Not in the design export: to take back to it.

@@ -1,6 +1,7 @@
 <!-- Swap offer, read from the viewer's side: what leaves your wallet (−) on top, what arrives (+) below, joined by an arrow.
      state: open | pending (taken, not yet settled) | done | cancelled | expired. Your own offer (side 'sent') shows Cancel offer as a quiet segment; others' offers show accent Accept swap.
      sending: still on its way (your own, before it lands), the card as it will be with "Sending offer…" where the action would go.
+     onDetails: the amounts tapped open the offer's details (by hand, 2026-12-03, #10807).
      By hand: `sending`. By hand (2026-12-03, #10803): the stamp is MessageStamp, with your own's `status` tick and a
      revealed deleted message's bin (`revealed`, `deletedBy`, `deletedAt`). -->
 <script lang="ts">
@@ -56,9 +57,11 @@
     onQuote?: () => void;
     onAccept?: () => void;
     onCancel?: () => void;
+    /** The amounts tapped: the host shows the offer's details (who took it, its escrow transfers). Without it they're only shown. */
+    onDetails?: () => void;
   }
 
-  let { side = 'received', state = 'open', give, get, expiresIn = '', doneText = 'ui.swapOffer.swapped', caption = '', canAct = true, sending = false, time, status, revealed = false, deletedBy = '', deletedAt = '', lastInGroup = true, mirror = false, quoteName = '', quoteText = '', onQuote, onAccept, onCancel }: Props = $props();
+  let { side = 'received', state = 'open', give, get, expiresIn = '', doneText = 'ui.swapOffer.swapped', caption = '', canAct = true, sending = false, time, status, revealed = false, deletedBy = '', deletedAt = '', lastInGroup = true, mirror = false, quoteName = '', quoteText = '', onQuote, onAccept, onCancel, onDetails }: Props = $props();
   const t = useT();
 
   const sent = $derived(side === 'sent');
@@ -74,7 +77,7 @@
   {#if quoteName}<ReplyQuote name={quoteName} text={quoteText} sent={side === 'sent'} tile {mirror} onOpen={onQuote} />{/if}
   <div class="stack">
     <div class="head"><span class="label"><span class="swap-icon"></span><span class="grow">{t('ui.swapOffer.title')}</span><span class="when">{when}</span></span></div>
-    <div class="legs">
+    <div class="legs" class:details={!!onDetails} onclick={onDetails} role={onDetails ? 'button' : undefined} tabindex={onDetails ? 0 : undefined}>
       {#each legs as { leg, sign, incoming }}
         <div class="leg">
           <TokenAvatar symbol={leg.symbol} mark={leg.mark ?? leg.symbol[0]} gradient={leg.gradient} size={40} />
@@ -157,6 +160,10 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+
+    &.details {
+      cursor: pointer;
+    }
   }
 
   .leg {

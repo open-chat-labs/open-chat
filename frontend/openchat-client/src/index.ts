@@ -271,6 +271,7 @@ export {
     pollAnswers,
     pollVoteChange,
     pollView,
+    pollVoters,
     totalVotes,
     voteCount,
     votedFor,

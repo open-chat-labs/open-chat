@@ -741,6 +741,42 @@ describe("swap offers", () => {
     });
 });
 
+describe("polls", () => {
+    // the votes as a public poll's are sent, naming their voters; given to an anonymous poll too,
+    // so it's the poll's own setting that hides them
+    const poll = (anonymous: boolean) =>
+        message({
+            content: {
+                kind: "poll_content",
+                votes: {
+                    total: { kind: "visible_poll_votes", votes: { 0: ["alice", "bob"] } },
+                    user: [0],
+                },
+                config: {
+                    allowMultipleVotesPerUser: false,
+                    allowUserToChangeVote: true,
+                    showVotesBeforeEndDate: true,
+                    anonymous,
+                    options: ["yes", "no"],
+                },
+                ended: false,
+            },
+        } as Partial<Message>);
+    const voters = (anonymous: boolean) => {
+        const row = messageRow(poll(anonymous), "sent", ctx).message;
+        return row.kind === "poll" ? row.options.map((o) => o.voters) : undefined;
+    };
+
+    test("a public poll shows who voted for each answer", () => {
+        expect(voters(false)).toEqual([["face:alice", "face:bob"], []]);
+    });
+
+    // #10807 invariant 1
+    test("an anonymous poll never shows who voted for what", () => {
+        expect(voters(true)).toEqual([[], []]);
+    });
+});
+
 describe("deleted messages", () => {
     const words = {
         ...ctx,

@@ -34,10 +34,14 @@ export type MessageHandlers = {
     openUrl: (url: string) => void;
     /** Accepting or cancelling a swap offer. None leaves the card without its button. */
     swap?: (msg: Message, content: P2PSwapContent, action: "accept" | "cancel") => void;
+    /** A swap offer's details: who took it, its escrow transfers. None leaves them unoffered. */
+    swapDetails?: (msg: Message, content: P2PSwapContent) => void;
     claim: (msg: Message, e: MouseEvent) => void;
     /** A prize's claim is on its way (`claimsStore`). */
     claiming: (messageId: bigint) => boolean;
     vote: (msg: Message, content: PollContent, next: number[]) => void;
+    /** A public poll's View votes: who voted for what. None leaves the card without it. */
+    viewVotes?: (msg: Message, content: PollContent) => void;
     download: (content: FileContent) => void;
     /** The conversation's voice player: one voice message plays at a time. */
     voice: VoicePlayer;
@@ -79,10 +83,14 @@ export function withHandlers(
         }
         case "p2p_swap_content": {
             const swap = handlers.swap;
+            const details = handlers.swapDetails;
+            const onDetails =
+                details === undefined ? {} : { onDetails: () => details(msg, content) };
             return swap === undefined
-                ? ({ ...row.message, canAct: false } as GroupMessage)
+                ? ({ ...row.message, ...onDetails, canAct: false } as GroupMessage)
                 : ({
                       ...row.message,
+                      ...onDetails,
                       onAccept: () => swap(msg, content, "accept"),
                       onCancel: () => swap(msg, content, "cancel"),
                   } as GroupMessage);
@@ -95,11 +103,17 @@ export function withHandlers(
                 },
                 onClaim: (e: MouseEvent) => handlers.claim(msg, e),
             } as GroupMessage;
-        case "poll_content":
+        case "poll_content": {
+            const viewVotes = handlers.viewVotes;
+            // an anonymous poll never offers its voters, whatever the card shows
             return {
                 ...row.message,
                 onVote: (next: number[]) => handlers.vote(msg, content, next),
+                ...(viewVotes === undefined || content.config.anonymous
+                    ? {}
+                    : { onViewVotes: () => viewVotes(msg, content) }),
             } as GroupMessage;
+        }
         case "file_content":
             return { ...row.message, onDownload: () => handlers.download(content) } as GroupMessage;
         case "daily_result": {
