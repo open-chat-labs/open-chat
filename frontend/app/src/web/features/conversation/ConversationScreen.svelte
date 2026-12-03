@@ -14,6 +14,7 @@
         currentUserIdStore,
         directChatBotsStore,
         favouritesStore,
+        messagesRead,
         platformModeratorStore,
         selectedChatPinnedMessagesStore,
         selectedChatSummaryStore,
@@ -109,6 +110,17 @@
               }),
     );
     const readonly = $derived(chat !== undefined && client.isChatReadOnly(chat.id));
+    // a dot on the pin while a group's or channel's pinned messages have changed since the user
+    // last looked at them, as the old desktop header's; opening them marks them read
+    // (PinnedMessages), so it follows the read state
+    const unreadPins = $derived.by(() => {
+        void $messagesRead;
+        return (
+            chat !== undefined &&
+            chat.kind !== "direct_chat" &&
+            client.unreadPinned(chat.id, chat.dateLastPinned)
+        );
+    });
     // a preview (read only) has no menu, but a platform moderator's items (freeze), as the old
     // preview footer's button
     const menuItems = $derived(
@@ -234,6 +246,8 @@
                     ? [
                           {
                               icon: "pin",
+                              label: $_("pinnedMessages"),
+                              dot: unreadPins,
                               onPress: () =>
                                   showInRightColumn(screen.rightColumn, { kind: "show_pinned" }),
                           },
