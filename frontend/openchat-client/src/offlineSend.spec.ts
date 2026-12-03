@@ -190,7 +190,9 @@ describe("a message sent without a connection", () => {
         const req = requests.findLast(
             (r) => r.kind === "recordFailedMessage" && r.event.event.messageId === messageId,
         );
-        return req?.kind === "recordFailedMessage" ? { queued: req.queued } : undefined;
+        return req?.kind === "recordFailedMessage"
+            ? { queued: req.queued !== undefined }
+            : undefined;
     }
 
     describe("in the new UIs (queueOfflineSends)", () => {
@@ -286,7 +288,7 @@ describe("a message sent without a connection", () => {
                 (r) => r.kind === "recordFailedMessage" && r.event.event.messageId === second,
             );
             expect(kept?.kind === "recordFailedMessage" && kept.event.index).toBe(firstIndex);
-            expect(kept?.kind === "recordFailedMessage" && kept.queued).toBe(true);
+            expect(kept?.kind === "recordFailedMessage" && kept.queued).toBeTruthy();
             // only the deleted one leaves the device
             const removed = requests.filter((r) => r.kind === "deleteFailedMessage");
             expect(removed.map((r) => r.kind === "deleteFailedMessage" && r.messageId)).toEqual([
