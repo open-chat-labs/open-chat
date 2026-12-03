@@ -435,7 +435,9 @@
         "direct": {
             "placeholder": "コマンドを選択するには「/」を入力してください...",
             "warning": "ボットに送信できるのはスラッシュ コマンドのみです。\n\n使用可能なコマンドを確認するには、「/」と入力してください。",
-            "warningTitle": "ボットとの直接チャット"
+            "warningTitle": "ボットとの直接チャット",
+            "installBot": "ボットをインストール",
+            "thisChat": "このチャット"
         },
         "edit": {
             "failure": "申し訳ありませんが、ボットの権限を更新できませんでした",
@@ -542,6 +544,9 @@
         },
         "register_bot": {
             "desc": "OpenChatに新しいボットを登録する"
+        },
+        "register_webhook": {
+            "desc": "このチャットにWebhookを登録する"
         },
         "search": {
             "desc": "現在のチャットで検索を開始する",
@@ -1640,10 +1645,257 @@
         "community": "コミュニティ",
         "group": "グループ"
     },
-    "levelNoun": {
-        "channel": "チャンネル",
-        "community": "コミュニティ",
-        "group": "グループ"
+    "levelText": {
+        "joinGroup": {
+            "group": "グループに参加",
+            "channel": "チャンネルに参加",
+            "community": "コミュニティに参加"
+        },
+        "access": {
+            "lockedGateInfo": {
+                "group": "このグループはロックされているため参加できません",
+                "channel": "このチャンネルはロックされているため参加できません",
+                "community": "このコミュニティはロックされているため参加できません"
+            },
+            "lapsed": {
+                "rejoin": {
+                    "group": "グループに再参加",
+                    "channel": "チャンネルに再参加",
+                    "community": "コミュニティに再参加"
+                }
+            },
+            "paymentDistributionMessage": {
+                "group": "このうち 98% はグループのオーナーに、2% は OpenChat SNS の財源に入ります。",
+                "channel": "このうち 98% はチャンネルのオーナーに、2% は OpenChat SNS の財源に入ります。",
+                "community": "このうち 98% はコミュニティのオーナーに、2% は OpenChat SNS の財源に入ります。"
+            }
+        },
+        "group": {
+            "membersOnlyInfo": {
+                "group": "このグループのメッセージはメンバーだけが見られます。",
+                "channel": "このチャンネルのメッセージはメンバーだけが見られます。",
+                "community": "このコミュニティのメッセージはメンバーだけが見られます。"
+            },
+            "privateGroup": {
+                "group": "非公開グループ",
+                "channel": "非公開チャンネル",
+                "community": "非公開コミュニティ"
+            },
+            "privateGroupInfo": {
+                "group": "ユーザーはこのグループに自由に参加できません。権限のあるメンバーに追加または招待される必要があります。",
+                "channel": "ユーザーはこのチャンネルに自由に参加できません。権限のあるメンバーに追加または招待される必要があります。",
+                "community": "ユーザーはこのコミュニティに自由に参加できません。権限のあるメンバーに追加または招待される必要があります。"
+            },
+            "inviteUsers": {
+                "group": "グループにメンバーを招待",
+                "channel": "チャンネルにメンバーを招待",
+                "community": "コミュニティにメンバーを招待"
+            }
+        },
+        "native": {
+            "invite": {
+                "notAllowed": {
+                    "owner": {
+                        "group": "このグループに招待できるのはオーナーだけです",
+                        "channel": "このチャンネルに招待できるのはオーナーだけです",
+                        "community": "このコミュニティに招待できるのはオーナーだけです"
+                    },
+                    "admin": {
+                        "group": "このグループに招待できるのは管理者だけです",
+                        "channel": "このチャンネルに招待できるのは管理者だけです",
+                        "community": "このコミュニティに招待できるのは管理者だけです"
+                    },
+                    "moderator": {
+                        "group": "このグループに招待できるのはモデレーターだけです",
+                        "channel": "このチャンネルに招待できるのはモデレーターだけです",
+                        "community": "このコミュニティに招待できるのはモデレーターだけです"
+                    },
+                    "member": {
+                        "group": "このグループに招待できるのはメンバーだけです",
+                        "channel": "このチャンネルに招待できるのはメンバーだけです",
+                        "community": "このコミュニティに招待できるのはメンバーだけです"
+                    }
+                },
+                "alwaysOnHelp": {
+                    "group": "このグループは公開されています。誰でも見つけて参加できるため、リンクは常にオンです。",
+                    "channel": "このチャンネルは公開されています。誰でも見つけて参加できるため、リンクは常にオンです。",
+                    "community": "このコミュニティは公開されています。誰でも見つけて参加できるため、リンクは常にオンです。"
+                },
+                "shareViaLinkHelp": {
+                    "group": "リンクを知っている人は誰でもこのグループに参加できます。",
+                    "channel": "リンクを知っている人は誰でもこのチャンネルに参加できます。",
+                    "community": "リンクを知っている人は誰でもこのコミュニティに参加できます。"
+                }
+            },
+            "details": {
+                "members": {
+                    "lapsedNote": {
+                        "group": "このグループのアクセス条件を満たさなくなったメンバーです。条件は「アクセス条件」で設定したスケジュールで再確認されます。",
+                        "channel": "このチャンネルのアクセス条件を満たさなくなったメンバーです。条件は「アクセス条件」で設定したスケジュールで再確認されます。",
+                        "community": "このコミュニティのアクセス条件を満たさなくなったメンバーです。条件は「アクセス条件」で設定したスケジュールで再確認されます。"
+                    },
+                    "blockedNote": {
+                        "group": "このグループからブロックされた人です。ブロックを解除すると再び参加できます。",
+                        "channel": "このチャンネルからブロックされた人です。ブロックを解除すると再び参加できます。",
+                        "community": "このコミュニティからブロックされた人です。ブロックを解除すると再び参加できます。"
+                    },
+                    "removeFrom": {
+                        "group": "グループから削除",
+                        "channel": "チャンネルから削除",
+                        "community": "コミュニティから削除"
+                    }
+                }
+            }
+        },
+        "verified": {
+            "nameChangeWarning": {
+                "group": "このグループの名前を変更すると、認証済みステータスが失われます！",
+                "channel": "このチャンネルの名前を変更すると、認証済みステータスが失われます！",
+                "community": "このコミュニティの名前を変更すると、認証済みステータスが失われます！"
+            }
+        },
+        "confirmMakeGroupPublic": {
+            "group": "このグループを本当に公開しますか？\n\n既存のメッセージは非公開のままで、新しいメッセージはすべて公開されます。",
+            "channel": "このチャンネルを本当に公開しますか？\n\n既存のメッセージは非公開のままで、新しいメッセージはすべて公開されます。",
+            "community": "このコミュニティを本当に公開しますか？\n\n既存のメッセージは非公開のままで、新しいメッセージはすべて公開されます。"
+        },
+        "confirmMakeGroupPrivate": {
+            "group": "このグループを本当に非公開にしますか？",
+            "channel": "このチャンネルを本当に非公開にしますか？",
+            "community": "このコミュニティを本当に非公開にしますか？"
+        },
+        "invite": {
+            "confirmReset": {
+                "group": "グループのリンクをリセットしてもよろしいですか？現在のリンクではグループに参加できなくなります。",
+                "channel": "チャンネルのリンクをリセットしてもよろしいですか？現在のリンクではチャンネルに参加できなくなります。",
+                "community": "コミュニティのリンクをリセットしてもよろしいですか？現在のリンクではコミュニティに参加できなくなります。"
+            }
+        },
+        "leaveGroup": {
+            "group": "グループを退出",
+            "channel": "チャンネルを退出",
+            "community": "コミュニティを退出"
+        },
+        "joinGroupFailed": {
+            "group": "グループに参加できません",
+            "channel": "チャンネルに参加できません",
+            "community": "コミュニティに参加できません"
+        },
+        "deleteGroupSuccess": {
+            "group": "グループを削除しました",
+            "channel": "チャンネルを削除しました",
+            "community": "コミュニティを削除しました"
+        },
+        "ownerCantLeave": {
+            "group": "グループを退出する前に、別のオーナーを追加する必要があります",
+            "channel": "チャンネルを退出する前に、別のオーナーを追加する必要があります",
+            "community": "コミュニティを退出する前に、別のオーナーを追加する必要があります"
+        },
+        "failedToLeaveGroup": {
+            "group": "グループからの退出中にエラーが発生しました",
+            "channel": "チャンネルからの退出中にエラーが発生しました",
+            "community": "コミュニティからの退出中にエラーが発生しました"
+        },
+        "deleteGroupFailure": {
+            "group": "グループを削除できません",
+            "channel": "チャンネルを削除できません",
+            "community": "コミュニティを削除できません"
+        },
+        "publicGroupWithN": {
+            "group": "公開グループ・メンバー {number} 人",
+            "channel": "公開チャンネル・メンバー {number} 人",
+            "community": "公開コミュニティ・メンバー {number} 人"
+        },
+        "privateGroupWithN": {
+            "group": "非公開グループ・メンバー {number} 人",
+            "channel": "非公開チャンネル・メンバー {number} 人",
+            "community": "非公開コミュニティ・メンバー {number} 人"
+        },
+        "groupDescTooLong": {
+            "group": "グループの説明が長すぎます",
+            "channel": "チャンネルの説明が長すぎます",
+            "community": "コミュニティの説明が長すぎます"
+        },
+        "groupNameReserved": {
+            "group": "このグループ名は予約されています",
+            "channel": "このチャンネル名は予約されています",
+            "community": "このコミュニティ名は予約されています"
+        },
+        "groupNameTooLong": {
+            "group": "グループ名が長すぎます",
+            "channel": "チャンネル名が長すぎます",
+            "community": "コミュニティ名が長すぎます"
+        },
+        "groupNameTooShort": {
+            "group": "グループ名が短すぎます",
+            "channel": "チャンネル名が短すぎます",
+            "community": "コミュニティ名が短すぎます"
+        },
+        "groupAlreadyExists": {
+            "group": "その名前の公開グループはすでに存在します",
+            "channel": "その名前の公開チャンネルはすでに存在します",
+            "community": "その名前の公開コミュニティはすでに存在します"
+        },
+        "maxGroupsCreated": {
+            "group": "作成できるグループの上限に達しています",
+            "channel": "作成できるチャンネルの上限に達しています",
+            "community": "作成できるコミュニティの上限に達しています"
+        },
+        "groupCreatedBy": {
+            "group": "{username} がグループを作成しました",
+            "channel": "{username} がチャンネルを作成しました",
+            "community": "{username} がコミュニティを作成しました"
+        },
+        "addedBy": {
+            "group": "{changedBy} が {changed} をグループに追加しました",
+            "channel": "{changedBy} が {changed} をチャンネルに追加しました",
+            "community": "{changedBy} が {changed} をコミュニティに追加しました"
+        },
+        "invitedBy": {
+            "group": "{changedBy} が {changed} をグループに招待しました",
+            "channel": "{changedBy} が {changed} をチャンネルに招待しました",
+            "community": "{changedBy} が {changed} をコミュニティに招待しました"
+        },
+        "removedBy": {
+            "group": "{changedBy} が {changed} をグループから削除しました",
+            "channel": "{changedBy} が {changed} をチャンネルから削除しました",
+            "community": "{changedBy} が {changed} をコミュニティから削除しました"
+        },
+        "groupNameChangedBy": {
+            "group": "{changedBy} がグループ名を変更しました",
+            "channel": "{changedBy} がチャンネル名を変更しました",
+            "community": "{changedBy} がコミュニティ名を変更しました"
+        },
+        "groupDescChangedBy": {
+            "group": "{changedBy} がグループの説明を変更しました",
+            "channel": "{changedBy} がチャンネルの説明を変更しました",
+            "community": "{changedBy} がコミュニティの説明を変更しました"
+        },
+        "groupAvatarChangedBy": {
+            "group": "{changedBy} がグループのアバターを変更しました",
+            "channel": "{changedBy} がチャンネルのアバターを変更しました",
+            "community": "{changedBy} がコミュニティのアバターを変更しました"
+        },
+        "groupVisibilityChangedBy": {
+            "group": "{changedBy} がグループの公開範囲を変更しました",
+            "channel": "{changedBy} がチャンネルの公開範囲を変更しました",
+            "community": "{changedBy} がコミュニティの公開範囲を変更しました"
+        },
+        "permissionsChangedBy": {
+            "group": "{changedBy} がグループの権限を変更しました",
+            "channel": "{changedBy} がチャンネルの権限を変更しました",
+            "community": "{changedBy} がコミュニティの権限を変更しました"
+        },
+        "nUsersJoined": {
+            "group": "{number} 人のユーザーがグループに参加しました",
+            "channel": "{number} 人のユーザーがチャンネルに参加しました",
+            "community": "{number} 人のユーザーがコミュニティに参加しました"
+        },
+        "userJoined": {
+            "group": "{username} がグループに参加しました",
+            "channel": "{username} がチャンネルに参加しました",
+            "community": "{username} がコミュニティに参加しました"
+        }
     },
     "light": "ライト",
     "linkCopiedToClipboard": "リンクをクリップボードにコピー",
@@ -3040,6 +3292,7 @@
     "no": "いいえ",
     "noAccess": "アクセスなし",
     "noAccessText": "申し訳ありませんが、アクセスしようとしているコミュニティ、グループ、またはチャネルにアクセスすることができません。",
+    "pageNotFound": "ページが見つかりません",
     "noAudio": "お使いのブラウザは埋め込みオーディオに対応していません",
     "noChangeToStorage": "アップグレード価格を計算できるように、上のスライダーを使用して新しいストレージ制限を選択してください。",
     "noChannelSelected": "現在選択されているチャンネルはありません",

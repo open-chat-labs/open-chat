@@ -5,11 +5,12 @@ import {
     roleAsText,
     type AggregateCommonEvents,
     type ChatEvent,
+    type InterpolationValues,
     type Level,
     type MessageFormatter,
     type UserLookup,
 } from "@client";
-import { levelWord, type LevelWords } from "@i18n/levelWords";
+import { formatWithLevel, type LevelWords } from "@i18n/levelWords";
 
 export type EventTextContext = {
     /** The app's translator ($_). */
@@ -75,46 +76,58 @@ function members(ctx: EventTextContext, userIds: string[], truncate: boolean): s
     );
 }
 
-function levelText(ctx: EventTextContext, words: LevelWords): string {
-    return levelWord(ctx.formatter, ctx.level, true, words);
+// A message that may name the chat's level, mid-sentence, in the given words
+function withLevel(
+    ctx: EventTextContext,
+    words: LevelWords,
+): (key: string, values?: InterpolationValues) => string {
+    return (key, values = {}) =>
+        formatWithLevel(ctx.formatter, key, values, ctx.level, true, words);
 }
 
 /**
  * The line an event other than a message shows in the timeline (markdown, names in bold), the
- * same in every tree but for the level's word; none for a change the reader isn't shown (rules
- * left off, a visibility change with nothing in it, an invite link the reader can't share).
+ * same in every tree but for how it names the level; none for a change the reader isn't shown
+ * (rules left off, a visibility change with nothing in it, an invite link the reader can't share).
  *
  * The old trees call `timelineEventText` (the level from `level.*`, lower-cased, as always); the
- * new UIs `timelineEventTextNewUi` (`levelNoun.*`), which lint holds them to.
+ * new UIs `timelineEventTextNewUi` (each line's whole phrase per level, `levelText.*`), which lint
+ * holds them to.
  */
 export function timelineEventText(event: TextEvent, ctx: EventTextContext): string | undefined {
     return eventText(event, ctx, "level");
 }
 
-/** `timelineEventText` for the new UIs: the level named with `levelNoun.*`. */
+/** `timelineEventText` for the new UIs: each line's whole phrase for the level, `levelText.*`. */
 export function timelineEventTextNewUi(
     event: TextEvent,
     ctx: EventTextContext,
 ): string | undefined {
-    return eventText(event, ctx, "levelNoun");
+    return eventText(event, ctx, "levelText");
 }
 
 function eventText(event: TextEvent, ctx: EventTextContext, words: LevelWords): string | undefined {
     const t = ctx.formatter;
-    const level = levelText(ctx, words);
+    const tl = withLevel(ctx, words);
     const membersChanged = (key: string, userIds: string[], changedBy: string) =>
-        t(key, {
-            values: { changed: members(ctx, userIds, true), changedBy: by(ctx, changedBy), level },
-        });
+        tl(key, { changed: members(ctx, userIds, true), changedBy: by(ctx, changedBy) });
     const groupChanged = (changed: string, changedBy: string) =>
-        t("groupChangedBy", { values: { changed, changedBy: by(ctx, changedBy), level } });
-    const property = (key: string) => t(key, { values: { level } });
+        tl("groupChangedBy", { changed, changedBy: by(ctx, changedBy) });
+    // The old trees put "{level} name" in groupChangedBy's {changed}; the new UIs have the whole
+    // sentence per level, as the article before {changed} must agree with it
+    const propertyChanged = (
+        property: "groupName" | "groupDesc" | "groupAvatar",
+        changedBy: string,
+    ) =>
+        words === "level"
+            ? groupChanged(tl(property), changedBy)
+            : tl(`${property}ChangedBy`, { changedBy: by(ctx, changedBy) });
     const bot = (key: string, botId: string, changedBy: string) =>
         t(key, { values: { botname: ctx.botName(botId), username: by(ctx, changedBy) } });
 
     switch (event.kind) {
         case "group_chat_created":
-            return t("groupCreatedBy", { values: { username: by(ctx, event.created_by), level } });
+            return tl("groupCreatedBy", { username: by(ctx, event.created_by) });
         case "direct_chat_created":
             return t("directChatCreatedAt");
         case "members_added":
@@ -128,11 +141,11 @@ function eventText(event: TextEvent, ctx: EventTextContext, words: LevelWords): 
         case "users_unblocked":
             return membersChanged("unblockedBy", event.userIds, event.unblockedBy);
         case "name_changed":
-            return groupChanged(property("groupName"), event.changedBy);
+            return propertyChanged("groupName", event.changedBy);
         case "desc_changed":
-            return groupChanged(property("groupDesc"), event.changedBy);
+            return propertyChanged("groupDesc", event.changedBy);
         case "avatar_changed":
-            return groupChanged(property("groupAvatar"), event.changedBy);
+            return propertyChanged("groupAvatar", event.changedBy);
         case "gate_updated":
             return groupChanged(t("access.gate").toLowerCase(), event.updatedBy);
         case "external_url_updated":
@@ -153,9 +166,7 @@ function eventText(event: TextEvent, ctx: EventTextContext, words: LevelWords): 
             if (event.public === undefined && event.messagesVisibleToNonMembers === undefined) {
                 return undefined;
             }
-            return t("groupVisibilityChangedBy", {
-                values: { changedBy: by(ctx, event.changedBy), level },
-            });
+            return tl("groupVisibilityChangedBy", { changedBy: by(ctx, event.changedBy) });
         case "group_invite_code_changed":
             if (!ctx.canInvite) return undefined;
             return t("groupInviteChangedBy", {
@@ -165,9 +176,7 @@ function eventText(event: TextEvent, ctx: EventTextContext, words: LevelWords): 
                 },
             });
         case "permissions_changed":
-            return t("permissionsChangedBy", {
-                values: { changedBy: by(ctx, event.changedBy), level },
-            });
+            return tl("permissionsChangedBy", { changedBy: by(ctx, event.changedBy) });
         case "events_ttl_updated":
             return event.newTimeToLive !== undefined
                 ? t("disappearingMessages.timeUpdatedBy", {
@@ -216,12 +225,12 @@ export function aggregateEventText(
     return aggregateText(event, ctx, "level");
 }
 
-/** `aggregateEventText` for the new UIs: the level named with `levelNoun.*`. */
+/** `aggregateEventText` for the new UIs: each line's whole phrase for the level, `levelText.*`. */
 export function aggregateEventTextNewUi(
     event: AggregateCommonEvents,
     ctx: EventTextContext,
 ): AggregateEventText {
-    return aggregateText(event, ctx, "levelNoun");
+    return aggregateText(event, ctx, "levelText");
 }
 
 function aggregateText(
@@ -230,17 +239,15 @@ function aggregateText(
     words: LevelWords,
 ): AggregateEventText {
     const t = ctx.formatter;
-    const level = levelText(ctx, words);
+    const tl = withLevel(ctx, words);
     const joined = event.usersJoined;
     const deleted = event.messagesDeleted.length;
     return {
         joined:
             joined.size > 10
-                ? t("nUsersJoined", { values: { number: joined.size.toString(), level } })
+                ? tl("nUsersJoined", { number: joined.size.toString() })
                 : joined.size > 0
-                  ? t("userJoined", {
-                        values: { username: members(ctx, [...joined], false), level },
-                    })
+                  ? tl("userJoined", { username: members(ctx, [...joined], false) })
                   : undefined,
         deleted:
             deleted === 0

@@ -1557,3 +1557,8 @@
 - `meta.json`: the three props added to `UserDialog`'s entry.
 - Used by the app: the web user card (v3 web UI polish, #10810).
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — BotDialog: the install button's label (#10796), by hand
+- `BotDialog`: new `installLabel` (optional, `ui.botDialog.installIntoGroup` by default), the install step's button, for a place that isn't a group. `meta.json` updated.
+- Used by the app: a bot opened from a direct chat with it says "Install bot", with "this chat" as its `groupName`, where it said "Install into group" and "this group".
+- Not in the design export: to take back to it.

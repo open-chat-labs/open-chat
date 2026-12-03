@@ -119,18 +119,29 @@ describe("a run of joins, deletions and role changes", () => {
     });
 });
 
-/** Invariant: the new UIs name the level with levelNoun.*; the old trees keep level.*, lower-cased. */
-describe("the level's word", () => {
-    // French level.channel is "Canaliser" (a verb), levelNoun.channel "canal"; German "Gruppe"
+/** Invariant: the new UIs' timeline names the level with a whole phrase per level; the old trees keep level.*, lower-cased. */
+describe("how a line names the level", () => {
+    // French level.channel is "Canaliser" (a verb); the new UIs have a phrase per level instead.
+    // A key this table lacks comes back as the key, as svelte-i18n does.
     const words: Record<string, string> = {
         "level.channel": "Canaliser",
-        "levelNoun.channel": "canal",
-        "level.group": "Gruppe",
-        "levelNoun.group": "Gruppe",
+        "levelText.addedBy.channel": "{changedBy} a ajouté {changed} au canal",
+        "levelText.userJoined.channel": "{username} a rejoint le canal",
+        "levelText.groupNameChangedBy.channel": "{changedBy} a modifié le nom du canal",
     };
-    const formatter: EventTextContext["formatter"] = (key, options) =>
-        words[key] ?? `${key}${JSON.stringify(options?.values ?? {})}`;
+    const formatter: EventTextContext["formatter"] = (key, options) => {
+        const message = words[key];
+        if (message === undefined) {
+            return key.startsWith("levelText.")
+                ? key
+                : `${key}${JSON.stringify(options?.values ?? {})}`;
+        }
+        return message.replace(/\{(\w+)\}/g, (_, name) => String(options?.values?.[name]));
+    };
+    const fr: EventTextContext = { ...ctx, formatter };
     const added = { kind: "members_added", userIds: ["bob"], addedBy: "alice" } as TextEvent;
+    const renamed = { kind: "name_changed", changedBy: "alice" } as TextEvent;
+    const blocked = { kind: "users_blocked", userIds: ["bob"], blockedBy: "alice" } as TextEvent;
     const joined: AggregateCommonEvents = {
         kind: "aggregate_common_events",
         usersJoined: new Set(["bob"]),
@@ -138,25 +149,24 @@ describe("the level's word", () => {
         rolesChanged: new Map(),
         messagesDeleted: [],
     };
-    const fr: EventTextContext = { ...ctx, formatter };
-    const de: EventTextContext = { ...ctx, formatter, level: "group" };
 
     test("the old trees' timeline is unchanged", () => {
         expect(timelineEventText(added, fr)).toContain('"level":"canaliser"');
-        expect(timelineEventText(added, de)).toContain('"level":"gruppe"');
         expect(aggregateEventText(joined, fr).joined).toContain('"level":"canaliser"');
-        expect(aggregateEventText(joined, de).joined).toContain('"level":"gruppe"');
+        expect(timelineEventText(renamed, fr)).toBe(
+            'groupChangedBy{"changed":"groupName{\\"level\\":\\"canaliser\\"}","changedBy":"**Alice**","level":"canaliser"}',
+        );
     });
 
-    test("the new UIs' timeline uses the noun as it reads mid-sentence", () => {
-        expect(timelineEventTextNewUi(added, fr)).toContain('"level":"canal"');
-        expect(timelineEventTextNewUi(added, de)).toContain('"level":"Gruppe"');
-        expect(aggregateEventTextNewUi(joined, fr).joined).toContain('"level":"canal"');
-        expect(aggregateEventTextNewUi(joined, de).joined).toContain('"level":"Gruppe"');
+    test("the new UIs' timeline uses the line's phrase for the level", () => {
+        expect(timelineEventTextNewUi(added, fr)).toBe("**Alice** a ajouté **Bob** au canal");
+        expect(aggregateEventTextNewUi(joined, fr).joined).toBe("**Bob** a rejoint le canal");
+        expect(timelineEventTextNewUi(renamed, fr)).toBe("**Alice** a modifié le nom du canal");
     });
 
-    test("only the level's word differs between the two", () => {
-        const swap = (s: string | undefined) => s?.replace("canaliser", "canal");
-        expect(swap(timelineEventText(added, fr))).toBe(timelineEventTextNewUi(added, fr));
+    test("the new UIs show a line that doesn't name the level as it is", () => {
+        expect(timelineEventTextNewUi(blocked, fr)).toBe(
+            'blockedBy{"changed":"**Bob**","changedBy":"**Alice**"}',
+        );
     });
 });

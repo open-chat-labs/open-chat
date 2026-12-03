@@ -187,11 +187,12 @@ export function interpolate(formatter: MessageFormatter, resourceKey: ResourceKe
 }
 
 /**
- * The new UIs' (src/web, src/native) text for a resource key: {level} from `levelNoun.*`, the
- * nouns correct in every language. The old trees keep `interpolate`.
+ * The new UIs' (src/web, src/native) text for a resource key: a key with a level is its whole
+ * phrase for that level, `levelText.<key>.<level>`, correct in every language. The old trees keep
+ * `interpolate`.
  */
 export function interpolateNewUi(formatter: MessageFormatter, resourceKey: ResourceKey): string {
-    return interpolateWith(formatter, resourceKey, "levelNoun");
+    return interpolateWith(formatter, resourceKey, "levelText");
 }
 
 export const editmode = writable<boolean>(false);

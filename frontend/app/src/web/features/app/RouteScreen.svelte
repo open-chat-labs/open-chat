@@ -51,7 +51,7 @@
         <!-- TODO(design): no not-found page in the design; this is the existing page's copy -->
         <EmptyState
             preset="no-results"
-            title="Page not found"
+            title={$_("pageNotFound")}
             body=" "
             actionLabel="ui.navRail.home"
             actionHandler={() => navigate("/")} />

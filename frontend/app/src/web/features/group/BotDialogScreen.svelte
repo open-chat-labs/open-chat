@@ -86,16 +86,19 @@
         !$anonUserStore && (location.kind === "direct_chat" || client.canManageBots(location)),
     );
 
-    // the group's or community's name; a DM's install says "this group", as the old trees' installer
-    // says "Install bot into group" there. TODO(design): a DM's own words
+    // the group's or community's name, or "this chat" for the user's direct chat with the bot
     const place = $derived(
         location.kind === "community"
             ? ($selectedCommunitySummaryStore?.name ?? "")
             : location.kind === "direct_chat"
-              ? undefined
+              ? $_("bots.direct.thisChat")
               : $selectedChatSummaryStore?.kind === "group_chat"
                 ? $selectedChatSummaryStore.name
                 : "",
+    );
+    // "Install bot" in a direct chat; the library's "Install into group" elsewhere
+    const installLabel = $derived(
+        location.kind === "direct_chat" ? $_("bots.direct.installBot") : undefined,
     );
 
     // the dialog stays open and says it failed when these reject
@@ -133,6 +136,7 @@
     bot={definition}
     permissions={permissions.permissions}
     groupName={place}
+    {installLabel}
     installed={installed !== undefined}
     {canManage}
     onInstall={save}
