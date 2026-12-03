@@ -7,7 +7,7 @@
     import "@openchat/ui/src/lib/styles/global.css";
 
     import "@i18n/i18n";
-    import { i18nKey, localeLoadFailed, reviewingTranslations } from "@i18n/i18n";
+    import { localeLoadFailed, reviewingTranslations } from "@i18n/i18n";
     import { addUiMessages, uiTranslate } from "@i18n/openchatUi";
     import { installBehaviours } from "@openchat/ui/src/lib/behaviours";
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
@@ -41,7 +41,7 @@
     } from "@client";
     import { onMount, setContext } from "svelte";
     import { _, isLoading, json, locale } from "svelte-i18n";
-    import { toastStore } from "@src/stores/toast";
+    import { handOverInviteReferral } from "@utils/native/inviteReferral";
     import { hostHaptics } from "./haptics";
     import { nativeOs } from "./platform";
     import { nativeViewport } from "./viewport";
@@ -100,14 +100,15 @@
 
     followDocumentDirection();
 
-    // A share from another app for no chat in particular needs the chat picker, which isn't built
-    // yet (#10832): say so rather than drop it. A Direct Share to a chat goes to its draft.
-    function shareUnavailable() {
-        toastStore.showFailureToast(i18nKey("native.shareUnavailable"));
+    // A share from another app for no chat in particular waits for the chat picker
+    // (pendingShareStore: features/share/AppShareSheet); a Direct Share to a chat goes to its draft
+    function setUpNativeApp() {
+        setupNativeApp(client, videoBridgeUrl);
     }
 
-    function setUpNativeApp() {
-        setupNativeApp(client, videoBridgeUrl, shareUnavailable);
+    // the referrer of an invite link that opened the app, for Pick a username before sign-in
+    if (client.isNativeApp()) {
+        void handOverInviteReferral(client);
     }
 
     onMount(() => {

@@ -2,7 +2,10 @@ import {
     allChatsStore,
     chatsInitialisedStore,
     messagesRead,
+    selectedChatIdStore,
+    selectedThreadIdStore,
     subscribe,
+    type ChatIdentifier,
     type ChatSummary,
 } from "@client";
 import { releaseNotifications, type NotificationIdentifier } from "tauri-plugin-oc-api";
@@ -38,6 +41,26 @@ function contextKey(id: NotificationIdentifier): string {
     }
 }
 
+/** How the shell groups a chat's notifications, or those of a thread in it (a DM has none) */
+export function notificationIdOf(
+    chatId: ChatIdentifier,
+    threadIndex?: number,
+): NotificationIdentifier {
+    switch (chatId.kind) {
+        case "direct_chat":
+            return { kind: "dms", senderId: chatId.userId };
+        case "group_chat":
+            return { kind: "group", groupId: chatId.groupId, threadIndex };
+        case "channel":
+            return {
+                kind: "channel",
+                communityId: chatId.communityId,
+                channelId: chatId.channelId,
+                threadIndex,
+            };
+    }
+}
+
 /** Every chat with a message, and each of its threads, with what's unread in it */
 export function notificationContexts(
     chats: Iterable<ChatSummary>,
@@ -49,27 +72,12 @@ export function notificationContexts(
         const latestMessageIndex = chat.latestMessage?.event.messageIndex;
         if (latestMessageIndex === undefined) continue;
         const unread = unreadInChat(chat);
-        if (chat.kind === "direct_chat") {
-            contexts.push({
-                id: { kind: "dms", senderId: chat.id.userId },
-                latestMessageIndex,
-                unread,
-            });
-            continue;
-        }
-        const id: NotificationIdentifier =
-            chat.kind === "group_chat"
-                ? { kind: "group", groupId: chat.id.groupId }
-                : {
-                      kind: "channel",
-                      communityId: chat.id.communityId,
-                      channelId: chat.id.channelId,
-                  };
-        contexts.push({ id, latestMessageIndex, unread });
+        contexts.push({ id: notificationIdOf(chat.id), latestMessageIndex, unread });
+        if (chat.kind === "direct_chat") continue;
         for (const thread of chat.membership.latestThreads) {
             const threadIndex = thread.threadRootMessageIndex;
             contexts.push({
-                id: { ...id, threadIndex },
+                id: notificationIdOf(chat.id, threadIndex),
                 latestMessageIndex: thread.latestMessageIndex,
                 unread: unreadInThread(chat, threadIndex, thread.latestMessageIndex),
             });
@@ -129,11 +137,23 @@ export function releaseNotificationsReadElsewhere(): void {
     subscribe("chatsCaughtUp", () => {
         if (before === undefined) return;
         const now = currentContexts();
-        for (const id of readElsewhere(before, now)) {
-            releaseNotifications(id).catch((err) =>
-                console.warn("Unable to release notifications", err),
-            );
-        }
+        for (const id of readElsewhere(before, now)) release(id);
         before = readMarks(now);
     });
+}
+
+/** Native apps only. A chat's notifications go as it's opened, a thread's as it's opened. */
+export function releaseNotificationsOnOpen(): void {
+    selectedChatIdStore.subscribe((chatId) => {
+        if (chatId !== undefined) release(notificationIdOf(chatId));
+    });
+    selectedThreadIdStore.subscribe((thread) => {
+        if (thread !== undefined) {
+            release(notificationIdOf(thread.chatId, thread.threadRootMessageIndex));
+        }
+    });
+}
+
+function release(id: NotificationIdentifier): void {
+    releaseNotifications(id).catch((err) => console.warn("Unable to release notifications", err));
 }

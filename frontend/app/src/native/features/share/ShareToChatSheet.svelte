@@ -1,7 +1,8 @@
-<!-- Share to chat, from a solved puzzle (native plan 14): a sheet of the chats the user can send
-     text in (`chatsToShareTo`, as the forward sheet and the web's picker list them, the sections
-     theirs: forward.adapter) with a search. Tapping one picks it: the host takes the result into that
-     chat's draft and opens it, nothing sent until the user sends it (as the web's share). -->
+<!-- Share to chat, from a solved puzzle (native plan 14) or from another app (AppShareSheet): a
+     sheet of the chats the user can send text in (`chatsToShareTo`, as the forward sheet and the
+     web's picker list them, the sections theirs: forward.adapter) with a search. Tapping one picks
+     it: the host takes what's shared into that chat's draft and opens it, nothing sent until the
+     user sends it (as the web's share). -->
 <script lang="ts">
     import {
         allUsersStore,
@@ -25,8 +26,11 @@
 
     type Props = {
         open: boolean;
-        /** What's shared, as the picker names it (shareItem): the puzzle, then its game and time. */
-        item: { title: string; sub: string } | undefined;
+        /**
+         * What's shared, as the picker names it: a puzzle's result (shareItem: the puzzle, then
+         * its game and time) under a trophy, or what another app shared.
+         */
+        item: { title: string; sub: string; icon: "trophy" | "share" } | undefined;
         onClose: () => void;
         onPick: (chatId: ChatIdentifier) => void;
     };
@@ -75,10 +79,10 @@
     <div class="top">
         {#if item !== undefined}
             <div class="item">
-                <span class="item-icon"></span>
+                <span class="item-icon {item.icon}"></span>
                 <span class="item-text">
                     <span class="item-title">{item.title}</span>
-                    <span class="item-sub">{item.sub}</span>
+                    {#if item.sub}<span class="item-sub">{item.sub}</span>{/if}
                 </span>
             </div>
         {/if}
@@ -153,6 +157,18 @@
             height: 18px;
             mask: var(--icon-trophy) center/contain no-repeat;
             background: var(--status-chit);
+        }
+
+        // what another app shared, as the forward sheet's message
+        &.share {
+            background: var(--overlay-2);
+
+            &::after {
+                width: 16px;
+                height: 16px;
+                mask-image: var(--icon-share);
+                background: var(--ink-2);
+            }
         }
     }
 

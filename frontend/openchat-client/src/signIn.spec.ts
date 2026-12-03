@@ -640,6 +640,23 @@ describe("signing in", () => {
             expect(await client.getReferringUser()).toBeUndefined();
         });
 
+        /** Invariant (#10832): an invite link's `ref`, handed over before the URL has it (a native
+         * app opened by the link while signed out), is the referrer the sign-up credits, exactly. */
+        test("a referral code handed over from an invite link is the referrer", async () => {
+            const referrer = "rrkah-fqaaa-aaaaa-aaaaq-cai";
+            vi.stubGlobal("gtag", vi.fn());
+            const lookUp = vi.spyOn(client, "getUser").mockResolvedValue(undefined);
+            try {
+                expect(client.captureReferralCode(referrer)).toBe(true);
+                await client.getReferringUser();
+                expect(lookUp).toHaveBeenCalledWith(referrer);
+                // not a user id: never kept
+                expect(client.captureReferralCode("someone")).toBe(false);
+            } finally {
+                client.clearReferralCode();
+            }
+        });
+
         // #10580: the passkey made, its identity loaded, but no OpenChat identity made for it (the
         // replica stalled or refused): the sign-up ends signed in or says why, and never signs out
         describe("when the passkey's OpenChat identity can't be made", () => {

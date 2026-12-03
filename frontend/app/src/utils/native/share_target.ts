@@ -4,10 +4,10 @@ import {
     type ChatIdentifier,
     LazyFile,
     chatListScopeStore,
-    localUpdates,
     OpenChat,
     routeForChatIdentifier,
 } from "@client";
+import { putShareInDraft } from "@src/logic/share/shareToDraft";
 import { get } from "svelte/store";
 import type { Share } from "../share";
 import { navigate } from "@utils/navigation";
@@ -99,63 +99,15 @@ export function shortcutIdToChatId(s: string): ChatIdentifier | undefined {
 }
 
 /**
- * Drop the share content into the chat's draft and navigate to it. Used by
- * the Direct Share fast-path; the modal-picker path goes through the existing
- * "shareMessage" event in {@link handleShareTarget} instead.
- */
-export function shareToChat(
-    client: OpenChat,
-    chatId: ChatIdentifier,
-    shareTarget: ShareTarget,
-): void {
-    const text = shareTarget.text ?? "";
-    if (text.length > 0) {
-        localUpdates.draftMessages.setTextContent({ chatId }, text);
-    }
-    const firstFile = shareTarget.files[0];
-    if (firstFile) {
-        const lazy = LazyFile.fromUrl(
-            convertFileSrc(firstFile.path),
-            firstFile.name,
-            firstFile.mimeType ?? "application/octet-stream",
-            firstFile.size,
-        );
-        client
-            .messageContentFromFile(lazy, { chatId })
-            .then((content) => localUpdates.draftMessages.setAttachment({ chatId }, content))
-            .catch((err) => console.error("Failed to attach shared file", err));
-    }
-    // A cold-start share arrives before the app has landed on its chat list, so the router
-    // opens it once it has (coldStart.svelte.ts)
-    const path = routeForChatIdentifier(get(chatListScopeStore).kind, chatId);
-    if (!coldStartIntents.parkUnlessLanded(path)) {
-        navigate(path);
-    }
-}
-
-/** Where a share for no chat in particular goes: the App tree's chat picker. */
-export type PickShareChat = (share: Share) => void;
-
-/**
- * Entry point for incoming share-target events. Routes to either the Direct
- * Share fast-path (when the share carries a known shortcut id) or the generic
- * picker flow: by default the in-app share infrastructure (pendingShareStore,
- * which components_mobile's SlidingModals reads), else the tree's `pickChat`.
+ * Entry point for incoming share-target events. A Direct Share (a known shortcut id) goes into its
+ * chat's draft, which opens; any other share waits for the user to pick a chat (pendingShareStore,
+ * which the App tree's chat picker reads: components_mobile's SlidingModals, src/native's
+ * AppShareSheet), and goes to no chat until they do.
  */
 export function handleShareTarget(
-    client: OpenChat,
+    client: Pick<OpenChat, "messageContentFromFile">,
     shareTarget: ShareTarget,
-    pickChat: PickShareChat = (share) => pendingShareStore.set(share),
 ): void {
-    if (shareTarget.shortcutId) {
-        const chatId = shortcutIdToChatId(shareTarget.shortcutId);
-        if (chatId !== undefined) {
-            shareToChat(client, chatId, shareTarget);
-            return;
-        }
-        // Unrecognised shortcut id — fall through to the picker.
-    }
-
     const text = shareTarget.text ?? "";
     // Wrap each shared file path in a LazyFile so messageContentFromFile can
     // stream bytes through Tauri's asset protocol instead of buffering them
@@ -182,8 +134,22 @@ export function handleShareTarget(
         url: undefined,
         files: files as unknown as File[],
     };
-    // By default a writable store rather than publish(), so cold-start shares
-    // that arrive before SlidingModals has subscribed don't get dropped. The
-    // store retains the value; SlidingModals reads it on mount.
-    pickChat(share);
+
+    const chatId =
+        shareTarget.shortcutId !== null ? shortcutIdToChatId(shareTarget.shortcutId) : undefined;
+    if (chatId === undefined) {
+        // A writable store rather than publish(), so cold-start shares that arrive before the
+        // picker has subscribed don't get dropped. An unrecognised shortcut id comes here too.
+        pendingShareStore.set(share);
+        return;
+    }
+    putShareInDraft(client, chatId, share, (err) =>
+        console.error("Failed to attach shared file", err),
+    );
+    // A cold-start share arrives before the app has landed on its chat list, so the router
+    // opens it once it has (coldStart.svelte.ts)
+    const path = routeForChatIdentifier(get(chatListScopeStore).kind, chatId);
+    if (!coldStartIntents.parkUnlessLanded(path)) {
+        navigate(path);
+    }
 }

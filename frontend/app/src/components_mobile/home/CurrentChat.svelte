@@ -35,7 +35,6 @@
         type SendMessageOutcome,
     } from "@client";
     import { getContext, onMount, tick } from "svelte";
-    import { releaseNotifications } from "tauri-plugin-oc-api";
     import { i18nKey } from "../../i18n/i18n";
     import { messageToForwardStore } from "../../stores/messageToForward";
     import { toastStore } from "../../stores/toast";
@@ -76,31 +75,7 @@
         $state(undefined);
 
     onMount(() => {
-        // Release any active notifications for the current chat when the component mounts
-        // TODO include thread index
-        if (client.isNativeApp()) {
-            switch (chat.id.kind) {
-                case "direct_chat":
-                    releaseNotifications({
-                        kind: "dms",
-                        senderId: chat.id.userId,
-                    });
-                    break;
-                case "group_chat":
-                    releaseNotifications({
-                        kind: "group",
-                        groupId: chat.id.groupId,
-                    });
-                    break;
-                case "channel":
-                    releaseNotifications({
-                        kind: "channel",
-                        communityId: chat.id.communityId,
-                        channelId: chat.id.channelId,
-                    });
-            }
-        }
-
+        // the chat's notifications go as it's opened: the native setup's releaseNotificationsOnOpen
         const unsubs = [
             subscribe("tokenTransfer", onTokenTransfer),
             subscribe("createTestMessages", onCreateTestMessages),
