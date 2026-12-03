@@ -5131,15 +5131,18 @@ export class OpenChatAgent extends EventTarget {
 
     // Withdraws to the user's wallet everything a pool holds for them which is worth withdrawing,
     // returning whether there is nothing left there, in which case the pool is recorded as checked.
-    // With `recheckAfterMs`, what the pool holds is only withdrawn if it still holds something that
-    // long after first finding it, since it may be the input of a swap the user has just started
-    // elsewhere, deposited in the pool and about to be swapped.
+    // With `recheckAfterMs`, a balance is only withdrawn if it is exactly the same that long after
+    // first finding it, since one which changes may be the input of a swap the user has just started
+    // elsewhere, deposited in the pool and about to be swapped. One which changes is left there.
     private async withdrawAllHeldByPool(
         poolClient: IcpSwapPoolClient,
         recheckAfterMs?: number,
     ): Promise<boolean> {
         let check = await this.checkPool(poolClient);
+        let unchanged = (_ledger: string, _balance: bigint) => true;
         if (recheckAfterMs !== undefined && check.balances.some((b) => b.worthWithdrawing)) {
+            const first = new Map(check.balances.map((b) => [b.ledger, b.balance]));
+            unchanged = (ledger, balance) => first.get(ledger) === balance;
             await delay(recheckAfterMs);
             check = await this.checkPool(poolClient);
         }
@@ -5150,7 +5153,9 @@ export class OpenChatAgent extends EventTarget {
         let withdrawnAll = true;
         for (const { ledger, balance, fee } of held) {
             const withdrawn =
-                fee !== undefined && (await poolClient.withdraw(ledger, balance, fee));
+                fee !== undefined &&
+                unchanged(ledger, balance) &&
+                (await poolClient.withdraw(ledger, balance, fee));
             withdrawnAll = withdrawn && withdrawnAll;
         }
         if (withdrawnAll) {

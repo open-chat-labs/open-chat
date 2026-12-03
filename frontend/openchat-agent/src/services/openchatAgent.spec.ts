@@ -2235,6 +2235,21 @@ describe("OpenChatAgent swapping tokens", () => {
             expect([...poolChecks.keys()]).toEqual([POOL]);
         });
 
+        test("leaves a balance which changed a minute later, withdrawing only those which didn't", async () => {
+            recordedSwaps = [recorded(1n, POOL, 1)];
+            let checks = 0;
+            unusedBalances = () => [
+                { ledger: ICP_LEDGER, balance: 1_577_279_701n },
+                { ledger: LEDGER_CANISTER_CHAT, balance: ++checks === 1 ? 5_000n : 6_000n },
+            ];
+
+            await recover();
+
+            expect(calls.slice(-1)).toEqual([["withdraw", POOL, ICP_LEDGER, 1_577_279_701n, FEE]]);
+            expect(calls.filter((c) => c[0] === "withdraw")).toHaveLength(1);
+            expect(poolChecks.size).toBe(0);
+        });
+
         test("withdraws nothing until a minute after finding a balance", async () => {
             recordedSwaps = [recorded(1n, POOL, 1)];
 
