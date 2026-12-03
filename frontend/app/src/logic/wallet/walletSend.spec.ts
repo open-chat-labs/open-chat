@@ -1,4 +1,12 @@
-import { i18nKey } from "@client";
+import {
+    BASE_NETWORK,
+    ETHEREUM_NETWORK,
+    i18nKey,
+    LEDGER_CANISTER_CKBTC,
+    LEDGER_CANISTER_CKSOL,
+    type EvmChain,
+    type OneSecTransferFees,
+} from "@client";
 import { describe, expect, test } from "vitest";
 import { pendingTransfer } from "../cryptoTransfer/cryptoTransferForm.svelte";
 import { userWalletAddress } from "./receiveAddress";
@@ -6,9 +14,11 @@ import {
     acceptsAddress,
     amountUnits,
     canonicalAccount,
+    chainRoutes,
     ownAccounts,
     sendAnswer,
     sendCost,
+    sendMinimum,
     sendNetworks,
     sendPlan,
     type SendToken,
@@ -19,14 +29,61 @@ const chat: SendToken = {
     symbol: "CHAT",
     decimals: 8,
     transferFee: 100_000n,
+    oneSecEnabled: false,
+    evmContractAddresses: [],
+};
+// ckBTC, which the wallet calls BTC
+const ckbtc: SendToken = {
+    ...chat,
+    ledger: LEDGER_CANISTER_CKBTC,
+    symbol: "BTC",
 };
 const eth: SendToken = {
     ledger: "cketh",
     symbol: "ckETH",
     decimals: 18,
     transferFee: 2_000_000_000_000n,
+    oneSecEnabled: false,
+    evmContractAddresses: [],
+};
+const cksol: SendToken = {
+    ledger: LEDGER_CANISTER_CKSOL,
+    symbol: "ckSOL",
+    decimals: 9,
+    transferFee: 10_000n,
+    oneSecEnabled: false,
+    evmContractAddresses: [],
+};
+const usdc: SendToken = {
+    ledger: "ckusdc",
+    symbol: "USDC",
+    decimals: 6,
+    transferFee: 10_000n,
+    oneSecEnabled: true,
+    evmContractAddresses: [
+        { token: "USDC", chain: ETHEREUM_NETWORK, address: "0x1" },
+        { token: "USDC", chain: BASE_NETWORK, address: "0x2" },
+    ],
 };
 const btc = { fee: 5_000n, minimum: 10_000n };
+const sol = { minWithdrawalAmount: 1_000_000n, withdrawalFee: 5_000n };
+const oneSecFee = (chain: EvmChain, minAmount: bigint): OneSecTransferFees => ({
+    sourceToken: "USDC",
+    sourceChain: "ICP",
+    destinationToken: "USDC",
+    destinationChain: chain,
+    minAmount,
+    maxAmount: 10n ** 12n,
+    latestTransferFee: 300_000n,
+    protocolFeePercent: 0.1,
+});
+const minters = {
+    btc,
+    sol,
+    oneSec: [oneSecFee(ETHEREUM_NETWORK, 2_000_000n), oneSecFee(BASE_NETWORK, 500_000n)],
+};
+const SOLANA = "So11111111111111111111111111111111111111112";
+const EVM = "0x4e2a9f07c1b3dd58e7a9b2c06f1d3e8a5c7b9d21";
 const request = (over: Partial<Parameters<typeof sendPlan>[0]> = {}) => ({
     amountText: "1.5",
     max: false,
@@ -63,7 +120,7 @@ describe("the amount sent", () => {
         });
         // to Bitcoin, the minter's fee goes on top: Max burns all but the approval and the fee
         expect(
-            sendPlan(request({ max: true, to: "bc1", network: "btc" }), chat, balance, btc),
+            sendPlan(request({ max: true, to: "bc1", network: "btc" }), ckbtc, balance, { btc }),
         ).toMatchObject({ amount: balance - 200_000n });
         // nothing left to send: no plan
         expect(sendPlan(request({ max: true, to: "abc" }), chat, 50_000n)).toBeUndefined();
@@ -91,7 +148,7 @@ describe("where a send goes", () => {
             route: { kind: "ledger" },
         });
         expect(
-            sendPlan(request({ to: "bc1", network: "btc" }), chat, 10n ** 10n, btc),
+            sendPlan(request({ to: "bc1", network: "btc" }), ckbtc, 10n ** 10n, { btc }),
         ).toMatchObject({
             kind: "withdraw",
             route: { kind: "btc" },
@@ -99,19 +156,134 @@ describe("where a send goes", () => {
         });
     });
 
-    test("a Bitcoin send waits for the minter's fee, and stops under its minimum", () => {
-        expect(sendPlan(request({ to: "bc1", network: "btc" }), chat, 10n ** 10n)).toBeUndefined();
+    test("a Bitcoin send waits for the minter's fee, and stops under its minimum, less the fee sent on top", () => {
+        expect(sendPlan(request({ to: "bc1", network: "btc" }), ckbtc, 10n ** 10n)).toBeUndefined();
+        const btc = { fee: 5_000n, minimum: 50_000n };
         expect(
             sendPlan(
                 request({ amountText: "0.00001", to: "bc1", network: "btc" }),
-                chat,
+                ckbtc,
                 10n ** 10n,
-                {
-                    fee: 5_000n,
-                    minimum: 50_000n,
-                },
+                { btc },
             ),
-        ).toEqual({ kind: "too_small", minimum: 50_000n });
+        ).toEqual({ kind: "too_small", minimum: 45_000n });
+        // 45_000 typed burns 50_000, the minter's minimum
+        expect(
+            sendPlan(
+                request({ amountText: "0.00045", to: "bc1", network: "btc" }),
+                ckbtc,
+                10n ** 10n,
+                { btc },
+            ),
+        ).toMatchObject({ kind: "withdraw", amount: 50_000n });
+    });
+
+    test("#10825 invariant 2: a Solana or EVM address goes over its network's route, for exactly the amount typed", () => {
+        expect(
+            sendPlan(
+                request({ amountText: "0.123456789", to: SOLANA }),
+                cksol,
+                10n ** 10n,
+                minters,
+            ),
+        ).toEqual({
+            kind: "withdraw",
+            to: SOLANA,
+            route: { kind: "sol" },
+            amount: 123_456_789n,
+            fee: 10_000n,
+        });
+        expect(
+            sendPlan(
+                request({ amountText: "2.5", to: EVM, network: BASE_NETWORK }),
+                usdc,
+                10n ** 10n,
+                minters,
+            ),
+        ).toEqual({
+            kind: "withdraw",
+            to: EVM,
+            route: { kind: "one_sec", chain: BASE_NETWORK },
+            amount: 2_500_000n,
+            fee: 10_000n,
+        });
+        // Max: all but the ledger fee and the approval, the minter's fee coming out of what arrives
+        expect(
+            sendPlan(request({ max: true, to: SOLANA }), cksol, 10n ** 10n, minters),
+        ).toMatchObject({
+            amount: 10n ** 10n - 20_000n,
+        });
+    });
+
+    test("#10825 invariant 2: a Solana or EVM address the token can't reach, or a chain it doesn't go to, sends nothing", () => {
+        // Solana only from ckSOL (by ledger, not symbol)
+        expect(sendPlan(request({ to: SOLANA }), chat, 10n ** 10n, minters)).toBeUndefined();
+        expect(
+            sendPlan(request({ to: SOLANA }), { ...chat, symbol: "ckSOL" }, 10n ** 10n, minters),
+        ).toBeUndefined();
+        // an EVM address only from a token oneSec takes there, and only to a chain it goes to
+        expect(
+            sendPlan(request({ to: EVM, network: BASE_NETWORK }), chat, 10n ** 10n, minters),
+        ).toBeUndefined();
+        expect(
+            sendPlan(request({ to: EVM, network: "Arbitrum" }), usdc, 10n ** 10n, minters),
+        ).toBeUndefined();
+        expect(
+            sendPlan(request({ to: EVM, network: "eth" }), usdc, 10n ** 10n, minters),
+        ).toBeUndefined();
+        // not before the minter has answered
+        expect(sendPlan(request({ to: SOLANA }), cksol, 10n ** 10n, {})).toBeUndefined();
+        expect(
+            sendPlan(request({ to: EVM, network: BASE_NETWORK }), usdc, 10n ** 10n, {}),
+        ).toBeUndefined();
+    });
+
+    test("#10825 invariant 1: the minimum Send shows is the one a send under it is refused at, for each route", () => {
+        const cases: [Parameters<typeof request>[0], SendToken, bigint][] = [
+            [{ userId: "u1", to: "u1" }, chat, 1_000_000n],
+            [{ to: "bc1", network: "btc" }, ckbtc, 5_000n],
+            [{ to: SOLANA }, cksol, 1_000_000n],
+            [{ to: EVM, network: ETHEREUM_NETWORK }, usdc, 2_000_000n],
+            [{ to: EVM, network: BASE_NETWORK }, usdc, 500_000n],
+        ];
+        for (const [over, token, expected] of cases) {
+            const minimum = sendMinimum(request(over), token, minters);
+            expect(minimum).toBe(expected);
+            const text = (units: bigint) =>
+                (Number(units) / 10 ** token.decimals).toFixed(token.decimals);
+            expect(
+                sendPlan(
+                    request({ ...over, amountText: text(expected - 1n) }),
+                    token,
+                    10n ** 12n,
+                    minters,
+                ),
+            ).toEqual({ kind: "too_small", minimum: expected });
+            expect(
+                sendPlan(
+                    request({ ...over, amountText: text(expected) }),
+                    token,
+                    10n ** 12n,
+                    minters,
+                ),
+            ).toMatchObject({ kind: expect.stringMatching(/^(transfer|withdraw)$/) });
+        }
+        // an IC address over the ledger has none
+        expect(sendMinimum(request({ to: "abc" }), chat, minters)).toBe(0n);
+    });
+
+    test("the routes Send offers for a Solana or EVM address, priced once the minter has answered", () => {
+        expect(chainRoutes(cksol, "sol", 1_000_000n, minters)).toEqual([
+            { id: "sol", label: "Solana", cost: 20_000n, deducted: 5_000n },
+        ]);
+        expect(chainRoutes(cksol, "sol", 1_000_000n, {})).toEqual([{ id: "sol", label: "Solana" }]);
+        // oneSec takes its transfer fee and 0.1%
+        expect(chainRoutes(usdc, "eth", 10_000_000n, minters)).toEqual([
+            { id: ETHEREUM_NETWORK, label: ETHEREUM_NETWORK, cost: 20_000n, deducted: 310_000n },
+            { id: BASE_NETWORK, label: BASE_NETWORK, cost: 20_000n, deducted: 310_000n },
+        ]);
+        expect(chainRoutes(chat, "eth", 1n, minters)).toEqual([]);
+        expect(chainRoutes(chat, "sol", 1n, minters)).toEqual([]);
     });
 
     test("a transfer to a person under ten fees is refused, as the old in-chat transfer does; an address has no minimum", () => {
@@ -129,13 +301,29 @@ describe("where a send goes", () => {
     test("a Bitcoin address only over Bitcoin's own network: the ledger can't send there", () => {
         const bitcoin = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
         expect(
-            sendPlan(request({ to: bitcoin, network: "ckbtc" }), chat, 10n ** 10n, btc),
+            sendPlan(request({ to: bitcoin, network: "ckbtc" }), ckbtc, 10n ** 10n, { btc }),
         ).toBeUndefined();
         expect(
-            sendPlan(request({ to: bitcoin, network: "btc" }), chat, 10n ** 10n, btc),
+            sendPlan(request({ to: bitcoin, network: "btc" }), ckbtc, 10n ** 10n, { btc }),
         ).toMatchObject({
             route: { kind: "btc" },
         });
+    });
+
+    test("#10825 invariant 4: only the ckBTC ledger can take the Bitcoin route; any other token with network btc gets no plan", () => {
+        const bitcoin = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
+        // another registry token that the wallet also calls BTC, and an ordinary one
+        const otherBtc: SendToken = { ...ckbtc, ledger: "other-btc-ledger" };
+        for (const token of [otherBtc, chat]) {
+            expect(
+                sendPlan(request({ to: bitcoin, network: "btc" }), token, 10n ** 10n, { btc }),
+            ).toBeUndefined();
+            expect(
+                sendMinimum(request({ to: bitcoin, network: "btc" }), token, { btc }),
+            ).toBeUndefined();
+            expect(sendNetworks(token)).not.toContain("btc");
+        }
+        expect(sendNetworks(ckbtc)).toContain("btc");
     });
 
     test("what Send shows on top: a fee to an address, the approval too for a person, and the minter's fee to Bitcoin", () => {
@@ -154,16 +342,26 @@ describe("the addresses a send accepts", () => {
     const accountId = "517a929e03de7038888d2cf7370ab7bf605405ce5795efa87464ec0e7a03beaa";
 
     test("an IC account for any token; an ICP account identifier only for ICP; never the user's own or a user id's", () => {
-        expect(acceptsAddress(principal, sendNetworks("CHAT"), ctx)).toBe(true);
-        expect(acceptsAddress(accountId, sendNetworks("CHAT"), ctx)).toBe(false);
-        expect(acceptsAddress(accountId, sendNetworks("ICP"), ctx)).toBe(true);
-        expect(acceptsAddress("aaaaa-aa", sendNetworks("CHAT"), ctx)).toBe(false);
+        expect(acceptsAddress(principal, sendNetworks(chat), ctx)).toBe(true);
+        expect(acceptsAddress(accountId, sendNetworks(chat), ctx)).toBe(false);
+        expect(acceptsAddress(accountId, sendNetworks({ ...chat, symbol: "ICP" }), ctx)).toBe(true);
+        expect(acceptsAddress("aaaaa-aa", sendNetworks(chat), ctx)).toBe(false);
         expect(
-            acceptsAddress("user-id-account", sendNetworks("CHAT"), {
+            acceptsAddress("user-id-account", sendNetworks(chat), {
                 ...ctx,
                 isUserIdAccount: () => true,
             }),
         ).toBe(false);
+    });
+
+    test("a Solana address only for ckSOL, an EVM address only for a token oneSec takes there", () => {
+        expect(acceptsAddress(SOLANA, sendNetworks(cksol), ctx)).toBe(true);
+        expect(acceptsAddress(SOLANA, sendNetworks(chat), ctx)).toBe(false);
+        expect(acceptsAddress(EVM, sendNetworks(usdc), ctx)).toBe(true);
+        expect(acceptsAddress(EVM, sendNetworks(chat), ctx)).toBe(false);
+        expect(acceptsAddress(EVM, sendNetworks({ ...usdc, oneSecEnabled: false }), ctx)).toBe(
+            false,
+        );
     });
 });
 
@@ -189,7 +387,7 @@ describe("the user's own wallet", () => {
             isUserIdAccount: () => false,
         };
         const upper = "517A929E03DE7038888D2CF7370AB7BF605405CE5795EFA87464EC0E7A03BEAA";
-        expect(acceptsAddress(upper, sendNetworks("ICP"), ctx)).toBe(false);
+        expect(acceptsAddress(upper, sendNetworks({ ...chat, symbol: "ICP" }), ctx)).toBe(false);
         expect(canonicalAccount(upper)).toBe(upper.toLowerCase());
         expect(canonicalAccount(" not-an-account ")).toBe("not-an-account");
     });

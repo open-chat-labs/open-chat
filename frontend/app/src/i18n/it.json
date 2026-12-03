@@ -215,6 +215,10 @@
         "unlinkFailed": "Impossibile scollegare l'account"
     },
     "builders": {
+        "noTokens": {
+            "title": "Non hai ancora nessun token",
+            "body": "Ricevine prima qualcuno nel tuo wallet, poi potrai inviarli, finanziare un premio o proporre uno scambio."
+        },
         "paymentRefused": "Impossibile allegarlo. Controlla l'importo e il tuo saldo, poi riprova.",
         "replace": {
             "confirm": "Sostituisci",
@@ -3299,6 +3303,7 @@
         "votersPublic": "Gli elettori saranno pubblici"
     },
     "preferredLanguage": "Lingua preferita",
+    "preferredLanguageCaps": "LINGUA",
     "premiumItem": {
         "botEmojis": "Pacchetto emoji bot",
         "customProfileBackground": "Sfondo del profilo personalizzato",

@@ -26,6 +26,8 @@
   import PanelNavRow from '../../lib/components/PanelNavRow.svelte';
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
   import Skeleton from '../../lib/components/Skeleton.svelte';
+  import SkeletonText from '../../lib/components/SkeletonText.svelte';
+  import { pinSkeletonWait } from '../../lib/components/skeleton';
   import { SKELETON_DELAY_MS } from '../../lib/components/skeleton';
   import TileButtons from '../../lib/components/TileButtons.svelte';
   import { cssUrl } from '../../lib/cssUrl';
@@ -257,6 +259,12 @@
     /** The members are still loading: the quick panel's online list and the members page's list show the member
         skeleton (after SKELETON_DELAY_MS) while they have no rows. */
     membersLoading?: boolean;
+    /** The group, channel or community is still loading (by hand, 2026-12-03): on the main page, its cover and Close /
+        back are real and live (no other cover buttons); the pills keep their room unseen and inert (the chat's
+        settings aren't known yet); the online card is there with the member skeleton (as `membersLoading`, which it
+        implies) and an inert footer; the picture, the name, the byline, the about and "View all N" are Skeleton's
+        shimmer, after the skeletons' delay. `title` may be empty meanwhile. */
+    loading?: boolean;
     /** Quick panel: how many are online (defaults to the members marked online). */
     onlineCount?: number;
     viewerRole?: string;
@@ -378,6 +386,7 @@
     lapsed = [],
     blocked = [],
     membersLoading = false,
+    loading = false,
     onlineCount,
     viewerRole = 'Member',
     canModerate = false,
@@ -1048,18 +1057,26 @@
 <div class="panel" class:embedded bind:this={root} data-panel-root="true">
   {#if view === 'main'}
     <div class="main" class:quick onscroll={() => (muteMenu = null)}>
-      <div class="cover"><PanelCover cover={coverCss} actions={[back ? 'back' : 'close']} trailActions={quick ? [manageIcon, 'more'] : canInvite ? ['invite', 'share', 'more'] : ['more']} handlers={coverHandlersAll} /></div>
+      <div class="cover"><PanelCover cover={coverCss} actions={[back ? 'back' : 'close']} trailActions={loading ? [] : quick ? [manageIcon, 'more'] : canInvite ? ['invite', 'share', 'more'] : ['more']} handlers={coverHandlersAll} /></div>
 
       <div class="identity" class:quick>
-        <div class="avatar" class:round={scope === 'channel'} style:background={avatar ? `${cssUrl(avatar)} center/cover no-repeat` : grad(color)}></div>
+        <div class="avatar" class:round={scope === 'channel'} class:placeholder={loading} style:background={loading ? undefined : avatar ? `${cssUrl(avatar)} center/cover no-repeat` : grad(color)}>
+          {#if loading}
+            <!-- the loading parts wait the skeletons' delay, then fade in (oc-loading-part), each keeping the wait it
+                 mounted with (pinSkeletonWait) -->
+            <span class="loading-picture oc-loading-part" {@attach pinSkeletonWait}><span class="shim"></span></span>
+          {/if}
+        </div>
         <div class="names">
           <div class="title-line">
-            <span class="title">{scope === 'channel' ? '#' : ''}{title}</span>
+            <span class="title">{#if loading}<span class="oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="160px" /></span>{:else}{scope === 'channel' ? '#' : ''}{title}{/if}</span>
             {#if !quick && isFavourite}
               <span class="fav-heart" title={t('ui.groupPanel.inFavourites')}></span>
             {/if}
           </div>
-          {#if scope === 'channel'}
+          {#if loading}
+            <span class="byline oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="130px" /></span>
+          {:else if scope === 'channel'}
             {#snippet communityLink()}{#if quick}<span
                   class="community-chip"
                   onclick={() => onOpenCommunity?.()}
@@ -1090,7 +1107,9 @@
           {/if}
         </div>
         {#if quick}
-          <div class="pills">
+          <!-- the chat's own settings aren't known while it loads: the pills keep their room, unseen and inert, rather than
+               showing a state they'd then change -->
+          <div class="pills" class:unseen={loading} inert={loading}>
             <span class="pill mute" class:on={!!muted} onclick={(e) => (muteMenu = placeUnder(e.currentTarget))} aria-label={t(muted ? 'ui.mute.unmute' : 'ui.mute.muteNotifications')} role="button" tabindex="0" title={t(muted ? 'ui.mute.unmute' : 'ui.mute.muteNotifications')}>
               <span class="pill-icon" style:mask={mask(muted ? 'bell-off' : 'bell')}></span>{t(muted ? 'ui.mute.muted' : 'ui.mute.mute')}
               <span class="pill-divider"></span><span class="caret"></span>
@@ -1144,8 +1163,12 @@
           <span class="member-error" role="alert">{actionError}</span>
         {/if}
         <div class="about">
+          {#if loading}
+            <p class="about-text oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="90%" /></p>
+          {:else}
           <p class="about-text" class:empty={!aboutText} bind:this={aboutEl} style:-webkit-line-clamp={aboutOpen ? 'unset' : quick ? '2' : '4'}>{aboutText || t('ui.groupPanel.noDescription')}</p>
-          {#if aboutLong}
+          {/if}
+          {#if aboutLong && !loading}
             <span class="about-toggle" onclick={() => (aboutOpen = !aboutOpen)} role="button" tabindex="0">{t(aboutOpen ? (quick ? 'ui.common.less' : 'ui.groupPanel.showLess') : quick ? 'ui.common.more' : 'ui.groupPanel.showMore')}</span>
           {/if}
         </div>
@@ -1161,7 +1184,7 @@
             </div>
             <!-- the online list fills down to the panel edge -->
             <div class="online-list">
-              {#if membersLoading}
+              {#if membersLoading || loading}
                 <Skeleton variant="member" count={6} delay={SKELETON_DELAY_MS} />
               {:else}
                 {#each quickOnline.rows as m}
@@ -1189,11 +1212,11 @@
                 <span class="more-online">{t('ui.groupPanel.moreOnline', { count: num(quickOnline.count - (quickOnline.shown ?? 0)) })}</span>
               {/if}
             </div>
-            <div class="online-foot">
+            <div class="online-foot" inert={loading}>
               {#if canInvite}
                 <span class="foot-action invite" onclick={() => onDialog?.('invite', null, 'people')} role="button" tabindex="0"><span class="invite-icon"></span>{t('ui.groupPanel.invite')}</span>
               {/if}
-              <span class="foot-action all" onclick={() => go('members')} role="button" tabindex="0">{t('ui.groupPanel.viewAllTotal', { total: num(quickOnline.total) })}</span>
+              <span class="foot-action all" onclick={() => go('members')} role="button" tabindex="0">{#if loading}<span class="oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="70px" /></span>{:else}{t('ui.groupPanel.viewAllTotal', { total: num(quickOnline.total) })}{/if}</span>
             </div>
           </div>
           {#if slimBots.length > 0}
@@ -1632,6 +1655,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .panel {
     position: relative;
     width: 100%;
@@ -1690,6 +1715,30 @@
   .identity.quick {
     padding-bottom: var(--space-26);
     margin-top: -52px;
+  }
+
+  // the group still loading: the picture's place, its shimmer fading in after the delay (opaque: it hides the cover)
+  .avatar.placeholder {
+    position: relative;
+    background: var(--surface-1);
+  }
+
+  .loading-picture {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+  }
+
+  .shim {
+    display: block;
+    width: 100%;
+    height: 100%;
+    @include skeleton-shimmer($under: var(--surface-1));
+  }
+
+  .pills.unseen {
+    visibility: hidden;
   }
 
   .avatar {

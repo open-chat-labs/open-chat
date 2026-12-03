@@ -11,6 +11,8 @@
   import Menu from '../../lib/components/Menu.svelte';
   import PanelCover from '../../lib/components/PanelCover.svelte';
   import Pill from '../../lib/components/Pill.svelte';
+  import SkeletonText from '../../lib/components/SkeletonText.svelte';
+  import { pinSkeletonWait } from '../../lib/components/skeleton';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
 
   const MUTE_SPANS: { key: MuteKey; label: string; tile: string }[] = [
@@ -64,6 +66,11 @@
     /** Block after the user confirms. Hidden without it. */
     onBlock?: () => Promise<unknown> | void;
     onUnblock?: () => Promise<unknown> | void;
+    /** The person's details are still loading (by hand, 2026-12-03): the cover and Close are real and live; the pills,
+        Member since's label, This chat and the footer are real but inert (nothing changes meanwhile); the picture, the
+        name, the handle and Member since's value are Skeleton's shimmer, after the skeletons' delay. Switching it off
+        on the same panel fills it in place. `title` and `memberSince` may be empty meanwhile. */
+    loading?: boolean;
   }
 
   let {
@@ -94,6 +101,7 @@
     blocked = false,
     onBlock,
     onUnblock,
+    loading = false,
   }: Props = $props();
   const t = useT();
 
@@ -190,6 +198,13 @@
     </div>
     <div class="body">
       <div class="identity">
+        {#if loading}
+        <!-- the loading parts wait the skeletons' delay, then fade in (oc-loading-part), each keeping the wait it
+             mounted with (pinSkeletonWait): a profile that's there a moment later never flashes them -->
+        <div class="avatar placeholder"><span class="loading-picture oc-loading-part" {@attach pinSkeletonWait}><span class="shim"></span></span></div>
+        <span class="name oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="150px" /></span>
+        <span class="handle oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="90px" /></span>
+        {:else}
         <div class="avatar" style:background={avatar || (GRADIENTS[color] ?? GRADIENTS.violet)} onclick={() => onOpenProfile?.('profile')} aria-label={t('ui.dmPanel.viewProfile')} role="button" tabindex="0" title={t('ui.dmPanel.viewProfile')}>
           {#if online && !suspended}
             <span class="online"></span>
@@ -199,11 +214,13 @@
         {#if handle}
           <span class="handle">{handle}</span>
         {/if}
-        {#if suspended}
+        {/if}
+        {#if suspended && !loading}
           <!-- TODO(design): the Suspended tag isn't in the design export (ChatRow's) -->
           <Pill label="ui.chatRow.suspended" tone="danger" />
         {/if}
-        <div class="pills">
+        <!-- nothing changes while the person loads: the pills are there, inert -->
+        <div class="pills" inert={loading}>
           <span class="pill mute" class:on={!!isMuted} onclick={openMuteMenu} aria-label={t(isMuted ? 'ui.mute.change' : 'ui.mute.muteNotifications')} role="button" tabindex="0" title={t(isMuted ? 'ui.mute.change' : 'ui.mute.muteNotifications')}>
             <span class="pill-icon" style:mask="var(--icon-{isMuted ? 'bell-off' : 'bell'}) center/contain no-repeat"></span>{t(span ? span.tile : 'ui.mute.mute')}
             <span class="pill-divider"></span><span class="caret"></span>
@@ -215,6 +232,15 @@
           {/if}
         </div>
       </div>
+      {#if loading}
+      <!-- the loaded cards' layout: Member since in its pair (CHIT earned and About come with the profile, if they
+           have them) -->
+      <div class="cards">
+        <div class="pair">
+          <div class="cell">{#snippet joining()}<span class="oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="110px" /></span>{/snippet}<DetailSection label="ui.dmPanel.memberSince" value="" variant="prose" children={joining} /></div>
+        </div>
+      </div>
+      {:else}
       <div class="cards">
         <div class="pair">
           <div class="cell"><DetailSection label="ui.dmPanel.memberSince" value={memberSince} /></div>
@@ -226,11 +252,12 @@
           <div class="cell"><DetailSection label="ui.dmPanel.about" value={about} variant="prose" clamp={3} children={aboutContent} /></div>
         {/if}
       </div>
+      {/if}
       {#if toggleFailed && blockStep === 'idle'}<span class="error" role="alert">{t('ui.dmPanel.actionFailed')}</span>{/if}
     </div>
   </div>
 
-  <div class="settings">
+  <div class="settings" inert={loading}>
     <span class="settings-title">{t('ui.dmPanel.thisChat')}</span>
     <div class="cell"><DmChatSettings peerName={title} {disappearOn} {disappearAfter} {readReceipts} {onDisappearChange} {onReadReceiptsChange} /></div>
   </div>
@@ -246,7 +273,7 @@
       </div>
     </div>
   {:else if blocked ? onUnblock : onBlock}
-    <div class="footer">
+    <div class="footer" inert={loading}>
       <span class="block" onclick={() => (blockStep = 'confirm')} role="button" tabindex="0"><span class="ban"></span>{t(blocked ? 'ui.dmPanel.unblockUser' : 'ui.dmPanel.blockUser')}</span>
     </div>
   {/if}
@@ -270,6 +297,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .panel {
     position: relative;
     width: 100%;
@@ -321,6 +350,27 @@
     align-items: center;
     gap: var(--space-6);
     min-width: 0;
+  }
+
+  // the person still loading: Skeleton's shimmer in the picture's place (a still tint under reduced motion)
+  .avatar.placeholder {
+    background: var(--surface-1);
+    cursor: default;
+  }
+
+  // the picture's shimmer over the avatar's place (opaque: it hides the cover it overlaps), fading in after the delay
+  .loading-picture {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+  }
+
+  .shim {
+    display: block;
+    width: 100%;
+    height: 100%;
+    @include skeleton-shimmer($under: var(--surface-1));
   }
 
   .avatar {

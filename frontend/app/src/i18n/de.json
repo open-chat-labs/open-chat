@@ -215,6 +215,10 @@
         "unlinkFailed": "Die Verknüpfung des Kontos konnte nicht aufgehoben werden"
     },
     "builders": {
+        "noTokens": {
+            "title": "Du hast noch keine Token",
+            "body": "Empfange zuerst welche in deinem Wallet, dann kannst du sie senden, einen Preis finanzieren oder einen Tausch anbieten."
+        },
         "paymentRefused": "Das kann nicht angehängt werden. Prüfe den Betrag und dein Guthaben und versuche es erneut.",
         "replace": {
             "confirm": "Ersetzen",
@@ -3299,6 +3303,7 @@
         "votersPublic": "Die Wähler werden öffentlich sein"
     },
     "preferredLanguage": "Bevorzugte Sprache",
+    "preferredLanguageCaps": "SPRACHE",
     "premiumItem": {
         "botEmojis": "Bot-Emoji-Paket",
         "customProfileBackground": "Benutzerdefinierter Profilhintergrund",

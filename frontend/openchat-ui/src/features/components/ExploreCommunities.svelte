@@ -33,6 +33,8 @@
   import Spinner from '../../lib/components/Spinner.svelte';
   import Translate from '../../lib/components/Translate.svelte';
   import Logo from '../../lib/components/Logo.svelte';
+  import Badge from '../../lib/components/Badge.svelte';
+  import RoundIconButton from '../../lib/components/RoundIconButton.svelte';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
 
   type Swatch = 'sunset' | 'amber' | 'blue' | 'teal' | 'plum' | 'violet' | 'rose';
@@ -80,6 +82,8 @@
     channelCount?: number;
     /** Access gate: its items are the join requirements. */
     gate?: { items: unknown[] };
+    /** Labels shown as badges by its name (e.g. Adult): resource keys or literal text. */
+    badges?: string[];
   }
 
   interface Props {
@@ -154,6 +158,21 @@
   let langOpen = $state(false);
   let shown = $state(untrack(() => pageSize));
   let root = $state<HTMLElement>();
+  // scrolled far enough down that a button goes back to the top (500px, as the old Explores did)
+  let scrolledDown = $state(false);
+  // the guest banner's height: the button sits above it
+  let guestHeight = $state(0);
+
+  function scrolled(): void {
+    if (!root) return;
+    scrolledDown = root.scrollTop > 500;
+    onScroll?.(root.scrollTop);
+  }
+
+  function scrollToTop(): void {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    root?.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  }
 
   onMount(() => {
     if (root && initialScroll > 0) root.scrollTop = initialScroll;
@@ -413,6 +432,12 @@
   </div>
 {/snippet}
 
+{#snippet badges(c: ExploreCommunity)}
+  {#if c.badges?.length}
+    <div class="badges">{#each c.badges as label}<Badge {label} variant="neutral" />{/each}</div>
+  {/if}
+{/snippet}
+
 {#snippet bigCard(c: ExploreCommunity, kicker: string)}
   {@const joined = isJoined(c)}
   <div class="big-card" class:locked={isPrivate(c) && !joined} onclick={() => open(c)} role="button" tabindex="0">
@@ -424,6 +449,7 @@
         <div class="big-names">
           <div class="name-line"><span class="big-name">{c.name}</span>{#if c.verified}{@render icon('verified', 16, 'var(--status-verified)')}{/if}</div>
           <span class="big-meta">{t('ui.exploreCommunities.bigMeta', { count: c.members, members: fmt(c.members), channels: channelCount(c), language: t(langOf(c)) })}</span>
+          {@render badges(c)}
         </div>
       </div>
       <span class="big-about">{c.about || t('ui.exploreCommunities.noDescription')}</span>
@@ -467,6 +493,7 @@
         {/if}
       </div>
       <div class="name-line"><span class="card-name">{c.name}</span>{#if c.verified}{@render icon('verified', 15, 'var(--status-verified)')}{/if}</div>
+      {@render badges(c)}
       <span class="card-about">{c.about || t('ui.exploreCommunities.noDescription')}</span>
       <div class="card-foot">
         <span class="stat" title={t('ui.exploreCommunities.membersTitle', { count: c.members, members: fmt(c.members) })}>{@render icon('users', 14, 'var(--ink-3)')}{fmt(c.members)}</span><span class="stat" title={t('ui.exploreCommunities.channelsTitle', { count: channelCount(c) })}
@@ -478,7 +505,7 @@
   </div>
 {/snippet}
 
-<div class="explore" data-screen-label="Explore communities" bind:this={root} onscroll={() => root && onScroll?.(root.scrollTop)}>
+<div class="explore" data-screen-label="Explore communities" bind:this={root} onscroll={scrolled}>
   {#if searchShown}
     <div class="search-bar" class:menu-open={langOpen}>
       <div class="search-row">
@@ -717,6 +744,7 @@
                   <span class="entry-title">{c.name}</span>
                   {#if c.verified}<span class="glyph-wrap" title={t('ui.exploreCommunities.verified')}>{@render icon('verified', 14, 'var(--status-verified)')}</span>{/if}
                   {#if priv}<span class="glyph-wrap" title={t('ui.exploreCommunities.private')}>{@render icon('lock', 12, 'var(--ink-3)')}</span>{/if}
+                  {#each c.badges ?? [] as label}<Badge {label} variant="neutral" />{/each}
                 </div>
                 <span class="entry-about">{c.about || t('ui.exploreCommunities.noDescription')}</span>
               </div>
@@ -771,8 +799,15 @@
     </div>
   {/if}
 
+  {#if scrolledDown}
+    <div class="to-top" style:bottom="{guest ? guestHeight : 0}px">
+      <span class="to-top-button"
+        ><RoundIconButton icon="arrow-up" label="ui.exploreCommunities.backToTop" variant="on" size="md" tooltip={false} onPress={scrollToTop} /></span
+      >
+    </div>
+  {/if}
   {#if guest}
-    <div class="guest-wrap">
+    <div class="guest-wrap" bind:offsetHeight={guestHeight}>
       <div class="guest" data-screen-label="Guest banner">
         <Logo size={40} />
         <div class="guest-text">
@@ -1738,6 +1773,29 @@
     font: var(--weight-regular) var(--text-md) / 1.5 var(--font-sans);
     color: var(--ink-3);
     text-wrap: pretty;
+  }
+
+  /* back to the top: a 0-high strip held at the foot of the pane (above the guest banner), the button over its corner */
+  .to-top {
+    position: sticky;
+    z-index: 6;
+    height: 0;
+  }
+
+  .to-top-button {
+    position: absolute;
+    inset-inline-end: var(--space-24);
+    bottom: var(--space-24);
+    display: flex;
+    border-radius: 50%;
+    box-shadow: var(--shadow-panel);
+    animation: ex-rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-6);
   }
 
   /* guest banner */

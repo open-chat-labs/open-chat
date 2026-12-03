@@ -215,6 +215,10 @@
         "unlinkFailed": "Impossible de dissocier le compte"
     },
     "builders": {
+        "noTokens": {
+            "title": "Vous ne détenez encore aucun jeton",
+            "body": "Recevez-en d'abord dans votre portefeuille, puis vous pourrez les envoyer, financer un prix ou proposer un échange."
+        },
         "paymentRefused": "Impossible de joindre ceci. Vérifiez le montant et votre solde, puis réessayez.",
         "replace": {
             "confirm": "Remplacer",
@@ -3299,6 +3303,7 @@
         "votersPublic": "Les électeurs seront publics"
     },
     "preferredLanguage": "Langue préférée",
+    "preferredLanguageCaps": "LANGUE",
     "premiumItem": {
         "botEmojis": "Pack d'émojis de robots",
         "customProfileBackground": "Arrière-plan de profil personnalisé",

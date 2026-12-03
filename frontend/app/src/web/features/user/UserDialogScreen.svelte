@@ -38,7 +38,7 @@
     import { ttlDurationId } from "@src/logic/chats/disappearingMessages";
     import { favouriteDm, muteDm, setDmDisappearing } from "@src/logic/chats/dmSettings";
     import { OFFERED_MUTE_SPANS } from "@src/logic/chats/muteChat";
-    import { userDialogProps } from "./user.adapter";
+    import { userDialogLoadingProps, userDialogProps } from "./user.adapter";
     import { profileAvatarUrl } from "../profile/profile.adapter";
 
     let { dialog, onClose, dialogs }: DialogProps<Extract<LocalDialog, { kind: "user" }>> =
@@ -163,29 +163,29 @@
     );
 </script>
 
-{#if userProps !== undefined}
-    <UserDialog
-        {...userProps}
-        isSelf={isMe}
-        blocked={block.kind === "unblock"}
-        onBlock={block.kind === "block" ? blockUser : undefined}
-        onUnblock={block.kind === "unblock" ? unblockUser : undefined}
-        onMessage={dialog.chatButton && !isMe ? chat : undefined}
-        {moderatorAction}
-        dmTabs={dm !== undefined}
-        initialTab={dialog.dmTab}
-        muted={dm?.membership.notificationsMuted ? "always" : null}
-        fav={dm !== undefined && $favouritesStore.has(dm.id)}
-        disappearOn={dm?.eventsTTL !== undefined}
-        disappearAfter={ttlDurationId(dm?.eventsTTL)}
-        muteSpans={OFFERED_MUTE_SPANS}
-        onMuteChange={dm && ((key) => dm && muteDm(client, dm, key !== null, $_))}
-        onToggleFavourite={dm && ((fav) => dm && favouriteDm(client, dm, fav))}
-        onDisappearChange={dm && ((setting) => dm && setDmDisappearing(client, dm, setting))}
-        onCancel={onClose}
-    >
-        {#snippet aboutContent()}
-            <Markdown inline={false} text={userProps.about} />
-        {/snippet}
-    </UserDialog>
-{/if}
+<!-- open at once: in its loading state until their profile is in (#10779), where nothing showed;
+     the same dialog then fills in, so it neither closes nor opens again -->
+<UserDialog
+    {...userProps ?? userDialogLoadingProps(userId, !$disableChit)}
+    isSelf={isMe}
+    blocked={block.kind === "unblock"}
+    onBlock={block.kind === "block" ? blockUser : undefined}
+    onUnblock={block.kind === "unblock" ? unblockUser : undefined}
+    onMessage={dialog.chatButton && !isMe ? chat : undefined}
+    {moderatorAction}
+    dmTabs={dm !== undefined}
+    initialTab={dialog.dmTab}
+    muted={dm?.membership.notificationsMuted ? "always" : null}
+    fav={dm !== undefined && $favouritesStore.has(dm.id)}
+    disappearOn={dm?.eventsTTL !== undefined}
+    disappearAfter={ttlDurationId(dm?.eventsTTL)}
+    muteSpans={OFFERED_MUTE_SPANS}
+    onMuteChange={dm && ((key) => dm && muteDm(client, dm, key !== null, $_))}
+    onToggleFavourite={dm && ((fav) => dm && favouriteDm(client, dm, fav))}
+    onDisappearChange={dm && ((setting) => dm && setDmDisappearing(client, dm, setting))}
+    onCancel={onClose}
+>
+    {#snippet aboutContent()}
+        <Markdown inline={false} text={userProps?.about ?? ""} />
+    {/snippet}
+</UserDialog>
