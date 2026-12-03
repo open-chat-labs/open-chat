@@ -84,9 +84,17 @@ describe("reminderAt", () => {
     });
 
     test("a custom time is the field's, in local time, and none until it's given", () => {
-        expect(reminderAt("custom", "2026-11-24T09:30", now)).toBe(
-            new Date(2026, 10, 24, 9, 30).getTime(),
-        );
+        // a zone that isn't UTC, so reading the field as UTC would fail here as well as on CI
+        const zone = process.env.TZ;
+        process.env.TZ = "America/New_York";
+        try {
+            expect(reminderAt("custom", "2026-11-24T09:30", now)).toBe(
+                Date.UTC(2026, 10, 24, 14, 30),
+            );
+        } finally {
+            if (zone === undefined) delete process.env.TZ;
+            else process.env.TZ = zone;
+        }
         expect(reminderAt("custom", "", now)).toBeUndefined();
         expect(reminderAt("custom", "not a time", now)).toBeUndefined();
     });
