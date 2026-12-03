@@ -2094,6 +2094,20 @@ describe("OpenChatAgent swapping tokens", () => {
                 "tokenSwaps",
             ]);
         });
+
+        // Its outcome isn't known, and it was the user's old canister which held its funds
+        test("leaves a swap via an exchange no longer supported as it is", async () => {
+            unfinishedSwaps = [{ ...unfinished(1n), exchangeArgs: undefined }, unfinished(2n)];
+            unusedBalances = [];
+
+            await recover();
+
+            expect(calls.map((c) => [c[0], c[0] === "completed" ? c[1] : undefined])).toEqual([
+                ["unusedBalances", undefined],
+                ["completed", 2n],
+                ["tokenSwaps", undefined],
+            ]);
+        });
     });
 
     describe("recovering what the pools of past swaps hold", () => {
@@ -2291,6 +2305,18 @@ describe("OpenChatAgent swapping tokens", () => {
                         treasuryCanisterId: "qbnpl-laaaa-aaaan-q52aq-cai",
                     },
                 },
+            ];
+
+            await recover();
+
+            expect(calls.map((c) => c[0])).toEqual(["tokenSwaps"]);
+        });
+
+        // Which the user's old canister made itself, before those exchanges were dropped
+        test("leaves swaps via an exchange no longer supported", async () => {
+            recordedSwaps = [
+                { ...recorded(1n, POOL, 1), exchangeArgs: undefined },
+                { ...recorded(2n, POOL, 1, false), exchangeArgs: undefined },
             ];
 
             await recover();
