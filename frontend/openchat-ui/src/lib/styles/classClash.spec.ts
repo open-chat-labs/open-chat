@@ -4,7 +4,6 @@
 // element too. BotDialog's blocked command chips took the warning box's padding, radius and layout this way (#10783).
 import { describe, expect, test } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 import * as sass from 'sass';
 import { parse } from 'svelte/compiler';
 
@@ -14,7 +13,8 @@ const src = new URL('../../', import.meta.url);
 const known: Record<string, string> = {
   // the later `.step-primary` rules override all of `.locked` but `flex: none`, which changes nothing in its column
   'features/components/ProfileDialog.svelte: locked': 'harmless',
-  // the stage's `class:sharing` takes the "You're sharing" pill's rule: #10782 renames the pill's class
+  // the stage's `class:sharing` takes the "You're sharing" pill's rule: #10782 renames the pill's class.
+  // Drop this entry once #10782 lands (the scan below warns about an entry that no longer matches anything).
   'features/components/CallPanel.svelte: sharing': '#10782',
 };
 
@@ -96,8 +96,10 @@ test('no class directive in the library takes a rule written for another element
     const source = readFileSync(url, 'utf8');
     const style = source.match(/^<style\b[^>]*>([\s\S]*?)^<\/style>/m);
     if (!style || !source.includes('class:')) continue;
-    const css = sass.compileString(style[1], { url: pathToFileURL(url.pathname) }).css;
+    const css = sass.compileString(style[1], { url }).css;
     for (const cls of classClashes(source.replace(style[0], ''), css)) found.push(`${path.replaceAll('\\', '/')}: ${cls}`);
   }
+  const stale = Object.keys(known).filter((clash) => !found.includes(clash));
+  if (stale.length) console.warn(`classClash.spec.ts: known clashes no longer found, drop them: ${stale.join(', ')}`);
   expect(found.filter((clash) => !(clash in known))).toEqual([]);
 });
