@@ -8,12 +8,14 @@
         currentUserStore,
         dailyChitClaimable,
         latestSuccessfulUpdatesLoop,
+        offlineStore,
         streakInsuranceStore,
         type OpenChat,
     } from "@client";
     import ClaimHistoryDialog from "@openchat/ui/src/features/components/ClaimHistoryDialog.svelte";
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
-    import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
+    import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
+    import { chitView } from "./chitLoading";
     import { disableChit, utcMode } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
     import { getContext, onMount } from "svelte";
@@ -39,6 +41,8 @@
             $streakInsuranceStore,
         ),
     );
+
+    const view = $derived(chitView(chit !== undefined, $offlineStore));
 
     const joined = Number($currentUserStore.dateCreated);
 
@@ -68,15 +72,23 @@
     );
 </script>
 
-{#if chit !== undefined}
+{#if view === "offline"}
+    <!-- offline before the first sync: it can't load till the app's back online (#10705) -->
+    <DialogShell title="ui.claimHistoryDialog.title" width={600} height="auto" onBack={back} {onClose}>
+        <EmptyState preset="offline" actionLabel="" />
+    </DialogShell>
+{:else}
+    <!-- one dialog throughout: till the first sync it's loading, its data as skeleton shapes,
+         and the data comes into the same dialog (no second entrance, focus kept) (#10705) -->
     <ClaimHistoryDialog
-        streak={chit.streak}
+        loading={chit === undefined}
+        streak={chit?.streak ?? 0}
         claimHistory={history.days}
         today={calendarDay($now500)}
         joined={calendarDay(joined)}
         {claimable}
-        insured={chit.insured}
-        used={chit.used}
+        insured={chit?.insured}
+        used={chit?.used}
         utc={$utcMode}
         {backLabel}
         onUtcChange={(utc) => utcMode.set(utc)}
@@ -84,17 +96,4 @@
         onInsurance={() => openFromDialog({ kind: "streak_insurance" })}
         onBack={back}
         {onClose} />
-{:else}
-    <!-- till the first sync: the user's CHIT isn't known yet -->
-    <DialogShell title="ui.claimHistoryDialog.title" onBack={back} {onClose}>
-        <div class="loading"><Spinner /></div>
-    </DialogShell>
 {/if}
-
-<style lang="scss">
-    .loading {
-        display: grid;
-        place-items: center;
-        min-height: 200px;
-    }
-</style>

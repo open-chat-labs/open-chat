@@ -14,7 +14,8 @@
         type ResourceKey,
     } from "@client";
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
-    import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
+    import SkeletonBlock from "../app/SkeletonBlock.svelte";
+    import SkeletonStatus from "../app/SkeletonStatus.svelte";
     import { openablePuzzle } from "@src/core/dailyPuzzle/registry";
     import { interpolateNewUi } from "@src/i18n/i18n";
     import { getContext, onMount } from "svelte";
@@ -81,8 +82,22 @@
     {:else if ready}
         <p class="text">{$_("dailyPuzzle.unavailable")}</p>
     {:else}
-        <!-- till today's puzzles are known -->
-        <div class="loading"><Spinner /></div>
+        <!-- till today's puzzles are known (#10705): PuzzleSession's board, its stats line and
+             Start as shapes, where a spinner was -->
+        <div class="loading" aria-busy="true">
+            <SkeletonStatus />
+            <SkeletonBlock shape="block" width="min(100%, 380px)" height="380px" />
+            <div class="stats">
+                <SkeletonBlock width="44px" />
+                <SkeletonBlock width="64px" />
+                <SkeletonBlock width="72px" />
+            </div>
+            <SkeletonBlock
+                shape="block"
+                width="120px"
+                height="var(--control-lg)"
+                radius="var(--radius-md)" />
+        </div>
     {/if}
 </DialogShell>
 
@@ -94,9 +109,19 @@
         color: var(--ink-2);
     }
 
+    // PuzzleSession's column: the board, the stats, the actions
     .loading {
-        display: grid;
-        place-items: center;
-        min-height: 200px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-12);
+    }
+
+    // a line of text (text-sm at 1.4), its stats apart as PuzzleSession's
+    .stats {
+        display: flex;
+        align-items: center;
+        gap: var(--space-16);
+        height: calc(var(--text-sm) * 1.4);
     }
 </style>

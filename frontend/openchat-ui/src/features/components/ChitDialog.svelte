@@ -2,7 +2,9 @@
      the daily puzzle card, streak insurance and "ways to earn". Claiming goes to the host (onClaim): the button waits
      on its promise, shows the claim only once it resolves and an error if it rejects; the host then passes the new
      streak / balance. Without onClaim there is no claim button. onAction: settings | leaderboard | insurance | earn | calendar |
-     puzzle… (see DailyPuzzleCard). -->
+     puzzle… (see DailyPuzzleCard). `loading`: the user's CHIT isn't known yet (till the first sync): the card, header and
+     buttons as they'll be, the data as skeleton shapes (after SKELETON_DELAY_MS, announced once as "Loading…"), no
+     claim; pass zeros for the numbers. -->
 <script lang="ts" module>
   import type { PuzzleAction } from './DailyPuzzleCard.svelte';
 
@@ -17,6 +19,7 @@
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import { getI18n, useT } from '../../lib/i18n';
   import { claimMadeToday, milestoneReachedToday, ringFill, streakRingProgress } from '../../lib/streakRing';
+  import { pinSkeletonWait, SKELETON_DELAY_MS } from '../../lib/components/skeleton';
 
   // milestone days that pay a bonus on top of the daily claim, with the position each one takes on the bar —
   // hand-spaced so the early run stays readable and the long haul to 365 still reads as long
@@ -62,6 +65,8 @@
     puzzleMenu?: PuzzleAction[];
     /** The solved puzzle card's "Next puzzle in": defaults to `countdown`. */
     puzzleCountdown?: string;
+    /** The user's CHIT isn't known yet: the data drawn as skeleton shapes, no claim. */
+    loading?: boolean;
     /** Shows a back arrow (opened from another dialog). */
     onBack?: () => void;
     /** Resource key (or literal text). */
@@ -94,6 +99,7 @@
     puzzleTitle,
     puzzleMenu,
     puzzleCountdown,
+    loading = false,
     onBack,
     backLabel = 'ui.common.back',
     onClaim,
@@ -192,7 +198,11 @@
       {/if}
       <div class="heading">
         <span class="title">{t('ui.chitDialog.title')}</span>
-        <span class="subtitle">{t(claimed ? 'ui.chitDialog.claimedToday' : 'ui.chitDialog.claimToday')}</span>
+        {#if loading}
+          <span class="subtitle"><span class="sk" style:width="96px" aria-hidden="true"></span></span>
+        {:else}
+          <span class="subtitle">{t(claimed ? 'ui.chitDialog.claimedToday' : 'ui.chitDialog.claimToday')}</span>
+        {/if}
       </div>
       <span class="icon-button" onclick={() => act('settings')} role="button" tabindex="0" aria-label={t('ui.chitDialog.settings')} title={t('ui.chitDialog.settings')}
         ><span class="glyph" style:mask="var(--icon-gear) center/contain no-repeat"></span></span
@@ -203,6 +213,59 @@
       <span class="icon-button" onclick={close} role="button" tabindex="0"><span class="glyph close-glyph"></span></span>
     </div>
 
+    {#if loading}
+      <!-- the same body, its data as skeleton shapes: the ring's track, the totals, the milestones' box and bar, the
+           claim, the rows' tiles -->
+      <div class="body" style:--skeleton-delay="{SKELETON_DELAY_MS}ms" {@attach pinSkeletonWait} aria-busy="true">
+        <span class="status" role="status">{t('ui.common.loading')}</span>
+        <div class="summary" aria-hidden="true">
+          <div class="ring" style:background="var(--overlay-2)">
+            <div class="ring-hole">
+              <span class="streak"><span class="sk block" style:width="44px" style:height="28px"></span></span>
+              <span class="caps">{t('ui.chitDialog.dayStreak')}</span>
+            </div>
+          </div>
+          <div class="totals">
+            <span class="caps wide">{t('ui.chitDialog.collected')}</span>
+            <span class="balance"><span class="sk block" style:width="150px" style:height="26px"></span></span>
+            <span class="muted"><span class="sk" style:width="130px"></span></span>
+          </div>
+        </div>
+        <div class="milestones" aria-hidden="true">
+          <div class="milestone-head">
+            <span class="milestone-title"><span class="sk" style:width="55%"></span></span>
+            <span class="rate"><span class="sk" style:width="64px"></span></span>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar"></div>
+            <div class="labels"></div>
+          </div>
+        </div>
+        <div class="claim-area" aria-hidden="true">
+          <span class="sk block claim-sk"></span>
+          <span class="note"><span class="sk" style:width="70%"></span></span>
+          <span class="calendar-link"><span class="sk" style:width="110px"></span></span>
+        </div>
+        <div class="extras" aria-hidden="true">
+          {#each [0, 1, 2] as i (i)}
+            <!-- the first is the puzzle's card (DailyPuzzleCard), 2px less tall than a row -->
+            <!-- the puzzle's card and the cover row on their cards (neither's tone known yet), then
+                 "Ways to earn", whose title is known -->
+            <div class="row sk-row" class:boxed={i < 2} style:height={i === 0 ? '60px' : undefined}>
+              <span class="tile">{#if i === 2}<span class="tile-glyph spark"></span>{/if}</span>
+              <div class="row-text">
+                {#if i === 2}
+                  <span class="row-title">{t('ui.chitDialog.waysToEarn')}</span>
+                {:else}
+                  <span class="row-title"><span class="sk" style:width={['45%', '55%'][i]}></span></span>
+                {/if}
+                <span class="row-hint"><span class="sk" style:width={['70%', '60%', '40%'][i]}></span></span>
+              </div>
+            </div>
+          {/each}
+        </div>
+      </div>
+    {:else}
     <div class="body">
       <div class="summary">
         <div class="ring" class:pop={!!claimedHere} style:background={ring}>
@@ -293,10 +356,50 @@
         </div>
       </div>
     </div>
+    {/if}
   </div>
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
+  /* loading: a shape in a piece of text's place, on its line (a block: its own height) */
+  .sk {
+    display: inline-block;
+    max-width: 100%;
+    height: 11px;
+    border-radius: 6px;
+    vertical-align: middle;
+    @include skeleton-shape;
+  }
+  .sk.block {
+    border-radius: var(--radius-sm);
+  }
+  .claim-sk {
+    display: block;
+    width: 100%;
+    height: 46px;
+    border-radius: var(--radius-md);
+  }
+  .calendar-link .sk {
+    cursor: default;
+  }
+  .sk-row {
+    cursor: default;
+  }
+  .sk-row.boxed {
+    background: var(--overlay-1);
+    box-shadow: inset 0 0 0 1px var(--line-2);
+  }
+  .status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .layer {
     z-index: 72;
   }
