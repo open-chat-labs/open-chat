@@ -19,6 +19,7 @@
         allServerChatsStore,
         chatListSearchResults,
         chatSummariesListStore,
+        chatSummariesStore,
         currentUserIdStore,
         failedMessagesStore,
         queuedMessagesStore,
@@ -89,6 +90,8 @@
     import { chatListFilterStore, favouritesListFilterStore } from "@src/stores/settings";
     import { listFilterIndex, listFilterMemory, rememberListFilter } from "./listFilter";
     import { OnlineUsers } from "@src/logic/chats/onlineUsers.svelte";
+    import { canReadChannel, otherChannels } from "@src/logic/communities/otherChannels";
+    import { FoundChannels } from "@src/logic/communities/foundChannels.svelte";
     import { TermSearch } from "@src/logic/chats/termSearch.svelte";
 
     let { region, context: screen }: ScreenProps<Extract<LeftRegion, { kind: "chats" }>> = $props();
@@ -224,6 +227,43 @@
             }),
         ),
     );
+
+    // ---- the community's channels the user isn't in that they can read (public, or invited to),
+    // found once per community (FoundChannels), below the joined ones as "Other channels".
+    // Picking one opens it as a preview. A search narrows them by name, as it does the joined ones
+    const communityId = $derived(scope.kind === "community" ? scope.id.communityId : undefined);
+    const foundChannels = new FoundChannels(client);
+    onDestroy(() => foundChannels.dispose());
+    $effect(() => {
+        const id = communityId;
+        untrack(() => void foundChannels.load(id));
+    });
+    const notJoined = $derived(
+        otherChannels(foundChannels.found, $chatSummariesStore).filter(canReadChannel),
+    );
+    const otherChannelRows = $derived.by((): ChatListPanelRow[] => {
+        const term = query.trim().toLowerCase();
+        const lookups = groupAvatarLookups(client, community);
+        const section = $_("communities.otherChannels");
+        return notJoined
+            .filter((c) => term === "" || c.name.toLowerCase().includes(term))
+            .map((c) => {
+                const id = chatIdentifierToString(c.id);
+                return {
+                    id,
+                    section,
+                    title: c.name,
+                    kind: "channel",
+                    preview: $_("ui.chatListPanel.groupMembers", {
+                        values: { count: c.memberCount },
+                    }),
+                    time: "",
+                    color: swatchFor(id),
+                    avatarUrl: ownGroupAvatarUrl({ id: c.id, blobUrl: c.avatar.blobUrl }, lookups),
+                    locked: !c.public,
+                };
+            });
+    });
 
     // the people, bots and public groups the search found that aren't in the list: the panel's
     // People and Groups
@@ -362,7 +402,9 @@
             pickFound(target);
             return;
         }
-        const chat = chats.find((c) => chatIdentifierToString(c.id) === id);
+        const chat =
+            chats.find((c) => chatIdentifierToString(c.id) === id) ??
+            notJoined.find((c) => chatIdentifierToString(c.id) === id);
         if (chat !== undefined) navigate(routeForChatIdentifier(scope.kind, chat.id));
     }
 
@@ -401,7 +443,7 @@
 <!-- a new scope starts the panel again: an empty field, the scope's remembered filter -->
 {#key scopeKey}
     <ChatListPanel
-        rows={chatRows}
+        rows={[...chatRows, ...otherChannelRows]}
         {people}
         {groups}
         onSelect={select}
