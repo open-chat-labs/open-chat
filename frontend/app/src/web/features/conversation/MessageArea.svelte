@@ -127,6 +127,7 @@
     import IconButton from "@openchat/ui/src/lib/components/IconButton.svelte";
     import MessageActions from "@openchat/ui/src/lib/components/MessageActions.svelte";
     import MessageGroup from "@openchat/ui/src/lib/components/MessageGroup.svelte";
+    import CopyButton from "@openchat/ui/src/lib/components/CopyButton.svelte";
     import CallEvent from "@openchat/ui/src/lib/components/CallEvent.svelte";
     import {
         callEventProps,
@@ -157,6 +158,7 @@
     } from "@openchat/ui/src/lib/types";
     import { customEmojiPacks } from "@src/logic/composer/customEmoji";
     import PremiumItemDialog from "../profile/PremiumItemDialog.svelte";
+    import InviteQrCode from "../profile/InviteQrCode.svelte";
     import { EmojiPickerEmoji, pickedReaction } from "./emojiPicker.svelte";
     import { reactedWith } from "@src/utils/emojis";
     import { CommandPicker } from "@src/logic/bots/commandPicker.svelte";
@@ -269,6 +271,7 @@
     } from "@src/logic/conversation/messageRow";
     import {
         bodyMarkdown,
+        linkedFor,
         quoteFor,
         quoteTarget,
         retryFor,
@@ -452,6 +455,7 @@
             }),
             proposalTopics: $proposalTopicsStore,
             proposalVotes: $proposalVotesStore,
+            bridgedUsers: $bridgedUsersStore,
             dailyResult: (content) => ({
                 verification: resultVerifier.verification(content),
                 drawable: dailyPuzzleGame(content.gameId) !== undefined,
@@ -1333,6 +1337,13 @@
                 ...retryFor(row.message, offers.retry),
                 ...threadLink(evt),
                 ...quoteFor(quoted, goToQuote),
+                ...linkedFor(
+                    evt.event,
+                    chat.id,
+                    $chatListScopeStore.kind,
+                    rootIndex,
+                    goToQuote,
+                ),
                 menu: offers.menu,
             }),
         ];
@@ -2039,6 +2050,17 @@
                         text={markdown}
                         inline={content.kind === "text_content" ? !msg.blockLevelMarkdown : false} />
                 {/if}
+                {#if content.kind === "user_referral_card"}
+                    <!-- the referral card's link to copy, and its QR code, as the profile's
+                         invite section has them (the old card's) -->
+                    <div class="referral">
+                        <CopyButton
+                            value={ctx.referralLink}
+                            variant="text"
+                            label={$_("native.invite.copyLink")} />
+                        <div class="referral-qr"><InviteQrCode link={ctx.referralLink} /></div>
+                    </div>
+                {/if}
             {/snippet}
             {#snippet preview()}
                 {#if content.kind === "daily_result"}
@@ -2079,11 +2101,17 @@
                     senderName={row.senderName}
                     color={row.color}
                     avatarUrl={row.avatarUrl}
+                    avatarBadge={row.avatarBadge}
                     showAvatar={item.first}
                     showName={showsSenderName(item.first, chat.kind === "direct_chat")}
                     avatarSpace
                     endsRun={item.last}
-                    onSenderClick={(el) => el.dispatchEvent(profileClickedEvent(msg.sender))}
+                    onSenderClick={(el) =>
+                        el.dispatchEvent(
+                            profileClickedEvent(
+                                ctx.relayed(msg.senderContext)?.userId ?? msg.sender,
+                            ),
+                        )}
                     marked={(args.focusIndex === msg.messageIndex && !failed) ||
                     menu?.evt.event.messageId === msg.messageId ||
                     composingId === msg.messageId
@@ -2467,6 +2495,28 @@
 
     .date.pinned {
         visibility: hidden;
+    }
+
+    .referral {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-12);
+        margin-block: var(--space-12) var(--space-4);
+    }
+
+    .referral-qr {
+        width: 180px;
+        height: 180px;
+        padding: var(--space-8);
+        border-radius: var(--radius-md);
+        background: white;
+
+        :global(img) {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
     }
 
     /* the old UI's markdown, inside the bubble's own text: no outer spacing */

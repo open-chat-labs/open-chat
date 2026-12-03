@@ -73,6 +73,19 @@ export function messageAuthorName(
 }
 
 /**
+ * Whose a message is shown as (their colour, their profile): its sender's, or for one a bridge bot
+ * relayed, the OpenChat user's who linked the account, where someone has (as `messageAuthorName`).
+ */
+export function messageAuthorId(
+    { sender, senderContext }: Pick<Message, "sender" | "senderContext">,
+    { bridgedUsers, users }: Pick<AuthorNames, "bridgedUsers" | "users">,
+): string {
+    const from = bridgedFrom(senderContext);
+    if (from === undefined) return sender;
+    return linkedAuthor(bridgedUsers.get(bridgedUserKey(from)!), users)?.userId ?? sender;
+}
+
+/**
  * A message's text as a preview shows it: restricted content as such (moderation), else the
  * reader's translation if they have one, else its content.
  */
