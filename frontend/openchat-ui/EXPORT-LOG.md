@@ -1472,3 +1472,13 @@
 - Used by the app: the web right column's DM panel and a group's or channel's quick panel, both while their code loads and while their data does, and the user card, which opened only once the profile was in (v3 web UI polish, #10779).
 - Not in the design export: to take back to it.
 - Also: `.oc-loading-part` is 1ms under reduced motion (the delay still applies), as `Skeleton` and `ThreadPanel` are.
+
+## 2026-12-03 — ChatBubble, MessageGroup, Banner and ComposerBar: bot messages (#10805), by hand
+- `ChatBubble`: `typing` (optional). A bot still working on its reply shows `TypingIndicator`'s bubble in the bubble's place, with `text` as its label.
+- `MessageGroup`: `botBadge` (optional), a label (resource key or literal text). With it, the bot mark (`--icon-bot`, accent, 14px) follows the sender's name, labelled by it.
+- `GroupMessage`: `byline` (optional), a line over the message in small `--ink-3` text, truncated. It carries a bot reply's "@alice used /poll".
+- `Banner`: `body` (optional), a snippet with the text as the host renders it (markdown, links), shown in its place.
+- `ComposerBar`: `bannerBody` and `onBannerDismiss` (optional), passed to its banner as `body` and `onDismiss`.
+- `meta.json` updated (the four).
+- Used by the app: bot replies in the conversation (both trees). The placeholder while a bot works, the bot mark by its name, who used which command over its reply, and its ephemeral reply over the composer for a minute with a ×.
+- Not in the design export: to take back to it.

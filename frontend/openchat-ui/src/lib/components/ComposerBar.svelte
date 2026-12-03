@@ -1,7 +1,8 @@
-<!-- Bottom of a conversation: optional status banner, then the MessageComposer. Who is typing is a 24px strip resting
+<!-- Bottom of a conversation: optional status banner (by hand, 2026-12-03: with the host's `bannerBody` and a dismiss ×,
+     `onBannerDismiss`), then the MessageComposer. Who is typing is a 24px strip resting
      on the bar (over its top padding) that rises into the messages: it takes no row, so the bar never changes height. -->
 <script lang="ts">
-  import type { ComponentProps } from 'svelte';
+  import type { ComponentProps, Snippet } from 'svelte';
   import Banner from './Banner.svelte';
   import MessageComposer from './MessageComposer.svelte';
   import { useT } from '../i18n';
@@ -28,6 +29,10 @@
     bannerAction?: string;
     /** Called when the banner's action (`bannerAction`) is pressed. */
     onBannerAction?: () => void;
+    /** The banner's text as the host renders it (Banner's `body`). */
+    bannerBody?: Snippet;
+    /** Shows a dismiss (×) on the banner; called when it's pressed. */
+    onBannerDismiss?: () => void;
     onSend?: ComposerProps['onSend'];
     onAttach?: ComposerProps['onAttach'];
     attachKinds?: ComposerProps['attachKinds'];
@@ -83,6 +88,8 @@
     bannerTone = 'offline',
     bannerAction = '',
     onBannerAction,
+    bannerBody,
+    onBannerDismiss,
     attachment = null,
     context = null,
     ...composer
@@ -102,7 +109,7 @@
 
 <div class="bar">
   {#if bannerText}
-    <Banner tone={bannerTone} text={bannerText} actionLabel={bannerAction} actionHandler={onBannerAction} />
+    <Banner tone={bannerTone} text={bannerText} body={bannerBody} actionLabel={bannerAction} actionHandler={onBannerAction} onDismiss={onBannerDismiss} />
   {/if}
   <div class="typing" class:shown={typingNames.length > 0} style:background={ringColor} aria-live="polite" aria-hidden={typingNames.length > 0 ? undefined : 'true'}>
     <span class="dots" aria-hidden="true"><span class="dot" data-oc-dot></span><span class="dot" data-oc-dot></span><span class="dot" data-oc-dot></span></span>

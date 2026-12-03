@@ -261,6 +261,7 @@
         PROPOSAL_CLOCK_MS,
         senderColor,
         showsSenderName,
+        sentByBot,
         untilNextDay,
         withFields,
         type ConversationContext,
@@ -322,6 +323,10 @@
     import { VoicePlayer } from "@src/logic/conversation/voicePlayer.svelte";
     import { SwapAcceptCheck } from "@src/logic/conversation/swapAccept.svelte";
     import { RowCache } from "@src/logic/conversation/rowCache";
+    import {
+        EphemeralReply,
+        ephemeralReplyView,
+    } from "@src/logic/conversation/ephemeralReply.svelte";
     import {
         externalContentHost,
         externalContentView,
@@ -902,6 +907,22 @@
                 screen.dialogs.open({ kind: "webhook", chatId: group.id });
             }
         }),
+    );
+    // a bot's ephemeral reply to a command run here, in the composer's banner; it goes with the
+    // chat or thread
+    const ephemeral = new EphemeralReply();
+    $effect(() => {
+        void contextKey;
+        return untrack(() => ephemeral.listen(context));
+    });
+    const ephemeralView = $derived(
+        ephemeral.event === undefined
+            ? undefined
+            : ephemeralReplyView(
+                  ephemeral.event,
+                  botState.externalBots.get(ephemeral.event.botId)?.name,
+                  (content) => client.getContentAsText($_, content),
+              ),
     );
 
     // the @mention picker: for the "@word" being typed, who in this chat can be mentioned (never
@@ -2081,6 +2102,7 @@
                     avatarUrl={row.avatarUrl}
                     showAvatar={item.first}
                     showName={showsSenderName(item.first, chat.kind === "direct_chat")}
+                    botBadge={sentByBot(msg) ? $_("bots.badge") : undefined}
                     avatarSpace
                     endsRun={item.last}
                     onSenderClick={(el) => el.dispatchEvent(profileClickedEvent(msg.sender))}
@@ -2199,6 +2221,8 @@
                     draft={composerStartText(draft)}
                     typingNames={typingAt === "strip" ? typingNames : []}
                     {notice}
+                    ephemeral={ephemeralView}
+                    onCloseEphemeral={() => ephemeral.close()}
                     {placeholder}
                     enterSends={$enterSend}
                     convertEmoticons={$convertEmoticons}

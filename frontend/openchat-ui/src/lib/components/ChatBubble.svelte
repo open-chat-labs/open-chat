@@ -4,6 +4,7 @@
      failed + Retry line, reaction chips and the thread link under them. By hand (web 5a): video players for its links
      (PlayerCard, a Twitch link's) before the cards, in a wider bubble (534px, the least a player plays at and more). Emoji-only messages of one or two emoji render large.
      Reaction chips are limited to maxReactionRows; the rest fold into a "+N" chip that expands them.
+     By hand (2026-12-03): `typing`, a bot still working on its reply, is TypingIndicator's bubble in the bubble's place, `text` its label.
      By hand (2026-11-19): a deleted message's placeholder, with `deletedBy` or `deletedAt`, is a button whose popover
      (the Tooltip's inverted style, 8px above it at its start edge, the end edge mirrored; under it where it wouldn't fit)
      says who deleted it (`deletedBy`, the host's words: "Deleted by Alice") and when, linked by aria-describedby. It opens
@@ -20,6 +21,7 @@
   import ReplyQuote from './ReplyQuote.svelte';
   import ThreadLink from './ThreadLink.svelte';
   import DeletedPopover from './DeletedPopover.svelte';
+  import TypingIndicator from './TypingIndicator.svelte';
 
   // count grapheme clusters so flags, skin tones and ZWJ families read as one emoji
   const SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
@@ -52,6 +54,8 @@
     /** Shown above the text, as in pasted snippets. */
     code?: string;
     forwarded?: boolean;
+    /** A bot still working on its reply: TypingIndicator's bubble in the bubble's place, `text` its label. */
+    typing?: boolean;
     edited?: boolean;
     deleted?: boolean;
     deletedText?: string;
@@ -109,6 +113,7 @@
     retryAction,
     code = '',
     forwarded = false,
+    typing = false,
     edited = false,
     deleted = false,
     deletedText = 'ui.chatBubble.deleted',
@@ -153,7 +158,9 @@
 {#snippet stamp(live: boolean)}{edited ? t('ui.chatBubble.edited') + ' · ' : ''}{time}{#if revealed}{#if live}<DeletedPopover variant="mark" {deletedBy} {deletedAt} label="ui.chatBubble.deletedMark"><span class="bin"></span></DeletedPopover>{:else}<span class="bin"></span>{/if}{:else if sent}<span class="tick" style:mask="var(--icon-{STATUS[status] ?? 'check-double'}) center/contain no-repeat"></span>{/if}{/snippet}
 
 <div class="wrap" class:mirror>
-  {#if deleted}
+  {#if typing}
+    <TypingIndicator variant="bubble" names={[]} label={text} />
+  {:else if deleted}
     <DeletedPopover variant="placeholder" {deletedBy} {deletedAt} {mirror}>
       <span class="trash"></span>
       <span class="deleted-text">{t(deletedText)}</span>

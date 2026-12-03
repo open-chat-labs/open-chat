@@ -252,6 +252,7 @@
             "title": "Install bot into {level}",
             "titleDirect": "Choose permissions to interact with this bot"
         },
+        "badge": "Bot",
         "builder": {
             "addAnother": "Add another",
             "addChoice": "Add a choice",
@@ -494,6 +495,7 @@
             "select": "Select bot to update",
             "title": "Update {name}"
         },
+        "usedCommand": "{user} used /{command}",
         "view": {
             "close": "Close",
             "title": "Bot details"

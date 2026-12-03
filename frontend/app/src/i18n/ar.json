@@ -317,6 +317,7 @@
             "title": "إضافة بوت إلى المجتمع",
             "titleDirect": "اختر الأذونات للتفاعل مع هذا الروبوت"
         },
+        "badge": "بوت",
         "builder": {
             "addAnother": "أضف آخر",
             "addChoice": "أضف خيارا",
@@ -559,6 +560,7 @@
             "select": "حدد الروبوت للتحديث",
             "title": "تحديث {name}"
         },
+        "usedCommand": "استخدم {user} الأمر /{command}",
         "view": {
             "close": "يغلق",
             "title": "تفاصيل البوت"

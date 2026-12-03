@@ -55,6 +55,7 @@
         messageStatus,
         queuedMessage,
         senderColor,
+        sentByBot,
     } from "@src/logic/conversation/messageRow";
     import { revealedDeletion } from "@src/logic/conversation/revealedDeletion";
     import { lowBandwidth } from "@src/stores/settings";
@@ -209,6 +210,7 @@
                     color={row.color}
                     showAvatar={false}
                     showName={chat?.kind !== "direct_chat" && row.side === "received"}
+                    botBadge={sentByBot(evt.event) ? $_("bots.badge") : undefined}
                     avatarSize={28}
                     mirror
                     hoverBar={false}

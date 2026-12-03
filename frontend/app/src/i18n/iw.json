@@ -317,6 +317,7 @@
             "title": "הוסף בוט לקהילה",
             "titleDirect": "בחר הרשאות לאינטראקציה עם הבוט הזה"
         },
+        "badge": "בוט",
         "builder": {
             "addAnother": "הוסף עוד אחד",
             "addChoice": "הוסף בחירה",
@@ -559,6 +560,7 @@
             "select": "בחר בוט לעדכון",
             "title": "עדכן את {name}"
         },
+        "usedCommand": "{user} השתמש ב־/{command}",
         "view": {
             "close": "לִסְגוֹר",
             "title": "פרטי בוט"

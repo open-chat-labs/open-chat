@@ -317,6 +317,7 @@
             "title": "Dodaj bota do społeczności",
             "titleDirect": "Wybierz uprawnienia do interakcji z tym botem"
         },
+        "badge": "Bot",
         "builder": {
             "addAnother": "Dodaj kolejny",
             "addChoice": "Dodaj wybór",
@@ -559,6 +560,7 @@
             "select": "Wybierz bota do aktualizacji",
             "title": "Aktualizacja {name}"
         },
+        "usedCommand": "{user} użył(a) /{command}",
         "view": {
             "close": "Zamknąć",
             "title": "Szczegóły bota"

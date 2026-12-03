@@ -16,6 +16,7 @@
         anonUserStore,
         audioRecordingMimeType,
         blockedUsersStore,
+        botState,
         currentUserIdStore,
         isDiamondStore,
         localUpdates,
@@ -95,6 +96,11 @@
         submitEdit,
     } from "@src/logic/conversation/draftActions";
     import type { ConversationContext } from "@src/logic/conversation/messageRow";
+    import {
+        EphemeralReply,
+        ephemeralReplyView,
+    } from "@src/logic/conversation/ephemeralReply.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
     import { enterSend } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
     import { fileFromDataTransferItems } from "@src/utils/datatransfer";
@@ -217,6 +223,20 @@
     $effect(() => {
         if (blocked !== undefined) untrack(() => slot.close());
     });
+
+    // a bot's ephemeral reply to a command run here, over the composer when there's no notice (the
+    // composer is keyed by chat, so it listens for its chat or thread once)
+    const ephemeral = new EphemeralReply();
+    onMount(() => ephemeral.listen(context));
+    const ephemeralView = $derived(
+        ephemeral.event === undefined
+            ? undefined
+            : ephemeralReplyView(
+                  ephemeral.event,
+                  botState.externalBots.get(ephemeral.event.botId)?.name,
+                  (content) => client.getContentAsText($_, content),
+              ),
+    );
 
     // the throttle's countdown (the clock only ticks once there's a deadline), else a video picked
     // here being prepared
@@ -657,6 +677,19 @@
         <div class="notice">
             <Banner tone={notice.tone} text={notice.text} />
         </div>
+    {:else if ephemeralView !== undefined}
+        {@const reply = ephemeralView}
+        {#snippet replyBody()}
+            <strong class="ephemeral-title">{reply.title}</strong>
+            <Markdown text={reply.text} inline={reply.inline} />
+        {/snippet}
+        <div class="notice">
+            <Banner
+                tone="info"
+                text={reply.title}
+                body={replyBody}
+                onDismiss={() => ephemeral.close()} />
+        </div>
     {/if}
     <!-- only there to hear a paste: lays nothing out -->
     <div class="pill" onpaste={paste}>
@@ -795,6 +828,12 @@
 
     .notice {
         padding-block-end: var(--space-8);
+    }
+
+    // the bot and command over a bot's ephemeral reply
+    .ephemeral-title {
+        display: block;
+        font-weight: var(--weight-semibold);
     }
 
     // the design's pill (notes §3.3): 30px radius, 44px round buttons, at least 52px, 4px inside

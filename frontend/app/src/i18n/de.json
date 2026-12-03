@@ -317,6 +317,7 @@
             "title": "Bot zur Community hinzufügen",
             "titleDirect": "Wählen Sie Berechtigungen zur Interaktion mit diesem Bot"
         },
+        "badge": "Bot",
         "builder": {
             "addAnother": "Weitere hinzufügen",
             "addChoice": "Auswahl hinzufügen",
@@ -559,6 +560,7 @@
             "select": "Zum Aktualisieren Bot auswählen",
             "title": "Aktualisieren Sie {name}"
         },
+        "usedCommand": "{user} hat /{command} verwendet",
         "view": {
             "close": "Schließen",
             "title": "Bot-Details"

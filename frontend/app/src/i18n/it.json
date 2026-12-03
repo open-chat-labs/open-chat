@@ -317,6 +317,7 @@
             "title": "Aggiungi bot alla community",
             "titleDirect": "Scegli i permessi per interagire con questo bot"
         },
+        "badge": "Bot",
         "builder": {
             "addAnother": "Aggiungine un altro",
             "addChoice": "Aggiungi una scelta",
@@ -559,6 +560,7 @@
             "select": "Seleziona il bot da aggiornare",
             "title": "Aggiorna {name}"
         },
+        "usedCommand": "{user} ha usato /{command}",
         "view": {
             "close": "Vicino",
             "title": "Dettagli del bot"
