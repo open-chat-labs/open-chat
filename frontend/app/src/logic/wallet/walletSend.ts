@@ -4,11 +4,11 @@
 import {
     ARBITRUM_NETWORK,
     BASE_NETWORK,
-    BTC_SYMBOL,
     decodeIcrcAccount,
     encodeIcrcAccount,
     ETHEREUM_NETWORK,
     ICP_SYMBOL,
+    LEDGER_CANISTER_CKBTC,
     LEDGER_CANISTER_CKSOL,
     ONE_SEC_TOKENS,
     walletApprovalFee,
@@ -143,14 +143,19 @@ type Destination =
 
 /**
  * Where a request goes (6b invariant 3; #10825 invariant 2): to a person; to an address over the
- * route its network calls for: Bitcoin's own network when the form chose it, Solana through the
+ * route its network calls for: Bitcoin's own network when the form chose it (for ckBTC, by ledger), Solana through the
  * ckSOL minter (for ckSOL, by ledger), the EVM chain the form chose through oneSec (for a token
  * oneSec takes there), else the ledger. Nowhere for a Bitcoin address off Bitcoin's own network,
  * nor for a Solana or EVM address the token can't reach.
  */
 function destination(request: SendRequest, token: SendToken): Destination {
     if (request.userId !== undefined) return { kind: "person", userId: request.userId };
-    if (request.network === "btc") return { kind: "address", route: { kind: "btc" } };
+    // only ckBTC (by ledger): the Bitcoin route burns ckBTC whatever token asks (#10825 invariant 4)
+    if (request.network === "btc") {
+        return token.ledger === LEDGER_CANISTER_CKBTC
+            ? { kind: "address", route: { kind: "btc" } }
+            : undefined;
+    }
     switch (addressNetwork(request.to)) {
         case "btc":
             return undefined;
@@ -287,7 +292,7 @@ export function ownAccounts(
 
 /**
  * The networks a token's address may be on, as Receive lists them, sending over its ledger or
- * through a minter: an ICP account identifier only for ICP, a Bitcoin address only for BTC, a
+ * through a minter: an ICP account identifier only for ICP, a Bitcoin address only for ckBTC (by ledger), a
  * Solana address only for ckSOL, an EVM address only for a token oneSec takes there.
  */
 export function sendNetworks(
@@ -295,7 +300,7 @@ export function sendNetworks(
 ): AddressNetwork[] {
     const networks: AddressNetwork[] = ["icrc"];
     if (token.symbol === ICP_SYMBOL) networks.push("icp");
-    if (token.symbol === BTC_SYMBOL) networks.push("btc");
+    if (token.ledger === LEDGER_CANISTER_CKBTC) networks.push("btc");
     if (token.ledger === LEDGER_CANISTER_CKSOL) networks.push("sol");
     if (oneSecChains(token).length > 0) networks.push("eth");
     return networks;

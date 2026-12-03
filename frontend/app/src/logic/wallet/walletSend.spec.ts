@@ -2,6 +2,7 @@ import {
     BASE_NETWORK,
     ETHEREUM_NETWORK,
     i18nKey,
+    LEDGER_CANISTER_CKBTC,
     LEDGER_CANISTER_CKSOL,
     type EvmChain,
     type OneSecTransferFees,
@@ -30,6 +31,12 @@ const chat: SendToken = {
     transferFee: 100_000n,
     oneSecEnabled: false,
     evmContractAddresses: [],
+};
+// ckBTC, which the wallet calls BTC
+const ckbtc: SendToken = {
+    ...chat,
+    ledger: LEDGER_CANISTER_CKBTC,
+    symbol: "BTC",
 };
 const eth: SendToken = {
     ledger: "cketh",
@@ -113,7 +120,7 @@ describe("the amount sent", () => {
         });
         // to Bitcoin, the minter's fee goes on top: Max burns all but the approval and the fee
         expect(
-            sendPlan(request({ max: true, to: "bc1", network: "btc" }), chat, balance, { btc }),
+            sendPlan(request({ max: true, to: "bc1", network: "btc" }), ckbtc, balance, { btc }),
         ).toMatchObject({ amount: balance - 200_000n });
         // nothing left to send: no plan
         expect(sendPlan(request({ max: true, to: "abc" }), chat, 50_000n)).toBeUndefined();
@@ -141,7 +148,7 @@ describe("where a send goes", () => {
             route: { kind: "ledger" },
         });
         expect(
-            sendPlan(request({ to: "bc1", network: "btc" }), chat, 10n ** 10n, { btc }),
+            sendPlan(request({ to: "bc1", network: "btc" }), ckbtc, 10n ** 10n, { btc }),
         ).toMatchObject({
             kind: "withdraw",
             route: { kind: "btc" },
@@ -150,12 +157,12 @@ describe("where a send goes", () => {
     });
 
     test("a Bitcoin send waits for the minter's fee, and stops under its minimum, less the fee sent on top", () => {
-        expect(sendPlan(request({ to: "bc1", network: "btc" }), chat, 10n ** 10n)).toBeUndefined();
+        expect(sendPlan(request({ to: "bc1", network: "btc" }), ckbtc, 10n ** 10n)).toBeUndefined();
         const btc = { fee: 5_000n, minimum: 50_000n };
         expect(
             sendPlan(
                 request({ amountText: "0.00001", to: "bc1", network: "btc" }),
-                chat,
+                ckbtc,
                 10n ** 10n,
                 { btc },
             ),
@@ -164,7 +171,7 @@ describe("where a send goes", () => {
         expect(
             sendPlan(
                 request({ amountText: "0.00045", to: "bc1", network: "btc" }),
-                chat,
+                ckbtc,
                 10n ** 10n,
                 { btc },
             ),
@@ -234,7 +241,7 @@ describe("where a send goes", () => {
     test("#10825 invariant 1: the minimum Send shows is the one a send under it is refused at, for each route", () => {
         const cases: [Parameters<typeof request>[0], SendToken, bigint][] = [
             [{ userId: "u1", to: "u1" }, chat, 1_000_000n],
-            [{ to: "bc1", network: "btc" }, chat, 5_000n],
+            [{ to: "bc1", network: "btc" }, ckbtc, 5_000n],
             [{ to: SOLANA }, cksol, 1_000_000n],
             [{ to: EVM, network: ETHEREUM_NETWORK }, usdc, 2_000_000n],
             [{ to: EVM, network: BASE_NETWORK }, usdc, 500_000n],
@@ -294,13 +301,29 @@ describe("where a send goes", () => {
     test("a Bitcoin address only over Bitcoin's own network: the ledger can't send there", () => {
         const bitcoin = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
         expect(
-            sendPlan(request({ to: bitcoin, network: "ckbtc" }), chat, 10n ** 10n, { btc }),
+            sendPlan(request({ to: bitcoin, network: "ckbtc" }), ckbtc, 10n ** 10n, { btc }),
         ).toBeUndefined();
         expect(
-            sendPlan(request({ to: bitcoin, network: "btc" }), chat, 10n ** 10n, { btc }),
+            sendPlan(request({ to: bitcoin, network: "btc" }), ckbtc, 10n ** 10n, { btc }),
         ).toMatchObject({
             route: { kind: "btc" },
         });
+    });
+
+    test("#10825 invariant 4: only the ckBTC ledger can take the Bitcoin route; any other token with network btc gets no plan", () => {
+        const bitcoin = "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
+        // another registry token that the wallet also calls BTC, and an ordinary one
+        const otherBtc: SendToken = { ...ckbtc, ledger: "other-btc-ledger" };
+        for (const token of [otherBtc, chat]) {
+            expect(
+                sendPlan(request({ to: bitcoin, network: "btc" }), token, 10n ** 10n, { btc }),
+            ).toBeUndefined();
+            expect(
+                sendMinimum(request({ to: bitcoin, network: "btc" }), token, { btc }),
+            ).toBeUndefined();
+            expect(sendNetworks(token)).not.toContain("btc");
+        }
+        expect(sendNetworks(ckbtc)).toContain("btc");
     });
 
     test("what Send shows on top: a fee to an address, the approval too for a person, and the minter's fee to Bitcoin", () => {

@@ -1,4 +1,9 @@
-import { LEDGER_CANISTER_CKSOL, type AccountTransaction, type EnhancedTokenDetails } from "@client";
+import {
+    LEDGER_CANISTER_CKBTC,
+    LEDGER_CANISTER_CKSOL,
+    type AccountTransaction,
+    type EnhancedTokenDetails,
+} from "@client";
 import { describe, expect, test } from "vitest";
 import {
     activityId,
@@ -72,7 +77,10 @@ describe("the wallet's tokens", () => {
     test("Send's networks: the IC for every token, Bitcoin's own for BTC, Solana for ckSOL, the EVM chains for oneSec's", () => {
         expect(sendTokenNets(token())).toEqual(["icp"]);
         expect(sendTokenNets(token({ symbol: "ICP" }))).toEqual(["icp"]);
-        expect(sendTokenNets(token({ symbol: "BTC" }))).toEqual(["icp", "btc"]);
+        expect(sendTokenNets(token({ symbol: "BTC", ledger: LEDGER_CANISTER_CKBTC }))).toEqual([
+            "icp",
+            "btc",
+        ]);
         expect(sendTokenNets(token({ symbol: "ckSOL", ledger: LEDGER_CANISTER_CKSOL }))).toEqual([
             "icp",
             "sol",
