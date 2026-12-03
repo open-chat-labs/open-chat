@@ -7,10 +7,10 @@
 export const BREAKPOINTS = {
     // below this the app is one column at a time (list or conversation)
     wide: 768,
-    // the right column docks; below it, it opens as a modal. The brief's 1476px, 50px later since
-    // the right column was widened by 50px (#10764: 425px here, from 375px), so the island beside
-    // it never has less than it had: 1526 − 60 rail − 2 × 10 gaps − 425 = 1021px
-    dockRight: 1526,
+    // the right column docks; below it, it opens as a modal. The brief's 1476px, 25px later since
+    // the right column is 25px wider (#10764, then the user's 400px of 2026-12-03, from 375px), so
+    // the island beside it never has less than it had: 1501 − 60 rail − 2 × 10 gaps − 400 = 1021px
+    dockRight: 1501,
     // the nav rail pushes the layout when expanded; below it, it floats over it
     pushRail: 1876,
 } as const;
