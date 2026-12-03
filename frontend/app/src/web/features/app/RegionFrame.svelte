@@ -13,7 +13,7 @@
 
 {#if skeleton.kind === "chats"}
     <div class="column list-column" aria-busy="true">
-        <div class="head"><span class="bar title"></span></div>
+        <div class="head"><span class="bar title oc-loading-part"></span></div>
         <div class="field"></div>
         {#if skeleton.scope.kind !== "community"}<div class="field"></div>{/if}
         <Skeleton variant="chat" count={7} delay={300} />
@@ -21,17 +21,31 @@
 {:else if skeleton.kind === "conversation" || skeleton.kind === "thread"}
     <div class="column conversation" aria-busy="true">
         <div class="conversation-head">
-            <span class="circle"></span>
-            <span class="lines"><span class="bar title"></span><span class="bar sub"></span></span>
+            <span class="circle oc-loading-part"></span>
+            <span class="lines"><span class="bar title oc-loading-part"></span><span class="bar sub oc-loading-part"></span></span>
         </div>
         {#if skeleton.kind === "thread"}<div class="root-card"></div>{/if}
         <MessagesSkeleton count={skeleton.kind === "thread" ? 3 : 8} />
         <div class="composer"><div class="composer-box"></div></div>
     </div>
+{:else if skeleton.kind === "dmPanel" || skeleton.kind === "groupPanel"}
+    <!-- DmPanel's and GroupPanel's quick panel: the cover, the picture over its edge, the name and
+         the line under it, then the cards -->
+    <div class="column panel-column" aria-busy="true">
+        <div class="cover"></div>
+        <span
+            class="picture oc-loading-part"
+            class:large={skeleton.kind === "dmPanel"}
+            class:squircle={skeleton.kind === "groupPanel" && skeleton.scope === "group"}></span>
+        <span class="bar title oc-loading-part"></span>
+        <span class="bar sub oc-loading-part"></span>
+        <div class="panel-card"></div>
+        <div class="panel-card tall"></div>
+    </div>
 {:else if skeleton.kind === "wallet"}
     <!-- WalletPanel's: its header, the total's card, All activity's row, then the tokens -->
     <div class="column list-column" aria-busy="true">
-        <div class="head"><span class="bar title"></span></div>
+        <div class="head"><span class="bar title oc-loading-part"></span></div>
         <div class="card"></div>
         <div class="field"></div>
         <Skeleton variant="token" count={5} delay={300} />
@@ -47,7 +61,7 @@
     </div>
 {:else}
     <div class="column list-column" aria-busy="true">
-        <div class="head"><span class="bar title"></span></div>
+        <div class="head"><span class="bar title oc-loading-part"></span></div>
         <div class="field"></div>
         <Skeleton variant="activity" count={7} delay={300} />
     </div>
@@ -162,6 +176,56 @@
         flex-direction: column;
         gap: var(--space-8);
         padding: var(--space-32) var(--space-16) 0;
+    }
+
+    // the right column's panels: PanelCover's 118px cover, the picture over its lower edge
+    .panel-column {
+        align-items: center;
+        gap: var(--space-10);
+        padding: var(--space-8);
+    }
+
+    .cover {
+        flex: none;
+        align-self: stretch;
+        height: 118px;
+        border-radius: var(--radius-lg);
+        background: var(--overlay-1);
+    }
+
+    // GroupPanel's quick picture (104px, 52px over the cover; a group's 24px corners) and DmPanel's
+    // (128px, 64px over it), the tint over an opaque layer so the cover doesn't show through
+    .picture {
+        flex: none;
+        width: 104px;
+        height: 104px;
+        margin-top: -52px;
+        border-radius: 50%;
+        background: linear-gradient(var(--skeleton-base), var(--skeleton-base)), var(--surface-1);
+        box-shadow: 0 0 0 4px var(--surface-1);
+
+        &.large {
+            width: 128px;
+            height: 128px;
+            margin-top: -64px;
+        }
+
+        &.squircle {
+            border-radius: 24px;
+        }
+    }
+
+    .panel-card {
+        flex: none;
+        align-self: stretch;
+        height: 64px;
+        margin: 0 var(--space-8);
+        border-radius: var(--radius-lg);
+        background: var(--overlay-1);
+
+        &.tall {
+            height: 96px;
+        }
     }
 
     .composer-box {

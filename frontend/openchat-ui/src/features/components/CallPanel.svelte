@@ -460,7 +460,7 @@
       >
     </span>
     {#if sharing}
-      <span class="sharing" onclick={() => flip('share')} role="button" tabindex="0"><span class="sharing-icon"></span>{t('ui.callPanel.youreSharing')}<span class="sharing-stop">{t('ui.callPanel.stop')}</span></span>
+      <span class="share-pill" onclick={() => flip('share')} role="button" tabindex="0"><span class="sharing-icon"></span>{t('ui.callPanel.youreSharing')}<span class="sharing-stop">{t('ui.callPanel.stop')}</span></span>
     {/if}
     {#if !full && (onTogglePanel || onDetails)}
       <span
@@ -771,7 +771,7 @@
     background: var(--status-online);
   }
 
-  .sharing {
+  .share-pill {
     flex: none;
     display: flex;
     align-items: center;

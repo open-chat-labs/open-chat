@@ -45,6 +45,24 @@ export function checkRecipientAddress(
     return { kind: "valid", network };
 }
 
+/**
+ * The recipient to add from the add form (also how Send saves an address it has just sent to):
+ * the address exactly as given, only trimmed, never respelled (#10825 invariant 3: a saved address
+ * is the one sent to), under the name given. Nothing when either can't be saved.
+ */
+export function recipientToAdd(
+    draft: { name: string; address: string },
+    saved: NamedAccount[],
+    isUserIdAccount: (address: string) => boolean,
+): NamedAccount | undefined {
+    const account = draft.address.trim();
+    const name = draft.name.trim();
+    const ok =
+        checkRecipientAddress(account, saved, isUserIdAccount).kind === "valid" &&
+        checkRecipientName(name, saved).kind === "valid";
+    return ok ? { name, account } : undefined;
+}
+
 /** What to say about an address that can't be saved, as the old address book words it. */
 export function recipientAddressError(check: RecipientAddressCheck): ResourceKey | undefined {
     switch (check.kind) {

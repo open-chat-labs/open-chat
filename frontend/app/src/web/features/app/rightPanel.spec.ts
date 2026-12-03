@@ -1,6 +1,6 @@
 import type { RightPanelContent } from "@client";
 import { describe, expect, test } from "vitest";
-import { columnChange, historyWith, rightColumnPanel } from "./rightPanel";
+import { columnChange, historyWith, panelCloseAction, rightColumnPanel } from "./rightPanel";
 
 const thread: RightPanelContent = {
     kind: "message_thread_panel",
@@ -53,5 +53,12 @@ describe("columnChange", () => {
         expect(columnChange(none, details)).toBe("open");
         expect(columnChange(thread, { kind: "show_group_members" })).toBe("open");
         expect(columnChange(details, none)).toBe("none");
+    });
+});
+
+describe("panelCloseAction", () => {
+    test("a panel opened over another goes back to it; else the column closes", () => {
+        expect(panelCloseAction(true)).toBe("back");
+        expect(panelCloseAction(false)).toBe("close");
     });
 });
