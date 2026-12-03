@@ -1,7 +1,9 @@
 import {
     BRIDGE_PLATFORM_NAMES,
     MODERATION_CATEGORY_NAMES,
+    PremiumItem,
     isPrincipalValid,
+    premiumPrices,
     toRecord,
     toRecord2,
     type BridgePlatform,
@@ -39,6 +41,7 @@ export type OperatorAction =
     | "diamondFees"
     | "stakeNeuron"
     | "tokenEnabled"
+    | "premiumItemCosts"
     | "openAiKey"
     | "moderationChannel"
     | "referralConfig"
@@ -70,6 +73,16 @@ export const REFERRAL_CATEGORIES: ReferralCategory[] = MODERATION_CATEGORY_NAMES
 );
 
 export const BRIDGE_PLATFORMS = Object.keys(BRIDGE_PLATFORM_NAMES) as BridgePlatform[];
+
+export const PREMIUM_ITEMS = Object.keys(premiumPrices).map(Number) as PremiumItem[];
+
+/** A premium item's CHIT price as typed, if it's one the user index takes (a u32). */
+export function premiumItemCost(text: string): number | undefined {
+    const trimmed = text.trim();
+    if (!/^\d+$/.test(trimmed)) return undefined;
+    const cost = Number(trimmed);
+    return cost <= 0xffff_ffff ? cost : undefined;
+}
 
 export function strToBigInt(str: string): bigint | undefined {
     const n = Number(str);
@@ -240,6 +253,7 @@ type OperatorClient = Pick<
     | "proposeDestroyVaultEvidence"
     | "proposeSetInternalModerationChannel"
     | "setTokenEnabled"
+    | "setPremiumItemCost"
 >;
 
 export class OperatorFunctions {
@@ -256,6 +270,12 @@ export class OperatorFunctions {
     feesTab = $state<FeesToken>("ICP");
     tokenLedger = $state("");
     tokenEnabled = $state(true);
+    // each starts at what the app charges: the user index refuses a payment at any other price
+    premiumItemCosts = $state(
+        Object.fromEntries(
+            PREMIUM_ITEMS.map((item) => [item, String(premiumPrices[item])]),
+        ) as Record<PremiumItem, string>,
+    );
     openAiApiKey = $state("");
     alchemyApiKey = $state("");
     miniAppServicePrincipal = $state("");
@@ -730,6 +750,33 @@ export class OperatorFunctions {
                   }
                 : this.#failed(i18nKey(`Failed to set token enabled: ${ledger}, ${enabled}`)),
         );
+    }
+
+    get premiumItemCostsInvalid(): boolean {
+        return PREMIUM_ITEMS.some(
+            (item) => premiumItemCost(this.premiumItemCosts[item]) === undefined,
+        );
+    }
+
+    /** Sets every premium item's CHIT price. Nothing is sent while one isn't a whole number. */
+    async setPremiumItemCosts(): Promise<OperatorOutcome | undefined> {
+        this.error = undefined;
+        const costs: { item: PremiumItem; cost: number }[] = [];
+        for (const item of PREMIUM_ITEMS) {
+            const cost = premiumItemCost(this.premiumItemCosts[item]);
+            if (cost === undefined) return undefined;
+            costs.push({ item, cost });
+        }
+        return this.#busyWhile("premiumItemCosts", async () => {
+            try {
+                await Promise.all(
+                    costs.map(({ item, cost }) => this.#client.setPremiumItemCost(item, cost)),
+                );
+                return { kind: "success", message: i18nKey("Premium item prices set") };
+            } catch (err) {
+                return { ...this.#failed(i18nKey("Failed to set premium item prices")), err };
+            }
+        });
     }
 
     #propose(

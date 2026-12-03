@@ -1,5 +1,5 @@
 <!-- Money and fees: the Diamond membership prices (ICP or CHAT, each period in e8s with what it
-     comes to under it; shown once they're read), staking the neuron for submitting proposals, and
+     comes to under it; shown once they're read), the premium items' CHIT prices, staking the neuron for submitting proposals, and
      enabling or disabling a token. Each a settings card with its last outcome. -->
 <script lang="ts">
     import type { ResourceKey } from "@client";
@@ -9,7 +9,12 @@
     import TextInput from "@openchat/ui/src/lib/components/TextInput.svelte";
     import Toggle from "@openchat/ui/src/lib/components/Toggle.svelte";
     import { e8sAmount, principalProblem, wholeNumberProblem } from "@src/logic/admin/fieldChecks";
-    import type { FeesForm } from "@src/logic/admin/operatorFunctions.svelte";
+    import {
+        PREMIUM_ITEMS,
+        premiumItemCost,
+        type FeesForm,
+    } from "@src/logic/admin/operatorFunctions.svelte";
+    import { premiumItemLabels } from "@src/logic/premium/premiumItemPayment.svelte";
     import type { AdminConsole } from "../adminConsole.svelte";
 
     interface Props {
@@ -78,6 +83,34 @@
             busy={ops.busy.has("diamondFees")}
             disabled={ops.busy.has("diamondFees") || feesInvalid}
             onClick={() => void admin.run("fees", () => ops.setDiamondMembershipFees())} />
+    {/snippet}
+</SettingsCard>
+
+<SettingsCard
+    title="Premium item prices"
+    help="What each premium item costs in CHIT. The app charges its own built-in price, so payments fail at any other."
+    icon="coins"
+    cols={2}
+    outcome={out("premium", ops.busy.has("premiumItemCosts"))}>
+    {#each PREMIUM_ITEMS as item (item)}
+        <TextInput
+            value={ops.premiumItemCosts[item]}
+            label={translate(premiumItemLabels[item])}
+            placeholder="0"
+            inputmode="numeric"
+            unit="CHIT"
+            mono
+            error={premiumItemCost(ops.premiumItemCosts[item]) === undefined
+                ? "A whole number"
+                : undefined}
+            onInput={(v) => (ops.premiumItemCosts[item] = v)} />
+    {/each}
+    {#snippet actions()}
+        <Button
+            label="Apply"
+            busy={ops.busy.has("premiumItemCosts")}
+            disabled={ops.busy.has("premiumItemCosts") || ops.premiumItemCostsInvalid}
+            onClick={() => void admin.run("premium", () => ops.setPremiumItemCosts())} />
     {/snippet}
 </SettingsCard>
 

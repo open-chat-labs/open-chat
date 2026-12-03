@@ -61,8 +61,8 @@ export const ADMIN_SECTION_GROUPS: AdminSectionGroup[] = [
                 id: "money",
                 label: "Money and fees",
                 icon: "coins",
-                hint: "Diamond fees, proposals neuron, tokens",
-                intro: "Diamond membership prices, the neuron for submitting proposals and which tokens are enabled.",
+                hint: "Diamond fees, premium items, tokens",
+                intro: "Diamond membership prices, premium item prices, the neuron for submitting proposals and which tokens are enabled.",
             },
             {
                 id: "moderation",
