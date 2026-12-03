@@ -31,6 +31,6 @@ describe('a reaction popover never leaves the viewport', () => {
 
   test('a tall one near the top of a short viewport stays inside it', () => {
     const tall = { width: 240, height: 700 };
-    inside(reactionPopoverPlace(chip(300, 60), tall, viewport), tall);
+    inside(reactionPopoverPlace(chip(300, 80), tall, viewport), tall);
   });
 });

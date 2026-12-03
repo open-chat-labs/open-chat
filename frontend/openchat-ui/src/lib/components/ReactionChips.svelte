@@ -42,7 +42,8 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
   import { useT } from '../i18n';
-  import { DELETED_POPOVER_DELAY_MS, LONG_PRESS_MS, hoversIn } from '../deletedPopover';
+  import { DELETED_POPOVER_DELAY_MS, hoversIn } from '../deletedPopover';
+  import { LongPressGesture } from '../longPressGesture';
   import { reactionPopoverPlace } from '../reactionPopover';
   import ReactionGlyph from './ReactionGlyph.svelte';
 
@@ -90,55 +91,33 @@
   }
 
   // ---- a touch's long-press on a chip opens its popover, not the message's menu (MessageGroup's long-press) nor the
-  // browser's; the click its release makes doesn't toggle the reaction. A tap toggles it as before.
-  let pressFrom: { x: number; y: number } | undefined;
-  let pressTimer: ReturnType<typeof setTimeout> | undefined;
-  // a long-press opened the popover: the click that follows is its release, not a tap
-  let longPressed = false;
-  onDestroy(() => clearTimeout(pressTimer));
+  // browser's; the click its release makes doesn't toggle the reaction (LongPressGesture swallows it). A tap toggles it
+  // as before.
+  let pressed: { chip: HTMLElement; emoji: string } | undefined;
+  const press = new LongPressGesture(() => {
+    if (pressed !== undefined) peekOpen(pressed.chip, pressed.emoji);
+  });
+  onDestroy(() => press.dispose());
 
   function chipDown(e: PointerEvent, emoji: string) {
     if (hoversIn(e.pointerType, e.buttons)) return;
     // the message's own long-press (its menu) doesn't start from a chip
     e.stopPropagation();
-    const chip = e.currentTarget as HTMLElement;
-    longPressed = false;
-    pressFrom = { x: e.clientX, y: e.clientY };
-    clearTimeout(pressTimer);
-    pressTimer = setTimeout(() => pressHeld(chip, emoji), LONG_PRESS_MS);
+    pressed = { chip: e.currentTarget as HTMLElement, emoji };
+    press.down(e.clientX, e.clientY);
   }
 
-  function pressHeld(chip: HTMLElement, emoji: string) {
-    clearTimeout(pressTimer);
-    pressFrom = undefined;
-    longPressed = true;
-    peekOpen(chip, emoji);
-  }
-
-  // a press that moves (a scroll) isn't held
-  function chipMove(e: PointerEvent) {
-    if (pressFrom !== undefined && Math.hypot(e.clientX - pressFrom.x, e.clientY - pressFrom.y) > 10) chipUp();
-  }
-
-  function chipUp() {
-    clearTimeout(pressTimer);
-    pressFrom = undefined;
-  }
-
-  // a touch held (some browsers say so before LONG_PRESS_MS): the popover, and neither the browser's menu nor the
-  // message's; a right-click is the message's menu, as before
-  function chipContextMenu(e: MouseEvent, emoji: string) {
-    if (pressFrom === undefined && !longPressed) return;
+  // a touch held (some browsers say so before the gesture's delay): the popover, and neither the browser's menu nor
+  // the message's; a right click (no touch down) is the message's menu, as before
+  function chipContextMenu(e: MouseEvent) {
+    if (!press.pressing) return;
     e.preventDefault();
     e.stopPropagation();
-    if (!longPressed) pressHeld(e.currentTarget as HTMLElement, emoji);
+    press.contextMenu();
   }
 
   function chipClick(emoji: string) {
-    if (longPressed) {
-      longPressed = false;
-      return;
-    }
+    if (press.takeClick()) return;
     onToggle?.(emoji);
   }
 
@@ -273,10 +252,10 @@
           onpointerenter={(e) => chipEnter(e, r.emoji)}
           onpointerleave={chipLeave}
           onpointerdown={(e) => chipDown(e, r.emoji)}
-          onpointermove={chipMove}
-          onpointerup={chipUp}
-          onpointercancel={chipUp}
-          oncontextmenu={(e) => chipContextMenu(e, r.emoji)}
+          onpointermove={(e) => press.move(e.clientX, e.clientY)}
+          onpointerup={() => press.up()}
+          onpointercancel={() => press.up()}
+          oncontextmenu={chipContextMenu}
           onfocus={(e) => chipFocus(e, r.emoji)}
           onblur={peekClose}
           onclick={() => chipClick(r.emoji)}
@@ -295,10 +274,10 @@
           onpointerenter={(e) => chipEnter(e, r.emoji)}
           onpointerleave={chipLeave}
           onpointerdown={(e) => chipDown(e, r.emoji)}
-          onpointermove={chipMove}
-          onpointerup={chipUp}
-          onpointercancel={chipUp}
-          oncontextmenu={(e) => chipContextMenu(e, r.emoji)}
+          onpointermove={(e) => press.move(e.clientX, e.clientY)}
+          onpointerup={() => press.up()}
+          onpointercancel={() => press.up()}
+          oncontextmenu={chipContextMenu}
           role="note"><ReactionGlyph reaction={r} /> {count(r.count)}</span
         >
       {/if}
