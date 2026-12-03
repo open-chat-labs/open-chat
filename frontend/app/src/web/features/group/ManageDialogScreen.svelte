@@ -33,7 +33,7 @@
     } from "@src/logic/groupOrCommunity/manage.svelte";
     import { visibilityLabel } from "@src/logic/groupOrCommunity/visibility";
     import { interpolateNewUi } from "@i18n/i18n";
-    import { getContext, untrack } from "svelte";
+    import { getContext, onDestroy, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { swatchFor } from "@src/logic/swatch";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
@@ -48,6 +48,8 @@
     import ManageChannels from "@openchat/ui/src/features/components/ManageChannels.svelte";
     import { navigateUnderDialogs } from "@src/utils/navigation";
     import { isEmbeddedChannel } from "@src/utils/externalContent";
+    import { canReadChannel, otherChannels } from "@src/logic/communities/otherChannels";
+    import { FoundChannels } from "@src/logic/communities/foundChannels.svelte";
 
     let { dialog, onClose, dialogs }: DialogProps<Extract<LocalDialog, { kind: "manage" }>> =
         $props();
@@ -145,21 +147,42 @@
 
     // ── a community's channels ──
 
+    // the ones the user isn't in that they can read (public, or invited to), found while the page
+    // is open (FoundChannels, as the chat list's "Other channels"), after the joined ones.
+    // TODO(design): nothing marks them as not joined
+    const communityId = $derived(
+        target?.kind === "community" && manage.section === "channels"
+            ? target.id.communityId
+            : undefined,
+    );
+    const foundChannels = new FoundChannels(client);
+    onDestroy(() => foundChannels.dispose());
+    $effect(() => {
+        const id = communityId;
+        untrack(() => void foundChannels.load(id));
+    });
+    const allChannels = $derived.by(() => {
+        if (target?.kind !== "community") return [];
+        const joined = new Set(target.channels.map((c) => chatIdentifierToString(c.id)));
+        const others = otherChannels(foundChannels.found, {
+            has: (id) => joined.has(chatIdentifierToString(id)),
+        }).filter(canReadChannel);
+        return [...target.channels, ...others];
+    });
+
     const channels = $derived(
-        target?.kind === "community"
-            ? target.channels.map((c) => ({
-                  key: chatIdentifierToString(c.id),
-                  title: c.name,
-                  sub:
-                      c.description ||
-                      (c.externalUrl !== undefined
-                          ? "ui.manageChannels.embeddedApp"
-                          : "ui.manageChannels.noDescription"),
-                  meta: `${c.memberCount.toLocaleString()} · ${$_(c.public ? "access.public" : "access.private")}`,
-                  color: swatchFor(chatIdentifierToString(c.id)),
-                  current: chatIdentifiersEqual(c.id, $selectedChatIdStore),
-              }))
-            : [],
+        allChannels.map((c) => ({
+            key: chatIdentifierToString(c.id),
+            title: c.name,
+            sub:
+                c.description ||
+                ("externalUrl" in c && c.externalUrl !== undefined
+                    ? "ui.manageChannels.embeddedApp"
+                    : "ui.manageChannels.noDescription"),
+            meta: `${c.memberCount.toLocaleString()} · ${$_(c.public ? "access.public" : "access.private")}`,
+            color: swatchFor(chatIdentifierToString(c.id)),
+            current: chatIdentifiersEqual(c.id, $selectedChatIdStore),
+        })),
     );
     const canCreateChannel = $derived(
         target?.kind === "community" && communityMenuPermissions(client, target).canCreateChannel,
@@ -184,7 +207,7 @@
     let openingChannel = $state<OpeningChannel | undefined>();
     function openChannel(key: string) {
         if (target?.kind !== "community") return;
-        const channel = target.channels.find((c) => chatIdentifierToString(c.id) === key);
+        const channel = allChannels.find((c) => chatIdentifierToString(c.id) === key);
         if (channel === undefined) return;
         const from = $selectedChatIdStore;
         if (
