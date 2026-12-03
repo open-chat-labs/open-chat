@@ -3,10 +3,12 @@
      were checked (`verification`: none while it's being checked, "Verified" with a tick, or "Unverified", the stats
      faded). `note` stands in for the grid where the host can't draw it ("needs a newer app"); `playLabel` with `onPlay`
      offers today's puzzle. Optional caption under the card, as TransferMessage's. Its words are the host's (resource
-     keys or literal text). -->
+     keys or literal text). By hand (2026-12-03, #10803): the stamp is MessageStamp, with your own's `status` tick and a
+     revealed deleted message's bin (`revealed`, `deletedBy`, `deletedAt`). -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { useT } from '../i18n';
+  import MessageStamp, { type MessageStatus } from './MessageStamp.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
 
   interface Stat {
@@ -39,6 +41,14 @@
     onPlay?: () => void;
     caption?: string;
     time: string;
+    /** Your own's tick (MessageStamp); sent messages default to delivered. */
+    status?: MessageStatus | null;
+    /** A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when. */
+    revealed?: boolean;
+    /** Who deleted it, the bin's popover's first line as the host words it ("Deleted by Alice"). */
+    deletedBy?: string;
+    /** When it was deleted ("Today at 14:32"), the popover's second line. */
+    deletedAt?: string;
     lastInGroup?: boolean;
     /** Your own at the inline end (native): the corners mirrored, as ChatBubble's `mirror`. */
     mirror?: boolean;
@@ -63,6 +73,10 @@
     onPlay,
     caption = '',
     time,
+    status,
+    revealed = false,
+    deletedBy = '',
+    deletedAt = '',
     lastInGroup = true,
     mirror = false,
     quoteName = '',
@@ -101,9 +115,9 @@
     {/if}
   </div>
   {#if caption}
-    <p class="caption">{caption}<span class="time spacer" aria-hidden="true">{time}</span><span class="time stamp">{time}</span></p>
+    <p class="caption">{caption}<span class="time spacer" aria-hidden="true"><MessageStamp {time} {sent} {status} {revealed} live={false} /></span><span class="time stamp"><MessageStamp {time} {sent} {status} {revealed} {deletedBy} {deletedAt} /></span></p>
   {:else}
-    <div class="time footer">{time}</div>
+    <div class="time footer"><MessageStamp {time} {sent} {status} {revealed} {deletedBy} {deletedAt} /></div>
   {/if}
 </div>
 
@@ -307,7 +321,9 @@
 
   .footer {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
+    gap: 4px;
     padding: 6px 10px 4px;
   }
 </style>

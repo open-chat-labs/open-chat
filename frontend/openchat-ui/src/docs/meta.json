@@ -1789,6 +1789,113 @@
     "group": "library"
   },
   {
+    "name": "MessageStamp",
+    "source": "by hand (2026-12-03, #10803)",
+    "hash": "",
+    "description": "A message card's stamp: \"Edited · \" when `edited`, the time, then the mark in its ticks' place, as ChatBubble's: a revealed deleted message's bin (either side), whose popover (DeletedPopover) says who deleted it and when; else, on your own (`sent`), its status's tick (a clock on its way, a check sent, a double check delivered or read, the failed mark in danger red). `live` false for the invisible copy that keeps the stamp's room on a caption's last line. Inline: the host's box lays it out. Used by TransferMessage, PollMessage, SwapOffer, PrizeMessage, ProposalMessage, DailyResultMessage, FileMessage and VoiceMessage.",
+    "preview": {
+      "width": 200,
+      "height": 40
+    },
+    "props": [
+      {
+        "name": "time",
+        "type": "string",
+        "default": "11:30",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
+        "name": "sent",
+        "type": "boolean",
+        "default": true,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Your own: its status's tick shows."
+      },
+      {
+        "name": "status",
+        "type": "MessageStatus | null",
+        "default": "delivered",
+        "editor": "enum",
+        "options": [
+          "sending",
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "'delivered'",
+        "doc": "Your own default to delivered; null for no tick (a failed upload shows its own failure)."
+      },
+      {
+        "name": "edited",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": ""
+      },
+      {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin in the tick's place (either side), with who deleted it and when."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
+      },
+      {
+        "name": "live",
+        "type": "boolean",
+        "default": true,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "The stamp shown (its bin opens the popover), not the spacer's copy that only keeps its room."
+      }
+    ],
+    "group": "library"
+  },
+  {
     "name": "SectionNav",
     "source": "by hand (admin console, 2026-11-26)",
     "hash": "",
@@ -7933,6 +8040,100 @@
         "doc": ""
       },
       {
+        "name": "caption",
+        "type": "string",
+        "default": "",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Under the voice note, the stamp at its end (by hand, 2026-12-03)."
+      },
+      {
+        "name": "edited",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Its caption edited: \"Edited · \" before the time."
+      },
+      {
+        "name": "status",
+        "type": "MessageStatus | null",
+        "default": "delivered",
+        "editor": "enum",
+        "options": [
+          "sending",
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Your own's tick (MessageStamp); sent messages default to delivered. None while uploading or failed."
+      },
+      {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when (by hand, 2026-12-03)."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
+      },
+      {
+        "name": "upload",
+        "type": "{ state: 'uploading' | 'failed'; progress?: number } | null",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "null",
+        "doc": "uploading: a ring with cancel (onCancel) in the play button's place; failed: retry (onRetry) there and a red line under it."
+      },
+      {
+        "name": "failedText",
+        "type": "string",
+        "default": "Couldn't send the voice message",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "'ui.voiceMessage.failed'",
+        "doc": "Resource key (or literal text)."
+      },
+      {
         "name": "cornerBottomLeft",
         "type": "number | string | null",
         "default": 6,
@@ -7990,6 +8191,28 @@
       {
         "name": "onSeek",
         "type": "(fraction: number) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
+        "name": "onRetry",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
+        "name": "onCancel",
+        "type": "() => void",
         "default": null,
         "editor": null,
         "options": null,
@@ -12783,6 +13006,67 @@
         "doc": ""
       },
       {
+        "name": "status",
+        "type": "MessageStatus | null",
+        "default": "delivered",
+        "editor": "enum",
+        "options": [
+          "sending",
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Your own's tick (MessageStamp); sent messages default to delivered. None while uploading or failed."
+      },
+      {
+        "name": "edited",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Its caption edited: \"Edited · \" before the time."
+      },
+      {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when (by hand, 2026-12-03)."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
+      },
+      {
         "name": "upload",
         "type": "{ state: 'uploading' | 'failed'; progress?: number; sent?: string } | null",
         "default": null,
@@ -15943,6 +16227,17 @@
         "doc": ""
       },
       {
+        "name": "edited",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Its caption edited: \"Edited · \" before the time, as ChatBubble's (by hand, 2026-12-03)."
+      },
+      {
         "name": "status",
         "type": "Status | null",
         "default": "delivered",
@@ -17978,6 +18273,56 @@
         "doc": ""
       },
       {
+        "name": "status",
+        "type": "MessageStatus | null",
+        "default": "delivered",
+        "editor": "enum",
+        "options": [
+          "sending",
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Your own's tick (MessageStamp); sent messages default to delivered."
+      },
+      {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when (by hand, 2026-12-03)."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
+      },
+      {
         "name": "lastInGroup",
         "type": "boolean",
         "default": true,
@@ -18339,6 +18684,56 @@
         "required": true,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "status",
+        "type": "MessageStatus | null",
+        "default": "delivered",
+        "editor": "enum",
+        "options": [
+          "sending",
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Your own's tick (MessageStamp); sent messages default to delivered."
+      },
+      {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when (by hand, 2026-12-03)."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
       },
       {
         "name": "lastInGroup",
@@ -19431,6 +19826,39 @@
         "doc": ""
       },
       {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin beside its time, with who deleted it and when (by hand, 2026-12-03)."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
+      },
+      {
         "name": "lastInGroup",
         "type": "boolean",
         "default": true,
@@ -20498,6 +20926,56 @@
         "doc": ""
       },
       {
+        "name": "status",
+        "type": "MessageStatus | null",
+        "default": "delivered",
+        "editor": "enum",
+        "options": [
+          "sending",
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Your own's tick (MessageStamp); sent messages default to delivered."
+      },
+      {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when (by hand, 2026-12-03)."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
+      },
+      {
         "name": "lastInGroup",
         "type": "boolean",
         "default": true,
@@ -21279,6 +21757,56 @@
         "doc": ""
       },
       {
+        "name": "status",
+        "type": "MessageStatus | null",
+        "default": "delivered",
+        "editor": "enum",
+        "options": [
+          "sending",
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Your own's tick (MessageStamp); sent messages default to delivered."
+      },
+      {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when (by hand, 2026-12-03)."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
+      },
+      {
         "name": "lastInGroup",
         "type": "boolean",
         "default": true,
@@ -21506,6 +22034,56 @@
         "required": true,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "status",
+        "type": "MessageStatus | null",
+        "default": "delivered",
+        "editor": "enum",
+        "options": [
+          "sending",
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Your own's tick (MessageStamp); sent messages default to delivered."
+      },
+      {
+        "name": "revealed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when (by hand, 2026-12-03)."
+      },
+      {
+        "name": "deletedBy",
+        "type": "string",
+        "default": "Deleted by Alice",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Who deleted it, the bin's popover's first line as the host words it (\"Deleted by Alice\")."
+      },
+      {
+        "name": "deletedAt",
+        "type": "string",
+        "default": "Today at 14:32",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When it was deleted (\"Today at 14:32\"), the popover's second line."
       },
       {
         "name": "lastInGroup",

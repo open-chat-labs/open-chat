@@ -1,7 +1,10 @@
 <!-- File / document message: type tile, middle-truncated name (extension always visible), size, download.
-     upload: { state: 'uploading', progress, sent } → ring + cancel, "3.2 of 5.4 MB · 60%"; { state: 'failed' } → retry + red line. -->
+     upload: { state: 'uploading', progress, sent } → ring + cancel, "3.2 of 5.4 MB · 60%"; { state: 'failed' } → retry + red line.
+     By hand (2026-12-03, #10803): the stamp is MessageStamp: "Edited · " for an `edited` caption, your own's `status` tick
+     (it had always been the double tick) and a revealed deleted message's bin (`revealed`, `deletedBy`, `deletedAt`). -->
 <script lang="ts">
   import { useT } from '../i18n';
+  import MessageStamp, { type MessageStatus } from './MessageStamp.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
   const TYPE: Record<string, string> = {
     pdf: 'var(--status-danger)',
@@ -21,6 +24,16 @@
     side?: 'received' | 'sent';
     caption?: string;
     time: string;
+    /** Your own's tick (MessageStamp); sent messages default to delivered. None while uploading or failed. */
+    status?: MessageStatus | null;
+    /** Its caption edited: "Edited · " before the time. */
+    edited?: boolean;
+    /** A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when. */
+    revealed?: boolean;
+    /** Who deleted it, the bin's popover's first line as the host words it ("Deleted by Alice"). */
+    deletedBy?: string;
+    /** When it was deleted ("Today at 14:32"), the popover's second line. */
+    deletedAt?: string;
     upload?: { state: 'uploading' | 'failed'; progress?: number; sent?: string } | null;
     /** Resource key (or literal text). */
     failedText?: string;
@@ -43,6 +56,11 @@
     side = 'received',
     caption = '',
     time,
+    status,
+    edited = false,
+    revealed = false,
+    deletedBy = '',
+    deletedAt = '',
     upload = null,
     failedText = 'ui.fileMessage.failed',
     lastInGroup = true,
@@ -99,9 +117,9 @@
       {/if}
     </div>
     {#if caption}
-      <p class="caption">{caption}<span class="stamp spacer" aria-hidden="true">{time}{#if ticked}<span class="tick"></span>{/if}</span><span class="stamp corner">{time}{#if ticked}<span class="tick"></span>{/if}</span></p>
+      <p class="caption">{caption}<span class="stamp spacer" aria-hidden="true"><MessageStamp {time} sent={ticked} {status} {edited} {revealed} live={false} /></span><span class="stamp corner"><MessageStamp {time} sent={ticked} {status} {edited} {revealed} {deletedBy} {deletedAt} /></span></p>
     {:else}
-      <div class="foot">{uploading ? t('ui.fileMessage.sending') : time}{#if ticked}<span class="tick"></span>{/if}</div>
+      <div class="foot">{#if uploading}{t('ui.fileMessage.sending')}{:else}<MessageStamp {time} sent={ticked} {status} {edited} {revealed} {deletedBy} {deletedAt} />{/if}</div>
     {/if}
   </div>
   {#if failed}
@@ -285,11 +303,6 @@
     display: flex;
     justify-content: flex-end;
     padding: 6px 10px 4px;
-  }
-
-  .tick {
-    display: block;
-    @include icon(check-double, 13px, var(--msg-tick), $flex: null);
   }
 
   .failed {

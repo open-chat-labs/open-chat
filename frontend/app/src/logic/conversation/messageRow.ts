@@ -464,9 +464,7 @@ export function messageRow(
             text: kindText(msg.content, ctx) ?? messageText(msg.content, ctx),
             time: ctx.time(evt.timestamp),
             status,
-            // a bot's message is edited as it's finalised, which isn't an edit to show
-            edited:
-                msg.edited && !(msg.senderContext?.kind === "bot" && msg.senderContext.finalised),
+            edited: showsEdited(msg),
             forwarded: msg.forwarded,
             deleted: msg.content.kind === "deleted_content",
             ...(msg.content.kind === "deleted_content"
@@ -490,6 +488,11 @@ export function messageRow(
     };
 }
 
+/** Whether a message shows "Edited": a bot's message is edited as it's finalised, which isn't an edit to show. */
+export function showsEdited(msg: Pick<Message, "edited" | "senderContext">): boolean {
+    return msg.edited && !(msg.senderContext?.kind === "bot" && msg.senderContext.finalised);
+}
+
 /** A reply's quote: who wrote the quoted message ("You" for the reader's own) and its text. */
 type QuoteFields = {
     quoteName: string | undefined;
@@ -504,6 +507,8 @@ type KindBase = {
     barNote?: string;
     deletedBy?: string;
     deletedAt?: string;
+    /** Its tick (MessageStamp), on the kinds the reader can send. */
+    status?: MessageStatus;
     reactions: GroupMessage["reactions"];
     tips: GroupMessage["tips"];
 } & ThreadFields &
@@ -764,35 +769,43 @@ export function threadFields(
 
 /**
  * A message of a kind with its own bubble (media, voice, file); undefined for one shown as text.
- * A voice message's playing state is the screen's, so it starts here at rest.
+ * Every kind the reader can send shows its status's tick (a failed upload, media, voice or file,
+ * shows its failure instead, with Retry: `retryFor`), and an uploaded kind whether its caption was
+ * edited. A voice message's playing state is the screen's, so it starts here at rest.
  */
 function kindMessage(
     msg: Message,
     status: MessageStatus,
     ctx: ConversationContext,
-    base: KindBase,
+    kindBase: KindBase,
 ): GroupMessage | undefined {
     const content = msg.content;
-    // the bubble shows a failed send itself
+    const base = { ...kindBase, status };
+    // an uploaded kind's bubble shows a failed send itself, in place of its tick
     const upload = status === "failed" ? { state: "failed" as const } : null;
+    const uploaded = {
+        ...kindBase,
+        status: status === "failed" ? null : status,
+        upload,
+        edited: showsEdited(msg),
+    };
     if (isMedia(content)) {
         const hidden = mediaHeld(content, msg.messageId, ctx.media);
         return {
-            ...base,
+            ...uploaded,
             ...mediaTile(content, hidden, ctx.media.url),
-            status: status === "failed" ? null : status,
-            upload,
         };
     }
     switch (content.kind) {
         case "audio_content":
             return {
-                ...base,
+                ...uploaded,
                 kind: "voice",
                 levels: waveformLevels(content.samples),
                 progress: 0,
                 elapsed: formatClock(0),
                 total: formatClock(Number(content.durationMs) / 1000),
+                caption: content.caption ?? "",
             };
         case "crypto_content":
             return transferMessage(msg.sender, content, ctx, base);
@@ -810,7 +823,8 @@ function kindMessage(
         case "p2p_swap_content":
             return swapMessage(msg.sender, content, ctx, base);
         case "proposal_content":
-            return proposalMessage(msg.messageId, content, ctx, base);
+            // never the reader's own, so no tick
+            return proposalMessage(msg.messageId, content, ctx, kindBase);
         case "p2p_swap_content_initial":
             // still on its way: the card as it will land; a failed one stays text, which says so
             return status === "failed"
@@ -824,19 +838,18 @@ function kindMessage(
             // `customContent`; the web's, L6c); where it doesn't (native), its words in a text
             // bubble, as before
             return {
-                ...base,
+                ...kindBase,
                 kind: "custom",
                 customKind: content.kind,
                 fallback: messageText(content, ctx),
             };
         case "file_content":
             return {
-                ...base,
+                ...uploaded,
                 kind: "file",
                 fileName: content.name,
                 size: formatFileSize(content.fileSize),
                 caption: content.caption ?? "",
-                upload,
             };
     }
     return undefined;

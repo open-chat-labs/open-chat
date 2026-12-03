@@ -3159,8 +3159,11 @@
       "label": "{name}{muted, select, true {, muted} other {}}{speaking, select, true {, speaking} other {}}"
     },
     "voiceMessage": {
+      "cancelUpload": "Cancel upload",
+      "failed": "Couldn't send the voice message",
       "pause": "Pause voice message",
       "play": "Play voice message",
+      "retryUpload": "Retry upload",
       "seek": "Seek voice message"
     },
     "walletMain": {

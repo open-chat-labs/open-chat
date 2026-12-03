@@ -1,8 +1,10 @@
 <!-- Crypto transfer: the sign says the direction (+ received, green; − sent; none between two others), USD inline,
      then who it went to if given, "View transaction" opens details. side follows the bubble; direction defaults by it
-     (sent = you sent it). Optional caption sits under the card. -->
+     (sent = you sent it). Optional caption sits under the card. By hand (2026-12-03, #10803): the stamp is MessageStamp,
+     with your own's `status` tick and a revealed deleted message's bin (`revealed`, `deletedBy`, `deletedAt`). -->
 <script lang="ts">
   import { useT } from '../i18n';
+  import MessageStamp, { type MessageStatus } from './MessageStamp.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
   import TokenAvatar from './TokenAvatar.svelte';
 
@@ -20,6 +22,14 @@
     recipient?: string;
     caption?: string;
     time: string;
+    /** Your own's tick (MessageStamp); sent messages default to delivered. */
+    status?: MessageStatus | null;
+    /** A deleted message revealed: a bin in its tick's place (either side), with who deleted it and when. */
+    revealed?: boolean;
+    /** Who deleted it, the bin's popover's first line as the host words it ("Deleted by Alice"). */
+    deletedBy?: string;
+    /** When it was deleted ("Today at 14:32"), the popover's second line. */
+    deletedAt?: string;
     lastInGroup?: boolean;
     /** Your own at the inline end (native): the corners mirrored, as ChatBubble's `mirror`. */
     mirror?: boolean;
@@ -42,6 +52,10 @@
     recipient = '',
     caption = '',
     time,
+    status,
+    revealed = false,
+    deletedBy = '',
+    deletedAt = '',
     lastInGroup = true,
     mirror = false,
     quoteName = '',
@@ -70,9 +84,9 @@
     <span class="open" onclick={onOpen} role="button" tabindex="0">{t('ui.transferMessage.viewTransaction')}<span class="chevron"></span></span>
   </div>
   {#if caption}
-    <p class="caption">{caption}<span class="time spacer" aria-hidden="true">{time}</span><span class="time stamp">{time}</span></p>
+    <p class="caption">{caption}<span class="time spacer" aria-hidden="true"><MessageStamp {time} {sent} {status} {revealed} live={false} /></span><span class="time stamp"><MessageStamp {time} {sent} {status} {revealed} {deletedBy} {deletedAt} /></span></p>
   {:else}
-    <div class="time footer">{time}</div>
+    <div class="time footer"><MessageStamp {time} {sent} {status} {revealed} {deletedBy} {deletedAt} /></div>
   {/if}
 </div>
 
@@ -208,7 +222,9 @@
 
   .footer {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
+    gap: 4px;
     padding: 6px 10px 4px;
   }
 </style>
