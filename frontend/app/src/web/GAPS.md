@@ -1730,15 +1730,16 @@ design export needs. Each entry says where it came up.
   column 375 / 425 / 500px) don't match the library's layout tokens (`--bp-*` 1280–2500px,
   `--panel-info-*` 325–450px, `--panel-list-*`). The shell follows the brief (`shell/layout.ts`
   and Shell's container queries). The tokens should be brought in line, or the brief corrected.
-  Since #10764 the right column and its docking width are 50px past the brief's (below).
+  Since #10764 the right column and its docking width are 25px past the brief's (below).
 - **A wider right column** (#10764, app only: `shell/Shell.svelte`, `shell/layout.ts`): the user
-  found the thread panel narrow, so the right column is 50px wider than the brief's: 425px, 475px
-  from a 1876px shell and 550px from a 2476px one (was 375 / 425 / 500px). It's one width for
+  found the thread panel narrow, so the right column is wider than the brief's: 50px at first, then
+  25px at the user's call (2026-12-03): 400px, 450px from a 1876px shell and 525px from a 2476px one
+  (the brief's 375 / 425 / 500px). It's one width for
   every right-column panel (thread, details, members, pinned …), as they share the column; a
-  thread-only width would be a follow-up if wanted. It docks from a 1526px shell (the brief's
-  1476px, 50px later), so the island beside a docked column never has less than it had: 1021px at
-  the docking width (1526 − 60 rail − 2 × 10 gaps − 425). The 1876 / 2476px steps stay where they
-  were; past each the island is 50px narrower than before, never below those 1021px. The island's
+  thread-only width would be a follow-up if wanted. It docks from a 1501px shell (the brief's
+  1476px, 25px later), so the island beside a docked column never has less than it had: 1021px at
+  the docking width (1501 − 60 rail − 2 × 10 gaps − 400). The 1876 / 2476px steps stay where they
+  were; past each the island is 25px narrower than the brief's, never below those 1021px. The island's
   825px minimum (to a 1255px shell) and the shell's 919px minimum don't involve the right column
   (a modal there) and are unchanged. The left column's limits are measured from the island, so a
   docked column caps a kept left width as before.
@@ -2433,7 +2434,7 @@ design export needs. Each entry says where it came up.
   - **TimedToggle's 8 lengths** (web plan 08 of 2026-11-10, by hand, EXPORT-LOG 2026-11-10): 5 min,
     15 min, 1 hour, 8 hours, 12 hours, 1 day, 1 week, 30 days (`lib/durations`), in 4 columns when
     the count divides by 4, else 3 (`durationColumns`; a `columns` prop overrides). Checked in a
-    browser at the docked panel's narrowest then (375px, a 1500px window; 425px since #10764, so roomier; seedcommunity1's DM with
+    browser at the docked panel's narrowest then (375px, a 1500px window; 400px since #10764 and 2026-12-03, so a little roomier; seedcommunity1's DM with
     seedcommunity2): each chip 65.5px, 54px for its text; the widest, "12 hours", is 44.4px, so
     the grid keeps its indent under the label (the plan's fallback, dropping it in 4-column mode,
     isn't needed). ProfileDialog's This chat tab (600px, a 1476px window) has 121.8px chips. Not

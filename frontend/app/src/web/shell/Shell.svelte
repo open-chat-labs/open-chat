@@ -330,7 +330,7 @@
         gap: var(--space-10);
         /* the docked right column's steps as the shell grows: the brief's 375 / 425 / 500px, each
            50px wider (#10764); layout.ts's docking width moved with them */
-        --right-width: 425px;
+        --right-width: 400px;
     }
 
     /* the panels: the island (left column and middle) and the right column */
@@ -424,13 +424,13 @@
 
     @container (min-width: 1876px) {
         .shell-row {
-            --right-width: 475px;
+            --right-width: 450px;
         }
     }
 
     @container (min-width: 2476px) {
         .shell-row {
-            --right-width: 550px;
+            --right-width: 525px;
         }
     }
 

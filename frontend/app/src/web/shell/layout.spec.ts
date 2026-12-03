@@ -8,9 +8,9 @@ describe("the shell's breakpoints", () => {
         expect(shellLayout(768).narrow).toBe(false);
     });
 
-    test("the right column docks from 1526px and is a modal below", () => {
-        expect(shellLayout(1525).right).toBe("modal");
-        expect(shellLayout(1526).right).toBe("dock");
+    test("the right column docks from 1501px and is a modal below", () => {
+        expect(shellLayout(1500).right).toBe("modal");
+        expect(shellLayout(1501).right).toBe("dock");
     });
 
     test("the nav rail pushes the layout from 1876px and floats below", () => {
