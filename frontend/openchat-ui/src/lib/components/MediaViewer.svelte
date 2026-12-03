@@ -585,7 +585,7 @@
           {#key idx}
             {#if it.video && itemKind === 'video'}
               <!-- svelte-ignore a11y_media_has_caption -->
-              <video bind:this={videoEl} class="shot" src={it.video} poster={src} controls={started} playsinline onplay={played} onpause={() => (playing = false)}></video>
+              <video bind:this={videoEl} class="shot" src={it.video} poster={src} preload="none" controls={started} playsinline onplay={played} onpause={() => (playing = false)}></video>
             {:else if it.video}
               <video class="shot" src={it.video} poster={src} autoplay loop muted playsinline aria-label={t(it.alt || 'ui.mediaViewer.image', { index: idx + 1, count: n })}></video>
             {:else}

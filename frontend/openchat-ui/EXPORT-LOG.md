@@ -1495,6 +1495,7 @@
   - A button whose callback isn't given isn't shown (Close always is), and without `onReact` there are no quick reactions: a reader who can't reply, forward or react isn't offered it.
   - An item's `video` plays: a video's poster is `src`, the design's play button starts it and the video's own controls take over once it has (`onPlay` tells the host, which stops any other); a GIF's `video` loops, muted. `fallback` shows where `src` won't load (an image's thumbnail).
   - Dots only up to ten items (a chat's gallery can be long); the counter always.
+  - A video is `preload="none"`: paging onto one shows its poster and fetches nothing until it's played (low bandwidth).
   - The export's placeholder sender ("Alice Anderson") and time default to empty.
 - `MediaMessage`: `held`, low bandwidth's held-back full size: the tile's veil with a download mark and "Load image" / "Load GIF" (`ui.mediaMessage.loadImage`, `loadGif`), which calls `onOpen(0)` as the tile does. `meta.json`.
 - Used by the app: `core/MediaViewer`, the web and native conversations' viewer, paging through the loaded events' media (`logic/conversation/mediaGallery`); `held` from `messageRow`.

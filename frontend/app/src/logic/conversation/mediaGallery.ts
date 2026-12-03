@@ -24,6 +24,19 @@ export type GalleryActions = {
     react?: (emoji: string) => void;
 };
 
+/**
+ * What the viewer offers at item `i`: the actions of the message shown there, which may not be
+ * the one opened (#10804 invariant 2). None past the gallery's end.
+ */
+export function actionsAt(
+    entries: GalleryEntry[],
+    i: number,
+    actions: (evt: EventWrapper<Message>) => GalleryActions,
+): GalleryActions {
+    const entry = entries[i];
+    return entry === undefined ? {} : actions(entry.evt);
+}
+
 type GalleryContext = Pick<
     ConversationContext,
     "me" | "you" | "userName" | "avatar" | "dayAndTime" | "media"

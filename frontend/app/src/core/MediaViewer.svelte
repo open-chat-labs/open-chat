@@ -9,7 +9,11 @@
     import type { ChatEvent, EventWrapper, Message } from "@client";
     import { quickReactions } from "@src/stores/quickReactions";
     import { saveFile, setPlayingMedia } from "@src/utils/media";
-    import { mediaGallery, type GalleryActions } from "@src/logic/conversation/mediaGallery";
+    import {
+        actionsAt,
+        mediaGallery,
+        type GalleryActions,
+    } from "@src/logic/conversation/mediaGallery";
     import type { ConversationContext } from "@src/logic/conversation/messageRow";
     import { untrack } from "svelte";
 
@@ -40,17 +44,19 @@
     });
     const items = $derived(entries.map((e) => e.item));
     const index = $derived(entries.findIndex((e) => e.evt.event.messageId === showing));
-    const offered = $derived(index < 0 ? {} : actions(entries[index].evt));
+    // what the message shown offers: whether each button shows
+    const offered = $derived(actionsAt(entries, index, actions));
 
     $effect(() => {
         if (index < 0) untrack(onClose);
     });
 
-    function closing(act: (() => void) | undefined) {
-        return act === undefined
+    // Reply or Forward on the message at the index the viewer reports, then close
+    function closing(kind: "reply" | "forward") {
+        return offered[kind] === undefined
             ? undefined
-            : () => {
-                  act();
+            : (i: number) => {
+                  actionsAt(entries, i, actions)[kind]?.();
                   onClose();
               };
     }
@@ -68,9 +74,9 @@
         recent={$quickReactions}
         onReact={offered.react === undefined
             ? undefined
-            : (emoji, i) => actions(entries[i].evt).react?.(emoji)}
-        onReply={closing(offered.reply)}
-        onForward={closing(offered.forward)}
+            : (emoji, i) => actionsAt(entries, i, actions).react?.(emoji)}
+        onReply={closing("reply")}
+        onForward={closing("forward")}
         onDownload={entries[index].download === undefined ? undefined : download}
         onPlay={setPlayingMedia}
         {onClose}
