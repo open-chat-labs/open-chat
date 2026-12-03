@@ -200,6 +200,11 @@
         }
     }
 
+    /** Opens the forward sheet for the message (the media viewer's Forward). */
+    export function openForward(evt: EventWrapper<Message>): void {
+        if (chat !== undefined) forwarding = { chatId: chat.id, message: evt.event };
+    }
+
     /** Asks the sender to confirm taking the link's preview off their message (notes §1: a small alert). */
     export function removePreview(
         evt: EventWrapper<Message>,

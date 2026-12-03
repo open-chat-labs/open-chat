@@ -82,7 +82,8 @@
         "joinGate": "Join gate",
         "pollBuilder": "Poll builder",
         "dailyPuzzle": "Daily puzzle",
-        "messageActions": "Message actions"
+        "messageActions": "Message actions",
+        "mediaViewer": "Media viewer"
       },
       "wallet": {
         "main": "Main",

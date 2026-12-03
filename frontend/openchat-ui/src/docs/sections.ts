@@ -111,7 +111,7 @@ export const features: SectionMeta[] = [
   { id: 'app-daily-puzzle', title: 'Daily puzzle', meta: 'DailyPuzzleCard.dc.html · PuzzleDialog.dc.html' },
   { id: 'app-token-coin', title: 'Token coin', meta: 'TokenCoin.dc.html' },
   { id: 'app-threads', title: 'Threads', meta: 'ThreadList.dc.html · ThreadPanel.dc.html' },
-  { id: 'app-dialogs', title: 'Dialogs', meta: 'JoinGateDialog · PollBuilderDialog · PuzzleDialog · MessageActions' },
+  { id: 'app-dialogs', title: 'Dialogs', meta: 'JoinGateDialog · PollBuilderDialog · PuzzleDialog · MessageActions · MediaViewer' },
   { id: 'features-wallet', title: 'Wallet', meta: 'WalletPanel · WalletMain · WalletSend · WalletReceive · WalletSwap · WalletRecipients' },
   { id: 'features-wallet-dialogs', title: 'Wallet dialogs', meta: 'WalletSettingsDialog · SendCryptoDialog · SwapOfferDialog · DiamondDialog · PrizeBuilderDialog' },
   { id: 'features-activity', title: 'Activity', meta: 'ActivityPanel.dc.html' },

@@ -1,133 +1,80 @@
-<!-- A message's image, GIF or video full screen, as the mobile app shows it (ZoomedImage,
-     ZoomedVideo): an image pans and zooms (core/zoom: pinch or wheel, double click to zoom in or
-     out), a video plays with its controls (one at a time), a GIF loops. Esc, the close button or a
-     click outside the media closes it. The web and native conversations both open it, until the
-     design's MediaViewer is ported to the library (#10804); its close button
-     keeps clear of a phone's status bar (--safe-top). -->
-<!-- TODO(design): the library's MediaViewer (sender, actions, swipe between items, chrome that fades) -->
-
+<!-- A message's image, GIF, meme or video full screen, in the library's MediaViewer (#10804), for the
+     web and native conversations: the sender and time, Download (saveFile), Reply, Forward and
+     the quick reactions where the message offers them, and previous / next through the loaded
+     events' media (mediaGallery: a held image or GIF isn't among them). Reply and Forward close
+     it. Media opened from outside the loaded events (a thread's root) shows on its own, as it was
+     opened. It closes once a message paged to has left the loaded events. -->
 <script lang="ts">
-    import IconButton from "@openchat/ui/src/lib/components/IconButton.svelte";
-    import { modal } from "@openchat/ui/src/lib/behaviours/modal";
-    import { zoomImage, type ImageZoom } from "@src/core/zoom";
-    import { getProxyAdjustedBlobUrl, setPlayingMedia } from "@src/utils/media";
-    import { onMount } from "svelte";
-    import type { MediaContent } from "@src/logic/conversation/messageRow";
+    import MediaViewer from "@openchat/ui/src/lib/components/MediaViewer.svelte";
+    import type { ChatEvent, EventWrapper, Message } from "@client";
+    import { quickReactions } from "@src/stores/quickReactions";
+    import { saveFile, setPlayingMedia } from "@src/utils/media";
+    import { mediaGallery, type GalleryActions } from "@src/logic/conversation/mediaGallery";
+    import type { ConversationContext } from "@src/logic/conversation/messageRow";
+    import { untrack } from "svelte";
 
     interface Props {
-        content: MediaContent;
+        /** The loaded events: the chat's, or a thread's replies. */
+        events: EventWrapper<ChatEvent>[];
+        ctx: ConversationContext;
+        /** The message whose media was opened. */
+        opened: EventWrapper<Message>;
+        actions: (evt: EventWrapper<Message>) => GalleryActions;
         onClose: () => void;
+        /** Native: swipe between items, a tap shows or hides the chrome. */
+        touch?: boolean;
+        /** Room for the status bar (native). */
+        topInset?: string;
     }
 
-    let { content, onClose }: Props = $props();
+    let { events, ctx, opened, actions, onClose, touch = false, topInset }: Props = $props();
 
-    const image = $derived(
-        content.kind === "image_content"
-            ? { src: getProxyAdjustedBlobUrl(content.blobUrl), fallback: content.thumbnailData }
-            : content.kind === "meme_fighter_content"
-              ? { src: content.url, fallback: "/assets/memefighter.svg" }
-              : undefined,
-    );
-
-    let frame = $state<HTMLDivElement>();
-    let imageWidth = $state(0);
-    let imageHeight = $state(0);
-    let zoom: ImageZoom | undefined;
-
-    onMount(() => {
-        if (frame === undefined) return;
-        zoom = zoomImage(frame, () => ({ width: imageWidth, height: imageHeight }));
-        return () => zoom?.destroy();
+    // the message shown: the one opened, then wherever the reader pages to
+    let showing = $state(untrack(() => opened.event.messageId));
+    const entries = $derived.by(() => {
+        const gallery = mediaGallery(events, ctx);
+        const id = opened.event.messageId;
+        return gallery.some((e) => e.evt.event.messageId === id)
+            ? gallery
+            : mediaGallery([opened], ctx);
     });
+    const items = $derived(entries.map((e) => e.item));
+    const index = $derived(entries.findIndex((e) => e.evt.event.messageId === showing));
+    const offered = $derived(index < 0 ? {} : actions(entries[index].evt));
 
     $effect(() => {
-        if (imageHeight > 0 && imageHeight < window.innerHeight) zoom?.panOnlyWhenZoomed();
+        if (index < 0) untrack(onClose);
     });
 
-    // a broken image falls back to its thumbnail, a meme to its placeholder
-    let failed = $state(false);
+    function closing(act: (() => void) | undefined) {
+        return act === undefined
+            ? undefined
+            : () => {
+                  act();
+                  onClose();
+              };
+    }
+
+    function download(i: number) {
+        const file = entries[i]?.download;
+        if (file !== undefined) void saveFile(file.url, file.name);
+    }
 </script>
 
-<div class="viewer" role="dialog" aria-modal="true" use:modal={onClose}>
-    <div class="backdrop" onclick={onClose} aria-hidden="true"></div>
-    {#if image !== undefined}
-        <div class="frame" bind:this={frame} ondblclick={() => zoom?.toggle()} role="presentation">
-            <img
-                class="media"
-                src={failed ? image.fallback : image.src}
-                alt=""
-                draggable="false"
-                onerror={() => (failed = true)}
-                bind:clientWidth={imageWidth}
-                bind:clientHeight={imageHeight}
-            />
-        </div>
-    {:else if content.kind === "video_content"}
-        <!-- svelte-ignore a11y_media_has_caption -->
-        <video
-            class="media"
-            src={getProxyAdjustedBlobUrl(content.videoData.blobUrl)}
-            poster={getProxyAdjustedBlobUrl(content.imageData.blobUrl)}
-            controls
-            autoplay
-            playsinline
-            onplay={(e) => setPlayingMedia(e.currentTarget)}
-        ></video>
-    {:else if content.kind === "giphy_content"}
-        <video
-            class="media"
-            src={content.desktop.url}
-            autoplay
-            loop
-            muted
-            playsinline
-            aria-label={content.title}
-        ></video>
-    {/if}
-    <div class="close">
-        <IconButton icon="close" label="ui.common.close" onClick={onClose} />
-    </div>
-</div>
-
-<style lang="scss">
-    .viewer {
-        position: fixed;
-        inset: 0;
-        z-index: 90;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        overflow: hidden;
-        background: #000;
-        touch-action: none;
-    }
-
-    .backdrop {
-        position: absolute;
-        inset: 0;
-    }
-
-    .frame {
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        max-width: 100%;
-        max-height: 100%;
-    }
-
-    .media {
-        position: relative;
-        display: block;
-        max-width: 100vw;
-        max-height: 100vh;
-        object-fit: contain;
-        user-select: none;
-    }
-
-    .close {
-        position: absolute;
-        top: calc(var(--safe-top) + var(--space-16));
-        inset-inline-end: var(--space-16);
-    }
-</style>
+{#if index >= 0}
+    <MediaViewer
+        {items}
+        bind:index={() => index, (i) => (showing = entries[i]?.evt.event.messageId ?? showing)}
+        recent={$quickReactions}
+        onReact={offered.react === undefined
+            ? undefined
+            : (emoji, i) => actions(entries[i].evt).react?.(emoji)}
+        onReply={closing(offered.reply)}
+        onForward={closing(offered.forward)}
+        onDownload={entries[index].download === undefined ? undefined : download}
+        onPlay={setPlayingMedia}
+        {onClose}
+        {touch}
+        {topInset}
+    />
+{/if}

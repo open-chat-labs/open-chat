@@ -16375,6 +16375,17 @@
         "doc": "A deleted message revealed: a bin in its ticks' place (any side), with who deleted it and when (by hand, 2026-11-20)."
       },
       {
+        "name": "held",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Its full size held back (low bandwidth): a veil over the tile with \"Load image\" / \"Load GIF\", which calls onOpen(0) (by hand, 2026-12-03, #10804)."
+      },
+      {
         "name": "deletedBy",
         "type": "string",
         "default": "Deleted by Alice",
@@ -16438,6 +16449,250 @@
         "section": null,
         "required": false,
         "componentDefault": null,
+        "doc": ""
+      }
+    ],
+    "group": "library"
+  },
+  {
+    "name": "MediaViewer",
+    "source": "lib/MediaViewer.dc.html",
+    "hash": "70bfbc8d",
+    "description": "A photo, video or GIF full screen: the sender, time and Download / Reply / Forward / Close on top; ‹ › and ←/→, dots and \"2 / 5\" for several items; the caption, quick reactions (with EmojiPicker over the viewer) and the zoom pill under it. Zoom 1×–4× (wheel, double click, pinch, + − 0), pan where the image overflows, with a rubber-band edge. The bar fades after 3s idle. `touch`: drag between items, a tap shows or hides the chrome. `index` is bindable, and each item may carry its own message's sender, time, caption and reactions, so a host can page through several messages.",
+    "preview": {
+      "width": 900,
+      "height": 640
+    },
+    "props": [
+      {
+        "name": "items",
+        "type": "MediaViewerItem[]",
+        "default": [],
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "src an image (a video's poster), bg a placeholder background; video a video's or GIF's file, fallback where src won't load; an item's sender, senderColor, senderAvatar, when, caption and selected win over the viewer's."
+      },
+      {
+        "name": "index",
+        "type": "number",
+        "default": 0,
+        "editor": "int",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "0",
+        "doc": "The item shown (bindable)."
+      },
+      {
+        "name": "kind",
+        "type": "'image' | 'album' | 'video' | 'gif'",
+        "default": "image",
+        "editor": "enum",
+        "options": [
+          "image",
+          "album",
+          "video",
+          "gif"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "'image'",
+        "doc": "The items' kind where an item doesn't say."
+      },
+      {
+        "name": "sender",
+        "type": "string",
+        "default": "Alice Anderson",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": ""
+      },
+      {
+        "name": "senderColor",
+        "type": "keyof typeof AVATAR_GRADIENTS",
+        "default": "violet",
+        "editor": "enum",
+        "options": [
+          "violet",
+          "amber",
+          "teal",
+          "blue",
+          "plum"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "'violet'",
+        "doc": ""
+      },
+      {
+        "name": "senderAvatar",
+        "type": "string",
+        "default": null,
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
+        "name": "when",
+        "type": "string",
+        "default": "2 hours ago",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": ""
+      },
+      {
+        "name": "caption",
+        "type": "string",
+        "default": "",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": ""
+      },
+      {
+        "name": "duration",
+        "type": "string",
+        "default": "",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "A video's length where its item doesn't say."
+      },
+      {
+        "name": "recent",
+        "type": "string[]",
+        "default": [],
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "The reader's most used reactions, first in the quick row."
+      },
+      {
+        "name": "selected",
+        "type": "string[]",
+        "default": [],
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "The reader's reactions on the message."
+      },
+      {
+        "name": "z",
+        "type": "number",
+        "default": 96,
+        "editor": "int",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "96",
+        "doc": ""
+      },
+      {
+        "name": "onReact",
+        "type": "(emoji: string, index: number) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Without it, no quick reactions."
+      },
+      {
+        "name": "onDownload",
+        "type": "(index: number) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Without it, no Download (likewise Reply and Forward)."
+      },
+      {
+        "name": "onReply",
+        "type": "(index: number) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
+        "name": "onForward",
+        "type": "(index: number) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
+        "name": "onClose",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
+        "name": "onPlay",
+        "type": "(video: HTMLVideoElement) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "A video started playing."
+      },
+      {
+        "name": "topInset",
+        "type": "string",
+        "default": "0px",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "'0px'",
+        "doc": "Room for a device status bar (native)."
+      },
+      {
+        "name": "touch",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
         "doc": ""
       }
     ],

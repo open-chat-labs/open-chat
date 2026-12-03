@@ -1,6 +1,7 @@
 // Shared prop types. The export referenced these by name without defining them;
 // each shape mirrors what the matching .logic.js file produces or reads.
 import type { Component } from 'svelte';
+import type { AVATAR_GRADIENTS } from './avatarGradients';
 import type ChatBubble from './components/ChatBubble.svelte';
 import type DailyResultMessage from './components/DailyResultMessage.svelte';
 import type FileMessage from './components/FileMessage.svelte';
@@ -297,6 +298,29 @@ export interface FileAttachment {
 export interface MediaAttachment {
   type: 'media';
   items: { kind: 'image' | 'video'; src?: string; bg?: string; dur?: string }[];
+}
+
+/** One photo, video or GIF in MediaViewer. `src` is an image URL (a video's poster), `bg` a CSS background in its
+ *  place (placeholders). By hand (#10804): `video` a video's or GIF's playable file, `fallback` an image shown where
+ *  `src` fails to load, and the message's own `sender`, `senderColor`, `senderAvatar`, `when`, `caption` and `selected`
+ *  (the reader's reactions), over the viewer's, for a gallery of several messages. */
+export interface MediaViewerItem {
+  src?: string;
+  bg?: string;
+  w?: number;
+  h?: number;
+  kind?: 'image' | 'video' | 'gif';
+  duration?: string;
+  /** Resource key (or literal text); default "Image 2 of 5". */
+  alt?: string;
+  video?: string;
+  fallback?: string;
+  sender?: string;
+  senderColor?: keyof typeof AVATAR_GRADIENTS;
+  senderAvatar?: string;
+  when?: string;
+  caption?: string;
+  selected?: string[];
 }
 
 /** Someone (a user, a group, everyone) MessageComposer offers to mention for the "@word" being typed. */

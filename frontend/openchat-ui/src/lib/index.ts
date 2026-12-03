@@ -45,6 +45,7 @@ export { default as LinkPreview } from './components/LinkPreview.svelte';
 export { default as Logo } from './components/Logo.svelte';
 export { default as ListSectionLabel } from './components/ListSectionLabel.svelte';
 export { default as MediaMessage } from './components/MediaMessage.svelte';
+export { default as MediaViewer } from './components/MediaViewer.svelte';
 export { default as MemberRow } from './components/MemberRow.svelte';
 export { default as Menu } from './components/Menu.svelte';
 export { default as MenuItem } from './components/MenuItem.svelte';
