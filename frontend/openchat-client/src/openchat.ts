@@ -8325,6 +8325,17 @@ export class OpenChat {
         });
     }
 
+    /** Marks every channel of the community read, whichever scope is showing. */
+    markAllReadForCommunity(id: CommunityIdentifier) {
+        withPausedStores(() => {
+            allChatsStore.value.forEach((chat) => {
+                if (chat.kind === "channel" && chat.id.communityId === id.communityId) {
+                    messagesRead.markAllRead(chat);
+                }
+            });
+        });
+    }
+
     getDisplayDate = getDisplayDate;
     calculateMediaDimensions = calculateMediaDimensions;
     dataToBlobUrl = dataToBlobUrl;

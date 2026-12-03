@@ -2267,6 +2267,7 @@
       "itemLabel": "{count, plural, =0 {{name}} other {{name}, {count} unread}}",
       "moveDown": "Move down",
       "moveUp": "Move up",
+      "movedTo": "Moved to {position} of {total}",
       "notifications": "Notifications",
       "previewing": "Previewing",
       "previewTag": "· Preview",
