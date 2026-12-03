@@ -640,7 +640,7 @@ import {
     communityRestricted,
     moderationFlagsRestricted,
 } from "./utils/restrictedContent";
-import { walletConfigWithoutToken } from "./utils/walletConfig";
+import { walletConfigWithToken, walletConfigWithoutToken } from "./utils/walletConfig";
 import {
     leaveOrDeleteNavigation,
     leaveOrDeleteOutcome,
@@ -16122,6 +16122,13 @@ export class OpenChat {
 
     removeTokenFromWallet(ledger: string) {
         const config = walletConfigWithoutToken(walletConfigStore.value, ledger);
+        if (config !== undefined) {
+            return this.setWalletConfig(config);
+        }
+    }
+
+    addTokenToWallet(ledger: string) {
+        const config = walletConfigWithToken(walletConfigStore.value, ledger);
         if (config !== undefined) {
             return this.setWalletConfig(config);
         }

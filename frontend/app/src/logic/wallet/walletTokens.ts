@@ -19,6 +19,7 @@ import type {
 } from "@openchat/ui/src/lib/types";
 import { swatchFor } from "../swatch";
 import {
+    accountTransactionUrl,
     counterpartyName,
     transactionCounterparty,
     transactionDirection,
@@ -221,4 +222,19 @@ export function parseActivityId(id: string): { ledger: string; blockIndex: bigin
     } catch {
         return undefined;
     }
+}
+
+/**
+ * Where an activity row opens (invariant: exactly that transaction, on its own token's explorer):
+ * the block index its id names, on the explorer of the ledger its id names. Undefined for a token
+ * the app doesn't know or one without an explorer.
+ */
+export function activityExplorerUrl(
+    id: string,
+    tokens: { get(ledger: string): { transactionUrlFormat?: string } | undefined },
+): string | undefined {
+    const row = parseActivityId(id);
+    if (row === undefined) return undefined;
+    const format = tokens.get(row.ledger)?.transactionUrlFormat;
+    return format ? accountTransactionUrl(format, row.blockIndex) : undefined;
 }
