@@ -1,10 +1,15 @@
 <script lang="ts">
     import { i18nKey } from "@src/i18n/i18n";
-    import { getEmojiDatabase } from "@src/utils/emojis";
+    import { reactionShortcode } from "@src/utils/emojis";
     import { Body, ChatFootnote, ColourVars, Row, Tooltip, type Alignment } from "component-lib";
-    import type { NativeEmoji } from "emoji-picker-element/shared";
-    import type { CustomEmoji, Reaction, UserLookup } from "@client";
-    import { allUsersStore, currentUserIdStore, customEmojis, OpenChat } from "@client";
+    import type { Reaction, UserLookup } from "@client";
+    import {
+        allUsersStore,
+        currentUserIdStore,
+        customEmojis,
+        OpenChat,
+        reactionCustomEmoji,
+    } from "@client";
     import { getContext, onMount } from "svelte";
     import { _ } from "svelte-i18n";
     import Translatable from "@shared_components/Translatable.svelte";
@@ -22,7 +27,7 @@
     }
 
     onMount(async () => {
-        reactionCode = (await buildReactionCode(reaction.reaction)) ?? "unknown";
+        reactionCode = await reactionShortcode(reaction.reaction);
     });
 
     let reactionCode = $state("unknown");
@@ -33,33 +38,12 @@
         size = "normal",
         alignTooltip = "middle",
     }: Props = $props();
-    const customEmoji = $state(getCustomEmoji(reaction.reaction));
+    const customEmoji = $state(reactionCustomEmoji(reaction.reaction, customEmojis));
     let selected = $derived(reaction.userIds.has($currentUserIdStore));
     let usernames = $derived(
         buildReactionUsernames($allUsersStore, reaction.userIds, $currentUserIdStore),
     );
     let moreThanOne = $derived(reaction.userIds.size > 1);
-
-    function getCustomEmoji(reaction: string): CustomEmoji | undefined {
-        const match = reaction.match(/^@(?:CustomEmoji|CE)\(([\w-]+)\)$/);
-        const code = match ? match[1] : undefined;
-        return code ? customEmojis.get(code) : undefined;
-    }
-
-    async function buildReactionCode(reaction: string): Promise<string | undefined> {
-        if (customEmoji !== undefined) {
-            return `:${customEmoji.code}:`;
-        }
-        const emoji = (await getEmojiDatabase().getEmojiByUnicodeOrName(reaction)) as
-            | NativeEmoji
-            | undefined;
-        if (!emoji) return reaction;
-        const code =
-            emoji?.shortcodes !== undefined
-                ? `:${emoji.shortcodes[emoji.shortcodes.length - 1]}:`
-                : `"${emoji?.annotation}"`;
-        return code ?? ":unknown:";
-    }
 
     function buildReactionUsernames(
         userStore: UserLookup,

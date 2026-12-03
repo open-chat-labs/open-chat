@@ -3,7 +3,7 @@
 // headings, a row's tip chips, and marks read that show at once and roll back if the host rejects
 // them.
 
-import type { Tip as ActivityTip } from './components/ReactionChips.svelte';
+import type { Reaction, Tip as ActivityTip } from './components/ReactionChips.svelte';
 
 export type { ActivityTip };
 
@@ -21,7 +21,8 @@ export interface ActivityItem {
   /** The person's own picture, over `color` (which shows while it loads, and without one). */
   avatarUrl?: string;
   kind?: 'user' | 'group';
-  reactions?: string[];
+  /** The message's reactions (a reaction's item only), as its chips show them. */
+  reactions?: Reaction[];
   /** The tips the message got, a chip per token (a tip's item only). */
   tips?: ActivityTip[];
   /** Which tab besides All shows it; none (a poll vote) is under All only. */

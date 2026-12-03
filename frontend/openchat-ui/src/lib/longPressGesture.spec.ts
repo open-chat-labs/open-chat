@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
-import { LongPressGesture } from './longPress';
+import { LongPressGesture } from './longPressGesture';
 
 let fire: Mock<() => void>;
 let gesture: LongPressGesture;
@@ -109,5 +109,13 @@ describe('LongPressGesture', () => {
     gesture.dispose();
     vi.advanceTimersByTime(1000);
     expect(fire).not.toHaveBeenCalled();
+  });
+
+  test("it's pressing from a press going down until it ends, so a context menu without one is a right click", () => {
+    expect(gesture.pressing).toBe(false);
+    gesture.down(0, 0);
+    expect(gesture.pressing).toBe(true);
+    gesture.up();
+    expect(gesture.pressing).toBe(false);
   });
 });

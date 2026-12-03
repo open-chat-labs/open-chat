@@ -73,6 +73,8 @@
     maxReactionRows?: number;
     onToggleReaction?: (emoji: string) => void;
     onShowAllReactions?: () => void;
+    /** What a reaction chip's popover says after who reacted (ReactionChips' `onDescribe`). */
+    onDescribeReaction?: (emoji: string) => Promise<string | undefined>;
     /** The tips the message got, a chip per token before its reactions (by hand, web 5a). */
     tips?: Tip[];
     /** A tip chip pressed (by its `id`): the viewer tips again in its token (by hand, web 5b). */
@@ -120,6 +122,7 @@
     maxReactionRows = 1,
     onToggleReaction,
     onShowAllReactions,
+    onDescribeReaction,
     tips = [],
     onTip,
     threadCount = 0,
@@ -196,7 +199,7 @@
           <span class="retry" onclick={retryAction} role="button" tabindex="0">{t('ui.common.retry')}</span>
         </div>
       {/if}
-      <ReactionChips {reactions} {tips} maxRows={maxReactionRows} {mirror} onToggle={onToggleReaction} onShowAll={onShowAllReactions} {onTip} />
+      <ReactionChips {reactions} {tips} maxRows={maxReactionRows} {mirror} onToggle={onToggleReaction} onShowAll={onShowAllReactions} {onTip} onDescribe={onDescribeReaction} />
       <!-- the thread under the reactions, which overlap the bubble's edge (pass 8) -->
       {#if threadCount > 0}
         <ThreadLink

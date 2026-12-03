@@ -108,14 +108,14 @@
       },
       {
         "name": "reactions",
-        "type": "string[]",
+        "type": "Reaction[]",
         "default": [],
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": "[]",
-        "doc": ""
+        "doc": "The message's reactions as ReactionChips' (a custom emoji's image)."
       },
       {
         "name": "tips",
@@ -983,6 +983,17 @@
         "doc": ""
       },
       {
+        "name": "onDescribeReaction",
+        "type": "(emoji: string) => Promise<string | undefined>",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "What a reaction chip's popover says after who reacted (ReactionChips' onDescribe)."
+      },
+      {
         "default": null,
         "editor": null,
         "options": null,
@@ -1499,7 +1510,7 @@
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": "Emoji, count and whether they're the viewer's (mine)."
+        "doc": "Emoji, count and whether they're the viewer's (mine); an image emoji's url (shown, loaded lazily, in place of the emoji) and name; label, who reacted, its popover's bold line."
       },
       {
         "default": null,
@@ -1522,6 +1533,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "A tip chip pressed (one with an `id`): the viewer tips again in its token. Tips are only shown without it."
+      },
+      {
+        "name": "onDescribe",
+        "type": "(emoji: string) => Promise<string | undefined>",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "What a reaction's popover says after who reacted (\"reacted with :thumbs_up:\"), got as it opens."
       },
       {
         "name": "maxRows",
@@ -1566,6 +1588,41 @@
         "required": false,
         "componentDefault": null,
         "doc": "The \"+N\" chip clicked."
+      }
+    ],
+    "group": "library"
+  },
+  {
+    "name": "ReactionGlyph",
+    "source": "by hand (2026-12-03)",
+    "hash": "",
+    "description": "A reaction's emoji wherever a reaction shows (ReactionChips' chips and popover, ActivityRow): the emoji itself, or an image emoji (a custom one) loaded only once it's near the viewport.",
+    "preview": {
+      "width": 60,
+      "height": 40
+    },
+    "props": [
+      {
+        "name": "reaction",
+        "type": "Pick<Reaction, 'emoji' | 'url' | 'name'>",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": null,
+        "required": true,
+        "doc": "The reaction: its emoji, or an image emoji's url and name."
+      },
+      {
+        "name": "size",
+        "type": "number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": "16",
+        "required": false,
+        "doc": "An image emoji's size in px (a character's is its font's)."
       }
     ],
     "group": "library"
@@ -5486,6 +5543,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "A message's tip chip pressed (by the tip's `id`): the viewer tips again in its token."
+      },
+      {
+        "name": "describeReaction",
+        "type": "(emoji: string) => Promise<string | undefined>",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "What a reaction chip's popover says after who reacted (\"reacted with :thumbs_up:\"), got as it opens."
       },
       {
         "name": "mirror",
@@ -16281,6 +16349,28 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "emojiSource",
+        "type": "EmojiPickerSource",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The host's emoji for the picker in place of its own set (EmojiPicker's `source`)."
+      },
+      {
+        "name": "onPickEmoji",
+        "type": "(item: PickerEmojiItem) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "With `emojiSource`: one of its emoji picked (the menu closes)."
       },
       {
         "name": "onClose",

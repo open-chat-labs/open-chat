@@ -7,6 +7,7 @@
   import { useT } from '../i18n';
   import { onMount, untrack } from 'svelte';
   import EmojiPicker from './EmojiPicker.svelte';
+  import type { EmojiPickerSource, PickerEmojiItem } from '../types';
 
   const QUICK = ['👍', '❤️', '😂', '🎉', '🙏', '🔥', '😮', '😢'];
   const MARGIN = 8;
@@ -40,6 +41,10 @@
     recent?: string[];
     selected?: string[];
     onReact?: (emoji: string) => void;
+    /** The host's emoji for the picker in place of its own set (EmojiPicker's `source`). */
+    emojiSource?: EmojiPickerSource;
+    /** With `emojiSource`: one of its emoji picked (the menu closes). */
+    onPickEmoji?: (item: PickerEmojiItem) => void;
     onClose?: () => void;
   }
 
@@ -58,6 +63,8 @@
     recent = [],
     selected = [],
     onReact,
+    emojiSource,
+    onPickEmoji,
     onClose,
   }: Props = $props();
   const t = useT();
@@ -103,6 +110,11 @@
 
   function react(c: string) {
     onReact?.(c);
+    close();
+  }
+
+  function pickEmoji(item: PickerEmojiItem) {
+    onPickEmoji?.(item);
     close();
   }
 
@@ -319,7 +331,7 @@
       </div>
     {:else}
       <div class="picker">
-        <div class="picker-fill"><EmojiPicker {recent} {selected} onPick={react} onBack={pickerOnly ? undefined : () => setMode('menu')} onClose={close} /></div>
+        <div class="picker-fill"><EmojiPicker {recent} {selected} onPick={react} source={emojiSource} onPickItem={pickEmoji} onBack={pickerOnly ? undefined : () => setMode('menu')} onClose={close} /></div>
       </div>
     {/if}
   </div>

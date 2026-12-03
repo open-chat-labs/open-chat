@@ -15,7 +15,7 @@
      chunk is here (App warms it): formatting shows as it's typed, a mention picked goes in as one
      (sent as `@UserId`), and the draft is its markdown. The emoji picker offers Recent, OpenChat's
      custom emoji packs and every emoji the device draws, by category, with a search (the old
-     picker's, from the same emoji data: EmojiSections, composerEmoji.adapter); a custom emoji goes
+     picker's, from the same emoji data: emojiPicker, composerEmoji.adapter); a custom emoji goes
      in as one, and one from a pack not bought yet offers to buy it (PremiumItemDialog), then goes
      in. A ":name" typed suggests emoji in a strip over it (#10704: EmojiSuggestions, with the
      picker's search; composerEmoji.adapter); a locked one picked there offers to buy its pack too,
@@ -42,12 +42,11 @@
         type UserOrUserGroup,
     } from "@client";
     import ComposerRichText from "@src/core/richText/ComposerRichText.svelte";
-    import { customEmojiMatching, customEmojiPacks } from "@src/logic/composer/customEmoji";
-    import { EmojiSections } from "@src/logic/composer/emojiSections.svelte";
+    import { customEmojiPacks } from "@src/logic/composer/customEmoji";
     import { EmojiSuggestions } from "@src/logic/composer/emojiSuggestions.svelte";
-    import { countEmojiPicked } from "@src/utils/emojis";
+    import { EmojiPickerEmoji } from "./emojiPicker.svelte";
     import PremiumItemDialog from "../profile/PremiumItemDialog.svelte";
-    import { composerEmojiSource, composerEmojiSuggestions } from "./composerEmoji.adapter";
+    import { composerEmojiSuggestions } from "./composerEmoji.adapter";
     import { RichTextEditorLoad } from "@src/core/richText/richTextEditorLoad.svelte";
     import { untrack, type ComponentProps } from "svelte";
     import { _ } from "svelte-i18n";
@@ -201,66 +200,13 @@
         if (gif !== undefined) onGif?.(gifContent(gif));
     }
 
-    // ---- the emoji picker's emoji: Recent and every emoji by category, got as it first opens
-    // (again after they failed), and the custom ones
+    // ---- the emoji picker's emoji (the message menu's reaction picker offers the same)
 
-    const emojiSections = new EmojiSections(untrack(() => userId));
-    let emojiAsked = false;
-    let emojiQuery = $state("");
-    $effect(() => () => emojiSections.dispose());
-
-    function emojiOpened() {
-        emojiQuery = "";
-        emojiSections.clearSearch();
-        if (!emojiAsked || emojiSections.failed) {
-            emojiAsked = true;
-            emojiSections.failed = false;
-            void emojiSections.load();
-        }
-    }
-
-    function emojiQueried(query: string) {
-        emojiQuery = query;
-        emojiSections.search(query);
-    }
+    const pickerEmoji = new EmojiPickerEmoji(untrack(() => userId));
+    $effect(() => () => pickerEmoji.dispose());
 
     const emojiPacks = $derived(customEmojiPacks(customEmojis, premiumItems));
-    const emoji = $derived(
-        composerEmojiSource({
-            recent: emojiSections.recent,
-            categories: emojiSections.categories,
-            loading: emojiSections.loading,
-            failed: emojiSections.failed,
-            packs: emojiPacks,
-            customMatches:
-                emojiQuery.trim() === ""
-                    ? undefined
-                    : customEmojiMatching(emojiQuery, customEmojis),
-            query: emojiQuery,
-            matches: emojiSections.matches,
-            matchesFor: emojiSections.matchesFor,
-            labels: {
-                recent: $_("native.composer.emoji.recent"),
-                categories: {
-                    smileys: $_("native.composer.emoji.smileys"),
-                    people: $_("native.composer.emoji.people"),
-                    animals: $_("native.composer.emoji.animals"),
-                    food: $_("native.composer.emoji.food"),
-                    travel: $_("native.composer.emoji.travel"),
-                    activities: $_("native.composer.emoji.activities"),
-                    objects: $_("native.composer.emoji.objects"),
-                    symbols: $_("native.composer.emoji.symbols"),
-                    flags: $_("native.composer.emoji.flags"),
-                },
-                unavailable: $_("native.composer.emoji.unavailable"),
-                categoriesBar: $_("native.composer.emoji.categories"),
-                price: (chit) =>
-                    $_("premiumItem.priceTooltip", { values: { price: chit.toLocaleString() } }),
-            },
-            onQuery: emojiQueried,
-            onOpen: emojiOpened,
-        }),
-    );
+    const emoji = $derived(pickerEmoji.source(emojiPacks, $_));
 
     // ---- the emoji suggested for the ":name" being typed, found as each name comes
 
@@ -271,23 +217,6 @@
             $_("premiumItem.priceTooltip", { values: { price: chit.toLocaleString() } }),
         ),
     );
-
-    // a character picked counts towards Recent and the emoji data's favourites (as the old
-    // pickers); custom emoji aren't kept in Recent, which the native tree shares
-    function emojiPicked(item: PickerEmojiItem) {
-        if (item.kind !== "char") return;
-        emojiSections.picked(item.char);
-        countEmojiPicked(item.base ?? emojiBase(item.char));
-    }
-
-    // the emoji without its skin tone, which its use is counted by
-    function emojiBase(char: string): string {
-        for (const list of [emojiSections.matches, ...emojiSections.categories]) {
-            const found = list?.find((e) => e.char === char);
-            if (found !== undefined) return found.base;
-        }
-        return char;
-    }
 
     // a custom emoji from a pack not bought yet: buy the pack, then it goes in
     // (picked from the suggestions, it goes in the ":name"'s place)
@@ -444,7 +373,7 @@
             {commands}
             {onPickCommand}
             {emoji}
-            onEmojiPicked={emojiPicked}
+            onEmojiPicked={(item) => pickerEmoji.picked(item)}
             onLockedEmoji={lockedEmoji}
             onEmojiQuery={(query) => void suggestions.search(query)}
             {emojiSuggestions}

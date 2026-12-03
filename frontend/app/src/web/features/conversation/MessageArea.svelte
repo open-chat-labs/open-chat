@@ -9,6 +9,7 @@
     import {
         allServerChatsStore,
         allUsersStore,
+        customEmojis,
         selectedServerChatStore,
         webhookUserIdsStore,
         anonUserStore,
@@ -103,6 +104,7 @@
         type VideoCallContent,
         type GiphyContent,
         type MessageContext,
+        type PremiumItem,
         type OpenChat,
         type P2PSwapContent,
         type PollContent,
@@ -151,7 +153,12 @@
         ComposerAttachment,
         ComposerCommand,
         GroupMessage,
+        PickerEmojiItem,
     } from "@openchat/ui/src/lib/types";
+    import { customEmojiPacks } from "@src/logic/composer/customEmoji";
+    import PremiumItemDialog from "../profile/PremiumItemDialog.svelte";
+    import { EmojiPickerEmoji, pickedReaction } from "./emojiPicker.svelte";
+    import { reactedWith } from "@src/utils/emojis";
     import { CommandPicker } from "@src/logic/bots/commandPicker.svelte";
     import { commandKey, composerCommand } from "@src/logic/bots/composerCommand";
     import {
@@ -1594,6 +1601,38 @@
         void toggleReaction(client, context, evt.event, emoji);
     }
 
+    // the menu's emoji picker offers the composer's emoji, the custom packs among them; one from a
+    // pack not bought yet offers to buy it, then reacts
+    const pickerEmoji = new EmojiPickerEmoji(untrack(() => me));
+    $effect(() => () => pickerEmoji.dispose());
+    const reactionEmoji = $derived(
+        pickerEmoji.source(customEmojiPacks(customEmojis, $premiumItemsStore), $_),
+    );
+    let buyingReaction = $state<{
+        item: PremiumItem;
+        reaction: string;
+        context: MessageContext;
+        evt: EventWrapper<Message>;
+    }>();
+
+    function reactionPicked(item: PickerEmojiItem) {
+        if (menu === undefined) return;
+        const { context, evt } = menu;
+        const picked = pickedReaction(item, customEmojis);
+        if (picked.kind === "react") {
+            pickerEmoji.picked(item);
+            react(context, evt, picked.reaction);
+        } else if (picked.kind === "buy") {
+            buyingReaction = { item: picked.item, reaction: picked.reaction, context, evt };
+        }
+    }
+
+    function boughtReaction() {
+        const bought = buyingReaction;
+        buyingReaction = undefined;
+        if (bought !== undefined) react(bought.context, bought.evt, bought.reaction);
+    }
+
     // double-click to edit your own message or reply to someone else's (the "double-click to reply"
     // setting), not on the hover bar or a control in the message
     function doubleClick(
@@ -2035,6 +2074,7 @@
                     </div>
                 {/if}
                 <MessageGroup
+                    describeReaction={(emoji) => reactedWith($_, emoji)}
                     side={row.side}
                     senderName={row.senderName}
                     color={row.color}
@@ -2224,7 +2264,16 @@
         recent={$quickReactions}
         selected={menuSelected}
         onReact={(emoji) => menu !== undefined && react(menu.context, menu.evt, emoji)}
+        emojiSource={reactionEmoji}
+        onPickEmoji={reactionPicked}
         onClose={() => (menu = undefined)} />
+{/if}
+{#if buyingReaction !== undefined}
+    <PremiumItemDialog
+        item={buyingReaction.item}
+        balance={$chitStateStore.chitBalance}
+        onUse={boughtReaction}
+        onClose={() => (buyingReaction = undefined)} />
 {/if}
 {#if commandForm !== undefined}
     <BotCommandDialog

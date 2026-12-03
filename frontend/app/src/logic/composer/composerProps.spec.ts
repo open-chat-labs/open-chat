@@ -21,6 +21,7 @@ const ctx: ConversationContext = {
     me: "me",
     you: "You",
     userName: (id) => ({ alice: "Alice", bob: "Bob" })[id] ?? id,
+    reactors: (ids) => [...ids].join(", "),
     contentText: (content) => `[${content.kind}]`,
     mentionsAsTyped: (text) => text.replace(/@UserId\((\w+)\)/g, "@$1"),
     time: (timestamp) => `t${timestamp}`,

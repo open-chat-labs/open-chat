@@ -326,11 +326,11 @@ const groupPanel = {
 };
 
 const activityItems = [
-  { id: 'a1', day: 'Today', title: 'Bob and two others reacted to your message', context: 'The Awesome Group', preview: 'You / The illustration slot is in — take a look at the spacing on mobile', time: '44 min', unread: true, color: 'teal', kind: 'group', reactions: ['😎', '👍', '🙏', '+2'], type: 'reaction', chatId: 'g-awesome', messageId: 'm-1041' },
+  { id: 'a1', day: 'Today', title: 'Bob and two others reacted to your message', context: 'The Awesome Group', preview: 'You / The illustration slot is in — take a look at the spacing on mobile', time: '44 min', unread: true, color: 'teal', kind: 'group', reactions: [{ emoji: '😎', count: 3 }, { emoji: '👍', count: 1 }, { emoji: '🙏', count: 1 }], type: 'reaction', chatId: 'g-awesome', messageId: 'm-1041' },
   { id: 'a2', day: 'Today', title: 'Marcus mentioned you', context: 'Design Guild', preview: 'Marcus / @you can we get the audit numbers into the deck?', time: '2 h', unread: true, color: 'violet', kind: 'group', type: 'mention', chatId: 'g-design', messageId: 'm-2210' },
   { id: 'a3', day: 'Yesterday', title: 'Danielle quote replied', context: 'Private chat', preview: "Danielle / Agreed — let's ship the shorter version", time: '1 d', unread: false, color: 'blue', kind: 'user', type: 'reply', chatId: 'dm-danielle', messageId: 'm-3302' },
   { id: 'a4', day: 'Monday', title: 'Priya sent 150 CHAT', context: 'Release Train', preview: 'Priya / for the release notes, thanks again', time: '3 d', unread: false, color: 'teal', kind: 'group', type: 'payment', chatId: 'g-release', messageId: 'm-4417' },
-  { id: 'a5', day: 'Monday', title: 'Robert reacted to your message', context: 'Private chat', preview: 'You / Okay mate, that sounds good', time: '3 d', unread: false, color: 'amber', kind: 'user', reactions: ['😎', '👍'], type: 'reaction', chatId: 'dm-robert', messageId: 'm-5120' },
+  { id: 'a5', day: 'Monday', title: 'Robert reacted to your message', context: 'Private chat', preview: 'You / Okay mate, that sounds good', time: '3 d', unread: false, color: 'amber', kind: 'user', reactions: [{ emoji: '😎', count: 1 }, { emoji: '👍', count: 1 }], type: 'reaction', chatId: 'dm-robert', messageId: 'm-5120' },
   { id: 'a6', day: 'Friday 14th Nov 2025', title: 'Marcus sent 10 USDT', context: 'Private chat', preview: 'Marcus / covering the audit tooling', time: '1 w', unread: false, color: 'blue', kind: 'user', type: 'payment', chatId: 'dm-marcus', messageId: 'm-6008' },
 ];
 

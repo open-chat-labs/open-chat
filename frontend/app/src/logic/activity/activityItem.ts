@@ -11,7 +11,12 @@ import {
 } from "@client";
 import type { ActivityItem } from "@openchat/ui/src/lib/activityFeed.svelte";
 import { activitySummary, isByRelayedAuthor } from "@src/logic/activity/activitySummary";
-import { tipChips, type TipChipContext } from "@src/logic/conversation/messageRow";
+import {
+    reactionChips,
+    tipChips,
+    type ConversationContext,
+    type TipChipContext,
+} from "@src/logic/conversation/messageRow";
 import { swatchFor } from "@src/logic/swatch";
 
 // The activity feed's events to ActivityPanel's items (web DATA.md, ActivityPanel), in the old
@@ -29,6 +34,8 @@ export type ActivityContext = {
     /** "Message content unavailable", for an event without its message. */
     missing: string;
     userName: (userId: string) => string;
+    /** Who reacted, as a conversation's reaction chips name them (`reactorsLabel`). */
+    reactors: ConversationContext["reactors"];
     /** A person's own picture (`ownUserAvatarUrl`); none, and their swatch shows alone. */
     avatar: (userId: string) => string | undefined;
     /** A ledger's token, for a tip's chips; undefined for one the registry doesn't carry. */
@@ -95,8 +102,11 @@ export function activityItem(event: MessageActivityEvent, ctx: ActivityContext):
         color: swatchFor(event.userId ?? id),
         avatarUrl: event.userId === undefined ? undefined : ctx.avatar(event.userId),
         kind: "user",
+        // the message's reactions as its chips in the conversation show them (a custom emoji's image)
         reactions:
-            event.activity === "reaction" ? (message?.reactions.map((r) => r.reaction) ?? []) : [],
+            event.activity === "reaction" && message !== undefined
+                ? reactionChips(message.reactions, ctx)
+                : [],
         // only a tip shows the message's tips, as the old rows did
         tips: event.activity === "tip" && message !== undefined ? tipChips(message.tips, ctx) : [],
         type: TYPES[event.activity],

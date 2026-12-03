@@ -1,11 +1,10 @@
 <script lang="ts">
-    import type { NativeEmoji } from "emoji-picker-element/shared";
-    import type { CustomEmoji, OpenChat, UserLookup } from "@client";
-    import { allUsersStore, currentUserIdStore, customEmojis } from "@client";
+    import type { OpenChat, UserLookup } from "@client";
+    import { allUsersStore, currentUserIdStore, customEmojis, reactionCustomEmoji } from "@client";
     import { getContext, onMount } from "svelte";
     import { _ } from "svelte-i18n";
     import { i18nKey } from "../../i18n/i18n";
-    import { getEmojiDatabase } from "../../utils/emojis";
+    import { reactionShortcode } from "../../utils/emojis";
     import Tooltip from "../tooltip/Tooltip.svelte";
     import Translatable from "@shared_components/Translatable.svelte";
 
@@ -22,17 +21,11 @@
 
     let reactionCode = $state("unknown");
     let longPressed: boolean = $state(false);
-    const customEmoji = $state(getCustomEmoji(reaction));
+    const customEmoji = $state(reactionCustomEmoji(reaction, customEmojis));
 
     onMount(async () => {
-        reactionCode = (await buildReactionCode(reaction)) ?? "unknown";
+        reactionCode = await reactionShortcode(reaction);
     });
-
-    function getCustomEmoji(reaction: string): CustomEmoji | undefined {
-        const match = reaction.match(/^@(?:CustomEmoji|CE)\(([\w-]+)\)$/);
-        const code = match ? match[1] : undefined;
-        return code ? customEmojis.get(code) : undefined;
-    }
 
     function buildReactionUsernames(
         userStore: UserLookup,
@@ -44,21 +37,6 @@
         }
 
         return client.buildUsernameList($_, userIds, myUserId, userStore);
-    }
-
-    async function buildReactionCode(reaction: string): Promise<string | undefined> {
-        if (customEmoji !== undefined) {
-            return `:${customEmoji.code}:`;
-        }
-        const emoji = (await getEmojiDatabase().getEmojiByUnicodeOrName(reaction)) as
-            | NativeEmoji
-            | undefined;
-        if (!emoji) return reaction;
-        const code =
-            emoji?.shortcodes !== undefined
-                ? `:${emoji.shortcodes[emoji.shortcodes.length - 1]}:`
-                : `"${emoji?.annotation}"`;
-        return code ?? ":unknown:";
     }
 
     function click() {

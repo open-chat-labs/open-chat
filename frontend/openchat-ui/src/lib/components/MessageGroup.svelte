@@ -77,6 +77,8 @@
     onSwipeLeft?: (index: number) => void;
     /** A message's tip chip pressed (by the tip's `id`): the viewer tips again in its token (by hand, web 5b). */
     onTip?: (index: number, id: string) => void;
+    /** What a reaction chip's popover says after who reacted ("reacted with :thumbs_up:"), got as it opens. */
+    describeReaction?: (emoji: string) => Promise<string | undefined>;
     /** The sender's avatar or name was clicked (or pressed with Enter / Space); gets the element clicked. Plain text without it. */
     onSenderClick?: (el: HTMLElement) => void;
     /** Right-aligned sent messages (native): a sent run sits at the inline end, its bubbles' corners mirrored. */
@@ -126,6 +128,7 @@
     onEdit,
     onSwipeLeft,
     onTip,
+    describeReaction,
     mirror = false,
     compactGifs = false,
     avatarSize = 34,
@@ -564,11 +567,11 @@
             <ChatBubble text={m.fallback ?? ''} time={m.time} quoteName={m.quoteName} quoteText={m.quoteText} onQuote={m.onQuote} {side} lastInGroup={last} mirror={mirrored} />
           {/if}
         {:else if !m.kind || m.kind === 'text'}
-          <ChatBubble {...(m as ComponentProps<typeof ChatBubble>)} {side} lastInGroup={last} mirror={mirrored} onToggleReaction={onReact ? (c) => onReact(i, c) : undefined} onTip={onTip ? (id) => onTip(i, id) : undefined} />
+          <ChatBubble {...(m as ComponentProps<typeof ChatBubble>)} {side} lastInGroup={last} mirror={mirrored} onToggleReaction={onReact ? (c) => onReact(i, c) : undefined} onTip={onTip ? (id) => onTip(i, id) : undefined} onDescribeReaction={describeReaction} />
         {/if}
         <!-- every other kind's reactions and thread, under it as under a text bubble (ChatBubble draws its own) -->
         {#if m.kind && m.kind !== 'text' && (m.reactions?.length || m.tips?.length)}
-          <ReactionChips reactions={m.reactions ?? []} tips={m.tips} mirror={mirrored} onToggle={onReact ? (c) => onReact(i, c) : undefined} onTip={onTip ? (id) => onTip(i, id) : undefined} />
+          <ReactionChips reactions={m.reactions ?? []} tips={m.tips} mirror={mirrored} onToggle={onReact ? (c) => onReact(i, c) : undefined} onTip={onTip ? (id) => onTip(i, id) : undefined} onDescribe={describeReaction} />
         {/if}
         {#if m.kind && m.kind !== 'text' && (m.threadCount ?? 0) > 0}
           <ThreadLink

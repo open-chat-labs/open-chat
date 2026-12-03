@@ -1,9 +1,12 @@
 <!-- One activity feed entry: avatar, title, where it happened, optional preview and reactions, time and unread dot.
      Channels and groups read as squircles, people as circles.
      By hand (web L3, TODO(design)): `avatarUrl`, the person's picture over the colour, and `tips`, a tip's chips (the
-     token's logo and the total, as ReactionChips' tips) before the reactions, the first four then "+N". -->
+     token's logo and the total, as ReactionChips' tips) before the reactions, the first four then "+N". Its reactions
+     are ReactionChips' (by hand, 2026-12-03), each drawn by ReactionGlyph, so a custom emoji is its image. -->
 <script lang="ts">
   import Avatar from './Avatar.svelte';
+  import ReactionGlyph from './ReactionGlyph.svelte';
+  import type { Reaction } from './ReactionChips.svelte';
   import { useT } from '../i18n';
   import { foldTips, type ActivityTip } from '../activityFeed.svelte';
 
@@ -18,7 +21,7 @@
     /** The person's own picture, over `color` (which shows while it loads, and without one). */
     avatarUrl?: string;
     kind?: 'user' | 'group';
-    reactions?: string[];
+    reactions?: Reaction[];
     /** The tips the message got, a chip per token before the reactions: the first four, then "+N". */
     tips?: ActivityTip[];
     onClick?: () => void;
@@ -52,7 +55,7 @@
     {#if reactions.length > 0}
       <div class="reactions">
         {#each reactions as r}
-          <span class="reaction">{r}</span>
+          <span class="reaction"><ReactionGlyph reaction={r} /></span>
         {/each}
       </div>
     {/if}
