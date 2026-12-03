@@ -1,4 +1,10 @@
-import type { ChatEvent, ChatSummary, EventWrapper, Message } from "@client";
+import {
+    indexRangeForChat,
+    type ChatEvent,
+    type ChatSummary,
+    type EventWrapper,
+    type Message,
+} from "@client";
 import DRange from "drange";
 
 /**
@@ -23,16 +29,20 @@ export function threadLoading(
 
 /** What of the selected chat a thread's root is looked for in (`rootChat`). */
 export type RootChat = {
-    /** The chat's latest message; undefined while it has none. */
-    latestMessageIndex: number | undefined;
-    /** The first message the user may see: a group's or channel's history may be hidden. */
+    /** The first event the user may see: a group's or channel's history may be hidden. */
+    minVisibleEventIndex: number;
+    /** The first message the user may see. */
     minVisibleMessageIndex: number;
+    /** The chat's latest event, as its summary has it (which may lag behind the events). */
+    latestEventIndex: number;
 };
 
 export function rootChat(chat: ChatSummary): RootChat {
+    const [minVisibleEventIndex, latestEventIndex] = indexRangeForChat(chat);
     return {
-        latestMessageIndex: chat.latestMessage?.event.messageIndex,
+        minVisibleEventIndex,
         minVisibleMessageIndex: chat.kind === "direct_chat" ? 0 : chat.minVisibleMessageIndex,
+        latestEventIndex,
     };
 }
 
@@ -40,12 +50,17 @@ export function rootChat(chat: ChatSummary): RootChat {
  * The root of a thread the URL opens (`/…/:mi?open=true`, `/…/:mi/:tmi`) before its panel is
  * asked for (#10774):
  * - `thread`: it has replies; ChatEventList opens its thread as it goes to it;
- * - `no_thread`: no replies yet; an empty thread is opened on it, ready for the first reply, as
- *   "Reply in thread" opens one (`openThreadFromMessageIndex`, `initiating`);
+ * - `no_thread`: no replies yet, and the link isn't to one (`/:tmi`); an empty thread is opened on
+ *   it, ready for the first reply, as "Reply in thread" opens one (`openThreadFromMessageIndex`,
+ *   `initiating`);
  * - `deleted`: deleted, with no replies: there's nothing to open;
- * - `not_found`: no such message for the user: past the chat's latest, in its hidden history,
- *   or missing (expired) from the stretch of events loaded around it;
- * - `loading`: not among the events loaded yet.
+ * - `not_found`: no such message for the user: below the first message they may see, or missing
+ *   from events loaded all the way between its neighbours (or the chat's ends, for a root past
+ *   the first or last message loaded): it expired, or it isn't there yet;
+ * - `loading`: none of these yet.
+ *
+ * Nothing is decided from the chat's summary alone, which may be the cached one or lag behind a
+ * message just posted (the usual shared link): only from the events loaded.
  */
 export type ThreadRoot =
     | { kind: "loading" }
@@ -57,10 +72,12 @@ export type ThreadRoot =
 /**
  * Where the root at `rootIndex` stands, from the selected chat's events (`eventsStore`), the event
  * indexes loaded, expired ones among them (`eventIndexesLoadedStore`), and the chat (undefined
- * while it loads).
+ * while it loads). `replyLinked`: the link is to a reply in the thread (`/:tmi`), so the root has
+ * replies even where the event loaded doesn't say so yet (a cached one).
  */
 export function deepLinkedThreadRoot(
     rootIndex: number,
+    replyLinked: boolean,
     events: readonly EventWrapper<ChatEvent>[],
     loaded: DRange,
     chat: RootChat | undefined,
@@ -76,6 +93,8 @@ export function deepLinkedThreadRoot(
             const message = e.event;
             if (message.thread !== undefined) return { kind: "thread" };
             if (message.content.kind === "deleted_content") return { kind: "deleted" };
+            // a reply's link: the thread's there, the event doesn't know it yet
+            if (replyLinked) return { kind: "loading" };
             return { kind: "no_thread", rootEvent: e as EventWrapper<Message> };
         }
         if (index < rootIndex && index > beforeIndex) {
@@ -88,17 +107,16 @@ export function deepLinkedThreadRoot(
         }
     }
     if (rootIndex < 0) return { kind: "not_found" };
-    if (chat !== undefined) {
-        if (chat.latestMessageIndex === undefined || rootIndex > chat.latestMessageIndex) {
-            return { kind: "not_found" };
-        }
-        if (rootIndex < chat.minVisibleMessageIndex) return { kind: "not_found" };
-    }
-    // the messages either side of it are loaded, and every event between them: it isn't there
+    if (chat !== undefined && rootIndex < chat.minVisibleMessageIndex) return { kind: "not_found" };
+    // the events where it would be, between the messages either side of it, or the chat's ends
+    // where there's no message loaded on that side
+    const low = before?.index ?? chat?.minVisibleEventIndex;
+    const high = after?.index ?? chat?.latestEventIndex;
     if (
-        before !== undefined &&
-        after !== undefined &&
-        new DRange(before.index, after.index).subtract(loaded).length === 0
+        low !== undefined &&
+        high !== undefined &&
+        low <= high &&
+        new DRange(low, high).subtract(loaded).length === 0
     ) {
         return { kind: "not_found" };
     }

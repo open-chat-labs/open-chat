@@ -68,11 +68,13 @@
 
     // A thread the URL opens before its panel is asked for (a deep link): ChatEventList opens it
     // when its root has replies; a root with none gets an empty thread, ready for the first reply,
-    // as "Reply in thread" opens one; no root (deleted with no replies, or not there) closes it
+    // as "Reply in thread" opens one (not for a link to a reply, `/:tmi`, whose thread is there);
+    // no root (deleted with no replies, or not there) closes it
     const linkedRoot = $derived(
         loadingThread && panel.kind === "no_panel" && $messageIndexStore !== undefined
             ? deepLinkedThreadRoot(
                   $messageIndexStore,
+                  $threadMessageIndexStore !== undefined,
                   $eventsStore,
                   $eventIndexesLoadedStore,
                   $selectedChatSummaryStore === undefined
@@ -88,7 +90,7 @@
         untrack(() => {
             switch (root.kind) {
                 case "no_thread":
-                    client.openThread(chatId, root.rootEvent, true, $threadMessageIndexStore);
+                    client.openThread(chatId, root.rootEvent, true);
                     break;
                 case "deleted":
                 case "not_found":
