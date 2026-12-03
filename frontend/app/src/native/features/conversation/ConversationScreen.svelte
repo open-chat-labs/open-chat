@@ -12,8 +12,9 @@
      its panels under it (ConversationComposer, KeyboardSlot), and the rules sheet when sending
      needs the chat's rules accepted (RulesSheet). The details (features/details) are pushed over
      it. A message's thread link (its "N replies") and Reply in thread push its thread (N8a, native
-     plan 10 "Threads"): the same screen for the thread (`/:rootIndex?open=true`), the library's
-     ThreadPanel full screen (its root's card, Follow, Jump to message) around the thread's replies,
+     plan 10 "Threads"): the same screen for the thread (`/:rootIndex?open=true`), the native page
+     header ("Thread" over the chat's name) over the library's ThreadPanel without its own header
+     (its root's card, Follow, Jump to message) around the thread's replies,
      listed, acted on and written here as the chat's messages are, as the web's MessageArea does
      for its thread panel. -->
 
@@ -1554,7 +1555,14 @@
 <!-- data-chat-surface: in native light, the off-white chat with white bubbles (tokens.css) -->
 <div class="conversation" data-chat-surface {@attach followCovered}>
     {#if inThread}
-        <!-- the thread's header is its panel's -->
+        <!-- the thread's header: "Thread" over the chat's name, with the platform's back (the
+             panel's own is left out) -->
+        <NativePageHeader
+            title={$_("ui.threadPanel.title")}
+            sub={title}
+            onBack={context.back}
+            divider
+        />
     {:else if searchOpen}
         <SearchBar
             {query}
@@ -2019,7 +2027,7 @@
                     {following}
                     onFollowChange={follow}
                     onJump={jumpToRoot}
-                    onClose={() => context.back?.()}
+                    header={false}
                     list={messageList}
                     composer={readonly ? threadEnd : composerArea}
                 />
@@ -2077,13 +2085,12 @@
         background: var(--surface-0);
     }
 
-    // a thread: its panel full screen under the status bar, on the page colour (the prototype's)
+    // a thread: its panel under the page header, on the page colour (the prototype's)
     .thread {
         flex: 1;
         min-height: 0;
         display: flex;
         flex-direction: column;
-        padding-top: max(0px, calc(var(--safe-top) - 10px));
         --surface-1: var(--surface-0);
 
         :global(.replies.hosted) {

@@ -2976,7 +2976,8 @@
                 "all": "这里还没有内容。",
                 "mentions": "还没有提及。有人 @提及你时，会显示在这里。",
                 "payments": "还没有付款。"
-            }
+            },
+            "privateChat": "私聊"
         },
         "chit": {
             "settings": "CHIT 设置",

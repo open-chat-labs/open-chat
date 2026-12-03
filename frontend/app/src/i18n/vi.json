@@ -2976,7 +2976,8 @@
                 "all": "Chưa có gì ở đây.",
                 "mentions": "Chưa có lượt nhắc nào. Khi ai đó @nhắc đến bạn, nó sẽ hiện ở đây.",
                 "payments": "Chưa có khoản thanh toán nào."
-            }
+            },
+            "privateChat": "Trò chuyện riêng"
         },
         "chit": {
             "settings": "Cài đặt CHIT",
