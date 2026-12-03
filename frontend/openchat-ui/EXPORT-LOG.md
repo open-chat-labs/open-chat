@@ -1525,3 +1525,9 @@
 - `PrizeBuilderDialog`: the minimum CHIT earned chips are the app's bands, 10k, 25k, 50k, 100k, 250k, 500k and 1m (were 1k to 100k); 1m shows as "1m". The minimum account age keeps its chips (7 to 365 days) and adds a field below them for any whole number of days (`ui.prizeBuilderDialog.customAge`, new), as the old desktop builder took any number. A typed age applies as it's typed and leaves the picker open. No props changed, so `meta.json` is as it was.
 - Used by the app: the web composer's prize builder (v3 web UI polish, #10813).
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — MessageComposer: an image emoji from the host's panel (#10839), by hand
+- `MessageComposer.insert` also takes `{ key, emoji }`, an image emoji (`PickerEmojiItem` of kind `image`): it goes in at the caret without focusing the field, as one through the host's editor (`insertEmoji(code, false)`), else as its `text`.
+- `ComposerEditor.insertEmoji` takes `focus`, as `insertText` does; the composer's own picker passes true.
+- `meta.json`: `MessageComposer.insert`'s type and doc.
+- Used by the app: the native emoji panel's custom emoji.

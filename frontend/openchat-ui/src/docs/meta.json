@@ -17214,14 +17214,14 @@
       },
       {
         "name": "insert",
-        "type": "{ key: string | number; text: string }",
+        "type": "{ key: string | number; text: string } | { key: string | number; emoji: PickerEmojiItem & { kind: 'image' } }",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Typing from the host (its emoji panel): each new `key` puts `text` in at the caret without focusing the field. \"\\b\" deletes the selection, or the character before the caret."
+        "doc": "Typing from the host (its emoji panel): each new `key` puts `text` in at the caret without focusing the field. \"\\b\" deletes the selection, or the character before the caret. An image emoji (`emoji`) goes in as one (the host's editor's `insertEmoji`), else as its text."
       },
       {
         "name": "attachedPlaceholder",

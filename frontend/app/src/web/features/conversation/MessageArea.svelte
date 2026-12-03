@@ -159,7 +159,7 @@
     import { customEmojiPacks } from "@src/logic/composer/customEmoji";
     import PremiumItemDialog from "../profile/PremiumItemDialog.svelte";
     import InviteQrCode from "../profile/InviteQrCode.svelte";
-    import { EmojiPickerEmoji, pickedReaction } from "./emojiPicker.svelte";
+    import { EmojiPickerEmoji, pickedReaction } from "@src/logic/composer/emojiPicker.svelte";
     import { reactedWith } from "@src/utils/emojis";
     import { CommandPicker } from "@src/logic/bots/commandPicker.svelte";
     import { commandKey, composerCommand } from "@src/logic/bots/composerCommand";

@@ -329,8 +329,9 @@ export interface ComposerEditor {
   deleteBackward(): void;
   /** Puts the one picked from the composer's mention list in place of the "@word" at the caret. */
   insertMention(mention: ComposerMention): void;
-  /** Puts in an image emoji picked (a custom emoji, by its code) at the caret, focused, as one; without it, its text. */
-  insertEmoji?(code: string): void;
+  /** Puts in an image emoji picked (a custom emoji, by its code) at the caret as one; `focus` takes the focus too
+   *  (without, no keyboard opens). Without it, its text. */
+  insertEmoji?(code: string, focus: boolean): void;
   /** Puts the emoji picked from the composer's emoji suggestions (a character, or an image emoji by its code) in place
    *  of the ":name" (or ":name:") at the caret, focused. Without it, the editor gets no suggestions. */
   pickEmoji?(emoji: { kind: 'char'; char: string } | { kind: 'image'; code: string }): void;

@@ -1,19 +1,25 @@
 <!-- The emoji a picker offers (native plan 07 "Emoji tab"), the composer's emoji panel's and the
-     reaction sheet's: by section (Recent first, then every emoji the phone draws, by category) in
-     eight columns, or what the search found, with the category bar pinned under them; or, for the
-     composer's search strip, what the search found (Recent before anything's typed) in one line. A
-     category tapped scrolls to it, out of the search's results. Picking is the host's: what it does,
-     and whether it counts towards Recent (EmojiSections). -->
+     reaction sheet's: by section (Recent first, then OpenChat's custom emoji packs, then every
+     emoji the phone draws, by category) in eight columns, or what the search found (custom emoji
+     first), with the category bar pinned under them; or, for the composer's search strip, what the
+     search found (Recent before anything's typed) in one line. They're the web pickers' emoji
+     (logic/composer's EmojiPickerEmoji). A pack not bought yet is dimmed, its price by its heading.
+     A category tapped scrolls to it, out of the search's results. Picking is the host's: what it
+     does, and whether it counts towards Recent. -->
 <script lang="ts">
+    import { customEmojis } from "@client";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
-    import { EMOJI_CATEGORIES, type PickerEmoji } from "@src/utils/emojiCategories";
+    import type { PickerEmojiItem } from "@openchat/ui/src/lib/types";
+    import type { CustomEmojiPack } from "@src/logic/composer/customEmoji";
+    import { alreadyReacted, type EmojiPickerEmoji } from "@src/logic/composer/emojiPicker.svelte";
     import { onDestroy, type Snippet } from "svelte";
     import type { Attachment } from "svelte/attachments";
     import { _ } from "svelte-i18n";
-    import type { EmojiSections } from "@src/logic/composer/emojiSections.svelte";
 
     type Props = {
-        emoji: EmojiSections;
+        emoji: EmojiPickerEmoji;
+        /** The custom emoji packs, each locked until it's bought. */
+        packs: readonly CustomEmojiPack[];
         /** What's searched for (the host's field): going to a category clears it. */
         query: string;
         /** The search's one line (the composer's strip over the keyboard), with no bar. */
@@ -26,11 +32,12 @@
         scrollAttach?: Attachment<HTMLElement>;
         /** At the bar's end (the composer's backspace). */
         barEnd?: Snippet;
-        onPick: (emoji: PickerEmoji) => void;
+        onPick: (emoji: PickerEmojiItem) => void;
     };
 
     let {
         emoji,
+        packs,
         query = $bindable(),
         strip = false,
         overSafeArea = true,
@@ -40,25 +47,25 @@
         onPick,
     }: Props = $props();
 
-    type Section = { id: string; label: string; icon: string; emoji: PickerEmoji[] };
+    const source = $derived(emoji.source(packs, $_));
+    const sections = $derived(source.sections);
+    const searching = $derived(query.trim() !== "");
 
-    const sections = $derived.by((): Section[] => [
-        {
-            id: "recent",
-            label: $_("native.composer.emoji.recent"),
-            icon: "🕘",
-            emoji: emoji.recent.map((char) => ({ char, base: char, name: char })),
-        },
-        ...EMOJI_CATEGORIES.map((category, i) => ({
-            id: category.name,
-            label: $_(`native.composer.emoji.${category.name}`),
-            icon: category.icon,
-            emoji: emoji.categories[i] ?? [],
-        })),
-    ]);
+    // what the search found; the last results stay up while the next search runs, so they don't
+    // blink away at each letter typed
+    let kept: PickerEmojiItem[] | undefined;
+    const found = $derived.by(() => {
+        if (!searching) kept = undefined;
+        else if (source.matches !== undefined) kept = source.matches;
+        return kept;
+    });
+
+    function on(item: PickerEmojiItem): boolean {
+        return alreadyReacted(item, selected, customEmojis);
+    }
 
     // one listener for the grid's thousands of cells
-    function picked(e: MouseEvent, shown: PickerEmoji[]) {
+    function picked(e: MouseEvent, shown: PickerEmojiItem[]) {
         const cell = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-i]");
         const found =
             cell === null || cell === undefined ? undefined : shown[Number(cell.dataset.i)];
@@ -89,7 +96,7 @@
 
     function goTo(id: string) {
         // out of the results, to the section
-        if (emoji.matches !== undefined || query !== "") {
+        if (query !== "") {
             emoji.clearSearch();
             query = "";
         }
@@ -107,19 +114,28 @@
     }
 </script>
 
-{#snippet grid(shown: PickerEmoji[])}
+{#snippet glyph(item: PickerEmojiItem)}
+    {#if item.kind === "char"}{item.char}{:else}<img
+            class="image"
+            src={item.url}
+            alt=""
+            draggable="false" />{/if}
+{/snippet}
+
+{#snippet grid(shown: PickerEmojiItem[])}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
     <div class="grid" role="group" onclick={(e) => picked(e, shown)}>
         {#each shown as e, i}
             <span
                 class="cell"
-                class:on={selected.includes(e.char)}
+                class:on={on(e)}
+                class:locked={e.kind === "image" && e.locked}
                 data-i={i}
                 role="button"
                 tabindex="0"
                 aria-label={e.name}
-                aria-pressed={selected.length > 0 ? selected.includes(e.char) : undefined}
-                >{e.char}</span
+                aria-pressed={selected.length > 0 ? on(e) : undefined}
+                >{@render glyph(e)}</span
             >
         {/each}
     </div>
@@ -129,25 +145,25 @@
     <!-- a tap keeps the field's keyboard -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="line" onmousedown={(e) => e.preventDefault()}>
-        {#if emoji.matches !== undefined && emoji.matches.length === 0}
+        {#if found !== undefined && found.length === 0}
             <p class="none line-none">
                 {$_("native.composer.emoji.noMatch", { values: { query: query.trim() } })}
             </p>
         {:else}
-            {@render grid(emoji.matches ?? sections[0].emoji)}
+            {@render grid(found ?? sections[0].items)}
         {/if}
     </div>
 {:else}
     <div class="scroll" bind:this={scroller} onscroll={followScroll} {@attach scrollAttach}>
-        {#if emoji.matches !== undefined}
-            {#if emoji.matches.length === 0}
+        {#if found !== undefined}
+            {#if found.length === 0}
                 <p class="none">
                     {$_("native.composer.emoji.noMatch", { values: { query: query.trim() } })}
                 </p>
             {:else}
                 <section class="section">
                     <h3 class="label">{$_("native.composer.emoji.results")}</h3>
-                    {@render grid(emoji.matches)}
+                    {@render grid(found)}
                 </section>
             {/if}
         {:else}
@@ -157,31 +173,33 @@
                     class:lazy={section.id !== "recent"}
                     data-section={section.id}
                 >
-                    <h3 class="label">{section.label}</h3>
-                    {#if section.id === "recent" || section.emoji.length > 0}
-                        {@render grid(section.emoji)}
-                    {:else if emoji.failed}
-                        <p class="none">{$_("native.composer.emoji.unavailable")}</p>
-                    {:else if emoji.loading}
+                    <h3 class="label">
+                        {section.label}
+                        {#if section.lockedNote !== undefined}
+                            <span class="locked-note">
+                                <span class="lock-icon"></span>{section.lockedNote}
+                            </span>
+                        {/if}
+                    </h3>
+                    {#if section.id === "recent" || section.items.length > 0}
+                        {@render grid(section.items)}
+                    {:else if source.status.kind === "failed"}
+                        <p class="none">{source.status.text}</p>
+                    {:else if source.status.kind === "loading"}
                         <div class="loading"><Spinner size={20} /></div>
                     {/if}
                 </section>
             {/each}
         {/if}
     </div>
-    <div
-        class="bar"
-        class:safe={overSafeArea}
-        role="toolbar"
-        aria-label={$_("native.composer.emoji.categories")}
-    >
+    <div class="bar" class:safe={overSafeArea} role="toolbar" aria-label={source.categoriesLabel}>
         {#each sections as section (section.id)}
             <button
                 type="button"
                 class="category"
-                class:on={shown === section.id && emoji.matches === undefined}
+                class:on={shown === section.id && found === undefined}
                 aria-label={section.label}
-                onclick={() => goTo(section.id)}>{section.icon}</button
+                onclick={() => goTo(section.id)}>{@render glyph(section.icon)}</button
             >
         {/each}
         {@render barEnd?.()}
@@ -189,6 +207,8 @@
 {/if}
 
 <style lang="scss">
+    @use "@openchat/ui/src/lib/styles/mixins" as *;
+
     .scroll {
         flex: 1;
         min-height: 0;
@@ -279,6 +299,34 @@
             background: var(--accent-soft);
             box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--accent) 50%, transparent);
         }
+
+        // a custom emoji from a pack not bought yet (picking it offers the pack)
+        &.locked {
+            opacity: 0.5;
+        }
+    }
+
+    // a custom emoji, the size a character's drawn
+    .image {
+        display: block;
+        width: 30px;
+        height: 30px;
+        object-fit: contain;
+        pointer-events: none;
+    }
+
+    // a locked pack's price, after its heading (as the web picker's)
+    .locked-note {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-4);
+        margin-inline-start: var(--space-8);
+        letter-spacing: normal;
+        text-transform: none;
+    }
+
+    .lock-icon {
+        @include icon(lock, 11px, var(--ink-4), $flex: null);
     }
 
     .none {
@@ -329,6 +377,11 @@
         &.on {
             opacity: 1;
             filter: none;
+        }
+
+        .image {
+            width: 20px;
+            height: 20px;
         }
     }
 </style>
