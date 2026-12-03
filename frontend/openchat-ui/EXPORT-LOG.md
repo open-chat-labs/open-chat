@@ -1475,6 +1475,7 @@
 
 ## 2026-12-03 — MessageComposer: a text box that can't be written in; PollBuilderDialog: Lock votes with Multiple (#10814), by hand
 - `MessageComposer`: `textDisabled` (optional). The textarea is disabled and shows the placeholder (the host's editor isn't shown in its place), and there's no emoji button, so nothing can be typed or pasted in. The + menu and the mic stay. `ComposerBar` passes it through.
+- `MessageComposer`, after review: with `textDisabled` and a host that takes GIFs (`onGif` / `onPickGif`), the emoji button stays and opens the picker on its GIF tab, with no Emoji / GIF tabs. A chat that takes no text usually still takes GIFs, and a GIF picked is staged like any attachment, which opens the text box for a caption.
 - `PollBuilderDialog`: a multiple-choice poll always lets voters change their votes, so with Multiple on, Lock votes shows off and is disabled, the summary says votes can change, the preview shows it, and the poll is published with `canChange` true. Turning Multiple off again brings back what Lock votes was set to. No props changed.
 - `meta.json`: `textDisabled` on both composers.
 - Used by the app: a chat that lets the reader send images or files but not text keeps its composer, with the + menu, in the web and native trees (v3 web UI polish, #10814); the web poll builder.

@@ -16469,7 +16469,7 @@
         "section": null,
         "required": false,
         "componentDefault": "false",
-        "doc": "The text box can't be written in (a chat that takes no text): it shows the placeholder, disabled, and there's no emoji button (nothing can be typed or pasted in). The + menu and the mic stay."
+        "doc": "The text box can't be written in (a chat that takes no text): it shows the placeholder, disabled, and there's no emoji button (nothing can be typed or pasted in), unless the host takes GIFs: then the button opens the picker on GIFs alone. The + menu and the mic stay."
       },
       {
         "name": "text",

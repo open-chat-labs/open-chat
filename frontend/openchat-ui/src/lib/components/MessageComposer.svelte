@@ -93,7 +93,8 @@
     /** Resource key (or literal text). */
     placeholder?: string;
     /** The text box can't be written in (a chat that takes no text): it shows the placeholder, disabled, and there's
-     *  no emoji button (nothing can be typed or pasted in). The + menu and the mic stay. */
+     *  no emoji button (nothing can be typed or pasted in), unless the host takes GIFs: then the button opens the picker
+     *  on GIFs alone. The + menu and the mic stay. */
     textDisabled?: boolean;
     /** The draft to start from, read when the composer mounts (key the composer to start another). Not read when
      *  mounted in edit mode: the box starts from the edit's text, and is empty once the edit ends. */
@@ -289,7 +290,8 @@
   // GIFs only for a host that takes them (none while editing, say): without, the picker is emoji only, whatever
   // tab was picked last
   const takesGifs = $derived(!!(onGif || onPickGif || demo !== 'interactive'));
-  const tab = $derived(takesGifs ? picked : 0);
+  // with the text box disabled there's nothing to put an emoji in: the picker is GIFs only
+  const tab = $derived(takesGifs ? (textDisabled ? 1 : picked) : 0);
   let query = $state('');
   let gifCat = $state(0);
   let voice = $state<'recording' | 'review' | null>(null);
@@ -1431,7 +1433,7 @@
   {/if}
   {#if menu === 'picker'}
     <div class="popup picker" data-composer-popup role="dialog" aria-label={t(tab ? 'ui.messageComposer.gifs' : 'ui.messageComposer.emoji')}>
-      {#if takesGifs}
+      {#if takesGifs && !textDisabled}
         <SegmentedTabs
           labels={[t('ui.messageComposer.emoji'), t('ui.messageComposer.gif')]}
           selectedIndex={tab}
@@ -1605,11 +1607,11 @@
       </div>
     {/if}
     {#if !voice}
-      {#if (showPlus && plusPlacement === 'start') || (emojiPlacement === 'start' && !textDisabled)}
+      {#if (showPlus && plusPlacement === 'start') || (emojiPlacement === 'start' && (!textDisabled || takesGifs))}
         <div class="tools">
           <!-- the + menu only offers attachments a host takes -->
           {#if showPlus && plusPlacement === 'start'}{@render plusTool()}{/if}
-          {#if emojiPlacement === 'start' && !textDisabled}{@render emojiTool()}{/if}
+          {#if emojiPlacement === 'start' && (!textDisabled || takesGifs)}{@render emojiTool()}{/if}
         </div>
       {/if}
       <div class="input-wrap" {@attach measureLines}>
@@ -1654,7 +1656,7 @@
       </div>
       <!-- after the text: one with it in a row (display: contents), the toolbar's right end when stacked -->
       <div class="trail">
-        {#if emojiPlacement === 'end' && !textDisabled}{@render emojiTool()}{/if}
+        {#if emojiPlacement === 'end' && (!textDisabled || takesGifs)}{@render emojiTool()}{/if}
         {#if showPlus && plusPlacement === 'end'}{@render plusTool()}{/if}
         {#if hasContent || editing || !canRecord}
           <span class="action send" onclick={send} role="button" tabindex="0" aria-disabled={editing ? !draft.trim() : !hasContent || sending} aria-label={t(editing ? 'ui.messageComposer.saveEdit' : 'ui.messageComposer.sendMessage')} title={t(editing ? 'ui.messageComposer.saveHint' : 'ui.messageComposer.sendHint')}
