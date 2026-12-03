@@ -121,17 +121,19 @@
               }),
   );
 
+  // a multiple-choice poll always lets voters change their votes, so Lock votes only counts for single choice
+  const canChange = $derived(multiple || !locked);
   const settings = $derived([
     { label: 'ui.pollBuilderDialog.settings.publicVotes', help: 'ui.pollBuilderDialog.settings.publicVotesHelp', on: publicVotes, toggle: () => (publicVotes = !publicVotes) },
     { label: 'ui.pollBuilderDialog.settings.multiple', help: 'ui.pollBuilderDialog.settings.multipleHelp', on: multiple, toggle: () => (multiple = !multiple) },
-    { label: 'ui.pollBuilderDialog.settings.lockVotes', help: 'ui.pollBuilderDialog.settings.lockVotesHelp', on: locked, toggle: () => (locked = !locked) },
+    { label: 'ui.pollBuilderDialog.settings.lockVotes', help: 'ui.pollBuilderDialog.settings.lockVotesHelp', on: !canChange, disabled: multiple, toggle: () => (locked = !locked) },
     { label: 'ui.pollBuilderDialog.settings.hideResults', help: 'ui.pollBuilderDialog.settings.hideResultsHelp', on: hideResults, toggle: () => (hideResults = !hideResults) },
   ]);
   const summary = $derived(
     [
       publicVotes ? 'ui.pollBuilderDialog.summary.publicVotes' : 'ui.pollBuilderDialog.summary.anonymous',
       multiple ? 'ui.pollBuilderDialog.summary.multiple' : 'ui.pollBuilderDialog.summary.single',
-      locked ? 'ui.pollBuilderDialog.summary.locked' : 'ui.pollBuilderDialog.summary.canChange',
+      canChange ? 'ui.pollBuilderDialog.summary.canChange' : 'ui.pollBuilderDialog.summary.locked',
       hideResults ? 'ui.pollBuilderDialog.summary.resultsHidden' : 'ui.pollBuilderDialog.summary.resultsVisible',
     ]
       .map((k) => t(k))
@@ -154,7 +156,7 @@
         options: filled.map((label) => ({ label, votes: 0 })),
         multiple,
         publicVotes,
-        canChange: !locked,
+        canChange,
         hideResults,
         durationMs: ms,
         endsIn: t(DURATIONS[duration][0]),
@@ -266,7 +268,7 @@
                 {#each settings as s}
                   <div class="setting">
                     <span class="setting-text"><span class="setting-label">{t(s.label)}</span><span class="setting-help">{t(s.help)}</span></span>
-                    <Toggle on={s.on} ariaLabel={s.label} onChange={s.toggle} />
+                    <Toggle on={s.on} ariaLabel={s.label} disabled={s.disabled} onChange={s.toggle} />
                   </div>
                 {/each}
               </div>
@@ -283,7 +285,7 @@
             options={(filled.length ? filled : [1, 2].map((n) => t('ui.pollBuilderDialog.answerN', { n }))).map((label) => ({ label, votes: 0 }))}
             {multiple}
             {publicVotes}
-            canChange={!locked}
+            {canChange}
             endsIn={t(DURATIONS[duration][0])}
             time={t('ui.pollBuilderDialog.now')}
           />

@@ -69,6 +69,7 @@
         typingNames,
         notice,
         placeholder,
+        textDisabled,
         enterSends,
         convertEmoticons,
         autofocus,
@@ -128,6 +129,8 @@
         // shown over the composer: the throttle countdown, a video being prepared
         notice: { text: string; tone: "info" | "warning" } | undefined;
         placeholder: string;
+        // the chat takes no text: the text box can't be written in (the + menu and the mic stay)
+        textDisabled: boolean;
         enterSends: boolean;
         // text emoticons typed ("<3", ":)") turn into emoji (the user's setting)
         convertEmoticons: boolean;
@@ -344,6 +347,7 @@
             bannerText={notice?.text ?? ""}
             bannerTone={notice?.tone ?? "info"}
             {placeholder}
+            {textDisabled}
             {enterSends}
             {convertEmoticons}
             {autofocus}

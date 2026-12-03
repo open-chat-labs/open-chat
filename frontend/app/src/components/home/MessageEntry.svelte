@@ -45,6 +45,7 @@
         entryBlock,
         entryBlockBanner,
         entryPlaceholder,
+        entryTakesText,
         focusEntryOnOpen,
         TypingNotifier,
     } from "@src/logic/composer/composer";
@@ -330,9 +331,11 @@
         ),
     );
     let canEnterText = $derived(
-        (permittedMessages.get("text") ?? false) ||
-            editingEvent !== undefined ||
-            attachment !== undefined,
+        entryTakesText({
+            textPermitted: permittedMessages.get("text") ?? false,
+            editing: editingEvent !== undefined,
+            attached: attachment !== undefined,
+        }),
     );
 
     let excessiveLinks = $derived(client.extractEnabledLinks(textContent ?? "").length > 5);
