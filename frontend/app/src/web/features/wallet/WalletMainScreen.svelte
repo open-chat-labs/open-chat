@@ -156,7 +156,12 @@
             walletRequests.send(page === undefined ? { view } : { view, token: page });
         });
     });
-    onDestroy(() => walletRequests.clear());
+    // a send's history, fetched again until it lists the send, stops when the wallet closes
+    const closed = new AbortController();
+    onDestroy(() => {
+        walletRequests.clear();
+        closed.abort();
+    });
 
     // the balances of the tokens the wallet lists, asked for as the page opens (the panel asks for
     // the same: the client shares the request, or answers from a recent one); the page waits for
@@ -482,7 +487,9 @@
             case "sent": {
                 const blockIndex = outcome.kind === "sent" ? outcome.blockIndex : undefined;
                 if (blockIndex !== undefined && hasTransactionHistory(token)) {
-                    void histories.watchFor(token.ledger, token.index, blockIndex);
+                    void histories.watchFor(token.ledger, token.index, blockIndex, {
+                        signal: closed.signal,
+                    });
                 }
                 return sentTransaction(token.ledger, blockIndex);
             }

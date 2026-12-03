@@ -64,4 +64,32 @@ describe("a forgotten pin in wallet settings", () => {
         expect(setPinNumber).not.toHaveBeenCalled();
         expect(cleared).not.toHaveBeenCalled();
     });
+
+    // #10826 invariant 3: a forgotten-PIN sign-in that is closed before it finishes changes
+    // nothing, even when the sign-in (an II popup, say) succeeds after the dialog has closed
+    test("a sign-in closed before it finishes changes nothing", async () => {
+        const { client, setPinNumber, reAuthenticate } = setup("jwt");
+        let finish: (outcome: ReAuthOutcome) => void = () => {};
+        // ignores the abort signal, as a sign-in that can't be called off would
+        reAuthenticate.mockImplementation(
+            () => new Promise<ReAuthOutcome>((resolve) => (finish = resolve)),
+        );
+        const cleared = vi.fn();
+        const forgot = new ForgotPin(client, () => "", { kind: "clear" }, cleared);
+
+        const signingIn = forgot.signIn.onMethod("passkey", undefined).catch(() => {});
+        await vi.waitFor(() => expect(reAuthenticate).toHaveBeenCalled());
+        forgot.dispose();
+        finish({
+            kind: "success",
+            provider: AuthProvider.PASSKEY,
+            key: {} as never,
+            delegation: {} as never,
+            signInProofJwt: "jwt",
+        });
+        await signingIn;
+
+        expect(setPinNumber).not.toHaveBeenCalled();
+        expect(cleared).not.toHaveBeenCalled();
+    });
 });

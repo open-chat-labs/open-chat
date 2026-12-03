@@ -201,12 +201,12 @@ describe("after a send", () => {
         const icp = histories.load("icp", "icp-index", 100n);
         await vi.waitFor(() => expect(icp.state.kind).toBe("loaded"));
 
-        expect(await histories.watchFor("icp", "icp-index", 8n, 1)).toBe(true);
+        expect(await histories.watchFor("icp", "icp-index", 8n, { interval: 1 })).toBe(true);
         expect(getAccountTransactions).toHaveBeenCalledTimes(3);
         expect(icp.state.kind === "loaded" && icp.state.history.transactions[0].id).toBe(8n);
 
         // already listed: nothing more is fetched
-        expect(await histories.watchFor("icp", "icp-index", 8n, 1)).toBe(true);
+        expect(await histories.watchFor("icp", "icp-index", 8n, { interval: 1 })).toBe(true);
         expect(getAccountTransactions).toHaveBeenCalledTimes(3);
     });
 
@@ -219,8 +219,31 @@ describe("after a send", () => {
             }),
         );
         const histories = new WalletHistories({ getAccountTransactions });
-        expect(await histories.watchFor("icp", "icp-index", 8n, 1, 2)).toBe(false);
+        expect(await histories.watchFor("icp", "icp-index", 8n, { interval: 1, tries: 2 })).toBe(
+            false,
+        );
         // the first load, then two more
         expect(getAccountTransactions).toHaveBeenCalledTimes(3);
+    });
+
+    test("stops once the wallet closes", async () => {
+        const getAccountTransactions = vi.fn(
+            async (): Promise<AccountTransactionResult> => ({
+                kind: "success",
+                transactions: [tx(7n)],
+                oldestTransactionId: 7n,
+            }),
+        );
+        const histories = new WalletHistories({ getAccountTransactions });
+        const closed = new AbortController();
+        closed.abort();
+        expect(
+            await histories.watchFor("icp", "icp-index", 8n, {
+                signal: closed.signal,
+                interval: 1,
+            }),
+        ).toBe(false);
+        // only the first load
+        expect(getAccountTransactions).toHaveBeenCalledTimes(1);
     });
 });

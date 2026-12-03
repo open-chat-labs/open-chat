@@ -74,14 +74,17 @@ export class WalletHistories {
      * A send that went in the token's ledger at `blockIndex`: the index canister lists it a moment
      * after the ledger has it, so the token's first page is fetched again every `interval` ms until
      * it lists that transaction (#10826 invariant 1: the send's pending row goes then), at most
-     * `tries` times. True once it's listed.
+     * `tries` times, and no more once `signal` is aborted (the wallet closed). True once it's listed.
      */
     async watchFor(
         ledger: string,
         index: string | undefined,
         blockIndex: bigint,
-        interval = 2_000,
-        tries = 15,
+        {
+            signal,
+            interval = 2_000,
+            tries = 15,
+        }: { signal?: AbortSignal; interval?: number; tries?: number } = {},
     ): Promise<boolean> {
         const history = this.load(ledger, index);
         const listed = () =>
@@ -90,6 +93,7 @@ export class WalletHistories {
         for (let tried = 0; !listed(); tried++) {
             if (tried === tries) return false;
             await new Promise((resolve) => setTimeout(resolve, interval));
+            if (signal?.aborted) return false;
             const entry = this.#byLedger.get(ledger);
             // a fetch on its way for a balance: this newer one stands for it too
             if (entry !== undefined) {
