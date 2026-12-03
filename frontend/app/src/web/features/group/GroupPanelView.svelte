@@ -300,6 +300,7 @@
             return pinRow({
                 messageId: ev.event.messageId,
                 senderId: ev.event.sender,
+                sender: $allUsersStore.get(ev.event.sender),
                 author: client.getDisplayName(ev.event.sender, $selectedCommunityMembersStore),
                 text: typed(client.getContentAsText($_, ev.event.content)),
                 date: client.formatMessageDate(ev.timestamp, $_("today"), $_("yesterday")),

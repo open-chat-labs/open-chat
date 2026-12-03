@@ -12,6 +12,7 @@ import {
     type OpenChat,
 } from "@client";
 import { interpolateNewUi } from "@src/i18n/i18n";
+import { chatAvatarUrl, groupAvatarLookups } from "@src/logic/chats/chatRow";
 import { chatsToShareTo } from "@src/logic/share/chatsToShareTo";
 import { createSubscriber, SvelteMap } from "svelte/reactivity";
 import { pickerChats, pickerIds, type PickerChat } from "./share.adapter";
@@ -67,6 +68,7 @@ export class SharePicker {
             this.leaveOut(),
             search,
         );
+        const groupAvatars = groupAvatarLookups(this.client);
         const list = pickerChats(targets, {
             sections: {
                 favourites: this.translate("communities.favourites"),
@@ -77,6 +79,7 @@ export class SharePicker {
                 chat.kind === "direct_chat"
                     ? (this.#lastSeen.get(chat.them.userId) ?? "")
                     : chat.description || interpolateNewUi(this.translate, groupMembersLine(chat)),
+            avatar: (chat) => chatAvatarUrl(chat, allUsersStore.value, groupAvatars),
         });
         for (const [id, chatId] of pickerIds(targets)) this.#ids.set(id, chatId);
         return list;
@@ -102,6 +105,11 @@ export class SharePicker {
     /** The chat the picker passed back. */
     chatId(id: string): ChatIdentifier | undefined {
         return this.#ids.get(id);
+    }
+
+    /** The chats the picker passed back (several, ticked), less any it doesn't know. */
+    chatIds(ids: string[]): ChatIdentifier[] {
+        return ids.flatMap((id) => this.#ids.get(id) ?? []);
     }
 
     // these users' last seen ("offline" when it isn't known), written at once so the list is built

@@ -544,15 +544,19 @@
     "chatPicker": {
       "chats": "Chats",
       "chooseAnother": "Choose another chat",
+      "manyChats": "{first}, {second} and {count} more",
       "messagePlaceholder": "Add a message (optional)",
+      "next": "{count, plural, =0 {Next} other {Next · #}}",
       "noChats": "No chats available",
       "noMatches": "No chats match “{query}”.",
+      "pickSome": "Pick one or more chats",
       "recentChats": "RECENT CHATS",
       "results": "RESULTS",
       "searchChats": "Search chats",
       "sendingTo": "Sending to",
       "sharing": "SHARING",
-      "title": "Share to chat"
+      "title": "Share to chat",
+      "twoChats": "{first} and {second}"
     },
     "chatRow": {
       "favourite": "Favourite",
