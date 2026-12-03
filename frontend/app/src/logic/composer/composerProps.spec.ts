@@ -52,6 +52,7 @@ const ctx: ConversationContext = {
     twitchParent: "oc.app",
     proposalTopics: new Map(),
     proposalVote: () => undefined,
+    proposalCollapsed: () => false,
     dailyResult: () => ({ verification: { kind: "pending" }, drawable: true, offersPlay: false }),
     token: (ledger) =>
         ledger === "icp"

@@ -1472,3 +1472,8 @@
 - Used by the app: the web right column's DM panel and a group's or channel's quick panel, both while their code loads and while their data does, and the user card, which opened only once the profile was in (v3 web UI polish, #10779).
 - Not in the design export: to take back to it.
 - Also: `.oc-loading-part` is 1ms under reduced motion (the delay still applies), as `Skeleton` and `ThreadPanel` are.
+
+## 2026-12-03 — ProposalMessage: collapsed (#10809), by hand
+- `ProposalMessage`: `collapsed`, `expandLabel` and `onExpand` (all optional). Collapsed, the card is one line in the shell: its outcome pill, its title (truncated) and a chevron, with the time under it. Pressing it (or Enter / Space) calls `onExpand`. `expandLabel` is its tooltip and, with the title, its accessible name.
+- Used by the app: a proposals chat's proposals whose type the reader's filters hide, or that they collapsed from the message menu, as the old trees' collapsed proposals (v3 web UI polish, #10809).
+- Not in the design export: to take back to it. The folded card wants a look from design.

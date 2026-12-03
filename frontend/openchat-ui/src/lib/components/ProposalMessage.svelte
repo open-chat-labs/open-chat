@@ -2,7 +2,8 @@
      Native's two-threshold bar: ▾ softThreshold = passes when voting ends, ▼ hardThreshold = adopted immediately. Adopt/Reject only while you can vote.
      Without myVote it remembers the vote cast here; a host that passes myVote (null for none) owns it.
      By hand (web 5a): its type is `topic` (it was `kind`, which a message's kind in MessageGroup takes), and a decided
-     proposal can also be adopted (not yet executed) or failed (adopted, but its execution failed). -->
+     proposal can also be adopted (not yet executed) or failed (adopted, but its execution failed).
+     By hand (#10809): `collapsed` folds it to one line (its outcome and title), which `onExpand` opens again. -->
 <script lang="ts">
   import { useT } from '../i18n';
   import Translate from './Translate.svelte';
@@ -30,8 +31,14 @@
     canVote?: boolean;
     time: string;
     lastInGroup?: boolean;
+    /** Folded to one line, its outcome and title (a proposals chat's filters, or the reader collapsed it). */
+    collapsed?: boolean;
+    /** The folded card's accessible name and tooltip ("Expand"). Resource key (or literal text). */
+    expandLabel?: string;
     onVote?: (side: Vote) => void;
     onDetails?: () => void;
+    /** The folded card pressed: open it. */
+    onExpand?: () => void;
   }
 
   let {
@@ -49,8 +56,11 @@
     canVote = true,
     time,
     lastInGroup = true,
+    collapsed = false,
+    expandLabel,
     onVote,
     onDetails,
+    onExpand,
   }: Props = $props();
   const t = useT();
 
@@ -114,6 +124,24 @@
   };
 </script>
 
+{#if collapsed}
+<div class="shell folded" class:last={lastInGroup} class:expired={status === 'expired'}>
+  <div
+    class="fold"
+    onclick={() => onExpand?.()}
+    onkeydown={keys(() => onExpand?.())}
+    role="button"
+    tabindex="0"
+    aria-label={expandLabel ? `${t(expandLabel)}: ${title}` : undefined}
+    title={expandLabel ? t(expandLabel) : undefined}
+  >
+    <span class="pill outcome {tone}"><span class="pill-icon" style:mask="var(--icon-{icon}) center/contain no-repeat"></span>{outcome}</span>
+    <span class="fold-title">{title}</span>
+    <span class="chevron"></span>
+  </div>
+  <div class="time">{time}</div>
+</div>
+{:else}
 <div class="shell" class:last={lastInGroup} class:expired={status === 'expired'}>
   <div class="stack">
     <div class="head">
@@ -152,6 +180,7 @@
   </div>
   <div class="time">{time}</div>
 </div>
+{/if}
 
 <style lang="scss">
   @use '../styles/mixins' as *;
@@ -163,6 +192,42 @@
     &.expired {
       opacity: 0.75;
     }
+  }
+
+  .fold {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px 10px 10px;
+    border-radius: 2px 18px 6px 6px;
+    background: var(--overlay-1);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--overlay-2);
+    }
+
+    &:focus-visible {
+      outline: none;
+      @include focus-ring;
+    }
+
+    .pill {
+      flex: none;
+    }
+  }
+
+  .fold-title {
+    flex: 1;
+    min-width: 0;
+    font: 600 13.5px/1.3 var(--font-sans);
+    color: var(--ink);
+    @include truncate;
+  }
+
+  .chevron {
+    @include icon(chevron-down, 16px);
+    color: var(--ink-3);
   }
 
   .stack {

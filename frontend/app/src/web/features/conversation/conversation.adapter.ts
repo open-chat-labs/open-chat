@@ -30,6 +30,11 @@ export type HeaderMenuState = {
     /** Someone who can edit the group or channel: "Manage", else its details. */
     canEdit: boolean;
     /**
+     * "Filter proposals", in the app's words, in a proposals chat where the right column can show
+     * its filters; none elsewhere.
+     */
+    proposalFilters?: string;
+    /**
      * A platform moderator's items (logic/moderation/chatModeration), with the app's words:
      * freeze or unfreeze a group, suspend or unsuspend the person in a DM (none on a channel).
      */
@@ -40,8 +45,8 @@ export type HeaderMenuState = {
  * ConversationHeader's menu, as the design's (`_chatMenu`): for a group or channel, Manage (or its
  * details), favourite, mute, @everyone, mark as read and copy link, then leave; for a DM,
  * favourite, mute, chat settings, then block and delete. Leave, delete, block and unblock show only where the
- * app allows them. Last, a platform moderator's items (`moderationMenuItems`). Picking one reports its id
- * (`onMenu`, or `onLeave`).
+ * app allows them. A proposals chat's filters follow Manage (`proposalFiltersItem`). Last, a platform
+ * moderator's items (`moderationMenuItems`). Picking one reports its id (`onMenu`, or `onLeave`).
  */
 export function headerMenuItems(state: HeaderMenuState): HeaderMenuItem[] {
     const group = state.kind !== "user";
@@ -54,6 +59,7 @@ export function headerMenuItems(state: HeaderMenuState): HeaderMenuItem[] {
             mask: icon(state.canEdit ? "gear" : "info"),
         });
     }
+    items.push(...proposalFiltersItem(state));
     items.push(
         state.favourite
             ? { id: "unfavourite", label: K + "removeFromFavourites", mask: icon("heart") }
@@ -85,6 +91,17 @@ export function headerMenuItems(state: HeaderMenuState): HeaderMenuItem[] {
     }
     items.push(...moderationMenuItems(state));
     return items;
+}
+
+/**
+ * A proposals chat's "Filter proposals" (id "proposalFilters"), which opens its filters in the right
+ * column, as the old desktop header's filter button did. A preview has it too: its menu is otherwise
+ * only a moderator's items. TODO(design): the design has no filters entry.
+ */
+export function proposalFiltersItem(state: HeaderMenuState): HeaderMenuItem[] {
+    return state.proposalFilters === undefined
+        ? []
+        : [{ id: "proposalFilters", label: state.proposalFilters, mask: icon("list") }];
 }
 
 const MODERATION_ICONS: Record<ModeratorChatAction, string> = {
@@ -177,6 +194,8 @@ const MESSAGE_MENU: MessageMenuEntry[] = [
     { action: "retry", label: "retryMessage", icon: "refresh" },
     { action: "reveal", label: "revealDeletedMessage", icon: "eye" },
     { action: "undelete", label: "undeleteMessage", icon: "rotate-back" },
+    // a proposal folded to one line (its type's filter or the reader's own), as the old menus
+    { action: "collapse_proposal", label: "proposal.collapse", icon: "chevron-up" },
     // a revealed deleted message back behind its placeholder (`hideRevealedMessage`)
     { action: "hide", label: "hideRevealedMessage", icon: "eye-off" },
     // last before the danger items, as in the old desktop menu

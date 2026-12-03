@@ -9,6 +9,7 @@ import {
     getConvertedBalances,
     i18nKey,
     isCriticalProposal,
+    isCollapsedProposal,
     isDeletedWebhook,
     neuronLabel,
     ogPreviewCard,
@@ -30,6 +31,7 @@ import {
     twitchWatchUrl,
     votesForAnswer,
     waveformLevels,
+    type ChatEvent,
     type ChatSummary,
     type CustomEmoji,
     type CryptocurrencyContent,
@@ -37,6 +39,7 @@ import {
     type DailyResultContent,
     type DeletedContent,
     type EventWrapper,
+    type FilteredProposals,
     type GiphyContent,
     type ImageContent,
     type MemeFighterContent,
@@ -166,6 +169,8 @@ export type ConversationContext = {
     proposalTopics: ReadonlyMap<number, string>;
     /** The reader's vote on a proposal this session (`proposalVotesStore`), on its way or counted. */
     proposalVote: (messageId: bigint) => ProposalVoteStatus | undefined;
+    /** Whether a proposal shows collapsed (`isCollapsedProposal`): its type filtered out, or collapsed by the reader. */
+    proposalCollapsed: (message: Message) => boolean;
     /** What a daily puzzle's result card shows that isn't in the message (`DailyResultView`). */
     dailyResult: (content: DailyResultContent) => DailyResultView;
 };
@@ -810,7 +815,7 @@ function kindMessage(
         case "p2p_swap_content":
             return swapMessage(msg.sender, content, ctx, base);
         case "proposal_content":
-            return proposalMessage(msg.messageId, content, ctx, base);
+            return proposalMessage(msg, content, ctx, base);
         case "p2p_swap_content_initial":
             // still on its way: the card as it will land; a failed one stays text, which says so
             return status === "failed"
@@ -1000,13 +1005,13 @@ function pollMessage(
  * (Proposal details), not on the card.
  */
 function proposalMessage(
-    messageId: bigint,
+    msg: Message,
     content: ProposalContent,
     ctx: ConversationContext,
     base: KindBase,
 ): GroupMessage {
     const proposal = content.proposal;
-    const vote = proposalVoteStatus(ctx.proposalVote(messageId), content.myVote);
+    const vote = proposalVoteStatus(ctx.proposalVote(msg.messageId), content.myVote);
     const outcome = proposalOutcome(proposal.status);
     const { open, left } = proposalVoting(proposal.deadline, ctx.now);
     return {
@@ -1031,6 +1036,8 @@ function proposalMessage(
                   ? "adopt"
                   : "reject",
         canVote: open && vote === undefined && !ctx.readonly,
+        collapsed: ctx.proposalCollapsed(msg),
+        expandLabel: ctx.text(i18nKey("expand")),
     };
 }
 
@@ -1054,21 +1061,37 @@ function prizeMessage(
         direct: ctx.direct,
         now: ctx.now,
     });
-    const left = Number(content.endDate) - ctx.now;
+    const countdown = prizeCountdown(content.endDate, ctx.now);
     return {
         ...base,
         kind: "prize",
         token: { symbol: token.symbol, mark: "", gradient: `url("${token.logo}") center / cover` },
         winners: content.prizesRemaining + content.prizesPending + content.winnerCount,
         claimed: content.winnerCount,
-        endsIn: view.finished ? "" : timeLeft(left),
-        endingSoon: left < 3_600_000,
+        endsIn: countdown.endsIn,
+        endingSoon: countdown.endingSoon,
         gates: view.gates.map((g) => ({ label: ctx.text(g.label), met: g.met })),
         state: view.claimedByYou ? "claimed" : view.finished ? "ended" : "open",
         canClaim: view.canClaim && !sending && !disableClaimPrizeFeature,
         sending,
         note: content.caption ?? "",
     };
+}
+
+/**
+ * How long a prize has left ("3d", "5h", "12m"; "" once it's over, when it no longer offers Claim)
+ * and whether that's under an hour. Rows key on it (`RowCache`), and the screen makes its rows'
+ * context again while a prize runs (`nextClockTick`), so a card's countdown keeps up and Claim goes
+ * at its end.
+ */
+export function prizeCountdown(
+    endDate: bigint,
+    now: number,
+): { endsIn: string; endingSoon: boolean } {
+    const left = Number(endDate) - now;
+    return left > 0
+        ? { endsIn: timeLeft(left), endingSoon: left < 3_600_000 }
+        : { endsIn: "", endingSoon: true };
 }
 
 /** A prize still being sent, as it will land: every prize left, none claimed yet. */
@@ -1187,6 +1210,27 @@ export function proposalVoting(deadline: number, now: number): { open: boolean; 
 /** How often a proposals chat's rows' context is made again, for its cards' deadlines. */
 export const PROPOSAL_CLOCK_MS = 60_000;
 
+/**
+ * How long until a conversation's rows' context is next made again (ms), for its cards' clocks:
+ * every minute (`PROPOSAL_CLOCK_MS`) in a proposals chat or while one of its prizes runs, and
+ * sooner when a prize ends sooner, so Claim goes as it ends; none while nothing counts down.
+ */
+export function nextClockTick(
+    chat: ChatSummary | undefined,
+    events: readonly EventWrapper<ChatEvent>[],
+    now: number,
+): number | undefined {
+    let next = hasProposals(chat) ? PROPOSAL_CLOCK_MS : undefined;
+    for (const evt of events) {
+        if (evt.event.kind !== "message") continue;
+        const content = evt.event.content;
+        if (content.kind !== "prize_content" && content.kind !== "prize_content_initial") continue;
+        const left = Number(content.endDate) - now;
+        if (left > 0) next = Math.min(next ?? PROPOSAL_CLOCK_MS, left);
+    }
+    return next;
+}
+
 /** Whether a chat is a proposals chat, whose cards count down to their deadlines (`proposalVoting`). */
 export function hasProposals(chat: ChatSummary | undefined): boolean {
     return (
@@ -1275,6 +1319,8 @@ export type ConversationContextInput = {
     proposalTopics: ReadonlyMap<number, string>;
     /** This session's votes on proposals (`proposalVotesStore`). */
     proposalVotes: ReadonlyMap<bigint, ProposalVoteStatus>;
+    /** A proposals chat's filters (`filteredProposalsStore`); none, every proposal shows open. */
+    proposalFilters?: FilteredProposals;
     /** A daily puzzle result card's state beyond the message (`DailyResultView`). */
     dailyResult: ConversationContext["dailyResult"];
 };
@@ -1352,6 +1398,7 @@ export function conversationContext(input: ConversationContextInput): Conversati
         twitchParent: input.twitchParent,
         proposalTopics: input.proposalTopics,
         proposalVote: (messageId) => input.proposalVotes.get(messageId),
+        proposalCollapsed: (message) => isCollapsedProposal(message, input.proposalFilters),
         dailyResult: input.dailyResult,
         unreadInThread: (root) =>
             threadUnreadCount(chat, root, (latest) =>

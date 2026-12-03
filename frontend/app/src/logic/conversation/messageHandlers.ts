@@ -44,6 +44,8 @@ export type MessageHandlers = {
     voteOnProposal?: (msg: Message, content: ProposalContent, adopt: boolean) => void;
     /** A proposal's details: its page on the IC dashboard. */
     openProposal?: (content: ProposalContent) => void;
+    /** A collapsed proposal pressed: open it. */
+    expandProposal?: (msg: Message) => void;
     /** A daily puzzle result card's Play: today's puzzle of its game. None leaves the card without it. */
     playPuzzle?: (gameId: string) => void;
 };
@@ -110,6 +112,7 @@ export function withHandlers(
         case "proposal_content": {
             const vote = handlers.voteOnProposal;
             const open = handlers.openProposal;
+            const expand = handlers.expandProposal;
             return {
                 ...row.message,
                 ...(vote === undefined
@@ -119,6 +122,7 @@ export function withHandlers(
                               vote(msg, content, side === "adopt"),
                       }),
                 ...(open === undefined ? {} : { onDetails: () => open(content) }),
+                ...(expand === undefined ? {} : { onExpand: () => expand(msg) }),
             } as GroupMessage;
         }
         case "audio_content": {

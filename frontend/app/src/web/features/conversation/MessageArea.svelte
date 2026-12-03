@@ -84,6 +84,8 @@
         threadsFollowedByMeStore,
         throttleDeadline,
         TimelineGrouper,
+        filteredProposalsStore,
+        groupProposals,
         tipRecipient,
         toLongDatetimeString,
         translationsStore,
@@ -258,7 +260,6 @@
         mediaHeld,
         messageStatus,
         queuedMessage,
-        PROPOSAL_CLOCK_MS,
         senderColor,
         showsSenderName,
         untilNextDay,
@@ -267,6 +268,7 @@
         type MediaContent,
         type MessageRow,
     } from "@src/logic/conversation/messageRow";
+    import { ConversationClock } from "@src/logic/conversation/conversationClock.svelte";
     import {
         bodyMarkdown,
         quoteFor,
@@ -385,14 +387,10 @@
         return () => clearTimeout(timer);
     });
 
-    // a proposals chat's cards count down to their deadlines, and stop offering a vote at them:
-    // its rows' context is made again every minute, and the rows key on what voting has left
-    let clock = $state(0);
-    $effect(() => {
-        if (!hasProposals(chat)) return;
-        const timer = setInterval(() => (clock += 1), PROPOSAL_CLOCK_MS);
-        return () => clearInterval(timer);
-    });
+    // a proposals chat's cards count down to their deadlines, and stop offering a vote at them; a
+    // prize's counts down to its end, and stops offering Claim then: its rows' context is made
+    // again on the clock's ticks, and the rows key on the time left
+    const clock = new ConversationClock(() => ({ chat, events }));
 
     // what a prize's requirements ask of the reader; rows are made again when it changes (joining
     // a previewed chat offers its prizes' Claim)
@@ -410,7 +408,7 @@
 
     const ctx = $derived.by((): ConversationContext => {
         void day;
-        void clock;
+        void clock.tick;
         // a revealed image redoes its row (the cache is cleared with it), as do the token registry
         // and the exchange rates arriving: rows are made again from this, so it has to change too
         void rowsVersion;
@@ -452,6 +450,9 @@
             }),
             proposalTopics: $proposalTopicsStore,
             proposalVotes: $proposalVotesStore,
+            // read here, so collapsing or expanding a proposal (the same filters, changed) redoes
+            // the rows it concerns (RowCache keys on it)
+            proposalFilters: $filteredProposalsStore,
             dailyResult: (content) => ({
                 verification: resultVerifier.verification(content),
                 drawable: dailyPuzzleGame(content.gameId) !== undefined,
@@ -1065,13 +1066,20 @@
     const events = $derived(
         thread === undefined ? $eventsStore : threadReplyEvents(thread, $threadEventsStore),
     );
+    // a proposals chat's collapsed proposals run together, and each open one stands alone
+    // (groupProposals); made again as its filters change (the same object, changed), so the
+    // grouper regroups
+    const groupInner = $derived.by(() => {
+        const filters = $filteredProposalsStore;
+        return thread === undefined && hasProposals(chat) ? groupProposals(filters) : undefined;
+    });
     const items = $derived.by((): FlatChatItem[] => {
         const timeline = grouper.group(
             events,
             me,
             chat.kind === "channel" && chat.public,
             $selectedChatExpandedDeletedMessageStore,
-            undefined,
+            groupInner,
             true,
         );
         return flattener.flatten(timeline);
@@ -1711,6 +1719,7 @@
             vote: (m, content, next) => vote(where, m, content, next),
             voteOnProposal: (m, content, adopt) => voteProposal(m, content, adopt),
             openProposal: (content) => window.open(proposalPage(client, content), "_blank", "noopener"),
+            expandProposal: (m) => client.toggleProposalFilterMessageExpansion(m.messageId, true),
             // a result card's Play: today's puzzle of its game (?chit=puzzle:<gameId>)
             playPuzzle: (gameId) => openLinked({ kind: "puzzle", gameId }),
             download,
