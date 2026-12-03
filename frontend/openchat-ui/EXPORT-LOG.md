@@ -1454,3 +1454,11 @@
 - `CallPanel`: the top bar's "You're sharing · Stop" pill had the class `sharing`, and the stage gets `class:sharing` while you share. The pill's rule (`display: flex`, `height: 30px`, the accent background) matched the stage too, so while sharing the stage was a 30px pink bar with the shared screen squeezed into it, and the rest of the stage was black. The pill's class is `share-pill` now; the stage and the pill look as the design draws them. No props changed, so `meta.json` is as it was.
 - Used by the app: the web call view (v3 web UI polish, #10653). Other people in the call never had this: they see the share as a person's stream, not on the sharing stage.
 - In the design export too (the stage and the pill came with it): to take back to it.
+
+## 2026-12-03 — InviteDialog: reset confirm, the Add tab's heading, switching on, no gates line (#10821), by hand
+- `onResetLink` may resolve `undefined`: nothing was reset (the user backed out of the host's confirm), so no toast and the link stays. `meta.json` updated.
+- The Add tab's "<community> MEMBERS" heading shows only over a list: with no `communityMembers` and no search it was a heading over nothing.
+- Share link: while sharing is being switched on and the link isn't in yet, a spinner shows where the link will be (it was blank for several seconds).
+- The "Anyone with the link can join" box drops its body, `ui.inviteDialog.gatesIgnored` ("Access gates are ignored for people who join by link"), which was untrue: the group and community canisters skip gates only for an explicit invitation, not for an invite code.
+- Used by the app: the web Manage dialog's Invite & share page (v3 web UI polish, #10821).
+- Not in the design export: to take back to it.

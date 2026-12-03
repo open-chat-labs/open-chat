@@ -2368,7 +2368,6 @@
             "resetLink": "Reset link",
             "resetHelp": "The current link stops working. Anyone who already joined stays.",
             "linkReset": "Link reset",
-            "gatesIgnored": "Access gates are ignored for people who join by link.",
             "linkFailed": "Couldn't load the invite link.",
             "retry": "Try again",
             "notAllowed": {
