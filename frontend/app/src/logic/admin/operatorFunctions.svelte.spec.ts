@@ -1,4 +1,10 @@
-import type { DiamondMembershipFees, OCError, Success } from "@client";
+import {
+    PremiumItem,
+    premiumPrices,
+    type DiamondMembershipFees,
+    type OCError,
+    type Success,
+} from "@client";
 import { describe, expect, test, vi } from "vitest";
 import {
     OperatorFunctions,
@@ -50,6 +56,7 @@ function client(overrides: Partial<OperatorClient> = {}): OperatorClient {
         proposeDestroyVaultEvidence: async () => ({ actionId: 6n, alreadyPending: false }),
         proposeSetInternalModerationChannel: async () => ({ actionId: 7n, alreadyPending: false }),
         setTokenEnabled: async () => true,
+        setPremiumItemCost: async () => {},
         ...overrides,
     };
 }
@@ -302,6 +309,41 @@ describe("OperatorFunctions", () => {
         const outcome = await ops.setDiamondMembershipFees();
         expect(outcome.message.key).toBe("Diamond membership fees set");
         expect(setFees).toHaveBeenCalledWith([{ ...fees[0], oneMonth: 7n }, fees[1]]);
+    });
+
+    test("premium item prices: each typed price goes out under its own item; none while one is invalid", async () => {
+        const setCost = vi.fn(async () => {});
+        const ops = new OperatorFunctions(client({ setPremiumItemCost: setCost }));
+        expect(ops.premiumItemCosts[PremiumItem.PopularEmojis]).toBe(
+            String(premiumPrices[PremiumItem.PopularEmojis]),
+        );
+        ops.premiumItemCosts[PremiumItem.BotEmojis] = " 7 ";
+        ops.premiumItemCosts[PremiumItem.CustomProfileBackground] = "4.5";
+        expect(await ops.setPremiumItemCosts()).toBeUndefined();
+        expect(setCost).not.toHaveBeenCalled();
+
+        ops.premiumItemCosts[PremiumItem.CustomProfileBackground] = "9";
+        const outcome = await ops.setPremiumItemCosts();
+        expect(outcome?.kind).toBe("success");
+        expect(setCost.mock.calls).toEqual(
+            expect.arrayContaining([
+                [PremiumItem.BotEmojis, 7],
+                [PremiumItem.PopularEmojis, premiumPrices[PremiumItem.PopularEmojis]],
+                [PremiumItem.CustomProfileBackground, 9],
+            ]),
+        );
+        expect(setCost).toHaveBeenCalledTimes(3);
+    });
+
+    test("premium item prices: a refused call is a failure", async () => {
+        const ops = new OperatorFunctions(
+            client({
+                setPremiumItemCost: async () => Promise.reject(new Error("not an operator")),
+            }),
+        );
+        const outcome = await ops.setPremiumItemCosts();
+        expect(outcome?.kind).toBe("failed");
+        expect(ops.error?.key).toBe("Failed to set premium item prices");
     });
 
     test("staking does nothing while the stake isn't a number", async () => {
