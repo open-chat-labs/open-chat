@@ -16,7 +16,7 @@ const unique = (label: string) =>
  */
 function pinsIndicator(user: User) {
     return user.tree === "desktop"
-        ? user.page.getByRole("main").getByRole("button", { name: "Pin", exact: true })
+        ? user.page.getByRole("main").getByRole("button", { name: "Pinned messages", exact: true })
         : user.page.getByRole("button", { name: "All pinned messages" });
 }
 
