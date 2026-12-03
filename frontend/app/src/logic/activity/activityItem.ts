@@ -42,7 +42,8 @@ export type ActivityContext = {
     token: TipChipContext["token"];
     /** Who a message is shown as from, which for one a bridge bot relayed isn't its sender. */
     author: (message: Message) => string;
-    /** The chat an event happened in, as the old feed named it ("Community > channel"). */
+    /** The chat an event happened in: as the old feed named it ("Community > channel"), or native's
+        "Community / #channel". */
     chatName: (context: MessageContext) => string | undefined;
     contentText: (content: MessageContent) => string;
     /** A text shown as it is with its mentions as the @names typed (`typedMentions`). */

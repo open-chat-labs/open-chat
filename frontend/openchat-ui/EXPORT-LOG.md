@@ -1552,3 +1552,9 @@
 - The "Anyone with the link can join" box drops its body, `ui.inviteDialog.gatesIgnored` ("Access gates are ignored for people who join by link"), which was untrue: the group and community canisters skip gates only for an explicit invitation, not for an invite code.
 - Used by the app: the web Manage dialog's Invite & share page (v3 web UI polish, #10821).
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — ThreadPanel: `header`; ThreadList: `tabsSize` (#10845), by hand
+- `ThreadPanel`: `header` (optional, default true): the panel's own header (Back or Close, "Thread", the chat's name). False leaves it out, for a host with a header of its own, as `ThreadList`'s `header` does. `meta.json` (`header`).
+- `ThreadList`: `tabsSize` (optional, `md` by default): All / Unread's `SegmentedTabs` size, `sm` for the compact bar. `meta.json` (`tabsSize`).
+- Used by the app: a native thread shows the native page header (the platform's back) over the panel, and the native threads list has the compact All / Unread.
+- Not in the design export: the prototype's native thread and threads list are drawn inline.

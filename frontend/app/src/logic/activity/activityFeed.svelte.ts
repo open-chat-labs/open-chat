@@ -15,7 +15,7 @@ import { reactorsLabel } from "@src/logic/conversation/messageRow";
 import { typedMentions } from "@src/logic/conversation/typedMentions";
 import { buildDisplayName } from "@src/utils/user";
 import { activityFeedState } from "./activity.svelte";
-import { activityChatName } from "./activityChatName";
+import { activityChatName, activityPlaceName } from "./activityChatName";
 import type { ActivityContext } from "./activityItem";
 
 // What the web's feed (web/features/activity) and the native Activity tab (native/features/activity)
@@ -32,6 +32,7 @@ export type ActivityContextDeps = {
         | "getContentAsText"
         | "formatMessageDate"
         | "toShortTimeString"
+        | "toRelativeTime"
     >;
     /** The app's translator ($_). */
     formatter: MessageFormatter;
@@ -49,11 +50,18 @@ export type ActivityContextDeps = {
     communityName: (id: CommunityIdentifier) => string | undefined;
     /** The feed's read-up-to time (messageActivitySummaryStore). */
     readUpTo: bigint;
+    /**
+     * How a row says where and when: `feed` (the default, the web's) as the old feeds did,
+     * "Community > channel" and a clock time; `native` as the native prototype does, "Private
+     * chat" or "Community / #channel" and the time since ("12 min", as the old mobile feed's).
+     */
+    rows?: "feed" | "native";
 };
 
 /** The lookups and wording the feed's items are made with (`activityItem`). */
 export function activityContext(deps: ActivityContextDeps): ActivityContext {
     const { client, formatter, me, users } = deps;
+    const native = deps.rows === "native";
     return {
         me,
         you: formatter("you"),
@@ -81,11 +89,17 @@ export function activityContext(deps: ActivityContextDeps): ActivityContext {
                 users,
             }),
         chatName: (context) =>
-            activityChatName(client.lookupChatSummary(context.chatId), context, {
-                displayName: (userId) => client.getDisplayName(userId),
-                communityName: deps.communityName,
-                thread: formatter("thread.title"),
-            }),
+            native
+                ? activityPlaceName(client.lookupChatSummary(context.chatId), context, {
+                      communityName: deps.communityName,
+                      privateChat: formatter("native.activity.privateChat"),
+                      thread: formatter("thread.title"),
+                  })
+                : activityChatName(client.lookupChatSummary(context.chatId), context, {
+                      displayName: (userId) => client.getDisplayName(userId),
+                      communityName: deps.communityName,
+                      thread: formatter("thread.title"),
+                  }),
         contentText: (content) => client.getContentAsText(formatter, content),
         // the feed can be any community's channels': every community's groups, looked up
         // only for a message that mentions one
@@ -93,7 +107,10 @@ export function activityContext(deps: ActivityContextDeps): ActivityContext {
         text: (key) => interpolateNewUi(formatter, key),
         day: (timestamp) =>
             client.formatMessageDate(timestamp, formatter("today"), formatter("yesterday")),
-        time: (timestamp) => client.toShortTimeString(new Date(Number(timestamp))),
+        time: (timestamp) =>
+            native
+                ? client.toRelativeTime(timestamp)
+                : client.toShortTimeString(new Date(Number(timestamp))),
         readUpTo: deps.readUpTo,
     };
 }

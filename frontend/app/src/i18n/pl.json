@@ -2976,7 +2976,8 @@
                 "all": "Na razie nic tu nie ma.",
                 "mentions": "Brak wzmianek. Gdy ktoś Cię @wspomni, pojawi się to tutaj.",
                 "payments": "Brak płatności."
-            }
+            },
+            "privateChat": "Czat prywatny"
         },
         "chit": {
             "settings": "Ustawienia CHIT",

@@ -1,7 +1,8 @@
 <!-- The Activity tab (N13, native plan 16, design notes §3.12): the title with "Mark all read" (it
      fades when nothing is unread, and never moves the layout), All / Mentions / Payments with a badge
      only where something is unread, and the feed's rows grouped by day, an accent dot on the unread
-     ones (no tint). Tapping a row opens its message pushed over this tab (`?panel=activity`), and
+     ones (no tint), each saying where ("Private chat", "Community / #channel") and how long ago
+     ("12 min"), as the prototype's rows do. Tapping a row opens its message pushed over this tab (`?panel=activity`), and
      marks it read. The tab bar's dot is the shell's (unread activity in the summary).
 
      The items, their context, the loading and marking read are the web feed's (logic/activity),
@@ -69,6 +70,7 @@
             tokens: $cryptoLookup,
             communityName: (id) => $communitiesStore.get(id)?.name,
             readUpTo: $messageActivitySummaryStore.readUpToTimestamp,
+            rows: "native",
         });
     });
 

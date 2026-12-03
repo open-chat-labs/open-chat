@@ -42,3 +42,42 @@ export function activityChatName(
     if (context.threadRootMessageIndex !== undefined) parts.push(thread);
     return parts.join(" > ");
 }
+
+export type PlaceNameLookups = Omit<ChatNameLookups, "displayName"> & {
+    /** "Private chat", in the app's language, for a DM. */
+    privateChat: string;
+};
+
+/**
+ * Where an activity happened, as the native Activity tab names it (the prototype's rows): "Private
+ * chat" for a DM, the group's name, or "Community / #channel" ("#channel" alone while its
+ * community isn't loaded), then "/ Thread" for a message in a thread. Nothing when the chat's
+ * summary isn't loaded.
+ */
+export function activityPlaceName(
+    chat: ChatSummary | undefined,
+    context: MessageContext,
+    { communityName, privateChat, thread }: PlaceNameLookups,
+): string | undefined {
+    if (chat === undefined) return undefined;
+    const parts: string[] = [];
+    switch (chat.kind) {
+        case "direct_chat":
+            parts.push(privateChat);
+            break;
+        case "group_chat":
+            parts.push(chat.name);
+            break;
+        case "channel": {
+            const community = communityName({
+                kind: "community",
+                communityId: chat.id.communityId,
+            });
+            if (community !== undefined) parts.push(community);
+            parts.push(`#${chat.name}`);
+            break;
+        }
+    }
+    if (context.threadRootMessageIndex !== undefined) parts.push(thread);
+    return parts.join(" / ");
+}
