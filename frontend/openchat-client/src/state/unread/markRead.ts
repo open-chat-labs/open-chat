@@ -1,4 +1,3 @@
- 
 import {
     ChatMap,
     MessageContextMap,
@@ -25,10 +24,15 @@ import { localUpdates } from "../localUpdates";
 import { notEq } from "../utils";
 
 const MARK_READ_INTERVAL = 10 * 1000;
+// How soon `sendSoon` sends, so that several replies sent in quick succession go together
+const SEND_SOON_DELAY = 1000;
 
 export interface MarkMessagesRead {
     markMessagesRead: (request: MarkReadRequest) => Promise<MarkReadResponse>;
 }
+
+// What the tracker needs of the client: sending what has been read to the server
+type MarkReadSender = Pick<OpenChat, "sendMarkReadRequest">;
 
 export class MessagesRead {
     readUpTo?: number;
@@ -99,6 +103,9 @@ type UnreadContribution = {
 export class MessageReadTracker {
     #timeout: number | undefined;
     #stopped: boolean = false;
+    #api: MarkReadSender | undefined;
+    // A send to the server is on its way, after which the loop carries on by itself
+    #sending: boolean = false;
     // Bumped whenever the read state of a chat changes, keyed by chat id string
     #versions = new Map<string, number>();
     #contributions = new Map<string, UnreadContribution>();
@@ -125,15 +132,16 @@ export class MessageReadTracker {
         return this.#store.subscribe(sub, invalidate);
     }
 
-    #triggerLoop(api: OpenChat): void {
+    #triggerLoop(api: MarkReadSender): void {
         if (!this.#stopped) {
             this.#timeout = window.setTimeout(() => this.#sendToServer(api), MARK_READ_INTERVAL);
         }
     }
 
-    start(api: OpenChat): void {
+    start(api: MarkReadSender): void {
         console.log("starting the mark read poller");
         this.#stopped = false;
+        this.#api = api;
         if (import.meta.env.OC_NODE_ENV !== "test") {
             this.#triggerLoop(api);
         }
@@ -150,7 +158,7 @@ export class MessageReadTracker {
         }
     }
 
-    #sendToServer(api: OpenChat): void {
+    #sendToServer(api: MarkReadSender): void {
         const req = this.value.state.reduce<MarkReadRequest>((req, [chatId, data]) => {
             if (!data.empty) {
                 req.push({
@@ -165,14 +173,33 @@ export class MessageReadTracker {
 
         if (req.length > 0) {
             console.log("Sending messages read to the server: ", JSON.stringify(req));
+            this.#sending = true;
             api.sendMarkReadRequest(req)
                 .catch((err) => {
                     console.log("Error calling markMessagesRead", err);
                 })
-                .finally(() => this.#triggerLoop(api));
+                .finally(() => {
+                    this.#sending = false;
+                    this.#triggerLoop(api);
+                });
         } else {
             this.#triggerLoop(api);
         }
+    }
+
+    /**
+     * Sends what has been read in a moment, rather than at the loop's next turn (up to 10s away).
+     * For the user's own thread replies: unlike a chat's latest message, which the client marks
+     * read on any device once it sees it is the user's own (`#markReadIfLatestMessageOwn`), a
+     * thread's summary doesn't say who sent its latest reply. So until the read reaches the server
+     * the reply is only read on this page, and counts as new after a reload (#10761).
+     */
+    sendSoon(): void {
+        const api = this.#api;
+        // A send on its way picks the loop up again once it's back
+        if (api === undefined || this.#stopped || this.#sending) return;
+        window.clearTimeout(this.#timeout);
+        this.#timeout = window.setTimeout(() => this.#sendToServer(api), SEND_SOON_DELAY);
     }
 
     #touch(chatId: ChatIdentifier): void {
@@ -238,6 +265,9 @@ export class MessageReadTracker {
         return withPausedStores(() => {
             if (this.removeUnconfirmedMessage(context, messageId)) {
                 this.markMessageRead(context, messageIndex, messageId);
+                if (context.threadRootMessageIndex !== undefined) {
+                    this.sendSoon();
+                }
                 return true;
             }
             return false;

@@ -2,6 +2,8 @@ import {
     type ChatSummary,
     type EventWrapper,
     type GroupChatIdentifier,
+    type MarkReadRequest,
+    type MarkReadResponse,
     type Message,
 } from "@shared";
 import { SvelteMap } from "svelte/reactivity";
@@ -427,6 +429,123 @@ describe("mark messages read", () => {
         test("where we have read some messages", () => {
             markRead.markReadUpTo({ chatId: abcId }, 80);
             expect(markRead.getFirstUnreadMessageIndex(abcId, 100)).toEqual(81);
+        });
+    });
+
+    describe("a followed thread's replies", () => {
+        const thread = { chatId: abcId, threadRootMessageIndex: 1 };
+        const synced = (latestMessageIndex: number) => [
+            {
+                threadRootMessageIndex: 1,
+                lastUpdated: BigInt(0),
+                latestEventIndex: latestMessageIndex,
+                latestMessageIndex,
+            },
+        ];
+
+        function sendMarkReadRequest() {
+            return vi.fn(
+                (_: MarkReadRequest): Promise<MarkReadResponse> => Promise.resolve("success"),
+            );
+        }
+
+        function started(send: ReturnType<typeof sendMarkReadRequest>): MessageReadTracker {
+            const tracker = new MessageReadTracker();
+            tracker.start({ sendMarkReadRequest: send });
+            return tracker;
+        }
+
+        // The user's own reply, as a send marks it read and its confirmation brings its index
+        function sendOwnReply(tracker: MessageReadTracker, messageIndex: number) {
+            const messageId = BigInt(1000 + messageIndex);
+            const event = createDummyMessage(messageId);
+            localUpdates.addUnconfirmed(thread, event);
+            tracker.markMessageRead(thread, messageIndex, messageId);
+            localUpdates.deleteUnconfirmed(thread, messageId);
+            tracker.confirmMessage(thread, messageIndex, messageId);
+        }
+
+        test("a reply from someone else after the thread was read counts again (#10760)", () => {
+            const tracker = new MessageReadTracker();
+            tracker.syncWithServer(
+                abcId,
+                undefined,
+                [{ threadRootMessageIndex: 1, readUpTo: 2 }],
+                undefined,
+            );
+            expect(tracker.staleThreadCountForChat(abcId, synced(2))).toEqual(0);
+            // the next summary update brings the new reply as the thread's latest message
+            expect(tracker.staleThreadCountForChat(abcId, synced(3))).toEqual(1);
+            expect(tracker.unreadThreadMessageCount(abcId, 1, 3)).toEqual(1);
+        });
+
+        test("the user's own reply is read (#10761)", () => {
+            const tracker = started(sendMarkReadRequest());
+            tracker.syncWithServer(
+                abcId,
+                undefined,
+                [{ threadRootMessageIndex: 1, readUpTo: 2 }],
+                undefined,
+            );
+            sendOwnReply(tracker, 3);
+            expect(tracker.staleThreadCountForChat(abcId, synced(3))).toEqual(0);
+            expect(tracker.unreadThreadMessageCount(abcId, 1, 3)).toEqual(0);
+            tracker.stop();
+        });
+
+        test("the user's own reply is sent to the server as read within a second (#10761)", () => {
+            const send = sendMarkReadRequest();
+            const tracker = started(send);
+            sendOwnReply(tracker, 0);
+            vi.advanceTimersByTime(999);
+            expect(send).not.toHaveBeenCalled();
+            vi.advanceTimersByTime(1);
+            expect(send).toHaveBeenCalledTimes(1);
+            expect(send.mock.calls[0][0]).toEqual([
+                {
+                    chatId: abcId,
+                    readUpTo: undefined,
+                    threads: [{ threadRootMessageIndex: 1, readUpTo: 0 }],
+                    dateReadPinned: undefined,
+                },
+            ]);
+            tracker.stop();
+        });
+
+        test("several replies in quick succession go in one send", () => {
+            const send = sendMarkReadRequest();
+            const tracker = started(send);
+            sendOwnReply(tracker, 0);
+            vi.advanceTimersByTime(500);
+            sendOwnReply(tracker, 1);
+            vi.advanceTimersByTime(1000);
+            expect(send).toHaveBeenCalledTimes(1);
+            expect(send.mock.calls[0][0][0].threads).toEqual([
+                { threadRootMessageIndex: 1, readUpTo: 1 },
+            ]);
+            tracker.stop();
+        });
+
+        test("a reply in the chat itself waits for the loop", () => {
+            const send = sendMarkReadRequest();
+            const tracker = started(send);
+            const messageId = BigInt(2000);
+            localUpdates.addUnconfirmed({ chatId: abcId }, createDummyMessage(messageId));
+            tracker.markMessageRead({ chatId: abcId }, 5, messageId);
+            localUpdates.deleteUnconfirmed({ chatId: abcId }, messageId);
+            tracker.confirmMessage({ chatId: abcId }, 5, messageId);
+            vi.advanceTimersByTime(5000);
+            expect(send).not.toHaveBeenCalled();
+            tracker.stop();
+        });
+
+        test("nothing is sent while the tracker is stopped (offline)", () => {
+            const send = sendMarkReadRequest();
+            const tracker = started(send);
+            tracker.stop();
+            sendOwnReply(tracker, 0);
+            vi.advanceTimersByTime(5000);
+            expect(send).not.toHaveBeenCalled();
         });
     });
 });
