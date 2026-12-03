@@ -191,6 +191,7 @@
         "communityNotAvailable": "आप जिस समुदाय के सदस्य हैं, वह ऐप के इस संस्करण में उपलब्ध नहीं है",
         "messageNotAvailable": "यह संदेश ऐप के इस संस्करण में उपलब्ध नहीं है",
         "notAvailable": "यह सामग्री ऐप के इस संस्करण में उपलब्ध नहीं है। आप इसे [oc.app](https://oc.app) पर वेब ऐप से अब भी देख सकते हैं।",
+        "notAvailableOnWeb": "यह सामग्री ऐप के इस संस्करण में उपलब्ध नहीं है। आप इसे oc.app पर वेब ऐप से अब भी देख सकते हैं।",
         "notAvailableTitle": "सामग्री उपलब्ध नहीं"
     },
     "autoTranslate": {
@@ -2261,6 +2262,7 @@
             },
             "diamond": {
                 "row": "Diamond सदस्यता",
+                "explore": "Diamond के बारे में जानें",
                 "lifetime": "आजीवन",
                 "active": "सक्रिय",
                 "lifetimeTitle": "आजीवन Diamond",

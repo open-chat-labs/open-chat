@@ -1,5 +1,12 @@
-import type { DirectChatSummary, UserLookup, UserSummary } from "@client";
-import { describe, expect, test } from "vitest";
+import type {
+    CommunitySummary,
+    DirectChatSummary,
+    GroupChatSummary,
+    UserLookup,
+    UserSummary,
+} from "@client";
+import { ChatSet, ModerationFlags } from "@shared";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { chatsToShareTo } from "./chatsToShareTo";
 
 const dm = (userId: string) =>
@@ -34,5 +41,59 @@ describe("the chats to share to", () => {
             ["adam", "adam"],
             ["Zoe", "zoe"],
         ]);
+    });
+});
+
+describe("the chats to share to in an app store build", () => {
+    const group = (groupId: string, moderationFlags: number) =>
+        ({
+            kind: "group_chat",
+            id: { kind: "group_chat", groupId },
+            name: groupId,
+            moderationFlags,
+        }) as GroupChatSummary;
+    const community = (communityId: string, moderationFlags: number) =>
+        ({
+            kind: "community",
+            id: { kind: "community", communityId },
+            name: communityId,
+            moderationFlags,
+            channels: [
+                {
+                    kind: "channel",
+                    id: { kind: "channel", communityId, channelId: 1 },
+                    name: `${communityId} general`,
+                },
+            ],
+        }) as CommunitySummary;
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+        vi.resetModules();
+    });
+
+    /** #10846 invariant 2: a store build never shows a restricted chat or community */
+    test("offers no restricted group, community or favourite channel in one", async () => {
+        vi.stubEnv("OC_APP_STORE", "true");
+        vi.resetModules();
+        const store = await import("./chatsToShareTo");
+        const adult = community("adult", ModerationFlags.Adult);
+        const fine = community("fine", 0);
+        const targets = store.chatsToShareTo(
+            { canSendMessage: () => true },
+            {
+                directChats: [],
+                groupChats: [group("offensive", ModerationFlags.Offensive), group("ok", 0)],
+                communities: [adult, fine],
+                favourites: new ChatSet([adult.channels[0].id, fine.channels[0].id]),
+                users: new Map(),
+            },
+            undefined,
+            "",
+        );
+
+        expect(targets.groupChats.map((t) => t.name)).toEqual(["ok"]);
+        expect(targets.communities.map((c) => c.community.name)).toEqual(["fine"]);
+        expect(targets.favourites.map((t) => t.name)).toEqual(["fine general"]);
     });
 });

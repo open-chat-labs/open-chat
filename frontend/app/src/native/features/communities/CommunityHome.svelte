@@ -26,6 +26,7 @@
         translationsStore,
         unconfirmedStore,
         unreadCommunityChannelCountsStore,
+        unrestrictedCommunities,
         userGroupSummariesStore,
         usersLoadingStore,
         type ChannelMatch,
@@ -355,11 +356,12 @@
         if (action !== undefined && target !== undefined) void act(action, target);
     }
 
-    // ---- the switcher: the user's communities, less those previewed or waiting to be left
+    // ---- the switcher: the user's communities, less those previewed or waiting to be left, and
+    // in a store build those restricted
 
     const switcher = $derived(
         switcherCommunities(
-            $sortedCommunitiesStore,
+            unrestrictedCommunities($sortedCommunitiesStore),
             community.id,
             $unreadCommunityChannelCountsStore,
             previewingCommunity,

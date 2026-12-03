@@ -108,7 +108,7 @@ export const rows = [
         capability: "In a store build an upsell says Explore Diamond, never Get Diamond",
         legacy: ["components_mobile/home/DiamondUpgradeBox.svelte:21"],
         desktop: DESKTOP,
-        mobile: { missing: "the gates page and translate's alert say Get Diamond" },
+        mobile: { untested: "#10846: the gates page and translate's alert say Explore Diamond" },
     },
     {
         id: "store-streak-insurance",
@@ -158,14 +158,14 @@ export const rows = [
             "components_mobile/home/communities_sheet/CommunitiesScroller.svelte:55",
         ],
         desktop: DESKTOP,
-        mobile: { missing: "listed as usual: nothing in the native tree checks chatRestricted" },
+        mobile: { untested: "#10846: left out of the lists, not listed as not available" },
     },
     {
         id: "store-restricted-notice",
         capability: "In a store build opening restricted content says Content not available",
         legacy: ["components/home/Home.svelte:842", "components_mobile/home/Home.svelte:514"],
         desktop: DESKTOP,
-        mobile: { missing: "no notice: nothing in the native tree handles restrictedContent" },
+        mobile: { untested: "#10846: the shell shows it for the client's restrictedContent" },
     },
     {
         id: "store-restricted-message",
