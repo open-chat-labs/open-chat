@@ -1,6 +1,5 @@
 import type { ChatEvent, ChatSummary, EventWrapper } from "@client";
-import { untrack } from "svelte";
-import { nextClockTick } from "./messageRow";
+import { nextClockTick, PROPOSAL_CLOCK_MS } from "./messageRow";
 
 type Watched = { chat: ChatSummary | undefined; events: readonly EventWrapper<ChatEvent>[] };
 
@@ -15,21 +14,25 @@ export class ConversationClock {
     tick: number = $state(0);
 
     constructor(watched: () => Watched) {
-        const next = () => {
-            const { chat, events } = watched();
-            return nextClockTick(chat, events, Date.now());
-        };
-        // read again on each tick, so the clock stops once the last countdown ends
-        const ticking = $derived.by(() => {
-            void this.tick;
-            return next() !== undefined;
-        });
+        // when the clock last ticked (or started): the minute is counted from it, so events that
+        // change more often than that don't keep putting the next tick off
+        let last = Date.now();
+        // scheduled again on each tick and as the chat or its events change (another chat, a
+        // prize arriving), so a prize that ends sooner than the next minute ticks as it ends
         $effect(() => {
             void this.tick;
-            if (!ticking) return;
-            const delay = untrack(next);
-            if (delay === undefined) return;
-            const timer = setTimeout(() => (this.tick += 1), delay);
+            const { chat, events } = watched();
+            const now = Date.now();
+            const next = nextClockTick(chat, events, now);
+            if (next === undefined) {
+                last = now;
+                return;
+            }
+            const delay = Math.max(0, Math.min(next, last + PROPOSAL_CLOCK_MS - now));
+            const timer = setTimeout(() => {
+                last = Date.now();
+                this.tick += 1;
+            }, delay);
             return () => clearTimeout(timer);
         });
     }
