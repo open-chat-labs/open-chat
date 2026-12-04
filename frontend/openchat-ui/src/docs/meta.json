@@ -453,6 +453,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": ""
+      },
+      {
+        "name": "muted",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "count only: grey, not the accent (a muted chat's or thread's unread count)."
       }
     ],
     "group": "library"
@@ -2631,6 +2642,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The preview's text as the host renders it (markdown, mentions), shown in its place; plain text without it."
+      },
+      {
+        "name": "previewAuthorLoading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The preview's author (a group's latest message's sender) is still loading: a shimmer (SkeletonText) in place of their name, before the preview, which then leaves the name out."
       },
       {
         "name": "time",
@@ -8313,14 +8335,14 @@
       },
       {
         "name": "chats",
-        "type": "{ id: string; name: string; kind?: string; sub?: string; group?: string; grad: string; radius?: string }[]",
+        "type": "{ id: string; name: string; kind?: string; sub?: string; group?: string; grad: string; radius?: string; avatarUrl?: string }[]",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": ""
+        "doc": "A chat's avatarUrl is its picture over grad; grad alone without one."
       },
       {
         "name": "onSend",
@@ -8332,6 +8354,28 @@
         "required": false,
         "componentDefault": null,
         "doc": "Send to the picked chat: its id, its name (for display) and the optional message."
+      },
+      {
+        "name": "multi",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Tick several chats (footer \"Next · N\"), then one confirm step with one note for all of them, sent with onSendMany."
+      },
+      {
+        "name": "onSendMany",
+        "type": "(v: { chatIds: string[]; chats: string[]; message: string }) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Send, in multi: the ticked chats' ids (each once, in the order ticked), their names and the optional message."
       },
       {
         "name": "onClose",
@@ -10499,6 +10543,28 @@
         "doc": "Server-side search: called as the user types; local title filtering is then off."
       },
       {
+        "name": "searchPending",
+        "type": "SearchKind[]",
+        "default": [],
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "With onSearch, the kinds the host is still looking up: their tabs, and All, show no count until they're in."
+      },
+      {
+        "name": "onNewMessage",
+        "type": "() => boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The empty list's New message: the search takes the focus and the search typed there opens on People. The host answers whether to go on (false: it did something else, such as asking a guest to sign in). Without it the action does nothing."
+      },
+      {
         "name": "showThreads",
         "type": "boolean",
         "default": true,
@@ -10519,6 +10585,17 @@
         "required": false,
         "componentDefault": "0",
         "doc": ""
+      },
+      {
+        "name": "threadsMuted",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Only muted threads are unread: their count is grey, as a muted chat's."
       },
       {
         "name": "threadsAction",
@@ -11311,7 +11388,7 @@
         "section": null,
         "required": false,
         "componentDefault": "['search']",
-        "doc": "Extra icon buttons before the menu; strings are icon names wired through actionHandlers."
+        "doc": "Extra icon buttons before the menu; strings are icon names wired through actionHandlers. An object may carry its label and an unread dot."
       },
       {
         "name": "actionHandlers",
@@ -12496,6 +12573,17 @@
         "doc": ""
       },
       {
+        "name": "muteSpans",
+        "type": "MuteKey[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "['8h', '1w', 'always']",
+        "doc": "The mute lengths offered (all of them by default): a host that can't keep a length leaves it out."
+      },
+      {
         "name": "disappearOn",
         "type": "boolean",
         "default": true,
@@ -13653,25 +13741,47 @@
       },
       {
         "name": "ownerCount",
-        "type": "number",
+        "type": "number | null",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Owner count for the summary line (otherwise counted from `members`)."
+        "doc": "Owner count for the summary line (otherwise counted from `members`); null when it isn't known (the host holds only some members): the line gives the member total alone."
       },
       {
         "name": "adminCount",
-        "type": "number",
+        "type": "number | null",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Admin count for the summary line (otherwise counted from `members`)."
+        "doc": "Admin count for the summary line (otherwise counted from `members`); null as for ownerCount."
+      },
+      {
+        "name": "canLeave",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "The Leave entry (true by default)."
+      },
+      {
+        "name": "canCall",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "The Video call tile (true by default; tileHandlers.video is its action)."
       },
       {
         "name": "botsPart",
@@ -13770,7 +13880,7 @@
         "section": null,
         "required": false,
         "componentDefault": "[]",
-        "doc": "Pinned messages; each needs a `messageId` (passed to onOpenPinned / onUnpin)."
+        "doc": "Pinned messages; each needs a `messageId` (passed to onOpenPinned / onUnpin), and may have its author's picture (`avatarUrl`)."
       },
       {
         "name": "pinnedOnly",
@@ -13815,6 +13925,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "Host-controlled mute; omitted = kept here."
+      },
+      {
+        "name": "muteSpans",
+        "type": "MuteKey[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "['8h', '1w', 'always']",
+        "doc": "The mute lengths offered (all of them by default): a host that can't keep a length leaves it out."
       },
       {
         "name": "muteEveryone",
@@ -14950,14 +15071,14 @@
       },
       {
         "name": "onResetLink",
-        "type": "() => Promise<{ link: string }>",
+        "type": "() => Promise<{ link: string } | undefined>",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Issue a new link (the old one stops working). Hidden without it."
+        "doc": "Issue a new link (the old one stops working). Resolve `undefined` when nothing was reset and there's nothing to say (the user backed out of the host's confirm). Hidden without it."
       },
       {
         "name": "qr",
@@ -20487,7 +20608,7 @@
         "section": null,
         "required": false,
         "componentDefault": "[]",
-        "doc": "Pickable recipients (a group), when there is no fixed one; each has the user id."
+        "doc": "Pickable recipients (a group), when there is no fixed one; each has the user id, and may have their picture (`avatarUrl`) in place of the initial."
       },
       {
         "name": "to",
@@ -22417,6 +22538,17 @@
         "doc": "A platform moderator's action on this person (suspend / unsuspend). Label: resource key (or literal text). Hidden without it. It plays the exit, then calls onAction and onCancel; with `handOff` (an action that opens another dialog in this one's place) it calls onAction at once, with no exit, and the host replaces the dialog."
       },
       {
+        "name": "profileAction",
+        "type": "{ label: string; onAction: () => void }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "On your own card (isSelf), the way to your profile. Label: resource key (or literal text). Hidden without it. It plays the exit, then calls onAction and onCancel."
+      },
+      {
         "name": "online",
         "type": "boolean",
         "default": true,
@@ -22448,6 +22580,28 @@
         "required": false,
         "componentDefault": "false",
         "doc": "Their account is suspended: a Suspended tag after the name, and no online dot."
+      },
+      {
+        "name": "lastSeen",
+        "type": "string",
+        "default": "Online now",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When they were last online (\"Online now\", \"Last online 2 hours ago\"), under the handle; hidden while suspended."
+      },
+      {
+        "name": "badges",
+        "type": "{ label: string; variant: 'tag' | 'neutral' | 'chit' }[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "Badges under the name (Diamond, streak, CHIT, their roles), drawn by Badge. Labels: resource keys (or literal text); a chit badge's is the amount."
       },
       {
         "name": "cover",
@@ -22514,6 +22668,17 @@
         "required": false,
         "componentDefault": "null",
         "doc": ""
+      },
+      {
+        "name": "muteSpans",
+        "type": "MuteKey[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "['8h', '1w', 'always']",
+        "doc": "The mute lengths offered (all of them by default): a host that can't keep a length leaves it out."
       },
       {
         "name": "fav",
@@ -22706,7 +22871,7 @@
         "section": null,
         "required": false,
         "componentDefault": "[]",
-        "doc": "Community members you can add, each with a userId (the initial list; onSearch can find more)."
+        "doc": "Community members you can add, each with a userId and maybe their picture (`avatarUrl`) (the initial list; onSearch can find more)."
       },
       {
         "name": "onSearch",

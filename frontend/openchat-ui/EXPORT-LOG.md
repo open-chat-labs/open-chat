@@ -1524,4 +1524,45 @@
 ## 2026-12-03 — PrizeBuilderDialog: the old builders' CHIT and account age ranges (#10813), by hand
 - `PrizeBuilderDialog`: the minimum CHIT earned chips are the app's bands, 10k, 25k, 50k, 100k, 250k, 500k and 1m (were 1k to 100k); 1m shows as "1m". The minimum account age keeps its chips (7 to 365 days) and adds a field below them for any whole number of days (`ui.prizeBuilderDialog.customAge`, new), as the old desktop builder took any number. A typed age applies as it's typed and leaves the picker open. No props changed, so `meta.json` is as it was.
 - Used by the app: the web composer's prize builder (v3 web UI polish, #10813).
+
+## 2026-12-03 — chat list: muted counts, pending search counts, loading senders, New message, by hand
+- `ChatRow`: a muted chat's unread count is grey (`--overlay-2` behind `--ink-3`, SegmentedTabs' unpicked count), not the accent. New `previewAuthorLoading`: the preview's sender is still loading, so a `SkeletonText` shows in place of their name.
+- `Badge`: new `muted`, the same grey for a count.
+- `ChatListPanel`: new `threadsMuted` (the Thread replies count in grey when only muted threads are unread); new `searchPending` (with `onSearch`, the kinds still being looked up have no count on their tab, nor has All); new `onNewMessage`, the empty list's New message, which focuses the search so the search typed there opens on People (the host returns false to stop it, as for a guest). `previewAuthorLoading` passes through to its rows.
+- `lib/searchTabs`: `searchTabBadges` takes the pending kinds and gives `null` for their badges and All's.
+- `meta.json` updated for the new props.
+- Used by the app: the web chat list (and the native Chats rows' `previewAuthorLoading`).
+
+## 2026-12-03 — the group panel's Leave, call tile, role counts and mute lengths (#10822), by hand
+- `MuteKey` (`'8h' | '1w' | 'always'`) moves to `lib/types.ts`, shared by `GroupPanel`, `DmPanel` and `UserDialog`, which each had their own copy.
+- `GroupPanel`, `DmPanel`, `UserDialog`: `muteSpans` (optional, every length by default), the lengths their mute menus offer. A host that can't keep a length leaves it out.
+- `GroupPanel`: `canLeave` (optional, true by default) hides the ⋯ menu's Leave; `canCall` (optional, true by default) hides the Video call tile, whose action is `tileHandlers.video`.
+- `GroupPanel`: `ownerCount` / `adminCount` may be `null`, for a host that holds only some members and so can't count them: the summary line gives the member total alone (`ui.groupPanel.memberCount`).
+- `meta.json` updated (the new props; `ownerCount` and `adminCount`'s type and doc).
+- Used by the app: the web group panel offers Leave only when the user can leave, wires the Video call tile to the header's call, gives a large chat's member total without role counts, and offers only "Until I turn it back on" in every mute menu (the client keeps no mute length yet, #1255).
+
+## 2026-12-03 — ConversationHeader: an action's label and unread dot (#10802), by hand
+- `ConversationHeader`: an `actions` object may carry `label` (its IconButton's accessible name and tooltip; IconButton's own for the icon without it) and `dot` (an 8px accent dot on the button's corner, ringed in the header's surface). `meta.json` updated (`ConversationHeader.actions`' doc).
+- Used by the app: the web conversation header's pinned messages button, named "Pinned messages" and dotted while there are unread pinned messages, as the old desktop header's pin was.
+
+## 2026-12-03 — InviteDialog: reset confirm, the Add tab's heading, switching on, no gates line (#10821), by hand
+- `onResetLink` may resolve `undefined`: nothing was reset (the user backed out of the host's confirm), so no toast and the link stays. `meta.json` updated.
+- The Add tab's "<community> MEMBERS" heading shows only over a list: with no `communityMembers` and no search it was a heading over nothing.
+- Share link: while sharing is being switched on and the link isn't in yet, a spinner shows where the link will be (it was blank for several seconds).
+- The "Anyone with the link can join" box drops its body, `ui.inviteDialog.gatesIgnored` ("Access gates are ignored for people who join by link"), which was untrue: the group and community canisters skip gates only for an explicit invitation, not for an invite code.
+- Used by the app: the web Manage dialog's Invite & share page (v3 web UI polish, #10821).
+
+## 2026-12-03 — UserDialog: last seen, badges and your own profile (#10810), by hand
+- `UserDialog`: new `lastSeen` (when they were last online, under the handle, hidden while suspended), `badges` (a wrapping row of `Badge`s under the name: Diamond, streak, CHIT, their roles) and `profileAction` (on your own card, `isSelf`, a footer button to your profile, styled as Message with the user icon; it plays the exit, then calls `onAction` and `onCancel`). The old desktop card showed all of these.
+- `meta.json`: the three props added to `UserDialog`'s entry.
+- Used by the app: the web user card (v3 web UI polish, #10810).
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — pickers: people's pictures, and ChatPicker's multi-select (#10798), by hand
+- `ChatPicker`: a chat's `avatarUrl`, its picture over `grad` (the gradient alone without one, or while it loads), in the list and on the confirm step. New `multi` and `onSendMany`, as the design's `ChatPicker` has them: each row has a round tick in place of the chevron and a click ticks or unticks it; a footer names the ticked chats ("A and B", "A, B and 3 more") or says "Pick one or more chats", with "Next · N" (disabled until something is ticked); Next opens the one confirm step, its recipient the joined names with the first chat's face, and Send calls `onSendMany({ chatIds, chats, message })` with each ticked chat once. The ticks stay while the search changes, and Back keeps them. The design's `onSendMany` passes names; this passes ids too, as `onSend` does. New `ui.chatPicker` keys: `manyChats`, `next`, `pickSome`, `twoChats`.
+- `UserGroupDialog`: `UserGroupPerson.avatarUrl`, their picture over their colour, in the search results and the members.
+- `GroupPanel`: a pinned message's `avatarUrl`, its author's picture (passed to its `MessageGroup`).
+- `SendCryptoDialog`: `CryptoMember.avatarUrl`, their picture over `grad` in place of the initial, in the recipient button and the member picker.
+- `meta.json` updated (`ChatPicker.chats`, `multi`, `onSendMany`; `GroupPanel.pinned`; `SendCryptoDialog.members`; `UserGroupDialog.people`).
+- Used by the app: the share and forward pickers, the user group editor, the pinned messages and Send crypto (v3 web UI polish, #10798). Forwarding now picks several chats.
+- `avatarUrl` is not in the design export: to take back to it. `multi` is the design's.

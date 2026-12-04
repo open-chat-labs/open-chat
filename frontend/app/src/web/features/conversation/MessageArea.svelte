@@ -119,6 +119,8 @@
     import DailyResultBoard from "@src/core/dailyPuzzle/DailyResultBoard.svelte";
     import ModerationReportCard from "../moderation/ModerationReportCard.svelte";
     import ReportedMessageCard from "../moderation/ReportedMessageCard.svelte";
+    import PriceChartCard from "../cashtag/PriceChartCard.svelte";
+    import MiniAppCard from "../miniApp/MiniAppCard.svelte";
     import { cardOffersPlayWith } from "@src/logic/dailyPuzzle/dailyResultCard";
     import { DailyResultVerifier } from "@src/logic/dailyPuzzle/dailyResultVerifier.svelte";
     import { openLinked } from "../app/linkedDialogs.svelte";
@@ -223,7 +225,6 @@
         enterSend,
         lowBandwidth,
     } from "@src/stores/settings";
-    import { messageToForwardStore } from "@src/stores/messageToForward";
     import { quickReactions } from "@src/stores/quickReactions";
     import { composerBuildersOff, disableTipsFeature } from "@src/utils/features";
     import {
@@ -1568,20 +1569,6 @@
         }
     }
 
-    // a message forwarded here (ForwardDialogScreen) goes out as the chat opens, as in the old
-    // trees, so the client can ask for its rules first
-    $effect(() => {
-        if (thread !== undefined) return;
-        const current = chat;
-        void contextKey;
-        untrack(() => {
-            const forwarding = $messageToForwardStore;
-            if (forwarding === undefined) return;
-            messageToForwardStore.set(undefined);
-            client.forwardMessage({ chatId: current.id }, forwarding, "prompt");
-        });
-    });
-
     // the composer starts again from the draft's text when something outside it writes the text
     // (a share taken in below): it reads the draft's text only as it mounts
     let composerGeneration = $state(0);
@@ -2068,13 +2055,25 @@
                     <DailyResultBoard {content} />
                 {/if}
             {/snippet}
-            <!-- the moderation channel's report cards, which the library leaves to the app
-                 (MessageGroup's customContent; L6c) -->
-            {#snippet reportCard(_: number)}
+            <!-- the moderation channel's report cards, a bot's price chart and its game, which the
+                 library leaves to the app (MessageGroup's customContent; L6c, #10806) -->
+            {#snippet customCard(_: number)}
                 {#if content.kind === "moderation_report_content"}
                     <ModerationReportCard {content} onOpenDialog={(d) => screen.dialogs.open(d)} />
                 {:else if content.kind === "reported_message_content"}
                     <ReportedMessageCard {content} />
+                {:else if content.kind === "price_chart_content"}
+                    <PriceChartCard {content} />
+                {:else if content.kind === "mini_app_content"}
+                    <!-- its game is fixed for the card's life -->
+                    {#key msg.messageId}
+                        <MiniAppCard
+                            {content}
+                            messageContext={where}
+                            messageId={msg.messageId}
+                            senderId={msg.sender}
+                            blockLevelMarkdown={msg.blockLevelMarkdown} />
+                    {/key}
                 {/if}
             {/snippet}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -2142,8 +2141,10 @@
                     messages={messagesFor(row, body, markdown !== undefined, evt, offers, preview)}
                     customContent={row.message.kind === "custom"
                         ? {
-                              moderation_report_content: reportCard,
-                              reported_message_content: reportCard,
+                              moderation_report_content: customCard,
+                              reported_message_content: customCard,
+                              price_chart_content: customCard,
+                              mini_app_content: customCard,
                           }
                         : undefined}
                 />

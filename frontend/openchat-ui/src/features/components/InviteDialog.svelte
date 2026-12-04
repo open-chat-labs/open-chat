@@ -4,7 +4,8 @@
      footer on Share link, and the host can switch tabs through initialTab.
      People are picked by id. Adding, inviting, switching link sharing, resetting the link and sharing it to a chat all
      wait on the host: the picks are only cleared (and the toast only shown) once it resolves; a rejection keeps them
-     and shows an error. The link comes from the host (`shareLink`); without it the link, QR and share are hidden.
+     and shows an error. The link comes from the host (`shareLink`); without it the link, QR and share are hidden, and
+     a spinner shows while sharing is being switched on.
      It can't be dismissed while a host call is pending (lib/behaviours/dialog.svelte.ts); the sharing switch is
      optimistic and falls back to the host's value if the latest change is rejected (optimistic.svelte.ts). -->
 <script lang="ts" module>
@@ -29,6 +30,7 @@
   import Field from '../../lib/components/Field.svelte';
   import MemberRow from '../../lib/components/MemberRow.svelte';
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
+  import Spinner from '../../lib/components/Spinner.svelte';
   import Toggle from '../../lib/components/Toggle.svelte';
   import UndoToast from '../../lib/components/UndoToast.svelte';
   import { getToastHost, ToastLayer } from '../../lib/toasts.svelte';
@@ -55,8 +57,9 @@
     shareLink?: string;
     /** Turn link sharing on or off. Rolls back with an error if it rejects; the switch is read-only without it. */
     onShareToggle?: (on: boolean) => Promise<unknown> | void;
-    /** Issue a new link (the old one stops working). Hidden without it. */
-    onResetLink?: () => Promise<{ link: string }>;
+    /** Issue a new link (the old one stops working). Resolve `undefined` when nothing was reset and there's nothing to
+     *  say (the user backed out of the host's confirm). Hidden without it. */
+    onResetLink?: () => Promise<{ link: string } | undefined>;
     /** Renders a QR code for the link (the host brings the QR library). The QR card is hidden without it. */
     qr?: Snippet<[string]>;
     /** Which share copy to use: "group", "channel" or "community". */
@@ -296,6 +299,7 @@
       showToast(t('ui.inviteDialog.failed'), 'neutral');
       return;
     }
+    if (result.value === undefined) return;
     linkOverride = result.value.link;
     showToast(t('ui.inviteDialog.linkReset'));
   }
@@ -372,7 +376,7 @@
           {/if}
 
           <div class="list-block">
-            <span class="list-label start">{aq ? t('ui.inviteDialog.searchResults') : t('ui.inviteDialog.communityMembers', { community: communityName.toUpperCase() })}</span>
+            {#if aq || addPool.length > 0}<span class="list-label start">{aq ? t('ui.inviteDialog.searchResults') : t('ui.inviteDialog.communityMembers', { community: communityName.toUpperCase() })}</span>{/if}
             <div class="rows">
               {#each addPool as u}
                 {@const member = inChannel.includes(u.id)}
@@ -461,7 +465,6 @@
                   <span class="warning-icon"></span>
                   <span class="warning-title">{t('ui.inviteDialog.anyoneCanJoin')}</span>
                 </div>
-                <span class="warning-body">{t('ui.inviteDialog.gatesIgnored')}</span>
               </div>
 
               <div class="link-box">
@@ -487,6 +490,8 @@
                 </div>
               {/if}
             </div>
+          {:else if shareOn && share.pending}
+            <div class="share-busy"><Spinner size={24} /></div>
           {/if}
         {/if}
       </div>
@@ -961,10 +966,10 @@
     text-wrap: pretty;
   }
 
-  .warning-body {
-    font: var(--weight-regular) var(--text-md) / 1.5 var(--font-sans);
-    color: var(--ink-3);
-    text-wrap: pretty;
+  .share-busy {
+    display: flex;
+    justify-content: center;
+    padding: var(--space-18);
   }
 
   .link-box,

@@ -96,6 +96,8 @@ test("ICP sent in a direct chat reaches the other person's wallet @desktop-only"
     const dialog = a.page.getByRole("dialog", { name: "Send crypto" });
     await dialog.getByRole("textbox", { name: "Amount" }).fill("0.2");
     await dialog.getByRole("button", { name: "Attach" }).click();
+    // Send crypto asks once more before attaching: transfers can't be reversed (#10813)
+    await a.page.getByRole("button", { name: "Confirm", exact: true }).click();
     await a.page.getByRole("button", { name: "Send message" }).click();
 
     await expect.poll(() => icpBalance(b)).toBe(before + 20_000_000n);

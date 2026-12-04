@@ -17,7 +17,6 @@
         chatIdentifierToString,
         chatsInitialisedStore,
         allServerChatsStore,
-        chatListSearchResults,
         chatSummariesListStore,
         chatSummariesStore,
         currentUserIdStore,
@@ -46,7 +45,6 @@
         unreadFavouriteCountsStore,
         ownGroupAvatarUrl,
         ownUserAvatarUrl,
-        type ChatListSearchResults,
         type ChatSummary,
         type OpenChat,
         anonUserStore,
@@ -86,7 +84,14 @@
         type ChatListRow,
         type RowContext,
     } from "@src/logic/chats/chatRow";
-    import { botAvatarUrl, outsideList, searchTerm } from "@src/logic/chats/chatSearch";
+    import {
+        botAvatarUrl,
+        chatListSearchProgress,
+        outsideList,
+        pendingSearchTabs,
+        searchTerm,
+        type ChatListSearchProgress,
+    } from "@src/logic/chats/chatSearch";
     import { chatListFilterStore, favouritesListFilterStore } from "@src/stores/settings";
     import { listFilterIndex, listFilterMemory, rememberListFilter } from "./listFilter";
     import { OnlineUsers } from "@src/logic/chats/onlineUsers.svelte";
@@ -136,9 +141,11 @@
     // people, bots and public groups on OpenChat, outside the list (the client's searchChatList;
     // the groups at the user's request of 2026-11-12, web/04 has none)
     // each kind of result shows as it arrives: the people don't wait for the group index
-    const found = new TermSearch<ChatListSearchResults>((term, soFar) =>
-        chatListSearchResults(client.searchChatList(term, { groups: true }), soFar),
+    const found = new TermSearch<ChatListSearchProgress>((term, soFar) =>
+        chatListSearchProgress(client.searchChatList(term, { groups: true }), soFar),
     );
+    // the People and Groups tabs show no count until their answer is in, rather than 0
+    const searchPending = $derived(pendingSearchTabs(found.results, searchTerm(query)));
     onDestroy(() => found.dispose());
     // and the people found go with it: a new scope starts with nothing looked up
     $effect(() => {
@@ -273,9 +280,9 @@
         // what has arrived: all of it, or the kinds in so far while the rest is on its way
         const arrived =
             results.kind === "found"
-                ? results.found
+                ? results.found.found
                 : results.kind === "searching"
-                  ? results.soFar
+                  ? results.soFar?.found
                   : undefined;
         if (term === "" || results.kind === "idle" || results.term !== term || !arrived) {
             return { people: [], groups: [] };
@@ -313,7 +320,8 @@
     const people = $derived(searchRows.people.map(({ row }) => row));
     const groups = $derived(searchRows.groups.map(({ row }) => row));
 
-    // the route scope's thread replies: the unmuted count, else the muted one (unreadCountShown)
+    // the route scope's thread replies: the unmuted count, else the muted one, in grey
+    // (unreadCountShown)
     const threadCount = $derived(
         unreadCountShown(
             scopeUnreadCounts(scope, {
@@ -321,7 +329,7 @@
                 favourite: $unreadFavouriteCountsStore,
                 communityChannels: $unreadCommunityChannelCountsStore,
             }).threads,
-        ).count,
+        ),
     );
 
     async function setPinned(chatId: ChatSummary["id"], pin: boolean) {
@@ -466,12 +474,15 @@
             : $_(chrome.searchPlaceholderKey)}
         {query}
         {onSearch}
+        {searchPending}
+        onNewMessage={() => !signInFirst(client)}
         showTabs={chrome.showTabs}
         {selectedFilter}
         onFilter={(i) => rememberListFilter(filterStore, i)}
         showThreads={$numberOfThreadsStore > 0}
         scrollThreads
-        {threadCount}
+        threadCount={threadCount.count}
+        threadsMuted={threadCount.muted}
         threadsAction={() => navigate(withQueryStringFlag("threads"), "overlay")}
         loading={chatListLoading(
             $chatsInitialisedStore,

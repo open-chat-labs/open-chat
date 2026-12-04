@@ -36,6 +36,7 @@ export function nativeChatRow(
     return {
         title: row.title,
         preview: row.preview,
+        previewAuthorLoading: row.previewAuthorLoading,
         previewIcon: row.previewIcon,
         time: row.time,
         kind: row.kind,
