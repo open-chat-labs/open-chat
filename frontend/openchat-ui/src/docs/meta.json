@@ -21304,6 +21304,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "onDetails",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The offer's amounts tapped: the host shows its details (who took it, its escrow transfers). Without it the amounts are only shown."
       }
     ],
     "group": "library"

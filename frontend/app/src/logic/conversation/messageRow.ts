@@ -89,6 +89,7 @@ import { threadUnreadCount } from "@src/logic/threads/threadRead";
 import { typedMentions, type MentionLookups } from "./typedMentions";
 import { linkPreviews } from "./linkPreview";
 import { isRevealedDeleted } from "./messageOffer";
+import { voterFaces } from "./pollVote";
 import { formatSolveTime, gameNameKey, tierKey } from "@src/logic/dailyPuzzle/dailyPuzzle.svelte";
 import { cardNumbers, type CardVerification } from "@src/logic/dailyPuzzle/dailyResultCard";
 
@@ -1099,6 +1100,7 @@ function pollMessage(
         options: config.options.map((label, i) => ({
             label,
             votes: votesForAnswer(content, i),
+            voters: voterFaces(content, i, view.showVotes, ctx),
         })),
         multiple: config.allowMultipleVotesPerUser,
         publicVotes: !config.anonymous,

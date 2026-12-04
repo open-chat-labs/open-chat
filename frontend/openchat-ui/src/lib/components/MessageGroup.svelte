@@ -17,12 +17,12 @@
      bottom end corner (a relayed message's platform, by hand, 2026-12-03). -->
 <script lang="ts">
   import { useT } from '../i18n';
-  import { onDestroy, type ComponentProps, type Snippet } from 'svelte';
+  import { onDestroy, tick, type ComponentProps, type Snippet } from 'svelte';
   import type { GroupMessage } from '../types';
   import Avatar from './Avatar.svelte';
   import ChatBubble from './ChatBubble.svelte';
   import DailyResultMessage from './DailyResultMessage.svelte';
-  import { barBeside, barPlacement, overBubble, type BarPlacement } from '../hoverBar';
+  import { BAR_W, barBeside, barPlacement, overBubble, type BarPlacement } from '../hoverBar';
   import ReactionChips from './ReactionChips.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
   import FileMessage from './FileMessage.svelte';
@@ -158,6 +158,8 @@
 
   let hover = $state(-1);
   let bar = $state<BarPlacement>({ left: 8 });
+  // the bar's width as last measured: a bar with fewer buttons than it can hold is shorter (lib/hoverBar)
+  let barW = BAR_W;
 
   // gesture bookkeeping (never rendered)
   let touch = false;
@@ -221,11 +223,21 @@
   // bubble and its popover
   const besideBar = (m: GroupMessage) => barBeside(m);
 
-  function showBar(i: number) {
-    const b = bubbleOf(rows[i]);
-    const m = messages[i];
-    bar = b && m ? barPlacement(b, rows[i].getBoundingClientRect().width, besideBar(m), mirrored) : { left: 8 };
+  async function showBar(i: number) {
+    const place = () => {
+      const b = bubbleOf(rows[i]);
+      const m = messages[i];
+      bar = b && m ? barPlacement(b, rows[i].getBoundingClientRect().width, besideBar(m), mirrored, barW) : { left: 8 };
+    };
+    place();
     hover = i;
+    // placed again at its measured width once it's laid out, before it's painted
+    await tick();
+    const el = hover === i ? rows[i]?.querySelector<HTMLElement>('[data-msg-acts]') : null;
+    if (el && el.offsetWidth !== barW) {
+      barW = el.offsetWidth;
+      place();
+    }
   }
 
   // own text: right = edit, left = reply · everything else: right = reply, left = forward;
@@ -368,7 +380,7 @@
       const w = rows[i], b = bubbleOf(w);
       if (w && b) {
         const x = e.clientX - w.getBoundingClientRect().left;
-        over = overBubble(x, b, besideBar(m), mirrored);
+        over = overBubble(x, b, besideBar(m), mirrored, barW);
       }
     }
     if (over && hover !== i) {
@@ -378,7 +390,7 @@
         pending = i;
         hoverTimer = setTimeout(() => {
           pending = null;
-          showBar(i);
+          void showBar(i);
         }, 350);
       }
     } else if (!over) {
@@ -525,7 +537,7 @@
         data-msg={m.id ?? ''}
         onmousemove={(e) => mouseMove(e, i, m)}
         onmouseleave={() => leave(i)}
-        onfocusin={() => barred(m) && !touch && hover !== i && showBar(i)}
+        onfocusin={() => barred(m) && !touch && hover !== i && void showBar(i)}
         onfocusout={(e) => !rows[i]?.contains(e.relatedTarget as Node | null) && hover === i && (hover = -1)}
         oncontextmenu={(e) => contextMenu(e, i, m)}
         onkeydown={(e) => keyDown(e, i, m)}

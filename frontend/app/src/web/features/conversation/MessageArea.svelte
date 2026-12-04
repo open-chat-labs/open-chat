@@ -301,7 +301,10 @@
     import { askToSignIn, signInFirst } from "@src/logic/auth/guestPass";
     import { observeRead } from "@src/core/observeRead";
     import { stickyDateTop } from "@src/core/stickyDateTop";
-    import { votePoll } from "@src/logic/conversation/pollVote";
+    import { pollVotesList, votePoll } from "@src/logic/conversation/pollVote";
+    import { swapProgress, swapTimeline, withoutLinks } from "@src/logic/conversation/swapProgress";
+    import PollVotesDialog from "./PollVotesDialog.svelte";
+    import SwapDetailsDialog from "./SwapDetailsDialog.svelte";
     import {
         FirstUnread,
         firstUnreadOnOpen,
@@ -1719,9 +1722,11 @@
             openMedia,
             openUrl: (url) => window.open(url, "_blank", "noopener"),
             swap: (m, content, action) => startSwap(where, m, content, action),
+            swapDetails: (m, content) => (swapDetails = { sender: m.sender, content }),
             claim,
             claiming: (messageId) => $claimsStore.has(messageId),
             vote: (m, content, next) => vote(where, m, content, next),
+            viewVotes: (m, content) => viewVotes(m, content),
             voteOnProposal: (m, content, adopt) => voteProposal(m, content, adopt),
             openProposal: (content) => window.open(proposalPage(client, content), "_blank", "noopener"),
             // a result card's Play: today's puzzle of its game (?chit=puzzle:<gameId>)
@@ -1752,6 +1757,50 @@
         if ((await votePoll(client, chat, me, msg, content, next, rootIndex)) === "failed") {
             toastStore.showFailureToast(i18nKey("poll.voteFailed"));
         }
+    }
+
+    // a public poll's who-voted list (never an anonymous poll's: pollVoters), its voters' users
+    // loaded as it opens
+    let votesOf = $state<{ sender: string; content: PollContent }>();
+    const pollVotes = $derived(
+        votesOf === undefined
+            ? undefined
+            : pollVotesList(votesOf.content, { me, sender: votesOf.sender }, $allUsersStore),
+    );
+
+    function viewVotes(msg: Message, content: PollContent) {
+        votesOf = { sender: msg.sender, content };
+        const missing = pollVotesList(content, { me, sender: msg.sender }, $allUsersStore).missing;
+        if (missing.length > 0) void client.getMissingUsers(missing);
+    }
+
+    // a swap offer's details (who took it, its escrow transfers), as the old trees' P2PSwapProgress,
+    // its words without the links they have there
+    let swapDetails = $state<{ sender: string; content: P2PSwapContent }>();
+
+    function swapDetailsText(sender: string, content: P2PSwapContent) {
+        const progress = swapProgress(content);
+        const name = (userId: string) => client.displayName($allUsersStore.get(userId));
+        const values = {
+            token0: content.token0.symbol,
+            token1: content.token1.symbol,
+            amount0: client.formatTokens(content.token0Amount, content.token0.decimals),
+            amount1: client.formatTokens(content.token1Amount, content.token1.decimals),
+            user0: name(sender),
+            user1: progress.takenBy === undefined ? "" : name(progress.takenBy),
+            // the links' targets, dropped with the links
+            token0TxnIn: "",
+            token0TxnOut: "",
+            token1TxnIn: "",
+            token1TxnOut: "",
+        };
+        return {
+            title: $_("p2pSwap.swapTokenTo", { values }),
+            steps: swapTimeline(progress).map((step) => ({
+                ...step,
+                label: withoutLinks($_(step.label, { values })),
+            })),
+        };
     }
 
     // a vote on a proposal (it shows at once); why it didn't go through, in a dialog or a toast, as
@@ -2403,6 +2452,16 @@
 {/if}
 {#if viewing !== undefined}
     <MediaViewer content={viewing} onClose={() => (viewing = undefined)} />
+{/if}
+{#if pollVotes !== undefined}
+    <PollVotesDialog votes={pollVotes} onClose={() => (votesOf = undefined)} />
+{/if}
+{#if swapDetails !== undefined}
+    {@const details = swapDetailsText(swapDetails.sender, swapDetails.content)}
+    <SwapDetailsDialog
+        title={details.title}
+        steps={details.steps}
+        onClose={() => (swapDetails = undefined)} />
 {/if}
 
 <style lang="scss">

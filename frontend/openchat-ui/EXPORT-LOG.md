@@ -1587,4 +1587,10 @@
 - No amount text has more decimals than its token, so what's shown is what's sent. A typed or pasted amount is cut to the token's decimals as it's typed (`capAmount`, as WalletSend's typed amounts are), and again when another token is picked or the swap is flipped. `SwapOfferDialog`'s price chips fill the ask in at 4 significant digits rounded to the asked token's unit (`askText`); they used to give "0.0000008548" for an 8-decimal token, which asked for 85 units, and could give exponent form ("1.234e-7", read back as 1.2347).
 - `lib/amount.ts`: `textUnits`, `unitsInput`, `formatUnits`, `shareUnits`, `capAmount`, `askText`, spec'd. `meta.json` (`pricing`, `depositFees`) and the docs' sample tokens updated.
 - Used by the app: the web composer's Send crypto, Prize and Swap builders.
+
+## 2026-12-03 — a swap offer's details, and the hover bar at its measured width (#10807), by hand
+- `SwapOffer`: `onDetails` (optional): the amounts are a button that opens the offer's details. Without it they're only shown, as before. `meta.json` (the new prop).
+- `SwapOffer`: the amounts as a button take Enter and Space as a button does, and are a static `role="button"` (two branches over one `legsBody` snippet), so svelte-check has no a11y warning for them.
+- `lib/hoverBar`: `barPlacement` and `overBubble` take the bar's width (`barW`, default `BAR_W`, the widest bar). `MessageGroup` measures the bar it shows once it's laid out and places it again at that width, so a bar with fewer buttons sits at the bubble's end too; the pointer's way to a bar beside a deleted placeholder uses it as well.
+- Used by the app: the web conversation's swap offers open a details dialog (DialogShell, ProgressTimeline); every message's hover bar.
 - Not in the design export: to take back to it.
