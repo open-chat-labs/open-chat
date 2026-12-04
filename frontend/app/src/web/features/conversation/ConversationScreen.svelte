@@ -189,7 +189,12 @@
     const chatKey = $derived(chat === undefined ? undefined : chatIdentifierToString(chat.id));
     const searchOpen = $derived(searchFor !== undefined && searchFor === chatKey);
     $effect(() => {
-        if (chatKey !== untrack(() => searchFor)) untrack(closeSearch);
+        if (chatKey === untrack(() => searchFor)) return;
+        // the old chat's match stays marked in the list, which outlives the chat
+        untrack(() => {
+            if (searchFor !== undefined) area?.clearSearchMatch();
+            closeSearch();
+        });
     });
 
     const search = new ChatSearch({
