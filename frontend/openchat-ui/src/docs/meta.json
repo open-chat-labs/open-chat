@@ -18667,14 +18667,14 @@
       },
       {
         "name": "pricing",
-        "type": "(token: PrizeToken, amount: number, winners: number) => { fees: number; min: number }",
+        "type": "(token: PrizeToken, amount: bigint, winners: number) => { fees: bigint; min: bigint }",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "The host's prices for `amount` among `winners`: every fee on top of the amount, and the least the amount can be. Without it a fee per winner plus one for the fund, and `minPer` a winner."
+        "doc": "The host's prices for `amount` (in the token's smallest unit) among `winners`: every fee on top of the amount, and the least the amount can be, in the same units. Without it a fee per winner plus one for the fund, and `minPer` a winner."
       },
       {
         "name": "onAttach",
@@ -21353,14 +21353,14 @@
       },
       {
         "name": "depositFees",
-        "type": "(token: CryptoToken) => number",
+        "type": "(token: CryptoToken) => bigint",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "What an offer of a token costs on top of the amount offered (the escrow deposit's fees): two of its fees without it."
+        "doc": "What an offer of a token costs on top of the amount offered (the escrow deposit's fees), in its smallest unit: two of its fees without it."
       },
       {
         "name": "onAttach",
