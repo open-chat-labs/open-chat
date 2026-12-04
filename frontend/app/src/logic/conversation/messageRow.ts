@@ -1,6 +1,11 @@
 import {
+    BRIDGE_PLATFORM_NAMES,
     OPENCHAT_BOT_USER_ID,
     allowsVoteChange,
+    bridgedAuthorName,
+    bridgedFrom,
+    bridgedUserKey,
+    chatIdentifiersEqual,
     buildUsernameList,
     customEmojis,
     formatClock,
@@ -10,6 +15,7 @@ import {
     i18nKey,
     isCriticalProposal,
     isDeletedWebhook,
+    linkedAuthor,
     neuronLabel,
     ogPreviewCard,
     ownUserAvatarUrl,
@@ -17,6 +23,7 @@ import {
     prizeView,
     referralLink,
     proposalOutcome,
+    shouldShowAsMe,
     proposalTopicLabel,
     proposalVotePercent,
     proposalVoteStatus,
@@ -30,6 +37,9 @@ import {
     twitchWatchUrl,
     votesForAnswer,
     waveformLevels,
+    type BridgePlatform,
+    type BridgedUserSummary,
+    type ChatIdentifier,
     type ChatSummary,
     type CustomEmoji,
     type CryptocurrencyContent,
@@ -56,6 +66,7 @@ import {
     type ProposalVoteStatus,
     type ReadonlyMap,
     type ResourceKey,
+    type SenderContext,
     type TokenExchangeRates,
     type ThreadSummary,
     type TipsReceived,
@@ -73,6 +84,7 @@ import { disableClaimPrizeFeature } from "@src/utils/features";
 import { swatchFor, type Swatch } from "@src/logic/swatch";
 import { findUser } from "@src/utils/user";
 import { NamedNeurons } from "@src/stores/namedNeurons";
+import { BRIDGE_PLATFORM_ICONS } from "@src/utils/bridgedAccounts";
 import { threadUnreadCount } from "@src/logic/threads/threadRead";
 import { typedMentions, type MentionLookups } from "./typedMentions";
 import { linkPreviews } from "./linkPreview";
@@ -168,6 +180,33 @@ export type ConversationContext = {
     proposalVote: (messageId: bigint) => ProposalVoteStatus | undefined;
     /** What a daily puzzle's result card shows that isn't in the message (`DailyResultView`). */
     dailyResult: (content: DailyResultContent) => DailyResultView;
+    /**
+     * Who a message a bridge bot relayed from another platform is shown as from (`RelayedAuthor`);
+     * none for any other message.
+     */
+    relayed: (senderContext: SenderContext | undefined) => RelayedAuthor | undefined;
+    /**
+     * The name of a linked message's sender (`linkedQuotes`): as `userName` for one in this chat, and
+     * without this chat's webhooks for one in another, whose webhooks aren't held.
+     */
+    linkedUserName: (userId: string, chatId: ChatIdentifier) => string;
+};
+
+/**
+ * Who a message a bridge bot relayed is shown as from, as the old trees show it: the OpenChat user
+ * who linked the account it came from (their name and picture), else the account's own profile,
+ * with its platform's logo over the picture either way. Only its look follows the link: what the
+ * reader can do with it (edit, delete) still goes by who sent it, the bridge bot (`messageOffer`).
+ */
+export type RelayedAuthor = {
+    /** The OpenChat user who linked the account (`linkedAuthor`); none where no one has. */
+    userId: string | undefined;
+    /** The linked user's name, else the account's (`bridgedAuthorName`), else "A Telegram user". */
+    name: string;
+    avatarUrl: string | undefined;
+    /** Whose colour it has: the linked user's, else the account's (by its `bridgedUserKey`). */
+    colorId: string;
+    platform: BridgePlatform;
 };
 
 /**
@@ -237,8 +276,56 @@ export type MessageRow = {
     color: SenderColor;
     /** The sender's own picture (ConversationContext's `avatar`), over `color`. */
     avatarUrl?: string;
+    /** A relayed message's platform's logo, over the picture (`RelayedAuthor`). */
+    avatarBadge?: { url: string; label: string };
     message: GroupMessage;
 };
+
+/**
+ * Who a row shows a message as from: its sender, or for one a bridge bot relayed, whoever it's
+ * relayed for (`RelayedAuthor`), on the reader's side when that's their own linked account
+ * (`shouldShowAsMe`).
+ */
+export function rowSender(
+    msg: Pick<Message, "sender" | "senderContext">,
+    ctx: Pick<ConversationContext, "me" | "userName" | "avatar" | "relayed">,
+): Omit<MessageRow, "message"> {
+    const relayed = ctx.relayed(msg.senderContext);
+    if (relayed === undefined) {
+        return {
+            side: msg.sender === ctx.me ? "sent" : "received",
+            senderName: ctx.userName(msg.sender),
+            color: senderColor(msg.sender),
+            avatarUrl: ctx.avatar(msg.sender),
+        };
+    }
+    return {
+        side: shouldShowAsMe(msg.sender === ctx.me, relayed.userId, ctx.me) ? "sent" : "received",
+        senderName: relayed.name,
+        color: senderColor(relayed.colorId),
+        avatarUrl: relayed.avatarUrl,
+        avatarBadge: {
+            url: BRIDGE_PLATFORM_ICONS[relayed.platform],
+            label: BRIDGE_PLATFORM_NAMES[relayed.platform],
+        },
+    };
+}
+
+/**
+ * Who a quote names as a quoted message's author: "You" for the reader's own (theirs, or relayed
+ * from their linked account), whoever a relayed message is relayed for (`RelayedAuthor`), else its
+ * sender (`name`, `userName` by default).
+ */
+export function quoteAuthor(
+    senderId: string,
+    senderContext: SenderContext | undefined,
+    ctx: Pick<ConversationContext, "me" | "you" | "userName" | "relayed">,
+    name: (userId: string) => string = ctx.userName,
+): string {
+    const relayed = ctx.relayed(senderContext);
+    if (shouldShowAsMe(senderId === ctx.me, relayed?.userId, ctx.me)) return ctx.you;
+    return relayed?.name ?? name(senderId);
+}
 
 type MediaKind = "image" | "video" | "gif";
 export type MediaContent = ImageContent | VideoContent | GiphyContent | MemeFighterContent;
@@ -428,11 +515,10 @@ export function messageRow(
         quoteName:
             quoted === undefined
                 ? undefined
-                : quoted.senderId === ctx.me
-                  ? ctx.you
-                  : ctx.userName(quoted.senderId),
+                : quoteAuthor(quoted.senderId, quoted.senderContext, ctx),
         quoteText: quoted === undefined ? undefined : quoteText(quoted.content, ctx),
     };
+    const sender = rowSender(msg, ctx);
     const revealed = revealedFields(msg, ctx);
     const kind = kindMessage(msg, status, ctx, {
         id: String(msg.messageId),
@@ -445,19 +531,10 @@ export function messageRow(
         ...quote,
     });
     if (kind !== undefined) {
-        return {
-            side: mine ? "sent" : "received",
-            senderName: ctx.userName(msg.sender),
-            color: senderColor(msg.sender),
-            avatarUrl: ctx.avatar(msg.sender),
-            message: kind,
-        };
+        return { ...sender, message: kind };
     }
     return {
-        side: mine ? "sent" : "received",
-        senderName: ctx.userName(msg.sender),
-        color: senderColor(msg.sender),
-        avatarUrl: ctx.avatar(msg.sender),
+        ...sender,
         message: {
             id: String(msg.messageId),
             kind: "text",
@@ -484,13 +561,42 @@ export function messageRow(
             ...threadFields(msg, ctx),
             previews: previewCards(links.cards),
             players: links.players.map((player) => twitchPlayer(player, ctx)),
+            linked: linkedQuotes(msg, ctx),
         },
     };
 }
 
-/** Whether a message shows "Edited": a bot's message is edited as it's finalised, which isn't an edit to show. */
+/**
+ * The OpenChat messages a message links to (`messagePreviews`, which the client fills in), each as
+ * a quote in its card area, as the old trees' MessagePreview shows them: who wrote it (as a reply's
+ * quote names them, `quoteAuthor`) and its text.
+ */
+export function linkedQuotes(
+    msg: Pick<Message, "messagePreviews">,
+    ctx: Pick<
+        ConversationContext,
+        "me" | "you" | "userName" | "relayed" | "linkedUserName" | "contentText" | "mentionsAsTyped"
+    >,
+): { name: string; text: string }[] {
+    return msg.messagePreviews.map((p) => ({
+        name: quoteAuthor(p.message.sender, p.message.senderContext, ctx, (userId) =>
+            ctx.linkedUserName(userId, p.chatId),
+        ),
+        text: quoteText(p.message.content, ctx),
+    }));
+}
+
+/**
+ * Whether a message shows "Edited": a bot's message is edited as it's finalised, which isn't an edit
+ * to show; a bridge bot sends its messages finalised, and edits one only to relay an edit.
+ */
 export function showsEdited(msg: Pick<Message, "edited" | "senderContext">): boolean {
-    return msg.edited && !(msg.senderContext?.kind === "bot" && msg.senderContext.finalised);
+    return (
+        msg.edited &&
+        (msg.senderContext?.kind !== "bot" ||
+            !msg.senderContext.finalised ||
+            bridgedFrom(msg.senderContext) !== undefined)
+    );
 }
 
 /** A reply's quote: who wrote the quoted message ("You" for the reader's own) and its text. */
@@ -834,9 +940,11 @@ function kindMessage(
             return dailyResultMessage(content, ctx, base);
         case "moderation_report_content":
         case "reported_message_content":
-            // the moderation channel's report cards, which the screen draws itself (MessageGroup's
-            // `customContent`; the web's, L6c); where it doesn't (native), its words in a text
-            // bubble, as before
+        case "price_chart_content":
+        case "mini_app_content":
+            // the moderation channel's report cards, a bot's price chart and its game, which the
+            // screen draws itself (MessageGroup's `customContent`; the web's, L6c and #10806);
+            // where it doesn't (native), its words in a text bubble, as before
             return {
                 ...kindBase,
                 kind: "custom",
@@ -1248,6 +1356,7 @@ export type ConversationContextInput = {
         | "isChatReadOnly"
         | "unreadThreadMessageCount"
         | "canonicalOrigin"
+        | "bridgedAvatarUrl"
     >;
     chat: ChatSummary | undefined;
     me: string;
@@ -1290,6 +1399,8 @@ export type ConversationContextInput = {
     proposalVotes: ReadonlyMap<bigint, ProposalVoteStatus>;
     /** A daily puzzle result card's state beyond the message (`DailyResultView`). */
     dailyResult: ConversationContext["dailyResult"];
+    /** The profiles of the accounts bridge bots relay messages from (`bridgedUsersStore`), by key. */
+    bridgedUsers: ReadonlyMap<string, BridgedUserSummary>;
 };
 
 /** How many reactors a reaction chip's popover names before "and N more" (the old trees named 99,
@@ -1312,14 +1423,46 @@ export function reactorsLabel(
 /** The ConversationContext a conversation's rows are made with. */
 export function conversationContext(input: ConversationContextInput): ConversationContext {
     const { client, chat, formatter, users, webhooks, webhookIds, detailsLoaded } = input;
+    // a webhook's messages are sent as it, named as the old timeline names them (findUser)
+    const userName = (userId: string) =>
+        isDeletedWebhook(userId, webhooks, webhookIds, detailsLoaded)
+            ? formatter("webhook.deleted")
+            : client.displayName(findUser(userId, users, webhooks));
     return {
         me: input.me,
         you: formatter("you"),
-        // a webhook's messages are sent as it, named as the old timeline names them (findUser)
-        userName: (userId) =>
-            isDeletedWebhook(userId, webhooks, webhookIds, detailsLoaded)
-                ? formatter("webhook.deleted")
-                : client.displayName(findUser(userId, users, webhooks)),
+        userName,
+        linkedUserName: (userId, chatId) =>
+            chat !== undefined && chatIdentifiersEqual(chatId, chat.id)
+                ? userName(userId)
+                : client.displayName(users.get(userId)),
+        relayed: (senderContext) => {
+            const from = bridgedFrom(senderContext);
+            if (from === undefined) return undefined;
+            const key = bridgedUserKey(from)!;
+            const summary = input.bridgedUsers.get(key);
+            const linked = linkedAuthor(summary, users);
+            if (linked !== undefined) {
+                return {
+                    userId: linked.userId,
+                    name: userName(linked.userId),
+                    avatarUrl: ownUserAvatarUrl(linked),
+                    colorId: linked.userId,
+                    platform: from.kind,
+                };
+            }
+            return {
+                userId: undefined,
+                name:
+                    bridgedAuthorName(summary) ??
+                    formatter("bridgedUserUnknown", {
+                        values: { platform: BRIDGE_PLATFORM_NAMES[from.kind] },
+                    }),
+                avatarUrl: client.bridgedAvatarUrl(from, summary),
+                colorId: key,
+                platform: from.kind,
+            };
+        },
         reactors: (userIds) => reactorsLabel(formatter, userIds, input.me, users),
         contentText: (content) => client.getContentAsText(formatter, content),
         mentionsAsTyped: typedMentions({ users, userGroups: input.userGroups }),

@@ -28,6 +28,7 @@ import {
     ROLE_MEMBER,
     ROLE_MODERATOR,
     anonymousUser,
+    chatIdentifierToString,
     emptyChatMetrics,
     type DirectChatIdentifier,
     type EnhancedReplyContext,
@@ -485,6 +486,34 @@ describe("forwarding a message to several chats", () => {
             id: other,
             latestKnownUpdate: 0n,
         });
+    });
+
+    // #10798 invariant 1: forwarding to the chats picked sends one copy to each of them and to no
+    // other chat
+    test("sends one copy to each chat picked, however often it's named, and none to any other", async () => {
+        const third: GroupChatIdentifier = {
+            kind: "group_chat",
+            groupId: "rrkah-fqaaa-aaaaa-aaaaq-cai",
+        };
+        const chats = new ChatMap<GroupChatSummary>();
+        for (const id of [chatId, other, third]) chats.set(id, { ...groupChat(), id });
+        serverGroupChatsStore.set(chats);
+
+        const outcome = await client.forwardMessageToChats(
+            [other, third, other],
+            message().event,
+            "fyi",
+        );
+        expect(outcome).toEqual({ kind: "forwarded" });
+        const sentTo = (forwarded: boolean) =>
+            sends
+                .filter((s) => s.event.event.forwarded === forwarded)
+                .map((s) => chatIdentifierToString(s.messageContext.chatId))
+                .sort();
+        const picked = [other, third].map(chatIdentifierToString).sort();
+        // one copy each, and the note, its own message, once each too; nothing to the open chat
+        expect(sentTo(true)).toEqual(picked);
+        expect(sentTo(false)).toEqual(picked);
     });
 
     test("sends nothing when that's more than the send throttle allows now", async () => {

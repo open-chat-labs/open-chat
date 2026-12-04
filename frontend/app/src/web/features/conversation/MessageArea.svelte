@@ -119,6 +119,8 @@
     import DailyResultBoard from "@src/core/dailyPuzzle/DailyResultBoard.svelte";
     import ModerationReportCard from "../moderation/ModerationReportCard.svelte";
     import ReportedMessageCard from "../moderation/ReportedMessageCard.svelte";
+    import PriceChartCard from "../cashtag/PriceChartCard.svelte";
+    import MiniAppCard from "../miniApp/MiniAppCard.svelte";
     import { cardOffersPlayWith } from "@src/logic/dailyPuzzle/dailyResultCard";
     import { DailyResultVerifier } from "@src/logic/dailyPuzzle/dailyResultVerifier.svelte";
     import { openLinked } from "../app/linkedDialogs.svelte";
@@ -127,6 +129,7 @@
     import IconButton from "@openchat/ui/src/lib/components/IconButton.svelte";
     import MessageActions from "@openchat/ui/src/lib/components/MessageActions.svelte";
     import MessageGroup from "@openchat/ui/src/lib/components/MessageGroup.svelte";
+    import CopyButton from "@openchat/ui/src/lib/components/CopyButton.svelte";
     import CallEvent from "@openchat/ui/src/lib/components/CallEvent.svelte";
     import {
         callEventProps,
@@ -157,6 +160,7 @@
     } from "@openchat/ui/src/lib/types";
     import { customEmojiPacks } from "@src/logic/composer/customEmoji";
     import PremiumItemDialog from "../profile/PremiumItemDialog.svelte";
+    import InviteQrCode from "../profile/InviteQrCode.svelte";
     import { EmojiPickerEmoji, pickedReaction } from "./emojiPicker.svelte";
     import { reactedWith } from "@src/utils/emojis";
     import { CommandPicker } from "@src/logic/bots/commandPicker.svelte";
@@ -221,7 +225,6 @@
         enterSend,
         lowBandwidth,
     } from "@src/stores/settings";
-    import { messageToForwardStore } from "@src/stores/messageToForward";
     import { quickReactions } from "@src/stores/quickReactions";
     import { composerBuildersOff, disableTipsFeature } from "@src/utils/features";
     import {
@@ -269,6 +272,7 @@
     } from "@src/logic/conversation/messageRow";
     import {
         bodyMarkdown,
+        linkedFor,
         quoteFor,
         quoteTarget,
         retryFor,
@@ -452,6 +456,7 @@
             }),
             proposalTopics: $proposalTopicsStore,
             proposalVotes: $proposalVotesStore,
+            bridgedUsers: $bridgedUsersStore,
             dailyResult: (content) => ({
                 verification: resultVerifier.verification(content),
                 drawable: dailyPuzzleGame(content.gameId) !== undefined,
@@ -1333,6 +1338,13 @@
                 ...retryFor(row.message, offers.retry),
                 ...threadLink(evt),
                 ...quoteFor(quoted, goToQuote),
+                ...linkedFor(
+                    evt.event,
+                    chat.id,
+                    $chatListScopeStore.kind,
+                    rootIndex,
+                    goToQuote,
+                ),
                 menu: offers.menu,
             }),
         ];
@@ -1555,20 +1567,6 @@
             });
         }
     }
-
-    // a message forwarded here (ForwardDialogScreen) goes out as the chat opens, as in the old
-    // trees, so the client can ask for its rules first
-    $effect(() => {
-        if (thread !== undefined) return;
-        const current = chat;
-        void contextKey;
-        untrack(() => {
-            const forwarding = $messageToForwardStore;
-            if (forwarding === undefined) return;
-            messageToForwardStore.set(undefined);
-            client.forwardMessage({ chatId: current.id }, forwarding, "prompt");
-        });
-    });
 
     // the composer starts again from the draft's text when something outside it writes the text
     // (a share taken in below): it reads the draft's text only as it mounts
@@ -2039,19 +2037,42 @@
                         text={markdown}
                         inline={content.kind === "text_content" ? !msg.blockLevelMarkdown : false} />
                 {/if}
+                {#if content.kind === "user_referral_card"}
+                    <!-- the referral card's link to copy, and its QR code, as the profile's
+                         invite section has them (the old card's) -->
+                    <div class="referral">
+                        <CopyButton
+                            value={ctx.referralLink}
+                            variant="text"
+                            label={$_("native.invite.copyLink")} />
+                        <div class="referral-qr"><InviteQrCode link={ctx.referralLink} /></div>
+                    </div>
+                {/if}
             {/snippet}
             {#snippet preview()}
                 {#if content.kind === "daily_result"}
                     <DailyResultBoard {content} />
                 {/if}
             {/snippet}
-            <!-- the moderation channel's report cards, which the library leaves to the app
-                 (MessageGroup's customContent; L6c) -->
-            {#snippet reportCard(_: number)}
+            <!-- the moderation channel's report cards, a bot's price chart and its game, which the
+                 library leaves to the app (MessageGroup's customContent; L6c, #10806) -->
+            {#snippet customCard(_: number)}
                 {#if content.kind === "moderation_report_content"}
                     <ModerationReportCard {content} onOpenDialog={(d) => screen.dialogs.open(d)} />
                 {:else if content.kind === "reported_message_content"}
                     <ReportedMessageCard {content} />
+                {:else if content.kind === "price_chart_content"}
+                    <PriceChartCard {content} />
+                {:else if content.kind === "mini_app_content"}
+                    <!-- its game is fixed for the card's life -->
+                    {#key msg.messageId}
+                        <MiniAppCard
+                            {content}
+                            messageContext={where}
+                            messageId={msg.messageId}
+                            senderId={msg.sender}
+                            blockLevelMarkdown={msg.blockLevelMarkdown} />
+                    {/key}
                 {/if}
             {/snippet}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -2079,11 +2100,17 @@
                     senderName={row.senderName}
                     color={row.color}
                     avatarUrl={row.avatarUrl}
+                    avatarBadge={row.avatarBadge}
                     showAvatar={item.first}
                     showName={showsSenderName(item.first, chat.kind === "direct_chat")}
                     avatarSpace
                     endsRun={item.last}
-                    onSenderClick={(el) => el.dispatchEvent(profileClickedEvent(msg.sender))}
+                    onSenderClick={(el) =>
+                        el.dispatchEvent(
+                            profileClickedEvent(
+                                ctx.relayed(msg.senderContext)?.userId ?? msg.sender,
+                            ),
+                        )}
                     marked={(args.focusIndex === msg.messageIndex && !failed) ||
                     menu?.evt.event.messageId === msg.messageId ||
                     composingId === msg.messageId
@@ -2113,8 +2140,10 @@
                     messages={messagesFor(row, body, markdown !== undefined, evt, offers, preview)}
                     customContent={row.message.kind === "custom"
                         ? {
-                              moderation_report_content: reportCard,
-                              reported_message_content: reportCard,
+                              moderation_report_content: customCard,
+                              reported_message_content: customCard,
+                              price_chart_content: customCard,
+                              mini_app_content: customCard,
                           }
                         : undefined}
                 />
@@ -2467,6 +2496,28 @@
 
     .date.pinned {
         visibility: hidden;
+    }
+
+    .referral {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-12);
+        margin-block: var(--space-12) var(--space-4);
+    }
+
+    .referral-qr {
+        width: 180px;
+        height: 180px;
+        padding: var(--space-8);
+        border-radius: var(--radius-md);
+        background: white;
+
+        :global(img) {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
     }
 
     /* the old UI's markdown, inside the bubble's own text: no outer spacing */
