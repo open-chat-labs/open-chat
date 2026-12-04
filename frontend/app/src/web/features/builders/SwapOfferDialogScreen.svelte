@@ -6,8 +6,9 @@
      chat's draft and funded when the message is sent, with the PIN asked for then. What it costs
      is `swapOfferCosts`' (the deposit's two fees and the approval's), through the dialog's
      `depositFees`; SwapOfferForm (logic/wallet) reads and checks what was typed. Opened again from
-     the composer's chip, it edits the staged offer. Pays from the OpenChat wallet only (GAPS: no
-     external wallet picker).
+     the composer's chip, it edits the staged offer. Someone who holds no tokens gets an empty state
+     with a way to Receive instead. Pays from the OpenChat wallet only (GAPS: no external wallet
+     picker).
      TODO(design): the design has no confirmation for an offer; DialogShell with the old one's
      words. -->
 <script lang="ts">
@@ -32,10 +33,12 @@
     import { interpolateNewUi } from "@src/i18n/i18n";
     import { SwapOfferForm } from "@src/logic/wallet/swapOfferForm.svelte";
     import { toastStore } from "@src/stores/toast";
+    import { navigate } from "@src/utils/navigation";
     import { untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
     import { builderTokens, composerSwapOffer, swapDepositFees } from "./builders.adapter";
+    import NoTokensDialog from "./NoTokensDialog.svelte";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "swap_offer" }>> = $props();
 
@@ -45,6 +48,8 @@
 
     // every token: one to offer must be held (the dialog's picker says so), any can be asked for
     const tokens = $derived(builderTokens($cryptoTokensSorted, $exchangeRatesLookupStore, first));
+    // nothing held to offer (a staged offer is still shown, to edit or remove)
+    const nothingHeld = $derived(editing === undefined && !tokens.some((t) => t.token.bal > 0));
 
     function details(symbol: string): CryptocurrencyDetails | undefined {
         const ledger = tokens.find((t) => t.token.symbol === symbol)?.ledger;
@@ -115,33 +120,43 @@
     function confirm() {
         if (form.confirm(dialog.context)) onClose();
     }
+
+    function receive() {
+        onClose();
+        navigate("/wallet/receive");
+    }
 </script>
 
-<!-- kept while the confirmation shows, so going back finds the offer as it was filled in; kept
-     laid out too (hidden, not taken out), so its veil and card don't play their entrance again -->
-<div class="offer" class:hidden={form.stage.kind === "confirming"}>
-    <SwapOfferDialog
-        tokens={tokens.map((t) => t.token)}
-        {initial}
-        {depositFees}
-        onAttach={review}
-        {onClose} />
-</div>
-{#if form.stage.kind === "confirming"}
-    <!-- the backdrop is already showing: only the card comes in -->
-    <div class="handoff">
-        <DialogShell
-            title={$_("p2pSwap.builderTitle")}
-            width={440}
-            height="auto"
-            onBack={() => form.back()}
-            {onClose}>
-            <p class="message">{interpolateNewUi($_, form.stage.confirmation)}</p>
-            <div class="actions">
-                <Button label="ui.swapOfferDialog.attach" onClick={confirm} />
-            </div>
-        </DialogShell>
+{#if nothingHeld}
+    <NoTokensDialog title="ui.swapOfferDialog.createTitle" onReceive={receive} {onClose} />
+{:else}
+    <!-- kept while the confirmation shows, so going back finds the offer as it was filled in;
+         kept laid out too (hidden, not taken out), so its veil and card don't play their entrance
+         again -->
+    <div class="offer" class:hidden={form.stage.kind === "confirming"}>
+        <SwapOfferDialog
+            tokens={tokens.map((t) => t.token)}
+            {initial}
+            {depositFees}
+            onAttach={review}
+            {onClose} />
     </div>
+    {#if form.stage.kind === "confirming"}
+        <!-- the backdrop is already showing: only the card comes in -->
+        <div class="handoff">
+            <DialogShell
+                title={$_("p2pSwap.builderTitle")}
+                width={440}
+                height="auto"
+                onBack={() => form.back()}
+                {onClose}>
+                <p class="message">{interpolateNewUi($_, form.stage.confirmation)}</p>
+                <div class="actions">
+                    <Button label="ui.swapOfferDialog.attach" onClick={confirm} />
+                </div>
+            </DialogShell>
+        </div>
+    {/if}
 {/if}
 
 <style lang="scss">

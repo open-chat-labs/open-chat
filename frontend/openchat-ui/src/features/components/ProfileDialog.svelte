@@ -198,6 +198,12 @@
     const groups = id.split('-');
     return `${groups[0]}-…-${groups[groups.length - 1]}`;
   };
+  /** Why a host's call was turned down, when it rejected with { reason } (resource key or literal text), as AuthDialog's
+   *  AuthFailure. */
+  const reasonOf = (e: unknown): string | undefined => {
+    const given = e as { reason?: unknown } | null;
+    return typeof given?.reason === 'string' && given.reason ? given.reason : undefined;
+  };
 </script>
 
 <script lang="ts">
@@ -206,6 +212,7 @@
   import { modal } from '../../lib/behaviours/modal';
   import { onDestroy, onMount, untrack, type Snippet } from 'svelte';
   import Badge from '../../lib/components/Badge.svelte';
+  import SelectInput from '../../lib/components/SelectInput.svelte';
   import Toggle from '../../lib/components/Toggle.svelte';
   import { getI18n, segments, useT, type I18nParams } from '../../lib/i18n';
   import CopyButton from '../../lib/components/CopyButton.svelte';
@@ -265,9 +272,18 @@
     chatSettings?: Partial<ChatSettings>;
     /** Literal text (the host's translation) in place of a chat setting's own title and hint. */
     chatText?: Partial<Record<Exclude<keyof ChatSettings, 'ringtone'>, { title: string; hint: string }>>;
+    /** Chat settings the user can't change here: 'disabled' shows the toggle greyed out (say why in its chatText
+     *  hint), 'hidden' leaves the row out. */
+    chatAvailability?: Partial<Record<Exclude<keyof ChatSettings, 'ringtone'>, 'disabled' | 'hidden'>>;
     themePref?: 'system' | 'dark' | 'light';
     accentPref?: 'pink' | 'blue' | 'orange' | 'green';
     fontSize?: 'small' | 'default' | 'large' | 'larger';
+    /** The interface's languages, each its code and its own name, for Appearance's language menu (with onLanguage). */
+    languages?: { code: string; name: string }[];
+    /** The code of the language in use. */
+    language?: string;
+    /** Literal text (the host's translation) in place of the language menu's own heading. */
+    languageTitle?: string;
     storageUsedMB?: number;
     /** Storage allowance in MB; defaults to 1024 for Diamond, else 100. */
     storageLimitMB?: number;
@@ -305,13 +321,19 @@
     onChitHistory?: () => void;
     /** Ask before the user id is copied: called in place of the copy, with the copy to run. Without it, it copies at once. */
     onCopyUserId?: (copy: () => void) => void;
+    /** Open the ways to earn CHIT (the CHIT section's "Ways to earn more"): it replaces this one, over the same backdrop
+     *  (no exit plays). Without it, the row isn't offered. */
     onEarn?: () => void;
     /** Open the Diamond dialog: it replaces this one, over the same backdrop (no exit plays). */
     onDiamond?: () => void;
-    /** Save the profile fields. Reject to keep the editor open with an error. */
+    /** Save the profile fields. Reject to keep the editor open with an error: the given one when it rejects with
+     *  { reason } (resource key or literal text). */
     onSave?: (v: { name: string; handle: string; about: string }) => Promise<unknown> | void;
-    /** Whether a username is free (checked before saving a new one). */
+    /** Whether a username is free (checked before saving a new one); a rejection is an error, as onSave's. */
     checkHandle?: (handle: string) => Promise<boolean>;
+    /** Why a username typed can't be one (resource key or literal text), or nothing when it can: shown as it's typed,
+     *  and nothing is saved until it can. Without it, the dialog's own check (3+ letters, numbers and underscores). */
+    handleProblem?: (handle: string) => string | undefined;
     /** Log out; the dialog closes once it resolves. Hidden without it. */
     onLogout?: () => Promise<unknown> | void;
     /** Delete the account after the user typed their handle; the host re-authenticates. Hidden without it. */
@@ -321,12 +343,15 @@
     onPhotoEdit?: () => void;
     onChitSettings?: (patch: ChitSettingsPatch) => void;
     onChitBribe?: () => void;
-    /** Set (or clear, with null) your name in a community. Rolls back with an error on rejection. */
+    /** Set (or clear, with null) your name in a community. Rolls back with an error on rejection: the given one when
+     *  it rejects with { reason } (resource key or literal text). */
     onCommunityName?: (communityId: string, name: string | null) => Promise<unknown> | void;
     /** A change of one setting, with the others as the host sent them. The toggle shows the new value until this
      *  settles; then the host's `chatSettings` show, so a change it didn't take goes back. */
     onChatSettings?: (settings: ChatSettings) => Promise<unknown> | void;
     onAppearance?: (patch: { theme?: string; accent?: string; font?: string }) => void;
+    /** Switch the interface to a language (its code). Without it, Appearance has no language menu. */
+    onLanguage?: (code: string) => void;
     /** Clear this device's cache; "Cleared" shows once it resolves. Hidden without it. */
     onClearCache?: () => Promise<unknown> | void;
     /** Play a ringtone preview; may return a function that stops it. The play buttons are hidden without it. */
@@ -376,9 +401,13 @@
     signInProvider = 'ui.profileDialog.logout.defaultProvider',
     chatSettings = {},
     chatText = {},
+    chatAvailability = {},
     themePref = 'dark',
     accentPref = 'pink',
     fontSize = 'default',
+    languages = [],
+    language,
+    languageTitle,
     storageUsedMB,
     storageLimitMB,
     onRequestLinkCode,
@@ -402,6 +431,7 @@
     onDiamond,
     onSave,
     checkHandle,
+    handleProblem,
     onLogout,
     onDeleteAccount,
     onShareApp,
@@ -412,6 +442,7 @@
     onCommunityName,
     onChatSettings,
     onAppearance,
+    onLanguage,
     onClearCache,
     onPreviewRingtone,
     onLinkMethod,
@@ -527,12 +558,13 @@
   });
   const values = $derived({ name: saved.name ?? name, handle: saved.handle ?? handle, about: saved.about ?? about });
   let fieldBusy = $state(false);
-  // a resource key: handle taken / save failed
+  // a resource key (handle taken / save failed) or the host's reason
   let fieldError = $state<string | null>(null);
   const shownName = $derived(values.name || values.handle);
 
   function validate(key: string, v: string) {
     if (key === 'handle') {
+      if (handleProblem) return handleProblem(v) || null;
       if (v.length < 3) return 'ui.profileDialog.fields.handleTooShort';
       if (!/^[A-Za-z0-9_]+$/.test(v)) return 'ui.profileDialog.fields.handleInvalid';
     }
@@ -552,8 +584,8 @@
         return;
       }
       await onSave?.({ ...values, [key]: v });
-    } catch {
-      fieldError = 'ui.profileDialog.fields.saveFailed';
+    } catch (e) {
+      fieldError = reasonOf(e) ?? 'ui.profileDialog.fields.saveFailed';
       return;
     } finally {
       fieldBusy = false;
@@ -628,7 +660,13 @@
     untrack(() => Object.values(commStates).forEach((o) => o.sync()));
   });
   const commNames = $derived(Object.fromEntries([...new Set([...Object.keys(communityNames), ...Object.keys(commStates)])].map((id) => [id, commStates[id] ? commStates[id].current : communityNames[id]])) as Record<string, string | undefined>);
-  const commError = $derived(lastComm && commStates[lastComm.id]?.failed ? t('ui.profileDialog.communities.saveFailed', { community: lastComm.name }) : null);
+  // why each community's latest name was turned down, when the host said (reasonOf)
+  const commReasons = $state<Record<string, { seq: number; reason?: string }>>({});
+  const commError = $derived.by(() => {
+    if (!lastComm || !commStates[lastComm.id]?.failed) return null;
+    const reason = commReasons[lastComm.id]?.reason;
+    return reason ? t(reason) : t('ui.profileDialog.communities.saveFailed', { community: lastComm.name });
+  });
   const shownCommunities = $derived.by(() => {
     const q = commQuery.trim().toLowerCase();
     return q ? communities.filter((c) => c.name.toLowerCase().includes(q)) : communities;
@@ -638,7 +676,17 @@
     lastComm = c;
     stopEdit();
     const state = (commStates[c.id] ??= new Optimistic(() => communityNames[c.id]));
-    state.set(value, () => onCommunityName?.(c.id, value || null));
+    const seq = (commReasons[c.id]?.seq ?? 0) + 1;
+    commReasons[c.id] = { seq };
+    state.set(value, async () => {
+      try {
+        await onCommunityName?.(c.id, value || null);
+      } catch (e) {
+        // only the latest call's reason counts, as only its failure shows (Optimistic)
+        if (commReasons[c.id]?.seq === seq) commReasons[c.id] = { seq, reason: reasonOf(e) };
+        throw e;
+      }
+    });
   }
 
   // ---- sign-in providers ----
@@ -684,11 +732,9 @@
     try {
       value = await call();
     } catch (e) {
-      // a host can say why, as AuthDialog's AuthFailure: { reason } (resource key or literal text), or that the user
-      // gave the step up: CANCELLED (lib/behaviours/optimistic), back to the form with nothing said
-      const given = e as { reason?: unknown } | null;
-      const reason = typeof given?.reason === 'string' && given.reason ? given.reason : failKey;
-      if (mine === siRun) updateAdding({ waiting: false, error: isCancelled(e) ? undefined : reason });
+      // a host can say why (reasonOf), or that the user gave the step up: CANCELLED (lib/behaviours/optimistic), back to
+      // the form with nothing said
+      if (mine === siRun) updateAdding({ waiting: false, error: isCancelled(e) ? undefined : (reasonOf(e) ?? failKey) });
       return;
     }
     if (mine !== siRun) return;
@@ -732,9 +778,10 @@
     try {
       await onUnlinkMethod(x.id);
       toast(t('ui.profileDialog.signin.unlinked', { method: x.title }));
-    } catch {
+    } catch (e) {
       siRemoved = siRemoved.filter((id) => id !== x.id);
-      toast(t('ui.profileDialog.signin.unlinkFailed', { method: x.title }));
+      const reason = reasonOf(e);
+      toast(reason ? t(reason) : t('ui.profileDialog.signin.unlinkFailed', { method: x.title }));
     }
   }
 
@@ -1037,10 +1084,10 @@
 
 {#snippet glyph(name: string, cls = 'glyph')}<span class={cls} style:mask={icon(name)}></span>{/snippet}
 
-{#snippet toggleRow(title: string, hint: string, on: boolean, change: (v: boolean) => void)}
+{#snippet toggleRow(title: string, hint: string, on: boolean, change: (v: boolean) => void, disabled = false)}
   <div class="setting">
     <div class="setting-text"><span class="setting-title">{t(title)}</span><span class="setting-hint">{t(hint)}</span></div>
-    <div class="setting-control"><Toggle {on} ariaLabel={title} onChange={change} /></div>
+    <div class="setting-control"><Toggle {on} {disabled} ariaLabel={title} onChange={change} /></div>
   </div>
 {/snippet}
 
@@ -1048,10 +1095,10 @@
   <div class="block">
     <span class="caps">{t(group.label)}</span>
     <div class="list">
-      {#each group.rows as [key, title, hint], i}
+      {#each group.rows.filter(([key]) => key === 'ringtone' || chatAvailability[key] !== 'hidden') as [key, title, hint], i}
         {@const own = key === 'ringtone' ? undefined : chatText[key]}
         {#if i > 0}<div class="rule"></div>{/if}
-        {@render toggleRow(own?.title ?? title, own?.hint ?? hint, !!chat[key], (v) => setChat(key, v))}
+        {@render toggleRow(own?.title ?? title, own?.hint ?? hint, !!chat[key], (v) => setChat(key, v), key !== 'ringtone' && chatAvailability[key] === 'disabled')}
       {/each}
     </div>
   </div>
@@ -1319,7 +1366,7 @@
           {/if}
           {#if chitEnabled}
             {#if onEarn}
-            <div class="earn" onclick={() => close(onEarn)} role="button" tabindex="0">
+            <div class="earn" onclick={() => handOff(onEarn)} role="button" tabindex="0">
               {@render glyph('trophy', 'earn-glyph')}
               <div class="earn-text"><span class="earn-title">{t('ui.profileDialog.chit.earnMore')}</span><span class="earn-left">{t('ui.profileDialog.chit.achievementsLeft', { count: achievementsLeft })}</span></div>
               {@render glyph('chevron-right', 'earn-chevron')}
@@ -1594,6 +1641,14 @@
               </div>
             </div>
           </div>
+          {#if onLanguage && languages.length > 0}
+            {@const heading = languageTitle ?? t('ui.profileDialog.appearance.language')}
+            <!-- TODO(design): the design has no language setting; the browser's own menu of the host's languages -->
+            <div class="block wide-gap">
+              <span class="caps">{heading}</span>
+              <SelectInput value={language ?? ''} options={languages.map((l) => ({ value: l.code, label: l.name }))} ariaLabel={heading} onChange={onLanguage} />
+            </div>
+          {/if}
         </div>
       {/if}
 

@@ -5,6 +5,9 @@
      dialog has that the app doesn't is in #10824 and GAPS.md. -->
 <script lang="ts">
     import {
+        achievementList,
+        achievements,
+        achievementsStore,
         allUsersStore,
         anonUserStore,
         AuthProvider,
@@ -40,6 +43,7 @@
         sortedCommunitiesStore,
         storageStore,
         type BotClientConfigData,
+        type ExternalAchievement,
     } from "@client";
     import ProfileDialog, {
         type ChatSettings,
@@ -92,7 +96,9 @@
         storageProps,
     } from "./profile.adapter";
     import { saveCommunityName } from "@src/logic/profile/communityName";
-    import { setNotifications } from "@src/logic/profile/notifications";
+    import { notificationSwitch, setNotifications } from "@src/logic/profile/notifications";
+    import { achievementsCount } from "@src/logic/chit/achievements";
+    import { loadExternalAchievements, type Loaded } from "@src/logic/chit/externalAchievements";
     // what the dialog's sign-in steps reject with to cancel quietly
     import { CANCELLED } from "@openchat/ui/src/lib/behaviours/optimistic.svelte";
     import { deleteAccount } from "@src/logic/auth/deleteAccount";
@@ -110,7 +116,13 @@
     } from "@src/logic/auth/identityLinking.svelte";
     import { shareLink } from "@src/utils/share";
     import { websiteVersion } from "@src/utils/openchatClient";
-    import { i18nKey, interpolateNewUi } from "@src/i18n/i18n";
+    import {
+        i18nKey,
+        interpolateNewUi,
+        languageCode,
+        setLocale,
+        supportedLanguages,
+    } from "@src/i18n/i18n";
     import { toastStore } from "@src/stores/toast";
     import { readImageFile, type CropArea } from "@src/utils/imageCrop";
     import {
@@ -198,11 +210,24 @@
         ),
     );
 
-    // whether a username is free; a check that couldn't be made is a failure to save, not "taken"
+    // why a username typed can't be one, as it's typed: isUsernameValid's rules (logic/profile)
+    function handleProblem(handle: string): string | undefined {
+        const problem = form.username.problem(handle);
+        return problem && translate(problem);
+    }
+
+    // whether a username is free; a check that couldn't be made is a failure to save, and a name
+    // the backend says can't be one says so, not "taken"
     async function checkHandle(handle: string): Promise<boolean> {
-        const free = await form.username.checkNow(handle);
-        if (form.username.status === "check_failed") throw new Error("username check failed");
-        return free;
+        if (await form.username.checkNow(handle)) return true;
+        switch (form.username.status) {
+            case "taken":
+                return false;
+            case "check_failed":
+                throw new Error("username check failed");
+            default:
+                throw failure(i18nKey("register.usernameInvalid"));
+        }
     }
 
     // the dialog saves one field at a time; the username it was given was checked (checkHandle)
@@ -212,8 +237,15 @@
         form.displayName = fields.name;
         form.bio = fields.about;
         const outcome = await form.save();
-        // TODO(design): the dialog shows any failure as "couldn't save", not the reason; #10824
-        if (outcome.kind !== "saved") throw new Error(`profile not saved: ${outcome.kind}`);
+        if (outcome.kind === "saved") return;
+        if (outcome.kind === "failed") throw failure(outcome.reason);
+        // turned down by the backend (its reason under the field), or not sent (the username's)
+        const { username, displayName, bio } = form.errors;
+        const reason =
+            outcome.kind === "rejected" ? (username ?? displayName ?? bio) : form.usernameError;
+        throw reason === undefined
+            ? new Error(`profile not saved: ${outcome.kind}`)
+            : failure(i18nKey(reason));
     }
 
     const stats = $derived(statsProps($userMetricsStore, $minutesOnlineStore));
@@ -236,9 +268,25 @@
         ringtone: $selectedRingtone,
     });
     const chatSettings = $derived(chatSettingsProps(storedChatSettings));
+    // this browser's notifications: a switch, blocked by the browser (only its settings can allow
+    // them again), or none here at all (logic/profile/notifications)
+    const notifications = $derived(notificationSwitch($notificationStatus));
+    const chatAvailability = $derived(
+        notifications.kind === "unsupported"
+            ? { notifications: "hidden" as const }
+            : notifications.kind === "blocked"
+              ? { notifications: "disabled" as const }
+              : {},
+    );
     // the settings the library has no translation of, in the app's locale
     const chatText = $derived({
         emoticons: { title: $_("emoticonsToEmoji"), hint: $_("emoticonsToEmojiHint") },
+        ...(notifications.kind === "blocked" && {
+            notifications: {
+                title: $_("native.you.notifications.title"),
+                hint: $_("native.you.notifications.blocked"),
+            },
+        }),
     });
 
     function toggleModerationFlag(flag: ModerationFlag): Promise<unknown> {
@@ -322,7 +370,7 @@
     // the dialog shows the name until this settles, and goes back to the saved one if it throws
     async function setCommunityName(communityId: string, name: string | null): Promise<void> {
         const result = await saveCommunityName(client, communityId, name);
-        // TODO(design): the dialog says the name couldn't be saved, not why; #10824
+        if (result.kind === "rejected") throw failure(i18nKey(result.message));
         if (result.kind !== "saved") throw new Error(`community name not saved: ${result.kind}`);
     }
 
@@ -336,6 +384,7 @@
 
     async function sectionShown(section: ProfileSection) {
         if (section === "signin") refreshSigninMethods();
+        if (section === "chit" && external === undefined) void loadExternal();
         if (section !== "bots" || botConfig !== undefined || loadingBotConfig) return;
         loadingBotConfig = true;
         try {
@@ -354,6 +403,30 @@
     // when the account was made, in the user's locale, as the dialog would show its `joined` (which
     // is the calendar's day for it)
     const memberSince = $derived(toDayString(new Date(header.joined), $locale ?? "en"));
+
+    // ---- CHIT: the ways to earn (?chit=earn), how many are left counted as the CHIT dialog counts
+    // them, with the partners' loaded the first time the section shows ----
+    let external = $state<Loaded<ExternalAchievement[]>>();
+
+    async function loadExternal() {
+        try {
+            external = await loadExternalAchievements(client);
+        } catch (err) {
+            // counted without them
+            console.warn("Unable to load the partners' achievements", err);
+        }
+    }
+
+    const achievementsLeft = $derived(
+        achievementsCount(
+            achievementList(
+                achievements,
+                $achievementsStore,
+                external?.value ?? [],
+                external?.at ?? Date.now(),
+            ),
+        ).left,
+    );
 
     // ---- CHIT: its settings (the old UI's, in this browser) ----
     function changeChit(patch: ChitSettingsPatch) {
@@ -407,9 +480,8 @@
         if (identity !== undefined) await refreshSigninMethods();
         const principal = identity === undefined ? id : linkedAs(linked, identity)?.principal;
         if (principal === undefined) throw new Error("the method isn't listed yet");
-        const failure = unlinkIdentityFailure(await client.removeIdentityLink(principal));
-        // TODO(design): the dialog says it couldn't unlink, not why; #10824
-        if (failure !== undefined) throw new Error(failure.key);
+        const reason = unlinkIdentityFailure(await client.removeIdentityLink(principal));
+        if (reason !== undefined) throw failure(reason);
         unlisted.delete(id);
         await refreshSigninMethods();
     }
@@ -617,6 +689,8 @@
     onChitHistory={readOnly || $disableChit
         ? undefined
         : () => openFromDialog({ kind: "claim_history" })}
+    onEarn={readOnly || $disableChit ? undefined : () => openFromDialog({ kind: "achievements" })}
+    {achievementsLeft}
     onCopyUserId={(copy) => (copyUserId = copy)}
     puzzleSetting={false}
     onChitSettings={changeChit}
@@ -627,14 +701,20 @@
     reported={stats.reported}
     {chatSettings}
     {chatText}
+    {chatAvailability}
     themePref={themePrefOf($themeType)}
     accentPref={$accentStore}
     fontSize={fontSizeOf($fontScaleStore)}
+    languages={supportedLanguages}
+    language={languageCode($locale)}
+    languageTitle={$_("preferredLanguageCaps")}
+    onLanguage={(code) => void setLocale(code)}
     {onClose}
     onBack={back}
     onDiamond={() => openFromDialog({ kind: "diamond" })}
     onSave={save}
     {checkHandle}
+    {handleProblem}
     onLogout={() => client.logout()}
     onChatSettings={changeChatSettings}
     onPreviewRingtone={previewRingtone}

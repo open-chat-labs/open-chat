@@ -32,6 +32,7 @@ const targets = shareTargets<ShareableChat, { name: string; channels: ShareableC
 const text = {
     sections: { favourites: "Favourites", directChats: "Direct chats", groupChats: "Groups" },
     sub: (c: ShareableChat) => (c.kind === "direct_chat" ? "online" : "a group"),
+    avatar: () => undefined,
 };
 
 describe("the chat picker's list", () => {
