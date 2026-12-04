@@ -25,6 +25,8 @@
     }: Props = $props();
 
     let mediaRecorder: MediaRecorder | undefined;
+    // onDestroy stops the recorder, and its "stop" handler then runs against a torn-down chat
+    let destroyed = false;
 
     onMount(async () => {
         // if they already said no, don't be rude
@@ -34,6 +36,7 @@
     });
 
     onDestroy(() => {
+        destroyed = true;
         if (mediaRecorder && mediaRecorder.state === "recording") {
             mediaRecorder.stop();
         }
@@ -84,7 +87,10 @@
                                 // let the user know if we stopped recording prematurely
                                 toastStore.showFailureToast(i18nKey("maxAudioSize"));
                             }
-                            onAudioCaptured(await audioContent(data, mimeType));
+                            const content = await audioContent(data, mimeType);
+                            if (!destroyed) {
+                                onAudioCaptured(content);
+                            }
                         } finally {
                             mediaRecorder = undefined;
                             stream.getTracks().forEach((track) => track.stop());

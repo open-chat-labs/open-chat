@@ -1,16 +1,21 @@
 <!-- The right column: the panel rightPanelView (@client) picks for the last rightPanelHistory
      entry, the selected chat and the URL's open thread, shown through rightScreens. Nothing shows
      for a panel that doesn't fit the chat; a thread asked for that isn't there yet (its chat,
-     community or root event loading) shows the thread's loading state (#10705). -->
+     community or root event loading) shows the thread's loading state (#10705), until the root
+     turns up with no thread (an empty one opens on it) or isn't there (the thread closes, #10774). -->
 <script lang="ts">
     import {
         allUsersStore,
+        eventIndexesLoadedStore,
         eventsStore,
         lastRightPanelState,
+        messageIndexStore,
         rightPanelHistory,
         rightPanelView,
+        selectedChatIdStore,
         selectedChatSummaryStore,
         selectedCommunitySummaryStore,
+        threadMessageIndexStore,
         threadOpenStore,
         type OpenChat,
     } from "@client";
@@ -19,7 +24,7 @@
     import RegionSkeleton from "./RegionSkeleton.svelte";
     import { threadChatName } from "../thread/threadChatName";
     import RegionScreen from "./RegionScreen.svelte";
-    import { threadLoading } from "./rightColumnLoading";
+    import { deepLinkedThreadRoot, rootChat, threadLoading } from "./rightColumnLoading";
     import { closeRightColumn, closeThread, rightColumnPanel } from "./rightPanel";
     import { rightScreens, screenLoader, type RightRegion, type ScreenContext } from "./screens";
 
@@ -58,6 +63,40 @@
         const load = rightScreens.thread;
         untrack(() => {
             if (load !== undefined) screenLoader(load).want();
+        });
+    });
+
+    // A thread the URL opens before its panel is asked for (a deep link): ChatEventList opens it
+    // when its root has replies; a root with none gets an empty thread, ready for the first reply,
+    // as "Reply in thread" opens one (not for a link to a reply, `/:tmi`, whose thread is there);
+    // no root (deleted with no replies, or not there) closes it
+    const linkedRoot = $derived(
+        loadingThread && panel.kind === "no_panel" && $messageIndexStore !== undefined
+            ? deepLinkedThreadRoot(
+                  $messageIndexStore,
+                  $threadMessageIndexStore !== undefined,
+                  $eventsStore,
+                  $eventIndexesLoadedStore,
+                  $selectedChatSummaryStore === undefined
+                      ? undefined
+                      : rootChat($selectedChatSummaryStore),
+              )
+            : undefined,
+    );
+    $effect(() => {
+        const root = linkedRoot;
+        const chatId = $selectedChatIdStore;
+        if (root === undefined || chatId === undefined) return;
+        untrack(() => {
+            switch (root.kind) {
+                case "no_thread":
+                    client.openThread(chatId, root.rootEvent, true);
+                    break;
+                case "deleted":
+                case "not_found":
+                    closeLoadingThread();
+                    break;
+            }
         });
     });
 

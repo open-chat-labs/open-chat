@@ -14,6 +14,7 @@
         currentUserIdStore,
         directChatBotsStore,
         favouritesStore,
+        messagesRead,
         platformModeratorStore,
         selectedChatPinnedMessagesStore,
         selectedChatSummaryStore,
@@ -42,7 +43,7 @@
     import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
     import { activeVideoCall } from "@src/stores/video";
     import CallView from "../call/CallView.svelte";
-    import { headerCall } from "../call/call.adapter";
+    import { chatCall, startChatCall } from "../call/chatCall";
     import {
         DirectBotInstallPrompt,
         uninstalledDirectBot,
@@ -119,6 +120,17 @@
             : menuState,
     );
     const readonly = $derived(chat !== undefined && client.isChatReadOnly(chat.id));
+    // a dot on the pin while a group's or channel's pinned messages have changed since the user
+    // last looked at them, as the old desktop header's; opening them marks them read
+    // (PinnedMessages), so it follows the read state
+    const unreadPins = $derived.by(() => {
+        void $messagesRead;
+        return (
+            chat !== undefined &&
+            chat.kind !== "direct_chat" &&
+            client.unreadPinned(chat.id, chat.dateLastPinned)
+        );
+    });
     // a preview (read only) has no menu, but a proposals chat's filters and a platform moderator's
     // items (freeze), as the old preview footer's button
     const menuItems = $derived(
@@ -137,24 +149,12 @@
             $activeVideoCall !== undefined &&
             chatIdentifiersEqual($activeVideoCall.chatId, chat.id),
     );
-    const showingCall = $derived(inCall && $activeVideoCall?.view !== "minimised");
     // in full screen the call covers the whole window (CallHost), so the column shows the messages
     const callInColumn = $derived(inCall && $activeVideoCall?.view === "default");
     const call = $derived(
-        // a preview (read only) offers no call: the user isn't in the chat
-        chat === undefined || readonly
+        chat === undefined
             ? ({ show: false } as const)
-            : headerCall({
-                  canStart:
-                      !(chat.kind === "direct_chat" && $blockedUsersStore.has(chat.them.userId)) &&
-                      client.canStartVideoCalls(chat.id),
-                  isPublic: !client.isChatPrivate(chat),
-                  chatCall: chat.videoCallInProgress?.callType,
-                  activeCall:
-                      inCall && $activeVideoCall !== undefined
-                          ? { callType: $activeVideoCall.callType, showing: showingCall }
-                          : undefined,
-              }),
+            : chatCall(client, chat, $activeVideoCall, $blockedUsersStore),
     );
 
     // a DM with a bot not installed for the user asks them to install it first, once per chat, as
@@ -177,16 +177,7 @@
     });
 
     function onCall() {
-        if (chat === undefined || !call.show) return;
-        if (call.primary.kind === "return") {
-            activeVideoCall.setView("default");
-        } else {
-            publish("startVideoCall", {
-                chatId: chat.id,
-                callType: call.primary.callType,
-                join: call.primary.join,
-            });
-        }
+        if (chat !== undefined) startChatCall(call, chat.id);
     }
 
     function onVoiceCall() {
@@ -269,6 +260,8 @@
                     ? [
                           {
                               icon: "pin",
+                              label: $_("pinnedMessages"),
+                              dot: unreadPins,
                               onPress: () =>
                                   showInRightColumn(screen.rightColumn, { kind: "show_pinned" }),
                           },

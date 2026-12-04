@@ -93,6 +93,8 @@ describe("the header menu's moderator items", () => {
         actions: ["leave"],
         unblockLabel: "Unblock user",
         canEdit: false,
+        inviteLabel: undefined,
+        shareLabel: undefined,
         moderation,
     });
 

@@ -21,6 +21,7 @@ const person = (id: string): CallPersonView => ({
     muted: false,
     speaking: false,
     stream: null,
+    demotable: false,
 });
 const self: CallSelfView = {
     initial: "M",

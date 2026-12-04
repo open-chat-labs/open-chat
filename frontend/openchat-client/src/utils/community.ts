@@ -10,6 +10,7 @@ import {
     type HasMembershipRole,
     i18nKey,
     type MemberRole,
+    ModerationFlags,
     type ResourceKey,
     ROLE_NONE,
     stripSuspendedGate,
@@ -196,6 +197,15 @@ export function communityUpdateResult(resp: UpdateCommunityResponse): UpdateComm
         default:
             return resp satisfies never;
     }
+}
+
+/** The labels a community's moderation flags give it where it's listed (Explore). */
+export function communityFlagLabels(flags: number): ResourceKey[] {
+    const labels: ResourceKey[] = [];
+    if (flags & ModerationFlags.Adult) labels.push(i18nKey("communities.adult"));
+    if (flags & ModerationFlags.Offensive) labels.push(i18nKey("communities.offensive"));
+    if (flags & ModerationFlags.UnderReview) labels.push(i18nKey("communities.underReview"));
+    return labels;
 }
 
 export function communityCreationFailure(

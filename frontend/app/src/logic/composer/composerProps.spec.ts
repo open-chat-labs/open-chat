@@ -49,6 +49,8 @@ const ctx: ConversationContext = {
     threads: true,
     undeleting: () => false,
     referralLink: "https://oc.app/?ref=me",
+    relayed: () => undefined,
+    linkedUserName: (id) => id,
     twitchParent: "oc.app",
     proposalTopics: new Map(),
     proposalVote: () => undefined,

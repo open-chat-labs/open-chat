@@ -121,6 +121,8 @@
     import DailyResultBoard from "@src/core/dailyPuzzle/DailyResultBoard.svelte";
     import ModerationReportCard from "../moderation/ModerationReportCard.svelte";
     import ReportedMessageCard from "../moderation/ReportedMessageCard.svelte";
+    import PriceChartCard from "../cashtag/PriceChartCard.svelte";
+    import MiniAppCard from "../miniApp/MiniAppCard.svelte";
     import { cardOffersPlayWith } from "@src/logic/dailyPuzzle/dailyResultCard";
     import { DailyResultVerifier } from "@src/logic/dailyPuzzle/dailyResultVerifier.svelte";
     import { openLinked } from "../app/linkedDialogs.svelte";
@@ -129,6 +131,7 @@
     import IconButton from "@openchat/ui/src/lib/components/IconButton.svelte";
     import MessageActions from "@openchat/ui/src/lib/components/MessageActions.svelte";
     import MessageGroup from "@openchat/ui/src/lib/components/MessageGroup.svelte";
+    import CopyButton from "@openchat/ui/src/lib/components/CopyButton.svelte";
     import CallEvent from "@openchat/ui/src/lib/components/CallEvent.svelte";
     import {
         callEventProps,
@@ -159,6 +162,7 @@
     } from "@openchat/ui/src/lib/types";
     import { customEmojiPacks } from "@src/logic/composer/customEmoji";
     import PremiumItemDialog from "../profile/PremiumItemDialog.svelte";
+    import InviteQrCode from "../profile/InviteQrCode.svelte";
     import { EmojiPickerEmoji, pickedReaction } from "./emojiPicker.svelte";
     import { reactedWith } from "@src/utils/emojis";
     import { CommandPicker } from "@src/logic/bots/commandPicker.svelte";
@@ -176,6 +180,7 @@
         entryNoticeText,
         entryPermitted,
         entryPlaceholder,
+        entryTakesText,
         focusEntryOnOpen,
         MemberFinder,
         mentionsFor,
@@ -223,7 +228,6 @@
         enterSend,
         lowBandwidth,
     } from "@src/stores/settings";
-    import { messageToForwardStore } from "@src/stores/messageToForward";
     import { quickReactions } from "@src/stores/quickReactions";
     import { composerBuildersOff, disableTipsFeature } from "@src/utils/features";
     import {
@@ -234,6 +238,9 @@
     } from "../builders/builders.adapter";
     import { webMessageSwipeLeft } from "@src/utils/messageSwipe";
     import { messageDoubleClickAction } from "@src/logic/conversation/messageDoubleClick";
+    import {
+        firstUnreadMention as findFirstUnreadMention,
+    } from "@src/logic/conversation/firstUnreadMention";
     import { getProxyAdjustedBlobUrl, microphoneDenied, saveFile } from "@src/utils/media";
     import { now500 } from "@src/stores/time";
     import { toastStore } from "@src/stores/toast";
@@ -271,6 +278,7 @@
     import { ConversationClock } from "@src/logic/conversation/conversationClock.svelte";
     import {
         bodyMarkdown,
+        linkedFor,
         quoteFor,
         quoteTarget,
         retryFor,
@@ -295,7 +303,10 @@
     import { askToSignIn, signInFirst } from "@src/logic/auth/guestPass";
     import { observeRead } from "@src/core/observeRead";
     import { stickyDateTop } from "@src/core/stickyDateTop";
-    import { votePoll } from "@src/logic/conversation/pollVote";
+    import { pollVotesList, votePoll } from "@src/logic/conversation/pollVote";
+    import { swapProgress, swapTimeline, withoutLinks } from "@src/logic/conversation/swapProgress";
+    import PollVotesDialog from "./PollVotesDialog.svelte";
+    import SwapDetailsDialog from "./SwapDetailsDialog.svelte";
     import {
         FirstUnread,
         firstUnreadOnOpen,
@@ -453,6 +464,7 @@
             // read here, so collapsing or expanding a proposal (the same filters, changed) redoes
             // the rows it concerns (RowCache keys on it)
             proposalFilters: $filteredProposalsStore,
+            bridgedUsers: $bridgedUsersStore,
             dailyResult: (content) => ({
                 verification: resultVerifier.verification(content),
                 drawable: dailyPuzzleGame(content.gameId) !== undefined,
@@ -776,10 +788,22 @@
     const rootAuthor = $derived(
         thread === undefined ? undefined : ctx.userName(thread.event.sender).split(" ")[0],
     );
+    // a chat that takes no text keeps its composer for what it does take (the + menu, the mic),
+    // without its text box, unless there's an attachment to caption or an edit
+    const textDisabled = $derived(
+        !entryTakesText({
+            textPermitted: permitted.has("text"),
+            editing: draft?.editingEvent !== undefined,
+            attached: staged !== null,
+        }),
+    );
     const placeholder = $derived(
-        rootAuthor !== undefined
+        rootAuthor !== undefined && !textDisabled
             ? $_("ui.threadPanel.replyTo", { values: { name: rootAuthor } })
-            : interpolateNewUi($_, entryPlaceholder({ canEnterText: true, attached: false, directBot })),
+            : interpolateNewUi(
+                  $_,
+                  entryPlaceholder({ canEnterText: !textDisabled, attached: false, directBot }),
+              ),
     );
 
     // a voice message is recorded in a format every device plays (no mic where the browser can't),
@@ -1032,6 +1056,7 @@
                 context,
                 text,
                 { content: draftAttachment(draft), shown: staged !== null },
+                permitted,
                 mentionedUsers(text, $allUsersStore),
             ),
         );
@@ -1306,13 +1331,11 @@
     let stickyTop = $state<number>();
     let stickyDate = $state<bigint>();
 
-    // the chat's first mention of the reader they haven't read, which the list goes to, as the old
-    // CurrentChat works it out: again as messages are read, so it goes once that one is. None in
-    // a thread or where the chat is read only, as in the old trees
+    // the chat's first mention of the reader they haven't read, which the list goes to: again as
+    // messages are read, so it goes once that one is
     const firstUnreadMention = $derived.by(() => {
-        if (thread !== undefined || readonly) return undefined;
         void $messagesRead;
-        return client.getFirstUnreadMention(chat);
+        return findFirstUnreadMention(client, chat, { inThread: thread !== undefined, readonly });
     });
 
     function messagesFor(
@@ -1341,6 +1364,13 @@
                 ...retryFor(row.message, offers.retry),
                 ...threadLink(evt),
                 ...quoteFor(quoted, goToQuote),
+                ...linkedFor(
+                    evt.event,
+                    chat.id,
+                    $chatListScopeStore.kind,
+                    rootIndex,
+                    goToQuote,
+                ),
                 menu: offers.menu,
             }),
         ];
@@ -1564,20 +1594,6 @@
         }
     }
 
-    // a message forwarded here (ForwardDialogScreen) goes out as the chat opens, as in the old
-    // trees, so the client can ask for its rules first
-    $effect(() => {
-        if (thread !== undefined) return;
-        const current = chat;
-        void contextKey;
-        untrack(() => {
-            const forwarding = $messageToForwardStore;
-            if (forwarding === undefined) return;
-            messageToForwardStore.set(undefined);
-            client.forwardMessage({ chatId: current.id }, forwarding, "prompt");
-        });
-    });
-
     // the composer starts again from the draft's text when something outside it writes the text
     // (a share taken in below): it reads the draft's text only as it mounts
     let composerGeneration = $state(0);
@@ -1714,9 +1730,11 @@
             openMedia,
             openUrl: (url) => window.open(url, "_blank", "noopener"),
             swap: (m, content, action) => startSwap(where, m, content, action),
+            swapDetails: (m, content) => (swapDetails = { sender: m.sender, content }),
             claim,
             claiming: (messageId) => $claimsStore.has(messageId),
             vote: (m, content, next) => vote(where, m, content, next),
+            viewVotes: (m, content) => viewVotes(m, content),
             voteOnProposal: (m, content, adopt) => voteProposal(m, content, adopt),
             openProposal: (content) => window.open(proposalPage(client, content), "_blank", "noopener"),
             expandProposal: (m) => client.toggleProposalFilterMessageExpansion(m.messageId, true),
@@ -1748,6 +1766,50 @@
         if ((await votePoll(client, chat, me, msg, content, next, rootIndex)) === "failed") {
             toastStore.showFailureToast(i18nKey("poll.voteFailed"));
         }
+    }
+
+    // a public poll's who-voted list (never an anonymous poll's: pollVoters), its voters' users
+    // loaded as it opens
+    let votesOf = $state<{ sender: string; content: PollContent }>();
+    const pollVotes = $derived(
+        votesOf === undefined
+            ? undefined
+            : pollVotesList(votesOf.content, { me, sender: votesOf.sender }, $allUsersStore),
+    );
+
+    function viewVotes(msg: Message, content: PollContent) {
+        votesOf = { sender: msg.sender, content };
+        const missing = pollVotesList(content, { me, sender: msg.sender }, $allUsersStore).missing;
+        if (missing.length > 0) void client.getMissingUsers(missing);
+    }
+
+    // a swap offer's details (who took it, its escrow transfers), as the old trees' P2PSwapProgress,
+    // its words without the links they have there
+    let swapDetails = $state<{ sender: string; content: P2PSwapContent }>();
+
+    function swapDetailsText(sender: string, content: P2PSwapContent) {
+        const progress = swapProgress(content);
+        const name = (userId: string) => client.displayName($allUsersStore.get(userId));
+        const values = {
+            token0: content.token0.symbol,
+            token1: content.token1.symbol,
+            amount0: client.formatTokens(content.token0Amount, content.token0.decimals),
+            amount1: client.formatTokens(content.token1Amount, content.token1.decimals),
+            user0: name(sender),
+            user1: progress.takenBy === undefined ? "" : name(progress.takenBy),
+            // the links' targets, dropped with the links
+            token0TxnIn: "",
+            token0TxnOut: "",
+            token1TxnIn: "",
+            token1TxnOut: "",
+        };
+        return {
+            title: $_("p2pSwap.swapTokenTo", { values }),
+            steps: swapTimeline(progress).map((step) => ({
+                ...step,
+                label: withoutLinks($_(step.label, { values })),
+            })),
+        };
     }
 
     // a vote on a proposal (it shows at once); why it didn't go through, in a dialog or a toast, as
@@ -2048,19 +2110,42 @@
                         text={markdown}
                         inline={content.kind === "text_content" ? !msg.blockLevelMarkdown : false} />
                 {/if}
+                {#if content.kind === "user_referral_card"}
+                    <!-- the referral card's link to copy, and its QR code, as the profile's
+                         invite section has them (the old card's) -->
+                    <div class="referral">
+                        <CopyButton
+                            value={ctx.referralLink}
+                            variant="text"
+                            label={$_("native.invite.copyLink")} />
+                        <div class="referral-qr"><InviteQrCode link={ctx.referralLink} /></div>
+                    </div>
+                {/if}
             {/snippet}
             {#snippet preview()}
                 {#if content.kind === "daily_result"}
                     <DailyResultBoard {content} />
                 {/if}
             {/snippet}
-            <!-- the moderation channel's report cards, which the library leaves to the app
-                 (MessageGroup's customContent; L6c) -->
-            {#snippet reportCard(_: number)}
+            <!-- the moderation channel's report cards, a bot's price chart and its game, which the
+                 library leaves to the app (MessageGroup's customContent; L6c, #10806) -->
+            {#snippet customCard(_: number)}
                 {#if content.kind === "moderation_report_content"}
                     <ModerationReportCard {content} onOpenDialog={(d) => screen.dialogs.open(d)} />
                 {:else if content.kind === "reported_message_content"}
                     <ReportedMessageCard {content} />
+                {:else if content.kind === "price_chart_content"}
+                    <PriceChartCard {content} />
+                {:else if content.kind === "mini_app_content"}
+                    <!-- its game is fixed for the card's life -->
+                    {#key msg.messageId}
+                        <MiniAppCard
+                            {content}
+                            messageContext={where}
+                            messageId={msg.messageId}
+                            senderId={msg.sender}
+                            blockLevelMarkdown={msg.blockLevelMarkdown} />
+                    {/key}
                 {/if}
             {/snippet}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -2088,11 +2173,17 @@
                     senderName={row.senderName}
                     color={row.color}
                     avatarUrl={row.avatarUrl}
+                    avatarBadge={row.avatarBadge}
                     showAvatar={item.first}
                     showName={showsSenderName(item.first, chat.kind === "direct_chat")}
                     avatarSpace
                     endsRun={item.last}
-                    onSenderClick={(el) => el.dispatchEvent(profileClickedEvent(msg.sender))}
+                    onSenderClick={(el) =>
+                        el.dispatchEvent(
+                            profileClickedEvent(
+                                ctx.relayed(msg.senderContext)?.userId ?? msg.sender,
+                            ),
+                        )}
                     marked={(args.focusIndex === msg.messageIndex && !failed) ||
                     menu?.evt.event.messageId === msg.messageId ||
                     composingId === msg.messageId
@@ -2122,8 +2213,10 @@
                     messages={messagesFor(row, body, markdown !== undefined, evt, offers, preview)}
                     customContent={row.message.kind === "custom"
                         ? {
-                              moderation_report_content: reportCard,
-                              reported_message_content: reportCard,
+                              moderation_report_content: customCard,
+                              reported_message_content: customCard,
+                              price_chart_content: customCard,
+                              mini_app_content: customCard,
                           }
                         : undefined}
                 />
@@ -2209,6 +2302,7 @@
                     typingNames={typingAt === "strip" ? typingNames : []}
                     {notice}
                     {placeholder}
+                    {textDisabled}
                     enterSends={$enterSend}
                     convertEmoticons={$convertEmoticons}
                     autofocus={focusEntryOnOpen($screenWidth, isTouchOnlyDevice)}
@@ -2368,6 +2462,16 @@
 {#if viewing !== undefined}
     <MediaViewer content={viewing} onClose={() => (viewing = undefined)} />
 {/if}
+{#if pollVotes !== undefined}
+    <PollVotesDialog votes={pollVotes} onClose={() => (votesOf = undefined)} />
+{/if}
+{#if swapDetails !== undefined}
+    {@const details = swapDetailsText(swapDetails.sender, swapDetails.content)}
+    <SwapDetailsDialog
+        title={details.title}
+        steps={details.steps}
+        onClose={() => (swapDetails = undefined)} />
+{/if}
 
 <style lang="scss">
     @use "@openchat/ui/src/lib/styles/mixins" as *;
@@ -2476,6 +2580,28 @@
 
     .date.pinned {
         visibility: hidden;
+    }
+
+    .referral {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-12);
+        margin-block: var(--space-12) var(--space-4);
+    }
+
+    .referral-qr {
+        width: 180px;
+        height: 180px;
+        padding: var(--space-8);
+        border-radius: var(--radius-md);
+        background: white;
+
+        :global(img) {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
     }
 
     /* the old UI's markdown, inside the bubble's own text: no outer spacing */

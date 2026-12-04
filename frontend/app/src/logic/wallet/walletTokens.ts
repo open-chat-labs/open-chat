@@ -71,10 +71,11 @@ export function walletTokenActions(actions: TokenAction[]): WalletTokenAction[] 
 
 /**
  * The networks Send can send a token on, as the library names them: the IC (an ICRC account, or
- * an ICP account identifier for ICP) and, for BTC, Bitcoin's own (`sendNetworks`).
+ * an ICP account identifier for ICP) and, for BTC, ckSOL and oneSec's tokens, Bitcoin, Solana or
+ * the EVM chains (`sendNetworks`).
  */
-export function sendTokenNets(symbol: string): string[] {
-    return [...new Set(sendNetworks(symbol).map((n) => (n === "icrc" ? "icp" : n)))];
+export function sendTokenNets(token: Parameters<typeof sendNetworks>[0]): string[] {
+    return [...new Set(sendNetworks(token).map((n) => (n === "icrc" ? "icp" : n)))];
 }
 
 /**
@@ -104,7 +105,7 @@ export function walletToken(
             token.transferFee + walletApprovalFee(token.transferFee),
             token.decimals,
         ),
-        nets: sendTokenNets(token.symbol),
+        nets: sendTokenNets(token),
         ledger: token.ledger,
         standard: tokenStandard(token.supportedStandards),
         actions: walletTokenActions(actions),
