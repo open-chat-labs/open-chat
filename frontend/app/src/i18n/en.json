@@ -2013,7 +2013,6 @@
             },
             "latestCall": "Go to latest message. A call is in progress"
         },
-        "shareUnavailable": "Sharing to OpenChat from other apps isn't available in this version yet.",
         "start": {
             "welcome": {
                 "controls": "Appearance and language",

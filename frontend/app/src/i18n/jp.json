@@ -2104,7 +2104,6 @@
             },
             "latestCall": "最新のメッセージに移動。通話中です"
         },
-        "shareUnavailable": "他のアプリから OpenChat への共有は、このバージョンではまだご利用いただけません。",
         "start": {
             "welcome": {
                 "controls": "表示と言語",

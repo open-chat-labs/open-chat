@@ -1,11 +1,32 @@
-import type { ChatSummary } from "@client";
-import { describe, expect, test } from "vitest";
+import { routeStore, selectedThreadIdStore, type ChatSummary } from "@client";
+import { resolve } from "@src/utils/routeTable.testing";
+import { describe, expect, test, vi } from "vitest";
 import {
     notificationContexts,
     readElsewhere,
     readMarks,
+    releaseNotificationsOnOpen,
     type NotificationContext,
 } from "./read_elsewhere";
+
+const plugin = vi.hoisted(() => ({ releaseNotifications: vi.fn(async () => undefined) }));
+vi.mock("tauri-plugin-oc-api", () => plugin);
+
+test("opening a chat releases its notifications, opening a thread the thread's, and no other", () => {
+    routeStore.set(resolve("/chats"));
+    releaseNotificationsOnOpen();
+    expect(plugin.releaseNotifications).not.toHaveBeenCalled();
+
+    routeStore.set(resolve("/group/g1"));
+    selectedThreadIdStore.set({
+        chatId: { kind: "group_chat", groupId: "g1" },
+        threadRootMessageIndex: 4,
+    });
+    expect(plugin.releaseNotifications.mock.calls).toEqual([
+        [{ kind: "group", groupId: "g1" }],
+        [{ kind: "group", groupId: "g1", threadIndex: 4 }],
+    ]);
+});
 
 const dm = (senderId: string, latestMessageIndex: number, unread: number): NotificationContext => ({
     id: { kind: "dms", senderId },

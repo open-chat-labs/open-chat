@@ -2104,7 +2104,6 @@
             },
             "latestCall": "转到最新消息。通话进行中"
         },
-        "shareUnavailable": "此版本暂不支持从其他应用分享到 OpenChat。",
         "start": {
             "welcome": {
                 "controls": "外观和语言",
