@@ -178,6 +178,7 @@
         entryNoticeText,
         entryPermitted,
         entryPlaceholder,
+        entryTakesText,
         focusEntryOnOpen,
         MemberFinder,
         mentionsFor,
@@ -783,10 +784,22 @@
     const rootAuthor = $derived(
         thread === undefined ? undefined : ctx.userName(thread.event.sender).split(" ")[0],
     );
+    // a chat that takes no text keeps its composer for what it does take (the + menu, the mic),
+    // without its text box, unless there's an attachment to caption or an edit
+    const textDisabled = $derived(
+        !entryTakesText({
+            textPermitted: permitted.has("text"),
+            editing: draft?.editingEvent !== undefined,
+            attached: staged !== null,
+        }),
+    );
     const placeholder = $derived(
-        rootAuthor !== undefined
+        rootAuthor !== undefined && !textDisabled
             ? $_("ui.threadPanel.replyTo", { values: { name: rootAuthor } })
-            : interpolateNewUi($_, entryPlaceholder({ canEnterText: true, attached: false, directBot })),
+            : interpolateNewUi(
+                  $_,
+                  entryPlaceholder({ canEnterText: !textDisabled, attached: false, directBot }),
+              ),
     );
 
     // a voice message is recorded in a format every device plays (no mic where the browser can't),
@@ -1039,6 +1052,7 @@
                 context,
                 text,
                 { content: draftAttachment(draft), shown: staged !== null },
+                permitted,
                 mentionedUsers(text, $allUsersStore),
             ),
         );
@@ -2230,6 +2244,7 @@
                     typingNames={typingAt === "strip" ? typingNames : []}
                     {notice}
                     {placeholder}
+                    {textDisabled}
                     enterSends={$enterSend}
                     convertEmoticons={$convertEmoticons}
                     autofocus={focusEntryOnOpen($screenWidth, isTouchOnlyDevice)}

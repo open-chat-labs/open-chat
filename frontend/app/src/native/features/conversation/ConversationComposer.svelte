@@ -62,6 +62,7 @@
         entryNoticeText,
         entryPermitted,
         entryPlaceholder,
+        entryTakesText,
         MemberFinder,
         mentionsFor,
         pickableAttachments,
@@ -288,13 +289,22 @@
         if (!canPlus && slot.panel === "attach") untrack(() => slot.close());
     });
 
+    // a chat that takes no text keeps its composer for what it does take (the +, the mic), without
+    // its text box, unless there's an attachment to caption or an edit (the web's too)
+    const textDisabled = $derived(
+        !entryTakesText({
+            textPermitted: permitted.has("text"),
+            editing: draft?.editingEvent !== undefined,
+            attached: staged !== null,
+        }),
+    );
     // a thread's says whom it replies to, as the design's thread panel does (the web's too)
     const placeholder = $derived(
-        thread !== undefined
+        thread !== undefined && !textDisabled
             ? $_("ui.threadPanel.replyTo", { values: { name: thread.rootAuthor } })
             : interpolateNewUi(
                   $_,
-                  entryPlaceholder({ canEnterText: true, attached: false, directBot }),
+                  entryPlaceholder({ canEnterText: !textDisabled, attached: false, directBot }),
               ),
     );
 
@@ -381,6 +391,7 @@
                     context,
                     text,
                     { content: contents[0], shown: true },
+                    permitted,
                     mentioned,
                 );
                 if (sent.kind !== "posted") return composerAnswer(sent);
@@ -398,6 +409,7 @@
                 context,
                 text,
                 { content: draftAttachment(draft), shown: staged !== null },
+                permitted,
                 mentioned,
             ),
         );
@@ -664,6 +676,7 @@
             bind:this={composer}
             text={composerStartText(draft)}
             {placeholder}
+            {textDisabled}
             enterSends={$enterSend}
             {onInput}
             onSend={send}
