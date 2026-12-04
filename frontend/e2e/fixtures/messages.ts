@@ -106,13 +106,14 @@ export async function forwardTo(user: User, chatName: string): Promise<void> {
     const dialog = user.page.getByRole("dialog", { name: "Forward" });
     await dialog.getByRole("searchbox", { name: "Search chats" }).fill(chatName);
     await dialog.getByRole("option", { name: chatName }).click();
-    // mobile forwards to several chats at once
-    await dialog
-        .getByRole("button", {
-            name: user.tree === "desktop" ? "Forward" : "Forward to 1 chat",
-            exact: true,
-        })
-        .click();
+    // both trees forward to several chats at once: desktop ticks them, then Next, then Forward
+    // after the optional note (#10798)
+    if (user.tree === "desktop") {
+        await dialog.getByRole("button", { name: "Next · 1", exact: true }).click();
+        await dialog.getByRole("button", { name: "Forward", exact: true }).click();
+    } else {
+        await dialog.getByRole("button", { name: "Forward to 1 chat", exact: true }).click();
+    }
 }
 
 // a 16×16 PNG

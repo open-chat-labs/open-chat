@@ -18,7 +18,7 @@
     sendToken?: string;
   }
 
-  export type RecipientNetwork = 'BTC' | 'ETH' | 'XRP' | 'ICP';
+  export type RecipientNetwork = 'BTC' | 'ETH' | 'XRP' | 'ICP' | 'SOL';
 
   export type RecipientDraft = Omit<Recipient, 'id' | 'last'>;
 </script>
@@ -31,7 +31,7 @@
   import { useT } from '../../lib/i18n';
   import { copyText } from '../../lib/clipboard';
   import { detectNetwork as detect } from '../../lib/networks';
-  const NET_NAME: Record<RecipientNetwork, string> = { BTC: 'Bitcoin', ETH: 'Ethereum', XRP: 'XRP Ledger', ICP: 'Internet Computer' };
+  const NET_NAME: Record<RecipientNetwork, string> = { BTC: 'Bitcoin', ETH: 'Ethereum', XRP: 'XRP Ledger', ICP: 'Internet Computer', SOL: 'Solana' };
   const short = (a: string) => ((a || '').length > 26 ? `${a.slice(0, 12)}…${a.slice(-8)}` : a);
   const GRADS = [
     'linear-gradient(140deg,#FF9F45,#FF5672)',
@@ -74,6 +74,9 @@
     lastSent?: boolean;
     /** The longest name the host keeps. */
     maxNameLength?: number;
+    /** Opens on the add form for this address, which can't be changed there (e.g. one just sent to); Back goes to the
+     *  list. Read once, as the view opens. */
+    addAddress?: string;
   }
 
   let {
@@ -90,6 +93,7 @@
     tokenLocks = true,
     lastSent = true,
     maxNameLength,
+    addAddress,
   }: Props = $props();
   const t = useT();
 
@@ -99,7 +103,11 @@
   let menuFor = $state<string | null>(null);
   let confirmFor = $state<string | null>(null);
   let copiedFor = $state<string | null>(null);
-  let form = $state<{ id: string | null; address: string; name: string; token: string | null } | null>(null);
+  // `fixed`: the address was handed in (addAddress) and can't be changed
+  // svelte-ignore state_referenced_locally
+  let form = $state<{ id: string | null; address: string; name: string; token: string | null; fixed?: boolean } | null>(
+    addAddress ? { id: null, address: addAddress, name: '', token: null, fixed: true } : null,
+  );
   // the form's host call: one save at a time, the form stays (with saveFlow.failed) until the host has stored it
   const saveFlow = new DialogFlow();
   let error = $state<'' | 'remove'>('');
@@ -324,7 +332,7 @@
               class:valid
               class:invalid={!!addr && !valid}
               value={form.address}
-              readonly={!!form.id && !editAddress}
+              readonly={form.fixed || (!!form.id && !editAddress)}
               oninput={(e) => form && (form.address = e.currentTarget.value)}
               placeholder={t('ui.walletRecipients.addressPlaceholder')}
               rows="2"

@@ -4,8 +4,13 @@
      recipient is the DM's other user, or in a group the one being replied to (never the user,
      never a bot), to change from the chat's members. CryptoTransferForm (logic/cryptoTransfer,
      shared with both old builders) reads what was typed and checks it before it's attached.
-     Opened again from the composer's chip, it edits the staged transfer. Pays from the OpenChat
-     wallet only (GAPS: no external wallet picker). -->
+     A transfer is confirmed first, with the old builders' warning that it can't be reversed: the
+     confirmation takes the builder's place over the same backdrop, as Swap offer's does, its back
+     arrow returning to the transfer as it was filled in. Someone who holds no tokens gets an empty
+     state with a way to Receive instead. Opened again from the composer's chip, it edits the
+     staged transfer. Pays from the OpenChat wallet only (GAPS: no external wallet picker).
+     TODO(design): the design has no confirmation for a transfer; DialogShell with the old one's
+     words. -->
 <script lang="ts">
     import {
         allUsersStore,
@@ -22,13 +27,17 @@
         type OpenChat,
     } from "@client";
     import SendCryptoDialog from "@openchat/ui/src/features/components/SendCryptoDialog.svelte";
+    import Button from "@openchat/ui/src/lib/components/Button.svelte";
+    import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
     import type { Transfer } from "@openchat/ui/src/lib/types";
     import { CryptoTransferForm } from "@src/logic/cryptoTransfer/cryptoTransferForm.svelte";
     import { toastStore } from "@src/stores/toast";
+    import { navigate } from "@src/utils/navigation";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
     import { builderTokens, composerTransfer, cryptoMember } from "./builders.adapter";
+    import NoTokensDialog from "./NoTokensDialog.svelte";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "send_crypto" }>> =
         $props();
@@ -99,33 +108,89 @@
         );
     });
 
-    function attach(transfer: Transfer) {
+    function review(transfer: Transfer) {
         if (form === undefined) return;
         const ledger = tokens.find((t) => t.token.symbol === transfer.token.symbol)?.ledger;
         const outcome =
             ledger === undefined
                 ? "invalid"
-                : form.attachTyped(
-                      dialog.context,
-                      ledger,
-                      transfer.draft.amt,
-                      transfer.recipient.id,
-                  );
-        if (outcome === "attached") {
-            onClose();
-        } else {
+                : form.review(ledger, transfer.draft.amt, transfer.recipient.id);
+        if (outcome === "invalid") {
             toastStore.showFailureToast(i18nKey("builders.paymentRefused"));
         }
     }
+
+    function confirm() {
+        if (form?.confirm(dialog.context)) onClose();
+    }
+
+    function receive() {
+        onClose();
+        navigate("/wallet/receive");
+    }
 </script>
 
-{#if form !== undefined}
-    <SendCryptoDialog
-        tokens={tokens.map((t) => t.token)}
-        recipient={them === undefined ? null : cryptoMember(them)}
-        {members}
-        to={form.receiver?.userId ?? null}
-        {initial}
-        onAttach={attach}
-        {onClose} />
+{#if form !== undefined && tokens.length === 0}
+    <NoTokensDialog title="ui.sendCryptoDialog.title" onReceive={receive} {onClose} />
+{:else if form !== undefined}
+    <!-- kept while the confirmation shows, so going back finds the transfer as it was filled in;
+         kept laid out too (hidden, not taken out), so its veil and card don't play their entrance
+         again -->
+    <div class="transfer" class:hidden={form.stage.kind === "confirming"}>
+        <SendCryptoDialog
+            tokens={tokens.map((t) => t.token)}
+            recipient={them === undefined ? null : cryptoMember(them)}
+            {members}
+            to={form.receiver?.userId ?? null}
+            {initial}
+            onAttach={review}
+            {onClose} />
+    </div>
+    {#if form.stage.kind === "confirming"}
+        <!-- the backdrop is already showing: only the card comes in -->
+        <div class="handoff">
+            <DialogShell
+                title={initial === null
+                    ? "ui.sendCryptoDialog.title"
+                    : "ui.sendCryptoDialog.editTitle"}
+                width={440}
+                height="auto"
+                onBack={() => form.back()}
+                {onClose}>
+                <p class="message">
+                    {$_("tokenTransfer.warning", { values: { token: form.stage.symbol } })}
+                </p>
+                <div class="actions">
+                    <Button label={$_("tokenTransfer.confirm")} onClick={confirm} />
+                </div>
+            </DialogShell>
+        </div>
+    {/if}
 {/if}
+
+<style lang="scss">
+    .transfer,
+    .handoff {
+        display: contents;
+    }
+
+    .transfer.hidden {
+        visibility: hidden;
+    }
+
+    .handoff > :global(.layer > .scrim) {
+        animation: none;
+    }
+
+    .message {
+        margin: 0 0 var(--space-16);
+        font: var(--weight-regular) var(--text-base) / 1.45 var(--font-sans);
+        color: var(--ink-2);
+    }
+
+    .actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--space-8);
+    }
+</style>

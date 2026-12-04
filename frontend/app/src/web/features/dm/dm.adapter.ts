@@ -13,6 +13,8 @@ export type DmPanelInput = {
     profile: PublicProfile;
     // their own picture (profileAvatarUrl); none shows their swatch
     avatarUrl: string | undefined;
+    // their profile background (buildUserBackgroundUrl), the panel's cover; none leaves it plain
+    coverUrl: string | undefined;
     online: boolean;
     // their account is suspended (by a platform moderator)
     suspended: boolean;
@@ -55,6 +57,7 @@ export function dmPanelProps(input: DmPanelInput) {
         handle: input.profile.username,
         about: input.profile.bio,
         avatar: input.avatarUrl === undefined ? undefined : cssImage(input.avatarUrl),
+        cover: input.coverUrl === undefined ? "" : cssImage(input.coverUrl),
         color: senderColor(input.userId),
         online: input.online,
         suspended: input.suspended,

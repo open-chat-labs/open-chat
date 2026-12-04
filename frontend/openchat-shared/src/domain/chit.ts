@@ -195,6 +195,15 @@ export function findClosestChitBand(earned: number): number {
     return keys.find((k) => k <= earned) ?? 0;
 }
 
+export type StreakBand = 0 | 3 | 7 | 14 | 30 | 100 | 365;
+
+const streakBands: StreakBand[] = [365, 100, 30, 14, 7, 3];
+
+/** The streak milestone a run of `days` has reached, as a streak badge shows it: 0 below three days. */
+export function streakBand(days: number): StreakBand {
+    return streakBands.find((band) => band <= days) ?? 0;
+}
+
 export type PayForPremiumItemResponse = PayForPremiumItemSuccess | OCError;
 
 export type PayForPremiumItemSuccess = Success & { totalChitEarned: number; chitBalance: number };

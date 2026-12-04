@@ -21,6 +21,7 @@ export type PickerChat = {
     group?: string;
     grad: string;
     radius?: string;
+    avatarUrl?: string;
 };
 
 export type PickerChatText<C extends ShareableChat> = {
@@ -28,12 +29,14 @@ export type PickerChatText<C extends ShareableChat> = {
     sections: ShareSectionNames;
     /** A chat's line under its name: a DM's last seen, a group's description or size. */
     sub: (chat: C) => string;
+    /** A chat's own picture, as its chat list row has it (`chatAvatarUrl`); none shows its swatch. */
+    avatar: (chat: C) => string | undefined;
 };
 
 /**
  * The picker's list, in sections as every picker shows them (`shareTargetsInSections`). Each
- * chat's id is its identifier as a string (pickerIds maps it back), and its face the swatch the
- * chat list gives it (swatchFor: the list shows no uploaded avatars either).
+ * chat's id is its identifier as a string (pickerIds maps it back), and its face as the chat list
+ * has it: its own picture over the swatch the list gives it (swatchFor), the swatch without one.
  */
 export function pickerChats<C extends ShareableChat, M extends ShareableCommunity<C>>(
     targets: ShareTargets<C, M>,
@@ -46,6 +49,7 @@ export function pickerChats<C extends ShareableChat, M extends ShareableCommunit
         group,
         grad: AVATAR_GRADIENTS[swatchFor(chatIdentifierToString(t.chat.id))],
         radius: t.chat.kind === "direct_chat" ? "50%" : "10px",
+        avatarUrl: text.avatar(t.chat),
     });
     return shareTargetsInSections(targets, text.sections).map(({ target, section }) =>
         chat(target, section),
