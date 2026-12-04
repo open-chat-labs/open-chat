@@ -741,6 +741,7 @@ import {
     swapUnconfirmed,
     swapMinimumOut,
 } from "./utils/swap";
+import { chatsInScope } from "./utils/chatList";
 import { searchTermToSend } from "./utils/searchTerm";
 import { joinGroupFailureMessage, postLoginJoin } from "./utils/join";
 import { rulesAgreedOnJoining, rulesToAccept } from "./utils/rulesOnJoining";
@@ -6655,7 +6656,8 @@ export class OpenChat {
     /**
      * Forwards a message to each of these chats without opening them (the native forward sheet's
      * several picks): a copy marked forwarded, then the note, if any, as a message of its own once
-     * the copy is in, mentioning those typed in it as @username who are members of that chat. Each
+     * the copy is in, mentioning those typed in it as @username who are members of that chat. A chat
+     * named more than once gets one copy. Each
      * chat's draft is left as it was (the note doesn't reply to its reply). If that's more sends
      * than the send throttle allows now, nothing is sent (`throttled`). Otherwise it settles once
      * every chat has answered, and never rejects: `forwarded` if every copy (and note) went. One
@@ -6668,12 +6670,13 @@ export class OpenChat {
         note: string,
     ): Promise<ForwardMessageOutcome> {
         const text = note.trim();
-        const sends = chatIds.length * (text === "" ? 1 : 2);
+        const targets = [...new ChatSet(chatIds)];
+        const sends = targets.length * (text === "" ? 1 : 2);
         if (sends > sendsLeftNow(isDiamondStore.value)) return { kind: "throttled" };
         const sent = (resp: SendMessageResponse) =>
             resp.kind === "success" || resp.kind === "transfer_success";
         const results = await Promise.all(
-            chatIds.map(async (chatId) => {
+            targets.map(async (chatId) => {
                 const context = { chatId };
                 try {
                     const copied = await this.#sendForwardedCopy(context, msg);
@@ -8464,6 +8467,18 @@ export class OpenChat {
     markAllReadForCurrentScope() {
         withPausedStores(() => {
             chatSummariesStore.value.forEach((chat) => messagesRead.markAllRead(chat));
+        });
+    }
+
+    /**
+     * Marks every channel of the community read, whichever scope is showing: the community scope's
+     * chats (chatsInScope, whose spec pins that they are its channels only).
+     */
+    markAllReadForCommunity(id: CommunityIdentifier) {
+        withPausedStores(() => {
+            chatsInScope({ kind: "community", id }, allChatsStore.value, new ChatSet()).forEach(
+                (chat) => messagesRead.markAllRead(chat),
+            );
         });
     }
 

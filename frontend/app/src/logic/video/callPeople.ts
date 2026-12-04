@@ -1,5 +1,5 @@
 import type { DailyParticipant, DailyTrackState } from "@daily-co/daily-js";
-import { ownUserAvatarUrl, type OpenChat, type UserSummary } from "@client";
+import { ownUserAvatarUrl, type OpenChat, type UserSummary, type VideoCallType } from "@client";
 import { swatchFor, type Swatch } from "@src/logic/swatch";
 
 // What the new UI's call view shows of a call made with Daily's call object (#10124): who is in
@@ -18,6 +18,8 @@ export type CallPersonView = CallFace & {
     muted: boolean;
     speaking: boolean;
     stream: MediaStream | null;
+    /** The user can send them back to the audience (`canDemote`). */
+    demotable: boolean;
 };
 
 export type CallSelfView = {
@@ -54,15 +56,35 @@ export function remoteAudioTracks(participants: CallParticipants): Map<string, M
 }
 
 /**
+ * #10828 invariant 1: only a broadcast's host is offered Demote, and only on someone else who
+ * can speak. The host is the call's own local participant as Daily reports it (`owner`).
+ */
+export function canDemote(
+    callType: VideoCallType | undefined,
+    local: Pick<DailyParticipant, "owner"> | undefined,
+    person: Pick<DailyParticipant, "local" | "owner" | "permissions">,
+): boolean {
+    return (
+        callType === "broadcast" &&
+        local?.owner === true &&
+        !person.local &&
+        !person.owner &&
+        person.permissions.hasPresence
+    );
+}
+
+/**
  * The call's people for `CallPanel`: the others, with their video while it plays, muted while
- * their microphone is off and speaking while Daily says they're the active speaker; and the user,
- * with their own camera and shared screen.
+ * their microphone is off, speaking while Daily says they're the active speaker, and whether the
+ * user can demote them (given the call's type); and the user, with their own camera and shared
+ * screen.
  */
 export function callPeople(
     participants: CallParticipants,
     activeSpeaker: string | undefined,
     face: (userId: string, userName: string) => CallFace,
     streamOf: (track: MediaStreamTrack) => MediaStream,
+    callType?: VideoCallType,
 ): { people: CallPersonView[]; self: CallSelfView | undefined } {
     const stream = (state: DailyTrackState | undefined) => {
         const track = playable(state);
@@ -90,6 +112,7 @@ export function callPeople(
                 muted: p.tracks.audio.state === "off",
                 speaking: p.session_id === activeSpeaker,
                 stream: stream(p.tracks.screenVideo) ?? stream(p.tracks.video),
+                demotable: canDemote(callType, participants.local, p),
             });
         }
     }
@@ -119,6 +142,26 @@ export function deviceLists(
             .filter((d) => d.kind === kind && d.deviceId !== "")
             .map((d) => ({ id: d.deviceId, label: d.label || d.deviceId.slice(0, 8) }));
     return { mics: of("audioinput"), speakers: of("audiooutput"), cameras: of("videoinput") };
+}
+
+/** The microphone, speaker and camera the user last picked, by kind. */
+export type RememberedDevices = Partial<Record<CallDeviceKind, string>>;
+
+/**
+ * The remembered devices to switch to as a call starts: each one that is still there and not
+ * already in use.
+ */
+export function devicesToRestore(
+    remembered: RememberedDevices,
+    devices: CallDevices,
+): RememberedDevices {
+    const pick = (list: CallDevice[], current: string | undefined, id: string | undefined) =>
+        id !== undefined && id !== current && list.some((d) => d.id === id) ? id : undefined;
+    return {
+        mic: pick(devices.mics, devices.mic, remembered.mic),
+        speaker: pick(devices.speakers, devices.speaker, remembered.speaker),
+        camera: pick(devices.cameras, devices.camera, remembered.camera),
+    };
 }
 
 /**

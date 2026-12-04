@@ -5,7 +5,8 @@
      Pins (communities) are identified by `id`; onSelectPin reports it. Pin and profile images come from avatarUrl.
      The pins fill the rail down to Create and Explore, and past that scroll on their own.
      With onReorderPins the user can reorder the pins: drag one by pointer, or Move up / Move down in its menu (or
-     Alt+↑ / Alt+↓ on a focused pin); the rail shows the new order at once and reports the ids in it.
+     Alt+↑ / Alt+↓ on a focused pin); the rail shows the new order at once and reports the ids in it, and a screen
+     reader hears the pin's new place ("Moved to 3 of 8", a polite live region).
      A pin with a `menu` opens it on right-click (at the pointer) or Shift+F10 / the Menu key (under the pin).
      `footItems` are the host's own destinations at the rail's foot, above CHIT (the app's Admin, for platform
      operators); onSelectFoot reports one's id. -->
@@ -215,6 +216,16 @@
     );
     localOrder = ids;
     onReorderPins?.(ids);
+    void announceMove(to, ids.length);
+  }
+
+  // a move's new place, for a screen reader ("Moved to 3 of 8"): emptied first, so the same words
+  // twice running are read again
+  let moved = $state('');
+  async function announceMove(to: number, total: number) {
+    moved = '';
+    await tick();
+    moved = t('ui.navRail.movedTo', { position: to + 1, total });
   }
 
   // ---- drag and drop (the pure parts, where a pin lands and how the others make room, are pinDrag's)
@@ -726,6 +737,7 @@
     <span class="collapse-icon"></span>
     <span class="label collapse-label">{t('ui.navRail.collapse')}</span>
   </div>
+  <span class="moved" aria-live="polite">{moved}</span>
   <ContextMenu open={pinMenuItems.length > 0} point={pinMenu?.point} anchor={pinMenu?.anchor} align="start" items={pinMenuItems} onClose={() => (pinMenu = null)} />
 </div>
 
@@ -747,6 +759,16 @@
 
   .rail.open {
     width: var(--rail-expanded);
+  }
+
+  /* the live region a pin's move is announced in: read, not seen, and out of the rail's flow */
+  .moved {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .bar {

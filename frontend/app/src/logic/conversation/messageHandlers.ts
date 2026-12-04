@@ -8,6 +8,7 @@ import {
     type CryptocurrencyDetails,
     type FileContent,
     type Message,
+    type MessageContext,
     type MessageContent,
     type P2PSwapContent,
     type PollContent,
@@ -236,14 +237,60 @@ export function quoteTarget(
 ): QuoteTarget | undefined {
     const reply = msg.repliesTo;
     if (reply?.kind !== "rehydrated_reply_context") return undefined;
-    const source = reply.sourceContext;
+    return messageTarget(
+        reply.sourceContext,
+        reply.messageIndex,
+        chatId,
+        scope,
+        threadRootMessageIndex,
+    );
+}
+
+/** Where a message (in `source`) is gone to from the list of `chatId`'s chat or thread. */
+function messageTarget(
+    source: MessageContext,
+    messageIndex: number,
+    chatId: ChatIdentifier,
+    scope: ChatListScope["kind"],
+    threadRootMessageIndex: number | undefined,
+): QuoteTarget {
     if (
         chatIdentifiersEqual(source.chatId, chatId) &&
         source.threadRootMessageIndex === threadRootMessageIndex
     ) {
-        return { kind: "here", messageIndex: reply.messageIndex };
+        return { kind: "here", messageIndex };
     }
-    return { kind: "elsewhere", url: routeForMessage(scope, source, reply.messageIndex) };
+    return { kind: "elsewhere", url: routeForMessage(scope, source, messageIndex) };
+}
+
+/**
+ * The OpenChat messages a message links to (`linkedQuotes`), tapped, go to their messages as a
+ * reply's quote does (`go`, with `quoteTarget`'s targets), where the old trees' MessagePreview
+ * followed the link. Nothing for a message that links to none.
+ */
+export function linkedFor(
+    msg: Pick<Message, "messagePreviews">,
+    chatId: ChatIdentifier,
+    scope: ChatListScope["kind"],
+    threadRootMessageIndex: number | undefined,
+    go: (target: QuoteTarget) => void,
+): { onOpenLinked?: (index: number) => void } {
+    if (msg.messagePreviews.length === 0) return {};
+    return {
+        onOpenLinked: (index) => {
+            const p = msg.messagePreviews[index];
+            if (p === undefined) return;
+            go(
+                messageTarget(
+                    { chatId: p.chatId, threadRootMessageIndex: p.threadRootMessageIndex },
+                    p.message.messageIndex,
+                    chatId,
+                    scope,
+                    threadRootMessageIndex,
+                ),
+            );
+        },
+    };
 }
 
 /**

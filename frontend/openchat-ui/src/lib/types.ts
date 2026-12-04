@@ -14,6 +14,9 @@ import type SwapOfferMessage from './components/SwapOffer.svelte';
 import type TransferMessage from './components/TransferMessage.svelte';
 import type VoiceMessage from './components/VoiceMessage.svelte';
 
+/** How long a mute lasts: GroupPanel's, DmPanel's and UserDialog's mute menus. */
+export type MuteKey = '8h' | '1w' | 'always';
+
 /** One entry of Menu `items` (and DmPanel `menuItems`), rendered as a MenuItem. */
 export interface MenuItem {
   /** Stable action id; menus report and match it instead of the (translated) label. */
