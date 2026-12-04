@@ -41,7 +41,7 @@
 
     addUiMessages();
     installBehaviours();
-    // a scroller's thumb shows while it scrolls (global.css), not only while hovered (#10896)
+    // a scroller's thumb shows only while it's hovered or the user scrolls it (global.css): this marks it (#10896)
     installScrollActivity();
 
     // the regions' skeletons start loading with the app, ahead of the screens and their data
