@@ -3366,6 +3366,17 @@
         "doc": ""
       },
       {
+        "name": "textDisabled",
+        "type": "ComposerProps['textDisabled']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The text box can't be written in (a chat that takes no text), passed to the composer (see MessageComposer)."
+      },
+      {
         "name": "text",
         "type": "string",
         "default": null,
@@ -8335,14 +8346,14 @@
       },
       {
         "name": "chats",
-        "type": "{ id: string; name: string; kind?: string; sub?: string; group?: string; grad: string; radius?: string }[]",
+        "type": "{ id: string; name: string; kind?: string; sub?: string; group?: string; grad: string; radius?: string; avatarUrl?: string }[]",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": ""
+        "doc": "A chat's avatarUrl is its picture over grad; grad alone without one."
       },
       {
         "name": "onSend",
@@ -8354,6 +8365,28 @@
         "required": false,
         "componentDefault": null,
         "doc": "Send to the picked chat: its id, its name (for display) and the optional message."
+      },
+      {
+        "name": "multi",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Tick several chats (footer \"Next · N\"), then one confirm step with one note for all of them, sent with onSendMany."
+      },
+      {
+        "name": "onSendMany",
+        "type": "(v: { chatIds: string[]; chats: string[]; message: string }) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Send, in multi: the ticked chats' ids (each once, in the order ticked), their names and the optional message."
       },
       {
         "name": "onClose",
@@ -11366,7 +11399,7 @@
         "section": null,
         "required": false,
         "componentDefault": "['search']",
-        "doc": "Extra icon buttons before the menu; strings are icon names wired through actionHandlers."
+        "doc": "Extra icon buttons before the menu; strings are icon names wired through actionHandlers. An object may carry its label and an unread dot."
       },
       {
         "name": "actionHandlers",
@@ -13858,7 +13891,7 @@
         "section": null,
         "required": false,
         "componentDefault": "[]",
-        "doc": "Pinned messages; each needs a `messageId` (passed to onOpenPinned / onUnpin)."
+        "doc": "Pinned messages; each needs a `messageId` (passed to onOpenPinned / onUnpin), and may have its author's picture (`avatarUrl`)."
       },
       {
         "name": "pinnedOnly",
@@ -15049,14 +15082,14 @@
       },
       {
         "name": "onResetLink",
-        "type": "() => Promise<{ link: string }>",
+        "type": "() => Promise<{ link: string } | undefined>",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Issue a new link (the old one stops working). Hidden without it."
+        "doc": "Issue a new link (the old one stops working). Resolve `undefined` when nothing was reset and there's nothing to say (the user backed out of the host's confirm). Hidden without it."
       },
       {
         "name": "qr",
@@ -16886,6 +16919,17 @@
         "required": false,
         "componentDefault": "'Message'",
         "doc": ""
+      },
+      {
+        "name": "textDisabled",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The text box can't be written in (a chat that takes no text): it shows the placeholder, disabled, and there's no emoji button (nothing can be typed or pasted in), unless the host takes GIFs: then the button opens the picker on GIFs alone. The + menu and the mic stay."
       },
       {
         "name": "text",
@@ -20586,7 +20630,7 @@
         "section": null,
         "required": false,
         "componentDefault": "[]",
-        "doc": "Pickable recipients (a group), when there is no fixed one; each has the user id."
+        "doc": "Pickable recipients (a group), when there is no fixed one; each has the user id, and may have their picture (`avatarUrl`) in place of the initial."
       },
       {
         "name": "to",
@@ -21366,14 +21410,14 @@
       },
       {
         "name": "groups",
-        "type": "{ name: string; grad: string; radius: string; threads: Thread[] }[]",
+        "type": "{ name: string; grad: string; radius: string; avatarUrl?: string; threads: Thread[] }[]",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": ""
+        "doc": "A group's `avatarUrl`: its chat's picture over the `grad` mark; a thread's `menu`: its row menu (by hand, 2026-12-03)."
       },
       {
         "name": "headerHeight",
@@ -21429,6 +21473,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": "The threads are still loading: the list shows the thread skeleton (after SKELETON_DELAY_MS), not that there are none; the header and the filter stay (by hand, 2026-11-30)."
+      },
+      {
+        "name": "menuItems",
+        "type": "MenuItem[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "The header's ⋯ menu; no ⋯ without it (by hand, 2026-12-03)."
       }
     ],
     "group": "features"
@@ -22516,6 +22571,17 @@
         "doc": "A platform moderator's action on this person (suspend / unsuspend). Label: resource key (or literal text). Hidden without it. It plays the exit, then calls onAction and onCancel; with `handOff` (an action that opens another dialog in this one's place) it calls onAction at once, with no exit, and the host replaces the dialog."
       },
       {
+        "name": "profileAction",
+        "type": "{ label: string; onAction: () => void }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "On your own card (isSelf), the way to your profile. Label: resource key (or literal text). Hidden without it. It plays the exit, then calls onAction and onCancel."
+      },
+      {
         "name": "online",
         "type": "boolean",
         "default": true,
@@ -22547,6 +22613,28 @@
         "required": false,
         "componentDefault": "false",
         "doc": "Their account is suspended: a Suspended tag after the name, and no online dot."
+      },
+      {
+        "name": "lastSeen",
+        "type": "string",
+        "default": "Online now",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When they were last online (\"Online now\", \"Last online 2 hours ago\"), under the handle; hidden while suspended."
+      },
+      {
+        "name": "badges",
+        "type": "{ label: string; variant: 'tag' | 'neutral' | 'chit' }[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "Badges under the name (Diamond, streak, CHIT, their roles), drawn by Badge. Labels: resource keys (or literal text); a chit badge's is the amount."
       },
       {
         "name": "cover",
@@ -22816,7 +22904,7 @@
         "section": null,
         "required": false,
         "componentDefault": "[]",
-        "doc": "Community members you can add, each with a userId (the initial list; onSearch can find more)."
+        "doc": "Community members you can add, each with a userId and maybe their picture (`avatarUrl`) (the initial list; onSearch can find more)."
       },
       {
         "name": "onSearch",

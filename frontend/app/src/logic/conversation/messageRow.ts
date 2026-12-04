@@ -940,9 +940,11 @@ function kindMessage(
             return dailyResultMessage(content, ctx, base);
         case "moderation_report_content":
         case "reported_message_content":
-            // the moderation channel's report cards, which the screen draws itself (MessageGroup's
-            // `customContent`; the web's, L6c); where it doesn't (native), its words in a text
-            // bubble, as before
+        case "price_chart_content":
+        case "mini_app_content":
+            // the moderation channel's report cards, a bot's price chart and its game, which the
+            // screen draws itself (MessageGroup's `customContent`; the web's, L6c and #10806);
+            // where it doesn't (native), its words in a text bubble, as before
             return {
                 ...kindBase,
                 kind: "custom",

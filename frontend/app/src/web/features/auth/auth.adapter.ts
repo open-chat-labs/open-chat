@@ -55,13 +55,25 @@ export const WALLETS: Record<"eth" | "sol", AuthWallet[]> = {
         },
         { id: "walletConnect", name: "WalletConnect", icon: ETH_WALLET_ICONS.walletConnect },
     ],
-    // Solana wallet adapter names
+    // Solana wallet adapter names, with our icon for an adapter that has none (solWallets)
     sol: [
         { id: "Phantom", name: "Phantom" },
         { id: "Coinbase Wallet", name: "Coinbase Wallet", icon: "/assets/coinbase.svg" },
         { id: "WalletConnect", name: "WalletConnect", icon: "/assets/walletconnect.svg" },
     ],
 };
+
+/**
+ * The Solana wallets to pick from, as the old UI's SigninWithSol lists the wallet adapters: with
+ * the adapter's own icon, else ours.
+ */
+export function solWallets(adapters: readonly { name: string; icon?: string }[]): AuthWallet[] {
+    return adapters.map((a) => ({
+        id: a.name,
+        name: a.name,
+        icon: a.icon || WALLETS.sol.find((w) => w.id === a.name)?.icon,
+    }));
+}
 
 export function person(user: UserSummary): AuthPerson {
     return {

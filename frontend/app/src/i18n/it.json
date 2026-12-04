@@ -1419,6 +1419,7 @@
         "searchForCommunityMember": "Cerca un membro della comunità",
         "searchForUser": "Cerca un utente",
         "shareTab": "Condividere",
+        "shareToChat": "Condividi in una chat",
         "tooManyInvites": "Puoi avere solo 100 inviti in sospeso",
         "update": "Aggiorna {level}",
         "updateInfo": "Aggiorna le informazioni {level}",
@@ -2463,7 +2464,6 @@
             "resetLink": "Reimposta link",
             "resetHelp": "Il link attuale smette di funzionare. Chi è già entrato resta.",
             "linkReset": "Link reimpostato",
-            "gatesIgnored": "I requisiti di accesso non valgono per chi entra tramite link.",
             "linkFailed": "Impossibile caricare il link d'invito.",
             "retry": "Riprova",
             "notAllowed": {
@@ -3369,6 +3369,29 @@
     },
     "profile": {
         "block": "Bloccare",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "Modifica profilo",
+            "lifetimeDiamond": "Diamond a vita",
+            "role": {
+                "channel": {
+                    "admin": "Amministratore del canale",
+                    "moderator": "Moderatore del canale",
+                    "owner": "Proprietario del canale"
+                },
+                "community": {
+                    "admin": "Amministratore della community",
+                    "moderator": "Moderatore della community",
+                    "owner": "Proprietario della community"
+                },
+                "group": {
+                    "admin": "Amministratore del gruppo",
+                    "moderator": "Moderatore del gruppo",
+                    "owner": "Proprietario del gruppo"
+                }
+            },
+            "streak": "Serie di {days} giorni"
+        },
         "chat": "Chiacchierata",
         "communities": "Comunità",
         "earnMore": "Guadagna di più",

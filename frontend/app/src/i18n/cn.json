@@ -1419,6 +1419,7 @@
         "searchForCommunityMember": "搜索社区成员",
         "searchForUser": "搜索用户",
         "shareTab": "分享",
+        "shareToChat": "分享到聊天",
         "tooManyInvites": "您只能有 100 个未完成的邀请",
         "update": "更新 {level}",
         "updateInfo": "更新 {level} 信息",
@@ -2463,7 +2464,6 @@
             "resetLink": "重置链接",
             "resetHelp": "当前链接将失效。已加入的人不受影响。",
             "linkReset": "链接已重置",
-            "gatesIgnored": "通过链接加入的人不受访问门槛限制。",
             "linkFailed": "无法加载邀请链接。",
             "retry": "重试",
             "notAllowed": {
@@ -3369,6 +3369,29 @@
     },
     "profile": {
         "block": "屏蔽",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "编辑个人资料",
+            "lifetimeDiamond": "终身 Diamond",
+            "role": {
+                "channel": {
+                    "admin": "频道管理员",
+                    "moderator": "频道版主",
+                    "owner": "频道所有者"
+                },
+                "community": {
+                    "admin": "社区管理员",
+                    "moderator": "社区版主",
+                    "owner": "社区所有者"
+                },
+                "group": {
+                    "admin": "群组管理员",
+                    "moderator": "群组版主",
+                    "owner": "群组所有者"
+                }
+            },
+            "streak": "连续 {days} 天"
+        },
         "chat": "聊天",
         "communities": "社区",
         "earnMore": "得到更多",

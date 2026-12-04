@@ -1419,6 +1419,7 @@
         "searchForCommunityMember": "البحث عن عضو المجتمع",
         "searchForUser": "البحث عن مستخدم",
         "shareTab": "يشارك",
+        "shareToChat": "مشاركة في محادثة",
         "tooManyInvites": "يمكنك الحصول على 100 دعوة معلقة فقط",
         "update": "تحديث {level}",
         "updateInfo": "تحديث معلومات {level}",
@@ -2463,7 +2464,6 @@
             "resetLink": "إعادة تعيين الرابط",
             "resetHelp": "سيتوقف الرابط الحالي عن العمل. من انضم بالفعل يبقى.",
             "linkReset": "أُعيد تعيين الرابط",
-            "gatesIgnored": "لا تنطبق شروط الوصول على من ينضم عبر الرابط.",
             "linkFailed": "تعذّر تحميل رابط الدعوة.",
             "retry": "حاول مجددًا",
             "notAllowed": {
@@ -3369,6 +3369,29 @@
     },
     "profile": {
         "block": "حاجز",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "تعديل الملف الشخصي",
+            "lifetimeDiamond": "Diamond مدى الحياة",
+            "role": {
+                "channel": {
+                    "admin": "مشرف القناة",
+                    "moderator": "مراقب القناة",
+                    "owner": "مالك القناة"
+                },
+                "community": {
+                    "admin": "مشرف المجتمع",
+                    "moderator": "مراقب المجتمع",
+                    "owner": "مالك المجتمع"
+                },
+                "group": {
+                    "admin": "مشرف المجموعة",
+                    "moderator": "مراقب المجموعة",
+                    "owner": "مالك المجموعة"
+                }
+            },
+            "streak": "سلسلة {days} يومًا"
+        },
         "chat": "محادثة",
         "communities": "المجتمعات",
         "earnMore": "اكسب المزيد",

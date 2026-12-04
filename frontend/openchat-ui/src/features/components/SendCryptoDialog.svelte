@@ -35,6 +35,8 @@
     handle: string;
     /** Avatar background. */
     grad?: string;
+    /** Their picture, in place of the initial over `grad`. */
+    avatarUrl?: string;
   }
 </script>
 
@@ -48,6 +50,7 @@
   import IconButton from '../../lib/components/IconButton.svelte';
   import QuickAmountChips from '../../lib/components/QuickAmountChips.svelte';
   import TokenAvatar from '../../lib/components/TokenAvatar.svelte';
+  import { cssUrl } from '../../lib/cssUrl';
 
   const DEFAULT_GRAD = 'linear-gradient(140deg,#2EE6A8,#1FB6FF)';
   const EMPTY: CryptoToken = { symbol: '', mark: '', gradient: DEFAULT_GRAD, decimals: 0, bal: 0n, fee: 0n, min: 0n, usd: 0, dp: 2 };
@@ -162,6 +165,8 @@
   }
 
   const initialOf = (name: string) => (name || '?')[0];
+  // their picture over their colour, else their initial on it
+  const faceOf = (m: Member) => (m.avatarUrl ? `${cssUrl(m.avatarUrl)} center/cover no-repeat, ${m.grad || DEFAULT_GRAD}` : m.grad || DEFAULT_GRAD);
 </script>
 
 <div class="layer" class:closing={flow.closing} style:z-index={z}>
@@ -185,7 +190,7 @@
         >
           <span class="to-label">{t('ui.sendCryptoDialog.to')}</span>
           {#if toMember}
-            <span class="avatar" style:background={toMember.grad || DEFAULT_GRAD}>{initialOf(toMember.name)}</span>
+            <span class="avatar" style:background={faceOf(toMember)}>{toMember.avatarUrl ? '' : initialOf(toMember.name)}</span>
             <div class="to-text"><span class="to-name">{toMember.name}</span><span class="to-handle">{toMember.handle}</span></div>
           {:else}
             <span class="avatar" style:background="var(--overlay-2)">?</span>
@@ -209,7 +214,7 @@
                 tabindex="0"
                 aria-selected={sel}
               >
-                <span class="avatar small" style:background={m.grad || DEFAULT_GRAD}>{initialOf(m.name)}</span>
+                <span class="avatar small" style:background={faceOf(m)}>{m.avatarUrl ? '' : initialOf(m.name)}</span>
                 <span class="member-name">{m.name}</span><span class="member-handle">{m.handle}</span>
               </div>
             {/each}
