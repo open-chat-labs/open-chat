@@ -37,7 +37,12 @@
     import { untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
-    import { builderTokens, composerSwapOffer, swapDepositFees } from "./builders.adapter";
+    import {
+        builderLedger,
+        builderTokens,
+        composerSwapOffer,
+        swapDepositFees,
+    } from "./builders.adapter";
     import NoTokensDialog from "./NoTokensDialog.svelte";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "swap_offer" }>> = $props();
@@ -49,10 +54,11 @@
     // every token: one to offer must be held (the dialog's picker says so), any can be asked for
     const tokens = $derived(builderTokens($cryptoTokensSorted, $exchangeRatesLookupStore, first));
     // nothing held to offer (a staged offer is still shown, to edit or remove)
-    const nothingHeld = $derived(editing === undefined && !tokens.some((t) => t.token.bal > 0));
+    const nothingHeld = $derived(editing === undefined && !tokens.some((t) => t.token.bal > 0n));
 
-    function details(symbol: string): CryptocurrencyDetails | undefined {
-        const ledger = tokens.find((t) => t.token.symbol === symbol)?.ledger;
+    // the token a draft names, by its ledger (never its symbol, which two tokens can share)
+    function details(id: string): CryptocurrencyDetails | undefined {
+        const ledger = builderLedger(tokens, id);
         return ledger === undefined ? undefined : $cryptoLookup.get(ledger);
     }
 
@@ -82,9 +88,9 @@
         );
     });
 
-    function depositFees(token: CryptoToken): number {
-        const facts = details(token.symbol);
-        return facts === undefined ? 0 : swapDepositFees(facts);
+    function depositFees(token: CryptoToken): bigint {
+        const facts = details(token.id ?? token.symbol);
+        return facts === undefined ? 0n : swapDepositFees(facts);
     }
 
     function review(offer: SwapOffer) {

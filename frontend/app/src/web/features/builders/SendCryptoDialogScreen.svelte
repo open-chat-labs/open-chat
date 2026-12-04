@@ -36,7 +36,12 @@
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
-    import { builderTokens, composerTransfer, cryptoMember } from "./builders.adapter";
+    import {
+        builderLedger,
+        builderTokens,
+        composerTransfer,
+        cryptoMember,
+    } from "./builders.adapter";
     import NoTokensDialog from "./NoTokensDialog.svelte";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "send_crypto" }>> =
@@ -110,7 +115,7 @@
 
     function review(transfer: Transfer) {
         if (form === undefined) return;
-        const ledger = tokens.find((t) => t.token.symbol === transfer.token.symbol)?.ledger;
+        const ledger = builderLedger(tokens, transfer.draft.tok);
         const outcome =
             ledger === undefined
                 ? "invalid"
