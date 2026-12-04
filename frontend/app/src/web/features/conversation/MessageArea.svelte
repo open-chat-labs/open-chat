@@ -235,6 +235,9 @@
     } from "../builders/builders.adapter";
     import { webMessageSwipeLeft } from "@src/utils/messageSwipe";
     import { messageDoubleClickAction } from "@src/logic/conversation/messageDoubleClick";
+    import {
+        firstUnreadMention as findFirstUnreadMention,
+    } from "@src/logic/conversation/firstUnreadMention";
     import { getProxyAdjustedBlobUrl, microphoneDenied, saveFile } from "@src/utils/media";
     import { now500 } from "@src/stores/time";
     import { toastStore } from "@src/stores/toast";
@@ -1303,13 +1306,11 @@
     let stickyTop = $state<number>();
     let stickyDate = $state<bigint>();
 
-    // the chat's first mention of the reader they haven't read, which the list goes to, as the old
-    // CurrentChat works it out: again as messages are read, so it goes once that one is. None in
-    // a thread or where the chat is read only, as in the old trees
+    // the chat's first mention of the reader they haven't read, which the list goes to: again as
+    // messages are read, so it goes once that one is
     const firstUnreadMention = $derived.by(() => {
-        if (thread !== undefined || readonly) return undefined;
         void $messagesRead;
-        return client.getFirstUnreadMention(chat);
+        return findFirstUnreadMention(client, chat, { inThread: thread !== undefined, readonly });
     });
 
     function messagesFor(
