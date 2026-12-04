@@ -2920,10 +2920,12 @@
                     "changeRoles": "更改成员角色",
                     "updateGroup": "编辑群组信息",
                     "inviteUsers": "邀请他人",
+                    "addMembers": "添加成员",
                     "removeMembers": "移除或屏蔽成员",
                     "deleteMessages": "删除消息",
                     "pinMessages": "置顶消息",
                     "reactToMessages": "回应消息",
+                    "tipMessages": "打赏消息",
                     "mentionAllMembers": "提及 @everyone",
                     "startVideoCall": "发起通话"
                 },

@@ -2920,10 +2920,12 @@
                     "changeRoles": "Đổi vai trò thành viên",
                     "updateGroup": "Sửa thông tin nhóm",
                     "inviteUsers": "Mời người khác",
+                    "addMembers": "Thêm thành viên",
                     "removeMembers": "Xóa hoặc chặn thành viên",
                     "deleteMessages": "Xóa tin nhắn",
                     "pinMessages": "Ghim tin nhắn",
                     "reactToMessages": "Bày tỏ cảm xúc với tin nhắn",
+                    "tipMessages": "Tặng tiền boa cho tin nhắn",
                     "mentionAllMembers": "Nhắc @everyone",
                     "startVideoCall": "Bắt đầu cuộc gọi"
                 },

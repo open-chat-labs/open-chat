@@ -14495,6 +14495,17 @@
         "doc": "The parts the viewer may see but not change: those pages show plain On/Off status, and 'disappearing', 'history' and 'visibility' lock those switches."
       },
       {
+        "name": "addMembers",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Shows the Add members row on the Permissions page: a channel whose members can be added, not only invited."
+      },
+      {
         "name": "ownerMoves",
         "type": "OwnerMove[]",
         "default": null,

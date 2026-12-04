@@ -1613,6 +1613,7 @@
       "optional": "Optional",
       "overview": "Overview",
       "perm": {
+        "addMembers": "Add members",
         "calls": "Start video calls",
         "delete": "Delete messages",
         "edit": "{noun, select, community {Edit community info} channel {Edit channel info} other {Edit group info}}",
@@ -1624,6 +1625,7 @@
         "react": "React to messages",
         "remove": "Remove / block members",
         "roles": "Change member roles",
+        "tip": "Tip messages",
         "userGroups": "Manage user groups"
       },
       "permGeneral": "General",

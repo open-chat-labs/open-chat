@@ -5,7 +5,8 @@
      history); Members (MembersRow: "Members" over "N members", a few faces) to the Members screen; This chat (the
      disappearing messages, the library's TimedToggle for those its settings let change them
      (DisappearingRow), read only for the rest, then muting @everyone); the rules, read only; Manage for owners and admins (Access gates, Rules,
-     Permissions, Bots and webhooks, Stats: N7's group_settings); Leave and Delete, each with Undo. What
+     Permissions, Bots and webhooks, Stats: N7's group_settings), and for the rest Permissions alone,
+     read only; Leave and Delete, each with Undo. What
      the viewer may do is the web panel's (logic/groupOrCommunity/detailsPermissions). -->
 <script lang="ts">
     import {
@@ -309,6 +310,15 @@
                         onClick={() =>
                             context.push({ kind: "group_settings", chatId: chat.id, page: row.page })} />
                 {/each}
+            </SettingsGroup>
+        {:else}
+            <!-- who may do what, read only (GroupSettingsEditor: nothing to save) -->
+            <SettingsGroup>
+                <SettingsLink
+                    icon="shield"
+                    label={$_("native.details.manage.permissions")}
+                    onClick={() =>
+                        context.push({ kind: "group_settings", chatId: chat.id, page: "permissions" })} />
             </SettingsGroup>
         {/if}
 

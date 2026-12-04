@@ -2920,10 +2920,12 @@
                     "changeRoles": "שינוי תפקידי חברים",
                     "updateGroup": "עריכת פרטי הקבוצה",
                     "inviteUsers": "הזמנת אנשים",
+                    "addMembers": "הוספת חברים",
                     "removeMembers": "הסרה או חסימה של חברים",
                     "deleteMessages": "מחיקת הודעות",
                     "pinMessages": "הצמדת הודעות",
                     "reactToMessages": "תגובה להודעות",
+                    "tipMessages": "מתן טיפ על הודעות",
                     "mentionAllMembers": "אזכור @everyone",
                     "startVideoCall": "התחלת שיחות"
                 },

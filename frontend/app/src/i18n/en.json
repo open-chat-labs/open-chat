@@ -2829,10 +2829,12 @@
                     "changeRoles": "Change member roles",
                     "updateGroup": "Edit group info",
                     "inviteUsers": "Invite people",
+                    "addMembers": "Add members",
                     "removeMembers": "Remove or block members",
                     "deleteMessages": "Delete messages",
                     "pinMessages": "Pin messages",
                     "reactToMessages": "React to messages",
+                    "tipMessages": "Tip messages",
                     "mentionAllMembers": "Mention @everyone",
                     "startVideoCall": "Start calls"
                 },

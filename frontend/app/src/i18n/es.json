@@ -2920,10 +2920,12 @@
                     "changeRoles": "Cambiar roles de miembros",
                     "updateGroup": "Editar la información del grupo",
                     "inviteUsers": "Invitar a personas",
+                    "addMembers": "Añadir miembros",
                     "removeMembers": "Expulsar o bloquear miembros",
                     "deleteMessages": "Eliminar mensajes",
                     "pinMessages": "Fijar mensajes",
                     "reactToMessages": "Reaccionar a mensajes",
+                    "tipMessages": "Dar propinas a mensajes",
                     "mentionAllMembers": "Mencionar a @everyone",
                     "startVideoCall": "Iniciar llamadas"
                 },
