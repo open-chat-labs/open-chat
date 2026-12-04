@@ -179,13 +179,18 @@
 
     // ── search in the chat (logic/conversation/chatSearch): the header's search icon turns the
     // header into a search, the match shown kept marked and scrolled to in the messages. The
-    // screen stays as the chat changes, so a search is for the chat it was opened in
+    // screen stays as the chat changes, so a search is for the chat it was opened in: going to
+    // another chat ends it, so a search waiting for a pause (or under way) can't go to, or show
+    // its matches in, the next chat
 
     let area: MessageArea | undefined = $state();
     let searchFor = $state<string>();
     let query = $state("");
     const chatKey = $derived(chat === undefined ? undefined : chatIdentifierToString(chat.id));
     const searchOpen = $derived(searchFor !== undefined && searchFor === chatKey);
+    $effect(() => {
+        if (chatKey !== untrack(() => searchFor)) untrack(closeSearch);
+    });
 
     const search = new ChatSearch({
         search: async (term, mentions) => {
@@ -219,6 +224,11 @@
         searchFor = undefined;
     }
 
+    function step(go: () => void) {
+        if (search.searched(query)) go();
+        else void search.search(query);
+    }
+
     const headerSearch = $derived({
         open: searchOpen,
         query,
@@ -232,9 +242,10 @@
             query = next;
             search.typed(next);
         },
-        // up is older, down newer, going round past the ends (as the old header)
-        onOlder: () => search.older(true),
-        onNewer: () => search.newer(true),
+        // up is older, down newer, going round past the ends (as the old header). Before typing
+        // has paused, Enter (or an arrow) searches for what's typed now, as the old header's Enter
+        onOlder: () => step(() => search.older(true)),
+        onNewer: () => step(() => search.newer(true)),
         onClose: closeSearch,
     });
 
