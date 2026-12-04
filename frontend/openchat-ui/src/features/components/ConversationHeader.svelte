@@ -203,11 +203,25 @@
   let searchInput = $state<HTMLInputElement>();
   let searchFocused = $state(false);
 
-  // the caret goes into the field as it opens
+  let searchBox = $state<HTMLElement>();
+  // the button that opened the search (the search action), focused again as it closes
+  let opener: HTMLElement | undefined;
+
+  // the caret goes into the field as it opens; as it closes, focus goes back to where it was
+  // (else the field, gone inert, drops it to the page)
   let wasOpen = false;
   $effect(() => {
     const open = searching;
-    if (open && !wasOpen) void tick().then(() => searchInput?.focus());
+    if (open && !wasOpen) {
+      const active = document.activeElement;
+      opener = active instanceof HTMLElement && active !== document.body ? active : undefined;
+      void tick().then(() => searchInput?.focus());
+    } else if (!open && wasOpen) {
+      const active = document.activeElement;
+      const lost = active === null || active === document.body || (searchBox?.contains(active) ?? false);
+      if (lost && opener?.isConnected) opener.focus();
+      opener = undefined;
+    }
     wasOpen = open;
   });
 
@@ -218,12 +232,14 @@
     return '';
   });
 
+  // on the whole search: Escape from the field or its buttons; Enter only in the field (the
+  // buttons' own Enter presses them); neither while an IME composes
   function searchKey(e: KeyboardEvent) {
-    if (search === undefined) return;
+    if (search === undefined || e.isComposing) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       search.onClose();
-    } else if (e.key === 'Enter') {
+    } else if (e.key === 'Enter' && e.target === searchInput) {
       e.preventDefault();
       if (e.shiftKey) search.onNewer();
       else search.onOlder();
@@ -333,14 +349,13 @@
     {/if}
   </div>
   {#if search !== undefined && !loading}
-    <div class="search" class:open={searching} role="search" aria-hidden={searching ? undefined : 'true'} inert={!searching}>
+    <div class="search" class:open={searching} bind:this={searchBox} onkeydown={searchKey} role="search" aria-hidden={searching ? undefined : 'true'} inert={!searching}>
       <div class="field" class:focused={searchFocused}>
         <span class="field-icon" aria-hidden="true"></span>
         <input
           bind:this={searchInput}
           value={search.query}
           oninput={(e) => search.onInput(e.currentTarget.value)}
-          onkeydown={searchKey}
           onfocus={() => (searchFocused = true)}
           onblur={() => (searchFocused = false)}
           placeholder={t('ui.conversationHeader.search.placeholder')}
