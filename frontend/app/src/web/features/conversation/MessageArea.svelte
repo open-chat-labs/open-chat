@@ -1090,9 +1090,22 @@
     // the message replied to or edited, if it's here (a private reply quotes another chat's)
     const composingIndex = $derived(composingMessageIndex(draft, context));
 
+    // where the header's search last marked a match
+    let searchMarkedIn: MessageContext | undefined;
+
     /** Shows a match of the header's search, kept marked; -1 unmarks it. */
     export function showSearchMatch(messageIndex: number): void {
+        if (messageIndex >= 0) searchMarkedIn = context;
         void list?.scrollToMessageIndex(context, messageIndex, messageIndex >= 0);
+    }
+
+    /**
+     * Unmarks the search's match after the chat has changed under it, without the navigation
+     * `showSearchMatch(-1)` is (which would cancel one into the new chat, a deep link say).
+     */
+    export function clearSearchMatch(): void {
+        if (searchMarkedIn !== undefined) list?.clearFocusIn(searchMarkedIn);
+        searchMarkedIn = undefined;
     }
 
     function jumpToComposing(context: MessageContext, index: number) {
