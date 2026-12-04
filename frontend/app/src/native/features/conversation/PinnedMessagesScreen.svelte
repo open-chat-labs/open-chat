@@ -40,6 +40,7 @@
         type OpenChat,
         proposalTopicsStore,
         proposalVotesStore,
+        bridgedUsersStore,
     } from "@client";
     import { dailyPuzzleGame } from "@src/core/dailyPuzzle/registry";
     import { DailyResultVerifier } from "@src/logic/dailyPuzzle/dailyResultVerifier.svelte";
@@ -60,6 +61,7 @@
         messageRow,
         messageStatus,
         senderColor,
+        sentByBot,
     } from "@src/logic/conversation/messageRow";
     import { revealedDeletion } from "@src/logic/conversation/revealedDeletion";
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
@@ -188,6 +190,7 @@
             twitchParent: undefined,
             proposalTopics: $proposalTopicsStore,
             proposalVotes: $proposalVotesStore,
+            bridgedUsers: $bridgedUsersStore,
             // a daily puzzle result's card, its numbers checked as the conversation's are; no Play
             dailyResult: (content) => ({
                 verification: resultVerifier.verification(content),
@@ -369,6 +372,7 @@
                                     avatarUrl={row.avatarUrl}
                                     showAvatar={group && received}
                                     showName={group && received}
+                                    botBadge={sentByBot(evt.event) ? $_("bots.badge") : undefined}
                                     avatarSize={28}
                                     mirror
                                     hoverBar={false}

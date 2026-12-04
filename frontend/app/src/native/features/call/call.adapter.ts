@@ -113,6 +113,7 @@ export function callStage(
                       muted: self.muted,
                       speaking: false,
                       stream: self.stream,
+                      demotable: false,
                       self: true,
                   },
               ];

@@ -50,6 +50,7 @@ function fakeClient() {
         ),
         retrySendMessage: vi.fn(async () => ({ kind: "failure" as const })),
         revealBlockedMessage: vi.fn(),
+        toggleProposalFilterMessageExpansion: vi.fn(),
         peekDeletedMessage: vi.fn(async () => true),
         translateMessage: vi.fn(async () => true),
         undeleteMessage: vi.fn(async () => true),

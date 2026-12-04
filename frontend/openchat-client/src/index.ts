@@ -34,6 +34,8 @@ export {
     getMembersString,
     getMessageText,
     getTypingString,
+    groupProposals,
+    isCollapsedProposal,
     isPreviewing,
     isPreviewingOrLapsed,
     isUninitialisedDirectChat,
@@ -85,6 +87,7 @@ export {
 } from "./utils/group.svelte";
 export {
     communityChanges,
+    communityFlagLabels,
     defaultCommunity,
     isCommunityMember,
     isPreviewingCommunity,
@@ -148,6 +151,7 @@ export {
     chatListSearchResults,
     noChatListSearchResults,
     type ChatListSearch,
+    type ChatListSearchKind,
     type ChatListSearchResults,
 } from "./utils/chatListSearch";
 export {
@@ -216,7 +220,7 @@ export {
     type ProfileChanges,
     type ProfileFieldResult,
 } from "./utils/profile";
-export { isDisplayNameValid, isUsernameValid } from "./utils/validation";
+export { isDisplayNameValid, isUsernameValid, usernameFailure } from "./utils/validation";
 export { rightPanelView, type RightPanelInput } from "./utils/rightPanel";
 export {
     linkIdentitiesResult,
@@ -234,7 +238,7 @@ export {
     walletConfigForMode,
 } from "./utils/walletConfig";
 export type { TrackingCategory } from "./utils/ga";
-export { toRecord, toRecord2 } from "./utils/list";
+export { groupBy, toRecord, toRecord2 } from "./utils/list";
 export {
     MAX_MENTION_CANDIDATES_SHOWN,
     mentionCandidateKey,
@@ -270,6 +274,7 @@ export {
     pollAnswers,
     pollVoteChange,
     pollView,
+    pollVoters,
     totalVotes,
     voteCount,
     votedFor,

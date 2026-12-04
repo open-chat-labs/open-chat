@@ -67,8 +67,9 @@ describe("Manage's pages", () => {
         ).toEqual(["main:overview", "members:members", "permissions:permissions", "gates:gates"]);
     });
 
-    // 4b invariant 7 in the nav: someone who can't edit gets About, and no Permissions
-    test("someone who can't edit gets About and no Permissions", () => {
+    // 4b invariant 7 in the nav: someone who can't edit gets About; Permissions too, read only
+    // (#10823), as ManageSettings shows them the dialog with no Save
+    test("someone who can't edit gets About, and Permissions to read", () => {
         expect(
             sections({
                 access: { kind: "about" },
@@ -80,7 +81,14 @@ describe("Manage's pages", () => {
                 canManageWebhooks: false,
                 embedded: false,
             }),
-        ).toEqual(["main:about", "members:members", "rules:rules", "gates:gates", "bots:bots"]);
+        ).toEqual([
+            "main:about",
+            "members:members",
+            "rules:rules",
+            "permissions:permissions",
+            "gates:gates",
+            "bots:bots",
+        ]);
         expect(
             sections({
                 access: { kind: "edit", readOnly: [] },

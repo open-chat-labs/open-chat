@@ -1,7 +1,7 @@
 // A username being typed, checked with the backend as it changes: the profile form's and sign-up's,
 // in every tree. The check waits for typing to pause, and only the latest one counts.
 
-import { isUsernameValid, type OpenChat } from "@client";
+import { isUsernameValid, usernameFailure, type OpenChat, type ResourceKey } from "@client";
 
 const CHECK_DELAY_MS = 350;
 
@@ -71,6 +71,18 @@ export class UsernameCheck {
             default:
                 return undefined;
         }
+    }
+
+    /**
+     * Why `value` can't be a username, before the backend is asked (a dialog's field, checked as
+     * it's typed): exactly the names isUsernameValid turns down, but for the user's own in another
+     * case, which is theirs (`ownName`). Undefined when it can be one.
+     */
+    problem(value: string): ResourceKey | undefined {
+        if (this.#ownName && value.toLowerCase() === this.#original().toLowerCase()) {
+            return undefined;
+        }
+        return usernameFailure(value);
     }
 
     /** The name typed: checked with the backend once typing pauses. */

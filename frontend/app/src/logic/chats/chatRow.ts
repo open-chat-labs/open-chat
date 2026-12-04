@@ -17,7 +17,11 @@ import {
     type UserLookup,
 } from "@client";
 import { buildDisplayName } from "@src/utils/user";
-import { latestMessagePreview, type PreviewText } from "./latestMessagePreview";
+import {
+    latestMessagePreviewParts,
+    type PreviewParts,
+    type PreviewText,
+} from "./latestMessagePreview";
 import { typedMentions, type MentionLookups } from "../conversation/typedMentions";
 import { swatchFor, type Swatch } from "../swatch";
 import { withUnsent, type UnsentMessage } from "./unsentMessages";
@@ -38,6 +42,11 @@ export type ChatListRow = {
     title: string;
     /** The latest message, as markdown: its author's and mentions' names escaped. */
     preview: string;
+    /**
+     * The latest message's author (in a group or channel) is still being fetched: `preview` leaves
+     * their name out and ChatRow shows a shimmer in its place, not "Unknown user".
+     */
+    previewAuthorLoading: boolean;
     /**
      * Before the preview: `forward`, the latest message was forwarded; `clock`, it's the user's,
      * still on its way or waiting for the connection; `failed`, it's the user's and wasn't
@@ -79,8 +88,11 @@ export type RowContext = {
     userLoading: (userId: string) => boolean;
     /** Whether a user's account is suspended (their UserSummary's `suspended`). */
     userSuspended: (userId: string) => boolean;
-    /** The latest message as the row shows it, as markdown (logic/chats/latestMessagePreview). */
-    preview: (chat: ChatSummary) => string;
+    /**
+     * The latest message as the row shows it, as markdown, its author left out while they load
+     * (logic/chats/latestMessagePreview).
+     */
+    preview: (chat: ChatSummary) => PreviewParts;
     /** A chat's display date as the list shows it (a time today, else a short date). */
     date: (timestamp: bigint) => string;
     unread: (chat: ChatSummary) => number;
@@ -120,8 +132,8 @@ export type RowContextInputs = Pick<
     community?: CommunitySummary;
     /**
      * The rows' unread mentions and pictures, which cost a read check per mention and the user,
-     * SNS and community look-ups for every row: only a list that shows them asks (the web's; the
-     * native Chats tab doesn't show them yet).
+     * SNS and community look-ups for every row: only a list that shows them asks (the web's and
+     * the native Chats tab's).
      */
     withMentionsAndAvatars?: boolean;
     /**
@@ -186,7 +198,7 @@ export function rowContext(
         // the list is built again as allUsersStore changes, so a suspension shows as it loads
         userSuspended: (userId) => users.get(userId)?.suspended ?? false,
         preview: (chat) =>
-            latestMessagePreview(chat, {
+            latestMessagePreviewParts(chat, {
                 formatter,
                 me,
                 displayName: (userId, kind) => buildDisplayName(users, userId, kind, false),
@@ -195,6 +207,7 @@ export function rowContext(
                 bridgedUsers,
                 users,
                 markdown: true,
+                userLoading: (userId) => userLoading(userId, users, usersLoading),
             }),
         date: (timestamp) =>
             client.formatMessageDate(
@@ -331,10 +344,14 @@ export function chatRow(
     const shown = withUnsent(chat, unsent);
     // an embedded channel has no messages: no time, unread counts or muting (as the old rows)
     const embedded = isEmbeddedChannel(chat);
+    const external = externalPreview(chat);
+    const preview =
+        external === undefined ? ctx.preview(shown) : { text: external, authorLoading: false };
     return {
         id,
         title: chatTitle(chat, ctx),
-        preview: externalPreview(chat) ?? ctx.preview(shown),
+        preview: preview.text,
+        previewAuthorLoading: preview.authorLoading,
         previewIcon:
             unsent !== undefined
                 ? unsent.status === "failed"
@@ -386,9 +403,20 @@ export type LiveRowInputs = {
  */
 export function liveRow(chat: ChatSummary, inputs: LiveRowInputs): LiveRow {
     return {
-        typing: getTypingString(inputs.formatter, inputs.users, { chatId: chat.id }, inputs.typers),
+        typing: typingIn(chat, inputs),
         online: chat.kind === "direct_chat" && inputs.online.has(chat.them.userId),
     };
+}
+
+/**
+ * Who's typing in a chat (in the chat itself, not its threads), for a list whose rows show no
+ * presence (the native Chats tab's): `liveRow`'s typing.
+ */
+export function typingIn(
+    chat: ChatSummary,
+    inputs: Pick<LiveRowInputs, "formatter" | "users" | "typers">,
+): string | undefined {
+    return getTypingString(inputs.formatter, inputs.users, { chatId: chat.id }, inputs.typers);
 }
 
 /**

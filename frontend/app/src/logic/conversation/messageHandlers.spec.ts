@@ -3,6 +3,8 @@ import type {
     CryptocurrencyDetails,
     Message,
     MessageContent,
+    ProposalContent,
+    ProposalVoteOutcome,
     ReplyContext,
 } from "@client";
 import type { GroupMessage } from "@openchat/ui/src/lib/types";
@@ -18,6 +20,7 @@ import {
 } from "./messageHandlers";
 import { createRawSnippet } from "svelte";
 import type { MessageRow } from "./messageRow";
+import { voteOnProposal } from "./proposalVote";
 import type { VoicePlayer } from "./voicePlayer.svelte";
 
 function msg(content: MessageContent): Message {
@@ -103,19 +106,49 @@ describe("a message's controls", () => {
         expect(h.openUrl).toHaveBeenCalledWith("https://ledger/7");
     });
 
-    test("a proposal's vote and details go to the conversation; without a vote handler, no buttons", () => {
-        const voteOnProposal = vi.fn();
+    // Invariant (#10837): Adopt sends an adopt vote and Reject a reject vote, once per press, for
+    // the card's own proposal (wired as both trees' conversations wire it)
+    test("Adopt sends an adopt vote and Reject a reject vote, once per press", () => {
+        const send = vi.fn(async (): Promise<ProposalVoteOutcome> => ({ kind: "voted" }));
+        const client = {
+            voteOnProposal: send,
+            tryGetNervousSystem: () => undefined,
+            OcIdentityPrincipal: "me",
+        };
+        const chatId: ChatIdentifier = { kind: "group_chat", groupId: "g" };
+        const content = {
+            kind: "proposal_content",
+            governanceCanisterId: "gov",
+            proposal: { kind: "nns", id: 5n },
+        } as ProposalContent;
+        const card = withHandlers(
+            row({ kind: "proposal", time: "", canVote: true } as GroupMessage),
+            { ...msg(content), messageId: 9n, messageIndex: 3 },
+            handlers({
+                voteOnProposal: (m, c, adopt) => void voteOnProposal(client, chatId, m, c, adopt),
+            }),
+            new Map(),
+        ) as { onVote: (side: "adopt" | "reject") => void };
+
+        card.onVote("adopt");
+        expect(send.mock.calls).toEqual([[chatId, 3, 9n, content, true]]);
+        card.onVote("reject");
+        expect(send.mock.calls).toEqual([
+            [chatId, 3, 9n, content, true],
+            [chatId, 3, 9n, content, false],
+        ]);
+    });
+
+    test("a proposal's details go to the conversation; without a vote handler, no buttons", () => {
         const openProposal = vi.fn();
         const content = { kind: "proposal_content" } as MessageContent;
         const base = { kind: "proposal", time: "", canVote: true } as GroupMessage;
         const shown = withHandlers(
             row(base),
             msg(content),
-            handlers({ voteOnProposal, openProposal }),
+            handlers({ voteOnProposal: vi.fn(), openProposal }),
             new Map(),
-        ) as { onVote: (side: "adopt" | "reject") => void; onDetails: () => void };
-        shown.onVote("reject");
-        expect(voteOnProposal).toHaveBeenCalledWith(expect.anything(), content, false);
+        ) as { onDetails: () => void };
         shown.onDetails();
         expect(openProposal).toHaveBeenCalledWith(content);
         expect(withHandlers(row(base), msg(content), handlers(), new Map())).toMatchObject({
@@ -203,12 +236,15 @@ describe("a daily puzzle result's card (#10236)", () => {
 });
 
 describe("a failed message's Retry", () => {
-    test("is a text bubble's line, a file or media tile's button, and nothing else's", () => {
+    test("is a text bubble's line, a file, voice or media tile's button, and nothing else's", () => {
         const retry = () => undefined;
         expect(retryFor({ kind: "text", text: "", time: "" } as GroupMessage, retry)).toEqual({
             retryAction: retry,
         });
         expect(retryFor({ kind: "file", time: "" } as GroupMessage, retry)).toEqual({
+            onRetry: retry,
+        });
+        expect(retryFor({ kind: "voice", time: "" } as GroupMessage, retry)).toEqual({
             onRetry: retry,
         });
         expect(retryFor({ kind: "poll", time: "" } as GroupMessage, retry)).toEqual({});

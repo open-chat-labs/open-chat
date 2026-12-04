@@ -1,5 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { checkRecipientAddress, checkRecipientName, recipientAddressError } from "./addressBook";
+import {
+    checkRecipientAddress,
+    checkRecipientName,
+    recipientAddressError,
+    recipientToAdd,
+} from "./addressBook";
 
 const saved = [{ name: "Exchange", account: "ryjl3-tyaaa-aaaaa-aaaba-cai" }];
 const isUserIdAccount = (a: string) => a === "qp43m-xeaaa-aaaaa-qaama-daa";
@@ -47,5 +52,37 @@ describe("the addresses the address book saves", () => {
         expect(checkRecipientName("EXCHANGE", saved, "ryjl3-tyaaa-aaaaa-aaaba-cai")).toEqual({
             kind: "valid",
         });
+    });
+});
+
+describe("adding a recipient", () => {
+    test("#10825 invariant 3: an address just sent to is saved exactly as it was sent to", () => {
+        // an ICP account identifier in capitals, a Solana address (case matters), an EVM address
+        const sentTo = [
+            "517A929E03DE7038888D2CF7370AB7BF605405CE5795EFA87464EC0E7A03BEAA",
+            "So11111111111111111111111111111111111111112",
+            "0x4e2a9f07c1b3dd58e7a9b2c06f1d3e8a5c7b9d21",
+        ];
+        for (const address of sentTo) {
+            expect(
+                recipientToAdd(
+                    { name: " Mine ", address: ` ${address}\n` },
+                    saved,
+                    isUserIdAccount,
+                ),
+            ).toEqual({ name: "Mine", account: address });
+        }
+    });
+
+    test("nothing when the address or the name can't be saved", () => {
+        const draft = (address: string, name = "New") => ({ address, name });
+        expect(recipientToAdd(draft("hello"), saved, isUserIdAccount)).toBeUndefined();
+        expect(recipientToAdd(draft(saved[0].account), saved, isUserIdAccount)).toBeUndefined();
+        expect(
+            recipientToAdd(draft("qp43m-xeaaa-aaaaa-qaama-daa"), saved, isUserIdAccount),
+        ).toBeUndefined();
+        expect(
+            recipientToAdd(draft("2vxsx-fae", "exchange"), saved, isUserIdAccount),
+        ).toBeUndefined();
     });
 });

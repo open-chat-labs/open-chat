@@ -53,14 +53,13 @@ function sentWords(added: string[], invited: string[], t: Translate): string {
 /**
  * What the Invite link tab shows under its switch: a spinner while the link loads (or, switched on,
  * until its code is in), a line and Try again where it couldn't load, the line that sharing is off,
- * or the link's card, with the footnote that access gates are skipped only for a private chat's
- * link (its invite code: a public chat's is a plain link, whose joiners still pass the gates).
+ * or the link's card.
  */
 export type LinkTabView =
     | { kind: "loading" }
     | { kind: "failed" }
     | { kind: "off" }
-    | { kind: "link"; url: string; gatesIgnored: boolean };
+    | { kind: "link"; url: string };
 
 export function linkTabView(
     load: InviteLinkLoad,
@@ -71,7 +70,7 @@ export function linkTabView(
     if (load.kind !== "loaded") return { kind: "loading" };
     if (!on) return { kind: "off" };
     if (url === undefined) return { kind: "loading" };
-    return { kind: "link", url, gatesIgnored: load.link.kind === "enabled" };
+    return { kind: "link", url };
 }
 
 /**
