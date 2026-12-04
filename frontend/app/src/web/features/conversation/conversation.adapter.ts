@@ -2,6 +2,7 @@ import type { OfferedAction } from "@src/logic/conversation/messageOffer";
 import type { MenuItem } from "@openchat/ui/src/lib/types";
 import type { ChatMenuAction } from "@src/logic/chats/chatMenu";
 import type { ModeratorChatAction } from "@src/logic/moderation/chatModeration";
+import type { HeaderSearchStatus } from "@openchat/ui/src/features/components/ConversationHeader.svelte";
 
 // The web conversation's own props: its header's menu and a message's menu. Its messages are
 // logic/conversation/messageRow's and its composer's props logic/composer/composerProps', which
@@ -225,4 +226,22 @@ export function messageMenuItems(actions: ReadonlySet<OfferedAction>): MessageMe
             ? [{ action: "separator", label: "", variant: "separator" }]
             : [];
     return [...regular, ...separator, ...danger];
+}
+
+// ── the header's search in the chat ──
+
+/**
+ * How the header's search stands, from the chat's search (logic/conversation/chatSearch):
+ * searching, the match shown of how many (0 the newest), none found, or nothing to say (nothing
+ * typed yet, a term too short to search, a failed search).
+ */
+export function headerSearchStatus(search: {
+    searching: boolean;
+    total: number;
+    current: number;
+    noMatches: boolean;
+}): HeaderSearchStatus {
+    if (search.searching) return { kind: "searching" };
+    if (search.total > 0) return { kind: "matches", current: search.current, total: search.total };
+    return search.noMatches ? { kind: "none" } : { kind: "idle" };
 }

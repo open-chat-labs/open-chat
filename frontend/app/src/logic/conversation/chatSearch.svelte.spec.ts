@@ -100,6 +100,51 @@ describe("a search in a chat", () => {
         expect(options.search).toHaveBeenCalledWith("hello", []);
     });
 
+    test("says when the chat had no matches, but not for a term too short or a failure", async () => {
+        const none = setup([]);
+        await none.search.search("hi");
+        expect(none.search.noMatches).toBe(false);
+        await none.search.search("hello");
+        expect(none.search.noMatches).toBe(true);
+        none.search.dispose();
+        expect(none.search.noMatches).toBe(false);
+        const some = setup();
+        await some.search.search("hello");
+        expect(some.search.noMatches).toBe(false);
+        const failed = setup("failed");
+        await failed.search.search("hello");
+        expect(failed.search.noMatches).toBe(false);
+    });
+
+    test("a response to a search that ended comes to nothing, even for the same text", async () => {
+        // chat A's search for "hello" is under way when the chat changes (the search ends) and
+        // chat B's search for "hello" starts: A's answer, coming last, must not show in B
+        const answers: ((found: MessageMatch[]) => void)[] = [];
+        const options = {
+            search: vi.fn(
+                () => new Promise<MessageMatch[] | undefined>((resolve) => answers.push(resolve)),
+            ),
+            group: false,
+            lookup: () => undefined,
+            onGoTo: vi.fn(),
+        } satisfies ChatSearchOptions;
+        const search = new ChatSearch(options);
+        const inA = search.search("hello");
+        search.dispose();
+        const inB = search.search("hello");
+        expect(search.searching).toBe(true);
+        answers[0]([match(9, 5)]);
+        await inA;
+        expect(search.matches).toEqual([]);
+        expect(search.searching).toBe(true);
+        expect(options.onGoTo).not.toHaveBeenCalledWith(9);
+        answers[1]([match(2, 5)]);
+        await inB;
+        expect(search.matches.map((m) => m.messageIndex)).toEqual([2]);
+        expect(search.searching).toBe(false);
+        expect(options.onGoTo).toHaveBeenLastCalledWith(2);
+    });
+
     test("a failed search shows nothing, and ending it unmarks the match", async () => {
         const { search, options } = setup("failed");
         await search.search("hello");

@@ -11446,6 +11446,17 @@
         "doc": ""
       },
       {
+        "name": "search",
+        "type": "HeaderSearch",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Search in this chat: while open, it takes the buttons' place."
+      },
+      {
         "name": "loading",
         "type": "boolean",
         "default": false,

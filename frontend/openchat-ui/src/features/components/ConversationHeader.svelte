@@ -2,10 +2,38 @@
      (favourite / muted / @everyone muted), call buttons, extra action icons, the ⋯ menu and an optional side-panel toggle.
      The menu defaults to the standard actions per kind, worded from the current state (favourite, muted). The item with id
      "leave" calls onLeave; other items without onSelect report their `id` (else their label) via onMenu. Channel Invite only
-     shows with canInvite. Actions are matched by id, never by label text. -->
+     shows with canInvite. Actions are matched by id, never by label text. With `search` open, search in the chat takes
+     the buttons' place (by hand, 2026-12-03, the design's 3a): the header on the raised surface, the name keeping its
+     place, a field growing out of where the buttons were, the match count at its end, Previous (older), Next (newer) and
+     Close after it, and the side panel toggle staying last. Enter is the previous (older) match, Shift+Enter the next,
+     Escape closes. The host searches (`search.onInput`) and says how it stands (`search.status`). -->
+<script lang="ts" module>
+  /** How the search in a chat stands: nothing to count yet, searching, the match shown of how many, or none found. */
+  export type HeaderSearchStatus =
+    | { kind: 'idle' }
+    | { kind: 'searching' }
+    | { kind: 'matches'; current: number; total: number }
+    | { kind: 'none' };
+
+  /** Search in this chat, drawn in the header in place of its buttons while `open`. */
+  export type HeaderSearch = {
+    open: boolean;
+    /** What's typed. */
+    query: string;
+    status: HeaderSearchStatus;
+    onInput: (query: string) => void;
+    /** The previous (older) match: the up arrow and Enter. */
+    onOlder: () => void;
+    /** The next (newer) match: the down arrow and Shift+Enter. */
+    onNewer: () => void;
+    /** The close button and Escape. */
+    onClose: () => void;
+  };
+</script>
+
 <script lang="ts">
   import { useT } from '../../lib/i18n';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import type { MenuItem } from '../../lib/types';
   import Avatar from '../../lib/components/Avatar.svelte';
   import Badge from '../../lib/components/Badge.svelte';
@@ -74,6 +102,8 @@
     onMenu?: (id: string) => void;
     onTogglePanel?: () => void;
     panelOpen?: boolean;
+    /** Search in this chat: while open, it takes the buttons' place. */
+    search?: HeaderSearch;
   }
 
   let {
@@ -109,6 +139,7 @@
     onMenu,
     onTogglePanel,
     panelOpen = false,
+    search,
   }: Props = $props();
   const t = useT();
 
@@ -164,6 +195,67 @@
     }));
   });
 
+  const searching = $derived(!loading && search?.open === true);
+  // the header's width: under 480px, searching leaves the avatar without the name (no container
+  // query: its layout containment would trap the ⋯ menu's z-index in the header)
+  let headerWidth = $state(0);
+  const cramped = $derived(headerWidth > 0 && headerWidth < 480);
+  let searchInput = $state<HTMLInputElement>();
+  let searchFocused = $state(false);
+
+  let searchBox = $state<HTMLElement>();
+  // the button that opened the search (the search action), focused again as the user closes it
+  let opener: HTMLElement | undefined;
+  // the user closed it (Close, Escape): not the host (going to another chat, where focus stays
+  // where the user clicked)
+  let closedByUser = false;
+
+  function closeSearch() {
+    closedByUser = true;
+    search?.onClose();
+  }
+
+  // the caret goes into the field as it opens; as the user closes it, focus goes back to where it
+  // was (else the field, gone inert, drops it to the page)
+  let wasOpen = false;
+  $effect(() => {
+    const open = searching;
+    if (open && !wasOpen) {
+      const active = document.activeElement;
+      opener = active instanceof HTMLElement && active !== document.body ? active : undefined;
+      closedByUser = false;
+      void tick().then(() => searchInput?.focus());
+    } else if (!open && wasOpen) {
+      const active = document.activeElement;
+      const lost = active === null || active === document.body || (searchBox?.contains(active) ?? false);
+      if (closedByUser && lost && opener?.isConnected) opener.focus();
+      opener = undefined;
+      closedByUser = false;
+    }
+    wasOpen = open;
+  });
+
+  const searchCount = $derived.by(() => {
+    const status = search?.status;
+    if (status?.kind === 'matches') return t('ui.conversationHeader.search.count', { current: status.current + 1, total: status.total });
+    if (status?.kind === 'none') return t('ui.conversationHeader.search.noMatches');
+    return '';
+  });
+
+  // on the whole search: Escape from the field or its buttons; Enter only in the field (the
+  // buttons' own Enter presses them); neither while an IME composes
+  function searchKey(e: KeyboardEvent) {
+    if (search === undefined || e.isComposing) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeSearch();
+    } else if (e.key === 'Enter' && e.target === searchInput) {
+      e.preventDefault();
+      if (e.shiftKey) search.onNewer();
+      else search.onOlder();
+    }
+  }
+
   const shownActions = $derived(
     actions
       .map((a) => (typeof a === 'string' ? { icon: a } : a))
@@ -191,7 +283,7 @@
 
 <svelte:window bind:innerWidth={vw} />
 
-<div class="header" data-oc-header>
+<div class="header" class:searching bind:clientWidth={headerWidth} data-oc-header>
   {#if loading}
     <div class="identity loading">
       <div class="avatar"><Avatar size={42} shape={kind === 'group' ? 'squircle' : 'circle'} online={false} loading /></div>
@@ -201,7 +293,7 @@
       </div>
     </div>
   {:else}
-  <div class="identity" onclick={openDetails} role="button" tabindex="0" aria-label={titleHint ? t(titleHint) : undefined} title={titleHint ? t(titleHint) : undefined}>
+  <div class="identity" class:searching class:cramped onclick={openDetails} role="button" tabindex="0" aria-label={titleHint ? t(titleHint) : undefined} title={titleHint ? t(titleHint) : undefined}>
     <div class="avatar"><Avatar size={42} shape={kind === 'group' ? 'squircle' : 'circle'} {color} url={avatarUrl} online={online && user} loading={titleLoading} /></div>
     <div class="names">
       <div class="line">
@@ -239,7 +331,8 @@
     </div>
   </div>
   {/if}
-  <div class="actions">
+  <div class="stage" class:searching>
+  <div class="actions" class:hidden={searching} aria-hidden={searching ? 'true' : undefined} inert={searching}>
     {#if showCall && !loading}
       {#if onVoiceCall}
         <div class="slot" title={t('ui.conversationHeader.voiceCall')}><IconButton variant="ghost" size="lg" icon="phone" label="ui.conversationHeader.voiceCall" onClick={onVoiceCall} /></div>
@@ -264,7 +357,33 @@
         {/if}
       </div>
     {/if}
-    {#if onTogglePanel}
+  </div>
+  {#if search !== undefined && !loading}
+    <div class="search" class:open={searching} bind:this={searchBox} onkeydown={searchKey} role="search" aria-hidden={searching ? undefined : 'true'} inert={!searching}>
+      <div class="field" class:focused={searchFocused}>
+        <span class="field-icon" aria-hidden="true"></span>
+        <input
+          bind:this={searchInput}
+          value={search.query}
+          oninput={(e) => search.onInput(e.currentTarget.value)}
+          onfocus={() => (searchFocused = true)}
+          onblur={() => (searchFocused = false)}
+          placeholder={t('ui.conversationHeader.search.placeholder')}
+          aria-label={t('ui.conversationHeader.search.placeholder')}
+          autocomplete="off"
+          spellcheck="false" />
+        <span class="count" class:none={search.status.kind === 'none'} aria-live="polite">{searchCount}</span>
+      </div>
+      <div class="search-buttons">
+        <IconButton variant="ghost" size="lg" icon="chevron-up" label="ui.conversationHeader.search.older" onClick={search.onOlder} />
+        <IconButton variant="ghost" size="lg" icon="chevron-down" label="ui.conversationHeader.search.newer" onClick={search.onNewer} />
+        <IconButton variant="ghost" size="lg" icon="close" label="ui.conversationHeader.search.close" onClick={closeSearch} />
+      </div>
+    </div>
+  {/if}
+  </div>
+  {#if onTogglePanel}
+  <div class="end">
       <span class="gap" aria-hidden="true"></span>
       <div
         class="panel-toggle"
@@ -278,8 +397,8 @@
       >
         <span class="panel-icon"></span>
       </div>
-    {/if}
   </div>
+  {/if}
 </div>
 
 <style lang="scss">
@@ -292,6 +411,12 @@
     padding: var(--space-12) var(--space-14);
     background: var(--surface-1);
     border-block-end: 1px solid var(--line-1);
+    transition: background var(--duration-base) ease;
+  }
+
+  // searching: the raised surface, while the field takes the buttons' place
+  .header.searching {
+    background: var(--surface-2);
   }
 
   .identity {
@@ -304,6 +429,19 @@
     margin: calc(var(--space-6) * -1) 0 calc(var(--space-6) * -1) calc(var(--space-6) * -1);
     border-radius: var(--radius-lg);
     cursor: pointer;
+  }
+
+  // the name keeps its place, giving the field the room the buttons had
+  .identity.searching {
+    flex: 0 1 auto;
+    max-width: 44%;
+    min-width: calc(42px + var(--space-6) + var(--space-12));
+    overflow: hidden;
+  }
+
+  // too narrow for the name beside the field: the avatar alone
+  .identity.searching.cramped .names {
+    display: none;
   }
 
   .identity.loading {
@@ -426,11 +564,167 @@
     color: var(--status-online);
   }
 
+  // the buttons, and the search drawn over them; the stage takes the room the name leaves once searching
+  .stage {
+    position: relative;
+    flex: none;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: var(--control-header);
+
+    // in a narrow header the field keeps room to type in, the name giving way down to the avatar
+    &.searching {
+      flex: 1;
+      min-width: min(300px, calc(100% - 132px));
+    }
+  }
+
   .actions {
     flex: none;
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--space-6);
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      transform var(--duration-base) var(--ease-out);
+
+    &.hidden {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transform: translateX(10px);
+      pointer-events: none;
+    }
+  }
+
+  .end {
+    flex: none;
+    display: flex;
+    align-items: center;
+  }
+
+  .search {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-6);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-fast) var(--ease-out);
+
+    &.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  // grows out of where the buttons were
+  .field {
+    flex: 0 1 auto;
+    min-width: 0;
+    width: var(--control-header);
+    height: var(--control-header);
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: 0 var(--space-12);
+    border-radius: var(--radius-md);
+    background: var(--field);
+    box-shadow: inset 0 0 0 1px var(--line-2);
+    overflow: hidden;
+    transition:
+      width 260ms var(--ease-out),
+      box-shadow var(--duration-fast) ease;
+
+    .open & {
+      width: 100%;
+    }
+
+    &.focused {
+      box-shadow: inset 0 0 0 1.5px var(--accent);
+    }
+  }
+
+  .field-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    background: var(--ink-3);
+    mask: var(--icon-search) center/contain no-repeat;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    font: var(--weight-regular) var(--text-md) / 1 var(--font-sans);
+    color: var(--ink);
+
+    &::placeholder {
+      color: var(--ink-4);
+    }
+
+    // the field draws the focus
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      box-shadow: none;
+    }
+  }
+
+  // a steady width and same-width digits, so the field doesn't move as the count changes
+  .count {
+    flex: none;
+    min-width: 7ch;
+    text-align: end;
+    font: var(--weight-medium) var(--text-xs) / 1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-4);
+    white-space: nowrap;
+
+    &.none {
+      color: var(--status-warning);
+    }
+  }
+
+  // after the field, a beat later
+  .search-buttons {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    opacity: 0;
+    transform: translateX(6px);
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      transform var(--duration-base) var(--ease-out);
+
+    .open & {
+      opacity: 1;
+      transform: none;
+      transition-delay: 90ms;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .header,
+    .actions,
+    .search,
+    .field,
+    .search-buttons {
+      transition: opacity 120ms linear;
+    }
   }
 
   .menu-anchor {

@@ -108,6 +108,8 @@
 
     let virtualList: VirtualChatList<FlatChatItem> | undefined = $state();
     let focusIndex = $state<number | undefined>();
+    // the chat (or thread) the focused message was marked in: the list outlives a chat change
+    let focusContext: MessageContext | undefined;
     let interrupt = $state(false);
     let fromBottom = $state(0);
     let loadingFromUserScroll = $state(false);
@@ -1028,6 +1030,23 @@
         });
     }
 
+    /**
+     * Unmarks message `index` marked in `context` (a search's match, the search moving on or
+     * ending with its chat), unless a later navigation has marked another since. Unlike
+     * `scrollToMessageIndex(-1)`, it leaves any navigation under way alone (a reply quote's or a
+     * pin's jump, a deep link into the next chat).
+     */
+    export function clearFocusIn(context: MessageContext, index: number): void {
+        if (
+            focusIndex === index &&
+            focusContext !== undefined &&
+            messageContextsEqual(focusContext, context)
+        ) {
+            focusIndex = undefined;
+            focusContext = undefined;
+        }
+    }
+
     async function scrollToMessageIndexInternal(
         token: number,
         context: MessageContext,
@@ -1082,6 +1101,7 @@
         });
         if (flatIndex !== undefined) {
             focusIndex = index;
+            focusContext = context;
             // Delegate positioning to the virtual list: it positions on estimated
             // heights immediately and fires debounced corrective re-scrolls as
             // real measurements arrive.

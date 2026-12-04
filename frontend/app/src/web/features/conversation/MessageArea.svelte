@@ -1018,6 +1018,41 @@
     // the message replied to or edited, if it's here (a private reply quotes another chat's)
     const composingIndex = $derived(composingMessageIndex(draft, context));
 
+    // where the header's search last marked a match, and which
+    let searchMarked: { context: MessageContext; index: number } | undefined;
+
+    /**
+     * Shows a match of the header's search, kept marked; -1 unmarks it (a new search, the search
+     * ended). Unmarking isn't a navigation, so it doesn't cancel one under way (a reply quote's
+     * or a pin's jump still loading as the search moves on).
+     */
+    export function showSearchMatch(messageIndex: number): void {
+        if (messageIndex < 0) {
+            clearSearchMatch();
+            return;
+        }
+        const marked = { context, index: messageIndex };
+        searchMarked = marked;
+        void markSearchMatch(marked);
+    }
+
+    async function markSearchMatch(marked: { context: MessageContext; index: number }) {
+        await list?.scrollToMessageIndex(marked.context, marked.index, true);
+        // the search moved on (or ended) while this match was still loading: not marked after all
+        const now = searchMarked;
+        const still =
+            now !== undefined &&
+            now.index === marked.index &&
+            messageContextsEqual(now.context, marked.context);
+        if (!still) list?.clearFocusIn(marked.context, marked.index);
+    }
+
+    /** Unmarks the search's match, in whichever chat it was marked (the chat may have changed). */
+    export function clearSearchMatch(): void {
+        if (searchMarked !== undefined) list?.clearFocusIn(searchMarked.context, searchMarked.index);
+        searchMarked = undefined;
+    }
+
     function jumpToComposing(context: MessageContext, index: number) {
         list?.scrollToMessageIndex(context, index, false);
     }
