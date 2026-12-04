@@ -465,6 +465,7 @@
       "cameraOn": "Turn camera on",
       "cameras": "Cameras",
       "controls": "Call controls",
+      "demote": "Make viewer",
       "details": "Details",
       "dragToMove": "Drag to move",
       "duration": "{time} · {count} in call",
@@ -544,15 +545,19 @@
     "chatPicker": {
       "chats": "Chats",
       "chooseAnother": "Choose another chat",
+      "manyChats": "{first}, {second} and {count} more",
       "messagePlaceholder": "Add a message (optional)",
+      "next": "{count, plural, =0 {Next} other {Next · #}}",
       "noChats": "No chats available",
       "noMatches": "No chats match “{query}”.",
+      "pickSome": "Pick one or more chats",
       "recentChats": "RECENT CHATS",
       "results": "RESULTS",
       "searchChats": "Search chats",
       "sendingTo": "Sending to",
       "sharing": "SHARING",
-      "title": "Share to chat"
+      "title": "Share to chat",
+      "twoChats": "{first} and {second}"
     },
     "chatRow": {
       "favourite": "Favourite",
@@ -1781,7 +1786,6 @@
       "enableSharing": "Enable sharing via link",
       "failed": "That didn't go through. Try again.",
       "frequent": "FREQUENTLY CONTACTED",
-      "gatesIgnored": "Access gates are ignored for people who join by link.",
       "inChannel": "IN CHANNEL",
       "inviteAndShare": "Invite and share",
       "inviteInstead": "Invite “{query}” instead",
@@ -2387,6 +2391,7 @@
       "costFees": "Fees",
       "costPrize": "Prize",
       "costTotal": "Total",
+      "customAge": "Or type a number of days",
       "durations": {
         "ninetyDays": "90 days",
         "ninetyDaysShort": "90d",
@@ -2496,6 +2501,7 @@
       },
       "appearance": {
         "accent": "ACCENT COLOUR",
+        "language": "LANGUAGE",
         "sampleAnswer": "Much better, thanks.",
         "sampleQuestion": "Is this size easier to read?",
         "size": "INTERFACE SIZE",

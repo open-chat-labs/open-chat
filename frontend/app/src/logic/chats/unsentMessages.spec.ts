@@ -52,8 +52,10 @@ const ctx: RowContext = {
     userName: (id) => id,
     userSuspended: () => false,
     userLoading: () => false,
-    preview: (chat) =>
-        (chat.latestMessage?.event.content as { text: string } | undefined)?.text ?? "",
+    preview: (chat) => ({
+        text: (chat.latestMessage?.event.content as { text: string } | undefined)?.text ?? "",
+        authorLoading: false,
+    }),
     date: (timestamp) => `t${timestamp}`,
     unread: (chat) => chat.latestMessage?.event.messageIndex ?? 0,
     readOnly: () => false,

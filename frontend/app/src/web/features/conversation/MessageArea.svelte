@@ -119,6 +119,8 @@
     import DailyResultBoard from "@src/core/dailyPuzzle/DailyResultBoard.svelte";
     import ModerationReportCard from "../moderation/ModerationReportCard.svelte";
     import ReportedMessageCard from "../moderation/ReportedMessageCard.svelte";
+    import PriceChartCard from "../cashtag/PriceChartCard.svelte";
+    import MiniAppCard from "../miniApp/MiniAppCard.svelte";
     import { cardOffersPlayWith } from "@src/logic/dailyPuzzle/dailyResultCard";
     import { DailyResultVerifier } from "@src/logic/dailyPuzzle/dailyResultVerifier.svelte";
     import { openLinked } from "../app/linkedDialogs.svelte";
@@ -176,6 +178,7 @@
         entryNoticeText,
         entryPermitted,
         entryPlaceholder,
+        entryTakesText,
         focusEntryOnOpen,
         MemberFinder,
         mentionsFor,
@@ -223,7 +226,6 @@
         enterSend,
         lowBandwidth,
     } from "@src/stores/settings";
-    import { messageToForwardStore } from "@src/stores/messageToForward";
     import { quickReactions } from "@src/stores/quickReactions";
     import { composerBuildersOff, disableTipsFeature } from "@src/utils/features";
     import {
@@ -234,6 +236,9 @@
     } from "../builders/builders.adapter";
     import { webMessageSwipeLeft } from "@src/utils/messageSwipe";
     import { messageDoubleClickAction } from "@src/logic/conversation/messageDoubleClick";
+    import {
+        firstUnreadMention as findFirstUnreadMention,
+    } from "@src/logic/conversation/firstUnreadMention";
     import { getProxyAdjustedBlobUrl, microphoneDenied, saveFile } from "@src/utils/media";
     import { now500 } from "@src/stores/time";
     import { toastStore } from "@src/stores/toast";
@@ -782,10 +787,22 @@
     const rootAuthor = $derived(
         thread === undefined ? undefined : ctx.userName(thread.event.sender).split(" ")[0],
     );
+    // a chat that takes no text keeps its composer for what it does take (the + menu, the mic),
+    // without its text box, unless there's an attachment to caption or an edit
+    const textDisabled = $derived(
+        !entryTakesText({
+            textPermitted: permitted.has("text"),
+            editing: draft?.editingEvent !== undefined,
+            attached: staged !== null,
+        }),
+    );
     const placeholder = $derived(
-        rootAuthor !== undefined
+        rootAuthor !== undefined && !textDisabled
             ? $_("ui.threadPanel.replyTo", { values: { name: rootAuthor } })
-            : interpolateNewUi($_, entryPlaceholder({ canEnterText: true, attached: false, directBot })),
+            : interpolateNewUi(
+                  $_,
+                  entryPlaceholder({ canEnterText: !textDisabled, attached: false, directBot }),
+              ),
     );
 
     // a voice message is recorded in a format every device plays (no mic where the browser can't),
@@ -1038,6 +1055,7 @@
                 context,
                 text,
                 { content: draftAttachment(draft), shown: staged !== null },
+                permitted,
                 mentionedUsers(text, $allUsersStore),
             ),
         );
@@ -1305,13 +1323,11 @@
     let stickyTop = $state<number>();
     let stickyDate = $state<bigint>();
 
-    // the chat's first mention of the reader they haven't read, which the list goes to, as the old
-    // CurrentChat works it out: again as messages are read, so it goes once that one is. None in
-    // a thread or where the chat is read only, as in the old trees
+    // the chat's first mention of the reader they haven't read, which the list goes to: again as
+    // messages are read, so it goes once that one is
     const firstUnreadMention = $derived.by(() => {
-        if (thread !== undefined || readonly) return undefined;
         void $messagesRead;
-        return client.getFirstUnreadMention(chat);
+        return findFirstUnreadMention(client, chat, { inThread: thread !== undefined, readonly });
     });
 
     function messagesFor(
@@ -1569,20 +1585,6 @@
             });
         }
     }
-
-    // a message forwarded here (ForwardDialogScreen) goes out as the chat opens, as in the old
-    // trees, so the client can ask for its rules first
-    $effect(() => {
-        if (thread !== undefined) return;
-        const current = chat;
-        void contextKey;
-        untrack(() => {
-            const forwarding = $messageToForwardStore;
-            if (forwarding === undefined) return;
-            messageToForwardStore.set(undefined);
-            client.forwardMessage({ chatId: current.id }, forwarding, "prompt");
-        });
-    });
 
     // the composer starts again from the draft's text when something outside it writes the text
     // (a share taken in below): it reads the draft's text only as it mounts
@@ -2116,13 +2118,25 @@
                     <DailyResultBoard {content} />
                 {/if}
             {/snippet}
-            <!-- the moderation channel's report cards, which the library leaves to the app
-                 (MessageGroup's customContent; L6c) -->
-            {#snippet reportCard(_: number)}
+            <!-- the moderation channel's report cards, a bot's price chart and its game, which the
+                 library leaves to the app (MessageGroup's customContent; L6c, #10806) -->
+            {#snippet customCard(_: number)}
                 {#if content.kind === "moderation_report_content"}
                     <ModerationReportCard {content} onOpenDialog={(d) => screen.dialogs.open(d)} />
                 {:else if content.kind === "reported_message_content"}
                     <ReportedMessageCard {content} />
+                {:else if content.kind === "price_chart_content"}
+                    <PriceChartCard {content} />
+                {:else if content.kind === "mini_app_content"}
+                    <!-- its game is fixed for the card's life -->
+                    {#key msg.messageId}
+                        <MiniAppCard
+                            {content}
+                            messageContext={where}
+                            messageId={msg.messageId}
+                            senderId={msg.sender}
+                            blockLevelMarkdown={msg.blockLevelMarkdown} />
+                    {/key}
                 {/if}
             {/snippet}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -2190,8 +2204,10 @@
                     messages={messagesFor(row, body, markdown !== undefined, evt, offers, preview)}
                     customContent={row.message.kind === "custom"
                         ? {
-                              moderation_report_content: reportCard,
-                              reported_message_content: reportCard,
+                              moderation_report_content: customCard,
+                              reported_message_content: customCard,
+                              price_chart_content: customCard,
+                              mini_app_content: customCard,
                           }
                         : undefined}
                 />
@@ -2277,6 +2293,7 @@
                     typingNames={typingAt === "strip" ? typingNames : []}
                     {notice}
                     {placeholder}
+                    {textDisabled}
                     enterSends={$enterSend}
                     convertEmoticons={$convertEmoticons}
                     autofocus={focusEntryOnOpen($screenWidth, isTouchOnlyDevice)}

@@ -1,12 +1,15 @@
 <!-- Share something to one chat: pick → preview with optional message → Send.
      item: what is being shared. onSend({ chatId, chat, message }) fires on Send with the picked chat's id (and its name for
-     display); the parent closes the picker and shows its own toast. -->
+     display); the parent closes the picker and shows its own toast.
+     multi: tick several chats, then one confirm step with an optional note for all of them; onSendMany({ chatIds, chats,
+     message }) fires on Send with each ticked chat once (by hand, 2026-12-03). -->
 <script lang="ts">
   import Button from './Button.svelte';
   import DialogShell from './DialogShell.svelte';
   import Field from './Field.svelte';
   import IconButton from './IconButton.svelte';
   import TextArea from './TextArea.svelte';
+  import { cssUrl } from '../cssUrl';
   import { useT } from '../i18n';
 
   interface Item {
@@ -33,6 +36,8 @@
     group?: string;
     grad: string;
     radius?: string;
+    /** The chat's picture over `grad` (an uploaded avatar); `grad` alone without one, or while it loads. */
+    avatarUrl?: string;
   }
 
   interface Props {
@@ -45,6 +50,10 @@
     item?: Item | null;
     chats: Chat[];
     onSend?: (v: { chatId: string; chat: string; message: string }) => void;
+    /** Several chats are ticked, then sent to at once (onSendMany), in place of one picked (onSend). */
+    multi?: boolean;
+    /** Send, in `multi`: the ticked chats' ids (each once, in the order ticked), their names, and the one note for all. */
+    onSendMany?: (v: { chatIds: string[]; chats: string[]; message: string }) => void;
     onClose?: () => void;
     /** A back arrow in the header (DialogShell's), to the dialog this one took the place of (by hand, 2026-11-23). */
     onBack?: () => void;
@@ -63,6 +72,8 @@
     item = null,
     chats,
     onSend,
+    multi = false,
+    onSendMany,
     onClose,
     onBack,
     z = 90,
@@ -74,6 +85,9 @@
   let query = $state('');
   let to = $state<Chat | null>(null);
   let message = $state('');
+  // multi: the ticked chats (kept while the search changes), and whether the confirm step shows
+  let ticked = $state<Chat[]>([]);
+  let confirming = $state(false);
 
   const needle = $derived(query.trim().toLowerCase());
   const list = $derived(
@@ -82,12 +96,37 @@
   // whether the list is in sections (the host gave them): a header starts each, in place of "Recent chats"
   const sectioned = $derived(list.some((c) => c.group !== undefined));
 
+  const isTicked = (c: Chat) => ticked.some((x) => x.id === c.id);
+  // the ticked chats' names, as the design joins them: "A and B", "A, B and 3 more"
+  const tickedNames = $derived(
+    ticked.length <= 2
+      ? ticked.length === 2
+        ? t('ui.chatPicker.twoChats', { first: ticked[0].name, second: ticked[1].name })
+        : (ticked[0]?.name ?? '')
+      : t('ui.chatPicker.manyChats', { first: ticked[0].name, second: ticked[1].name, count: ticked.length - 2 }),
+  );
+  // multi's confirm step: the ticked chats as one recipient, with the first one's face
+  const recipient = $derived<Chat | null>(multi ? (confirming && ticked.length > 0 ? { ...ticked[0], name: tickedNames } : null) : to);
+
   function pick(c: Chat) {
+    if (multi) {
+      ticked = isTicked(c) ? ticked.filter((x) => x.id !== c.id) : [...ticked, c];
+      return;
+    }
     to = c;
     message = '';
   }
 
+  function back() {
+    if (multi) confirming = false;
+    else to = null;
+  }
+
   function send() {
+    if (multi) {
+      if (ticked.length > 0) onSendMany?.({ chatIds: ticked.map((c) => c.id), chats: ticked.map((c) => c.name), message: message.trim() });
+      return;
+    }
     if (to) onSend?.({ chatId: to.id, chat: to.name, message: message.trim() });
   }
 </script>
@@ -103,9 +142,17 @@
   </span>
 {/snippet}
 
+{#snippet face(chat: Chat)}
+  <span
+    class="face"
+    style:border-radius={chat.radius ?? '50%'}
+    style:background={chat.avatarUrl ? `${cssUrl(chat.avatarUrl)} center/cover no-repeat, ${chat.grad}` : chat.grad}
+  ></span>
+{/snippet}
+
 <DialogShell {title} width={460} height="min(600px,100%)" flush={true} {z} {onBack} {onClose}>
   <div class="picker">
-    {#if !to}
+    {#if !recipient}
       <div class="top">
         {#if item}
           <div class="item">
@@ -115,25 +162,36 @@
         {/if}
         <Field placeholder={t('ui.chatPicker.searchChats')} value={query} onInput={(e) => (query = e.currentTarget.value)} onClear={() => (query = '')} showShortcut={false} />
       </div>
-      <div class="list" role="listbox" aria-label={t('ui.chatPicker.chats')}>
+      <div class="list" role="listbox" aria-label={t('ui.chatPicker.chats')} aria-multiselectable={multi}>
         {#if !sectioned}<span class="list-label">{t(needle ? 'ui.chatPicker.results' : 'ui.chatPicker.recentChats')}</span>{/if}
         {#each list as chat, i}
           {#if sectioned && chat.group !== list[i - 1]?.group}<span class="list-label">{chat.group}</span>{/if}
-          <div class="chat" onclick={() => pick(chat)} role="option" aria-selected="false" tabindex="0">
-            <span class="face" style:border-radius={chat.radius ?? '50%'} style:background={chat.grad}></span>
+          {@const on = multi && isTicked(chat)}
+          <div class="chat" onclick={() => pick(chat)} role="option" aria-selected={on} tabindex="0">
+            {@render face(chat)}
             <span class="chat-text"><span class="chat-name">{chat.name}</span><span class="chat-kind">{chat.sub ?? chat.kind ?? ''}</span></span>
-            <span class="chevron" data-oc-flip=""></span>
+            {#if multi}
+              <span class="tick" class:on aria-hidden="true"><span class="tick-icon"></span></span>
+            {:else}
+              <span class="chevron" data-oc-flip=""></span>
+            {/if}
           </div>
         {/each}
         {#if needle && list.length === 0}<span class="empty">{t('ui.chatPicker.noMatches', { query })}</span>
         {:else if list.length === 0}<span class="empty">{t(emptyLabel)}</span>{/if}
       </div>
+      {#if multi}
+        <div class="next">
+          <span class="ticked-names">{ticked.length > 0 ? tickedNames : t('ui.chatPicker.pickSome')}</span>
+          <Button label={t('ui.chatPicker.next', { count: ticked.length })} variant="primary" disabled={ticked.length === 0} onClick={() => (confirming = ticked.length > 0)} />
+        </div>
+      {/if}
     {:else}
       <div class="confirm">
         <div class="recipient">
-          <IconButton variant="ghost" icon="back" label="ui.chatPicker.chooseAnother" onClick={() => (to = null)} />
-          <span class="face" style:border-radius={to.radius ?? '50%'} style:background={to.grad}></span>
-          <span class="chat-text"><span class="sending-to">{t('ui.chatPicker.sendingTo')}</span><span class="chat-name">{to.name}</span></span>
+          <IconButton variant="ghost" icon="back" label="ui.chatPicker.chooseAnother" onClick={back} />
+          {@render face(recipient)}
+          <span class="chat-text"><span class="sending-to">{t('ui.chatPicker.sendingTo')}</span><span class="chat-name">{recipient.name}</span></span>
         </div>
         <div class="preview">
           <span class="preview-label">{t(previewLabel)}</span>
@@ -145,7 +203,7 @@
         <TextArea value={message} placeholder="ui.chatPicker.messagePlaceholder" help="" maxLength={500} minHeight={76} onInput={(e) => (message = e.currentTarget.value)} />
       </div>
       <div class="actions">
-        <Button label="ui.common.back" variant="secondary" onClick={() => (to = null)} />
+        <Button label="ui.common.back" variant="secondary" onClick={back} />
         <Button label={sendLabel} variant="primary" onClick={send} />
       </div>
     {/if}
@@ -287,6 +345,49 @@
 
   .chevron {
     @include icon(chevron-right, 16px, var(--ink-4));
+  }
+
+  .tick {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    @include flex-center;
+    box-shadow: inset 0 0 0 1.5px var(--ink-4);
+
+    &.on {
+      background: var(--accent);
+      box-shadow: none;
+    }
+  }
+
+  .tick-icon {
+    width: 11px;
+    height: 11px;
+    background: var(--on-accent);
+    mask: var(--icon-check) center/contain no-repeat;
+    opacity: 0;
+
+    .on & {
+      opacity: 1;
+    }
+  }
+
+  .next {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    padding: var(--space-14) var(--space-22);
+    border-top: 1px solid var(--line-1);
+  }
+
+  .ticked-names {
+    flex: 1;
+    min-width: 0;
+    font: var(--weight-medium) var(--text-sm) / 1.3 var(--font-sans);
+    color: var(--ink-3);
+    @include truncate;
   }
 
   .empty {

@@ -1,4 +1,4 @@
-import type { CheckUsernameResponse } from "@client";
+import { isUsernameValid, type CheckUsernameResponse } from "@client";
 import { UsernameCheck } from "./usernameCheck.svelte";
 
 function client(answer: (name: string) => Promise<CheckUsernameResponse>) {
@@ -131,5 +131,53 @@ describe("a username being typed", () => {
         expect(check.status).toBe("unchanged");
         vi.runAllTimers();
         expect(c.checkUsername).not.toHaveBeenCalled();
+    });
+});
+
+describe("why a name can't be a username", () => {
+    const names = [
+        "abcd",
+        "abcde",
+        "a".repeat(20),
+        "a".repeat(21),
+        "_abcde",
+        "abcde_",
+        "ab__cd",
+        "ab_cd",
+        "ab-cd",
+        "abçde",
+        "Ab12_x",
+    ];
+
+    // Invariant 1 (#10824): the profile accepts exactly the usernames isUsernameValid accepts
+    test("the profile accepts exactly the usernames isUsernameValid accepts", () => {
+        const check = new UsernameCheck(
+            client(async () => "success"),
+            () => "julian",
+            { ownName: true },
+        );
+        for (const name of names) {
+            expect(check.problem(name) === undefined, name).toBe(isUsernameValid(name));
+        }
+    });
+
+    test("says why, as the backend would", () => {
+        const check = new UsernameCheck(
+            client(async () => "success"),
+            () => "julian",
+            { ownName: true },
+        );
+        expect(check.problem("abcd")?.key).toBe("register.usernameTooShort");
+        expect(check.problem("ab__cd")?.key).toBe("register.usernameInvalid");
+    });
+
+    test("the user's own name in another case is theirs, even shorter than the rules now ask", () => {
+        const own = new UsernameCheck(
+            client(async () => "success"),
+            () => "Bob",
+            { ownName: true },
+        );
+        expect(own.problem("bob")).toBeUndefined();
+        expect(own.problem("bo")).toBeDefined();
     });
 });

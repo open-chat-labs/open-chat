@@ -3,16 +3,20 @@
      embedded), on MemberManagement as the old invite pages were, and sharing the link to a chat
      (SharePicker). People picked and not yet sent
      count as unsaved, so leaving the page asks first. The dialog says when invites went or failed; the app adds its own message when there
-     is one to add (only some were added). -->
+     is one to add (only some were added). Resetting the link asks first, as the old trees did. -->
 <script lang="ts">
     import {
+        allUsersStore,
         selectedChatMembersStore,
         selectedCommunitySummaryStore,
         type CommunitySummary,
         type MultiUserChat,
         type OpenChat,
         type UserSummary,
+        usersFromIds,
     } from "@client";
+    import { i18nKey, interpolateNewUi } from "@i18n/i18n";
+    import QRCode from "@src/core/QRCode.svelte";
     import InviteDialog, {
         type InvitePerson,
     } from "@openchat/ui/src/features/components/InviteDialog.svelte";
@@ -22,6 +26,7 @@
     import { _ } from "svelte-i18n";
     import { invitePerson } from "./group.adapter";
     import { sharedLinkText } from "../share/share.adapter";
+    import ConfirmDialog from "../conversation/ConfirmDialog.svelte";
     import { SharePicker } from "../share/sharePicker.svelte";
 
     interface Props {
@@ -85,6 +90,15 @@
 
     const people = (users: UserSummary[]): InvitePerson[] => users.map(invitePerson);
 
+    // invited, not joined yet
+    const pending = $derived(
+        people(usersFromIds($allUsersStore, members.invited)).map(({ name, handle, color }) => ({
+            title: name,
+            handle,
+            color,
+        })),
+    );
+
     // both old trees searched as you typed: community members and then everyone for an invite,
     // community members for an add
     async function search(query: string, tab: "add" | "invite"): Promise<InvitePerson[]> {
@@ -98,39 +112,35 @@
 
     // ── sending ──
 
-    // the dialog keeps the picks and says it failed when these reject
+    // the dialog keeps the picks and says it failed when these reject, so a failure has no toast of
+    // its own here
     async function invite(userIds: string[]) {
         const outcome = await members.inviteUsers(userIds);
-        if (outcome.kind === "failed") {
-            toastStore.showOutcome(outcome);
-            throw new Error("not invited");
-        }
+        if (outcome.kind === "failed") throw new Error("not invited");
     }
 
     async function add(userIds: string[]) {
         const outcome = await members.addUsers(userIds);
-        // a partial success has its own message; the dialog only says how many it sent
-        if (outcome.kind === "failed" || outcome.message !== undefined) {
-            toastStore.showOutcome(outcome);
-        }
         if (outcome.kind === "failed") throw new Error("not added");
+        // a partial success has its own message; the dialog only says how many it sent
+        if (outcome.message !== undefined) toastStore.showOutcome(outcome);
     }
 
     async function toggleLink(on: boolean) {
         const outcome = await members.toggleInviteLink(on);
-        if (outcome.kind === "failed") {
-            toastStore.showOutcome(outcome);
-            throw new Error("not changed");
-        }
+        if (outcome.kind === "failed") throw new Error("not changed");
     }
 
-    async function resetLink(): Promise<{ link: string }> {
+    // the old link stops working, so it asks first (the old trees' invite.confirmReset)
+    let confirmingReset = $state<((yes: boolean) => void) | undefined>();
+
+    async function resetLink(): Promise<{ link: string } | undefined> {
+        const yes = await new Promise<boolean>((resolve) => (confirmingReset = resolve));
+        confirmingReset = undefined;
+        if (!yes) return undefined;
         const outcome = await members.confirmResetLinkResponse(true);
         const url = members.sharingLink;
-        if (outcome.kind === "failed" || url === undefined) {
-            toastStore.showOutcome(outcome);
-            throw new Error("not reset");
-        }
+        if (outcome.kind === "failed" || url === undefined) throw new Error("not reset");
         return { link: url };
     }
 </script>
@@ -145,6 +155,7 @@
     communityName={community?.name}
     inChannel={target.kind === "channel" ? [...$selectedChatMembersStore.keys()] : []}
     people={[]}
+    {pending}
     onSearch={search}
     onInvite={invite}
     onAdd={add}
@@ -156,4 +167,18 @@
     filterChats={(query) => sharePicker.search(query)}
     onShareToChat={shareToChat}
     {onDirtyChange}
-    {onClose} />
+    {onClose}>
+    {#snippet qr(link: string)}
+        <QRCode text={link} />
+    {/snippet}
+</InviteDialog>
+
+{#if confirmingReset !== undefined}
+    {@const answer = confirmingReset}
+    <ConfirmDialog
+        title={$_("areYouSure")}
+        message={interpolateNewUi($_, i18nKey("invite.confirmReset", undefined, target.level, true))}
+        confirmLabel={$_("invite.resetLink")}
+        onConfirm={() => answer(true)}
+        onClose={() => answer(false)} />
+{/if}

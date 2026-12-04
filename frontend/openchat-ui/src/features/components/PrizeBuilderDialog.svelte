@@ -51,10 +51,16 @@
     { k: 'streak', label: 'ui.prizeBuilderDialog.gates.streak', icon: 'flame', pick: 'streak' },
     { k: 'age', label: 'ui.prizeBuilderDialog.gates.age', icon: 'calendar', pick: 'age' },
   ];
-  // title and amount keys; amounts are formatted with t() at render time
+  // title and amount keys; amounts are formatted with t() at render time. CHIT's are the app's bands (10k to 1m);
+  // an account age can also be typed, any whole number of days
   const PICKS = {
     streak: { title: 'ui.prizeBuilderDialog.minStreak', opts: [3, 7, 14, 30, 100, 365], amount: 'ui.prizeBuilderDialog.streakDays', short: (n: number) => n },
-    chit: { title: 'ui.prizeBuilderDialog.minChit', opts: [1000, 5000, 10000, 50000, 100000], amount: 'ui.prizeBuilderDialog.chitAmount', short: (n: number) => (n >= 1000 ? n / 1000 + 'k' : n) },
+    chit: {
+      title: 'ui.prizeBuilderDialog.minChit',
+      opts: [10000, 25000, 50000, 100000, 250000, 500000, 1000000],
+      amount: 'ui.prizeBuilderDialog.chitAmount',
+      short: (n: number) => (n >= 1e6 ? n / 1e6 + 'm' : n >= 1000 ? n / 1000 + 'k' : n),
+    },
     age: { title: 'ui.prizeBuilderDialog.minAge', opts: [7, 30, 90, 180, 365], amount: 'ui.prizeBuilderDialog.ageDays', short: (n: number) => n },
   };
   const fmt = (n: number, dp: number) => Number(n.toFixed(dp)).toLocaleString(i18n.locale ?? 'en', { maximumFractionDigits: dp });
@@ -99,6 +105,8 @@
   let streak = $state(start.streak);
   let chit = $state(start.chit);
   let age = $state(start.age ?? 30);
+  // the account age as typed, in days
+  let ageText = $state(String(start.age ?? 30));
   let excluded = $state<string[]>(start.excluded ?? []);
   let query = $state('');
   let found = $state<{ id: string; name: string }[]>([]);
@@ -206,10 +214,22 @@
   function choose(n: number) {
     if (!pick) return;
     if (pick === 'chit') chit = n;
-    else if (pick === 'age') age = n;
-    else streak = n;
+    else if (pick === 'age') {
+      age = n;
+      ageText = String(n);
+    } else streak = n;
     gates = { ...gates, [pick]: true };
     pick = null;
+  }
+
+  // a typed account age applies as it's typed (at least a day), leaving the picker open
+  function typeAge(text: string) {
+    ageText = text.replace(/\D/g, '').slice(0, 5);
+    const n = parseInt(ageText, 10);
+    if (n > 0) {
+      age = n;
+      gates = { ...gates, age: true };
+    }
   }
 
   function attach() {
@@ -356,6 +376,11 @@
                                   <button class="choice small" class:on={n === pickValue(shownPick)} onclick={() => choose(n)}>{t(K + 'orMore', { amount: pickAmount(shownPick, n) })}</button>
                                 {/each}
                               </div>
+                              {#if shownPick === 'age'}
+                                <div class="stepper">
+                                  <input class="search" value={ageText} oninput={(e) => typeAge(e.currentTarget.value)} inputmode="numeric" placeholder={t(K + 'customAge')} aria-label={t(K + 'customAge')} />
+                                </div>
+                              {/if}
                             </div>
                           {/if}
                         </div>

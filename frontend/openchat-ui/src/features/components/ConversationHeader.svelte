@@ -18,7 +18,9 @@
   const K = 'ui.conversationHeader.menu.';
   type ActionItem = MenuItem & { id?: string };
 
-  type Action = string | { icon: string; minVw?: number; maxVw?: number; onPress?: () => void };
+  /** `label`: the button's accessible name and tooltip, a resource key (or literal text); IconButton's own for the
+      icon without it. `dot`: an unread dot on its corner (unread pinned messages, say). */
+  type Action = string | { icon: string; label?: string; dot?: boolean; minVw?: number; maxVw?: number; onPress?: () => void };
 
   interface Props {
     title: string;
@@ -62,7 +64,8 @@
     onCall?: () => void;
     /** Shows the voice call button beside the call button. */
     onVoiceCall?: () => void;
-    /** Extra icon buttons before the menu; strings are icon names wired through actionHandlers. */
+    /** Extra icon buttons before the menu; strings are icon names wired through actionHandlers. An object may carry its
+        label and an unread dot. */
     actions?: Action[];
     actionHandlers?: Record<string, () => void>;
     onLeave?: () => void;
@@ -244,7 +247,10 @@
       <div class="slot" data-oc-call title={t(callLabel)}><IconButton variant="ghost" size="lg" icon={callIcon} label={callLabel} onClick={onCall} /></div>
     {/if}
     {#each loading ? [] : shownActions as action}
-      <div class="slot"><IconButton variant="ghost" size="lg" icon={action.icon} onClick={action.onPress} /></div>
+      <div class="slot action">
+        <IconButton variant="ghost" size="lg" icon={action.icon} label={action.label} onClick={action.onPress} />
+        {#if action.dot}<span class="dot"></span>{/if}
+      </div>
     {/each}
     {#if showMenu && !loading}
       <div class="menu-anchor" bind:this={menuBox}>
@@ -312,6 +318,22 @@
   .slot {
     flex: none;
     display: flex;
+  }
+
+  .action {
+    position: relative;
+  }
+
+  .dot {
+    position: absolute;
+    top: 6px;
+    inset-inline-end: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    box-shadow: 0 0 0 2px var(--surface-1);
+    pointer-events: none;
   }
 
   .names {
