@@ -2464,7 +2464,6 @@
             "resetLink": "بازنشانی پیوند",
             "resetHelp": "پیوند فعلی دیگر کار نمی‌کند. کسانی که پیوسته‌اند می‌مانند.",
             "linkReset": "پیوند بازنشانی شد",
-            "gatesIgnored": "شرایط دسترسی برای کسانی که با پیوند می‌پیوندند اعمال نمی‌شود.",
             "linkFailed": "پیوند دعوت بارگیری نشد.",
             "retry": "دوباره امتحان کنید",
             "notAllowed": {
@@ -3370,6 +3369,29 @@
     },
     "profile": {
         "block": "مسدود کردن",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "ویرایش نمایه",
+            "lifetimeDiamond": "Diamond مادام‌العمر",
+            "role": {
+                "channel": {
+                    "admin": "مدیر کانال",
+                    "moderator": "ناظر کانال",
+                    "owner": "مالک کانال"
+                },
+                "community": {
+                    "admin": "مدیر انجمن",
+                    "moderator": "ناظر انجمن",
+                    "owner": "مالک انجمن"
+                },
+                "group": {
+                    "admin": "مدیر گروه",
+                    "moderator": "ناظر گروه",
+                    "owner": "مالک گروه"
+                }
+            },
+            "streak": "{days} روز پیاپی"
+        },
         "chat": "چت کنید",
         "communities": "جوامع",
         "earnMore": "بیشتر بدست آوردن",

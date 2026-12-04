@@ -2,6 +2,11 @@ import type { LearnDoc } from "@openchat/ui/src/pages/learnContent";
 
 // The OpenChat SNS whitepaper, converted from components/landingpages/WhitepaperPage.svelte. Section ids are the old
 // page's `?section=<id>` ids, so existing deep links keep working.
+
+// the old page's charts, published from the tokenomics spreadsheet; the text links to them
+const CHART =
+    "https://docs.google.com/spreadsheets/d/e/2PACX-1vQHVsuUj8dXoL4nm2IOpy71_I-JPhprdlkdKiztWFyN4kLxXhhaFZMfG6dY5zGzwW_bQiP5OyDN2wU_/pubchart?format=interactive&oid=";
+
 export const whitepaper: LearnDoc = {
     kicker: "Whitepaper",
     title: "OpenChat SNS Whitepaper",
@@ -267,7 +272,7 @@ export const whitepaper: LearnDoc = {
                 'Each founding developer will receive 5% of the CHAT tokens as a basket of 5 equal value neurons. Each neuron will have a dissolve delay of 1 month but with an additional "vesting period" of 0, 1, 2, 3, and 4 years respectively.',
                 'DFINITY will receive 8% of the CHAT tokens as a basket of 4 equal neurons each with a dissolve delay of 1 month and with "vesting periods" of 6, 12, 18, and 24 months respectively.',
                 'If a neuron has a "vesting period" it cannot be touched until the period is over (and that includes increasing the dissolve delay). This ensures that the founders/funders cannot rug-pull investors and provides an ongoing incentive to make OpenChat successful.',
-                "As these founder/funder neurons all have a relatively short dissolve delay of 1 month which cannot be increased, this ensures a reduced voting power compared to the community so that governance is properly decentralized.",
+                `As these founder/funder neurons all have a relatively short dissolve delay of 1 month which cannot be increased, this ensures a reduced voting power compared to the community so that governance is properly decentralized ([chart of the voting power at genesis](${CHART}1082043399)).`,
             ],
         },
         {
@@ -362,8 +367,8 @@ export const whitepaper: LearnDoc = {
             title: "Mitigation against a 51% Attack",
             paras: [
                 "There is a danger that the OpenChat SNS treasury could be the target of an attack. One possible scenario is for an attacker to buy a large proportion of the CHAT tokens in the decentralization sale and immediately increase the dissolve delay of all of their neurons to the maximum 1 year in an attempt to gain > 50% of the SNS voting power. If successful they could force through a proposal to transfer the entire ICP and CHAT treasury to themselves. The Community Fund actually provides a great deal of mitigation against this scenario because it limits the proportion of voting power an attacker would be able to acquire.",
-                "This chart represents a scenario whereby an attacker manages to buy 75% of the available tokens in the decentralization sale which is already extremely unlikely.",
-                "If the attacker then increases the dissolve delay of all their neurons to the max this chart shows how much voting power they would be able to acquire. As can be seen the attacker would still fall significantly short of the necessary voting power to gain control with only 43.1%.",
+                `[This chart](${CHART}786998007) represents a scenario whereby an attacker manages to buy 75% of the available tokens in the decentralization sale which is already extremely unlikely.`,
+                `If the attacker then increases the dissolve delay of all their neurons to the max [this chart](${CHART}1253294553) shows how much voting power they would be able to acquire. As can be seen the attacker would still fall significantly short of the necessary voting power to gain control with only 43.1%.`,
             ],
         },
         {
@@ -389,7 +394,7 @@ export const whitepaper: LearnDoc = {
                 "The SNS will have various outgoings. It will use ICP to pay the OpenChat dapp hosting costs (cycles), 3rd parties for services, and at some point soon, the core dev team. It will use CHAT to pay user rewards and community bounties.",
                 "In the early years, outgoings will outstrip income and the CHAT treasury will largely be used to fund user rewards and community bounties. The expectation is that as income grows over time it will eventually balance outgoings. A higher income would also allow a higher rate of user rewards and bounties to encourage higher growth in users and usage.",
                 "As the OpenChat DAO sees fit it can choose to burn CHAT tokens to reduce the total supply. The expectation is that over several years the SNS will be able to afford to burn CHAT at an increasing rate until the burn rate exceeds the minting rate from voting rewards and the total supply starts decreasing.",
-                "The following diagram depicts a projection of the total supply of CHAT over time. For the purposes of this projection it is assumed that the reward rate will remain at a constant 2.5% and that the burn rate will start at 0.125%, increasing by a factor of 1.37 each year, until it overtakes the reward rate.",
+                `[This chart](${CHART}16731292) depicts a projection of the total supply of CHAT over time. For the purposes of this projection it is assumed that the reward rate will remain at a constant 2.5% and that the burn rate will start at 0.125%, increasing by a factor of 1.37 each year, until it overtakes the reward rate.`,
             ],
         },
         {

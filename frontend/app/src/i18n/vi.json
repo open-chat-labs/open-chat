@@ -2464,7 +2464,6 @@
             "resetLink": "Đặt lại liên kết",
             "resetHelp": "Liên kết hiện tại sẽ ngừng hoạt động. Người đã tham gia vẫn ở lại.",
             "linkReset": "Đã đặt lại liên kết",
-            "gatesIgnored": "Điều kiện truy cập không áp dụng cho người tham gia qua liên kết.",
             "linkFailed": "Không thể tải liên kết mời.",
             "retry": "Thử lại",
             "notAllowed": {
@@ -3370,6 +3369,29 @@
     },
     "profile": {
         "block": "Khối",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "Chỉnh sửa hồ sơ",
+            "lifetimeDiamond": "Diamond trọn đời",
+            "role": {
+                "channel": {
+                    "admin": "Quản trị viên kênh",
+                    "moderator": "Người kiểm duyệt kênh",
+                    "owner": "Chủ sở hữu kênh"
+                },
+                "community": {
+                    "admin": "Quản trị viên cộng đồng",
+                    "moderator": "Người kiểm duyệt cộng đồng",
+                    "owner": "Chủ sở hữu cộng đồng"
+                },
+                "group": {
+                    "admin": "Quản trị viên nhóm",
+                    "moderator": "Người kiểm duyệt nhóm",
+                    "owner": "Chủ sở hữu nhóm"
+                }
+            },
+            "streak": "Chuỗi {days} ngày"
+        },
         "chat": "Trò chuyện",
         "communities": "Cộng đồng",
         "earnMore": "Kiếm nhiều hơn",

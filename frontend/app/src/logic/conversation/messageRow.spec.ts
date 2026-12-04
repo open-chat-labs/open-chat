@@ -1558,7 +1558,7 @@ describe("a conversation's context", () => {
     });
 });
 
-describe("the moderation channel's report cards (L6c)", () => {
+describe("the cards the screen draws itself: report cards (L6c), price charts and games (#10806)", () => {
     const report = {
         kind: "moderation_report_content",
         reportIndex: 3n,
@@ -1578,9 +1578,11 @@ describe("the moderation channel's report cards (L6c)", () => {
         status: { kind: "pending" },
     };
     const reported = { kind: "reported_message_content", total: 1, reports: [] };
+    const chart = { kind: "price_chart_content", title: "CHAT", series: [], sources: [] };
+    const game = { kind: "mini_app_content", text: "Play chess" };
 
     test("are the screen's own kind, keyed by the content's kind, with their words to fall back on", () => {
-        for (const content of [report, reported]) {
+        for (const content of [report, reported, chart, game]) {
             const shown = messageRow(
                 message({ content: content as Message["content"] }),
                 "sent",

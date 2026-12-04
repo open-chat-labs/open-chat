@@ -153,6 +153,9 @@
         type QuoteTarget,
     } from "@src/logic/conversation/messageHandlers";
     import { LastOnline } from "@src/logic/conversation/lastOnline.svelte";
+    import {
+        firstUnreadMention as findFirstUnreadMention,
+    } from "@src/logic/conversation/firstUnreadMention";
     import { canRemovePreviews, previewLink } from "@src/logic/conversation/linkPreview";
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
     import { messageOffer, type MessageOffer } from "@src/logic/conversation/messageOffer";
@@ -1155,6 +1158,14 @@
         if (chat === undefined) return 0;
         return messagesRead.unreadMessageCount(chat.id, chat.latestMessage?.event.messageIndex);
     });
+
+    // the chat's first mention of the reader they haven't read, which the @ button goes to (the
+    // web's): again as messages are read, so it goes once that one is
+    const firstUnreadMention = $derived.by(() => {
+        void $messagesRead;
+        if (chat === undefined) return undefined;
+        return findFirstUnreadMention(client, chat, { inThread, readonly });
+    });
     $effect(() => {
         const current = chat;
         if (current === undefined) return;
@@ -2034,7 +2045,20 @@
                             {/if}
                         {/if}
                     {/snippet}
-                    {#snippet fabs({ showGoToBottom, scrollToLast })}
+                    {#snippet fabs({ showGoToBottom, scrollToLast, scrollToMention })}
+                        <!-- TODO(design): no go-to-mention button in the design; the web's, over
+                             go to the latest while that shows -->
+                        {#if firstUnreadMention !== undefined}
+                            <button
+                                type="button"
+                                class="to-mention"
+                                class:raised={showGoToBottom}
+                                aria-label={$_("goToFirstMention")}
+                                onclick={() => scrollToMention(firstUnreadMention)}
+                            >
+                                <span class="at"></span>
+                            </button>
+                        {/if}
                         <button
                             type="button"
                             class="to-latest"
@@ -2459,9 +2483,9 @@
         color: #fff;
     }
 
-    // scroll to the latest (plan 04): a 40px round button, fading and rising 8px in; during a
-    // call here the user isn't in, green with a phone badge, pulsing three times as it appears
-    .to-latest {
+    // scroll to the latest (plan 04) and to the first unread mention: 40px round buttons
+    .to-latest,
+    .to-mention {
         position: absolute;
         inset-block-end: var(--space-12);
         inset-inline-end: var(--space-16);
@@ -2478,14 +2502,19 @@
             inset 0 0 0 1px var(--line-2),
             0 4px 12px rgba(0, 0, 0, 0.18);
         color: var(--ink-2);
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    // the latest, fading and rising 8px in; during a call here the user isn't in, green with a
+    // phone badge, pulsing three times as it appears
+    .to-latest {
         opacity: 0;
         transform: translateY(8px) scale(0.9);
         pointer-events: none;
         transition:
             opacity 0.2s,
             transform 0.2s;
-        cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
 
         &.shown {
             opacity: 1;
@@ -2522,6 +2551,23 @@
 
     .arrow {
         @include icon(arrow-down, 18px);
+    }
+
+    // the mention's: in the latest's place, and 8px over it while that shows
+    .to-mention {
+        transition: transform 0.2s;
+
+        &.raised {
+            transform: translateY(calc(-40px - var(--space-8)));
+        }
+
+        @include reduced-motion {
+            transition: none;
+        }
+    }
+
+    .at {
+        @include icon(at, 18px);
     }
 
     .phone {

@@ -2464,7 +2464,6 @@
             "resetLink": "Zresetuj link",
             "resetHelp": "Obecny link przestanie działać. Ci, którzy już dołączyli, zostają.",
             "linkReset": "Link zresetowany",
-            "gatesIgnored": "Warunki dostępu nie dotyczą osób dołączających przez link.",
             "linkFailed": "Nie udało się wczytać linku z zaproszeniem.",
             "retry": "Spróbuj ponownie",
             "notAllowed": {
@@ -3370,6 +3369,29 @@
     },
     "profile": {
         "block": "Blok",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "Edytuj profil",
+            "lifetimeDiamond": "Dożywotni Diamond",
+            "role": {
+                "channel": {
+                    "admin": "Administrator kanału",
+                    "moderator": "Moderator kanału",
+                    "owner": "Właściciel kanału"
+                },
+                "community": {
+                    "admin": "Administrator społeczności",
+                    "moderator": "Moderator społeczności",
+                    "owner": "Właściciel społeczności"
+                },
+                "group": {
+                    "admin": "Administrator grupy",
+                    "moderator": "Moderator grupy",
+                    "owner": "Właściciel grupy"
+                }
+            },
+            "streak": "Seria {days} dni"
+        },
         "chat": "Czat",
         "communities": "Społeczności",
         "earnMore": "Zarabiać więcej",
