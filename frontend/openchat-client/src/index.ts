@@ -85,6 +85,7 @@ export {
 } from "./utils/group.svelte";
 export {
     communityChanges,
+    communityFlagLabels,
     defaultCommunity,
     isCommunityMember,
     isPreviewingCommunity,
@@ -148,6 +149,7 @@ export {
     chatListSearchResults,
     noChatListSearchResults,
     type ChatListSearch,
+    type ChatListSearchKind,
     type ChatListSearchResults,
 } from "./utils/chatListSearch";
 export {
@@ -216,7 +218,7 @@ export {
     type ProfileChanges,
     type ProfileFieldResult,
 } from "./utils/profile";
-export { isDisplayNameValid, isUsernameValid } from "./utils/validation";
+export { isDisplayNameValid, isUsernameValid, usernameFailure } from "./utils/validation";
 export { rightPanelView, type RightPanelInput } from "./utils/rightPanel";
 export {
     linkIdentitiesResult,
@@ -270,6 +272,7 @@ export {
     pollAnswers,
     pollVoteChange,
     pollView,
+    pollVoters,
     totalVotes,
     voteCount,
     votedFor,

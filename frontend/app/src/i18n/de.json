@@ -215,6 +215,10 @@
         "unlinkFailed": "Die Verknüpfung des Kontos konnte nicht aufgehoben werden"
     },
     "builders": {
+        "noTokens": {
+            "title": "Du hast noch keine Token",
+            "body": "Empfange zuerst welche in deinem Wallet, dann kannst du sie senden, einen Preis finanzieren oder einen Tausch anbieten."
+        },
         "paymentRefused": "Das kann nicht angehängt werden. Prüfe den Betrag und dein Guthaben und versuche es erneut.",
         "replace": {
             "confirm": "Ersetzen",
@@ -1417,6 +1421,7 @@
         "searchForCommunityMember": "Suche nach einem Community-Mitglied",
         "searchForUser": "Nach einem Benutzer suchen",
         "shareTab": "Aktie",
+        "shareToChat": "In Chat teilen",
         "tooManyInvites": "Sie können nur 100 ausstehende Einladungen haben",
         "update": "Aktualisieren Sie {level}",
         "updateInfo": "Aktualisieren Sie die Informationen zu {level}.",
@@ -2461,7 +2466,6 @@
             "resetLink": "Link zurücksetzen",
             "resetHelp": "Der aktuelle Link funktioniert nicht mehr. Wer schon beigetreten ist, bleibt.",
             "linkReset": "Link zurückgesetzt",
-            "gatesIgnored": "Für Personen, die per Link beitreten, gelten die Zugangsschranken nicht.",
             "linkFailed": "Der Einladungslink konnte nicht geladen werden.",
             "retry": "Erneut versuchen",
             "notAllowed": {
@@ -3301,6 +3305,7 @@
         "votersPublic": "Die Wähler werden öffentlich sein"
     },
     "preferredLanguage": "Bevorzugte Sprache",
+    "preferredLanguageCaps": "SPRACHE",
     "premiumItem": {
         "botEmojis": "Bot-Emoji-Paket",
         "customProfileBackground": "Benutzerdefinierter Profilhintergrund",
@@ -3366,6 +3371,29 @@
     },
     "profile": {
         "block": "Block",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "Profil bearbeiten",
+            "lifetimeDiamond": "Lebenslang Diamond",
+            "role": {
+                "channel": {
+                    "admin": "Kanaladmin",
+                    "moderator": "Kanalmoderator",
+                    "owner": "Kanalinhaber"
+                },
+                "community": {
+                    "admin": "Community-Admin",
+                    "moderator": "Community-Moderator",
+                    "owner": "Community-Inhaber"
+                },
+                "group": {
+                    "admin": "Gruppenadmin",
+                    "moderator": "Gruppenmoderator",
+                    "owner": "Gruppeninhaber"
+                }
+            },
+            "streak": "{days}-Tage-Serie"
+        },
         "chat": "Plaudern",
         "communities": "Gemeinschaften",
         "earnMore": "Mehr verdienen",

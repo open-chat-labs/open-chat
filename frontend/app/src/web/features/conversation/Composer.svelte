@@ -74,6 +74,7 @@
         ephemeral,
         onCloseEphemeral,
         placeholder,
+        textDisabled,
         enterSends,
         convertEmoticons,
         autofocus,
@@ -136,6 +137,8 @@
         ephemeral: EphemeralReplyView | undefined;
         onCloseEphemeral: () => void;
         placeholder: string;
+        // the chat takes no text: the text box can't be written in (the + menu and the mic stay)
+        textDisabled: boolean;
         enterSends: boolean;
         // text emoticons typed ("<3", ":)") turn into emoji (the user's setting)
         convertEmoticons: boolean;
@@ -363,6 +366,7 @@
                 ? onCloseEphemeral
                 : undefined}
             {placeholder}
+            {textDisabled}
             {enterSends}
             {convertEmoticons}
             {autofocus}

@@ -25,6 +25,8 @@ export type HeaderMenuState = {
     favourite: boolean;
     /** A DM with a bot can't be muted. */
     isBot: boolean;
+    /** A previewed or lapsed chat has no Search in chat: it always finds nothing. */
+    previewing: boolean;
     /** Leave, delete, block and unblock, as logic/chats/chatMenu offers them. */
     actions: ChatMenuAction[];
     /**
@@ -61,10 +63,10 @@ const DANGER: ReadonlySet<HeaderMenuAction> = new Set<HeaderMenuAction>([
 ]);
 
 /**
- * The header's kebab menu (native plan 04): Search in chat, the details, Mute (or Unmute), the
- * favourite, Disappearing messages (a submenu of Off and the lengths the details offer: one
- * setting with the details' switch), then, after a divider, leave, block or unblock, and delete,
- * as the app allows them.
+ * The header's kebab menu (native plan 04): Search in chat (not while previewing), the details,
+ * Mute (or Unmute), the favourite, Disappearing messages (a submenu of Off and the lengths the
+ * details offer: one setting with the details' switch), then, after a divider, leave, block or
+ * unblock, and delete, as the app allows them.
  */
 export function headerMenuItems(
     state: HeaderMenuState,
@@ -77,7 +79,9 @@ export function headerMenuItems(
         icon: ICONS[id],
         danger: DANGER.has(id) || undefined,
     });
-    const items: NativeMenuItem[] = [item("search"), item("details")];
+    const items: NativeMenuItem[] = state.previewing
+        ? [item("details")]
+        : [item("search"), item("details")];
     if (!state.isBot) items.push(item(state.muted ? "unmute" : "mute"));
     items.push(item(state.favourite ? "unfavourite" : "favourite"));
     if (state.disappearing !== undefined && words !== undefined) {

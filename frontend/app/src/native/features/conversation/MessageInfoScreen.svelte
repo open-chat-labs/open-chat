@@ -39,6 +39,7 @@
         type OpenChat,
         proposalTopicsStore,
         proposalVotesStore,
+        bridgedUsersStore,
     } from "@client";
     import { dailyPuzzleGame } from "@src/core/dailyPuzzle/registry";
     import { DailyResultVerifier } from "@src/logic/dailyPuzzle/dailyResultVerifier.svelte";
@@ -144,6 +145,7 @@
             twitchParent: undefined,
             proposalTopics: $proposalTopicsStore,
             proposalVotes: $proposalVotesStore,
+            bridgedUsers: $bridgedUsersStore,
             // a daily puzzle result's card, its numbers checked as the conversation's are; no Play
             dailyResult: (content) => ({
                 verification: resultVerifier.verification(content),

@@ -92,6 +92,10 @@
     demo?: 'interactive' | 'idle' | 'typing' | 'plus' | 'emoji' | 'gif' | 'recording' | 'review';
     /** Resource key (or literal text). */
     placeholder?: string;
+    /** The text box can't be written in (a chat that takes no text): it shows the placeholder, disabled, and there's
+     *  no emoji button (nothing can be typed or pasted in), unless the host takes GIFs: then the button opens the picker
+     *  on GIFs alone. The + menu and the mic stay. */
+    textDisabled?: boolean;
     /** The draft to start from, read when the composer mounts (key the composer to start another). Not read when
      *  mounted in edit mode: the box starts from the edit's text, and is empty once the edit ends. */
     text?: string;
@@ -207,6 +211,7 @@
   let {
     demo = 'interactive',
     placeholder = 'ui.messageComposer.placeholder',
+    textDisabled = false,
     text = '',
     onInput,
     enterSends = true,
@@ -285,7 +290,8 @@
   // GIFs only for a host that takes them (none while editing, say): without, the picker is emoji only, whatever
   // tab was picked last
   const takesGifs = $derived(!!(onGif || onPickGif || demo !== 'interactive'));
-  const tab = $derived(takesGifs ? picked : 0);
+  // with the text box disabled there's nothing to put an emoji in: the picker is GIFs only
+  const tab = $derived(takesGifs ? (textDisabled ? 1 : picked) : 0);
   let query = $state('');
   let gifCat = $state(0);
   let voice = $state<'recording' | 'review' | null>(null);
@@ -1427,7 +1433,7 @@
   {/if}
   {#if menu === 'picker'}
     <div class="popup picker" data-composer-popup role="dialog" aria-label={t(tab ? 'ui.messageComposer.gifs' : 'ui.messageComposer.emoji')}>
-      {#if takesGifs}
+      {#if takesGifs && !textDisabled}
         <SegmentedTabs
           labels={[t('ui.messageComposer.emoji'), t('ui.messageComposer.gif')]}
           selectedIndex={tab}
@@ -1601,20 +1607,21 @@
       </div>
     {/if}
     {#if !voice}
-      {#if (showPlus && plusPlacement === 'start') || emojiPlacement === 'start'}
+      {#if (showPlus && plusPlacement === 'start') || (emojiPlacement === 'start' && (!textDisabled || takesGifs))}
         <div class="tools">
           <!-- the + menu only offers attachments a host takes -->
           {#if showPlus && plusPlacement === 'start'}{@render plusTool()}{/if}
-          {#if emojiPlacement === 'start'}{@render emojiTool()}{/if}
+          {#if emojiPlacement === 'start' && (!textDisabled || takesGifs)}{@render emojiTool()}{/if}
         </div>
       {/if}
       <div class="input-wrap" {@attach measureLines}>
-        {#if editor}
+        {#if editor && !textDisabled}
           {@render editor(editorArgs)}
         {:else}
           <textarea
             bind:this={input}
             rows="1"
+            disabled={textDisabled}
             value={draft}
             oninput={(e) => {
               keptEmoticons = moveKept(keptEmoticons, draft, e.currentTarget.value);
@@ -1649,7 +1656,7 @@
       </div>
       <!-- after the text: one with it in a row (display: contents), the toolbar's right end when stacked -->
       <div class="trail">
-        {#if emojiPlacement === 'end'}{@render emojiTool()}{/if}
+        {#if emojiPlacement === 'end' && (!textDisabled || takesGifs)}{@render emojiTool()}{/if}
         {#if showPlus && plusPlacement === 'end'}{@render plusTool()}{/if}
         {#if hasContent || editing || !canRecord}
           <span class="action send" onclick={send} role="button" tabindex="0" aria-disabled={editing ? !draft.trim() : !hasContent || sending} aria-label={t(editing ? 'ui.messageComposer.saveEdit' : 'ui.messageComposer.sendMessage')} title={t(editing ? 'ui.messageComposer.saveHint' : 'ui.messageComposer.sendHint')}
@@ -2510,6 +2517,11 @@
     background: transparent;
     font: var(--weight-regular) var(--text-base) / 22px var(--font-sans);
     color: var(--ink);
+
+    // a chat that takes no text (textDisabled): the placeholder says so
+    &:disabled {
+      cursor: default;
+    }
   }
 
   .action {

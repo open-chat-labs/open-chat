@@ -12,6 +12,8 @@
   interface Props {
     /** Resource key (or literal text), passed to the composer. */
     placeholder?: string;
+    /** The text box can't be written in (a chat that takes no text), passed to the composer (see MessageComposer). */
+    textDisabled?: ComposerProps['textDisabled'];
     /** The draft to start from, passed to the composer. */
     text?: ComposerProps['text'];
     onInput?: ComposerProps['onInput'];

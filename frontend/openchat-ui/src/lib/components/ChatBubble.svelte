@@ -11,7 +11,8 @@
      on hover after 400ms (a mouse, or a pen that hovers), keyboard focus or a tap, and closes on leave, blur, Esc, a second
      tap or a press elsewhere (lib/deletedPopover), and when the placeholder goes. Without either, no popover. By hand
      (2026-11-20): `revealed`, a deleted message's content shown, has a bin in its ticks' place with the same popover;
-     both are DeletedPopover's. -->
+     both are DeletedPopover's. By hand (2026-12-03): `linked`, the OpenChat messages its text links to, each a
+     ReplyQuote (who wrote it, its text) first in the card area, tapped through with `onOpenLinked`. -->
 <script lang="ts">
   import { useT } from '../i18n';
   import type { ComponentProps, Snippet } from 'svelte';
@@ -99,6 +100,10 @@
     onRemovePreview?: (index: number) => void;
     /** Video players for the links in the text (a Twitch link's), before the cards; the bubble widens for them. */
     players?: Omit<ComponentProps<typeof PlayerCard>, 'side'>[];
+    /** The OpenChat messages the text links to, each a quote (who wrote it, its text) first in the card area. */
+    linked?: { name: string; text: string }[];
+    /** A linked message's quote tapped (by its index in `linked`): the host goes to it. Only shown without it. */
+    onOpenLinked?: (index: number) => void;
   }
 
   let {
@@ -139,11 +144,13 @@
     previews = [],
     onRemovePreview,
     players = [],
+    linked = [],
+    onOpenLinked,
   }: Props = $props();
   const t = useT();
 
   const sent = $derived(side === 'sent');
-  const carded = $derived(previews.length > 0 || players.length > 0);
+  const carded = $derived(previews.length > 0 || players.length > 0 || linked.length > 0);
   const emojiCount = $derived(emojiOnlyCount(text));
   const scale = $derived(
     emojiCount === 1 ? { size: '42px', leading: '1.15' } : emojiCount === 2 ? { size: '32px', leading: '1.2' } : { size: 'var(--text-base)', leading: '1.5' },
@@ -185,6 +192,9 @@
         {/if}
         {#if carded}
           <div class="previews">
+            {#each linked as l, i}
+              <ReplyQuote name={l.name} text={l.text} {sent} onOpen={onOpenLinked ? () => onOpenLinked(i) : undefined} />
+            {/each}
             {#each players as p}
               <PlayerCard {...p} {side} />
             {/each}

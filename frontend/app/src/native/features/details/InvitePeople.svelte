@@ -507,13 +507,6 @@
                             onClick={resetLink} />
                     </SettingsGroup>
                 {/if}
-
-                {#if linkView.gatesIgnored}
-                    <p class="footnote">
-                        <span class="shield" aria-hidden="true"></span>
-                        {$_("native.invite.gatesIgnored")}
-                    </p>
-                {/if}
             {:else}
                 <p class="off">{$_("native.invite.linkOff")}</p>
             {/if}
@@ -687,23 +680,6 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: var(--space-10);
-    }
-
-    .footnote {
-        margin: 0;
-        display: flex;
-        align-items: flex-start;
-        gap: var(--space-8);
-        padding: 0 var(--space-4);
-        font: var(--weight-regular) text-size(13px) / 1.45 var(--font-sans);
-        color: var(--ink-3);
-    }
-
-    .shield {
-        flex: none;
-        margin-top: 1px;
-        @include icon(shield, 16px);
-        background: var(--ink-3);
     }
 
     @media (prefers-reduced-motion: reduce) {

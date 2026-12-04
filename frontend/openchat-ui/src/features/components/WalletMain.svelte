@@ -152,7 +152,12 @@
     btcRoutes?: ('btc' | 'ckbtc')[];
     /** Send: the host asks for the PIN itself, and its say on an address (see WalletSend). */
     sendHostPin?: boolean;
-    checkAddress?: (address: string, symbol: string) => boolean;
+    checkAddress?: (address: string, symbol: string, token: string) => boolean;
+    /** Send: the routes to another chain's address, the least a send may be, and whether an address send takes a
+     *  note (see WalletSend's chainRoutes, minimum and addressMemo). */
+    chainRoutes?: ComponentProps<typeof WalletSend>['chainRoutes'];
+    sendMinimum?: ComponentProps<typeof WalletSend>['minimum'];
+    sendAddressMemo?: boolean;
     /** Swap: quote and execution (see WalletSwap). */
     onQuote?: ComponentProps<typeof WalletSwap>['onQuote'];
     onSwap?: ComponentProps<typeof WalletSwap>['onSwap'];
@@ -214,6 +219,9 @@
     btcRoutes,
     sendHostPin = false,
     checkAddress,
+    chainRoutes,
+    sendMinimum,
+    sendAddressMemo = true,
     onQuote,
     onSwap,
     swapOptions,
@@ -241,6 +249,8 @@
   let backToAll = $state(false);
   let backToRecipients = $state(false);
   let sendAddr = $state('');
+  // an address just sent to, to save: Recipients opens on its add form
+  let saveAddr = $state('');
   let extTok = $state<string | null>(null);
   let flowNonce = $state(0);
   // a send or swap waiting on the host: the flow must stay mounted until its result is in
@@ -329,6 +339,7 @@
     backToAll = flow && backTo === 'all';
     backToRecipients = flow && backTo === 'recipients';
     sendAddr = '';
+    saveAddr = '';
     // ... and a flow requested again (e.g. Send for the token whose receipt is showing) remounts as a fresh form
     if (flow) flowNonce++;
     view = view0 || 'all';
@@ -368,6 +379,7 @@
 
   function go(next: Partial<{ view: View; sym: string; fromAll: boolean }>) {
     extTok = null;
+    saveAddr = '';
     if (next.view) view = next.view;
     if (next.sym) sym = next.sym;
     pinFlowSym();
@@ -391,6 +403,7 @@
     fromAll = false;
     backToRecipients = true;
     sendAddr = r.address;
+    saveAddr = '';
     flowNonce++;
     report();
   }
@@ -434,13 +447,20 @@
       return;
     }
     const userId = x.person ? (x.userId ?? null) : null;
+    // an address that isn't saved yet: the toast offers to save it, on Recipients' add form, as it was sent to
+    const unsaved = !x.person && !!onAddRecipient && !!x.to && !recipients.some((r) => r.address === x.to);
     showToast({
       message,
       tone: 'success',
       size: 'lg',
       icon: 'check',
-      actionLabel: t(userId && onMessage ? 'ui.walletMain.message' : 'ui.walletMain.view'),
+      actionLabel: t(userId && onMessage ? 'ui.walletMain.message' : unsaved ? 'ui.walletMain.saveAddress' : 'ui.walletMain.view'),
       onAction: () => {
+        if (unsaved) {
+          go({ view: 'recipients' });
+          saveAddr = x.to;
+          return;
+        }
         go({ view: 'token' });
         if (userId) onMessage?.({ userId, text: message });
       },
@@ -655,6 +675,9 @@
         canOpenChat={!!onMessage}
         hostPin={sendHostPin}
         {checkAddress}
+        {chainRoutes}
+        minimum={sendMinimum}
+        addressMemo={sendAddressMemo}
       />{/key}{/if}
   {#if view === 'receive'}{#key flowKey}<WalletReceive
         tokens={receiveTokens}
@@ -670,7 +693,7 @@
         onClose={leaveFlow}
       />{/key}{/if}
   {#if view === 'swap'}{#key flowKey}<WalletSwap {tokens} token={fromAll ? '' : flowSym} {onQuote} onSwap={swapPinned} onClose={leaveFlow} {...swapOptions} />{/key}{/if}
-  {#if view === 'recipients'}
+  {#if view === 'recipients'}{#key saveAddr}
     <WalletRecipients
       {tokens}
       {recipients}
@@ -679,9 +702,10 @@
       onRemove={onRemoveRecipient}
       onSend={sendToRecipient}
       onClose={() => go({ view: 'all' })}
+      addAddress={saveAddr || undefined}
       {...recipientOptions}
     />
-  {/if}
+  {/key}{/if}
   {#if view === 'all' || view === 'token'}
     <PageHeader
       title={pending ? '' : showToken ? raw.name : notFound ? t('ui.walletMain.tokenNotFoundTitle') : t(empty ? 'ui.walletMain.wallet' : 'ui.walletMain.allActivity')}

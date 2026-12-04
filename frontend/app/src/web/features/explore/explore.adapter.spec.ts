@@ -1,4 +1,5 @@
 import {
+    ModerationFlags,
     ROLE_MEMBER,
     ROLE_NONE,
     ROLE_OWNER,
@@ -6,6 +7,7 @@ import {
     type CommunityMatch,
     type CommunitySummary,
     type MemberRole,
+    type ResourceKey,
 } from "@client";
 import { swatchFor } from "@src/logic/swatch";
 import { exploreCommunities, exploreLanguageOptions, joinedCommunityKeys } from "./explore.adapter";
@@ -32,10 +34,13 @@ function match(id: string, overrides: Partial<CommunityMatch> = {}): CommunityMa
 
 const languages = { fr: { name: "Français", code: "fr" }, en: { name: "English", code: "en" } };
 const avatar = (m: CommunityMatch) => `/avatar/${m.id.communityId}`;
+const text = (key: ResourceKey) => `t:${key.key}`;
 
 describe("explore's communities", () => {
     test("each match as the component's community, keyed by its id", () => {
-        expect(exploreCommunities([match("a", { verified: true })], avatar, languages)).toEqual([
+        expect(
+            exploreCommunities([match("a", { verified: true })], avatar, languages, text),
+        ).toEqual([
             {
                 key: "a",
                 name: "Community a",
@@ -48,6 +53,7 @@ describe("explore's communities", () => {
                 color: swatchFor("a"),
                 coverUrl: undefined,
                 gate: undefined,
+                badges: [],
             },
         ]);
     });
@@ -57,6 +63,7 @@ describe("explore's communities", () => {
             [match("a", { banner: { blobUrl: "/banner.png" } })],
             avatar,
             languages,
+            text,
         );
         expect(c.coverUrl).toBe("/banner.png");
     });
@@ -66,6 +73,7 @@ describe("explore's communities", () => {
             [match("a", { primaryLanguage: "ja" }), match("b", { primaryLanguage: "" })],
             avatar,
             languages,
+            text,
         );
         expect(ja.language).toBe("ja");
         expect(none.language).toBeUndefined();
@@ -87,8 +95,19 @@ describe("explore's communities", () => {
             ],
             avatar,
             languages,
+            text,
         );
         expect(c.gate?.items).toHaveLength(2);
+    });
+
+    test("its moderation flags are its badges, in the app's words", () => {
+        const [c] = exploreCommunities(
+            [match("a", { flags: ModerationFlags.Adult | ModerationFlags.Offensive })],
+            avatar,
+            languages,
+            text,
+        );
+        expect(c.badges).toEqual(["t:communities.adult", "t:communities.offensive"]);
     });
 });
 

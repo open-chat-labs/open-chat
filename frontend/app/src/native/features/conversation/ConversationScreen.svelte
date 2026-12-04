@@ -26,6 +26,7 @@
         botState,
         bridgedUsersStore,
         chatListScopeStore,
+        chatSummariesListStore,
         byContext as typersByContext,
         chatIdentifiersEqual,
         publish,
@@ -85,6 +86,8 @@
         type MultiUserChatIdentifier,
         type OpenChat,
         type PollContent,
+        type ProposalContent,
+        type BlockContext,
         type VideoCallContent,
         proposalTopicsStore,
         proposalVotesStore,
@@ -150,6 +153,9 @@
         type QuoteTarget,
     } from "@src/logic/conversation/messageHandlers";
     import { LastOnline } from "@src/logic/conversation/lastOnline.svelte";
+    import {
+        firstUnreadMention as findFirstUnreadMention,
+    } from "@src/logic/conversation/firstUnreadMention";
     import { canRemovePreviews, previewLink } from "@src/logic/conversation/linkPreview";
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
     import { messageOffer, type MessageOffer } from "@src/logic/conversation/messageOffer";
@@ -170,6 +176,17 @@
         type MessageRow,
     } from "@src/logic/conversation/messageRow";
     import { revealedDeletion } from "@src/logic/conversation/revealedDeletion";
+    import {
+        proposalPage,
+        voteOnProposal,
+        type ProposalVoteProblem,
+    } from "@src/logic/conversation/proposalVote";
+    import { profileCardShows } from "@src/logic/profile/profileCard";
+    import { chatWithRoute } from "@src/logic/appEvents/appEvents";
+    import {
+        profileClickedEvent,
+        type ProfileLinkClickedEvent,
+    } from "@src/web-components/profileLink";
     import { votePoll } from "@src/logic/conversation/pollVote";
     import { toggleReaction } from "@src/logic/conversation/reaction";
     import { RowCache } from "@src/logic/conversation/rowCache";
@@ -229,6 +246,9 @@
     import MessageActions from "./MessageActions.svelte";
     import { nativeMessageOffer } from "./messageMenu.adapter";
     import RulesSheet from "./RulesSheet.svelte";
+    import ProposalVoteSheet from "./ProposalVoteSheet.svelte";
+    import ProfileSheet, { type ProfilePerson } from "../details/ProfileSheet.svelte";
+    import { blockFromProfile, memberRemovalKey } from "../details/profileBlock";
     import SearchBar from "./SearchBar.svelte";
     import { onSearchRequest } from "./searchRequests";
     import { hasConversation, onJumpRequest, requestJump } from "./jumpRequests";
@@ -398,6 +418,7 @@
             twitchParent: undefined,
             proposalTopics: $proposalTopicsStore,
             proposalVotes: $proposalVotesStore,
+            bridgedUsers: $bridgedUsersStore,
             // a daily puzzle result's card, with Play for today's puzzle of its game while the
             // reader hasn't solved it and CHIT is on (N11, as the web's)
             dailyResult: (content) => ({
@@ -597,6 +618,7 @@
                       muted: chat.membership.notificationsMuted,
                       favourite,
                       isBot,
+                      previewing: claimant.previewingOrLapsed,
                       actions: menuActions,
                       disappearing,
                   },
@@ -983,6 +1005,55 @@
         return () => observer.disconnect();
     }
 
+    // ---- someone's profile sheet: a sender's name or avatar, or an @mention, tapped (their
+    // `profile-clicked`, as the web's DialogHost listens for it; a bot has none, logic/profile)
+
+    let profile = $state<ProfilePerson>();
+    useOverlay(
+        overlays,
+        () => profile !== undefined,
+        () => (profile = undefined),
+    );
+
+    function profileClicks(el: HTMLElement) {
+        const opened = (e: Event) => {
+            const userId = (e as CustomEvent<ProfileLinkClickedEvent>).detail.userId;
+            const user = $allUsersStore.get(userId);
+            if (!profileCardShows(user)) return;
+            profile = { userId, name: client.displayName(user), isMe: userId === me };
+        };
+        el.addEventListener("profile-clicked", opened);
+        return () => el.removeEventListener("profile-clicked", opened);
+    }
+
+    function messageThem(userId: string) {
+        profile = undefined;
+        navigate(
+            chatWithRoute({ kind: "direct_chat", userId }, $chatSummariesListStore, $chatListScopeStore),
+        );
+    }
+
+    // the sheet's Block and Unblock, where it was opened (the group, or a channel's community), with
+    // Undo, as the members list's
+    function blockFromSheet(person: ProfilePerson, blocking: boolean, where: BlockContext) {
+        profile = undefined;
+        if (chat === undefined) return;
+        blockFromProfile(
+            client,
+            context,
+            memberRemovalKey(chatIdentifierToString(chat.id), person.userId),
+            person.userId,
+            blocking,
+            where,
+            $_(
+                blocking
+                    ? "native.conversation.toast.blocked"
+                    : "native.details.members.unblockedRejoin",
+                { values: { name: person.name } },
+            ),
+        );
+    }
+
     // a tap on the messages leaves the keyboard (and a panel) as it is: the composer's field, or
     // the emoji search, keeps the focus
     function keepFocus(e: MouseEvent) {
@@ -1087,6 +1158,14 @@
         void $messagesRead;
         if (chat === undefined) return 0;
         return messagesRead.unreadMessageCount(chat.id, chat.latestMessage?.event.messageIndex);
+    });
+
+    // the chat's first mention of the reader they haven't read, which the @ button goes to (the
+    // web's): again as messages are read, so it goes once that one is
+    const firstUnreadMention = $derived.by(() => {
+        void $messagesRead;
+        if (chat === undefined) return undefined;
+        return findFirstUnreadMention(client, chat, { inThread, readonly });
     });
     $effect(() => {
         const current = chat;
@@ -1326,8 +1405,9 @@
         el: HTMLElement | undefined,
         offered: MessageOffer,
         failed: boolean,
+        side: "received" | "sent",
     ) {
-        if (messageActions?.open(evt, el, offered, failed, rowWhere(evt)) === true) {
+        if (messageActions?.open(evt, el, offered, failed, side, rowWhere(evt)) === true) {
             slot.holdForMenu(!searchOpen);
         }
     }
@@ -1427,6 +1507,22 @@
         if (failure !== undefined) toastStore.showFailureToast(failure);
     }
 
+    // a vote on a proposal (it shows at once; the card offers it only where the reader may vote);
+    // why it didn't go through, in a sheet or a toast, as the web's MessageArea says it
+    let proposalProblem = $state<ProposalVoteProblem>();
+    useOverlay(
+        overlays,
+        () => proposalProblem !== undefined,
+        () => (proposalProblem = undefined),
+    );
+
+    async function voteProposal(msg: Message, content: ProposalContent, adopt: boolean) {
+        if (chat === undefined) return;
+        const result = await voteOnProposal(client, chat.id, msg, content, adopt);
+        if (result.kind === "problem") proposalProblem = result.problem;
+        if (result.kind === "failed") toastStore.showFailureToast(result.message);
+    }
+
     // one voice message plays at a time, and none once the chat is left
     const voice = new VoicePlayer();
     onDestroy(() => voice.stop());
@@ -1441,6 +1537,8 @@
         vote,
         download,
         voice,
+        voteOnProposal: voteProposal,
+        openProposal: (content) => window.open(proposalPage(client, content), "_blank", "noopener"),
         // a result card's Play: today's puzzle of its game, pushed over the conversation (N11)
         playPuzzle: (gameId) => context.push({ kind: "daily_puzzle", gameId }),
     };
@@ -1551,7 +1649,7 @@
 </script>
 
 <!-- data-chat-surface: in native light, the off-white chat with white bubbles (tokens.css) -->
-<div class="conversation" data-chat-surface {@attach followCovered}>
+<div class="conversation" data-chat-surface {@attach followCovered} {@attach profileClicks}>
     {#if inThread}
         <!-- the thread's header is its panel's -->
     {:else if searchOpen}
@@ -1852,6 +1950,13 @@
                                             avatarSpace={!direct && received}
                                             avatarSize={28}
                                             endsRun={item.last}
+                                            onSenderClick={(el) =>
+                                                el.dispatchEvent(
+                                                    profileClickedEvent(
+                                                        ctx.relayed(msg.senderContext)?.userId ??
+                                                            msg.sender,
+                                                    ),
+                                                )}
                                             mirror
                                             swipeStyle="inset"
                                             hoverBar={false}
@@ -1864,7 +1969,13 @@
                                                 : -1}
                                             onMessageMenu={offered.menu
                                                 ? (_, pos) =>
-                                                      openMessageMenu(evt, pos.el, offered, failed)
+                                                      openMessageMenu(
+                                                          evt,
+                                                          pos.el,
+                                                          offered,
+                                                          failed,
+                                                          row.side,
+                                                      )
                                                 : undefined}
                                             onReact={offered.react
                                                 ? (_, emoji) => react(evt, emoji)
@@ -1936,7 +2047,20 @@
                             {/if}
                         {/if}
                     {/snippet}
-                    {#snippet fabs({ showGoToBottom, scrollToLast })}
+                    {#snippet fabs({ showGoToBottom, scrollToLast, scrollToMention })}
+                        <!-- TODO(design): no go-to-mention button in the design; the web's, over
+                             go to the latest while that shows -->
+                        {#if firstUnreadMention !== undefined}
+                            <button
+                                type="button"
+                                class="to-mention"
+                                class:raised={showGoToBottom}
+                                aria-label={$_("goToFirstMention")}
+                                onclick={() => scrollToMention(firstUnreadMention)}
+                            >
+                                <span class="at"></span>
+                            </button>
+                        {/if}
                         <button
                             type="button"
                             class="to-latest"
@@ -2054,6 +2178,15 @@
 <!-- sending here needs the chat's rules accepted first: the client waits for the answer. The top
      screen's: a thread's, over the conversation of the same chat, asks for a send in the thread -->
 <RulesSheet shown={selected && context.onTop()} {overlays} />
+
+<ProposalVoteSheet problem={proposalProblem} onClose={() => (proposalProblem = undefined)} />
+
+<ProfileSheet
+    person={profile}
+    onMessage={messageThem}
+    onBlock={blockFromSheet}
+    onClose={() => (profile = undefined)}
+/>
 
 {#if viewing !== undefined}
     <MediaViewer content={viewing} onClose={() => (viewing = undefined)} />
@@ -2352,9 +2485,9 @@
         color: #fff;
     }
 
-    // scroll to the latest (plan 04): a 40px round button, fading and rising 8px in; during a
-    // call here the user isn't in, green with a phone badge, pulsing three times as it appears
-    .to-latest {
+    // scroll to the latest (plan 04) and to the first unread mention: 40px round buttons
+    .to-latest,
+    .to-mention {
         position: absolute;
         inset-block-end: var(--space-12);
         inset-inline-end: var(--space-16);
@@ -2371,14 +2504,19 @@
             inset 0 0 0 1px var(--line-2),
             0 4px 12px rgba(0, 0, 0, 0.18);
         color: var(--ink-2);
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    // the latest, fading and rising 8px in; during a call here the user isn't in, green with a
+    // phone badge, pulsing three times as it appears
+    .to-latest {
         opacity: 0;
         transform: translateY(8px) scale(0.9);
         pointer-events: none;
         transition:
             opacity 0.2s,
             transform 0.2s;
-        cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
 
         &.shown {
             opacity: 1;
@@ -2415,6 +2553,23 @@
 
     .arrow {
         @include icon(arrow-down, 18px);
+    }
+
+    // the mention's: in the latest's place, and 8px over it while that shows
+    .to-mention {
+        transition: transform 0.2s;
+
+        &.raised {
+            transform: translateY(calc(-40px - var(--space-8)));
+        }
+
+        @include reduced-motion {
+            transition: none;
+        }
+    }
+
+    .at {
+        @include icon(at, 18px);
     }
 
     .phone {

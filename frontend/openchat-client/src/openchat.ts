@@ -274,7 +274,6 @@ import {
     type MessageFormatter,
     type MessagePermission,
     type MessageReminderCreatedContent,
-    type ModerationFlag,
     type MultiUserChat,
     type MultiUserChatIdentifier,
     type NamedAccount,
@@ -494,7 +493,6 @@ import {
     miniAppCardsStore,
     expiredServerEventRanges,
     favouritesStore,
-    hasFlag,
     identityStateStore,
     identityLoadFailedStore,
     signUpInterruptedStore,
@@ -611,6 +609,7 @@ import { recommendedGroupExclusions } from "./stores/recommendedGroupExclusions"
 import { captureRulesAcceptanceStore } from "./stores/rules";
 import { rulesAgreedOnJoiningStore } from "./stores/rulesAgreedOnJoining";
 import { groupCreation } from "./utils/groupCreation";
+import { CatchUpGate, eventWindowTarget } from "./utils/eventWindowTarget";
 import {
     initialiseMostRecentSentMessageTimes,
     msUntilNextSendAllowed,
@@ -742,6 +741,7 @@ import {
     swapUnconfirmed,
     swapMinimumOut,
 } from "./utils/swap";
+import { chatsInScope } from "./utils/chatList";
 import { searchTermToSend } from "./utils/searchTerm";
 import { joinGroupFailureMessage, postLoginJoin } from "./utils/join";
 import { rulesAgreedOnJoining, rulesToAccept } from "./utils/rulesOnJoining";
@@ -904,6 +904,8 @@ const MARK_ONLINE_INTERVAL = 61 * 1000;
 const SESSION_TIMEOUT_NANOS = BigInt(30 * 24 * 60 * 60 * 1000 * 1000 * 1000); // 30 days
 const MAX_TIMEOUT_MS = Math.pow(2, 31) - 1;
 const CHAT_UPDATE_INTERVAL = 5000;
+// The longest a message window waits for the chats to catch up before loading against what it has
+const CATCH_UP_WAIT_MS = 15_000;
 const CHAT_UPDATE_IDLE_INTERVAL = ONE_MINUTE_MILLIS;
 // how long an access gate payment's approval lasts, for the join that uses it; one with less than
 // the margin left is made again rather than trusted to outlast the join call
@@ -953,6 +955,15 @@ type SendHooks = {
 // leaves it for the user to carry on with; a builder's (a poll, a meme), which took only the
 // draft's reply, clears just that.
 type DraftAfterSend = "clear" | "keep" | "clear_reply";
+
+// A load of a chat's message window (not a thread's)
+type WindowLoad = {
+    // Whether it may wait for the chats to catch up before deciding where the window goes
+    mayAwaitCatchUp: boolean;
+    // Called if it does wait
+    onAwaitCatchUp: (() => void) | undefined;
+    loaded: Promise<number | undefined> | undefined;
+};
 
 // The links in a message to other OpenChat messages, whose previews are shown on it
 function linkedMessageUrls(content: MessageContent): string[] {
@@ -1087,8 +1098,17 @@ export class OpenChat {
         };
     #chatsPoller: Poller | undefined = undefined;
     #stopWatchingForResume: (() => void) | undefined = undefined;
-    // The app came back, so the next chats pass to start announces `chatsCaughtUp`
-    #catchUpOwed = false;
+    // Whether the chats have caught up with the server since they last may have fallen behind
+    // (a session's first pass, or the app coming back): until then a summary may be stale. The
+    // pass that catches up announces `chatsCaughtUp`.
+    readonly #catchUp = new CatchUpGate();
+    // The latest message window load of each chat (by its key) still in flight, so that one which
+    // waited for the chats to catch up knows whether a newer one has started meanwhile
+    readonly #windowLoads = new Map<string, WindowLoad>();
+    // The window load of each chat (by its key) that announced its target last
+    // (`loadingMessageWindow`), so that a superseded one knows whether its announcement still
+    // stands, for it to end
+    readonly #windowAnnounced = new Map<string, WindowLoad>();
     readonly #syncPuller: SyncPuller;
     #botsPoller: Poller | undefined = undefined;
     #dailyPuzzlePoller: Poller | undefined = undefined;
@@ -2002,24 +2022,9 @@ export class OpenChat {
             this.#loadStorageLimits();
             void this.#updateRulesAgreed({ kind: "read" });
             this.#worker.send({ kind: "loadFailedMessages" }).then((res) => {
-                const queueing = this.#offlineSendQueue !== undefined;
-                const queued = new MessageContextMap<Set<bigint>>();
                 localUpdates.initialiseFailedMessages(
-                    MessageContextMap.fromMap(res).map((context, rec) => {
-                        const m = new Map<bigint, EventWrapper<Message>>();
-                        for (const [k, { queued: isQueued, ...event }] of Object.entries(rec)) {
-                            const messageId = BigInt(k);
-                            m.set(messageId, event);
-                            // The old UIs show a queued one failed, with Retry, as they always have
-                            if (queueing && isQueued) {
-                                const ids = queued.get(context) ?? new Set<bigint>();
-                                ids.add(messageId);
-                                queued.set(context, ids);
-                            }
-                        }
-                        return m;
-                    }),
-                    queued,
+                    MessageContextMap.fromMap(res),
+                    this.#offlineSendQueue !== undefined,
                 );
                 this.#offlineSendQueue?.start();
             });
@@ -2094,7 +2099,7 @@ export class OpenChat {
         this.#worker
             .send({ kind: "abortInFlightQueries" })
             .catch((err) => console.warn("Unable to abort in-flight queries", err));
-        this.#catchUpOwed = true;
+        this.#catchUp.owe();
         // Deferred so that the poller has seen the visibility change first. A hidden app
         // ignores triggers.
         window.setTimeout(() => this.#chatsPoller?.triggerNow(), 0);
@@ -2187,11 +2192,6 @@ export class OpenChat {
     // Sends the messages sent without a connection once the app is back online. Only with
     // `queueOfflineSends` (the new UIs).
     #offlineSendQueue: OfflineSendQueue | undefined;
-    // What a queued message was sent with that it doesn't keep: its mentions, and the rules
-    // accepted for it. Lost on a reload, after which it's sent without mentions, and one needing
-    // rules accepted shows failed, unless the user agreed to them as they joined the chat, which
-    // is kept on the device (see #resendQueued).
-    #queuedSendExtras = new Map<bigint, { mentioned: User[]; acceptedRules?: AcceptedRules }>();
     // How many sends of each queued message in a row have got no response while the app said it
     // was online (`staysQueued`)
     #onlineTransportFailures = new Map<bigint, number>();
@@ -2289,7 +2289,6 @@ export class OpenChat {
         // Before the pre-logout tasks, which remove the push token
         this.#onlineWaits.abort();
         this.#offlineSendQueue?.stop();
-        this.#queuedSendExtras.clear();
         this.#rulesRefusedFailures.clear();
         this.#onlineTransportFailures.clear();
         this.#resendsInFlight.clear();
@@ -4247,11 +4246,52 @@ export class OpenChat {
         }
     }
 
-    async loadEventWindow(
+    loadEventWindow(
         chatId: ChatIdentifier,
         messageIndex: number,
         threadRootEvent?: EventWrapper<Message>,
         initialLoad = false,
+    ): Promise<number | undefined> {
+        return this.#startEventWindow(chatId, messageIndex, threadRootEvent, initialLoad);
+    }
+
+    // `onAwaitCatchUp`: called if the load has to wait for the chats to catch up first
+    #startEventWindow(
+        chatId: ChatIdentifier,
+        messageIndex: number,
+        threadRootEvent: EventWrapper<Message> | undefined,
+        initialLoad: boolean,
+        onAwaitCatchUp?: () => void,
+    ): Promise<number | undefined> {
+        // A thread's window is the thread's: it doesn't replace the chat's
+        if (threadRootEvent?.event.thread !== undefined) {
+            return this.#loadEventWindow(chatId, messageIndex, threadRootEvent, initialLoad);
+        }
+        const key = chatIdentifierToString(chatId);
+        const load: WindowLoad = { mayAwaitCatchUp: true, onAwaitCatchUp, loaded: undefined };
+        this.#windowLoads.set(key, load);
+        const loaded = this.#loadEventWindow(
+            chatId,
+            messageIndex,
+            threadRootEvent,
+            initialLoad,
+            load,
+        );
+        load.loaded = loaded;
+        const done = () => {
+            if (this.#windowLoads.get(key) === load) this.#windowLoads.delete(key);
+        };
+        loaded.then(done, done);
+        return loaded;
+    }
+
+    // `load`: the chat's window load this is (not for a thread's)
+    async #loadEventWindow(
+        chatId: ChatIdentifier,
+        messageIndex: number,
+        threadRootEvent: EventWrapper<Message> | undefined,
+        initialLoad: boolean,
+        load?: WindowLoad,
     ): Promise<number | undefined> {
         const clientChat = chatSummariesStore.value.get(chatId);
         const serverChat = allServerChatsStore.value.get(chatId);
@@ -4270,15 +4310,80 @@ export class OpenChat {
                 );
             }
 
-            const latestMessageIndex = clientChat.latestMessage?.event.messageIndex ?? 0;
-            if (messageIndex > latestMessageIndex) {
-                messageIndex = latestMessageIndex;
-            }
-
-            const range = indexRangeForChat(clientChat);
             const context = { chatId: clientChat.id, threadRootMessageIndex: undefined };
             const visit = selectedChatFor(chatId);
+            const target = eventWindowTarget(
+                messageIndex,
+                clientChat.latestMessage?.event.messageIndex,
+                // Offline, nothing fresher can come: the summary is as good as it gets
+                !load?.mayAwaitCatchUp || this.#catchUp.caughtUp || get(offlineStore),
+            );
+            if (target.kind === "await_catch_up") {
+                // (only a chat's window load may wait, so `load` is always there)
+                if (load === undefined) return undefined;
+                // The target is past the latest message of a summary that may be the cached one
+                // (a link to a message posted since): wait for the fresh one, rather than load a
+                // window that stops short of the target. Announced now so the list stays hidden
+                // meanwhile instead of showing the wrong messages.
+                publish("loadingMessageWindow", { context, messageIndex });
+                this.#windowAnnounced.set(chatIdentifierToString(chatId), load);
+                load.onAwaitCatchUp?.();
+                await this.#catchUp.whenCaughtUp(CATCH_UP_WAIT_MS);
+                // The user has moved on: the new selection loads its own window
+                if (selectedChatFor(chatId) !== visit) return undefined;
+                // A newer load of the chat's window has started meanwhile (the user went
+                // somewhere else in the chat, a pinned message say): it decides where the list
+                // goes. This one ends with it, so that what waits on this one (the empty chat
+                // check) sees its events.
+                const key = chatIdentifierToString(chatId);
+                const newer = this.#windowLoads.get(key);
+                if (newer !== load) {
+                    // Its failure is its own
+                    await newer?.loaded?.catch(() => undefined);
+                    // The newer one may have ended without announcing a target of its own (its
+                    // chat gone, say): then this one's announcement still stands, and ends here
+                    if (
+                        this.#windowAnnounced.get(key) === load &&
+                        selectedChatFor(chatId) === visit
+                    ) {
+                        this.#windowAnnounced.delete(key);
+                        publish("loadedMessageWindow", {
+                            context,
+                            messageIndex: undefined,
+                            initialLoad,
+                        });
+                    }
+                    return undefined;
+                }
+                // The fresh summary may have dropped the chat, or left only a preview of it: end
+                // the window announced above, or the list would stay hidden waiting for it
+                const freshChat = chatSummariesStore.value.get(chatId);
+                if (freshChat === undefined || this.#isPrivatePreview(freshChat)) {
+                    publish("loadedMessageWindow", {
+                        context,
+                        messageIndex: undefined,
+                        initialLoad,
+                    });
+                    return undefined;
+                }
+                // Decided again against the fresh summary, and once only: if the catch-up timed
+                // out, the summary is as good as it will get
+                load.mayAwaitCatchUp = false;
+                return this.#loadEventWindow(
+                    chatId,
+                    messageIndex,
+                    threadRootEvent,
+                    initialLoad,
+                    load,
+                );
+            }
+            messageIndex = target.messageIndex;
+
+            const range = indexRangeForChat(clientChat);
             publish("loadingMessageWindow", { context, messageIndex });
+            if (load !== undefined) {
+                this.#windowAnnounced.set(chatIdentifierToString(chatId), load);
+            }
             const eventsResponse: EventsResponse<ChatEvent> = await this.#worker
                 .stream({
                     kind: "chatEventsWindow",
@@ -5444,12 +5549,24 @@ export class OpenChat {
                 // Captured now: the details load after the events, by when the user may have moved on
                 const visit = selectedChatFor(chatId);
                 const path = messageIndex !== undefined ? "window" : "previous";
+                // The details follow the events, but not a wait for the chats to catch up that
+                // the events may have to make first (#10789): they don't depend on it
+                let awaitingCatchUp = () => {};
+                const waiting = new Promise<void>((resolve) => (awaitingCatchUp = resolve));
                 const load =
                     messageIndex !== undefined
-                        ? this.loadEventWindow(chatId, messageIndex, undefined, true)
+                        ? this.#startEventWindow(chatId, messageIndex, undefined, true, () =>
+                              awaitingCatchUp(),
+                          )
                         : this.loadPreviousMessages(chatId, undefined, true);
-                const loaded = load.then(() => {
-                    void this.#checkForEmptyChat(chatId, path);
+                // Only while this visit lasts: a later visit of the same chat may have its own
+                // load in flight, whose events aren't in yet
+                void load
+                    .then(() => {
+                        if (visit?.current) return this.#checkForEmptyChat(chatId, path);
+                    })
+                    .catch((err) => console.warn("Couldn't check for an empty chat", err));
+                const loaded = Promise.race([load, waiting]).then(() => {
                     if (serverChat !== undefined) {
                         return this.#loadChatDetails(visit, serverChat);
                     }
@@ -6518,7 +6635,8 @@ export class OpenChat {
     /**
      * Forwards a message to each of these chats without opening them (the native forward sheet's
      * several picks): a copy marked forwarded, then the note, if any, as a message of its own once
-     * the copy is in, mentioning those typed in it as @username who are members of that chat. Each
+     * the copy is in, mentioning those typed in it as @username who are members of that chat. A chat
+     * named more than once gets one copy. Each
      * chat's draft is left as it was (the note doesn't reply to its reply). If that's more sends
      * than the send throttle allows now, nothing is sent (`throttled`). Otherwise it settles once
      * every chat has answered, and never rejects: `forwarded` if every copy (and note) went. One
@@ -6531,12 +6649,13 @@ export class OpenChat {
         note: string,
     ): Promise<ForwardMessageOutcome> {
         const text = note.trim();
-        const sends = chatIds.length * (text === "" ? 1 : 2);
+        const targets = [...new ChatSet(chatIds)];
+        const sends = targets.length * (text === "" ? 1 : 2);
         if (sends > sendsLeftNow(isDiamondStore.value)) return { kind: "throttled" };
         const sent = (resp: SendMessageResponse) =>
             resp.kind === "success" || resp.kind === "transfer_success";
         const results = await Promise.all(
-            chatIds.map(async (chatId) => {
+            targets.map(async (chatId) => {
                 const context = { chatId };
                 try {
                     const copied = await this.#sendForwardedCopy(context, msg);
@@ -6744,7 +6863,7 @@ export class OpenChat {
                     chatId,
                     event,
                     threadRootMessageIndex,
-                    queued: localUpdates.isQueued(context, event.event.messageId),
+                    queued: localUpdates.queuedSendExtras(context, event.event.messageId),
                 });
             }
         }
@@ -6931,9 +7050,10 @@ export class OpenChat {
                     : [];
             // the *original* event leaves the failed store, and the *new* one is unconfirmed. The
             // device keeps the failed one until the send has gone (the agent removes it then), so
-            // a reload or the app closing meanwhile doesn't lose it (#10591).
+            // a reload or the app closing meanwhile doesn't lose it (#10591). Its pictures' object
+            // URLs stay: the new one shows them (#10811).
             withPausedStores(() => {
-                localUpdates.deleteFailedMessage(messageContext, message.messageId);
+                localUpdates.deleteFailedMessage(messageContext, message.messageId, "keep");
                 localUpdates.replaceFailedMessages(messageContext, kept);
                 localUpdates.addUnconfirmed(messageContext, messageEvent);
                 // the user's own, read, as a first send marks it (#postSendMessage): sent again
@@ -7227,7 +7347,7 @@ export class OpenChat {
                 chatId: context.chatId,
                 event,
                 threadRootMessageIndex: context.threadRootMessageIndex,
-                queued: localUpdates.isQueued(context, event.event.messageId),
+                queued: localUpdates.queuedSendExtras(context, event.event.messageId),
             });
         }
     }
@@ -8026,23 +8146,23 @@ export class OpenChat {
         );
     }
 
-    // Queues a message the user sent: kept with the failed ones, marked queued, on the device too
+    // Queues a message the user sent: kept with the failed ones, marked queued, with whom it
+    // mentions and the rules accepted for it, on the device too, so a reload keeps them (#10811)
     #queueMessage(
         context: MessageContext,
         event: EventWrapper<Message>,
         mentioned: User[],
         acceptedRules: AcceptedRules | undefined,
     ) {
-        const messageId = event.event.messageId;
-        localUpdates.addQueuedMessage(context, event);
-        messagesRead.removeUnconfirmedMessage(context, messageId);
-        this.#queuedSendExtras.set(messageId, { mentioned, acceptedRules });
+        const extras = { mentioned, acceptedRules };
+        localUpdates.addQueuedMessage(context, event, extras);
+        messagesRead.removeUnconfirmedMessage(context, event.event.messageId);
         void this.#worker.send({
             kind: "recordFailedMessage",
             chatId: context.chatId,
             event,
             threadRootMessageIndex: context.threadRootMessageIndex,
-            queued: true,
+            queued: extras,
         });
     }
 
@@ -8091,7 +8211,7 @@ export class OpenChat {
             .find((e) => e.event.messageId === messageId);
         if (event === undefined || !localUpdates.isQueued(context, messageId)) return "sent";
         const chat = allChatsStore.value.get(context.chatId);
-        const extras = this.#queuedSendExtras.get(messageId);
+        const extras = localUpdates.queuedSendExtras(context, messageId);
         if (chat === undefined) {
             // the chats aren't in yet (a start-up): it waits for them, tried again in a while.
             // Once they are, a chat that isn't among them has gone (left, deleted, blocked): the
@@ -8120,8 +8240,9 @@ export class OpenChat {
                 return "sent";
             }
         }
-        // The rules accepted for it, which a reload loses; rules the user agreed to as they joined
-        // the chat are kept on the device, so they still count (the new UIs' "Agree and join")
+        // The rules accepted for it, kept on the device with it; without those (it was queued
+        // where none were needed, or kept by a version that didn't keep them), rules the user
+        // agreed to as they joined the chat still count (the new UIs' "Agree and join")
         let acceptedRules = extras?.acceptedRules;
         if (
             !waitedForRules &&
@@ -8133,7 +8254,7 @@ export class OpenChat {
             // deleted meanwhile
             if (!localUpdates.isQueued(context, messageId)) return "sent";
         }
-        // Rules to accept, with none accepted for it (it was queued before a reload): it shows
+        // Rules to accept, with none accepted for it: it shows
         // failed, for the user to send it with Retry, which asks for the rules, rather than being
         // asked out of the blue when the connection is back
         if (
@@ -8148,7 +8269,6 @@ export class OpenChat {
         const timestamp = Date.now();
         // the rules accepted before, unless they've been asked for again since
         const sentWithRules = waitedForRules ? undefined : acceptedRules;
-        this.#queuedSendExtras.delete(messageId);
         const key = messageContextToString(context);
         this.#resendsInFlight.set(key, (this.#resendsInFlight.get(key) ?? 0) + 1);
         try {
@@ -8182,11 +8302,8 @@ export class OpenChat {
                 // nothing was sent, nor changed: it stays queued, to go with what it was sent with
                 // this time. Not the rules accepted before if they've been asked for again since:
                 // the next try would go with those, out of date, and be refused (#10599)
-                if (extras !== undefined) {
-                    this.#queuedSendExtras.set(messageId, {
-                        mentioned: extras.mentioned,
-                        acceptedRules: sentWithRules,
-                    });
+                if (extras !== undefined && extras.acceptedRules !== sentWithRules) {
+                    this.#queueMessage(context, event, extras.mentioned, sentWithRules);
                 }
                 return "throttled";
             }
@@ -8204,14 +8321,13 @@ export class OpenChat {
     // A queued message which can't be sent on its own shows failed instead, with Retry
     #queuedMessageFailed(context: MessageContext, event: EventWrapper<Message>) {
         localUpdates.unqueue(context, event.event.messageId);
-        this.#queuedSendExtras.delete(event.event.messageId);
         this.#onlineTransportFailures.delete(event.event.messageId);
         void this.#worker.send({
             kind: "recordFailedMessage",
             chatId: context.chatId,
             event,
             threadRootMessageIndex: context.threadRootMessageIndex,
-            queued: false,
+            queued: undefined,
         });
     }
 
@@ -8327,6 +8443,18 @@ export class OpenChat {
     markAllReadForCurrentScope() {
         withPausedStores(() => {
             chatSummariesStore.value.forEach((chat) => messagesRead.markAllRead(chat));
+        });
+    }
+
+    /**
+     * Marks every channel of the community read, whichever scope is showing: the community scope's
+     * chats (chatsInScope, whose spec pins that they are its channels only).
+     */
+    markAllReadForCommunity(id: CommunityIdentifier) {
+        withPausedStores(() => {
+            chatsInScope({ kind: "community", id }, allChatsStore.value, new ChatSet()).forEach(
+                (chat) => messagesRead.markAllRead(chat),
+            );
         });
     }
 
@@ -11515,8 +11643,7 @@ export class OpenChat {
         // The session's first pass, or the first to start since the app came back, catches up
         // with what happened while it was away. Taken at the start: a pass already in flight
         // when the app came back may have read the chats before the change it is waiting for.
-        const catchingUp = initialLoad || this.#catchUpOwed;
-        this.#catchUpOwed = false;
+        const catchUpPass = this.#catchUp.startPass(initialLoad);
 
         return new Promise<void>((resolve) => {
             // The stream ends without waiting for an async onResult, so the pass is only done
@@ -11528,8 +11655,11 @@ export class OpenChat {
                     resolve();
                     // The pass announced its head before it ended, so what it changed is
                     // folded once the puller settles
-                    if (catchingUp) {
-                        this.#syncPuller.settled().then(() => publish("chatsCaughtUp"));
+                    if (catchUpPass !== undefined) {
+                        this.#syncPuller.settled().then(() => {
+                            this.#catchUp.settle(catchUpPass);
+                            publish("chatsCaughtUp");
+                        });
                     }
                 });
             this.#worker
@@ -12157,10 +12287,6 @@ export class OpenChat {
         return user !== undefined
             ? `${user?.displayName ?? user?.username}`
             : this.config.i18nFormatter("unknownUser");
-    }
-
-    hasModerationFlag(flags: number, flag: ModerationFlag): boolean {
-        return hasFlag(flags, flag);
     }
 
     proposeSetOpenAIApiKey(

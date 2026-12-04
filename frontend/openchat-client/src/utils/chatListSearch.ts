@@ -58,24 +58,29 @@ export function runChatListSearch(term: string, calls: ChatListSearchCalls): Cha
     return { users: ask(calls.users), bots: ask(calls.bots), groups: ask(calls.groups) };
 }
 
+/** A kind of result a chat list search looks for. */
+export type ChatListSearchKind = keyof ChatListSearchResults;
+
 /**
  * Everything a search found, once every kind has arrived. `soFar` hears what has arrived each time
- * a kind does (the kinds still on their way find nothing yet), so the people can show before the
- * groups.
+ * a kind does (the kinds still on their way find nothing yet), with the kinds in so far, so the
+ * people can show before the groups and a kind still on its way isn't taken for none found.
  */
 export async function chatListSearchResults(
     search: ChatListSearch,
-    soFar?: (found: ChatListSearchResults) => void,
+    soFar?: (found: ChatListSearchResults, arrived: ReadonlySet<ChatListSearchKind>) => void,
 ): Promise<ChatListSearchResults> {
     let found = noChatListSearchResults();
-    const arrived = (part: Partial<ChatListSearchResults>) => {
-        found = { ...found, ...part };
-        soFar?.(found);
+    const kinds = new Set<ChatListSearchKind>();
+    const arrived = <K extends ChatListSearchKind>(kind: K, part: ChatListSearchResults[K]) => {
+        found = { ...found, [kind]: part };
+        kinds.add(kind);
+        soFar?.(found, new Set(kinds));
     };
     await Promise.all([
-        search.users.then((users) => arrived({ users })),
-        search.bots.then((bots) => arrived({ bots })),
-        search.groups.then((groups) => arrived({ groups })),
+        search.users.then((users) => arrived("users", users)),
+        search.bots.then((bots) => arrived("bots", bots)),
+        search.groups.then((groups) => arrived("groups", groups)),
     ]);
     return found;
 }

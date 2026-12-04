@@ -72,6 +72,8 @@ const ctx: ConversationContext = {
     dailyResult: () => ({ verification: { kind: "pending" }, drawable: true, offersPlay: false }),
     undeleting: () => false,
     referralLink: "https://oc.app/?ref=me",
+    relayed: () => undefined,
+    linkedUserName: (id) => id,
     twitchParent: "oc.app",
     token: (ledger) =>
         ledger === "icp"
@@ -739,6 +741,42 @@ describe("swap offers", () => {
     });
 });
 
+describe("polls", () => {
+    // the votes as a public poll's are sent, naming their voters; given to an anonymous poll too,
+    // so it's the poll's own setting that hides them
+    const poll = (anonymous: boolean) =>
+        message({
+            content: {
+                kind: "poll_content",
+                votes: {
+                    total: { kind: "visible_poll_votes", votes: { 0: ["alice", "bob"] } },
+                    user: [0],
+                },
+                config: {
+                    allowMultipleVotesPerUser: false,
+                    allowUserToChangeVote: true,
+                    showVotesBeforeEndDate: true,
+                    anonymous,
+                    options: ["yes", "no"],
+                },
+                ended: false,
+            },
+        } as Partial<Message>);
+    const voters = (anonymous: boolean) => {
+        const row = messageRow(poll(anonymous), "sent", ctx).message;
+        return row.kind === "poll" ? row.options.map((o) => o.voters) : undefined;
+    };
+
+    test("a public poll shows who voted for each answer", () => {
+        expect(voters(false)).toEqual([["face:alice", "face:bob"], []]);
+    });
+
+    // #10807 invariant 1
+    test("an anonymous poll never shows who voted for what", () => {
+        expect(voters(true)).toEqual([[], []]);
+    });
+});
+
 describe("deleted messages", () => {
     const words = {
         ...ctx,
@@ -1147,6 +1185,8 @@ describe("proposals", () => {
         });
     });
 
+    // Invariant (#10837): Adopt and Reject are offered only where the reader may vote: an open
+    // proposal they haven't voted on, in a chat that isn't read-only (previewed, or suspended)
     test("can't be voted on once voted, once voting has ended, or read-only", () => {
         const row = (p: EventWrapper<Message>, c = words) =>
             messageRow(p, "sent", c).message as { canVote: boolean; myVote: string | null };
@@ -1391,6 +1431,7 @@ describe("a conversation's context", () => {
                     return latest - 4;
                 },
                 canonicalOrigin: () => "https://oc.app",
+                bridgedAvatarUrl: () => "",
             },
             chat,
             me: "me",
@@ -1420,6 +1461,7 @@ describe("a conversation's context", () => {
             twitchParent: undefined,
             proposalTopics: new Map(),
             proposalVotes: new Map(),
+            bridgedUsers: new Map(),
             dailyResult: () => ({
                 verification: { kind: "pending" },
                 drawable: true,
@@ -1442,6 +1484,7 @@ describe("a conversation's context", () => {
                 isChatReadOnly: () => false,
                 unreadThreadMessageCount: () => 0,
                 canonicalOrigin: () => "https://oc.app",
+                bridgedAvatarUrl: () => "",
             },
             chat: undefined,
             me: "me",
@@ -1471,6 +1514,7 @@ describe("a conversation's context", () => {
             twitchParent: undefined,
             proposalTopics: new Map(),
             proposalVotes: new Map(),
+            bridgedUsers: new Map(),
             dailyResult: () => ({
                 verification: { kind: "pending" },
                 drawable: true,
@@ -1505,6 +1549,7 @@ describe("a conversation's context", () => {
                 isChatReadOnly: () => false,
                 unreadThreadMessageCount: () => 0,
                 canonicalOrigin: () => "https://oc.app",
+                bridgedAvatarUrl: () => "",
             },
             chat: undefined,
             me: "me",
@@ -1534,6 +1579,7 @@ describe("a conversation's context", () => {
             twitchParent: undefined,
             proposalTopics: new Map(),
             proposalVotes: new Map(),
+            bridgedUsers: new Map(),
             dailyResult: () => ({
                 verification: { kind: "pending" },
                 drawable: true,
@@ -1548,7 +1594,7 @@ describe("a conversation's context", () => {
     });
 });
 
-describe("the moderation channel's report cards (L6c)", () => {
+describe("the cards the screen draws itself: report cards (L6c), price charts and games (#10806)", () => {
     const report = {
         kind: "moderation_report_content",
         reportIndex: 3n,
@@ -1568,9 +1614,11 @@ describe("the moderation channel's report cards (L6c)", () => {
         status: { kind: "pending" },
     };
     const reported = { kind: "reported_message_content", total: 1, reports: [] };
+    const chart = { kind: "price_chart_content", title: "CHAT", series: [], sources: [] };
+    const game = { kind: "mini_app_content", text: "Play chess" };
 
     test("are the screen's own kind, keyed by the content's kind, with their words to fall back on", () => {
-        for (const content of [report, reported]) {
+        for (const content of [report, reported, chart, game]) {
             const shown = messageRow(
                 message({ content: content as Message["content"] }),
                 "sent",
