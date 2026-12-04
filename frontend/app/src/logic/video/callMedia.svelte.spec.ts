@@ -2,7 +2,13 @@ import type { DailyCall, DailyParticipant, DailyTrackState } from "@daily-co/dai
 import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { CallMedia } from "./callMedia.svelte";
-import { callPeople, callSend, remoteAudioTracks, type CallParticipants } from "./callPeople";
+import {
+    callPeople,
+    callSend,
+    canDemote,
+    remoteAudioTracks,
+    type CallParticipants,
+} from "./callPeople";
 import { RemoteAudio } from "./remoteAudio";
 
 const track = (id: string) => ({ id, kind: "audio" }) as unknown as MediaStreamTrack;
@@ -274,6 +280,55 @@ describe("a call made with Daily's call object", () => {
         expect(setInputDevicesAsync).toHaveBeenCalledWith({ videoDeviceId: "usb-cam" });
         media.detach();
     });
+
+    // A device picked in one call is used at the next call's start, unless it has gone since:
+    // asking Daily for a missing one would leave the call without a microphone or camera
+    test("a picked device is used again at the next call's start, if it's still there", async () => {
+        const stored = new Map<string, string>();
+        const storage = {
+            getItem: (key: string) => stored.get(key) ?? null,
+            setItem: (key: string, value: string) => void stored.set(key, value),
+        };
+        const devices = [
+            { kind: "audioinput", deviceId: "usb-mic", label: "USB" },
+            { kind: "audioinput", deviceId: "built-in", label: "Built-in" },
+            { kind: "videoinput", deviceId: "cam", label: "Camera" },
+        ];
+        const start = () => {
+            const media = new CallMedia(
+                new RemoteAudio(document.createElement("div"), fakeStream),
+                storage,
+            );
+            const { call, set } = fakeCall();
+            const setInputDevicesAsync = vi.fn(async () => ({}));
+            Object.assign(call, {
+                setInputDevicesAsync,
+                enumerateDevices: async () => ({ devices }),
+                getInputDevices: async () => ({
+                    mic: { deviceId: "built-in" },
+                    camera: { deviceId: "cam" },
+                    speaker: {},
+                }),
+            });
+            media.attach(call);
+            return { media, set, setInputDevicesAsync };
+        };
+
+        const first = start();
+        await first.media.selectDevice("mic", "usb-mic");
+        await first.media.selectDevice("camera", "unplugged-cam");
+        first.media.detach();
+
+        const next = start();
+        next.set({}, "joined-meeting");
+        await vi.waitFor(() =>
+            expect(next.setInputDevicesAsync).toHaveBeenCalledWith({
+                audioDeviceId: "usb-mic",
+                videoDeviceId: undefined,
+            }),
+        );
+        next.media.detach();
+    });
 });
 
 describe("a broadcast's controls", () => {
@@ -295,5 +350,25 @@ describe("a broadcast's controls", () => {
         // while joining, before Daily says, the usual controls show
         expect(callSend({ ...broadcast, status: "joining" }, local(false), false)).toBe("send");
         expect(callSend(broadcast, undefined, false)).toBe("send");
+    });
+
+    // #10828 invariant 1: only the broadcast's host is offered Demote
+    test("invariant 1: only the broadcast's host is offered Demote", () => {
+        const who = (session: string, owner: boolean, hasPresence: boolean, local = false) =>
+            Object.assign(participant(session, { local }), { owner, permissions: { hasPresence } });
+        const host = who("me", true, true, true);
+        const speaker = who("a", false, true);
+        const demotable = (local: DailyParticipant, callType?: "broadcast" | "default") =>
+            callPeople({ local, a: speaker }, undefined, face, fakeStream, callType).people[0]
+                .demotable;
+
+        expect(demotable(host, "broadcast")).toBe(true);
+        // a speaker who isn't the host, or a call that isn't a broadcast
+        expect(demotable(who("me", false, true, true), "broadcast")).toBe(false);
+        expect(demotable(host, "default")).toBe(false);
+        expect(demotable(host)).toBe(false);
+        // never on someone who is already a viewer, nor on the host
+        expect(canDemote("broadcast", host, who("b", false, false))).toBe(false);
+        expect(canDemote("broadcast", host, who("b", true, true))).toBe(false);
     });
 });

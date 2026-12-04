@@ -44,10 +44,13 @@ export function searchTabCounts<T>(found: SearchFound<T>): Record<SearchTab, num
   return { all: chats + people + groups, chats, people, groups };
 }
 
-/** The badges in the tabs' order (SEARCH_TABS). */
-export function searchTabBadges<T>(found: SearchFound<T>): number[] {
+/**
+ * The badges in the tabs' order (SEARCH_TABS). A kind still `pending` (the host's search hasn't answered for it) has
+ * no badge, and nor has All, whose total isn't known yet either: none rather than a 0 that may not be true.
+ */
+export function searchTabBadges<T>(found: SearchFound<T>, pending: readonly SearchKind[] = []): (number | null)[] {
   const counts = searchTabCounts(found);
-  return SEARCH_TABS.map((tab) => counts[tab]);
+  return SEARCH_TABS.map((tab) => (pending.length > 0 && (tab === 'all' || pending.includes(tab)) ? null : counts[tab]));
 }
 
 /**

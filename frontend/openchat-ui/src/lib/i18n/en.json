@@ -465,6 +465,7 @@
       "cameraOn": "Turn camera on",
       "cameras": "Cameras",
       "controls": "Call controls",
+      "demote": "Make viewer",
       "details": "Details",
       "dragToMove": "Drag to move",
       "duration": "{time} · {count} in call",
@@ -544,15 +545,19 @@
     "chatPicker": {
       "chats": "Chats",
       "chooseAnother": "Choose another chat",
+      "manyChats": "{first}, {second} and {count} more",
       "messagePlaceholder": "Add a message (optional)",
+      "next": "{count, plural, =0 {Next} other {Next · #}}",
       "noChats": "No chats available",
       "noMatches": "No chats match “{query}”.",
+      "pickSome": "Pick one or more chats",
       "recentChats": "RECENT CHATS",
       "results": "RESULTS",
       "searchChats": "Search chats",
       "sendingTo": "Sending to",
       "sharing": "SHARING",
-      "title": "Share to chat"
+      "title": "Share to chat",
+      "twoChats": "{first} and {second}"
     },
     "chatRow": {
       "favourite": "Favourite",
@@ -1258,6 +1263,7 @@
     "exploreCommunities": {
       "allCommunities": "All communities",
       "anyLanguage": "Any language",
+      "backToTop": "Back to top",
       "bestMatch": "BEST MATCH",
       "bigMeta": "{count, plural, one {{members} member} other {{members} members}} · {channels, plural, one {# channel} other {# channels}} · {language}",
       "channelsTitle": "{count, plural, one {# channel} other {# channels}}",
@@ -1782,7 +1788,6 @@
       "enableSharing": "Enable sharing via link",
       "failed": "That didn't go through. Try again.",
       "frequent": "FREQUENTLY CONTACTED",
-      "gatesIgnored": "Access gates are ignored for people who join by link.",
       "inChannel": "IN CHANNEL",
       "inviteAndShare": "Invite and share",
       "inviteInstead": "Invite “{query}” instead",
@@ -2269,6 +2274,7 @@
       "itemLabel": "{count, plural, =0 {{name}} other {{name}, {count} unread}}",
       "moveDown": "Move down",
       "moveUp": "Move up",
+      "movedTo": "Moved to {position} of {total}",
       "notifications": "Notifications",
       "previewing": "Previewing",
       "previewTag": "· Preview",
@@ -2387,6 +2393,7 @@
       "costFees": "Fees",
       "costPrize": "Prize",
       "costTotal": "Total",
+      "customAge": "Or type a number of days",
       "durations": {
         "ninetyDays": "90 days",
         "ninetyDaysShort": "90d",
@@ -2496,6 +2503,7 @@
       },
       "appearance": {
         "accent": "ACCENT COLOUR",
+        "language": "LANGUAGE",
         "sampleAnswer": "Much better, thanks.",
         "sampleQuestion": "Is this size easier to read?",
         "size": "INTERFACE SIZE",
@@ -3160,8 +3168,11 @@
       "label": "{name}{muted, select, true {, muted} other {}}{speaking, select, true {, speaking} other {}}"
     },
     "voiceMessage": {
+      "cancelUpload": "Cancel upload",
+      "failed": "Couldn't send the voice message",
       "pause": "Pause voice message",
       "play": "Play voice message",
+      "retryUpload": "Retry upload",
       "seek": "Seek voice message"
     },
     "walletMain": {
@@ -3211,6 +3222,7 @@
       "receiveTokensTitle": "Receive tokens",
       "receiveWhich": "Receive which token?",
       "receivedFrom": "Received from {name}",
+      "saveAddress": "Save address",
       "searchAnyToken": "Search any token",
       "searchYourTokens": "Search your tokens",
       "sendSymbol": "Send {symbol}",
@@ -3380,6 +3392,7 @@
       "feeUnknown": "fee unavailable",
       "message": "Message",
       "messageKicker": "MESSAGE",
+      "minimumAmount": "The least you can send is {amount} {symbol}",
       "moreThanYouCan": "More than you can send",
       "nameReceives": "{name} receives",
       "nativeBtc": "Native BTC",
@@ -3415,6 +3428,7 @@
       "title": "Send {symbol}",
       "toKicker": "TO",
       "tooHigh": "Amount too high",
+      "tooLow": "Amount too low",
       "took": "Took {time}",
       "total": "Total",
       "transaction": "Transaction",

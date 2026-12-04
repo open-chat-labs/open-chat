@@ -6,7 +6,8 @@
      token's networks and address (ReceiveAccount), its QR, Share to chat, the balance refreshed
      every 10 s while it's open. Send (6b) is /wallet/send?token=<ledger>: to a user already DM'd,
      a transfer in their DM; to an address, a withdrawal over the ledger or, for BTC, Bitcoin's own
-     network. The client asks for the PIN (S3), so Send has no PIN step of its own. Recipients
+     network, for ckSOL Solana's, for oneSec's tokens the EVM chain picked (#10825). The client asks
+     for the PIN (S3), so Send has no PIN step of its own. Recipients
      (6d) is /wallet/recipients: the address book (namedAccountsStore), saved through the client
      under the old address book's rules (logic/wallet/addressBook). Swap (6c) is
      /wallet/swap?token=<ledger>: SwapForm (every DEX's quote, the steps, the location check), at
@@ -30,7 +31,10 @@
         swappableTokensStore,
         walletConfigStore,
         walletTokensSorted,
+        type CksolMinterWithdrawalInfo,
+        type EnhancedTokenDetails,
         type NamedAccount,
+        type OneSecTransferFees,
         type OpenChat,
         type ResourceKey,
     } from "@client";
@@ -40,7 +44,11 @@
     import { ReceiveAccount, type ReceiveToken } from "@src/logic/wallet/receiveAccount.svelte";
     import QRCode from "@src/core/QRCode.svelte";
     import type { ShareChat } from "@openchat/ui/src/features/components/WalletReceive.svelte";
-    import type { WalletSendRequest } from "@openchat/ui/src/features/components/WalletSend.svelte";
+    import type {
+        SendRoute,
+        WalletSendRequest,
+    } from "@openchat/ui/src/features/components/WalletSend.svelte";
+    import type { AddressNetwork as LibraryNetwork } from "@openchat/ui/src/lib/networks";
     import type {
         Recipient,
         RecipientDraft,
@@ -49,20 +57,26 @@
         checkRecipientAddress,
         checkRecipientName,
         recipientAddressError,
+        recipientToAdd,
         RECIPIENT_NAME_MAX,
     } from "@src/logic/wallet/addressBook";
     import { recipientToSave } from "@src/utils/savedRecipient";
     import { sendInDirectChat } from "@src/logic/cryptoTransfer/cryptoTransferForm.svelte";
     import {
         acceptsAddress,
+        chainRoutes,
+        oneSecChains,
         ownAccounts,
         sendAnswer,
         sendCost,
+        sendMinimum,
         sendNetworks,
         sendPlan,
         type BtcWithdrawal,
+        type Minters,
     } from "@src/logic/wallet/walletSend";
     import { CkbtcWithdrawalInfoRequests } from "@src/utils/ckbtcWithdrawalInfo";
+    import type { AddressNetwork } from "@src/utils/cryptoAddress";
     import { pinNumberErrorMessageStore } from "@src/stores/pinNumber";
     import { sharedLinkText } from "../share/share.adapter";
     import { SharePicker } from "../share/sharePicker.svelte";
@@ -385,6 +399,101 @@
         };
     });
 
+    // the ckSOL minter's minimum and fee, and oneSec's fees, asked each time Send opens while a
+    // token that goes through them is held; an answer counts only while Send stays open
+    let solWithdrawal = $state<CksolMinterWithdrawalInfo>();
+    let oneSecFees = $state<OneSecTransferFees[]>();
+    const sendingSol = $derived(
+        sending && ($enhancedCryptoLookup.get(LEDGER_CANISTER_CKSOL)?.balance ?? 0n) > 0n,
+    );
+    const sendingOneSec = $derived(
+        sending &&
+            [...$enhancedCryptoLookup.values()].some(
+                (t) => t.balance > 0n && oneSecChains(t).length > 0,
+            ),
+    );
+    function askWhileSending<T>(
+        ask: () => Promise<T>,
+        answer: (value: T | undefined) => void,
+    ): () => void {
+        let open = true;
+        untrack(async () => {
+            try {
+                const value = await ask();
+                if (open) answer(value);
+            } catch (err) {
+                console.warn("Send couldn't get a minter's withdrawal fees", err);
+            }
+        });
+        return () => {
+            open = false;
+            answer(undefined);
+        };
+    }
+    $effect(() => {
+        if (!sendingSol) return;
+        return askWhileSending(
+            () => client.getCksolMinterWithdrawalInfo(),
+            (info) => (solWithdrawal = info),
+        );
+    });
+    $effect(() => {
+        if (!sendingOneSec) return;
+        return askWhileSending(
+            () => client.oneSecGetTransferFees(),
+            (fees) => (oneSecFees = fees),
+        );
+    });
+
+    // what the minters a token's send could go through have said
+    function minters(token: EnhancedTokenDetails): Minters {
+        return {
+            btc: token.symbol === BTC_SYMBOL ? btcWithdrawal : undefined,
+            sol: solWithdrawal,
+            oneSec: oneSecFees,
+        };
+    }
+
+    // Send's routes to a Solana or EVM address (#10825), priced in whole tokens
+    const LIBRARY_NETWORKS: Partial<Record<LibraryNetwork, AddressNetwork>> = {
+        SOL: "sol",
+        ETH: "eth",
+    };
+    function sendRoutes(x: { token: string; chain: LibraryNetwork; amount: number }): SendRoute[] {
+        const token = enhancedCryptoLookup.value.get(x.token);
+        const network = LIBRARY_NETWORKS[x.chain];
+        if (token === undefined || network === undefined) return [];
+        const amount = amountUnits(x.amount.toFixed(token.decimals), token.decimals);
+        const whole = (units: bigint | undefined) =>
+            units === undefined ? undefined : wholeTokens(units, token.decimals);
+        return chainRoutes(token, network, amount, minters(token)).map((r) => ({
+            id: r.id,
+            label: r.label,
+            fee: whole(r.cost),
+            deducted: whole(r.deducted),
+        }));
+    }
+
+    // the least Send sends (#10825 invariant 1): the minimum the plan refuses anything under
+    function sendMinimumFor(x: {
+        token: string;
+        to: string;
+        person: boolean;
+        network: string;
+    }): number {
+        const token = enhancedCryptoLookup.value.get(x.token);
+        if (token === undefined) return 0;
+        const request = {
+            amountText: "",
+            max: false,
+            userId: x.person ? x.to : undefined,
+            to: x.to,
+            network: x.network,
+        };
+        const minimum = sendMinimum(request, token, minters(token));
+        return minimum === undefined ? 0 : wholeTokens(minimum, token.decimals);
+    }
+
     // the user's own wallet for a token, in each form, worked out once per token and user
     const ownWallets = $derived.by(() => {
         const owner = {
@@ -404,9 +513,11 @@
     });
 
     // never the user's own wallet, nor an account of a MultiUser user id, and only on a network
-    // the send can reach
-    function checkAddress(address: string, symbol: string): boolean {
-        return acceptsAddress(address, sendNetworks(symbol), {
+    // the send can reach (the token by its ledger: two can share a symbol)
+    function checkAddress(address: string, symbol: string, ledger: string): boolean {
+        const token = $cryptoLookup.get(ledger);
+        if (token === undefined) return false;
+        return acceptsAddress(address, sendNetworks(token), {
             ownAccounts: ownWallets(symbol),
             isUserIdAccount: (a) => client.isAccountOfMultiUserCanisterUserId(a),
         });
@@ -429,7 +540,7 @@
             },
             token,
             token.balance,
-            token.symbol === BTC_SYMBOL ? btcWithdrawal : undefined,
+            minters(token),
         );
         if (plan === undefined) throw new Error("nothing to send");
         if (plan.kind === "too_small") {
@@ -494,15 +605,12 @@
         return check.kind === "taken" ? $_("addressBook.nameTaken") : null;
     }
 
+    // also Send's "Save address" for one just sent to: saved as it was sent to (#10825 invariant 3)
     async function addRecipient(draft: RecipientDraft): Promise<Recipient> {
-        const address = draft.address.trim();
-        const name = draft.name.trim();
-        const ok =
-            checkRecipientAddress(address, $namedAccountsStore, isUserIdAccount).kind === "valid" &&
-            checkRecipientName(name, $namedAccountsStore).kind === "valid";
-        if (!ok) throw new Error("not a recipient to save");
-        await saveAccount({ name, account: address });
-        return { id: address, name, address };
+        const account = recipientToAdd(draft, $namedAccountsStore, isUserIdAccount);
+        if (account === undefined) throw new Error("not a recipient to save");
+        await saveAccount(account);
+        return { id: account.account, name: account.name, address: account.account };
     }
 
     async function renameRecipient(recipient: Recipient): Promise<void> {
@@ -545,10 +653,10 @@
 
     // the saved recipients the token being sent can reach
     const pickable = $derived.by(() => {
-        const symbol = picking === undefined ? undefined : $cryptoLookup.get(picking.token)?.symbol;
-        if (symbol === undefined) return [];
+        const token = picking === undefined ? undefined : $cryptoLookup.get(picking.token);
+        if (token === undefined) return [];
         return walletRecipients($namedAccountsStore, recipientLedgers).filter((r) =>
-            checkAddress(r.address, symbol),
+            checkAddress(r.address, token.symbol, token.ledger),
         );
     });
 
@@ -685,6 +793,9 @@
     btcRoutes={["btc"]}
     sendHostPin
     {checkAddress}
+    chainRoutes={sendRoutes}
+    sendMinimum={sendMinimumFor}
+    sendAddressMemo={false}
     onSent={send}
     onMessage={openDm}
     onSearchUsers={async (query) => searchContacts(contacts, query)}

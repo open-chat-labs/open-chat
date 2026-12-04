@@ -215,6 +215,10 @@
         "unlinkFailed": "לא ניתן לבטל את קישור החשבון"
     },
     "builders": {
+        "noTokens": {
+            "title": "עדיין אין לך אסימונים",
+            "body": "קבלו קודם כמה לארנק, ואז תוכלו לשלוח אותם, לממן פרס או להציע החלפה."
+        },
         "paymentRefused": "לא ניתן לצרף זאת. בדקו את הסכום ואת היתרה ונסו שוב.",
         "replace": {
             "confirm": "החלפה",
@@ -1415,6 +1419,7 @@
         "searchForCommunityMember": "חפש חבר בקהילה",
         "searchForUser": "חפש משתמש",
         "shareTab": "לַחֲלוֹק",
+        "shareToChat": "שיתוף בצ'אט",
         "tooManyInvites": "אתה יכול לקבל רק 100 הזמנות יוצאות דופן",
         "update": "עדכן את {level}",
         "updateInfo": "עדכון מידע של {level}",
@@ -2459,7 +2464,6 @@
             "resetLink": "איפוס הקישור",
             "resetHelp": "הקישור הנוכחי יפסיק לעבוד. מי שכבר הצטרף נשאר.",
             "linkReset": "הקישור אופס",
-            "gatesIgnored": "תנאי הגישה לא חלים על מי שמצטרף בקישור.",
             "linkFailed": "לא ניתן לטעון את קישור ההזמנה.",
             "retry": "נסו שוב",
             "notAllowed": {
@@ -3301,6 +3305,7 @@
         "votersPublic": "המצביעים יהיו פומביים"
     },
     "preferredLanguage": "שפה מועדפת",
+    "preferredLanguageCaps": "שפה",
     "premiumItem": {
         "botEmojis": "חבילת אימוג'י של בוט",
         "customProfileBackground": "רקע פרופיל מותאם אישית",
@@ -3366,6 +3371,29 @@
     },
     "profile": {
         "block": "לַחסוֹם",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "עריכת פרופיל",
+            "lifetimeDiamond": "Diamond לכל החיים",
+            "role": {
+                "channel": {
+                    "admin": "מנהל הערוץ",
+                    "moderator": "מנחה הערוץ",
+                    "owner": "בעלים של הערוץ"
+                },
+                "community": {
+                    "admin": "מנהל הקהילה",
+                    "moderator": "מנחה הקהילה",
+                    "owner": "בעלים של הקהילה"
+                },
+                "group": {
+                    "admin": "מנהל הקבוצה",
+                    "moderator": "מנחה הקבוצה",
+                    "owner": "בעלים של הקבוצה"
+                }
+            },
+            "streak": "רצף של {days} ימים"
+        },
         "chat": "לְשׂוֹחֵחַ",
         "communities": "קהילות",
         "earnMore": "להרוויח יותר",

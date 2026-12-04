@@ -16,6 +16,7 @@ const row: ChatListRow = {
     id: "g1",
     title: "Hikers",
     preview: "Lucy: see you there",
+    previewAuthorLoading: false,
     previewIcon: "forward",
     time: "10:48",
     kind: "group",
@@ -48,33 +49,37 @@ describe("a row's long-press menu", () => {
 });
 
 describe("a native chat row", () => {
-    test("is the list row's ChatRow props, with the favourite's heart", () => {
-        expect(nativeChatRow(row, true)).toEqual({
+    test("is the list row's ChatRow props, with the favourite's heart and who's typing", () => {
+        expect(nativeChatRow(row, true, "Lucy is typing")).toEqual({
             title: "Hikers",
             preview: "Lucy: see you there",
+            previewAuthorLoading: false,
             previewIcon: "forward",
             time: "10:48",
             kind: "group",
             color: "teal",
+            avatarUrl: "/assets/group.svg",
             locked: true,
             unreadCount: 2,
+            mentions: 1,
             muted: true,
             pinned: true,
             liveCall: "",
             suspended: false,
             titleLoading: false,
             fav: true,
+            typing: "Lucy is typing",
         });
     });
 
     test("shows a DM whose other user is still loading as loading, as the web's row", () => {
         const dm: ChatListRow = { ...row, kind: "user", locked: false, titleLoading: true };
-        expect(nativeChatRow(dm, false).titleLoading).toBe(true);
+        expect(nativeChatRow(dm, false, undefined).titleLoading).toBe(true);
     });
 
     test("marks a DM whose other user is suspended, as the web's row", () => {
         const dm: ChatListRow = { ...row, kind: "user", locked: false, suspended: true };
-        expect(nativeChatRow(dm, false).suspended).toBe(true);
+        expect(nativeChatRow(dm, false, undefined).suspended).toBe(true);
     });
 });
 

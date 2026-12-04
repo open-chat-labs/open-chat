@@ -1,4 +1,10 @@
-import { isCommunityMember, type CommunityMatch, type CommunitySummary } from "@client";
+import {
+    communityFlagLabels,
+    isCommunityMember,
+    type CommunityMatch,
+    type CommunitySummary,
+    type ResourceKey,
+} from "@client";
 import type {
     ExploreCommunity,
     ExploreLanguage,
@@ -17,11 +23,13 @@ export type AppLanguage = { name: string; code: string };
  * picture, none (the card's swatch) without one, as everywhere in the new web UI (2026-11-10); the
  * cover is the banner when there is one, the design's colour without.
  * The language is shown by its name in `languages` (by code), or as the code it has.
+ * Its moderation flags (adult, offensive, under review) are its badges, in the app's words (`text`).
  */
 export function exploreCommunities(
     matches: CommunityMatch[],
     avatarUrl: (match: CommunityMatch) => string | undefined,
     languages: Record<string, AppLanguage>,
+    text: (key: ResourceKey) => string,
 ): ExploreCommunity[] {
     return matches.map((match) => {
         const gates = flattenGateConfig(match.gateConfig);
@@ -39,6 +47,7 @@ export function exploreCommunities(
             color: swatchFor(match.id.communityId),
             coverUrl: match.banner.blobUrl,
             gate: gates.length > 0 ? { items: gates } : undefined,
+            badges: communityFlagLabels(match.flags).map(text),
         };
     });
 }

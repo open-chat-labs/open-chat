@@ -33,6 +33,7 @@ import type {
 import type {
     AcceptedRules,
     ReportReason,
+    QueuedSendExtras,
     StoredFailedMessage,
     AcceptP2PSwapResponse,
     AddHotGroupExclusionResponse,
@@ -2464,12 +2465,12 @@ type DeleteFailedMessage = {
 };
 
 // Keeps a failed message on the device. `queued`: one sent without a connection, to be sent once the
-// app is back online (see the client's `OfflineSendQueue`).
+// app is back online (see the client's `OfflineSendQueue`), with what it goes with.
 type RecordFailedMessage = {
     chatId: ChatIdentifier;
     event: EventWrapper<Message>;
     threadRootMessageIndex: number | undefined;
-    queued: boolean;
+    queued: QueuedSendExtras | undefined;
     kind: "recordFailedMessage";
 };
 
