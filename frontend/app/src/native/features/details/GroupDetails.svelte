@@ -4,7 +4,8 @@
      / Search / Invite; About (the description, when it was created, whether new members see the
      history); Members (MembersRow: "Members" over "N members", a few faces) to the Members screen; This chat (the
      disappearing messages, the library's TimedToggle for those its settings let change them
-     (DisappearingRow), read only for the rest, then muting @everyone); the rules, read only; Manage for owners and admins (Access gates, Rules,
+     (DisappearingRow), read only for the rest, then muting @everyone); the rules, read only; its Access gates, read
+     only, for those Manage isn't for (as a community's Info card: RequirementsCard); Manage for owners and admins (Access gates, Rules,
      Permissions, Bots and webhooks, Stats: N7's group_settings); Leave and Delete, each with Undo. What
      the viewer may do is the web panel's (logic/groupOrCommunity/detailsPermissions). -->
 <script lang="ts">
@@ -15,6 +16,7 @@
         chatListScopeStore,
         compareMembers,
         currentUserIdStore,
+        enhancedCryptoLookup,
         favouritesStore,
         groupDescription,
         knownMembers,
@@ -46,12 +48,15 @@
     import { interpolateNewUi } from "@i18n/i18n";
     import { navigate } from "@src/utils/navigation";
     import { isEmbeddedChannel } from "@src/utils/externalContent";
+    import { appStoreBuild } from "@src/utils/features";
     import { getContext, onMount, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import { afterChatRemoved } from "../../router/locations";
     import type { ScreenContext } from "../app/screens";
     import { favouriteWithToast, muteWithToast } from "../chats/chatToasts";
     import { removeWithUndo } from "../chats/removeWithUndo";
+    import { requirementCard } from "../communities/communityPreview.adapter";
+    import RequirementsCard from "../communities/RequirementsCard.svelte";
     import { requestSearch } from "../conversation/searchRequests";
     import DetailsHead from "./DetailsHead.svelte";
     import DetailTiles from "./DetailTiles.svelte";
@@ -143,6 +148,19 @@
     const rules = $derived(
         chatRulesText(client, chat, $selectedChatRulesStore, $selectedCommunityRulesStore),
     );
+
+    // its own gates, read only, for those who can't open Manage's Access gates
+    const gates = $derived.by(() => {
+        const { gate, expiry } = chat.gateConfig;
+        if (showsManage(chat.membership.role, frozen) || gate.kind === "no_gate") return undefined;
+        const card = requirementCard(
+            { ...gate, level: chat.level, expiry, collectionName: chat.name },
+            (g) => client.doesUserMeetAccessGate(g),
+            $enhancedCryptoLookup,
+            appStoreBuild,
+        );
+        return card.rows.length > 0 ? card : undefined;
+    });
 
     // ---- leaving and deleting: each with Undo, as the conversation's menu
 
@@ -298,6 +316,10 @@
             <SettingsGroup label={$_("native.details.rules")}>
                 <TextRow text={rules} />
             </SettingsGroup>
+        {/if}
+
+        {#if gates !== undefined}
+            <RequirementsCard label={$_("native.details.manage.gates")} card={gates} status={false} />
         {/if}
 
         {#if showsManage(chat.membership.role, frozen)}

@@ -2603,10 +2603,12 @@
             "previewingGroup": "Przeglądasz podgląd {group}. Dołącz, aby wysyłać wiadomości.",
             "review": "Sprawdź i dołącz",
             "signIn": "Zaloguj się, aby dołączyć",
+            "decline": "Odrzuć",
             "sheet": {
                 "title": "Dołącz do {name}",
                 "introAll": "Spełnij wszystkie poniższe wymagania, aby dołączyć.",
                 "introAny": "Spełnij dowolne z poniższych wymagań, aby dołączyć.",
+                "introPick": "Spełnij dowolne z poniższych wymagań, aby dołączyć. Wybierz to, z którego skorzystasz.",
                 "pay": "Zapłać {amount} {symbol}",
                 "hold": "Posiadaj {amount} {symbol}",
                 "charged": "Pobierane przy dołączeniu",

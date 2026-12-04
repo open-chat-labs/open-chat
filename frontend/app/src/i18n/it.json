@@ -2603,10 +2603,12 @@
             "previewingGroup": "Stai visualizzando un'anteprima di {group}. Unisciti per inviare messaggi.",
             "review": "Controlla e unisciti",
             "signIn": "Accedi per unirti",
+            "decline": "Rifiuta",
             "sheet": {
                 "title": "Unisciti a {name}",
                 "introAll": "Soddisfa tutti i requisiti qui sotto per unirti.",
                 "introAny": "Soddisfa uno qualsiasi dei requisiti qui sotto per unirti.",
+                "introPick": "Soddisfa uno qualsiasi dei requisiti qui sotto per unirti. Scegli quello che userai.",
                 "pay": "Paga {amount} {symbol}",
                 "hold": "Possiedi {amount} {symbol}",
                 "charged": "Addebitato quando ti unisci",

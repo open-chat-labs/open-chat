@@ -91,6 +91,27 @@ describe("the join bar (#10375)", () => {
             key: "joinGroup",
         });
     });
+
+    // #10844 invariant 1, with the client's "cancelling a private group's preview declines the
+    // invitation" (join.spec.ts): Decline hands cancelPreview the previewed chat itself
+    test("#10844 invariant 1: Decline declines the previewed private chat's invitation, and only where there is one", () => {
+        const privateGroup = { ...group, public: false } as MultiUserChat;
+        const privateChannel = { ...channel, public: false } as MultiUserChat;
+        expect(bar({ chat: privateGroup }).view.decline).toEqual(privateGroup.id);
+        expect(
+            bar({ chat: privateChannel, community: community(ROLE_MEMBER) }).view.decline,
+        ).toEqual(privateChannel.id);
+
+        // a public chat, a community's bar, a lapsed member and a guest have no invitation here
+        expect(bar({ chat: { ...group, public: true } as MultiUserChat }).view.decline).toBe(
+            undefined,
+        );
+        expect(bar({ chat: privateChannel, community: community(ROLE_NONE) }).view.decline).toBe(
+            undefined,
+        );
+        expect(bar({ chat: privateGroup, lapsed: true }).view.decline).toBe(undefined);
+        expect(bar({ chat: privateGroup, guest: true }).view.decline).toBe(undefined);
+    });
 });
 
 describe("a community's preview (#10375)", () => {
