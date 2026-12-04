@@ -1,11 +1,15 @@
-<!-- Full-width notice with an optional text action and an optional dismiss (×). tone: info (accent) | warning | danger | offline (warning colours, offline icon). -->
+<!-- Full-width notice with an optional text action and an optional dismiss (×). tone: info (accent) | warning | danger | offline (warning colours, offline icon).
+     By hand (2026-12-03): `body`, the text as the host renders it (a bot's ephemeral reply, as markdown), in its place. -->
 <script lang="ts">
   import { useT } from '../i18n';
+  import type { Snippet } from 'svelte';
   import IconButton from './IconButton.svelte';
 
   interface Props {
     /** Resource key (or literal text). */
     text: string;
+    /** The text as the host renders it (markdown, links), shown in its place. */
+    body?: Snippet;
     tone?: 'info' | 'warning' | 'danger' | 'offline';
     /** Resource key (or literal text). */
     actionLabel?: string;
@@ -14,7 +18,7 @@
     onDismiss?: () => void;
   }
 
-  let { text, tone = 'info', actionLabel = '', actionHandler, onDismiss }: Props = $props();
+  let { text, body, tone = 'info', actionLabel = '', actionHandler, onDismiss }: Props = $props();
   const t = useT();
 
   // the action is a role=button span: Enter and Space press it, as they would a button
@@ -30,7 +34,11 @@
 
 <div class="banner {tone}">
   <span class="icon" style:mask="var(--icon-{icon}) center/contain no-repeat"></span>
-  <span class="text">{t(text)}</span>
+  {#if body}
+    <div class="text">{@render body()}</div>
+  {:else}
+    <span class="text">{t(text)}</span>
+  {/if}
   {#if actionLabel}
     <span class="action" onclick={actionHandler} onkeydown={actionKey} role="button" tabindex="0">{t(actionLabel)}</span>
   {/if}

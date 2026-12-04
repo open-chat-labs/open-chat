@@ -490,6 +490,17 @@
         "doc": ""
       },
       {
+        "name": "body",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The text as the host renders it (markdown, links), shown in its place."
+      },
+      {
         "name": "tone",
         "type": "'info' | 'warning' | 'danger' | 'offline'",
         "default": "offline",
@@ -849,6 +860,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": ""
+      },
+      {
+        "name": "typing",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A bot still working on its reply: TypingIndicator's bubble in the bubble's place, `text` its label."
       },
       {
         "name": "edited",
@@ -3506,6 +3528,28 @@
         "doc": "Called when the banner's action (`bannerAction`) is pressed (by hand)."
       },
       {
+        "name": "bannerBody",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The banner's text as the host renders it (Banner's `body`)."
+      },
+      {
+        "name": "onBannerDismiss",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Shows a dismiss (×) on the banner; called when it's pressed."
+      },
+      {
         "name": "onSend",
         "type": "ComposerProps['onSend']",
         "default": null,
@@ -5562,6 +5606,17 @@
         "required": false,
         "componentDefault": "true",
         "doc": ""
+      },
+      {
+        "name": "botBadge",
+        "type": "string",
+        "default": "",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "The sender is a bot: the bot mark after the name, labelled by this (resource key or literal text)."
       },
       {
         "name": "avatarSpace",
@@ -14438,6 +14493,17 @@
         "required": false,
         "componentDefault": "[]",
         "doc": "The parts the viewer may see but not change: those pages show plain On/Off status, and 'disappearing', 'history' and 'visibility' lock those switches."
+      },
+      {
+        "name": "addMembers",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Shows the Add members row on the Permissions page: a channel whose members can be added, not only invited."
       },
       {
         "name": "ownerMoves",

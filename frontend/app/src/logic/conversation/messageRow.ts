@@ -501,6 +501,32 @@ export function showsSenderName(runStart: boolean, direct: boolean): boolean {
 }
 
 /**
+ * Whether a message's sender shows the bot mark by their name: a bot's, not a message a bridge bot
+ * relayed from another platform, whose author isn't a bot (the old trees' BotBadge).
+ */
+export function sentByBot(msg: Pick<Message, "senderContext">): boolean {
+    return msg.senderContext?.kind === "bot" && msg.senderContext.bridgedFrom === undefined;
+}
+
+/**
+ * The line over a bot's reply to a command, as the old trees' BotMessageContext says it: "@alice
+ * used /poll". None for any other message.
+ */
+export function botByline(
+    msg: Pick<Message, "senderContext">,
+    ctx: Pick<ConversationContext, "text" | "mentionsAsTyped">,
+): string | undefined {
+    const command = msg.senderContext?.kind === "bot" ? msg.senderContext.command : undefined;
+    if (command === undefined) return undefined;
+    return ctx.text(
+        i18nKey("bots.usedCommand", {
+            user: ctx.mentionsAsTyped(`@UserId(${command.initiator})`),
+            command: command.name,
+        }),
+    );
+}
+
+/**
  * A message as MessageGroup shows it, with its sender: a kind with a bubble of its own in it
  * (`kindMessage`), any other as a text bubble, with its text (`kindText` in the app's words, else
  * `contentText`).
@@ -533,6 +559,7 @@ export function messageRow(
         ...revealed,
         reactions: reactionChips(msg.reactions, ctx),
         tips: tipChips(msg.tips, ctx),
+        byline: botByline(msg, ctx),
         ...threadFields(msg, ctx),
         ...quote,
     });
@@ -544,6 +571,9 @@ export function messageRow(
         message: {
             id: String(msg.messageId),
             kind: "text",
+            // a bot still working on its reply: the typing dots
+            typing: msg.content.kind === "bot_placeholder_content",
+            byline: botByline(msg, ctx),
             text: kindText(msg.content, ctx) ?? messageText(msg.content, ctx),
             time: ctx.time(evt.timestamp),
             status,
@@ -617,6 +647,7 @@ type KindBase = {
     deleted: false;
     revealed?: true;
     barNote?: string;
+    byline?: string;
     deletedBy?: string;
     deletedAt?: string;
     /** Its tick (MessageStamp), on the kinds the reader can send. */

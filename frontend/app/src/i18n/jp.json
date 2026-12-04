@@ -321,6 +321,7 @@
             "title": "コミュニティにボットを追加する",
             "titleDirect": "このボットとやり取りするための権限を選択してください"
         },
+        "badge": "ボット",
         "builder": {
             "addAnother": "追加する",
             "addChoice": "選択肢を追加",
@@ -563,6 +564,7 @@
             "select": "更新するボットを選択",
             "title": "{name} を更新"
         },
+        "usedCommand": "{user} が /{command} を使用しました",
         "view": {
             "close": "近い",
             "title": "ボットの詳細"
@@ -2918,10 +2920,12 @@
                     "changeRoles": "メンバーのロールを変更",
                     "updateGroup": "グループ情報を編集",
                     "inviteUsers": "人を招待",
+                    "addMembers": "メンバーを追加",
                     "removeMembers": "メンバーを削除・ブロック",
                     "deleteMessages": "メッセージを削除",
                     "pinMessages": "メッセージをピン留め",
                     "reactToMessages": "メッセージにリアクション",
+                    "tipMessages": "メッセージにチップを送る",
                     "mentionAllMembers": "@everyone をメンション",
                     "startVideoCall": "通話を開始"
                 },

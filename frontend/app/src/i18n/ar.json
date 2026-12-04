@@ -321,6 +321,7 @@
             "title": "إضافة بوت إلى المجتمع",
             "titleDirect": "اختر الأذونات للتفاعل مع هذا الروبوت"
         },
+        "badge": "بوت",
         "builder": {
             "addAnother": "أضف آخر",
             "addChoice": "أضف خيارا",
@@ -563,6 +564,7 @@
             "select": "حدد الروبوت للتحديث",
             "title": "تحديث {name}"
         },
+        "usedCommand": "استخدم {user} الأمر /{command}",
         "view": {
             "close": "يغلق",
             "title": "تفاصيل البوت"
@@ -2918,10 +2920,12 @@
                     "changeRoles": "تغيير أدوار الأعضاء",
                     "updateGroup": "تعديل معلومات المجموعة",
                     "inviteUsers": "دعوة الأشخاص",
+                    "addMembers": "إضافة أعضاء",
                     "removeMembers": "إزالة الأعضاء أو حظرهم",
                     "deleteMessages": "حذف الرسائل",
                     "pinMessages": "تثبيت الرسائل",
                     "reactToMessages": "التفاعل مع الرسائل",
+                    "tipMessages": "منح إكراميات على الرسائل",
                     "mentionAllMembers": "الإشارة إلى @everyone",
                     "startVideoCall": "بدء المكالمات"
                 },

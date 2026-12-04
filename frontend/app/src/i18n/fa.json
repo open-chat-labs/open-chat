@@ -321,6 +321,7 @@
             "title": "اضافه کردن ربات به انجمن",
             "titleDirect": "مجوزهایی را برای تعامل با این ربات انتخاب کنید"
         },
+        "badge": "ربات",
         "builder": {
             "addAnother": "دیگری اضافه کنید",
             "addChoice": "یک انتخاب اضافه کنید",
@@ -563,6 +564,7 @@
             "select": "ربات را برای به روز رسانی انتخاب کنید",
             "title": "به‌روزرسانی {name}"
         },
+        "usedCommand": "{user} از /{command} استفاده کرد",
         "view": {
             "close": "بستن",
             "title": "جزئیات ربات"
@@ -2918,10 +2920,12 @@
                     "changeRoles": "تغییر نقش اعضا",
                     "updateGroup": "ویرایش اطلاعات گروه",
                     "inviteUsers": "دعوت افراد",
+                    "addMembers": "افزودن اعضا",
                     "removeMembers": "حذف یا مسدود کردن اعضا",
                     "deleteMessages": "حذف پیام‌ها",
                     "pinMessages": "سنجاق کردن پیام‌ها",
                     "reactToMessages": "واکنش به پیام‌ها",
+                    "tipMessages": "انعام دادن به پیام‌ها",
                     "mentionAllMembers": "اشاره به @everyone",
                     "startVideoCall": "شروع تماس"
                 },

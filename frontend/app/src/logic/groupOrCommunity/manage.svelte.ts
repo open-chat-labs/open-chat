@@ -60,8 +60,8 @@ export type ManageNavInput = {
 
 /**
  * The pages offered, grouped as the design has them: everyday running (General) and setup most
- * people rarely touch (Advanced). Someone who can't edit gets the About page, and the rules and
- * gates read-only; permissions are only for someone who can edit.
+ * people rarely touch (Advanced). Someone who can't edit gets the About page, and the rules, gates
+ * and permissions read-only.
  */
 export function manageNav({
     access,
@@ -85,7 +85,7 @@ export function manageNav({
         ...(embedded ? [] : [{ section: "rules" as const, label: "rules" as const }]),
     ];
     const advanced: ManageNavItem[] = [
-        ...(edit ? [{ section: "permissions" as const, label: "permissions" as const }] : []),
+        { section: "permissions", label: "permissions" },
         { section: "gates", label: "gates" },
         ...(embedded ? [] : [{ section: "bots" as const, label: "bots" as const }]),
         ...(canManageWebhooks && !embedded

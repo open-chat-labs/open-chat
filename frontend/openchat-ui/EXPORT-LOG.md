@@ -1593,6 +1593,21 @@
 - `SwapOffer`: the amounts as a button take Enter and Space as a button does, and are a static `role="button"` (two branches over one `legsBody` snippet), so svelte-check has no a11y warning for them.
 - `lib/hoverBar`: `barPlacement` and `overBubble` take the bar's width (`barW`, default `BAR_W`, the widest bar). `MessageGroup` measures the bar it shows once it's laid out and places it again at that width, so a bar with fewer buttons sits at the bubble's end too; the pointer's way to a bar beside a deleted placeholder uses it as well.
 - Used by the app: the web conversation's swap offers open a details dialog (DialogShell, ProgressTimeline); every message's hover bar.
+
+## 2026-12-03 — ChatBubble, MessageGroup, Banner and ComposerBar: bot messages (#10805), by hand
+- `ChatBubble`: `typing` (optional). A bot still working on its reply shows `TypingIndicator`'s bubble in the bubble's place, with `text` as its label.
+- `MessageGroup`: `botBadge` (optional), a label (resource key or literal text). With it, the bot mark (`--icon-bot`, accent, 14px) follows the sender's name, labelled by it.
+- `GroupMessage`: `byline` (optional), a line over the message in small `--ink-3` text, truncated. It carries a bot reply's "@alice used /poll".
+- `Banner`: `body` (optional), a snippet with the text as the host renders it (markdown, links), shown in its place.
+- `ComposerBar`: `bannerBody` and `onBannerDismiss` (optional), passed to its banner as `body` and `onDismiss`.
+- `meta.json` updated (the four).
+- Used by the app: bot replies in the conversation (both trees). The placeholder while a bot works, the bot mark by its name, who used which command over its reply, and its ephemeral reply over the composer for a minute with a ×.
+
+## 2026-12-03 — GroupSettingsDialog: tipping and adding members on the Permissions page (#10823), by hand
+- `GroupSettingsDialog`: two general rows for a group or channel, drawn like the others: "Tip messages" (`tip`, Moderation, default member) and "Add members" (`addMembers`, Members, default admin). The Add members row shows only with the new `addMembers` prop (optional, default false): a channel whose members can be added, not only invited. New strings `ui.groupSettingsDialog.perm.tip` and `perm.addMembers`.
+- The general rows move to the module script as the exported `GENERAL_PERMISSIONS` (they were the instance's `GENERAL`), so the app can check that it saves every row the dialog shows. They draw as before.
+- `meta.json` updated (`addMembers`).
+- Used by the app: Manage's Permissions page, editable for whoever may change the permissions and read only for everyone else (members now reach it from the nav too).
 - Not in the design export: to take back to it.
 
 ## 2026-12-03 — ProposalMessage: collapsed (#10809), by hand
