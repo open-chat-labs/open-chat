@@ -34,9 +34,12 @@ const ctx: ConversationContext = {
     threads: true,
     undeleting: () => false,
     referralLink: "https://oc.app/?ref=me",
+    relayed: () => undefined,
+    linkedUserName: (id) => id,
     twitchParent: "oc.app",
     proposalTopics: new Map(),
     proposalVote: () => undefined,
+    proposalCollapsed: () => false,
     dailyResult: () => ({ verification: { kind: "pending" }, drawable: true, offersPlay: false }),
     token: () => undefined,
 };
@@ -312,6 +315,59 @@ describe("the rows kept per event", () => {
         const ended = rows.row("k", evt, "sent", { ...ctx, now: 10 * MINUTE });
         expect(ended).not.toBe(later);
         expect(ended.message).toMatchObject({ canVote: false });
+    });
+
+    /** #10809 invariant 1: a prize whose end time has passed never offers Claim. */
+    test("are made again as a prize's time left changes, and offer no Claim once it's over", () => {
+        const MINUTE = 60_000;
+        const rows = new RowCache();
+        const evt = message({
+            kind: "prize_content",
+            prizesRemaining: 1,
+            prizesPending: 0,
+            diamondOnly: false,
+            lifetimeDiamondOnly: false,
+            uniquePersonOnly: false,
+            streakOnly: 0,
+            winnerCount: 0,
+            userIsWinner: false,
+            token: "ICP",
+            ledger: "icp",
+            endDate: BigInt(10 * MINUTE),
+            minChitEarned: 0,
+        });
+        const priced = {
+            ...ctx,
+            token: () => ({ symbol: "ICP", logo: "icp.svg", amount: () => "1", usd: () => "" }),
+        };
+        const first = rows.row("k", evt, "sent", { ...priced, now: 0 });
+        expect(first.message).toMatchObject({ canClaim: true });
+        // the same time left ("10m"): the same row
+        expect(rows.row("k", evt, "sent", { ...priced, now: 1000 })).toBe(first);
+        const later = rows.row("k", evt, "sent", { ...priced, now: 5 * MINUTE });
+        expect(later).not.toBe(first);
+        const ended = rows.row("k", evt, "sent", { ...priced, now: 10 * MINUTE });
+        expect(ended.message).toMatchObject({ canClaim: false, endsIn: "" });
+    });
+
+    test("are made again as a proposal is collapsed or expanded", () => {
+        const rows = new RowCache();
+        const evt = message({
+            kind: "proposal_content",
+            governanceCanisterId: "gov",
+            proposal: {
+                kind: "nns",
+                topic: 4,
+                title: "T",
+                proposer: "n1",
+                deadline: 0,
+                tally: { yes: 0, no: 0, total: 1, timestamp: 0n },
+            } as ProposalContent["proposal"],
+        });
+        const first = rows.row("k", evt, "sent", ctx);
+        const collapsed = rows.row("k", evt, "sent", { ...ctx, proposalCollapsed: () => true });
+        expect(collapsed).not.toBe(first);
+        expect(collapsed.message).toMatchObject({ collapsed: true });
     });
 
     test("are made again as the names a row shows besides its sender's load", () => {

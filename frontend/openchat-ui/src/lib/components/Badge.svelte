@@ -7,15 +7,17 @@
     label?: string;
     variant?: 'count' | 'tag' | 'neutral' | 'chit' | 'dot' | 'verified';
     short?: boolean;
+    /** count only: grey, not the accent (a muted chat's or thread's unread count). */
+    muted?: boolean;
   }
 
-  let { label = '', variant = 'count', short = false }: Props = $props();
+  let { label = '', variant = 'count', short = false, muted = false }: Props = $props();
   const t = useT();
 </script>
 
 <div class="badge">
   {#if variant === 'count'}
-    <span class="count">{label}</span>
+    <span class="count" class:muted>{label}</span>
   {:else if variant === 'tag' || variant === 'neutral'}
     <span class="chip {variant}">{t(label)}</span>
   {:else if variant === 'chit'}
@@ -50,6 +52,12 @@
     background: var(--accent);
     color: var(--on-accent);
     font: var(--weight-bold) var(--text-xs) / 1 var(--font-sans);
+
+    // TODO(design): a muted count; the grey of SegmentedTabs' unpicked counts
+    &.muted {
+      background: var(--overlay-2);
+      color: var(--ink-3);
+    }
   }
 
   .chip {

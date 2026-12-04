@@ -1,9 +1,13 @@
 import { proposalTopicLabel, type EventWrapper, type Message } from "@client";
 import {
+    linkedQuotes,
     messageRow,
     isOpenThread,
+    prizeCountdown,
     proposalVoting,
+    quoteAuthor,
     quoteText,
+    rowSender,
     threadFaces,
     type ConversationContext,
     type DailyResultView,
@@ -15,8 +19,8 @@ import {
  * The conversation's rows, kept per event while nothing a row shows changes (the event, its
  * status, the names in it, its quote's text with the mentions named, its sender's picture, and its
  * thread link's state: whether it's the thread open and its unread replies, whether a deleted
- * message is being undeleted, and a proposal's type, the reader's vote on it this session and how long
- * its voting has left, which the screen's clock moves on), so a row stays the same object, and its bubble isn't redone, as users and other chat state update. The screen clears it when the wording, the day or the chat changes.
+ * message is being undeleted, a proposal's type, the reader's vote on it this session, how long
+ * its voting has left and whether it's collapsed, and how long a prize has left: the screen's clock moves those on), so a row stays the same object, and its bubble isn't redone, as users and other chat state update. The screen clears it when the wording, the day or the chat changes.
  */
 export class RowCache {
     #rows = new Map<
@@ -41,11 +45,14 @@ export class RowCache {
     ): MessageRow {
         const msg = evt.event;
         const reply = msg.repliesTo;
-        const name = (userId: string) => (userId === ctx.me ? ctx.you : ctx.userName(userId));
         // a quote's mentions are named from the users and user groups, which can load after the row
-        // is made; the sender's picture goes with their name: one loading late redoes their rows
+        // is made; the sender's picture goes with their name: one loading late redoes their rows,
+        // as does the profile of the account a relayed message came from (or its linking); so do
+        // the names in the messages it links to
         const quoted = reply?.kind === "rehydrated_reply_context" ? reply : undefined;
-        const names = `${ctx.userName(msg.sender)}\n${quoted ? `${name(quoted.senderId)}\n${quoteText(quoted.content, ctx)}` : ""}\n${ctx.avatar(msg.sender) ?? ""}\n${namedInRow(msg, ctx).join("\n")}`;
+        const sender = rowSender(msg, ctx);
+        const linked = linkedQuotes(msg, ctx).map((l) => `${l.name}\n${l.text}`);
+        const names = `${sender.side}\n${sender.senderName}\n${quoted ? `${quoteAuthor(quoted.senderId, quoted.senderContext, ctx)}\n${quoteText(quoted.content, ctx)}` : ""}\n${sender.avatarUrl ?? ""}\n${sender.color}\n${namedInRow(msg, ctx).join("\n")}\n${linked.join("\n")}`;
         // another thread opening, or a thread's replies being read, redoes only the rows it concerns;
         // so does the picture of someone in it loading after the row is made (its link's faces)
         const thread =
@@ -54,13 +61,16 @@ export class RowCache {
                 : `${isOpenThread(msg, ctx.openThread)}|${ctx.unreadInThread(msg.messageIndex)}|${threadFaces(msg.thread, ctx).join(" ")}`;
         // a deleted message's tombstone says while it's being undeleted
         const undeleting = msg.content.kind === "deleted_content" && ctx.undeleting(msg.messageId);
-        // a proposal's type (the chat's names load late), a vote cast on it this session, and how
-        // long its voting has left ("" once it's over)
+        // a proposal's type (the chat's names load late), a vote cast on it this session, how long
+        // its voting has left ("" once it's over) and whether it's collapsed; a prize's time left
+        // ("" once it's over, when Claim goes)
         const content = msg.content;
         const proposal =
             content.kind === "proposal_content"
-                ? `${ctx.proposalVote(msg.messageId) ?? ""}|${proposalTopicLabel(content, ctx.proposalTopics)}|${proposalVoting(content.proposal.deadline, ctx.now).left}`
-                : "";
+                ? `${ctx.proposalVote(msg.messageId) ?? ""}|${proposalTopicLabel(content, ctx.proposalTopics)}|${proposalVoting(content.proposal.deadline, ctx.now).left}|${ctx.proposalCollapsed(msg)}`
+                : content.kind === "prize_content" || content.kind === "prize_content_initial"
+                  ? prizeKey(prizeCountdown(content.endDate, ctx.now))
+                  : "";
         // a daily puzzle result's check against the results index landing, and whether it still
         // offers today's puzzle
         const result =
@@ -85,6 +95,10 @@ export class RowCache {
     clear(): void {
         this.#rows.clear();
     }
+}
+
+function prizeKey(countdown: { endsIn: string; endingSoon: boolean }): string {
+    return `${countdown.endsIn}|${countdown.endingSoon}`;
 }
 
 function dailyResultKey(view: DailyResultView): string {

@@ -10,11 +10,12 @@
     import { _ } from "svelte-i18n";
     import Close from "svelte-material-icons/Close.svelte";
     import { i18nKey } from "../../i18n/i18n";
+    import { proposalActionCategories } from "../../stores/proposalSections";
     import {
-        proposalActionCategories,
-        type ProposalActionCategory,
-    } from "../../stores/proposalSections";
-    import { OC_GOVERNANCE_CANISTER_ID } from "../../utils/sns";
+        PROPOSAL_SECTION_LABELS,
+        proposalFilterSections,
+        proposalTypesInSections,
+    } from "@src/logic/proposal/proposalFilters";
     import Checkbox from "../Checkbox.svelte";
     import CollapsibleCard from "../CollapsibleCard.svelte";
     import HoverIcon from "../HoverIcon.svelte";
@@ -29,59 +30,10 @@
 
     let { selectedChat, onClose }: Props = $props();
 
-    type SectionLabels = Record<ProposalActionCategory, string>;
-
-    const sectionLabels: SectionLabels = {
-        all: "",
-        unknown: "proposal.unknownActionCategory",
-        builtIn: "proposal.builtInAction",
-        userIndex: "proposal.userIndexAction",
-        groupIndex: "proposal.groupIndexAction",
-        notifications: "proposal.notificationsAction",
-        proposalsBot: "proposal.proposalsBotAction",
-        storageIndex: "proposal.storageIndexAction",
-        cyclesDispenser: "proposal.cyclesDispenserAction",
-        registry: "proposal.registryAction",
-        neuronController: "proposal.neuronControllerAction",
-        openchatInstaller: "proposal.openchatInstallerAction",
-    };
-
     const client = getContext<OpenChat>("client");
     let topics = $derived([...$proposalTopicsStore]);
-    let groupTopics = $derived(
-        selectedChat.kind !== "direct_chat" &&
-            selectedChat.subtype?.governanceCanisterId === OC_GOVERNANCE_CANISTER_ID,
-    );
-
-    let grouped = $derived([
-        ...client.groupBy(topics, ([id, _]) => {
-            if (!groupTopics) return "all";
-
-            if (id < 1000) {
-                return "builtIn";
-            } else if (id < 2000) {
-                return "userIndex";
-            } else if (id < 3000) {
-                return "groupIndex";
-            } else if (id < 4000) {
-                return "notifications";
-            } else if (id < 5000) {
-                return "proposalsBot";
-            } else if (id < 6000) {
-                return "storageIndex";
-            } else if (id < 7000) {
-                return "cyclesDispenser";
-            } else if (id < 8000) {
-                return "registry";
-            } else if (id < 9000) {
-                return "neuronController";
-            } else if (id < 10000) {
-                return "openchatInstaller";
-            } else {
-                return "unknown";
-            }
-        }),
-    ]);
+    let groupTopics = $derived(proposalTypesInSections(selectedChat));
+    let grouped = $derived(proposalFilterSections(topics, groupTopics));
 
     function kebab(name: string): string {
         return `topic_${name.toLowerCase().split(" ").join("_")}`;
@@ -111,7 +63,7 @@
             <CollapsibleCard
                 onToggle={() => proposalActionCategories.toggle(category)}
                 open={$proposalActionCategories[category]}
-                headerText={i18nKey(sectionLabels[category])}>
+                headerText={i18nKey(PROPOSAL_SECTION_LABELS[category])}>
                 {#each topicsInCategory as [id, label]}
                     <div class="toggle">
                         <Checkbox

@@ -741,6 +741,7 @@ import {
     swapUnconfirmed,
     swapMinimumOut,
 } from "./utils/swap";
+import { chatsInScope } from "./utils/chatList";
 import { searchTermToSend } from "./utils/searchTerm";
 import { joinGroupFailureMessage, postLoginJoin } from "./utils/join";
 import { rulesAgreedOnJoining, rulesToAccept } from "./utils/rulesOnJoining";
@@ -2021,24 +2022,9 @@ export class OpenChat {
             this.#loadStorageLimits();
             void this.#updateRulesAgreed({ kind: "read" });
             this.#worker.send({ kind: "loadFailedMessages" }).then((res) => {
-                const queueing = this.#offlineSendQueue !== undefined;
-                const queued = new MessageContextMap<Set<bigint>>();
                 localUpdates.initialiseFailedMessages(
-                    MessageContextMap.fromMap(res).map((context, rec) => {
-                        const m = new Map<bigint, EventWrapper<Message>>();
-                        for (const [k, { queued: isQueued, ...event }] of Object.entries(rec)) {
-                            const messageId = BigInt(k);
-                            m.set(messageId, event);
-                            // The old UIs show a queued one failed, with Retry, as they always have
-                            if (queueing && isQueued) {
-                                const ids = queued.get(context) ?? new Set<bigint>();
-                                ids.add(messageId);
-                                queued.set(context, ids);
-                            }
-                        }
-                        return m;
-                    }),
-                    queued,
+                    MessageContextMap.fromMap(res),
+                    this.#offlineSendQueue !== undefined,
                 );
                 this.#offlineSendQueue?.start();
             });
@@ -2206,11 +2192,6 @@ export class OpenChat {
     // Sends the messages sent without a connection once the app is back online. Only with
     // `queueOfflineSends` (the new UIs).
     #offlineSendQueue: OfflineSendQueue | undefined;
-    // What a queued message was sent with that it doesn't keep: its mentions, and the rules
-    // accepted for it. Lost on a reload, after which it's sent without mentions, and one needing
-    // rules accepted shows failed, unless the user agreed to them as they joined the chat, which
-    // is kept on the device (see #resendQueued).
-    #queuedSendExtras = new Map<bigint, { mentioned: User[]; acceptedRules?: AcceptedRules }>();
     // How many sends of each queued message in a row have got no response while the app said it
     // was online (`staysQueued`)
     #onlineTransportFailures = new Map<bigint, number>();
@@ -2308,7 +2289,6 @@ export class OpenChat {
         // Before the pre-logout tasks, which remove the push token
         this.#onlineWaits.abort();
         this.#offlineSendQueue?.stop();
-        this.#queuedSendExtras.clear();
         this.#rulesRefusedFailures.clear();
         this.#onlineTransportFailures.clear();
         this.#resendsInFlight.clear();
@@ -6655,7 +6635,8 @@ export class OpenChat {
     /**
      * Forwards a message to each of these chats without opening them (the native forward sheet's
      * several picks): a copy marked forwarded, then the note, if any, as a message of its own once
-     * the copy is in, mentioning those typed in it as @username who are members of that chat. Each
+     * the copy is in, mentioning those typed in it as @username who are members of that chat. A chat
+     * named more than once gets one copy. Each
      * chat's draft is left as it was (the note doesn't reply to its reply). If that's more sends
      * than the send throttle allows now, nothing is sent (`throttled`). Otherwise it settles once
      * every chat has answered, and never rejects: `forwarded` if every copy (and note) went. One
@@ -6668,12 +6649,13 @@ export class OpenChat {
         note: string,
     ): Promise<ForwardMessageOutcome> {
         const text = note.trim();
-        const sends = chatIds.length * (text === "" ? 1 : 2);
+        const targets = [...new ChatSet(chatIds)];
+        const sends = targets.length * (text === "" ? 1 : 2);
         if (sends > sendsLeftNow(isDiamondStore.value)) return { kind: "throttled" };
         const sent = (resp: SendMessageResponse) =>
             resp.kind === "success" || resp.kind === "transfer_success";
         const results = await Promise.all(
-            chatIds.map(async (chatId) => {
+            targets.map(async (chatId) => {
                 const context = { chatId };
                 try {
                     const copied = await this.#sendForwardedCopy(context, msg);
@@ -6881,7 +6863,7 @@ export class OpenChat {
                     chatId,
                     event,
                     threadRootMessageIndex,
-                    queued: localUpdates.isQueued(context, event.event.messageId),
+                    queued: localUpdates.queuedSendExtras(context, event.event.messageId),
                 });
             }
         }
@@ -7068,9 +7050,10 @@ export class OpenChat {
                     : [];
             // the *original* event leaves the failed store, and the *new* one is unconfirmed. The
             // device keeps the failed one until the send has gone (the agent removes it then), so
-            // a reload or the app closing meanwhile doesn't lose it (#10591).
+            // a reload or the app closing meanwhile doesn't lose it (#10591). Its pictures' object
+            // URLs stay: the new one shows them (#10811).
             withPausedStores(() => {
-                localUpdates.deleteFailedMessage(messageContext, message.messageId);
+                localUpdates.deleteFailedMessage(messageContext, message.messageId, "keep");
                 localUpdates.replaceFailedMessages(messageContext, kept);
                 localUpdates.addUnconfirmed(messageContext, messageEvent);
                 // the user's own, read, as a first send marks it (#postSendMessage): sent again
@@ -7364,7 +7347,7 @@ export class OpenChat {
                 chatId: context.chatId,
                 event,
                 threadRootMessageIndex: context.threadRootMessageIndex,
-                queued: localUpdates.isQueued(context, event.event.messageId),
+                queued: localUpdates.queuedSendExtras(context, event.event.messageId),
             });
         }
     }
@@ -8163,23 +8146,23 @@ export class OpenChat {
         );
     }
 
-    // Queues a message the user sent: kept with the failed ones, marked queued, on the device too
+    // Queues a message the user sent: kept with the failed ones, marked queued, with whom it
+    // mentions and the rules accepted for it, on the device too, so a reload keeps them (#10811)
     #queueMessage(
         context: MessageContext,
         event: EventWrapper<Message>,
         mentioned: User[],
         acceptedRules: AcceptedRules | undefined,
     ) {
-        const messageId = event.event.messageId;
-        localUpdates.addQueuedMessage(context, event);
-        messagesRead.removeUnconfirmedMessage(context, messageId);
-        this.#queuedSendExtras.set(messageId, { mentioned, acceptedRules });
+        const extras = { mentioned, acceptedRules };
+        localUpdates.addQueuedMessage(context, event, extras);
+        messagesRead.removeUnconfirmedMessage(context, event.event.messageId);
         void this.#worker.send({
             kind: "recordFailedMessage",
             chatId: context.chatId,
             event,
             threadRootMessageIndex: context.threadRootMessageIndex,
-            queued: true,
+            queued: extras,
         });
     }
 
@@ -8228,7 +8211,7 @@ export class OpenChat {
             .find((e) => e.event.messageId === messageId);
         if (event === undefined || !localUpdates.isQueued(context, messageId)) return "sent";
         const chat = allChatsStore.value.get(context.chatId);
-        const extras = this.#queuedSendExtras.get(messageId);
+        const extras = localUpdates.queuedSendExtras(context, messageId);
         if (chat === undefined) {
             // the chats aren't in yet (a start-up): it waits for them, tried again in a while.
             // Once they are, a chat that isn't among them has gone (left, deleted, blocked): the
@@ -8257,8 +8240,9 @@ export class OpenChat {
                 return "sent";
             }
         }
-        // The rules accepted for it, which a reload loses; rules the user agreed to as they joined
-        // the chat are kept on the device, so they still count (the new UIs' "Agree and join")
+        // The rules accepted for it, kept on the device with it; without those (it was queued
+        // where none were needed, or kept by a version that didn't keep them), rules the user
+        // agreed to as they joined the chat still count (the new UIs' "Agree and join")
         let acceptedRules = extras?.acceptedRules;
         if (
             !waitedForRules &&
@@ -8270,7 +8254,7 @@ export class OpenChat {
             // deleted meanwhile
             if (!localUpdates.isQueued(context, messageId)) return "sent";
         }
-        // Rules to accept, with none accepted for it (it was queued before a reload): it shows
+        // Rules to accept, with none accepted for it: it shows
         // failed, for the user to send it with Retry, which asks for the rules, rather than being
         // asked out of the blue when the connection is back
         if (
@@ -8285,7 +8269,6 @@ export class OpenChat {
         const timestamp = Date.now();
         // the rules accepted before, unless they've been asked for again since
         const sentWithRules = waitedForRules ? undefined : acceptedRules;
-        this.#queuedSendExtras.delete(messageId);
         const key = messageContextToString(context);
         this.#resendsInFlight.set(key, (this.#resendsInFlight.get(key) ?? 0) + 1);
         try {
@@ -8319,11 +8302,8 @@ export class OpenChat {
                 // nothing was sent, nor changed: it stays queued, to go with what it was sent with
                 // this time. Not the rules accepted before if they've been asked for again since:
                 // the next try would go with those, out of date, and be refused (#10599)
-                if (extras !== undefined) {
-                    this.#queuedSendExtras.set(messageId, {
-                        mentioned: extras.mentioned,
-                        acceptedRules: sentWithRules,
-                    });
+                if (extras !== undefined && extras.acceptedRules !== sentWithRules) {
+                    this.#queueMessage(context, event, extras.mentioned, sentWithRules);
                 }
                 return "throttled";
             }
@@ -8341,14 +8321,13 @@ export class OpenChat {
     // A queued message which can't be sent on its own shows failed instead, with Retry
     #queuedMessageFailed(context: MessageContext, event: EventWrapper<Message>) {
         localUpdates.unqueue(context, event.event.messageId);
-        this.#queuedSendExtras.delete(event.event.messageId);
         this.#onlineTransportFailures.delete(event.event.messageId);
         void this.#worker.send({
             kind: "recordFailedMessage",
             chatId: context.chatId,
             event,
             threadRootMessageIndex: context.threadRootMessageIndex,
-            queued: false,
+            queued: undefined,
         });
     }
 
@@ -8464,6 +8443,18 @@ export class OpenChat {
     markAllReadForCurrentScope() {
         withPausedStores(() => {
             chatSummariesStore.value.forEach((chat) => messagesRead.markAllRead(chat));
+        });
+    }
+
+    /**
+     * Marks every channel of the community read, whichever scope is showing: the community scope's
+     * chats (chatsInScope, whose spec pins that they are its channels only).
+     */
+    markAllReadForCommunity(id: CommunityIdentifier) {
+        withPausedStores(() => {
+            chatsInScope({ kind: "community", id }, allChatsStore.value, new ChatSet()).forEach(
+                (chat) => messagesRead.markAllRead(chat),
+            );
         });
     }
 

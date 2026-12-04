@@ -8,6 +8,7 @@ import {
     type CryptocurrencyDetails,
     type FileContent,
     type Message,
+    type MessageContext,
     type MessageContent,
     type P2PSwapContent,
     type PollContent,
@@ -33,10 +34,14 @@ export type MessageHandlers = {
     openUrl: (url: string) => void;
     /** Accepting or cancelling a swap offer. None leaves the card without its button. */
     swap?: (msg: Message, content: P2PSwapContent, action: "accept" | "cancel") => void;
+    /** A swap offer's details: who took it, its escrow transfers. None leaves them unoffered. */
+    swapDetails?: (msg: Message, content: P2PSwapContent) => void;
     claim: (msg: Message, e: MouseEvent) => void;
     /** A prize's claim is on its way (`claimsStore`). */
     claiming: (messageId: bigint) => boolean;
     vote: (msg: Message, content: PollContent, next: number[]) => void;
+    /** A public poll's View votes: who voted for what. None leaves the card without it. */
+    viewVotes?: (msg: Message, content: PollContent) => void;
     download: (content: FileContent) => void;
     /** The conversation's voice player: one voice message plays at a time. */
     voice: VoicePlayer;
@@ -44,6 +49,8 @@ export type MessageHandlers = {
     voteOnProposal?: (msg: Message, content: ProposalContent, adopt: boolean) => void;
     /** A proposal's details: its page on the IC dashboard. */
     openProposal?: (content: ProposalContent) => void;
+    /** A collapsed proposal pressed: open it. */
+    expandProposal?: (msg: Message) => void;
     /** A daily puzzle result card's Play: today's puzzle of its game. None leaves the card without it. */
     playPuzzle?: (gameId: string) => void;
 };
@@ -78,10 +85,14 @@ export function withHandlers(
         }
         case "p2p_swap_content": {
             const swap = handlers.swap;
+            const details = handlers.swapDetails;
+            const onDetails =
+                details === undefined ? {} : { onDetails: () => details(msg, content) };
             return swap === undefined
-                ? ({ ...row.message, canAct: false } as GroupMessage)
+                ? ({ ...row.message, ...onDetails, canAct: false } as GroupMessage)
                 : ({
                       ...row.message,
+                      ...onDetails,
                       onAccept: () => swap(msg, content, "accept"),
                       onCancel: () => swap(msg, content, "cancel"),
                   } as GroupMessage);
@@ -94,11 +105,17 @@ export function withHandlers(
                 },
                 onClaim: (e: MouseEvent) => handlers.claim(msg, e),
             } as GroupMessage;
-        case "poll_content":
+        case "poll_content": {
+            const viewVotes = handlers.viewVotes;
+            // an anonymous poll never offers its voters, whatever the card shows
             return {
                 ...row.message,
                 onVote: (next: number[]) => handlers.vote(msg, content, next),
+                ...(viewVotes === undefined || content.config.anonymous
+                    ? {}
+                    : { onViewVotes: () => viewVotes(msg, content) }),
             } as GroupMessage;
+        }
         case "file_content":
             return { ...row.message, onDownload: () => handlers.download(content) } as GroupMessage;
         case "daily_result": {
@@ -110,6 +127,7 @@ export function withHandlers(
         case "proposal_content": {
             const vote = handlers.voteOnProposal;
             const open = handlers.openProposal;
+            const expand = handlers.expandProposal;
             return {
                 ...row.message,
                 ...(vote === undefined
@@ -119,6 +137,7 @@ export function withHandlers(
                               vote(msg, content, side === "adopt"),
                       }),
                 ...(open === undefined ? {} : { onDetails: () => open(content) }),
+                ...(expand === undefined ? {} : { onExpand: () => expand(msg) }),
             } as GroupMessage;
         }
         case "audio_content": {
@@ -191,8 +210,8 @@ export function bodyMarkdown(content: MessageContent, message: GroupMessage): st
 }
 
 /**
- * A failed message's Retry, where its kind has one: a text bubble's line, a file or media tile's
- * button. None for the other kinds.
+ * A failed message's Retry, where its kind has one: a text bubble's line, a file, voice or media
+ * tile's button. None for the other kinds.
  */
 export function retryFor(
     message: GroupMessage,
@@ -207,6 +226,7 @@ export function retryFor(
         case "video":
         case "gif":
         case "file":
+        case "voice":
             return { onRetry: retry };
         default:
             return {};
@@ -235,14 +255,60 @@ export function quoteTarget(
 ): QuoteTarget | undefined {
     const reply = msg.repliesTo;
     if (reply?.kind !== "rehydrated_reply_context") return undefined;
-    const source = reply.sourceContext;
+    return messageTarget(
+        reply.sourceContext,
+        reply.messageIndex,
+        chatId,
+        scope,
+        threadRootMessageIndex,
+    );
+}
+
+/** Where a message (in `source`) is gone to from the list of `chatId`'s chat or thread. */
+function messageTarget(
+    source: MessageContext,
+    messageIndex: number,
+    chatId: ChatIdentifier,
+    scope: ChatListScope["kind"],
+    threadRootMessageIndex: number | undefined,
+): QuoteTarget {
     if (
         chatIdentifiersEqual(source.chatId, chatId) &&
         source.threadRootMessageIndex === threadRootMessageIndex
     ) {
-        return { kind: "here", messageIndex: reply.messageIndex };
+        return { kind: "here", messageIndex };
     }
-    return { kind: "elsewhere", url: routeForMessage(scope, source, reply.messageIndex) };
+    return { kind: "elsewhere", url: routeForMessage(scope, source, messageIndex) };
+}
+
+/**
+ * The OpenChat messages a message links to (`linkedQuotes`), tapped, go to their messages as a
+ * reply's quote does (`go`, with `quoteTarget`'s targets), where the old trees' MessagePreview
+ * followed the link. Nothing for a message that links to none.
+ */
+export function linkedFor(
+    msg: Pick<Message, "messagePreviews">,
+    chatId: ChatIdentifier,
+    scope: ChatListScope["kind"],
+    threadRootMessageIndex: number | undefined,
+    go: (target: QuoteTarget) => void,
+): { onOpenLinked?: (index: number) => void } {
+    if (msg.messagePreviews.length === 0) return {};
+    return {
+        onOpenLinked: (index) => {
+            const p = msg.messagePreviews[index];
+            if (p === undefined) return;
+            go(
+                messageTarget(
+                    { chatId: p.chatId, threadRootMessageIndex: p.threadRootMessageIndex },
+                    p.message.messageIndex,
+                    chatId,
+                    scope,
+                    threadRootMessageIndex,
+                ),
+            );
+        },
+    };
 }
 
 /**

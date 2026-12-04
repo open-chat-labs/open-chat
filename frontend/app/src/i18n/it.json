@@ -215,6 +215,10 @@
         "unlinkFailed": "Impossibile scollegare l'account"
     },
     "builders": {
+        "noTokens": {
+            "title": "Non hai ancora nessun token",
+            "body": "Ricevine prima qualcuno nel tuo wallet, poi potrai inviarli, finanziare un premio o proporre uno scambio."
+        },
         "paymentRefused": "Impossibile allegarlo. Controlla l'importo e il tuo saldo, poi riprova.",
         "replace": {
             "confirm": "Sostituisci",
@@ -317,6 +321,7 @@
             "title": "Aggiungi bot alla community",
             "titleDirect": "Scegli i permessi per interagire con questo bot"
         },
+        "badge": "Bot",
         "builder": {
             "addAnother": "Aggiungine un altro",
             "addChoice": "Aggiungi una scelta",
@@ -559,6 +564,7 @@
             "select": "Seleziona il bot da aggiornare",
             "title": "Aggiorna {name}"
         },
+        "usedCommand": "{user} ha usato /{command}",
         "view": {
             "close": "Vicino",
             "title": "Dettagli del bot"
@@ -1415,6 +1421,7 @@
         "searchForCommunityMember": "Cerca un membro della comunità",
         "searchForUser": "Cerca un utente",
         "shareTab": "Condividere",
+        "shareToChat": "Condividi in una chat",
         "tooManyInvites": "Puoi avere solo 100 inviti in sospeso",
         "update": "Aggiorna {level}",
         "updateInfo": "Aggiorna le informazioni {level}",
@@ -2459,7 +2466,6 @@
             "resetLink": "Reimposta link",
             "resetHelp": "Il link attuale smette di funzionare. Chi è già entrato resta.",
             "linkReset": "Link reimpostato",
-            "gatesIgnored": "I requisiti di accesso non valgono per chi entra tramite link.",
             "linkFailed": "Impossibile caricare il link d'invito.",
             "retry": "Riprova",
             "notAllowed": {
@@ -2914,10 +2920,12 @@
                     "changeRoles": "Cambiare i ruoli",
                     "updateGroup": "Modificare le info del gruppo",
                     "inviteUsers": "Invitare persone",
+                    "addMembers": "Aggiungere membri",
                     "removeMembers": "Rimuovere o bloccare membri",
                     "deleteMessages": "Eliminare messaggi",
                     "pinMessages": "Fissare messaggi",
                     "reactToMessages": "Reagire ai messaggi",
+                    "tipMessages": "Lasciare mance ai messaggi",
                     "mentionAllMembers": "Menzionare @everyone",
                     "startVideoCall": "Avviare chiamate"
                 },
@@ -3299,6 +3307,7 @@
         "votersPublic": "Gli elettori saranno pubblici"
     },
     "preferredLanguage": "Lingua preferita",
+    "preferredLanguageCaps": "LINGUA",
     "premiumItem": {
         "botEmojis": "Pacchetto emoji bot",
         "customProfileBackground": "Sfondo del profilo personalizzato",
@@ -3364,6 +3373,29 @@
     },
     "profile": {
         "block": "Bloccare",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "Modifica profilo",
+            "lifetimeDiamond": "Diamond a vita",
+            "role": {
+                "channel": {
+                    "admin": "Amministratore del canale",
+                    "moderator": "Moderatore del canale",
+                    "owner": "Proprietario del canale"
+                },
+                "community": {
+                    "admin": "Amministratore della community",
+                    "moderator": "Moderatore della community",
+                    "owner": "Proprietario della community"
+                },
+                "group": {
+                    "admin": "Amministratore del gruppo",
+                    "moderator": "Moderatore del gruppo",
+                    "owner": "Proprietario del gruppo"
+                }
+            },
+            "streak": "Serie di {days} giorni"
+        },
         "chat": "Chiacchierata",
         "communities": "Comunità",
         "earnMore": "Guadagna di più",

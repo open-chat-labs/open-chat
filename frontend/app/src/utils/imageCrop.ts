@@ -9,8 +9,9 @@ export type CroppedImage = { url: string; data: Uint8Array };
 
 export const AVATAR_SIZE: Dimensions = { width: 150, height: 150 };
 export const BANNER_SIZE: Dimensions = { width: 600, height: 300 };
-// desktop's (and the new web UI's) profile background; the mobile app saves it as a banner
-export const PROFILE_BACKGROUND_SIZE: Dimensions = { width: 600, height: 800 };
+// the profile background, the same in every tree, so one tree's upload isn't cropped badly in
+// another (#10824)
+export const PROFILE_BACKGROUND_SIZE: Dimensions = { width: 600, height: 300 };
 
 /** The picked file as a data URL, for the cropper to show. */
 export function readImageFile(file: File): Promise<string> {

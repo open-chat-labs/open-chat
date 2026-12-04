@@ -28,6 +28,7 @@ import {
     entryNoticeText,
     entryPermitted,
     entryPlaceholder,
+    entryTakesText,
     focusEntryOnOpen,
     MemberFinder,
     mentionsFor,
@@ -465,10 +466,11 @@ describe("sending what the composer holds", () => {
         };
     }
     const none = { content: undefined, shown: false };
+    const all = new Set<MessagePermission>(["text", "image", "file", "giphy", "prize"]);
 
     test("4c invariant 1: a thread's composer posts to the thread, never the chat", async () => {
         const c = client();
-        expect(await sendComposed(c, chat, thread, "hi", none)).toEqual({ kind: "posted" });
+        expect(await sendComposed(c, chat, thread, "hi", none, all)).toEqual({ kind: "posted" });
         expect(c.sendMessage).toHaveBeenCalledWith(thread, "hi", false, undefined, [], "prompt");
     });
 
@@ -476,13 +478,13 @@ describe("sending what the composer holds", () => {
         const c = client();
         const bob = { userId: "rrkah-fqaaa-aaaaa-aaaaq-cai", username: "bob", displayName: "Bob" };
         const text = `hi @UserId(${bob.userId})`;
-        await sendComposed(c, chat, thread, text, none, [bob]);
+        await sendComposed(c, chat, thread, text, none, all, [bob]);
         expect(c.sendMessage).toHaveBeenCalledWith(thread, text, false, undefined, [bob], "prompt");
     });
 
     test("is refused, keeping the draft, when the client doesn't post it", async () => {
         const c = client({ kind: "throttled" });
-        expect(await sendComposed(c, chat, { chatId: chat.id }, "hi", none)).toEqual({
+        expect(await sendComposed(c, chat, { chatId: chat.id }, "hi", none, all)).toEqual({
             kind: "refused",
             reason: "throttled",
         });
@@ -491,7 +493,7 @@ describe("sending what the composer holds", () => {
     test("is declined, keeping the draft quietly, when the rules or the PIN are turned down", async () => {
         for (const kind of ["rules_declined", "pin_cancelled"] as const) {
             expect(
-                await sendComposed(client({ kind }), chat, { chatId: chat.id }, "hi", none),
+                await sendComposed(client({ kind }), chat, { chatId: chat.id }, "hi", none, all),
             ).toEqual({ kind: "declined" });
         }
     });
@@ -500,10 +502,10 @@ describe("sending what the composer holds", () => {
         const c = client();
         const gif = { kind: "giphy_content", title: "cat" } as GiphyContent;
         expect(
-            await sendComposed(c, chat, thread, "so true", { content: gif, shown: true }),
+            await sendComposed(c, chat, thread, "so true", { content: gif, shown: true }, all),
         ).toEqual({ kind: "posted" });
         expect(c.sendMessage).toHaveBeenCalledWith(thread, "so true", false, gif, [], "prompt");
-        await sendComposed(c, chat, thread, "", { content: gif, shown: true });
+        await sendComposed(c, chat, thread, "", { content: gif, shown: true }, all);
         expect(c.sendMessage).toHaveBeenLastCalledWith(thread, undefined, false, gif, [], "prompt");
     });
 
@@ -516,7 +518,7 @@ describe("sending what the composer holds", () => {
     test("captions the attachment shown, with no text for an empty caption", async () => {
         const c = client();
         const file = { kind: "file_content" } as AttachmentContent;
-        await sendComposed(c, chat, { chatId: chat.id }, "", { content: file, shown: true });
+        await sendComposed(c, chat, { chatId: chat.id }, "", { content: file, shown: true }, all);
         expect(c.sendMessage).toHaveBeenCalledWith(
             { chatId: chat.id },
             undefined,
@@ -530,19 +532,23 @@ describe("sending what the composer holds", () => {
     test("sends nothing for a payment the composer doesn't show", async () => {
         const c = client();
         const prize = { kind: "prize_content_initial" } as AttachmentContent;
-        const sent = await sendComposed(c, chat, { chatId: chat.id }, "x", {
-            content: prize,
-            shown: false,
-        });
+        const sent = await sendComposed(
+            c,
+            chat,
+            { chatId: chat.id },
+            "x",
+            { content: prize, shown: false },
+            all,
+        );
         expect(sent).toEqual({ kind: "refused", reason: "payment_not_shown" });
         expect(c.sendMessage).not.toHaveBeenCalled();
     });
 
     test("in a direct chat with a bot, sends the bot its command, but not from a thread", async () => {
         const c = client({ kind: "posted" }, "bot1");
-        await sendComposed(c, chat, { chatId: chat.id }, "/go", none);
+        await sendComposed(c, chat, { chatId: chat.id }, "/go", none, all);
         expect(c.sendDirectBotMessage).toHaveBeenCalledWith({ chatId: chat.id }, "/go", false);
-        await sendComposed(c, chat, thread, "/go", none);
+        await sendComposed(c, chat, thread, "/go", none, all);
         expect(c.sendMessage).toHaveBeenCalledWith(thread, "/go", false, undefined, [], "prompt");
     });
 });
@@ -589,7 +595,7 @@ describe("where the entry is", () => {
         };
     }
 
-    test("can send where text is permitted", () => {
+    test("can send where anything may be sent", () => {
         expect(chatEntryState(client(), group, false, reader).canSend).toBe(true);
         const none = { ...reader, permissions: { message: nothing, thread: nothing } };
         expect(chatEntryState(client(), dm, false, none).canSend).toBe(false);
@@ -798,5 +804,91 @@ describe("sending a voice message", () => {
         expect(
             await sendVoiceRecording(client({ kind: "throttled" }), context, recording, "a"),
         ).toEqual({ kind: "refused", reason: "throttled" });
+    });
+});
+
+/**
+ * #10814 invariant 1: in a chat that lets a reader send images or files but not text, the composer
+ * offers those attachments and never sends text.
+ */
+describe("#10814 invariant 1: a chat that takes images and files but not text", () => {
+    const group = {
+        kind: "group_chat",
+        id: { kind: "group_chat", groupId: "g1" },
+        frozen: false,
+    } as ChatSummary;
+    const context: MessageContext = { chatId: group.id };
+    const media = new Set<MessagePermission>(["image", "video", "file"]);
+    const reader = {
+        suspended: false,
+        anonymous: false,
+        blockedUsers: new Set<string>(),
+        community: undefined,
+        recipient: undefined,
+        permissions: { message: media, thread: media },
+    };
+    const entryClient = {
+        isChatOrCommunityFrozen: () => false,
+        isPreviewing: () => false,
+        isLapsed: () => false,
+    };
+    const refused = { kind: "refused", reason: "text_not_permitted" };
+    const file = { kind: "file_content" } as AttachmentContent;
+
+    function client(bot?: string) {
+        return {
+            directChatWithBot: vi.fn(() => bot),
+            sendDirectBotMessage: vi.fn((): DirectBotMessageOutcome => ({ kind: "sent" })),
+            sendMessage: vi.fn(async (): Promise<SendMessageOutcome> => ({ kind: "posted" })),
+        };
+    }
+
+    test("keeps its composer, offering the attachments, without the text box", () => {
+        for (const thread of [false, true]) {
+            expect(entryBlock(chatEntryState(entryClient, group, thread, reader))).toBeUndefined();
+        }
+        expect(pickableAttachments(media)).toEqual(["media", "file"]);
+        expect(entryTakesText({ textPermitted: false, editing: false, attached: false })).toBe(
+            false,
+        );
+        // what's attached can be captioned
+        expect(entryTakesText({ textPermitted: false, editing: false, attached: true })).toBe(true);
+    });
+
+    test("never sends text, though it captions what's attached", async () => {
+        const c = client();
+        expect(
+            await sendComposed(
+                c,
+                group,
+                context,
+                "hi",
+                { content: undefined, shown: false },
+                media,
+            ),
+        ).toEqual(refused);
+        // an attachment the composer doesn't show isn't sent, so the text would go alone
+        expect(
+            await sendComposed(c, group, context, "hi", { content: file, shown: false }, media),
+        ).toEqual(refused);
+        expect(c.sendMessage).not.toHaveBeenCalled();
+
+        await sendComposed(c, group, context, "look", { content: file, shown: true }, media);
+        expect(c.sendMessage).toHaveBeenCalledWith(context, "look", false, file, [], "prompt");
+    });
+
+    test("never sends a bot its text either", async () => {
+        const c = client("bot1");
+        expect(
+            await sendComposed(
+                c,
+                group,
+                context,
+                "/go",
+                { content: undefined, shown: false },
+                media,
+            ),
+        ).toEqual(refused);
+        expect(c.sendDirectBotMessage).not.toHaveBeenCalled();
     });
 });
