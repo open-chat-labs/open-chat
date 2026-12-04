@@ -21,8 +21,12 @@
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
     import { ProfileForm } from "@src/logic/profile/profileForm.svelte";
-    import { ProfileImages, type ProfileImage } from "@src/logic/profile/profileImages.svelte";
-    import { BANNER_SIZE, readImageFile, type CropArea } from "@src/utils/imageCrop";
+    import {
+        PROFILE_IMAGE_SIZES,
+        ProfileImages,
+        type ProfileImage,
+    } from "@src/logic/profile/profileImages.svelte";
+    import { readImageFile, type CropArea } from "@src/utils/imageCrop";
     import { blobUrlPattern } from "@src/utils/openchatClient";
     import { getContext, onDestroy, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
@@ -112,13 +116,7 @@
         if (crop === undefined) return;
         const { target, source } = crop;
         closeCrop();
-        // the cover is a banner here, as components_mobile saves it
-        const outcome = await images.save(
-            target,
-            source,
-            area,
-            target === "cover" ? BANNER_SIZE : undefined,
-        );
+        const outcome = await images.save(target, source, area);
         if (outcome.kind === "failed") context.toast($_(outcome.reason));
     }
 
@@ -283,7 +281,7 @@
             open={crop.open}
             source={crop.source}
             title={crop.target === "cover" ? $_("native.you.editProfile.cover") : undefined}
-            aspect={crop.target === "cover" ? BANNER_SIZE.width / BANNER_SIZE.height : 1}
+            aspect={PROFILE_IMAGE_SIZES[crop.target].width / PROFILE_IMAGE_SIZES[crop.target].height}
             round={crop.target === "avatar"}
             onCrop={cropped}
             onClose={closeCrop} />

@@ -39,6 +39,17 @@
     dp: number;
     person: boolean;
   }
+
+  /** A route to an address on another chain (e.g. Solana, or one of an Ethereum address's chains), as the host offers
+   *  it. `id` is the request's `network` for it; `label` a resource key or text. `fee` is what it costs on top of the
+   *  amount and `deducted` what the network takes from what arrives, both in the token; a route without `fee` can't be
+   *  priced yet, so it can't be sent over. */
+  export interface SendRoute {
+    id: string;
+    label: string;
+    fee?: number;
+    deducted?: number;
+  }
 </script>
 
 <script lang="ts">
@@ -72,10 +83,10 @@
   ];
   const STEPS = ['ui.walletSend.stepDetails', 'ui.walletSend.stepSend'];
   type Chain = AddressNetwork;
-  const NET_NAME: Record<Chain, string> = { BTC: 'Bitcoin', ETH: 'Ethereum', XRP: 'XRP Ledger', ICP: 'Internet Computer' };
-  const ADDR_NAME: Record<Chain, string> = { BTC: 'Bitcoin', ETH: 'Ethereum', XRP: 'XRP', ICP: 'ICP' };
+  const NET_NAME: Record<Chain, string> = { BTC: 'Bitcoin', ETH: 'Ethereum', XRP: 'XRP Ledger', ICP: 'Internet Computer', SOL: 'Solana' };
+  const ADDR_NAME: Record<Chain, string> = { BTC: 'Bitcoin', ETH: 'Ethereum', XRP: 'XRP', ICP: 'ICP', SOL: 'Solana' };
   // detected address chain → the network ids WalletToken.nets uses
-  const CHAIN_NET: Record<Chain, string> = { BTC: 'btc', ETH: 'eth', XRP: 'xrpl', ICP: 'icp' };
+  const CHAIN_NET: Record<Chain, string> = { BTC: 'btc', ETH: 'eth', XRP: 'xrpl', ICP: 'icp', SOL: 'sol' };
 
   const fmt = (v: number, dp: number) => v.toLocaleString(i18n.locale ?? 'en', { maximumFractionDigits: dp });
   const money = (v: number) => `$${v.toLocaleString(i18n.locale ?? 'en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -115,12 +126,21 @@
      *  failure shows under the form. onSent resolving `false` means nothing was sent and there's nothing to say (the
      *  user dismissed the host's PIN prompt): the form stays as it was. */
     hostPin?: boolean;
-    /** The host's say on an address for a token (e.g. not the user's own, on a network the send can reach); without it,
-     *  the detected network and the token's `nets` decide. */
-    checkAddress?: (address: string, symbol: string) => boolean;
+    /** The host's say on an address for a token (its symbol and id; e.g. not the user's own, on a network the send can
+     *  reach); without it, the detected network and the token's `nets` decide. */
+    checkAddress?: (address: string, symbol: string, token: string) => boolean;
+    /** The routes the host sends a token (its id) over to an address Send reads as on `chain`, other than Bitcoin's
+     *  (`btcRoutes`), for `amount` (in the token): offered in the network picker, the first picked. None: the address's
+     *  own network, at the token's fee. */
+    chainRoutes?: (x: { token: string; chain: AddressNetwork; amount: number }) => SendRoute[];
+    /** The least the host sends (in the token) for a send to `to` (a user id when `person`) over `network` (the
+     *  request's); the amount says so and Send can't be confirmed under it. None without it. */
+    minimum?: (x: { token: string; to: string; person: boolean; network: string }) => number;
+    /** An address send takes a note (for the user's own records); false: only a send to a person offers one. */
+    addressMemo?: boolean;
   }
 
-  let { tokens, token, address: initialAddress = '', contacts = [], onSearchUsers, btcFees = {}, btcRoutes, onPickSaved, onScanQr, onClose, onSent, onDone, canOpenChat = false, hostPin = false, checkAddress }: Props = $props();
+  let { tokens, token, address: initialAddress = '', contacts = [], onSearchUsers, btcFees = {}, btcRoutes, onPickSaved, onScanQr, onClose, onSent, onDone, canOpenChat = false, hostPin = false, checkAddress, chainRoutes, minimum, addressMemo = true }: Props = $props();
   const t = useT();
   const i18n = getI18n();
 
@@ -163,7 +183,7 @@
   let pinInput = $state<HTMLInputElement>();
   const pin = $derived(pinText.length);
   // the receipt shows the transfer as it was asked for, and what the host resolved with
-  let sent = $state<{ request: WalletSendRequest; at: number; doneAt?: number; result?: unknown } | null>(null);
+  let sent = $state<{ request: WalletSendRequest; at: number; deducted: number; doneAt?: number; result?: unknown } | null>(null);
   let finished = false;
   let width = $state(0);
 
@@ -176,26 +196,42 @@
   // amounts never carry more decimals than the input accepts (rounded down, so a max send stays within balance)
   const n = $derived(tk ? (exact && exact.text === amt && exact.sym === idOf(tk) ? exact.n : floorTo(inUsd ? typed / tk.price : typed, inDp)) : 0);
   const det = $derived(mode === 'address' ? detectNetwork(address) : null);
-  // the routes offered: the host's, else both
-  const routes = $derived(btcRoutes ? NETS.filter((x) => btcRoutes.includes(x.id)) : NETS);
-  const multi = $derived(mode === 'address' && tk?.symbol === 'BTC' && det === 'BTC');
-  const routeFee = $derived(multi ? btcFees[routes[net].id] : undefined);
+  type Route = SendRoute & { short?: string; time?: string };
+  const btcMulti = $derived(mode === 'address' && tk?.symbol === 'BTC' && det === 'BTC');
+  // the routes offered: Bitcoin's (the host's, else both), or the host's to another chain's address
+  const routes = $derived.by((): Route[] => {
+    if (btcMulti) return (btcRoutes ? NETS.filter((x) => btcRoutes.includes(x.id)) : NETS).map((x) => ({ ...x, fee: btcFees[x.id] }));
+    if (mode !== 'address' || !tk || !chainRoutes || !det || det === 'unknown') return [];
+    return chainRoutes({ token: idOf(tk), chain: det, amount: n });
+  });
+  const multi = $derived(routes.length > 0);
+  const route = $derived(multi ? (routes[net] ?? routes[0]) : undefined);
+  const routeFee = $derived(route?.fee);
+  // what the route's network takes from what arrives
+  const deducted = $derived(route?.deducted ?? 0);
   const fee = $derived(multi ? (routeFee ?? 0) : mode === 'user' ? (tk?.userFee ?? tk?.fee ?? 0) : (tk?.fee ?? 0));
-  // a BTC route without a fee from the host can't be priced, so it can't be sent
+  // a route without a fee from the host can't be priced, so it can't be sent
   const feeKnown = $derived(!multi || routeFee !== undefined);
+  const routeFeeText = (x: Route) => (x.fee === undefined ? t('ui.walletSend.feeUnknown') : `${fmt(x.fee + (x.deducted ?? 0), btcMulti ? 8 : (tk?.dp ?? 8))} ${tk?.symbol}`);
   const person = $derived(picked ? { name: picked.name, handle: picked.handle, grad: picked.grad ?? FALLBACK_GRAD } : null);
   const first = $derived(person ? person.name.split(' ')[0] : '');
   // a token can go to any network it lists in `nets` (CHAT and ckBTC-style sends to an ICP principal, USDT to ETH …);
   // tokens without `nets` are ICP ledger tokens
   const tokenNets = $derived(tk?.nets?.length ? tk.nets : ['icp']);
   const wrongNet = $derived(
-    !!det && det !== 'unknown' && (!tokenNets.includes(CHAIN_NET[det]) || (!!checkAddress && !!tk && !checkAddress(address.trim(), tk.symbol))),
+    !!det && det !== 'unknown' && (!tokenNets.includes(CHAIN_NET[det]) || (!!checkAddress && !!tk && !checkAddress(address.trim(), tk.symbol, idOf(tk)))),
   );
   const badAddress = $derived(det === 'unknown' || wrongNet);
   const recipOk = $derived(mode === 'user' ? !!person : !!det && det !== 'unknown' && !wrongNet);
   // compared in whole units: float sums are off by a hair for many-decimal tokens and large balances
   const over = $derived(!!tk && toUnits(n, tk.dp) + toUnits(fee, tk.dp) > toUnits(tk.held, tk.dp));
-  const ok = $derived(recipOk && n > 0 && !over && feeKnown && !!onSent);
+  const network = $derived(mode === 'user' ? 'openchat' : route ? route.id : det && det !== 'unknown' ? CHAIN_NET[det] : '');
+  // the least the host sends, said under the amount: Send can't be confirmed under it
+  const min = $derived(tk && minimum ? minimum({ token: idOf(tk), to: mode === 'user' ? (picked?.userId ?? '') : address.trim(), person: mode === 'user', network }) : 0);
+  const under = $derived(!!tk && n > 0 && toUnits(n, tk.dp) < toUnits(min, tk.dp));
+  const ok = $derived(recipOk && n > 0 && !over && !under && feeKnown && !!onSent);
+  // a note goes with a send to a person; an address send's only when the host keeps it
+  const memoOffered = $derived(mode === 'user' || addressMemo);
   const avail = $derived.by(() => {
     if (!tk) return 0;
     const units = toUnits(tk.held, tk.dp) - toUnits(fee, tk.dp);
@@ -206,13 +242,13 @@
   const receipt = $derived(step === 'sending' || step === 'done');
 
   // the summary under the form: network, fee, what they receive, total
+  // what the route's network takes on the way counts in its fee, and doesn't arrive
   const rows = $derived([
-    { k: t('ui.walletSend.network'), v: mode === 'user' ? 'OpenChat' : multi ? t(routes[net].label) : det && det !== 'unknown' ? NET_NAME[det] : '—', ink: 'var(--ink)' },
-    { k: t('ui.walletSend.networkFee'), v: `${fmt(fee, tk?.dp ?? 0)} ${tk?.symbol}`, ink: 'var(--ink)' },
-    { k: mode === 'user' && person ? t('ui.walletSend.nameReceives', { name: first }) : t('ui.walletSend.theyReceive'), v: `${fmt(n, inDp)} ${tk?.symbol}`, ink: n > 0 ? 'var(--ink)' : 'var(--ink-5,#6E6E7C)' },
+    { k: t('ui.walletSend.network'), v: mode === 'user' ? 'OpenChat' : route ? t(route.label) : det && det !== 'unknown' ? NET_NAME[det] : '—', ink: 'var(--ink)' },
+    { k: t('ui.walletSend.networkFee'), v: `${fmt(fee + deducted, tk?.dp ?? 0)} ${tk?.symbol}`, ink: 'var(--ink)' },
+    { k: mode === 'user' && person ? t('ui.walletSend.nameReceives', { name: first }) : t('ui.walletSend.theyReceive'), v: `${fmt(Math.max(0, n - deducted), inDp)} ${tk?.symbol}`, ink: n > 0 ? 'var(--ink)' : 'var(--ink-5,#6E6E7C)' },
     { k: t('ui.walletSend.total'), v: `${fmt(n + fee, tk?.dp ?? 0)} ${tk?.symbol}`, ink: over ? 'var(--status-danger)' : 'var(--ink)' },
   ]);
-  const network = $derived(mode === 'user' ? 'openchat' : multi ? routes[net].id : det && det !== 'unknown' ? CHAIN_NET[det] : '');
 
   const ctaLabel = $derived(
     ok
@@ -226,7 +262,9 @@
               ? 'ui.walletSend.enterAmount'
               : over
                 ? 'ui.walletSend.tooHigh'
-                : !feeKnown
+                : under
+                  ? 'ui.walletSend.tooLow'
+                  : !feeKnown
                   ? 'ui.walletSend.feeUnavailable'
                   : 'ui.walletSend.cantSend',
         ),
@@ -241,7 +279,7 @@
     const id = txRefOf(sent.result);
     const secs = sent.doneAt ? Math.max(1, Math.round((sent.doneAt - sent.at) / 1000)) : 0;
     const rcRows = [
-      { k: t('ui.walletSend.networkFee'), v: `${fmt(r.fee, tk.dp)} ${r.symbol}` },
+      { k: t('ui.walletSend.networkFee'), v: `${fmt(r.fee + sent.deducted, tk.dp)} ${r.symbol}` },
       { k: t('ui.walletSend.total'), v: `${fmt(r.amount + r.fee, tk.dp)} ${r.symbol}` },
       ...(r.memo ? [{ k: t('ui.walletSend.message'), v: r.memo }] : []),
       ...(step === 'done' && id ? [{ k: t('ui.walletSend.transaction'), v: `#${id}` }] : []),
@@ -409,7 +447,7 @@
       userId: mode === 'user' ? picked?.userId : undefined,
       toLabel,
       network,
-      memo: msg.trim() || undefined,
+      memo: (memoOffered && msg.trim()) || undefined,
       pin: hostPin ? '' : pinText,
       // the digits typed (already cut to the token's decimals), not the float: the host turns them into units exactly
       amountText: inUsd ? plain(n) : cleanAmount(amt).replace(',', '.'),
@@ -418,7 +456,7 @@
       person: mode === 'user' && !!person,
     };
     const sending = onSent;
-    sent = { request, at: Date.now() };
+    sent = { request, at: Date.now(), deducted };
     step = 'sending';
     const outcome = await pinFlow.run(() => sending(request));
     if (outcome.ok && outcome.value === false) {
@@ -530,13 +568,13 @@
           </div>
         {/if}
       </div>
-      {#if multi}
+      {#if route}
         <div class="group">
           <ListSectionLabel label={t('ui.walletSend.networkKicker')} />
           <div class="net-picker">
             <div class="net-select" class:open={netOpen} onclick={() => (netOpen = !netOpen)} tabindex="0" role="button" aria-expanded={netOpen}>
-              <span class="net-label">{t(routes[net].label)}</span>
-              <span class="net-meta">{t(routes[net].time)} · {routeFee !== undefined ? `${fmt(routeFee, 8)} BTC` : t('ui.walletSend.feeUnknown')}</span>
+              <span class="net-label">{t(route.label)}</span>
+              <span class="net-meta">{route.time ? `${t(route.time)} · ` : ''}{routeFeeText(route)}</span>
               <span class="caret" class:open={netOpen}></span>
             </div>
             {#if netOpen}
@@ -553,9 +591,9 @@
                     role="option"
                     aria-selected={net === i}
                   >
-                    <span class="net-option-text"><span class="net-label">{t(x.label)}</span><span class="net-short">{t(x.short)}</span></span>
-                    <span class="net-time">{t(x.time)}</span>
-                    <span class="net-fee">{btcFees[x.id] !== undefined ? `${fmt(btcFees[x.id] ?? 0, 8)} BTC` : t('ui.walletSend.feeUnknown')}</span>
+                    <span class="net-option-text"><span class="net-label">{t(x.label)}</span>{#if x.short}<span class="net-short">{t(x.short)}</span>{/if}</span>
+                    <span class="net-time">{x.time ? t(x.time) : ''}</span>
+                    <span class="net-fee">{routeFeeText(x)}</span>
                     <span class="net-tick" class:on={net === i}></span>
                   </div>
                 {/each}
@@ -566,7 +604,7 @@
       {/if}
       <div class="group">
         <div class="amount-head"><span class="kicker plain">{t('ui.walletSend.amountKicker')}</span><span class="available">{t('ui.walletSend.available', { amount: fmt(avail, tk.dp), symbol: tk.symbol })}</span></div>
-        <div class="amount-box" class:over class:filled={n > 0 && !over}>
+        <div class="amount-box" class:over={over || under} class:filled={n > 0 && !over && !under}>
           <div class="amount-main">
             <div class="amount-line">
               {#if inUsd}<span class="dollar">$</span>{/if}<input
@@ -578,12 +616,14 @@
                 aria-label={t('ui.walletSend.amount')}
               />
             </div>
-            <span class="amount-note" class:over
+            <span class="amount-note" class:over={over || under}
               >{over
                 ? t('ui.walletSend.moreThanYouCan')
-                : n > 0
-                  ? `≈ ${inUsd ? `${fmt(n, inDp)} ${tk.symbol}` : money(n * tk.price)}`
-                  : t('ui.walletSend.typeAmountIn', { unit: inUsd ? 'USD' : tk.symbol })}</span
+                : under
+                  ? t('ui.walletSend.minimumAmount', { amount: fmt(min, inDp), symbol: tk.symbol })
+                  : n > 0
+                    ? `≈ ${inUsd ? `${fmt(n, inDp)} ${tk.symbol}` : money(n * tk.price)}`
+                    : t('ui.walletSend.typeAmountIn', { unit: inUsd ? 'USD' : tk.symbol })}</span
             >
           </div>
           <span class="unit" onclick={toggleUnit} tabindex="0" aria-label={t('ui.walletSend.switchUnit')} role="button" title={t('ui.walletSend.switchUnit')}
@@ -592,7 +632,9 @@
         </div>
         <QuickAmountChips size="md" onSelect={chooseFraction} />
       </div>
-      {#if !msgOpen && !msg}
+      {#if !memoOffered}
+        <!-- an address send whose note the host doesn't keep: none is asked for -->
+      {:else if !msgOpen && !msg}
         <span class="add-message" onclick={() => (msgOpen = true)} tabindex="0" role="button"><span class="add-icon"></span>{t('ui.walletSend.addMessage')}</span>
       {:else}
         <div class="group">

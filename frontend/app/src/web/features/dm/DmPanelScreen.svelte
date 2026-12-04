@@ -5,6 +5,7 @@
     import {
         allUsersStore,
         blockedUsersStore,
+        buildUserBackgroundUrl,
         favouritesStore,
         lastOnlineStatus,
         OpenChat,
@@ -24,6 +25,7 @@
     import { dmChatProps, dmLoadingProps, dmPanelProps } from "./dm.adapter";
     import { profileAvatarUrl } from "../profile/profile.adapter";
     import { favouriteDm, muteDm, setDmDisappearing } from "@src/logic/chats/dmSettings";
+    import { OFFERED_MUTE_SPANS } from "@src/logic/chats/muteChat";
 
     let { region, context }: ScreenProps<Extract<RightRegion, { kind: "direct_chat_details" }>> =
         $props();
@@ -53,6 +55,7 @@
             profile,
             userId,
             avatarUrl: profileAvatarUrl(blobUrlPattern, userId, profile.avatarId),
+            coverUrl: buildUserBackgroundUrl(blobUrlPattern, userId, profile.backgroundId),
             online: lastOnlineStatus($_, Date.now(), card.lastOnline)[1],
             // the users store's, so a moderator's suspend or unsuspend shows at once
             suspended: $allUsersStore.get(userId)?.suspended ?? user.suspended,
@@ -114,6 +117,7 @@
         )}
     loading={panel === undefined}
     coverHandlers={{ close }}
+    muteSpans={OFFERED_MUTE_SPANS}
     onMuteChange={(key) => chat && muteDm(client, chat, key !== null, $_)}
     onToggleFavourite={(fav) => chat && favouriteDm(client, chat, fav)}
     onDisappearChange={(setting) => chat && setDmDisappearing(client, chat, setting)}

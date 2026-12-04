@@ -3,7 +3,6 @@ import {
     newPollContent,
     newPrizeContent,
     newSwapOfferContent,
-    prizeCosts,
     validateTokenInput,
     type CryptocurrencyContent,
     type EnhancedTokenDetails,
@@ -11,6 +10,7 @@ import {
 } from "@client";
 import type { PollDraft } from "@openchat/ui/src/features/components/PollBuilderDialog.svelte";
 import {
+    builderLedger,
     builderTokens,
     composerPrize,
     composerSwapOffer,
@@ -22,6 +22,7 @@ import {
     prizeDurationIndex,
     prizeDistribution,
     prizePricing,
+    prizeTokens,
     swapDepositFees,
     typedAmount,
     type Translate,
@@ -50,15 +51,39 @@ describe("the tokens a payment builder offers", () => {
 
     test("cost the transfer's fee and its approval's, and at least 10 transfer fees", () => {
         const [{ token }] = builderTokens([icp], rates, undefined);
-        expect(token).toMatchObject({ symbol: "ICP", bal: 2.5, fee: 0.0002, min: 0.001, usd: 5 });
+        expect(token).toMatchObject({
+            symbol: "ICP",
+            decimals: 8,
+            bal: 250_000_000n,
+            fee: 20_000n,
+            min: 100_000n,
+            usd: 5,
+        });
     });
 
-    // the library tells tokens apart by their symbol
-    test("are one per symbol", () => {
+    // #10812 invariant 1: a builder's transfer goes to the ledger of the token picked, even when
+    // another token shares its symbol
+    test("are each known by their ledger, also when two share a symbol", () => {
         const twin = { ...icp, ledger: "other-ledger" };
-        expect(builderTokens([icp, twin], rates, "other-ledger").map((t) => t.ledger)).toEqual([
+        const tokens = builderTokens([icp, twin], rates, undefined);
+        expect(tokens.map((t) => t.token.id)).toEqual(["icp-ledger", "other-ledger"]);
+        expect(builderLedger(tokens, "other-ledger")).toBe("other-ledger");
+        expect(builderLedger(tokens, "icp-ledger")).toBe("icp-ledger");
+        // a symbol names no token
+        expect(builderLedger(tokens, "ICP")).toBeUndefined();
+        expect(prizeTokens([icp, twin], rates, undefined).map((t) => t.token.id)).toEqual([
+            "icp-ledger",
             "other-ledger",
         ]);
+    });
+
+    // #10812 invariant 2: the amount a builder sends is exactly the amount shown, with no rounding
+    // past 2^53 units
+    test("carry balances exactly, past 2^53 units", () => {
+        const eth = { ...icp, symbol: "ckETH", decimals: 18, balance: 9_007_199_254_740_995n };
+        const [{ token }] = builderTokens([eth], rates, undefined);
+        expect(token.bal).toBe(9_007_199_254_740_995n);
+        expect(prizeTokens([eth], rates, undefined)[0].token.bal).toBe(9_007_199_254_740_995n);
     });
 });
 
@@ -92,10 +117,24 @@ describe("a staged transfer", () => {
     // 5d invariant 3: edited again, the amount reads back exactly
     test("is edited from the amount it holds, in full", () => {
         const edited = composerTransfer(content, icp, undefined, bob, t);
-        expect(edited?.draft).toEqual({ tok: "ICP", amt: "0.29", to: "bob" });
+        // #10812 invariant 1: by its ledger
+        expect(edited?.draft).toEqual({ tok: "icp-ledger", amt: "0.29", to: "bob" });
         const amt = edited?.draft.amt ?? "";
         expect(validateTokenInput(amt, 8).amount).toBe(29_000_000n);
         expect(typedAmount(123_456_789_123n, 8)).toBe("1234.56789123");
+    });
+
+    // #10812 invariant 2: edited again past 2^53 units, the amount is the one staged, exactly
+    test("keeps an amount past 2^53 units exactly", () => {
+        const eth = { ...icp, symbol: "ckETH", decimals: 18 };
+        const amountE8s = 9_007_199_254_740_995n;
+        const big: CryptocurrencyContent = {
+            kind: "crypto_content",
+            transfer: { ...content.transfer, amountE8s } as typeof content.transfer,
+        };
+        const edited = composerTransfer(big, eth, undefined, bob, t);
+        expect(edited?.amount).toBe(amountE8s);
+        expect(validateTokenInput(edited?.draft.amt ?? "", 18).amount).toBe(amountE8s);
     });
 });
 
@@ -167,7 +206,7 @@ describe("a swap offer in the builder", () => {
 
     // 5d invariant 2, as the dialog prices it
     test("costs two transfer fees and the approval fee on top of what's offered", () => {
-        expect(swapDepositFees(icp)).toBe(0.0003);
+        expect(swapDepositFees(icp)).toBe(30_000n);
     });
 
     test("staged, shows what's offered for what, how long it's open and what it takes", () => {
@@ -189,8 +228,8 @@ describe("a swap offer in the builder", () => {
     test("is edited from what it holds", () => {
         const offer = composerSwapOffer(content, icp, chat, { give: 5, get: 1 }, t);
         expect(offer.draft).toEqual({
-            give: "ICP",
-            get: "CHAT",
+            give: "icp-ledger",
+            get: "chat-ledger",
             amt: "1.29",
             want: "50.00",
             dur: 3,
@@ -223,14 +262,19 @@ describe("a prize in the builder", () => {
 
     test("is priced as prizeCosts prices it: every fee on top of the fund, and its least", () => {
         // 1 ICP among 4: the fund's transfer and approval, 4 transfer fees and 5%
-        expect(prizePricing(icp, 1, 4)).toEqual({ fees: 0.0506, min: 0.04 });
-        expect(prizePricing(icp, Number.NaN, 4).fees).toBe(0.0006);
+        expect(prizePricing(icp, 100_000_000n, 4)).toEqual({ fees: 5_060_000n, min: 4_000_000n });
+        expect(prizePricing(icp, 0n, 4).fees).toBe(60_000n);
     });
 
-    test("is priced on the amount as typed, not as floating point holds it", () => {
-        // 0.29 * 10 ** 8 is 28999999.999999996: priced as 29000000 units, as attaching it charges
-        const charged = prizeCosts(validateTokenInput("0.29", 8).amount, 1, 10_000n);
-        expect(prizePricing(icp, 0.29, 1).fees).toBe(Number(charged.totalFees) / 10 ** 8);
+    // #10812 invariant 2
+    test("is priced on the amount exactly, past 2^53 units", () => {
+        // its 5% is 617283945061728394 units; through a float it would be 617283945061728358
+        const amount = 12_345_678_901_234_567_891n;
+        expect(prizePricing(icp, amount, 3)).toEqual({
+            // the fund's transfer and approval, 3 transfer fees and 5%
+            fees: 10_000n + 10_000n + 30_000n + 617_283_945_061_728_394n,
+            min: 3_000_000n,
+        });
     });
 
     test("starts from the split, duration and restrictions last used", () => {
@@ -303,7 +347,7 @@ describe("a prize in the builder", () => {
     test("is edited from what it holds", () => {
         const prize = composerPrize(content, icp, t);
         expect(prize?.draft).toEqual({
-            tok: "ICP",
+            tok: "icp-ledger",
             amt: "2.29",
             win: "4",
             dur: 3,

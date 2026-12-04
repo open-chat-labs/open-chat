@@ -215,6 +215,10 @@
         "unlinkFailed": "تعذّر إلغاء ربط الحساب"
     },
     "builders": {
+        "noTokens": {
+            "title": "لا تملك أي رموز بعد",
+            "body": "استقبل بعضها في محفظتك أولًا، ثم يمكنك إرسالها أو تمويل جائزة أو عرض مبادلة."
+        },
         "paymentRefused": "لا يمكن إرفاق ذلك. تحقق من المبلغ ورصيدك، ثم حاول مرة أخرى.",
         "replace": {
             "confirm": "استبدال",
@@ -317,6 +321,7 @@
             "title": "إضافة بوت إلى المجتمع",
             "titleDirect": "اختر الأذونات للتفاعل مع هذا الروبوت"
         },
+        "badge": "بوت",
         "builder": {
             "addAnother": "أضف آخر",
             "addChoice": "أضف خيارا",
@@ -559,6 +564,7 @@
             "select": "حدد الروبوت للتحديث",
             "title": "تحديث {name}"
         },
+        "usedCommand": "استخدم {user} الأمر /{command}",
         "view": {
             "close": "يغلق",
             "title": "تفاصيل البوت"
@@ -1415,6 +1421,7 @@
         "searchForCommunityMember": "البحث عن عضو المجتمع",
         "searchForUser": "البحث عن مستخدم",
         "shareTab": "يشارك",
+        "shareToChat": "مشاركة في محادثة",
         "tooManyInvites": "يمكنك الحصول على 100 دعوة معلقة فقط",
         "update": "تحديث {level}",
         "updateInfo": "تحديث معلومات {level}",
@@ -2459,7 +2466,6 @@
             "resetLink": "إعادة تعيين الرابط",
             "resetHelp": "سيتوقف الرابط الحالي عن العمل. من انضم بالفعل يبقى.",
             "linkReset": "أُعيد تعيين الرابط",
-            "gatesIgnored": "لا تنطبق شروط الوصول على من ينضم عبر الرابط.",
             "linkFailed": "تعذّر تحميل رابط الدعوة.",
             "retry": "حاول مجددًا",
             "notAllowed": {
@@ -2914,10 +2920,12 @@
                     "changeRoles": "تغيير أدوار الأعضاء",
                     "updateGroup": "تعديل معلومات المجموعة",
                     "inviteUsers": "دعوة الأشخاص",
+                    "addMembers": "إضافة أعضاء",
                     "removeMembers": "إزالة الأعضاء أو حظرهم",
                     "deleteMessages": "حذف الرسائل",
                     "pinMessages": "تثبيت الرسائل",
                     "reactToMessages": "التفاعل مع الرسائل",
+                    "tipMessages": "منح إكراميات على الرسائل",
                     "mentionAllMembers": "الإشارة إلى @everyone",
                     "startVideoCall": "بدء المكالمات"
                 },
@@ -3299,6 +3307,7 @@
         "votersPublic": "الناخبون سيكونون علنيين"
     },
     "preferredLanguage": "اللغة المفضلة",
+    "preferredLanguageCaps": "اللغة",
     "premiumItem": {
         "botEmojis": "حزمة رموز تعبيرية للروبوت",
         "customProfileBackground": "خلفية الملف الشخصي المخصصة",
@@ -3364,6 +3373,29 @@
     },
     "profile": {
         "block": "حاجز",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "تعديل الملف الشخصي",
+            "lifetimeDiamond": "Diamond مدى الحياة",
+            "role": {
+                "channel": {
+                    "admin": "مشرف القناة",
+                    "moderator": "مراقب القناة",
+                    "owner": "مالك القناة"
+                },
+                "community": {
+                    "admin": "مشرف المجتمع",
+                    "moderator": "مراقب المجتمع",
+                    "owner": "مالك المجتمع"
+                },
+                "group": {
+                    "admin": "مشرف المجموعة",
+                    "moderator": "مراقب المجموعة",
+                    "owner": "مالك المجموعة"
+                }
+            },
+            "streak": "سلسلة {days} يومًا"
+        },
         "chat": "محادثة",
         "communities": "المجتمعات",
         "earnMore": "اكسب المزيد",

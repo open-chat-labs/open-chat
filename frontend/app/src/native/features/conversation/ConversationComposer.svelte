@@ -16,6 +16,7 @@
         anonUserStore,
         audioRecordingMimeType,
         blockedUsersStore,
+        botState,
         currentUserIdStore,
         isDiamondStore,
         localUpdates,
@@ -62,6 +63,7 @@
         entryNoticeText,
         entryPermitted,
         entryPlaceholder,
+        entryTakesText,
         MemberFinder,
         mentionsFor,
         pickableAttachments,
@@ -95,6 +97,11 @@
         submitEdit,
     } from "@src/logic/conversation/draftActions";
     import type { ConversationContext } from "@src/logic/conversation/messageRow";
+    import {
+        EphemeralReply,
+        ephemeralReplyView,
+    } from "@src/logic/conversation/ephemeralReply.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
     import { enterSend } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
     import { fileFromDataTransferItems } from "@src/utils/datatransfer";
@@ -218,6 +225,20 @@
         if (blocked !== undefined) untrack(() => slot.close());
     });
 
+    // a bot's ephemeral reply to a command run here, over the composer when there's no notice (the
+    // composer is keyed by chat, so it listens for its chat or thread once)
+    const ephemeral = new EphemeralReply();
+    onMount(() => ephemeral.listen(context));
+    const ephemeralView = $derived(
+        ephemeral.event === undefined
+            ? undefined
+            : ephemeralReplyView(
+                  ephemeral.event,
+                  botState.externalBots.get(ephemeral.event.botId)?.name,
+                  (content) => client.getContentAsText($_, content),
+              ),
+    );
+
     // the throttle's countdown (the clock only ticks once there's a deadline), else a video picked
     // here being prepared
     const countdown = $derived(
@@ -288,13 +309,22 @@
         if (!canPlus && slot.panel === "attach") untrack(() => slot.close());
     });
 
+    // a chat that takes no text keeps its composer for what it does take (the +, the mic), without
+    // its text box, unless there's an attachment to caption or an edit (the web's too)
+    const textDisabled = $derived(
+        !entryTakesText({
+            textPermitted: permitted.has("text"),
+            editing: draft?.editingEvent !== undefined,
+            attached: staged !== null,
+        }),
+    );
     // a thread's says whom it replies to, as the design's thread panel does (the web's too)
     const placeholder = $derived(
-        thread !== undefined
+        thread !== undefined && !textDisabled
             ? $_("ui.threadPanel.replyTo", { values: { name: thread.rootAuthor } })
             : interpolateNewUi(
                   $_,
-                  entryPlaceholder({ canEnterText: true, attached: false, directBot }),
+                  entryPlaceholder({ canEnterText: !textDisabled, attached: false, directBot }),
               ),
     );
 
@@ -381,6 +411,7 @@
                     context,
                     text,
                     { content: contents[0], shown: true },
+                    permitted,
                     mentioned,
                 );
                 if (sent.kind !== "posted") return composerAnswer(sent);
@@ -398,6 +429,7 @@
                 context,
                 text,
                 { content: draftAttachment(draft), shown: staged !== null },
+                permitted,
                 mentioned,
             ),
         );
@@ -657,6 +689,19 @@
         <div class="notice">
             <Banner tone={notice.tone} text={notice.text} />
         </div>
+    {:else if ephemeralView !== undefined}
+        {@const reply = ephemeralView}
+        {#snippet replyBody()}
+            <strong class="ephemeral-title">{reply.title}</strong>
+            <Markdown text={reply.text} inline={reply.inline} />
+        {/snippet}
+        <div class="notice">
+            <Banner
+                tone="info"
+                text={reply.title}
+                body={replyBody}
+                onDismiss={() => ephemeral.close()} />
+        </div>
     {/if}
     <!-- only there to hear a paste: lays nothing out -->
     <div class="pill" onpaste={paste}>
@@ -664,6 +709,7 @@
             bind:this={composer}
             text={composerStartText(draft)}
             {placeholder}
+            {textDisabled}
             enterSends={$enterSend}
             {onInput}
             onSend={send}
@@ -795,6 +841,12 @@
 
     .notice {
         padding-block-end: var(--space-8);
+    }
+
+    // the bot and command over a bot's ephemeral reply
+    .ephemeral-title {
+        display: block;
+        font-weight: var(--weight-semibold);
     }
 
     // the design's pill (notes §3.3): 30px radius, 44px round buttons, at least 52px, 4px inside

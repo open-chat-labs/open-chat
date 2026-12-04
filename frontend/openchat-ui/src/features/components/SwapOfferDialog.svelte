@@ -1,8 +1,9 @@
 <!-- Swap offer builder (composer + → Swap crypto). You offer / You want cards (wallet Swap parts) with flip,
      price chips (Market / +2 / +5 / +10% fill "You want"), expiry pills, escrow line by the button. No review step.
      "Attach offer" → onAttach(offer); host shows the composer chip and posts a SwapOffer on send. `initial` edits a previous value.
-     Tokens (balances, fees, minimums, USD prices for the market rate) come from the host via `tokens`. The offer carries
-     numeric amounts and the expiry in ms alongside the display strings.
+     Tokens (balances, fees, minimums, USD prices for the market rate) come from the host via `tokens`, told apart by `id`
+     (several can share a symbol). The offer carries exact amounts (in each token's smallest unit) and the expiry in ms
+     alongside the display strings.
      Esc closes the token picker, then the dialog; Cmd/Ctrl+Enter attaches. -->
 <script lang="ts">
   import { onDestroy, onMount, untrack } from 'svelte';
@@ -14,7 +15,7 @@
   import IconButton from '../../lib/components/IconButton.svelte';
   import TokenPicker from '../../lib/components/TokenPicker.svelte';
   import { getI18n, useT, durationText } from '../../lib/i18n';
-  import { cleanAmount, parseAmount } from '../../lib/amount';
+  import { askText, capAmount, formatUnits, fromUnits, plain, shareUnits, textUnits, unitsInput } from '../../lib/amount';
   const i18n = getI18n(); // number formatting follows the host locale
 
   // expiry options: the duration id (shown via durationText) and the short form reported as expiresIn
@@ -34,18 +35,20 @@
     ['+5%', 0.05],
     ['+10%', 0.1],
   ];
-  const fmt = (n: number, dp: number) => Number(n.toFixed(dp)).toLocaleString(i18n.locale ?? 'en', { maximumFractionDigits: dp });
+  const fmt = (units: bigint, tk: CryptoToken) => formatUnits(units, tk.decimals, tk.dp, i18n.locale ?? 'en');
+  const idOf = (x: CryptoToken) => x.id ?? x.symbol;
   const usdFmt = (v: number) => (!v ? '$0.00' : v < 0.01 ? `$${v.toPrecision(2)}` : `$${v.toLocaleString(i18n.locale ?? 'en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
-  const q4 = (n: number) => String(Number(n.toPrecision(4)));
+  // a rate shown: 4 significant digits, never in exponent form
+  const q4 = (n: number) => plain(Number(n.toPrecision(4)));
 
   interface Props {
     /** Tokens to offer or ask for: balances, fees, minimums and USD prices (for the market rate). */
     tokens: CryptoToken[];
     z?: number;
     initial?: SwapOffer | null;
-    /** What an offer of a token costs on top of the amount offered (the escrow deposit's fees): two of its fees
-     *  without it. */
-    depositFees?: (token: CryptoToken) => number;
+    /** What an offer of a token costs on top of the amount offered (the escrow deposit's fees), in its smallest
+     *  unit: two of its fees without it. */
+    depositFees?: (token: CryptoToken) => bigint;
     onAttach?: (offer: SwapOffer) => void;
     onClose?: () => void;
   }
@@ -61,9 +64,9 @@
 
   const draft = initial?.draft;
   // a new offer starts from the first token you hold, asking for the next one
-  const firstHeld = untrack(() => tokens.find((x) => x.bal > 0) ?? tokens[0]);
-  let give = $state(draft?.give ?? firstHeld?.symbol ?? '');
-  let get = $state(draft?.get ?? untrack(() => tokens.find((x) => x.symbol !== give))?.symbol ?? '');
+  const firstHeld = untrack(() => tokens.find((x) => x.bal > 0n) ?? tokens[0]);
+  let give = $state(draft?.give ?? (firstHeld ? idOf(firstHeld) : ''));
+  let get = $state(draft?.get ?? untrack(() => tokens.map(idOf).find((id) => id !== give)) ?? '');
   let amt = $state(draft?.amt ?? '');
   let want = $state(draft?.want ?? '');
   let dur = $state(draft?.dur ?? 2);
@@ -77,32 +80,35 @@
     return () => clearTimeout(timer);
   });
 
-  const EMPTY: CryptoToken = { symbol: '', mark: '', gradient: 'var(--overlay-2)', bal: 0, fee: 0, min: 0, usd: 0, dp: 2 };
-  // a token the host no longer lists keeps its symbol but has no balance or price
-  const lookup = (s: string) => tokens.find((x) => x.symbol === s) ?? { ...EMPTY, symbol: s };
-  const G = $derived(lookup(give));
-  const R = $derived(lookup(get));
-  const a = $derived(parseAmount(amt));
-  const w = $derived(parseAmount(want));
-  const fees = $derived(depositFees ? depositFees(G) : G.fee * 2);
+  const EMPTY: CryptoToken = { symbol: '', mark: '', gradient: 'var(--overlay-2)', decimals: 0, bal: 0n, fee: 0n, min: 0n, usd: 0, dp: 2 };
+  // a token the host no longer lists keeps its symbol (an edited offer's) but has no balance or price
+  const lookup = (id: string, side: 'give' | 'get') => tokens.find((x) => idOf(x) === id) ?? { ...EMPTY, id, symbol: initial?.[side].symbol ?? id };
+  const G = $derived(lookup(give, 'give'));
+  const R = $derived(lookup(get, 'get'));
+  const a = $derived(textUnits(amt, G.decimals));
+  const w = $derived(textUnits(want, R.decimals));
+  // as floats, for prices and rates only
+  const aNum = $derived(fromUnits(a, G.decimals));
+  const wNum = $derived(fromUnits(w, R.decimals));
+  const fees = $derived(depositFees ? depositFees(G) : G.fee * 2n);
   const lock = $derived(a + fees);
-  const max = $derived(Math.max(0, G.bal - fees));
+  const max = $derived(G.bal > fees ? G.bal - fees : 0n);
   // no market rate without both prices
-  const market = $derived(G.usd > 0 && R.usd > 0 ? (a * G.usd) / R.usd : 0);
+  const market = $derived(G.usd > 0 && R.usd > 0 ? (aNum * G.usd) / R.usd : 0);
   // why the offer can't be attached yet: a prompt (quiet) or a problem (warn)
   const problem = $derived<{ text: string; quiet: boolean } | null>(
     !a
       ? { text: t('ui.swapOfferDialog.enterOffer'), quiet: true }
       : a < G.min
-        ? { text: t('ui.swapOfferDialog.minimum', { amount: fmt(G.min, G.dp), symbol: G.symbol }), quiet: false }
+        ? { text: t('ui.swapOfferDialog.minimum', { amount: fmt(G.min, G), symbol: G.symbol }), quiet: false }
         : a > max
-          ? { text: t('ui.swapOfferDialog.notEnough', { amount: fmt(max, G.dp), symbol: G.symbol }), quiet: false }
+          ? { text: t('ui.swapOfferDialog.notEnough', { amount: fmt(max, G), symbol: G.symbol }), quiet: false }
           : !w
             ? { text: t('ui.swapOfferDialog.enterWant'), quiet: true }
             : null,
   );
   const ok = $derived(!problem);
-  const pct = $derived(market && w ? Math.round((w / market - 1) * 100) : 0);
+  const pct = $derived(market && w ? Math.round((wNum / market - 1) * 100) : 0);
   const hasMarket = $derived(G.usd > 0 && R.usd > 0);
   const vs = $derived(
     !a || !w || !hasMarket ? '' : Math.abs(pct) < 1 ? t('ui.swapOfferDialog.atMarket') : t(pct > 0 ? 'ui.swapOfferDialog.aboveMarket' : 'ui.swapOfferDialog.belowMarket', { pct: Math.abs(pct) }),
@@ -112,13 +118,14 @@
   // amount edits keep the chosen price chip in sync
   function wantFor(v: number, premium: number | null) {
     if (premium == null || !(G.usd > 0 && R.usd > 0)) return;
-    want = v ? q4(((v * G.usd) / R.usd) * (1 + premium)) : '';
+    // no more decimals than the token asked for has: what's shown is what's asked
+    want = v ? askText(((v * G.usd) / R.usd) * (1 + premium), R.decimals) : '';
   }
 
   function attach() {
     if (!ok || !onAttach) return;
-    const giveSide = { amount: fmt(a, G.dp), symbol: G.symbol, mark: G.mark, gradient: G.gradient, usd: `≈ ${usdFmt(a * G.usd)}` };
-    const getSide = { amount: fmt(w, R.dp), symbol: R.symbol, mark: R.mark, gradient: R.gradient, usd: `≈ ${usdFmt(w * R.usd)}` };
+    const giveSide = { amount: fmt(a, G), symbol: G.symbol, mark: G.mark, gradient: G.gradient, usd: `≈ ${usdFmt(aNum * G.usd)}` };
+    const getSide = { amount: fmt(w, R), symbol: R.symbol, mark: R.mark, gradient: R.gradient, usd: `≈ ${usdFmt(wNum * R.usd)}` };
     onAttach({
       type: 'swap',
       give: giveSide,
@@ -132,9 +139,9 @@
       expiresIn: DURS[dur].short,
       expiresInMs: DURS[dur].ms,
       title: `${giveSide.amount} ${G.symbol} → ${getSide.amount} ${R.symbol}`,
-      summary: t('ui.swapOfferDialog.summary', { expires: durShort(dur), amount: fmt(lock, G.dp), symbol: G.symbol }),
-      hint: t('ui.swapOfferDialog.hint', { duration: durLabel(dur), amount: fmt(lock, G.dp), symbol: G.symbol }),
-      draft: { give, get, amt, want, dur, prem },
+      summary: t('ui.swapOfferDialog.summary', { expires: durShort(dur), amount: fmt(lock, G), symbol: G.symbol }),
+      hint: t('ui.swapOfferDialog.hint', { duration: durLabel(dur), amount: fmt(lock, G), symbol: G.symbol }),
+      draft: { give: idOf(G), get: idOf(R), amt, want, dur, prem },
     });
   }
 
@@ -152,27 +159,34 @@
   function flip() {
     if (!R.bal) return;
     [give, get] = [get, give];
-    [amt, want] = [want, amt];
+    // each amount keeps no more decimals than its new token has
+    [amt, want] = [capAmount(want, G.decimals), capAmount(amt, R.decimals)];
     prem = null;
   }
 
-  function picked(s: string) {
-    if (picker === 'give') give = s;
-    else get = s;
+  function picked(id: string) {
+    if (picker === 'give') {
+      give = id;
+      amt = capAmount(amt, G.decimals);
+    } else {
+      get = id;
+      want = capAmount(want, R.decimals);
+    }
     picker = null;
     if (prem != null) want = '';
   }
 
   const pickerTokens = $derived(
     tokens.map((tok) => ({
+      id: idOf(tok),
       symbol: tok.symbol,
       name: tok.name ?? tok.symbol,
       mark: tok.mark,
       gradient: tok.gradient,
-      held: fmt(tok.bal, tok.dp),
-      owned: tok.bal > 0,
-      disabled: picker === 'give' ? !tok.bal || tok.symbol === get : tok.symbol === give,
-      current: tok.symbol === (picker === 'give' ? give : get),
+      held: fmt(tok.bal, tok),
+      owned: tok.bal > 0n,
+      disabled: picker === 'give' ? !tok.bal || idOf(tok) === get : idOf(tok) === give,
+      current: idOf(tok) === (picker === 'give' ? give : get),
       title: picker === 'give' && !tok.bal ? t('ui.swapOfferDialog.dontHold', { symbol: tok.symbol }) : '',
     })),
   );
@@ -189,35 +203,35 @@
       <div class="cards">
         <AmountCard
           label={t('ui.swapOfferDialog.youOffer')}
-          meta={t('ui.swapOfferDialog.balance', { amount: fmt(G.bal, G.dp), symbol: G.symbol })}
+          meta={t('ui.swapOfferDialog.balance', { amount: fmt(G.bal, G), symbol: G.symbol })}
           value={amt}
           onChange={(e) => {
-            amt = cleanAmount(e.currentTarget.value);
-            wantFor(parseAmount(amt), prem);
+            amt = e.currentTarget.value = capAmount(e.currentTarget.value, G.decimals);
+            wantFor(fromUnits(textUnits(amt, G.decimals), G.decimals), prem);
           }}
           tone={a > max ? 'danger' : 'default'}
-          note="≈ {usdFmt(a * G.usd)}"
+          note="≈ {usdFmt(aNum * G.usd)}"
           symbol={G.symbol}
           mark={G.mark}
           gradient={G.gradient}
           onTokenClick={() => (picker = 'give')}
           onQuickSelect={(f) => {
-            const v = Number((max * f).toFixed(G.dp));
-            amt = String(v);
-            wantFor(v, prem);
+            const v = shareUnits(max, f, G.decimals, G.dp);
+            amt = unitsInput(v, G.decimals);
+            wantFor(fromUnits(v, G.decimals), prem);
           }}
           position="top"
         />
         <div class="flip-row"><span class="flip" onclick={flip} tabindex="0" aria-label={t('ui.swapOfferDialog.flip')} role="button" title={t('ui.swapOfferDialog.flip')}><span class="flip-icon"></span></span></div>
         <AmountCard
           label={t('ui.swapOfferDialog.youWant')}
-          meta={t('ui.swapOfferDialog.youHold', { amount: fmt(R.bal, R.dp), symbol: R.symbol })}
+          meta={t('ui.swapOfferDialog.youHold', { amount: fmt(R.bal, R), symbol: R.symbol })}
           value={want}
           onChange={(e) => {
-            want = cleanAmount(e.currentTarget.value);
+            want = e.currentTarget.value = capAmount(e.currentTarget.value, R.decimals);
             prem = null;
           }}
-          note="≈ {usdFmt(w * R.usd)}"
+          note="≈ {usdFmt(wNum * R.usd)}"
           symbol={R.symbol}
           mark={R.mark}
           gradient={R.gradient}
@@ -235,7 +249,7 @@
               class:on={prem === k}
               onclick={() => {
                 prem = k;
-                wantFor(a, k);
+                wantFor(aNum, k);
               }}
               aria-pressed={prem === k}>{t(label)}</button
             >
@@ -243,7 +257,7 @@
         </div>
         {/if}
         <!-- without both USD prices there is no market rate to show, only the rate the offer itself sets -->
-        <span class="rate">{a && w ? `1 ${G.symbol} = ${q4(w / a)} ${R.symbol}` : hasMarket ? t('ui.swapOfferDialog.marketRate', { from: G.symbol, rate: q4(G.usd / R.usd), to: R.symbol }) : ''}</span>
+        <span class="rate">{a && w ? `1 ${G.symbol} = ${q4(wNum / aNum)} ${R.symbol}` : hasMarket ? t('ui.swapOfferDialog.marketRate', { from: G.symbol, rate: q4(G.usd / R.usd), to: R.symbol }) : ''}</span>
       </div>
       <div class="expiry">
         <label>{t('ui.swapOfferDialog.expiresAfter')}</label>
@@ -257,7 +271,7 @@
     <div class="footer">
       <span class="lock-icon"></span>
       <span class="foot" class:quiet={problem?.quiet} class:warn={problem && !problem.quiet}
-        >{problem ? problem.text : t('ui.swapOfferDialog.locks', { amount: fmt(lock, G.dp), symbol: G.symbol })}</span
+        >{problem ? problem.text : t('ui.swapOfferDialog.locks', { amount: fmt(lock, G), symbol: G.symbol })}</span
       >
       <Button label={initial ? 'ui.swapOfferDialog.update' : 'ui.swapOfferDialog.attach'} disabled={!ok} onClick={attach} />
     </div>

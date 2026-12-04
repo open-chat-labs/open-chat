@@ -39,6 +39,7 @@
         type OpenChat,
         proposalTopicsStore,
         proposalVotesStore,
+        bridgedUsersStore,
     } from "@client";
     import { dailyPuzzleGame } from "@src/core/dailyPuzzle/registry";
     import { DailyResultVerifier } from "@src/logic/dailyPuzzle/dailyResultVerifier.svelte";
@@ -55,6 +56,7 @@
         messageStatus,
         queuedMessage,
         senderColor,
+        sentByBot,
     } from "@src/logic/conversation/messageRow";
     import { revealedDeletion } from "@src/logic/conversation/revealedDeletion";
     import { lowBandwidth } from "@src/stores/settings";
@@ -143,6 +145,7 @@
             twitchParent: undefined,
             proposalTopics: $proposalTopicsStore,
             proposalVotes: $proposalVotesStore,
+            bridgedUsers: $bridgedUsersStore,
             // a daily puzzle result's card, its numbers checked as the conversation's are; no Play
             dailyResult: (content) => ({
                 verification: resultVerifier.verification(content),
@@ -209,6 +212,7 @@
                     color={row.color}
                     showAvatar={false}
                     showName={chat?.kind !== "direct_chat" && row.side === "received"}
+                    botBadge={sentByBot(evt.event) ? $_("bots.badge") : undefined}
                     avatarSize={28}
                     mirror
                     hoverBar={false}
