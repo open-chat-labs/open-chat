@@ -204,23 +204,33 @@
   let searchFocused = $state(false);
 
   let searchBox = $state<HTMLElement>();
-  // the button that opened the search (the search action), focused again as it closes
+  // the button that opened the search (the search action), focused again as the user closes it
   let opener: HTMLElement | undefined;
+  // the user closed it (Close, Escape): not the host (going to another chat, where focus stays
+  // where the user clicked)
+  let closedByUser = false;
 
-  // the caret goes into the field as it opens; as it closes, focus goes back to where it was
-  // (else the field, gone inert, drops it to the page)
+  function closeSearch() {
+    closedByUser = true;
+    search?.onClose();
+  }
+
+  // the caret goes into the field as it opens; as the user closes it, focus goes back to where it
+  // was (else the field, gone inert, drops it to the page)
   let wasOpen = false;
   $effect(() => {
     const open = searching;
     if (open && !wasOpen) {
       const active = document.activeElement;
       opener = active instanceof HTMLElement && active !== document.body ? active : undefined;
+      closedByUser = false;
       void tick().then(() => searchInput?.focus());
     } else if (!open && wasOpen) {
       const active = document.activeElement;
       const lost = active === null || active === document.body || (searchBox?.contains(active) ?? false);
-      if (lost && opener?.isConnected) opener.focus();
+      if (closedByUser && lost && opener?.isConnected) opener.focus();
       opener = undefined;
+      closedByUser = false;
     }
     wasOpen = open;
   });
@@ -238,7 +248,7 @@
     if (search === undefined || e.isComposing) return;
     if (e.key === 'Escape') {
       e.preventDefault();
-      search.onClose();
+      closeSearch();
     } else if (e.key === 'Enter' && e.target === searchInput) {
       e.preventDefault();
       if (e.shiftKey) search.onNewer();
@@ -367,13 +377,13 @@
       <div class="search-buttons">
         <IconButton variant="ghost" size="lg" icon="chevron-up" label="ui.conversationHeader.search.older" onClick={search.onOlder} />
         <IconButton variant="ghost" size="lg" icon="chevron-down" label="ui.conversationHeader.search.newer" onClick={search.onNewer} />
-        <IconButton variant="ghost" size="lg" icon="close" label="ui.conversationHeader.search.close" onClick={search.onClose} />
+        <IconButton variant="ghost" size="lg" icon="close" label="ui.conversationHeader.search.close" onClick={closeSearch} />
       </div>
     </div>
   {/if}
   </div>
+  {#if onTogglePanel}
   <div class="end">
-    {#if onTogglePanel}
       <span class="gap" aria-hidden="true"></span>
       <div
         class="panel-toggle"
@@ -387,8 +397,8 @@
       >
         <span class="panel-icon"></span>
       </div>
-    {/if}
   </div>
+  {/if}
 </div>
 
 <style lang="scss">

@@ -1031,12 +1031,17 @@
     }
 
     /**
-     * Unmarks the message marked in `context` (a match of a search that has ended with its chat),
-     * unless a later navigation has marked another since. Unlike `scrollToMessageIndex(-1)`, it
-     * leaves any navigation under way alone (a deep link into the next chat, say).
+     * Unmarks message `index` marked in `context` (a search's match, the search moving on or
+     * ending with its chat), unless a later navigation has marked another since. Unlike
+     * `scrollToMessageIndex(-1)`, it leaves any navigation under way alone (a reply quote's or a
+     * pin's jump, a deep link into the next chat).
      */
-    export function clearFocusIn(context: MessageContext): void {
-        if (focusContext !== undefined && messageContextsEqual(focusContext, context)) {
+    export function clearFocusIn(context: MessageContext, index: number): void {
+        if (
+            focusIndex === index &&
+            focusContext !== undefined &&
+            messageContextsEqual(focusContext, context)
+        ) {
             focusIndex = undefined;
             focusContext = undefined;
         }
