@@ -196,6 +196,10 @@
   });
 
   const searching = $derived(!loading && search?.open === true);
+  // the header's width: under 480px, searching leaves the avatar without the name (no container
+  // query: its layout containment would trap the ⋯ menu's z-index in the header)
+  let headerWidth = $state(0);
+  const cramped = $derived(headerWidth > 0 && headerWidth < 480);
   let searchInput = $state<HTMLInputElement>();
   let searchFocused = $state(false);
 
@@ -253,7 +257,7 @@
 
 <svelte:window bind:innerWidth={vw} />
 
-<div class="header" class:searching data-oc-header>
+<div class="header" class:searching bind:clientWidth={headerWidth} data-oc-header>
   {#if loading}
     <div class="identity loading">
       <div class="avatar"><Avatar size={42} shape={kind === 'group' ? 'squircle' : 'circle'} online={false} loading /></div>
@@ -263,7 +267,7 @@
       </div>
     </div>
   {:else}
-  <div class="identity" class:searching onclick={openDetails} role="button" tabindex="0" aria-label={titleHint ? t(titleHint) : undefined} title={titleHint ? t(titleHint) : undefined}>
+  <div class="identity" class:searching class:cramped onclick={openDetails} role="button" tabindex="0" aria-label={titleHint ? t(titleHint) : undefined} title={titleHint ? t(titleHint) : undefined}>
     <div class="avatar"><Avatar size={42} shape={kind === 'group' ? 'squircle' : 'circle'} {color} url={avatarUrl} online={online && user} loading={titleLoading} /></div>
     <div class="names">
       <div class="line">
@@ -406,6 +410,13 @@
   .identity.searching {
     flex: 0 1 auto;
     max-width: 44%;
+    min-width: calc(42px + var(--space-6) + var(--space-12));
+    overflow: hidden;
+  }
+
+  // too narrow for the name beside the field: the avatar alone
+  .identity.searching.cramped .names {
+    display: none;
   }
 
   .identity.loading {
@@ -538,8 +549,10 @@
     justify-content: flex-end;
     height: var(--control-header);
 
+    // in a narrow header the field keeps room to type in, the name giving way down to the avatar
     &.searching {
       flex: 1;
+      min-width: min(300px, calc(100% - 132px));
     }
   }
 
@@ -590,7 +603,7 @@
   .field {
     flex: 0 1 auto;
     min-width: 0;
-    width: var(--control-md);
+    width: var(--control-header);
     height: var(--control-header);
     box-sizing: border-box;
     display: flex;
