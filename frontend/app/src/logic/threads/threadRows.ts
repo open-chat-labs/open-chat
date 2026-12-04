@@ -4,11 +4,14 @@ import {
     type ChatSummary,
     type EventWrapper,
     type Message,
+    type MultiUserChat,
     type ThreadPreview,
 } from "@client";
+import type { MenuItem } from "@openchat/ui/src/lib/types";
 import { swatchFor } from "@src/logic/chats/chatRow";
 import { senderColor, type ConversationContext } from "@src/logic/conversation/messageRow";
 import type { Swatch } from "@src/logic/swatch";
+import { followedThread } from "./threadRead";
 
 // The thread panel's summary of the open thread, and the list of threads, as the library's
 // ThreadPanel and ThreadList take them (their `root`, `faces` and `replyCount`, and their
@@ -61,6 +64,7 @@ export type ThreadListRow = {
     unread?: number;
     selected?: boolean;
     onOpen?: () => void;
+    menu?: MenuItem[];
 };
 
 /** A chat's threads in the list (ThreadList's `groups`). */
@@ -68,6 +72,8 @@ export type ThreadListGroup = {
     name: string;
     grad: string;
     radius: string;
+    /** The chat's own picture (over `grad`), if it has one. */
+    avatarUrl?: string;
     threads: ThreadListRow[];
 };
 
@@ -86,10 +92,47 @@ export type ThreadListContext = Pick<
     /** Whether it's the thread open in the right column. */
     selected: (thread: ThreadPreview) => boolean;
     open: (thread: ThreadPreview) => void;
+    /** A chat's own picture, if it has one (`chatAvatarUrl`); without it every chat has its swatch. */
+    chatAvatar?: (chat: ChatSummary) => string | undefined;
+    /** A thread's row menu, given its unread replies; without it the rows have none. */
+    menu?: (thread: ThreadPreview, unread: number) => MenuItem[];
 };
 
 // a group's or channel's mark: the design's rounded square
 const CHAT_RADIUS = "11px";
+
+/**
+ * The threads the list shows, each with its chat: those whose chat is a group or channel still in
+ * the list (`chat`). A thread whose chat isn't (left since) isn't listed.
+ */
+export function listedThreads(
+    threads: readonly ThreadPreview[],
+    chat: (chatId: ChatIdentifier) => ChatSummary | undefined,
+): { thread: ThreadPreview; chat: MultiUserChat }[] {
+    const listed: { thread: ThreadPreview; chat: MultiUserChat }[] = [];
+    for (const thread of threads) {
+        const c = chat(thread.chatId);
+        if (c !== undefined && c.kind !== "direct_chat") listed.push({ thread, chat: c });
+    }
+    return listed;
+}
+
+/**
+ * Marks the listed threads among `threads` (`listedThreads`) read, each up to its latest message as
+ * its chat's sync last said (what `threadUnreadCount` counts to), and no other thread: "Mark all as
+ * read" in the list's menu with every thread it was built from, a row's "Mark as read" with its own.
+ */
+export function markListedThreadsRead(
+    threads: readonly ThreadPreview[],
+    chat: (chatId: ChatIdentifier) => ChatSummary | undefined,
+    markRead: (chatId: ChatIdentifier, threadRootMessageIndex: number, readUpTo: number) => void,
+): void {
+    for (const { thread, chat: c } of listedThreads(threads, chat)) {
+        const rootIndex = thread.rootMessage.event.messageIndex;
+        const followed = followedThread(c, rootIndex);
+        if (followed !== undefined) markRead(c.id, rootIndex, followed.latestMessageIndex);
+    }
+}
 
 /**
  * The followed threads, a group per chat in the order their threads come (`client.threadPreviews`
@@ -102,9 +145,7 @@ export function threadListGroups(
     ctx: ThreadListContext,
 ): ThreadListGroup[] {
     const groups = new Map<string, ThreadListGroup>();
-    for (const thread of threads) {
-        const chat = ctx.chat(thread.chatId);
-        if (chat === undefined || chat.kind === "direct_chat") continue;
+    for (const { thread, chat } of listedThreads(threads, ctx.chat)) {
         const key = chatIdentifierToString(chat.id);
         let group = groups.get(key);
         if (group === undefined) {
@@ -112,6 +153,7 @@ export function threadListGroups(
                 name: chat.name,
                 grad: ctx.gradient(swatchFor(key)),
                 radius: CHAT_RADIUS,
+                avatarUrl: ctx.chatAvatar?.(chat),
                 threads: [],
             };
             groups.set(key, group);
@@ -127,6 +169,7 @@ export function threadListGroups(
             unread: unread > 0 ? unread : undefined,
             selected: ctx.selected(thread),
             onOpen: () => ctx.open(thread),
+            menu: ctx.menu?.(thread, unread),
         });
     }
     return [...groups.values()];
