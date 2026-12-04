@@ -20200,6 +20200,28 @@
         "doc": ""
       },
       {
+        "name": "collapsed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Folded to one line, its outcome and title (a proposals chat's filters, or the reader collapsed it)."
+      },
+      {
+        "name": "expandLabel",
+        "type": "string",
+        "default": "Expand",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The folded card's accessible name and tooltip (\"Expand\"). Resource key (or literal text)."
+      },
+      {
         "name": "onDetails",
         "type": "() => void",
         "default": null,
@@ -20209,6 +20231,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "onExpand",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The folded card pressed: open it."
       }
     ],
     "group": "library"

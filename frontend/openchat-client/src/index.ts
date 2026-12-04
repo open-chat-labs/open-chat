@@ -34,6 +34,8 @@ export {
     getMembersString,
     getMessageText,
     getTypingString,
+    groupProposals,
+    isCollapsedProposal,
     isPreviewing,
     isPreviewingOrLapsed,
     isUninitialisedDirectChat,
@@ -236,7 +238,7 @@ export {
     walletConfigForMode,
 } from "./utils/walletConfig";
 export type { TrackingCategory } from "./utils/ga";
-export { toRecord, toRecord2 } from "./utils/list";
+export { groupBy, toRecord, toRecord2 } from "./utils/list";
 export {
     MAX_MENTION_CANDIDATES_SHOWN,
     mentionCandidateKey,

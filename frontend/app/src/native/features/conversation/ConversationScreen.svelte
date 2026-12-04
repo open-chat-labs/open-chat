@@ -161,12 +161,10 @@
     import { messageOffer, type MessageOffer } from "@src/logic/conversation/messageOffer";
     import {
         conversationContext,
-        hasProposals,
         isMedia,
         mediaHeld,
         messageStatus,
         queuedMessage,
-        PROPOSAL_CLOCK_MS,
         senderColor,
         sentByBot,
         untilNextDay,
@@ -175,6 +173,7 @@
         type MediaContent,
         type MessageRow,
     } from "@src/logic/conversation/messageRow";
+    import { ConversationClock } from "@src/logic/conversation/conversationClock.svelte";
     import { revealedDeletion } from "@src/logic/conversation/revealedDeletion";
     import {
         proposalPage,
@@ -348,14 +347,13 @@
         return () => clearTimeout(timer);
     });
 
-    // a proposals chat's cards count down to their deadlines, and stop offering a vote at them:
-    // its rows' context is made again every minute, and the rows key on what voting has left
-    let clock = $state(0);
-    $effect(() => {
-        if (!hasProposals(chat)) return;
-        const timer = setInterval(() => (clock += 1), PROPOSAL_CLOCK_MS);
-        return () => clearInterval(timer);
-    });
+    // a proposals chat's cards count down to their deadlines, and stop offering a vote at them; a
+    // prize's counts down to its end, and stops offering Claim then: its rows' context is made
+    // again on the clock's ticks, and the rows key on the time left
+    const clock = new ConversationClock(() => ({
+        chat,
+        events: inThread ? threadReplyEvents(root, $threadEventsStore) : $eventsStore,
+    }));
 
     // ---- the rows' context, as the web's conversation makes it (logic/conversation/messageRow)
 
@@ -381,7 +379,7 @@
     const heldCtx = new HeldWhileLeaving<ConversationContext | undefined>(undefined);
     const ctx = $derived.by((): ConversationContext => {
         void day;
-        void clock;
+        void clock.tick;
         void rowsVersion;
         void ratesLoaded;
         // a thread's unread replies ("· N new" on its link) follow what's read, as the web's

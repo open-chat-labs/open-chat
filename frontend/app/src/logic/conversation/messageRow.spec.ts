@@ -20,6 +20,7 @@ import {
     deletedText,
     revealedFields,
     hasProposals,
+    nextClockTick,
     mediaHeld,
     messageRow,
     messageStatus,
@@ -69,6 +70,7 @@ const ctx: ConversationContext = {
     threads: true,
     proposalTopics: new Map(),
     proposalVote: () => undefined,
+    proposalCollapsed: () => false,
     dailyResult: () => ({ verification: { kind: "pending" }, drawable: true, offersPlay: false }),
     undeleting: () => false,
     referralLink: "https://oc.app/?ref=me",
@@ -1251,6 +1253,55 @@ describe("a proposals chat", () => {
         expect(hasProposals({ kind: "group_chat", subtype: undefined } as ChatSummary)).toBe(false);
         expect(hasProposals({ kind: "direct_chat" } as ChatSummary)).toBe(false);
         expect(hasProposals(undefined)).toBe(false);
+    });
+});
+
+/** #10809 invariant 1: a prize whose end time has passed never offers Claim. */
+describe("the conversation's clock", () => {
+    const MINUTE = 60_000;
+    const prizeEnding = (endDate: number) =>
+        message({
+            content: {
+                kind: "prize_content",
+                prizesRemaining: 1,
+                prizesPending: 0,
+                diamondOnly: false,
+                lifetimeDiamondOnly: false,
+                uniquePersonOnly: false,
+                streakOnly: 0,
+                winnerCount: 0,
+                userIsWinner: false,
+                token: "ICP",
+                ledger: "icp",
+                endDate: BigInt(endDate),
+                minChitEarned: 0,
+            },
+        } as Partial<Message>);
+    const group = { kind: "group_chat", subtype: undefined } as ChatSummary;
+
+    test("ticks as a running prize ends, so its Claim goes then", () => {
+        expect(nextClockTick(group, [prizeEnding(10 * MINUTE)], 9 * MINUTE + 1000)).toBe(
+            MINUTE - 1000,
+        );
+        expect(
+            nextClockTick(group, [prizeEnding(20 * MINUTE), prizeEnding(5 * MINUTE)], 4 * MINUTE),
+        ).toBe(MINUTE);
+        expect(nextClockTick(group, [prizeEnding(10 * MINUTE)], 0)).toBe(MINUTE);
+    });
+
+    test("stops once nothing counts down", () => {
+        expect(nextClockTick(group, [prizeEnding(10 * MINUTE)], 10 * MINUTE)).toBeUndefined();
+        expect(nextClockTick(group, [message()], 0)).toBeUndefined();
+    });
+
+    test("an ended prize's card offers no Claim, and says no time left", () => {
+        const live = messageRow(prizeEnding(10 * MINUTE), "sent", { ...ctx, now: 0 });
+        expect(live.message).toMatchObject({ canClaim: true, endsIn: "10m" });
+        const ended = messageRow(prizeEnding(10 * MINUTE), "sent", {
+            ...ctx,
+            now: 10 * MINUTE,
+        });
+        expect(ended.message).toMatchObject({ canClaim: false, endsIn: "", state: "ended" });
     });
 });
 

@@ -1609,3 +1609,8 @@
 - `meta.json` updated (`addMembers`).
 - Used by the app: Manage's Permissions page, editable for whoever may change the permissions and read only for everyone else (members now reach it from the nav too).
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — ProposalMessage: collapsed (#10809), by hand
+- `ProposalMessage`: `collapsed`, `expandLabel` and `onExpand` (all optional). Collapsed, the card is one line in the shell: its outcome pill, its title (truncated) and a chevron, with the time under it. Pressing it (or Enter / Space) calls `onExpand`. `expandLabel` is its tooltip and, with the title, its accessible name.
+- Used by the app: a proposals chat's proposals whose type the reader's filters hide, or that they collapsed from the message menu, as the old trees' collapsed proposals (v3 web UI polish, #10809).
+- Not in the design export: to take back to it. The folded card wants a look from design.
