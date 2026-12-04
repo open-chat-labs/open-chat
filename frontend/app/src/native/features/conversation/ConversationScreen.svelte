@@ -168,6 +168,7 @@
         queuedMessage,
         PROPOSAL_CLOCK_MS,
         senderColor,
+        sentByBot,
         untilNextDay,
         withFields,
         type ConversationContext,
@@ -1945,6 +1946,7 @@
                                             color={row.color}
                                             showAvatar={!direct && received && item.first}
                                             showName={!direct && received && item.first}
+                                            botBadge={sentByBot(msg) ? $_("bots.badge") : undefined}
                                             avatarSpace={!direct && received}
                                             avatarSize={28}
                                             endsRun={item.last}

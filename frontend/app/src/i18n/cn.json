@@ -321,6 +321,7 @@
             "title": "将机器人添加到社区",
             "titleDirect": "选择与此机器人互动的权限"
         },
+        "badge": "机器人",
         "builder": {
             "addAnother": "添加另一个",
             "addChoice": "添加选择",
@@ -563,6 +564,7 @@
             "select": "选择要更新的机器人",
             "title": "更新 {name}"
         },
+        "usedCommand": "{user} 使用了 /{command}",
         "view": {
             "close": "关闭",
             "title": "机器人详细信息"

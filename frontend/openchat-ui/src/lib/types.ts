@@ -39,6 +39,8 @@ interface GroupMessageBase {
   time: string;
   /** Deleted messages render as a tombstone and get no menu (unless `menu`). */
   deleted?: boolean;
+  /** A line over the message, resource key or literal text: a bot's reply's "@alice used /poll" (by hand, 2026-12-03). */
+  byline?: string;
   /** A deleted message revealed: its content shows (a bin in its ticks' place, for the kinds that draw one), and its
    *  hover bar sits beside it, as a deleted one's does (by hand, 2026-11-20). */
   revealed?: boolean;
