@@ -6,7 +6,8 @@
      or pasted and the voice recorded. Where the reader can't send, the old footer's reason shows
      instead (with Sign in for a guest), and for a preview its bar (CommunityPreviewBar: Join, or
      Sign in to join for a guest, and Back; 8b); a notice (the
-     throttle countdown, a video being prepared) shows over it. The emoji picker's GIF tab searches
+     throttle countdown, a video being prepared) shows over it, else a bot's ephemeral reply to a
+     command run here, with a × (#10805). The emoji picker's GIF tab searches
      Klipy (GifFeed), where GIFs may be sent here and the build has a Klipy key; a GIF picked is
      the draft's attachment, sent with Send, the text its caption (the user's decision of
      2026-11-19, not 06's "Picking sends the GIF"). A "/" at the start of the text lists the bot
@@ -23,6 +24,8 @@
 <script lang="ts">
     import CommunityPreviewBar from "@openchat/ui/src/features/components/CommunityPreviewBar.svelte";
     import Banner from "@openchat/ui/src/lib/components/Banner.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
+    import type { EphemeralReplyView } from "@src/logic/conversation/ephemeralReply.svelte";
     import ComposerBar from "@openchat/ui/src/lib/components/ComposerBar.svelte";
     import type {
         ComposerAttachKind,
@@ -68,6 +71,8 @@
         draft,
         typingNames,
         notice,
+        ephemeral,
+        onCloseEphemeral,
         placeholder,
         textDisabled,
         enterSends,
@@ -128,6 +133,9 @@
         typingNames: string[];
         // shown over the composer: the throttle countdown, a video being prepared
         notice: { text: string; tone: "info" | "warning" } | undefined;
+        // a bot's ephemeral reply, over the composer when there's no notice
+        ephemeral: EphemeralReplyView | undefined;
+        onCloseEphemeral: () => void;
         placeholder: string;
         // the chat takes no text: the text box can't be written in (the + menu and the mic stay)
         textDisabled: boolean;
@@ -316,6 +324,13 @@
     }
 </script>
 
+{#snippet ephemeralBody()}
+    {#if ephemeral !== undefined}
+        <strong class="ephemeral-title">{ephemeral.title}</strong>
+        <Markdown text={ephemeral.text} inline={ephemeral.inline} />
+    {/if}
+{/snippet}
+
 {#if block?.kind === "preview" && preview !== undefined}
     <!-- the gap above it the composer has (its top padding), off the messages -->
     <div class="preview">
@@ -344,8 +359,12 @@
         <ComposerBar
             {text}
             {typingNames}
-            bannerText={notice?.text ?? ""}
+            bannerText={notice?.text ?? ephemeral?.title ?? ""}
             bannerTone={notice?.tone ?? "info"}
+            bannerBody={notice === undefined && ephemeral !== undefined ? ephemeralBody : undefined}
+            onBannerDismiss={notice === undefined && ephemeral !== undefined
+                ? onCloseEphemeral
+                : undefined}
             {placeholder}
             {textDisabled}
             {enterSends}
@@ -424,5 +443,11 @@
     // only there to hear a paste: lays nothing out
     .entry {
         display: contents;
+    }
+
+    // the bot and command over a bot's ephemeral reply
+    .ephemeral-title {
+        display: block;
+        font-weight: var(--weight-semibold);
     }
 </style>

@@ -321,6 +321,7 @@
             "title": "Thêm bot vào cộng đồng",
             "titleDirect": "Chọn quyền để tương tác với bot này"
         },
+        "badge": "Bot",
         "builder": {
             "addAnother": "Thêm một cái nữa",
             "addChoice": "Thêm một lựa chọn",
@@ -563,6 +564,7 @@
             "select": "Chọn bot để cập nhật",
             "title": "Cập nhật {name}"
         },
+        "usedCommand": "{user} đã dùng /{command}",
         "view": {
             "close": "Đóng",
             "title": "Chi tiết bot"
