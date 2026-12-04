@@ -1566,3 +1566,9 @@
 - `meta.json` updated (`ChatPicker.chats`, `multi`, `onSendMany`; `GroupPanel.pinned`; `SendCryptoDialog.members`; `UserGroupDialog.people`).
 - Used by the app: the share and forward pickers, the user group editor, the pinned messages and Send crypto (v3 web UI polish, #10798). Forwarding now picks several chats.
 - `avatarUrl` is not in the design export: to take back to it. `multi` is the design's.
+
+## 2026-12-04 — scrollbars show only while scrolling or hovered (#10896), by hand
+- `global.css`: a scroller's thumb is transparent until the scroller is hovered or has `[data-scrolling]`, then fades out (0.3s, on `scrollbar-color` in Chrome and Firefox; Safari's `::-webkit-scrollbar-thumb` can't transition, so it shows and hides at once). Only the thumb's colour changes: the thin bar keeps its width, so nothing shifts. The page's own bar (the root's) shows only while the page scrolls, since the pointer is always over the root. Reduced motion: no fade. Native (`data-platform="native"`) and the scrollers that hide their bar (`scrollbar-width: none`) are as they were.
+- `lib/behaviours/scrollActivity`: `installScrollActivity()` (exported from `lib/behaviours`, not part of `installBehaviours`): one passive, capturing `scroll` listener on the document marks the scrolled element `data-scrolling` and clears it 0.8s after its last scroll (`scrollActivity`, with a spec). No component or prop changed, so `meta.json` is as it was.
+- The docs page (`Docs.svelte`) keeps its own always-visible thumbs.
+- Used by the app: the web tree calls `installScrollActivity()` (v3 web UI polish, #10896). Not in the design export: to take back to it.

@@ -2,8 +2,10 @@
 // hand-built modals (a11y.js) and the themed tooltip for every [title] (tooltip.js). Idempotent and SSR-safe.
 import { installA11y } from './a11y.js';
 import { installTooltips } from './tooltip.js';
+import { installScrollActivity } from './scrollActivity';
 
-export { installA11y, installTooltips };
+// installScrollActivity is the web host's to call: it marks a scrolling scroller so its thumb shows (global.css)
+export { installA11y, installScrollActivity, installTooltips };
 
 export function installBehaviours() {
   installA11y();

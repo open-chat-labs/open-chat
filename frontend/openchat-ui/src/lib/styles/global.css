@@ -11,11 +11,22 @@ body{--msg-link-weight:var(--weight-semibold)}
 /* scrollbars: thin, a grey thumb on no track, as the design's docs show them (Docs.svelte). Firefox and
    Chrome read scrollbar-color; Safari reads the ::-webkit-scrollbar rules. Safari (18.2 on) reads scrollbar-width
    too, and then drops the ::-webkit-scrollbar rules for its own bar, but not scrollbar-color: so only a browser
-   that has scrollbar-color gets scrollbar-width, and a scroller doesn't set it for itself */
-@supports (scrollbar-color:auto){*{scrollbar-width:thin;scrollbar-color:rgba(128,128,140,.35) transparent}}
+   that has scrollbar-color gets scrollbar-width, and a scroller doesn't set it for itself.
+   The thumb shows only while its scroller is hovered or scrolling ([data-scrolling], which the host's
+   installScrollActivity sets and clears ~0.8s after the last scroll), then fades out (#10896). The page's own bar
+   (the root's) shows only while it scrolls: the pointer is always over the root. Only the thumb's
+   colour changes, so the bar's space stays and nothing shifts. :where() keeps the rules below any component's own.
+   Chrome and Firefox fade it (scrollbar-color animates); Safari's ::-webkit-scrollbar-thumb doesn't transition, so
+   there it shows and hides at once. Reduced motion: no fade (and tokens.css cuts every transition short) */
+@supports (scrollbar-color:auto){
+  *{scrollbar-width:thin;scrollbar-color:transparent transparent}
+  :where(:hover:not(:root),[data-scrolling]){scrollbar-color:rgba(128,128,140,.35) transparent}
+  @media (prefers-reduced-motion:no-preference){*{transition:scrollbar-color .3s ease-out}}
+}
 ::-webkit-scrollbar{width:8px;height:8px}
 ::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{border-radius:99px;background:rgba(128,128,140,.35)}
+::-webkit-scrollbar-thumb{border-radius:99px;background:transparent}
+:where(:hover:not(:root),[data-scrolling])::-webkit-scrollbar-thumb{background:rgba(128,128,140,.35)}
 /* the native tree (the apps and phones' browsers, on <html data-platform="native">): no scrollbars, as on a phone.
    Android's WebView reads only the ::-webkit-scrollbar rules, so scrollbar-width alone leaves the 8px bar above */
 [data-platform="native"],[data-platform="native"] *{scrollbar-width:none}
