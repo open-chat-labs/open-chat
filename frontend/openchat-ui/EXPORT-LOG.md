@@ -1724,3 +1724,4 @@
 - Used by the app: the web conversation's search in the chat (the search icon after the call buttons).
 - In the design: the canvas's ConversationHeader and the OpenChat App prototype (2026-12-03).
 - Also, by hand after review: the field grows from a header button's 38px (`--control-header`), not 34px; in a narrow header it keeps at least 300px for itself and its buttons (less only if the header can't give it), the name giving way, and below a 480px header the avatar stands alone (the header's width, bound: a container query's layout containment would trap the ⋯ menu's z-index).
+- Also, after review: as the search closes, focus goes back to what opened it (the search action), not to the page. Escape closes it from the field or any of its buttons; Enter steps only from the field; neither acts while an IME is composing.
