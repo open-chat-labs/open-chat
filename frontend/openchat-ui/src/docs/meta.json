@@ -23814,6 +23814,17 @@
         "doc": "Current fee (in BTC) for sending BTC to a Bitcoin address natively or as ckBTC; a route without a fee can't be used."
       },
       {
+        "name": "btcDeducted",
+        "type": "Partial<Record<'btc' | 'ckbtc', number>>",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "What each of those routes takes (in BTC) from what arrives, e.g. the minter's fee when it comes out of the amount; nothing without it."
+      },
+      {
         "name": "btcRoutes",
         "type": "('btc' | 'ckbtc')[]",
         "default": null,
@@ -23903,14 +23914,14 @@
       },
       {
         "name": "swapOptions",
-        "type": "Pick<ComponentProps<typeof WalletSwap>, 'payable' | 'targets' | 'onPay' | 'restricted'>",
+        "type": "Pick<ComponentProps<typeof WalletSwap>, 'payable' | 'targets' | 'onPay' | 'restricted' | 'slippagePct' | 'minFees'>",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Swap: the host's tokens to pay with and buy, its pick of the token paid with, and a restriction (see WalletSwap's payable, targets, onPay and restricted)."
+        "doc": "Swap: the host's tokens to pay with and buy, its pick of the token paid with, a restriction, a fixed slippage and a minimum (see WalletSwap's payable, targets, onPay, restricted, slippagePct and minFees)."
       },
       {
         "name": "chats",
@@ -24773,6 +24784,17 @@
         "doc": "Current fee (in BTC) for sending BTC to a Bitcoin address natively or as ckBTC; a route without a fee can't be used."
       },
       {
+        "name": "btcDeducted",
+        "type": "Partial<Record<'btc' | 'ckbtc', number>>",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "{}",
+        "doc": "What each of those routes takes (in BTC) from what arrives, e.g. the minter's fee when it comes out of the amount; nothing without it."
+      },
+      {
         "name": "btcRoutes",
         "type": "('btc' | 'ckbtc')[]",
         "default": null,
@@ -25171,6 +25193,28 @@
         "required": false,
         "componentDefault": "false",
         "doc": "Swapping isn't allowed where the user is: a notice, and no quote."
+      },
+      {
+        "name": "slippagePct",
+        "type": "number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The slippage every swap allows, in percent, fixed by the host: no picker. Without it, the user picks one."
+      },
+      {
+        "name": "minFees",
+        "type": "number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The least a swap may be, in the token's fees: an amount under it is too small. Without it, 3 fees or less is."
       }
     ],
     "group": "features"

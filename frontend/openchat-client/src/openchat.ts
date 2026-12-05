@@ -12954,7 +12954,7 @@ export class OpenChat {
 
     /**
      * Swaps the quoted amount straight from the user's wallet, provided the wallet still holds it and
-     * the output is at least the quote less `slippagePct` (2% when not given: 98% of the quote). A
+     * the output is at least 98% of the quote (`swapMinimumOut`: the slippage is fixed, #10827). A
      * quote with a value warning is only swapped once the user has confirmed it. `onStep` is told of each step of the swap as it starts (see
      * `SwapFromWalletStep`). Both balances are refreshed once the swap has been sent.
      */
@@ -12962,7 +12962,6 @@ export class OpenChat {
         quote: SwapQuote,
         warningConfirmed: boolean,
         onStep?: (step: SwapFromWalletStep) => void,
-        slippagePct?: number,
     ): Promise<SwapOutcome> {
         if (quote.valueWarning !== undefined && !warningConfirmed) {
             return { kind: "failed", message: i18nKey("tokenSwap.confirmUnderstanding") };
@@ -12987,7 +12986,7 @@ export class OpenChat {
                 quote.ledgerIn,
                 quote.ledgerOut,
                 quote.amountIn,
-                swapMinimumOut(quote.amountOut, slippagePct),
+                swapMinimumOut(quote.amountOut),
                 quote.dex,
                 onStep,
             );

@@ -13,7 +13,7 @@
      (6d) is /wallet/recipients: the address book (namedAccountsStore), saved through the client
      under the old address book's rules (logic/wallet/addressBook). Swap (6c) is
      /wallet/swap?token=<ledger>: SwapForm (every DEX's quote, the steps, the location check), at
-     the slippage the user chooses. -->
+     the fixed 2% slippage (#10827). -->
 <script lang="ts">
     import {
         allUsersStore,
@@ -30,6 +30,7 @@
         namedAccountsStore,
         routeForChatIdentifier,
         serverDirectChatsStore,
+        SWAP_SLIPPAGE_PCT,
         swappableTokensStore,
         walletConfigStore,
         walletTokensSorted,
@@ -117,7 +118,7 @@
         type SwapQuote as SwapQuoteView,
         type SwapRequest,
     } from "@openchat/ui/src/features/components/WalletSwap.svelte";
-    import { canPayWith, SwapForm } from "@src/logic/wallet/swapForm.svelte";
+    import { canPayWith, SWAP_MIN_FEES, SwapForm } from "@src/logic/wallet/swapForm.svelte";
     import { TokenState } from "@src/logic/wallet/walletState.svelte";
     import { amountUnits } from "@src/logic/wallet/walletSend";
     import { swapAnswer, swapQuoteView, swapStepIndex } from "./swap.adapter";
@@ -420,14 +421,16 @@
             btcWithdrawal = undefined;
         };
     });
-    // a Bitcoin address costs the approval and the minter's fee on top. The design's other route,
-    // ckBTC to that address, can't reach it (the ledger only sends to IC accounts), so Send only
-    // offers Bitcoin's own
+    // a Bitcoin address costs the approval on top, and the minter takes its fee from what arrives
+    // (#10827). The design's other route, ckBTC to that address, can't reach it (the ledger only
+    // sends to IC accounts), so Send only offers Bitcoin's own
     const btcFees = $derived.by((): WalletMainProps["btcFees"] => {
         if (btcToken === undefined || btcWithdrawal === undefined) return {};
-        return {
-            btc: wholeTokens(sendCost(btcToken, "btc", btcWithdrawal), btcToken.decimals),
-        };
+        return { btc: wholeTokens(sendCost(btcToken, "btc"), btcToken.decimals) };
+    });
+    const btcDeducted = $derived.by((): WalletMainProps["btcDeducted"] => {
+        if (btcToken === undefined || btcWithdrawal === undefined) return {};
+        return { btc: wholeTokens(btcWithdrawal.fee, btcToken.decimals) };
     });
 
     // the ckSOL minter's minimum and fee, and oneSec's fees, asked each time Send opens while a
@@ -773,7 +776,7 @@
         throw swapFailure(form.error);
     }
 
-    // the swap at the slippage the user chose, each step passed on; a dismissed PIN prompt goes
+    // the swap at the fixed slippage, each step passed on; a dismissed PIN prompt goes
     // back to the quote, a refusal says why (in Swap's error line)
     async function runSwap({
         request,
@@ -788,7 +791,7 @@
         const tokenOut = enhancedCryptoLookup.value.get(request.to);
         if (form === undefined || tokenOut === undefined) throw swapFailure(undefined);
         form.warningConfirmed = warningConfirmed;
-        await form.swap(request.slippagePct, (step) => onStep(swapStepIndex(step)));
+        await form.swap((step) => onStep(swapStepIndex(step)));
         if (form.stage === "confirm") return false;
         const answer = swapAnswer(form.outcome, tokenOut.decimals);
         switch (answer.kind) {
@@ -831,9 +834,12 @@
         targets: swapTargets,
         onPay: payWith,
         restricted: swapForm?.restricted === true,
+        slippagePct: SWAP_SLIPPAGE_PCT,
+        minFees: SWAP_MIN_FEES,
     }}
     {contacts}
     {btcFees}
+    {btcDeducted}
     btcRoutes={["btc"]}
     sendHostPin
     {checkAddress}
