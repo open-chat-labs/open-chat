@@ -7,11 +7,15 @@ import {
     ROLE_MODERATOR,
     ROLE_OWNER,
     ROLE_MEMBER,
+    ROLE_NONE,
     type CandidateGroupChat,
     type CommunityAndRules,
     type CommunitySummary,
 } from "@client";
-import { durationMs } from "@openchat/ui/src/features/components/GroupSettingsDialog.svelte";
+import {
+    durationMs,
+    GENERAL_PERMISSIONS,
+} from "@openchat/ui/src/features/components/GroupSettingsDialog.svelte";
 import type { CreateGroupResult, GroupSettings } from "@openchat/ui/src/lib/types";
 import { describe, expect, test } from "vitest";
 import type { GateLookups } from "../access/gates.adapter";
@@ -195,6 +199,41 @@ describe("group settings adapter", () => {
 
     test("a group that isn't embedded has no URL to edit", () => {
         expect(groupSettings(group(), lookups).info.url).toBeUndefined();
+    });
+
+    // #10823 invariant 1: saving permissions stores the tip-messages and add-members roles chosen
+    // on their rows
+    test("the tip-messages and add-members roles chosen are the ones saved", () => {
+        const original = group({
+            permissions: { ...defaultChatPermissions(), tipMessages: ROLE_MODERATOR },
+        });
+        const saved = savedUnchanged(groupSettings(original, lookups));
+        expect(saved.permissions.general.tip).toBe("moderator");
+        expect(saved.permissions.general.addMembers).toBe("admin");
+        saved.permissions.general.tip = "nobody";
+        saved.permissions.general.addMembers = "member";
+
+        const changes = groupChanges(original, candidateFromSettings(saved, original, lookups));
+
+        expect(changes.permissions?.tipMessages).toBe(ROLE_NONE);
+        expect(changes.permissions?.addMembers).toBe(ROLE_MEMBER);
+    });
+
+    // #10823 invariant 1: a row the dialog shows whose key the adapter doesn't read would be
+    // dropped on save
+    test("every group permission row in the dialog is saved", () => {
+        const original = group();
+        const saved = savedUnchanged(groupSettings(original, lookups));
+        for (const row of GENERAL_PERMISSIONS.filter((r) => r.only !== "community")) {
+            saved.permissions.general[row.key] = "nobody";
+        }
+
+        const permissions = candidateFromSettings(saved, original, lookups).permissions;
+
+        const general = Object.entries(permissions).filter(
+            ([key]) => key !== "messagePermissions" && key !== "threadPermissions",
+        );
+        expect(general.filter(([, role]) => role !== ROLE_NONE)).toEqual([]);
     });
 });
 

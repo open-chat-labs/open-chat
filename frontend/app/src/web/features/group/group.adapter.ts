@@ -79,10 +79,14 @@ export function userPerson(user: UserSummary, tag: "LAPSED" | "BLOCKED") {
     };
 }
 
-/** A pinned message's row, from its text and when it was sent, as the screen formats them. */
+/**
+ * A pinned message's row, from its text and when it was sent, as the screen formats them, with its
+ * author's own picture over their colour (ownUserAvatarUrl).
+ */
 export function pinRow(pin: {
     messageId: bigint;
     senderId: string;
+    sender: UserSummary | undefined;
     author: string;
     text: string;
     date: string;
@@ -94,6 +98,7 @@ export function pinRow(pin: {
         author: pin.author,
         authorId: pin.senderId,
         color: swatchFor(pin.senderId),
+        avatarUrl: ownUserAvatarUrl(pin.sender),
         text: pin.text,
         time: pin.time,
     };
@@ -143,13 +148,14 @@ export function webhookRow(webhook: WebhookDetails) {
     };
 }
 
-/** A user group member, or someone to add, as UserGroupDialog shows them. */
+/** A user group member, or someone to add, as UserGroupDialog shows them, with their own picture. */
 export function userGroupPerson(userId: string, user: UserSummary | undefined): UserGroupPerson {
     return {
         userId,
         name: user === undefined ? userId : (user.displayName ?? user.username),
         handle: user?.username ?? "",
         color: swatchFor(userId),
+        avatarUrl: ownUserAvatarUrl(user),
     };
 }
 

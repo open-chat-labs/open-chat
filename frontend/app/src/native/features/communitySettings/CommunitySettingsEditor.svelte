@@ -18,6 +18,7 @@
     import { UpdateCommunityState } from "@src/logic/groupOrCommunity/community.svelte";
     import {
         communityManageAccess,
+        settingsPageEditable,
         type ReadOnlySetting,
     } from "@src/logic/groupOrCommunity/detailsPermissions";
     import { swatchFor } from "@src/logic/swatch";
@@ -50,9 +51,7 @@
     const ALL: ReadOnlySetting[] = ["gates", "rules", "permissions", "visibility"];
     const readOnly = $derived(access.kind === "edit" ? access.readOnly : ALL);
     // the permissions are the owner's: anyone else sees them, with nothing to save
-    const editable = $derived(
-        access.kind === "edit" && !(page === "permissions" && readOnly.includes("permissions")),
-    );
+    const editable = $derived(settingsPageEditable(access, page));
 
     // the draft: the community and its rules as the page opened, which a save moves on
     const editor = new UpdateCommunityState();

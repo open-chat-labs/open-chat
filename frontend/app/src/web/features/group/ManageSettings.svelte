@@ -17,6 +17,7 @@
         roleAsText,
         selectedChatRulesStore,
         selectedCommunityRulesStore,
+        selectedCommunitySummaryStore,
         type CommunitySummary,
         type GroupChangeConfirmation,
         type Level,
@@ -39,7 +40,10 @@
         UpdateCommunityState,
         type SaveCommunityOutcome,
     } from "@src/logic/groupOrCommunity/community.svelte";
-    import { type ManageAccess } from "@src/logic/groupOrCommunity/detailsPermissions";
+    import {
+        showsAddMembers,
+        type ManageAccess,
+    } from "@src/logic/groupOrCommunity/detailsPermissions";
     import { visibilityLabel } from "@src/logic/groupOrCommunity/visibility";
     import {
         MAX_NAME_LENGTH,
@@ -152,6 +156,9 @@
         target.kind === "community"
             ? communityEditor(target, lookups)
             : chatEditor(target, lookups),
+    );
+    const addMembers = $derived(
+        target.kind !== "community" && showsAddMembers(target, $selectedCommunitySummaryStore),
     );
     // who can see a group's history from before they joined is set when it's made (groupChanges
     // has no field for it)
@@ -278,6 +285,7 @@
         onUpgrade={() => publish("upgrade")}
         {...assets}
         {readOnlySections}
+        {addMembers}
         {checkName}
         onSave={save}
         {onDirtyChange}
@@ -290,6 +298,7 @@
         embedded
         readOnly
         {section}
+        {addMembers}
         {aboutMeta}
         roleLabel={$_(roleAsText(target.membership.role))}
         isMuted={muted}

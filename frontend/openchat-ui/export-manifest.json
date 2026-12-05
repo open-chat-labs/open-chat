@@ -851,6 +851,15 @@
         "src/lib/components/MediaMessage.svelte"
       ]
     },
+    "MediaViewer": {
+      "source": "lib/MediaViewer.dc.html",
+      "sourceHash": "70bfbc8d",
+      "exportedAt": "2026-12-03",
+      "group": "library",
+      "files": [
+        "src/lib/components/MediaViewer.svelte"
+      ]
+    },
     "MemeFighterDialog": {
       "source": "lib/MemeFighterDialog.dc.html",
       "sourceHash": "a1fc291c",

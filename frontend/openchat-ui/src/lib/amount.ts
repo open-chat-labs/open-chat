@@ -77,3 +77,59 @@ export function amountText(x: number, dp: number): string {
 export function usdText(x: number): string {
   return floorTo(x, 2).toFixed(2);
 }
+
+// Exact amounts, as the payment builders hold them: a count of a token's smallest unit (10^-decimals) as a bigint,
+// never a float, so an amount past 2^53 units (an 18-decimal token's past about 0.009) is neither shown, compared
+// nor sent rounded.
+
+/** An amount input's text as a count of 10^-decimals units, exactly: digits past `decimals` are dropped (rounded
+ *  down); 0 when empty or incomplete. */
+export function textUnits(text: string, decimals: number): bigint {
+  const [whole, frac = ''] = cleanAmount(text).replace(',', '.').split('.');
+  if (!whole && !frac) return 0n;
+  return BigInt((whole || '0') + frac.slice(0, decimals).padEnd(decimals, '0'));
+}
+
+/** An amount input's text (`cleanAmount`'s) with no more than the token's `decimals` after the mark, so what's
+ *  shown is what `textUnits` reads. Use in the input's oninput, writing it back to the input too. */
+export function capAmount(text: string, decimals: number): string {
+  const s = cleanAmount(text);
+  const at = s.search(/[.,]/);
+  if (at < 0) return s;
+  return decimals > 0 ? s.slice(0, at + 1 + decimals) : s.slice(0, at);
+}
+
+/** An amount worked out from a price (an ask filled in at a rate) as amount-input text: 4 significant digits,
+ *  rounded to the nearest of the token's units, so it has no more than `decimals` after the mark. */
+export function askText(x: number, decimals: number): string {
+  const tenths = toUnits(Number(x.toPrecision(4)), decimals + 1);
+  return unitsInput((tenths + 5n) / 10n, decimals);
+}
+
+/** `units` as amount-input text, exactly: "." as the decimal mark, no grouping, no trailing zeros. */
+export function unitsInput(units: bigint, decimals: number): string {
+  const s = unitsText(units > 0n ? units : 0n, decimals);
+  return s.includes('.') ? s.replace(/\.?0+$/, '') : s;
+}
+
+/** `units` to show: rounded down to `dp` decimals, no trailing zeros, grouped and marked as `locale` does. */
+export function formatUnits(units: bigint, decimals: number, dp: number, locale = 'en'): string {
+  const places = Math.max(0, Math.min(dp, decimals));
+  const shown = (units > 0n ? units : 0n) / 10n ** BigInt(decimals - places);
+  const [whole, frac = ''] = unitsText(shown, places).split('.');
+  const fraction = frac.replace(/0+$/, '');
+  const grouped = BigInt(whole).toLocaleString(locale);
+  if (!fraction) return grouped;
+  const mark = new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === 'decimal')?.value ?? '.';
+  return `${grouped}${mark}${fraction}`;
+}
+
+/** What a quick-amount chip picks of `available` units: `fraction` of it rounded down to `dp` decimals, or for Max
+ *  (1) all of it, exactly. */
+export function shareUnits(available: bigint, fraction: number, decimals: number, dp: number): bigint {
+  if (available <= 0n) return 0n;
+  if (fraction >= 1) return available;
+  const share = (available * BigInt(Math.round(fraction * 10_000))) / 10_000n;
+  const step = 10n ** BigInt(Math.max(0, decimals - dp));
+  return (share / step) * step;
+}

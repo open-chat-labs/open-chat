@@ -11,7 +11,10 @@ export function barBeside(m: { deleted?: boolean; revealed?: boolean }): boolean
   return !!m.deleted || !!m.revealed;
 }
 
-/** The hover bar's width as laid out with all it can hold (3 reactions, picker, divider, reply / edit, more). */
+/**
+ * The hover bar's width as laid out with all it can hold (3 reactions, picker, divider, reply / edit, more): what it's
+ * taken to be until MessageGroup has measured the bar it shows, which can hold fewer (by hand, 2026-12-03, #10807).
+ */
 export const BAR_W = 196;
 /** The hover bar's height. */
 export const BAR_H = 34;
@@ -24,20 +27,20 @@ export type BubbleBox = { left: number; top: number; width: number; height: numb
 /** The bar's position in its row: `left` or `right` from that edge, and `top` (none: its usual place above the bubble). */
 export type BarPlacement = { left?: number; right?: number; top?: number };
 
-export function barPlacement(bubble: BubbleBox, rowWidth: number, beside: boolean, mirrored: boolean): BarPlacement {
+export function barPlacement(bubble: BubbleBox, rowWidth: number, beside: boolean, mirrored: boolean, barW = BAR_W): BarPlacement {
   if (beside) {
     const top = bubble.top + (bubble.height - BAR_H) / 2;
     return mirrored ? { right: rowWidth - bubble.left + BAR_GAP, top } : { left: bubble.left + bubble.width + BAR_GAP, top };
   }
-  return { left: bubble.width >= BAR_W + 16 ? bubble.left + bubble.width - BAR_W - 8 : bubble.left };
+  return { left: bubble.width >= barW + 16 ? bubble.left + bubble.width - barW - 8 : bubble.left };
 }
 
 /**
  * Whether a pointer at `x` (px from the row's left edge) is over the bubble, or the way to a bar beside it: crossing
  * the gap to that bar keeps it showing.
  */
-export function overBubble(x: number, bubble: Pick<BubbleBox, 'left' | 'width'>, beside: boolean, mirrored: boolean): boolean {
-  const reach = beside ? BAR_GAP + BAR_W : 0;
+export function overBubble(x: number, bubble: Pick<BubbleBox, 'left' | 'width'>, beside: boolean, mirrored: boolean, barW = BAR_W): boolean {
+  const reach = beside ? BAR_GAP + barW : 0;
   const start = bubble.left - (beside && mirrored ? reach : 0);
   const end = bubble.left + bubble.width + (beside && !mirrored ? reach : 0);
   return x >= start && x <= end;

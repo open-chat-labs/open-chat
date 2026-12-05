@@ -8,6 +8,7 @@ const input: DmPanelInput = {
     userId: "alice-id",
     profile: { username: "alice", bio: "", created: 0n } as PublicProfile,
     avatarUrl: "/a.png",
+    coverUrl: undefined,
     online: false,
     suspended: false,
     joined: "Oct 2026",
@@ -41,6 +42,11 @@ describe("the DM panel adapter", () => {
 
     test("shows their own picture, else their swatch", () => {
         expect(dmPanelProps(input).avatar).toBe('url("/a.png") center / cover no-repeat');
+        // the person's profile background is the panel's cover, as on their card
+        expect(dmPanelProps(input).cover).toBe("");
+        expect(dmPanelProps({ ...input, coverUrl: "/bg.png" }).cover).toBe(
+            'url("/bg.png") center / cover no-repeat',
+        );
         const without = dmPanelProps({ ...input, avatarUrl: undefined });
         expect(without.avatar).toBeUndefined();
         expect(without.color).toBe(senderColor("alice-id"));

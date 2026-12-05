@@ -24,9 +24,9 @@ import { messagesVisibleWithGates } from "@src/logic/access/gateRules";
 import { gateConfig, gatesProblem, gatesState, type GateLookups } from "../access/gates.adapter";
 
 // A group or channel being edited (UpdateGroupState's candidate), or a community (UpdateCommunityState's),
-// to GroupSettingsDialog's value, and the dialog's save back to a candidate. What the dialog has no place for (tips, adding members,
-// the colour and cover swatches) is kept from the group as it was, so opening the dialog and saving
-// without changes changes nothing (4b invariant 6).
+// to GroupSettingsDialog's value, and the dialog's save back to a candidate. What the dialog has no place for (the colour and
+// cover swatches) is kept from the group as it was, so opening the dialog and saving without changes
+// changes nothing (4b invariant 6).
 
 const ROLE: Record<ChatPermissionRole, GroupRole> = {
     [ROLE_NONE]: "nobody",
@@ -49,10 +49,12 @@ const GENERAL = {
     roles: "changeRoles",
     edit: "updateGroup",
     invite: "inviteUsers",
+    addMembers: "addMembers",
     remove: "removeMembers",
     delete: "deleteMessages",
     pin: "pinMessages",
     react: "reactToMessages",
+    tip: "tipMessages",
     everyone: "mentionAllMembers",
     calls: "startVideoCall",
 } as const satisfies Record<string, keyof ChatPermissions>;

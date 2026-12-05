@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "Dieses Zugangstor wird alle {interval} neu bewertet.",
         "gate": "Zugangstor",
         "gateCheckFailed": "Zugangstor nicht erreicht",
+        "refusedRequirement": "Beim Beitrittsversuch nicht erfüllt",
         "gateInvalid": "Das Zugangstor ist ungültig",
         "chitInvalid": "Das CHIT-Minimum muss eine ganze Zahl über 0 sein",
         "priceInvalid": "Gib einen Preis über 0 ein",
@@ -326,6 +327,7 @@
             "title": "Bot zur Community hinzufügen",
             "titleDirect": "Wählen Sie Berechtigungen zur Interaktion mit diesem Bot"
         },
+        "badge": "Bot",
         "builder": {
             "addAnother": "Weitere hinzufügen",
             "addChoice": "Auswahl hinzufügen",
@@ -568,6 +570,7 @@
             "select": "Zum Aktualisieren Bot auswählen",
             "title": "Aktualisieren Sie {name}"
         },
+        "usedCommand": "{user} hat /{command} verwendet",
         "view": {
             "close": "Schließen",
             "title": "Bot-Details"
@@ -1424,6 +1427,7 @@
         "searchForCommunityMember": "Suche nach einem Community-Mitglied",
         "searchForUser": "Nach einem Benutzer suchen",
         "shareTab": "Aktie",
+        "shareToChat": "In Chat teilen",
         "tooManyInvites": "Sie können nur 100 ausstehende Einladungen haben",
         "update": "Aktualisieren Sie {level}",
         "updateInfo": "Aktualisieren Sie die Informationen zu {level}.",
@@ -2468,7 +2472,6 @@
             "resetLink": "Link zurücksetzen",
             "resetHelp": "Der aktuelle Link funktioniert nicht mehr. Wer schon beigetreten ist, bleibt.",
             "linkReset": "Link zurückgesetzt",
-            "gatesIgnored": "Für Personen, die per Link beitreten, gelten die Zugangsschranken nicht.",
             "linkFailed": "Der Einladungslink konnte nicht geladen werden.",
             "retry": "Erneut versuchen",
             "notAllowed": {
@@ -2652,11 +2655,15 @@
             "menu": {
                 "moveToTop": "Nach oben verschieben",
                 "invite": "Personen einladen",
+                "unmuteAll": "Stummschaltung aller Kanäle aufheben",
+                "muteEveryone": "@everyone in allen Kanälen stummschalten",
                 "manage": "Verwalten"
             },
             "toast": {
                 "mutedAll": "Alle Kanäle stummgeschaltet",
                 "muteFailed": "Die Kanäle konnten nicht stummgeschaltet werden",
+                "mutedEveryone": "@everyone in allen Kanälen stummgeschaltet",
+                "muteEveryoneFailed": "@everyone konnte nicht stummgeschaltet werden",
                 "left": "Du hast {name} verlassen"
             },
             "switcher": {
@@ -2923,10 +2930,12 @@
                     "changeRoles": "Rollen ändern",
                     "updateGroup": "Gruppeninfos bearbeiten",
                     "inviteUsers": "Leute einladen",
+                    "addMembers": "Mitglieder hinzufügen",
                     "removeMembers": "Mitglieder entfernen oder sperren",
                     "deleteMessages": "Nachrichten löschen",
                     "pinMessages": "Nachrichten anheften",
                     "reactToMessages": "Auf Nachrichten reagieren",
+                    "tipMessages": "Trinkgeld für Nachrichten geben",
                     "mentionAllMembers": "@everyone erwähnen",
                     "startVideoCall": "Anrufe starten"
                 },
@@ -3374,6 +3383,29 @@
     },
     "profile": {
         "block": "Block",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "Profil bearbeiten",
+            "lifetimeDiamond": "Lebenslang Diamond",
+            "role": {
+                "channel": {
+                    "admin": "Kanaladmin",
+                    "moderator": "Kanalmoderator",
+                    "owner": "Kanalinhaber"
+                },
+                "community": {
+                    "admin": "Community-Admin",
+                    "moderator": "Community-Moderator",
+                    "owner": "Community-Inhaber"
+                },
+                "group": {
+                    "admin": "Gruppenadmin",
+                    "moderator": "Gruppenmoderator",
+                    "owner": "Gruppeninhaber"
+                }
+            },
+            "streak": "{days}-Tage-Serie"
+        },
         "chat": "Plaudern",
         "communities": "Gemeinschaften",
         "earnMore": "Mehr verdienen",

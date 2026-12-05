@@ -3,9 +3,9 @@
 // saves their passkeys with the replica's state. Run it again when the canisters change; the suite
 // warns when backend/ has moved on since the snapshot's wasms.
 //
-//   OC_E2E_POOL_SIZE      users to sign up (100)
-//   OC_E2E_DIAMOND_COUNT  of them, how many to make lifetime Diamond members (20): each worker's
-//                         pair owner (a basic member may create only 5 groups), public groups and
+//   OC_E2E_POOL_SIZE      users to sign up (150)
+//   OC_E2E_DIAMOND_COUNT  of them, how many to make lifetime Diamond members (60): each test
+//                         pair's owner (a basic member may create only 5 groups), public groups and
 //                         communities
 //   OC_E2E_MODERATOR_COUNT  of the rest, how many to make platform moderators (10): reports,
 //                         suspensions and freezes need one
@@ -43,8 +43,8 @@ import {
 } from "./replica.mjs";
 
 const e2eDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const poolSize = Number(process.env.OC_E2E_POOL_SIZE ?? 100);
-const diamondCount = Number(process.env.OC_E2E_DIAMOND_COUNT ?? 20);
+const poolSize = Number(process.env.OC_E2E_POOL_SIZE ?? 150);
+const diamondCount = Number(process.env.OC_E2E_DIAMOND_COUNT ?? 60);
 // platform moderators, made from the pool users after the Diamond members
 const moderatorCount = Number(process.env.OC_E2E_MODERATOR_COUNT ?? 10);
 // the app the pool signs up through, beside the suite's own (5090)
