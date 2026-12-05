@@ -74,7 +74,8 @@ native/
                      (N5c: ConversationComposer) and the slot under it that the keyboard and the
                      emoji and attach panels share (keyboardSlot), a panel's surface and its drag
                      (KeyboardPanel, panelState, panelDrag); the emoji the emoji panel and the
-                     reaction sheet both offer (EmojiGrid, EmojiSections, EmojiSearchField); a
+                     reaction sheet both offer, the web pickers' (EmojiGrid, logic/composer's
+                     EmojiPickerEmoji, EmojiSearchField); a
                      message's long-press menu and what it opens (N5d: MessageActions, the
                      reaction sheet (ReactionPicker), the forward and report sheets,
                      MessageInfoScreen, pushed locally); the rules sheet when sending needs the

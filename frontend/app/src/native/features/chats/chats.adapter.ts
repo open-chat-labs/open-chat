@@ -20,17 +20,19 @@ import {
 // words come in from the screen (`label`), translated, as the kit shows its rows' labels as they are.
 
 /**
- * ChatRow's props for a list row (`chatRow`), with the favourite's heart. The row's avatar and
- * unread mentions (the web's, L1) aren't shown here yet.
+ * ChatRow's props for a list row (`chatRow`), with the favourite's heart and who's typing
+ * (`typingIn`), in place of the preview. No online dot: the design has none here.
  */
-export type NativeChatRow = Omit<
-    ChatListRow,
-    "id" | "section" | "selected" | "avatarUrl" | "mentions"
-> & {
+export type NativeChatRow = Omit<ChatListRow, "id" | "section" | "selected"> & {
     fav: boolean;
+    typing: string | undefined;
 };
 
-export function nativeChatRow(row: ChatListRow, favourite: boolean): NativeChatRow {
+export function nativeChatRow(
+    row: ChatListRow,
+    favourite: boolean,
+    typing: string | undefined,
+): NativeChatRow {
     return {
         title: row.title,
         preview: row.preview,
@@ -39,14 +41,17 @@ export function nativeChatRow(row: ChatListRow, favourite: boolean): NativeChatR
         time: row.time,
         kind: row.kind,
         color: row.color,
+        avatarUrl: row.avatarUrl,
         locked: row.locked,
         unreadCount: row.unreadCount,
+        mentions: row.mentions,
         muted: row.muted,
         pinned: row.pinned,
         liveCall: row.liveCall,
         suspended: row.suspended,
         titleLoading: row.titleLoading,
         fav: favourite,
+        typing,
     };
 }
 

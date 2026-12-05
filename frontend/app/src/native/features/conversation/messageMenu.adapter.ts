@@ -29,6 +29,7 @@ const ITEMS: Entry[] = [
     { id: "unpin", label: "unpinMessage", icon: "pin" },
     { id: "copy_url", label: "native.conversation.message.copyLink", icon: "link" },
     { id: "share", label: "share", icon: "share" },
+    { id: "remind", label: "reminders.menu", icon: "clock" },
     { id: "cancel_reminder", label: "reminders.cancel", icon: "clock" },
     { id: "retry", label: "retryMessage", icon: "refresh" },
     { id: "reveal", label: "revealDeletedMessage", icon: "eye" },
@@ -47,8 +48,8 @@ const DANGER: Entry[] = [
 
 /**
  * A message's long-press menu rows for what it offers, with Info where it's `withInfo`, labelled by
- * `label` (the app's words for a resource key). Reminders and tips aren't offered here yet
- * (#10836).
+ * `label` (the app's words for a resource key). Tips aren't offered here until the native PIN
+ * sheet is built (#10378).
  */
 export function messageMenuItems(
     actions: ReadonlySet<OfferedAction>,

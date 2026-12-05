@@ -30,6 +30,20 @@ export function walletConfigWithoutToken(
 }
 
 /**
+ * The stored config with `ledger` added to a manual wallet (shown again after a hide), as a new
+ * config, or undefined when it's already there or the wallet picks its tokens itself.
+ */
+export function walletConfigWithToken(
+    stored: WalletConfig,
+    ledger: string,
+): WalletConfig | undefined {
+    if (stored.kind !== "manual_wallet" || stored.tokens.has(ledger)) return undefined;
+    const config = cloneWalletConfig(stored);
+    if (config.kind === "manual_wallet") config.tokens.add(ledger);
+    return config;
+}
+
+/**
  * The config a wallet settings form starts editing when the user picks `kind`: a copy of the
  * stored config if it's already that kind, otherwise that kind's defaults.
  */

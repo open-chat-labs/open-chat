@@ -204,16 +204,9 @@ describe("memberSections", () => {
 
 describe("memberMenu", () => {
     // #10708 invariant 2: v3 mobile's ⋯ shows where the shared rule allows something: at or below
-    // your rank, never on your own row, and not for a plain member
-    test("has no ⋯ on your own row, anyone above your role, or for a plain member", () => {
+    // your rank, and not for a plain member
+    test("has no ⋯ on anyone above your role, or for a plain member", () => {
         const can = permissions(ROLE_ADMIN);
-        expect(
-            memberMenu(
-                ROLE_ADMIN,
-                { role: ROLE_ADMIN, isMe: true },
-                actionsOn(ROLE_ADMIN, can, true),
-            ),
-        ).toEqual({ kind: "none" });
         expect(
             memberMenu(ROLE_ADMIN, { role: ROLE_OWNER, isMe: false }, actionsOn(ROLE_OWNER, can)),
         ).toEqual({ kind: "none" });
@@ -225,6 +218,41 @@ describe("memberMenu", () => {
                 actionsOn(ROLE_MEMBER, member),
             ),
         ).toEqual({ kind: "none" });
+    });
+
+    // #10842 invariant 2: your own row offers only the roles below your current one (stepping
+    // down, as the backend and the old UIs allow), never a promotion, removing or blocking; the
+    // last owner can't step down (the backend won't change the last owner's role)
+    test("your own row offers only the roles below yours", () => {
+        const own = (role: MemberRole, lastOwner = false) =>
+            memberMenu(
+                role,
+                { role, isMe: true, lastOwner },
+                actionsOn(role, permissions(role), true),
+            );
+        expect(own(ROLE_OWNER)).toEqual({
+            kind: "actions",
+            roles: [ROLE_ADMIN, ROLE_MODERATOR, ROLE_MEMBER],
+            remove: false,
+            block: false,
+        });
+        expect(own(ROLE_ADMIN)).toEqual({
+            kind: "actions",
+            roles: [ROLE_MODERATOR, ROLE_MEMBER],
+            remove: false,
+            block: false,
+        });
+        // a moderator can't change roles by default, so there's nothing to offer
+        expect(own(ROLE_MODERATOR)).toEqual({ kind: "not_allowed" });
+        expect(
+            memberMenu(
+                ROLE_MODERATOR,
+                { role: ROLE_MODERATOR, isMe: true },
+                actionsOn(ROLE_MODERATOR, permissions(ROLE_MODERATOR, ROLE_MODERATOR), true),
+            ),
+        ).toEqual({ kind: "actions", roles: [ROLE_MEMBER], remove: false, block: false });
+        expect(own(ROLE_MEMBER)).toEqual({ kind: "none" });
+        expect(own(ROLE_OWNER, true)).toEqual({ kind: "none" });
     });
 
     test("offers on an equal rank what the backend allows", () => {
@@ -391,8 +419,12 @@ describe("memberHasMenu", () => {
         for (const mine of roles) {
             const can = permissions(mine);
             for (const theirs of roles) {
-                for (const isMe of [false, true]) {
-                    const member = { role: theirs, isMe };
+                for (const [isMe, lastOwner] of [
+                    [false, false],
+                    [true, false],
+                    [true, true],
+                ]) {
+                    const member = { role: theirs, isMe, lastOwner };
                     expect(memberHasMenu(mine, member)).toBe(
                         memberMenu(mine, member, actionsOn(theirs, can, isMe)).kind !== "none",
                     );

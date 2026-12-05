@@ -56,3 +56,18 @@ export function useOverlay(
         if (isOpen()) return overlays.add(close, busy);
     });
 }
+
+/**
+ * For kit rows that keep their menu inside (SettingsValue's `onMenuChange`): the callback to hand
+ * them, which keeps the open menu's close registered while it's open. One for a page's rows, as
+ * only one menu is open at a time. Call it while a component initialises.
+ */
+export function useMenuOverlay(overlays: Overlays): (close: (() => void) | undefined) => void {
+    let closeMenu = $state<() => void>();
+    useOverlay(
+        overlays,
+        () => closeMenu !== undefined,
+        () => closeMenu?.(),
+    );
+    return (close) => (closeMenu = close);
+}

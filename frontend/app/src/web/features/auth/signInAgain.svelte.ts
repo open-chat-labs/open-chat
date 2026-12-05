@@ -61,6 +61,7 @@ export class SignInAgain {
         const passkey = how.kind === "passkey" && this.#sessionsOwn;
         await this.#reAuthenticated(
             await this.#client.reAuthenticate(passkey ? { kind: "session_passkey" } : how, signal),
+            signal,
         );
     };
 
@@ -68,10 +69,11 @@ export class SignInAgain {
     onRequestEmailLink = async (email: string): Promise<EmailLinkSent> => {
         localStorage.setItem(configKeys.selectedAuthEmail, email);
         this.linkFailure = undefined;
-        const resp = await this.#client.requestEmailReAuthentication(email, this.#attempts.signal);
+        const signal = this.#attempts.signal;
+        const resp = await this.#client.requestEmailReAuthentication(email, signal);
         if (resp.kind === "cancelled") throw new Error("Email link given up");
         if (resp.kind === "failed") throw this.#failure(resp.reason);
-        this.#followed(resp.reAuthenticated);
+        this.#followed(resp.reAuthenticated, signal);
         return { code: resp.code };
     };
 
@@ -87,9 +89,9 @@ export class SignInAgain {
 
     // the dialog has stopped waiting on the link, so whatever goes wrong is said here and the dialog
     // starts over; otherwise it would sit on "check your inbox" for good
-    async #followed(reAuthenticated: Promise<ReAuthOutcome>): Promise<void> {
+    async #followed(reAuthenticated: Promise<ReAuthOutcome>, signal: AbortSignal): Promise<void> {
         try {
-            await this.#reAuthenticated(await reAuthenticated);
+            await this.#reAuthenticated(await reAuthenticated, signal);
         } catch (err) {
             if (err instanceof GivenUp) return;
             this.linkFailure = isAuthFailure(err)
@@ -99,7 +101,10 @@ export class SignInAgain {
         }
     }
 
-    async #reAuthenticated(outcome: ReAuthOutcome): Promise<void> {
+    // a sign-in given up (the dialog closed: dispose) counts for nothing, however it ends: one that
+    // can't be called off (an II popup) may still succeed afterwards (#10826 invariant 3)
+    async #reAuthenticated(outcome: ReAuthOutcome, signal: AbortSignal): Promise<void> {
+        if (signal.aborted) throw new GivenUp();
         switch (outcome.kind) {
             case "cancelled":
                 throw new GivenUp();

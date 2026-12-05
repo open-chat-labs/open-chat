@@ -1,4 +1,5 @@
 import type { ResourceKey } from "../utils/i18n";
+import type { GateCheckFailedReason } from "./chat";
 import type { OCError } from "./error";
 import type { Offline, Success } from "./response";
 import type { Level } from "./structure";
@@ -308,5 +309,7 @@ export type JoinOutcome =
     | Success
     | { kind: "skipped" }
     | { kind: "needs_gate_evaluation"; gates: EnhancedAccessGate[] }
-    | { kind: "gate_check_failed"; gates: EnhancedAccessGate[] }
+    // the backend refused the join at a gate: `gates` are the join's, `reason` the kind of
+    // requirement it found unmet
+    | { kind: "gate_check_failed"; gates: EnhancedAccessGate[]; reason: GateCheckFailedReason }
     | { kind: "failed"; message: ResourceKey };

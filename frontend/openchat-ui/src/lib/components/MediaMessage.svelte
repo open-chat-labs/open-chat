@@ -4,7 +4,8 @@
      items: [{ src?, bg?, w?, h? }] — src is an image URL; bg a CSS background fallback (placeholders).
      By hand (2026-11-20): `revealed`, a deleted message's content shown, has a bin in its ticks' place, whose popover
      (DeletedPopover) says who deleted it and when (`deletedBy`, `deletedAt`), as ChatBubble's. By hand (2026-12-03, #10803):
-     `edited`, its caption edited: "Edited · " before the time, as ChatBubble's. -->
+     `edited`, its caption edited: "Edited · " before the time, as ChatBubble's. By hand (2026-12-03, #10804): `held`, low
+     bandwidth's held-back full size: the tile's veil with "Load image" / "Load GIF", which calls onOpen(0) as the tile does. -->
 <script lang="ts">
   import { useT } from '../i18n';
   import DeletedPopover from './DeletedPopover.svelte';
@@ -40,6 +41,8 @@
     onQuote?: () => void;
     /** A deleted message revealed (by hand, 2026-11-20): a bin in its ticks' place (any side), with who deleted it and when. */
     revealed?: boolean;
+    /** Its full size held back (low bandwidth, by hand, #10804): a veil over the tile says a click loads it. */
+    held?: boolean;
     /** Who deleted it, the bin's popover's first line as the host words it ("Deleted by Alice"). */
     deletedBy?: string;
     /** When it was deleted ("Today at 14:32"), the popover's second line. */
@@ -69,6 +72,7 @@
     quoteText = '',
     onQuote,
     revealed = false,
+    held = false,
     deletedBy = '',
     deletedAt = '',
     onOpen,
@@ -130,6 +134,9 @@
           {#if count > 4 && i === 3}<span class="more">+{count - 3}</span>{/if}
         </div>
       {/each}
+      {#if held && !uploading && !failed}
+        <span class="veil" onclick={() => onOpen?.(0)} role="button" tabindex="0"><span class="load"><span class="load-icon"></span>{t(kind === 'gif' ? 'ui.mediaMessage.loadGif' : 'ui.mediaMessage.loadImage')}</span></span>
+      {/if}
       {#if kind === 'video' && !uploading && !failed}
         <span class="play" onclick={() => onOpen?.(0)} role="button" tabindex="0" aria-label={t(duration ? 'ui.mediaMessage.playVideoDuration' : 'ui.mediaMessage.playVideo', { duration })}><span class="play-icon"></span></span>
         <span class="chip video-meta"><span class="video-icon"></span>{[duration, size].filter(Boolean).join(' · ')}</span>
@@ -343,7 +350,8 @@
     cursor: pointer;
   }
 
-  .retry {
+  .retry,
+  .load {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -354,6 +362,10 @@
     font: 600 13px/1 var(--font-sans);
     color: #fff;
     cursor: pointer;
+  }
+
+  .load-icon {
+    @include icon(download, 14px, #fff, $flex: null);
   }
 
   .retry-icon {

@@ -50,7 +50,13 @@
         "evaluationIntervalSummary": "This access gate will be re-evaluated every {interval}",
         "gate": "Access gate",
         "gateCheckFailed": "Access gate not met",
+        "refusedRequirement": "Not met when you tried to join",
         "gateInvalid": "Access gate is invalid",
+        "chitInvalid": "Minimum CHIT must be a whole number above 0",
+        "priceInvalid": "Enter a price above 0",
+        "minBalanceInvalid": "Enter a minimum balance above 0",
+        "neuronInvalid": "A neuron gate's dissolve delay and stake must be numbers above 0, or left empty",
+        "tooManyGates": "You can add up to {n} access gates",
         "join": "Join",
         "joined": "You joined {name}",
         "lapsed": {
@@ -252,6 +258,7 @@
             "title": "Install bot into {level}",
             "titleDirect": "Choose permissions to interact with this bot"
         },
+        "badge": "Bot",
         "builder": {
             "addAnother": "Add another",
             "addChoice": "Add a choice",
@@ -494,6 +501,7 @@
             "select": "Select bot to update",
             "title": "Update {name}"
         },
+        "usedCommand": "{user} used /{command}",
         "view": {
             "close": "Close",
             "title": "Bot details"
@@ -621,6 +629,8 @@
         "embed": "Add embedded channel",
         "enterUserGroupName": "Enter user group name",
         "errors": {
+            "cantCreatePrivateChannel": "You can't create private channels in this community",
+            "cantCreatePublicChannel": "You can't create public channels in this community",
             "convertFailed": "Sorry but we were unable to convert your groups to a community",
             "createGroupFailed": "Sorry we were unable to create the user group",
             "deleteFailed": "Sorry we were unable to delete this community",
@@ -631,9 +641,13 @@
             "inviteUsers": "Sorry we were unable to invite these users",
             "joinFailed": "Sorry we were unable to join you to this community",
             "leaveFailed": "Sorry we were unable to remove you from this community",
+            "maxCreated": "You've already created as many communities as you can",
             "name_taken": "Sorry - there is already a public community or group with this name",
+            "notDiamond": "Only Diamond members can create a community",
             "saveFailed": "Sorry we were unable to save your updates",
             "updateGroupFailed": "Sorry we were unable to update the user group",
+            "userGroupNameLength": "A user group name must be {min} to {max} characters long",
+            "userGroupNameReserved": "“{name}” is reserved. Choose another name",
             "userGroupNameTaken": "That user group name is already taken",
             "userGroupTooManyMembers": "A user group can have at most {max} members"
         },
@@ -1547,7 +1561,11 @@
         "dismiss": "Dismiss",
         "reload": "Reload",
         "toDesktop": "This window is now wide enough for the desktop layout. Reload to switch.",
-        "toPhone": "This window is now phone-sized. Reload to switch to the phone layout."
+        "toPhone": "This window is now phone-sized. Reload to switch to the phone layout.",
+        "toDesktopSite": "Switch to desktop site",
+        "toDesktopSiteHelp": "Reloads OpenChat on this device with the layout for bigger screens.",
+        "toMobileSite": "Switch to mobile site",
+        "toMobileSiteHelp": "Reloads OpenChat on this device with the layout for phones."
     },
     "learnToEarn": {
         "accepted_swap_offer": "Accept a swap offer",
@@ -1689,7 +1707,7 @@
     "videoProcessing": "Optimising video…",
     "videoProcessingPercent": "Optimising video… {percent}%",
     "member": "member",
-    "memberCount": "{count} members",
+    "memberCount": "{count, plural, one {# member} other {# members}}",
     "memberIsTyping": "{username} is typing",
     "members": "Members",
     "membersAreTyping": "{number} members are typing",
@@ -1753,6 +1771,10 @@
             "smallBalances": "{count, plural, one {# small balance} other {# small balances}}",
             "smallSub": "Under {floor} each",
             "tokenOptions": "Token options",
+            "hideToken": "Hide",
+            "showToken": "Show",
+            "tokenHidden": "{symbol} hidden",
+            "tokenShown": "{symbol} shown",
             "sendSymbol": "Send {symbol}",
             "receiveSymbol": "Receive {symbol}",
             "swapSymbol": "Swap {symbol}",
@@ -2170,6 +2192,7 @@
             },
             "diamond": {
                 "row": "Diamond membership",
+                "explore": "Explore Diamond",
                 "lifetime": "Lifetime",
                 "active": "Active",
                 "lifetimeTitle": "Lifetime Diamond",
@@ -2209,6 +2232,8 @@
                 "lowBandwidthHelp": "Uses less data when your connection is poor. Media loads when you open it.",
                 "hideBlocked": "Hide messages from blocked users",
                 "hideBlockedHelp": "Removes their messages from groups and communities too. You may lose some of the conversation.",
+                "askBeforeDeleting": "Ask before deleting",
+                "askBeforeDeletingHelp": "Confirm before a message is deleted.",
                 "calls": "Calls",
                 "cameraOnHelp": "Your camera is on as soon as you join a call.",
                 "micOnHelp": "You join calls unmuted.",
@@ -2422,11 +2447,29 @@
                 "rules": "Rules",
                 "permissions": "Permissions",
                 "bots": "Bots and webhooks",
-                "stats": "Stats"
+                "stats": "Stats",
+                "convert": "Convert to community",
+                "import": "Import into community"
+            },
+            "convert": {
+                "title": "Convert {name} to a community?",
+                "message": "It becomes a community with the same name, and a public channel keeps its members and history. The group is then deleted. This can't be undone.",
+                "confirm": "Convert",
+                "done": "{name} is now a community"
+            },
+            "import": {
+                "title": "Import into community",
+                "pick": "Communities you own",
+                "confirmTitle": "Import {group} into {community}?",
+                "message": "It becomes a channel there with its members and history, and the group is deleted. This can't be undone.",
+                "confirm": "Import",
+                "done": "{group} is now a channel in {community}"
             },
             "deleteGroup": "Delete group",
             "deleteChannel": "Delete channel",
             "deleted": "Deleted {name}",
+            "deleteMessage": "It goes for everyone, with all its messages. This can't be undone.",
+            "typeName": "Type its name to confirm",
             "menu": {
                 "editGroup": "Edit group",
                 "editChannel": "Edit channel"
@@ -2444,6 +2487,14 @@
                     "admin": "Make admin",
                     "moderator": "Make moderator",
                     "member": "Make member"
+                },
+                "stepDown": {
+                    "admin": "Step down to admin",
+                    "moderator": "Step down to moderator",
+                    "member": "Step down to member",
+                    "title": "Step down?",
+                    "message": "You'll lose your role here. Only someone with a higher role can give it back.",
+                    "confirm": "Step down"
                 },
                 "remove": "Remove",
                 "block": "Block",
@@ -2555,11 +2606,15 @@
             "menu": {
                 "moveToTop": "Move to top",
                 "invite": "Invite people",
+                "unmuteAll": "Unmute all channels",
+                "muteEveryone": "Mute @everyone in all channels",
                 "manage": "Manage"
             },
             "toast": {
                 "mutedAll": "All channels muted",
                 "muteFailed": "Couldn't mute the channels",
+                "mutedEveryone": "@everyone muted in all channels",
+                "muteEveryoneFailed": "Couldn't mute @everyone",
                 "left": "You left {name}"
             },
             "switcher": {
@@ -2826,10 +2881,12 @@
                     "changeRoles": "Change member roles",
                     "updateGroup": "Edit group info",
                     "inviteUsers": "Invite people",
+                    "addMembers": "Add members",
                     "removeMembers": "Remove or block members",
                     "deleteMessages": "Delete messages",
                     "pinMessages": "Pin messages",
                     "reactToMessages": "React to messages",
+                    "tipMessages": "Tip messages",
                     "mentionAllMembers": "Mention @everyone",
                     "startVideoCall": "Start calls"
                 },
@@ -2884,7 +2941,8 @@
                 "all": "Nothing here yet.",
                 "mentions": "No mentions yet. When someone @mentions you, it shows up here.",
                 "payments": "No payments yet."
-            }
+            },
+            "privateChat": "Private chat"
         },
         "chit": {
             "settings": "CHIT settings",
@@ -3072,6 +3130,7 @@
     "appStore": {
         "notAvailableTitle": "Content not available",
         "notAvailable": "This content is not available in this version of the app. You can still access it from the web app at [oc.app](https://oc.app).",
+        "notAvailableOnWeb": "This content is not available in this version of the app. You can still access it from the web app at oc.app.",
         "communityNotAvailable": "A community you're a member of is not available in this version of the app",
         "chatNotAvailable": "A group you're a member of is not available in this version of the app",
         "messageNotAvailable": "This message is not available in this version of the app"

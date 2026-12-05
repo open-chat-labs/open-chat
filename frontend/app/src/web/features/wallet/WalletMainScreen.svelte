@@ -1,8 +1,10 @@
 <!-- The wallet's page (region "wallet", 6a #10120): WalletMain on /wallet (All activity) and
      /wallet/:ledger (the token's page: summary, facts and its history from the index canister, a
      page at a time, WalletHistories). The URL says which: WalletMain's own moves (a row on
-     All activity, Back to All activity) navigate there. All activity merges the first page of
-     every token held that has a history (its empty state when there's none). Receive (6b) is /wallet/receive?token=<ledger>: the
+     All activity, Back to All activity) navigate there. All activity merges the histories of
+     every token held, a page at a time (allActivityPage), and says which failed (its empty state
+     when there's none). A send that names its block shows pending until the token's history
+     lists it (WalletHistories.watchFor). Receive (6b) is /wallet/receive?token=<ledger>: the
      token's networks and address (ReceiveAccount), its QR, Share to chat, the balance refreshed
      every 10 s while it's open. Send (6b) is /wallet/send?token=<ledger>: to a user already DM'd,
      a transfer in their DM; to an address, a withdrawal over the ledger or, for BTC, Bitcoin's own
@@ -11,7 +13,7 @@
      (6d) is /wallet/recipients: the address book (namedAccountsStore), saved through the client
      under the old address book's rules (logic/wallet/addressBook). Swap (6c) is
      /wallet/swap?token=<ledger>: SwapForm (every DEX's quote, the steps, the location check), at
-     the slippage the user chooses. -->
+     the fixed 2% slippage (#10827). -->
 <script lang="ts">
     import {
         allUsersStore,
@@ -28,6 +30,7 @@
         namedAccountsStore,
         routeForChatIdentifier,
         serverDirectChatsStore,
+        SWAP_SLIPPAGE_PCT,
         swappableTokensStore,
         walletConfigStore,
         walletTokensSorted,
@@ -40,7 +43,6 @@
     } from "@client";
     import WalletMain from "@openchat/ui/src/features/components/WalletMain.svelte";
     import type { ComponentProps } from "svelte";
-    import { accountTransactionUrl } from "@src/logic/wallet/accountTransactions";
     import { ReceiveAccount, type ReceiveToken } from "@src/logic/wallet/receiveAccount.svelte";
     import QRCode from "@src/core/QRCode.svelte";
     import type { ShareChat } from "@openchat/ui/src/features/components/WalletReceive.svelte";
@@ -101,8 +103,11 @@
         walletRecipients,
     } from "./wallet.adapter";
     import {
+        activityExplorerUrl,
+        allActivityPage,
         historyActivity,
-        parseActivityId,
+        ledgerActivity,
+        sentTransaction,
         wholeTokens,
         walletToken,
     } from "@src/logic/wallet/walletTokens";
@@ -112,7 +117,7 @@
         type SwapQuote as SwapQuoteView,
         type SwapRequest,
     } from "@openchat/ui/src/features/components/WalletSwap.svelte";
-    import { canPayWith, SwapForm } from "@src/logic/wallet/swapForm.svelte";
+    import { canPayWith, SWAP_MIN_FEES, SwapForm } from "@src/logic/wallet/swapForm.svelte";
     import { TokenState } from "@src/logic/wallet/walletState.svelte";
     import { amountUnits } from "@src/logic/wallet/walletSend";
     import { swapAnswer, swapQuoteView, swapStepIndex } from "./swap.adapter";
@@ -165,7 +170,12 @@
             walletRequests.send(page === undefined ? { view } : { view, token: page });
         });
     });
-    onDestroy(() => walletRequests.clear());
+    // a send's history, fetched again until it lists the send, stops when the wallet closes
+    const closed = new AbortController();
+    onDestroy(() => {
+        walletRequests.clear();
+        closed.abort();
+    });
 
     // the balances of the tokens the wallet lists, asked for as the page opens (the panel asks for
     // the same: the client shares the request, or answers from a recent one); the page waits for
@@ -216,8 +226,10 @@
     });
 
     // every history loaded so far as activity rows: the token page lists its own, All activity all
-    const activity = $derived(
-        historyActivity(histories.all, $cryptoLookup, $exchangeRatesLookupStore, {
+    // of them, merged by time as far as each has loaded
+    const allPage = $derived(allActivityPage(histories.all));
+    const activity = $derived.by(() => {
+        const ctx = {
             me: {
                 userId: $currentUserStore.userId,
                 cryptoAccount: $currentUserStore.cryptoAccount,
@@ -225,8 +237,11 @@
             users: $allUsersStore,
             saved: $namedAccountsStore,
             unknown: $_("unknownUser"),
-        }),
-    );
+        };
+        return region.view === "all"
+            ? ledgerActivity(allPage.transactions, $cryptoLookup, $exchangeRatesLookupStore, ctx)
+            : historyActivity(histories.all, $cryptoLookup, $exchangeRatesLookupStore, ctx);
+    });
     // All activity waits while a held token's first page is still coming (or not yet asked for)
     const allActivityLoading = $derived(
         heldIndexed !== "" &&
@@ -250,12 +265,26 @@
         }
     }
 
+    // All activity's Load older: the next page of the histories that have reached back least
+    async function loadOlderActivity(): Promise<void> {
+        const outcomes = await Promise.all(
+            allPage.next.map((ledger) => histories.get(ledger)?.loadMore()),
+        );
+        if (outcomes.includes("failed")) {
+            toastStore.showFailureToast(i18nKey("cryptoAccount.transactionError"));
+        }
+    }
+
+    // a token's history that failed on All activity, asked for again
+    function retryActivity(ledger: string): void {
+        const token = $cryptoLookup.get(ledger);
+        if (token !== undefined) histories.load(ledger, token.index);
+    }
+
     // a transaction opens on the token's explorer
     function openActivity(id: string): void {
-        const row = parseActivityId(id);
-        if (row === undefined) return;
-        const format = $cryptoLookup.get(row.ledger)?.transactionUrlFormat;
-        if (format) window.open(accountTransactionUrl(format, row.blockIndex), "_blank");
+        const url = activityExplorerUrl(id, $cryptoLookup);
+        if (url !== undefined) window.open(url, "_blank");
     }
 
     // WalletMain's own moves go to their URL
@@ -389,14 +418,16 @@
             btcWithdrawal = undefined;
         };
     });
-    // a Bitcoin address costs the approval and the minter's fee on top. The design's other route,
-    // ckBTC to that address, can't reach it (the ledger only sends to IC accounts), so Send only
-    // offers Bitcoin's own
+    // a Bitcoin address costs the approval on top, and the minter takes its fee from what arrives
+    // (#10827). The design's other route, ckBTC to that address, can't reach it (the ledger only
+    // sends to IC accounts), so Send only offers Bitcoin's own
     const btcFees = $derived.by((): WalletMainProps["btcFees"] => {
         if (btcToken === undefined || btcWithdrawal === undefined) return {};
-        return {
-            btc: wholeTokens(sendCost(btcToken, "btc", btcWithdrawal), btcToken.decimals),
-        };
+        return { btc: wholeTokens(sendCost(btcToken, "btc"), btcToken.decimals) };
+    });
+    const btcDeducted = $derived.by((): WalletMainProps["btcDeducted"] => {
+        if (btcToken === undefined || btcWithdrawal === undefined) return {};
+        return { btc: wholeTokens(btcWithdrawal.fee, btcToken.decimals) };
     });
 
     // the ckSOL minter's minimum and fee, and oneSec's fees, asked each time Send opens while a
@@ -526,8 +557,11 @@
     // One send per confirm (WalletSend can't confirm again while this runs): to a person a
     // transfer in their DM, to an address a withdrawal, each through the client's PIN prompt.
     // Resolves `false` when nothing was sent and there's nothing to say; rejects on a failure,
-    // which the toast explains
-    async function send(x: WalletSendRequest): Promise<boolean> {
+    // which the toast explains. A send that names its block resolves with its row's id, which
+    // shows pending until the token's history, fetched again until then, lists it
+    async function send(
+        x: WalletSendRequest,
+    ): Promise<ReturnType<typeof sentTransaction> | false> {
         const token = enhancedCryptoLookup.value.get(x.token);
         if (token === undefined) throw new Error(`no token ${x.token} to send`);
         const plan = sendPlan(
@@ -561,8 +595,15 @@
                   });
         const answer = sendAnswer(outcome);
         switch (answer.kind) {
-            case "sent":
-                return true;
+            case "sent": {
+                const blockIndex = outcome.kind === "sent" ? outcome.blockIndex : undefined;
+                if (blockIndex !== undefined && hasTransactionHistory(token)) {
+                    void histories.watchFor(token.ledger, token.index, blockIndex, {
+                        signal: closed.signal,
+                    });
+                }
+                return sentTransaction(token.ledger, blockIndex);
+            }
             case "not_sent":
                 return false;
             case "failed":
@@ -732,7 +773,7 @@
         throw swapFailure(form.error);
     }
 
-    // the swap at the slippage the user chose, each step passed on; a dismissed PIN prompt goes
+    // the swap at the fixed slippage, each step passed on; a dismissed PIN prompt goes
     // back to the quote, a refusal says why (in Swap's error line)
     async function runSwap({
         request,
@@ -747,7 +788,7 @@
         const tokenOut = enhancedCryptoLookup.value.get(request.to);
         if (form === undefined || tokenOut === undefined) throw swapFailure(undefined);
         form.warningConfirmed = warningConfirmed;
-        await form.swap(request.slippagePct, (step) => onStep(swapStepIndex(step)));
+        await form.swap((step) => onStep(swapStepIndex(step)));
         if (form.stage === "confirm") return false;
         const answer = swapAnswer(form.outcome, tokenOut.decimals);
         switch (answer.kind) {
@@ -775,6 +816,9 @@
     history={historyProp}
     onMoreHistory={loadMore}
     onRetryHistory={() => shown?.load()}
+    allHistory={{ more: allPage.more, loadingMore: allPage.loadingMore, failed: allPage.failed }}
+    onMoreAllActivity={loadOlderActivity}
+    onRetryAllActivity={retryActivity}
     onActivity={openActivity}
     onViewChange={viewChanged}
     onBalanceHiddenChange={(hidden) => hideTokenBalances.set(hidden)}
@@ -787,9 +831,12 @@
         targets: swapTargets,
         onPay: payWith,
         restricted: swapForm?.restricted === true,
+        slippagePct: SWAP_SLIPPAGE_PCT,
+        minFees: SWAP_MIN_FEES,
     }}
     {contacts}
     {btcFees}
+    {btcDeducted}
     btcRoutes={["btc"]}
     sendHostPin
     {checkAddress}

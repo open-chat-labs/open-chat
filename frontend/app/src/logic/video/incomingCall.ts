@@ -1,9 +1,10 @@
-import type {
-    ChatIdentifier,
-    CommunitySummary,
-    OpenChat,
-    UserSummary,
-    VideoCallType,
+import {
+    chatRestricted,
+    type ChatIdentifier,
+    type CommunitySummary,
+    type OpenChat,
+    type UserSummary,
+    type VideoCallType,
 } from "@client";
 import type { IncomingVideoCall } from "@src/stores/video";
 import { videoCallChat } from "./callChat";
@@ -48,7 +49,8 @@ export function ringActions(call: RingingCall, handlers: RingHandlers) {
 /**
  * What a ringing call's card says: the chat's name and picture, and who is calling, with the line
  * for its kind (an app string key, `{name}` the caller). Undefined until the chat and the caller
- * are known here.
+ * are known here, and in an app store build for a restricted chat (chatRestricted), which doesn't
+ * ring at all rather than show its name and picture.
  */
 export function ringCard(
     client: Pick<
@@ -63,7 +65,7 @@ export function ringCard(
 ): { name: string; avatarUrl: string; line: string; caller: string } | undefined {
     const chat = client.lookupChatSummary(call.chatId);
     const initiator = users.get(call.userId);
-    if (chat === undefined || initiator === undefined) return undefined;
+    if (chat === undefined || chatRestricted(chat) || initiator === undefined) return undefined;
     const { name, avatarUrl } = videoCallChat(client, chat, users, communities);
     return {
         name,

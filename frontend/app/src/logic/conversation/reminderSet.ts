@@ -1,14 +1,73 @@
 import {
     i18nKey,
     OPENCHAT_BOT_USER_ID,
+    reminderTime,
     routeForChatIdentifier,
     routeForMessage,
     type DirectChatIdentifier,
+    type EventWrapper,
+    type Message,
+    type MessageContext,
+    type OpenChat,
+    type ReminderPreset,
     type ResourceKey,
 } from "@client";
 
-// What the toast says once a message reminder has been set: when it goes off. The OpenChat Bot's
-// own confirmation lands in the user's DM with it, which the toast's View opens (the view's job).
+// Setting a reminder about a message (the web's dialog and the native sheet): when it goes off, a
+// preset time or one the user picks, and setting it through the OpenChat Bot. Then what the toast
+// says: when it goes off. The bot's own confirmation lands in the user's DM with it, which the
+// toast's View opens (the view's job).
+
+/** When a reminder goes off: one of the presets, or a time the user picks. */
+export type ReminderWhen = ReminderPreset | "custom";
+
+/**
+ * When a reminder picked at `now` (ms) goes off (ms): the preset's time, or the custom one as a
+ * date and time field holds it (`2026-11-24T09:00`, local time). None for a custom time not given.
+ */
+export function reminderAt(when: ReminderWhen, custom: string, now: number): number | undefined {
+    if (when !== "custom") return reminderTime(when, now);
+    const at = custom === "" ? NaN : new Date(custom).getTime();
+    return Number.isNaN(at) ? undefined : at;
+}
+
+/** The earliest a custom time may be: `now` (ms), as a date and time field's value (local time). */
+export function earliestReminder(now: number): string {
+    const d = new Date(now);
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 16);
+}
+
+/** The message a reminder is about: its chat or thread, and its event index (not its message index). */
+export type ReminderSubject = MessageContext & { eventIndex: number };
+
+/** The message `evt`, in the chat or thread `where`, as a reminder is about it. */
+export function reminderSubject(
+    where: MessageContext,
+    evt: Pick<EventWrapper<Message>, "index">,
+): ReminderSubject {
+    return { ...where, eventIndex: evt.index };
+}
+
+/**
+ * Asks the OpenChat Bot to remind the user about `subject` at `remindAt` (ms), with the note unless
+ * it's blank. True once it's set.
+ */
+export function setMessageReminder(
+    client: Pick<OpenChat, "setMessageReminder">,
+    subject: ReminderSubject,
+    remindAt: number,
+    note: string,
+): Promise<boolean> {
+    const notes = note.trim();
+    return client.setMessageReminder(
+        subject.chatId,
+        subject.eventIndex,
+        remindAt,
+        notes === "" ? undefined : notes,
+        subject.threadRootMessageIndex,
+    );
+}
 
 /** How a time of day and a date are written in the user's locale (the client's formatters). */
 export type ReminderTimeFormat = {

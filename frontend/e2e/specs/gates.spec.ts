@@ -22,10 +22,10 @@ function joinButton(user: User, name: string) {
     return scope.getByRole("button", { name: /^(Join group|Review and join)$/ });
 }
 
-/** The requirements dialog a gated join opens: desktop's (named "Join community", even for a group), a phone's sheet. */
+/** The requirements dialog a gated join opens: desktop's (named for the level, "Join group"), a phone's sheet. */
 function requirements(user: User, name: string) {
     return user.page.getByRole("dialog", {
-        name: user.tree === "desktop" ? "Join community" : `Join ${name}`,
+        name: user.tree === "desktop" ? "Join group" : `Join ${name}`,
     });
 }
 
@@ -91,7 +91,11 @@ test("a token balance gate refuses someone short of it, and admits them once the
 
     await openGroup(joiner, groupId);
     await joinButton(joiner, name).click();
-    await expect(joiner.page.getByText("Access gate not met").first()).toBeVisible();
+    // the backend refuses it, and the requirements come back with that row marked (#10815)
+    await expect(
+        requirements(joiner, name).getByText("Not met when you tried to join"),
+    ).toBeVisible();
+    await joiner.page.keyboard.press("Escape");
 
     await fundIcp(joiner, 3);
     await openGroup(joiner, groupId);

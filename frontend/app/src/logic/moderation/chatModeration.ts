@@ -55,6 +55,19 @@ export function moderatorChatActionLabel(action: ModeratorChatAction): ResourceK
 }
 
 /**
+ * What someone's profile offers a platform moderator (the web's user card, the native profile
+ * sheet): suspend them, or lift their suspension (`suspended`, undefined until their user is
+ * loaded). Nothing for anyone else.
+ */
+export function profileModeratorAction(
+    platformModerator: boolean,
+    suspended: boolean | undefined,
+): "suspend" | "unsuspend" | undefined {
+    if (!platformModerator || suspended === undefined) return undefined;
+    return suspended ? "unsuspend" : "suspend";
+}
+
+/**
  * Who the suspend dialog names (TODO(design): no suspend dialog in the design): their display name
  * with @username under it, or their username alone when they have no display name (not twice),
  * and their own picture over their swatch. A user who isn't loaded is named by their id alone.

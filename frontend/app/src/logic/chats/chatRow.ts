@@ -132,8 +132,8 @@ export type RowContextInputs = Pick<
     community?: CommunitySummary;
     /**
      * The rows' unread mentions and pictures, which cost a read check per mention and the user,
-     * SNS and community look-ups for every row: only a list that shows them asks (the web's; the
-     * native Chats tab doesn't show them yet).
+     * SNS and community look-ups for every row: only a list that shows them asks (the web's and
+     * the native Chats tab's).
      */
     withMentionsAndAvatars?: boolean;
     /**
@@ -403,9 +403,20 @@ export type LiveRowInputs = {
  */
 export function liveRow(chat: ChatSummary, inputs: LiveRowInputs): LiveRow {
     return {
-        typing: getTypingString(inputs.formatter, inputs.users, { chatId: chat.id }, inputs.typers),
+        typing: typingIn(chat, inputs),
         online: chat.kind === "direct_chat" && inputs.online.has(chat.them.userId),
     };
+}
+
+/**
+ * Who's typing in a chat (in the chat itself, not its threads), for a list whose rows show no
+ * presence (the native Chats tab's): `liveRow`'s typing.
+ */
+export function typingIn(
+    chat: ChatSummary,
+    inputs: Pick<LiveRowInputs, "formatter" | "users" | "typers">,
+): string | undefined {
+    return getTypingString(inputs.formatter, inputs.users, { chatId: chat.id }, inputs.typers);
 }
 
 /**

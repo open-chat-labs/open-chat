@@ -1,9 +1,16 @@
-import type { ChatIdentifier, EventWrapper, Message, MessageContext } from "@shared";
+import type {
+    ChatIdentifier,
+    EventWrapper,
+    Message,
+    MessageContext,
+    QueuedSendExtras,
+} from "@shared";
 import { localUpdates } from "./localUpdates";
 
 const chatId: ChatIdentifier = { kind: "group_chat", groupId: "123456" };
 const chatContext: MessageContext = { chatId };
 const threadContext: MessageContext = { chatId, threadRootMessageIndex: 5 };
+const noExtras: QueuedSendExtras = { mentioned: [], acceptedRules: undefined };
 
 function message(messageId: bigint): EventWrapper<Message> {
     return {
@@ -80,7 +87,7 @@ describe("queued messages (sent without a connection)", () => {
     test("a queued message leaves the unconfirmed ones for the failed ones, marked queued", () => {
         const msg = message(1n);
         localUpdates.addUnconfirmed(chatContext, msg);
-        localUpdates.addQueuedMessage(chatContext, msg);
+        localUpdates.addQueuedMessage(chatContext, msg, noExtras);
 
         expect(localUpdates.isUnconfirmed(chatContext, 1n)).toBe(false);
         expect(localUpdates.isFailed(chatContext, 1n)).toBe(true);
@@ -90,7 +97,7 @@ describe("queued messages (sent without a connection)", () => {
     });
 
     test("deleting it (or sending it again) takes it off the queue", () => {
-        localUpdates.addQueuedMessage(threadContext, message(1n));
+        localUpdates.addQueuedMessage(threadContext, message(1n), noExtras);
 
         expect(localUpdates.deleteFailedMessage(threadContext, 1n)).toBe(true);
         expect(localUpdates.isQueued(threadContext, 1n)).toBe(false);
@@ -98,7 +105,7 @@ describe("queued messages (sent without a connection)", () => {
     });
 
     test("one taken off the queue stays, failed", () => {
-        localUpdates.addQueuedMessage(chatContext, message(1n));
+        localUpdates.addQueuedMessage(chatContext, message(1n), noExtras);
         localUpdates.unqueue(chatContext, 1n);
 
         expect(localUpdates.isFailed(chatContext, 1n)).toBe(true);

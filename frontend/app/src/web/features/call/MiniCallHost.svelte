@@ -60,7 +60,7 @@
         if (!shown) return;
         const middle = bottomAnchor("middle");
         const composer = bottomAnchor("composer");
-        return watchBoxes([middle, composer], undefined, () => {
+        return watchBoxes([middle, composer], [], () => {
             const header = middle?.querySelector<HTMLElement>("[data-oc-header]") ?? undefined;
             area = miniCallArea(windowSize(), boxOf(middle), boxOf(header), boxOf(composer));
         });

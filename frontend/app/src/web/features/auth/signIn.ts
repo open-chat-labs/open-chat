@@ -53,12 +53,13 @@ export type AuthOptions = {
 };
 
 /**
- * AuthDialog's wallets: the configured ones and those the browser announces (EIP-6963), as the
- * old UI lists them; wagmi is loaded when Ethereum is picked.
+ * AuthDialog's wallets, as the old UI lists them: for Ethereum the configured ones and those the
+ * browser announces (EIP-6963), for Solana the wallet adapters. Each one's wallet code (wagmi,
+ * the adapters) is loaded when it's picked.
  */
 export const AUTH_WALLETS: NonNullable<PageAuth["wallets"]> = {
     eth: async () => (await import("./ethWallet")).ethWallets(),
-    sol: WALLETS.sol,
+    sol: async () => (await import("./solWallet")).solanaWalletList(),
 };
 
 /**

@@ -54,6 +54,7 @@
         entryBlock,
         entryBlockBanner,
         entryPlaceholder,
+        entryTakesText,
         TypingNotifier,
     } from "@src/logic/composer/composer";
     import { _ } from "svelte-i18n";
@@ -590,9 +591,11 @@
         ),
     );
     let canEnterText = $derived(
-        (permittedMessages.get("text") ?? false) ||
-            editingEvent !== undefined ||
-            attachment !== undefined,
+        entryTakesText({
+            textPermitted: permittedMessages.get("text") ?? false,
+            editing: editingEvent !== undefined,
+            attached: attachment !== undefined,
+        }),
     );
     let canAddImageOrVideo = $derived(
         permittedMessages.get("image") || permittedMessages.get("video"),

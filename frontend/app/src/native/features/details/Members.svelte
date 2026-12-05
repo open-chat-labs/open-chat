@@ -6,7 +6,8 @@
      library's Field, with its clear ×, as Invite people's), whose placeholder follows the tab.
      Members: the search (a large group holds only its first page of members, so it finds the others
      as the web's panel does), Invite people for someone who may invite, then the members in role
-     sections (Owners, Admins, Moderators, Members). The ⋯ on a member at or below your rank offers
+     sections (Owners, Admins, Moderators, Members). The ⋯ on your own row offers the roles below
+     yours, confirmed in an alert, unless you're the last owner. The ⋯ on a member at or below your rank offers
      the roles up to your own where your role meets "Change member roles", and Remove and Block where
      it meets "Remove / block members" (@client's memberMenu); Block only in a public group, as the backend
      blocks in no other (a channel's blocking is its community's); with neither, it says so in a
@@ -14,7 +15,7 @@
      unblocks them; both under "Remove / block members" (listedUserMenu). Removing, blocking and
      unblocking wait out their Undo before they're sent (a block takes them out of the group, which
      unblocking can't undo); unblocking says they can join again. Tapping someone opens their
-     profile sheet. The operations are the web panel's (logic/members/MemberManagement). -->
+     profile sheet, where a platform moderator can suspend them (SuspendSheet) or lift it. The operations are the web panel's (logic/members/MemberManagement). -->
 <script lang="ts">
     import {
         allUsersStore,
@@ -32,9 +33,9 @@
         memberSections,
         memberTabs,
         ROLE_NONE,
+        ROLE_OWNER,
         selectedCommunitySummaryStore,
         usersFromIds,
-        blockOutcome,
         type BlockContext,
         type MemberRole,
         type MemberTab,
@@ -47,6 +48,7 @@
     import Field from "@openchat/ui/src/lib/components/Field.svelte";
     import SegmentedTabs from "@openchat/ui/src/lib/components/SegmentedTabs.svelte";
     import AnchoredMenu from "@openchat/ui/src/native/AnchoredMenu.svelte";
+    import NativeAlert from "@openchat/ui/src/native/NativeAlert.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import type { NativeMenuItem } from "@openchat/ui/src/native/types";
     import { i18nKey, interpolateNewUi } from "@src/i18n/i18n";
@@ -54,6 +56,7 @@
     import { senderColor } from "@src/logic/conversation/messageRow";
     import { chatInviteAccess, communityInviteAccess } from "@src/logic/members/invitePeople";
     import { MemberManagement } from "@src/logic/members/memberManagement.svelte";
+    import { unsuspend } from "@src/logic/moderation/chatModeration";
     import { toastStore } from "@src/stores/toast";
     import { navigate } from "@src/utils/navigation";
     import { getContext, onDestroy, untrack } from "svelte";
@@ -66,6 +69,8 @@
     import { keptTab, MEMBER_TAB_LABELS, MEMBER_TAB_SEARCH, memberTabCounts } from "./members.adapter";
     import { openInvite } from "./openInvite";
     import ProfileSheet, { type ProfilePerson } from "./ProfileSheet.svelte";
+    import { blockFromProfile, memberRemovalKey } from "./profileBlock";
+    import SuspendSheet from "./SuspendSheet.svelte";
 
     type Props = {
         /** The group, channel or community, held by the host while the screen slides out. */
@@ -103,7 +108,7 @@
     );
 
     // one being removed, blocked or unblocked is gone from its list while its Undo shows
-    const removalKey = (userId: string) => `member:${targetKey}:${userId}`;
+    const removalKey = (userId: string) => memberRemovalKey(targetKey, userId);
     const shown = (users: UserSummary[]) =>
         users.filter((u) => !context.removals.has(removalKey(u.userId)));
 
@@ -208,7 +213,7 @@
     // ---- a member's ⋯: a row shows one from the roles alone (memberHasMenu), and what it offers,
     // from the permissions, is worked out as it opens, not for every row on every render
 
-    type Target = { userId: string; name: string; role: MemberRole };
+    type Target = { userId: string; name: string; role: MemberRole; isMe?: boolean };
 
     let menuAnchor = $state<HTMLElement | null>(null);
     let menuItems = $state<NativeMenuItem[]>([]);
@@ -220,11 +225,19 @@
         () => (menuAnchor = null),
     );
 
+    // you're the only owner among the members held: the backend won't change the last owner's
+    // role, so your own row has no ⋯ to step down with
+    const lastOwner = $derived(
+        myRole === ROLE_OWNER &&
+            management !== undefined &&
+            ![...management.members.values()].some((m) => m.role === ROLE_OWNER && m.userId !== me),
+    );
+
     function openMenu(row: Row, anchor: HTMLElement) {
         if (management === undefined) return;
         const menu = memberMenu(
             myRole,
-            { role: row.role, isMe: row.isMe },
+            { role: row.role, isMe: row.isMe, lastOwner },
             management.actionsFor(row.role, row.isMe),
         );
         if (menu.kind === "not_allowed") {
@@ -232,8 +245,8 @@
             return;
         }
         if (menu.kind !== "actions") return;
-        menuTarget = { userId: row.userId, name: row.name, role: row.role };
-        menuItems = memberMenuItems(menu, t);
+        menuTarget = { userId: row.userId, name: row.name, role: row.role, isMe: row.isMe };
+        menuItems = memberMenuItems(menu, t, row.isMe);
         menuAnchor = anchor;
     }
 
@@ -282,7 +295,10 @@
         const members = management;
         if (who === undefined || members === undefined) return;
         const role = menuItemRole(id);
-        if (role !== undefined) {
+        if (role !== undefined && who.isMe === true) {
+            // stepping down is confirmed first: only someone above can give the role back
+            steppingDown = { who, role };
+        } else if (role !== undefined) {
             void changeRole(members, who, role);
         } else if (id === "remove") {
             sendAfterUndo(
@@ -341,6 +357,46 @@
         }
     }
 
+    // ---- a platform moderator's suspend (SuspendSheet, from the profile sheet) and unsuspend (a
+    // pending toast: "Un-suspending …", then how it went)
+
+    let suspending = $state<string>();
+    useOverlay(
+        overlays,
+        () => suspending !== undefined,
+        () => (suspending = undefined),
+    );
+
+    async function liftSuspension(person: ProfilePerson) {
+        profile = undefined;
+        const lift = unsuspend(client, person.userId, allUsersStore.value);
+        const toast = context.pendingToast(interpolateNewUi($_, lift.pending));
+        const outcome = await lift.run();
+        if (outcome.kind === "success") {
+            toast.done({ message: interpolateNewUi($_, outcome.message) });
+        } else {
+            toast.failed();
+            context.toast(interpolateNewUi($_, outcome.message));
+        }
+    }
+
+    // ---- stepping down on your own row, confirmed in a small alert
+
+    let steppingDown = $state<{ who: Target; role: MemberRole }>();
+    useOverlay(
+        overlays,
+        () => steppingDown !== undefined,
+        () => (steppingDown = undefined),
+    );
+
+    function stepDown() {
+        const step = steppingDown;
+        steppingDown = undefined;
+        if (step !== undefined && management !== undefined) {
+            void changeRole(management, step.who, step.role);
+        }
+    }
+
     // ---- someone's profile sheet
 
     let profile = $state<ProfilePerson>();
@@ -361,17 +417,20 @@
     // the ⋯'s
     function blockFromSheet(person: ProfilePerson, blocking: boolean, where: BlockContext) {
         profile = undefined;
-        const outcome = async (done: Promise<boolean>) => blockOutcome(blocking, await done);
-        if (blocking) {
-            blockLater(person.userId, person.name, async () => {
-                const result = await outcome(client.blockUserInContext(where, person.userId));
-                if (result.kind === "failed") toastStore.showOutcome(result);
-            });
-        } else {
-            unblockLater(person.userId, person.name, () =>
-                outcome(client.unblockUserInContext(where, person.userId)),
-            );
-        }
+        blockFromProfile(
+            client,
+            context,
+            removalKey(person.userId),
+            person.userId,
+            blocking,
+            where,
+            t(
+                blocking
+                    ? "native.conversation.toast.blocked"
+                    : "native.details.members.unblockedRejoin",
+                { name: person.name },
+            ),
+        );
     }
 </script>
 
@@ -463,7 +522,8 @@
                         isMe={row.isMe}
                         onOpen={() =>
                             (profile = { userId: row.userId, name: row.name, isMe: row.isMe })}
-                        onMore={management === undefined || !memberHasMenu(myRole, row)
+                        onMore={management === undefined ||
+                        !memberHasMenu(myRole, { role: row.role, isMe: row.isMe, lastOwner })
                             ? undefined
                             : (anchor) => openMenu(row, anchor)}
                         moreLabel={t("native.chats.rowOptions", { name: row.name })} />
@@ -488,7 +548,24 @@
     person={profile}
     onMessage={message}
     onBlock={blockFromSheet}
+    onSuspend={(person) => {
+        profile = undefined;
+        suspending = person.userId;
+    }}
+    onUnsuspend={liftSuspension}
     onClose={() => (profile = undefined)} />
+
+<SuspendSheet userId={suspending} {context} onClose={() => (suspending = undefined)} />
+
+<NativeAlert
+    open={steppingDown !== undefined}
+    title={$_("native.details.members.stepDown.title")}
+    message={$_("native.details.members.stepDown.message")}
+    confirmLabel={$_("native.details.members.stepDown.confirm")}
+    cancelLabel={$_("cancel")}
+    danger
+    onConfirm={stepDown}
+    onClose={() => (steppingDown = undefined)} />
 
 <style lang="scss">
     @use "@openchat/ui/src/lib/styles/mixins" as *;

@@ -138,6 +138,60 @@ describe("the join gate dialog's props", () => {
         expect(props.tokens).toEqual([]);
     });
 
+    // #10815 invariant 1: after a refused join, the requirements marked unmet are exactly the
+    // ones the backend named
+    test("only the requirements the backend refused the join for are marked refused", () => {
+        const props = joinGateProps(
+            gate(),
+            [
+                leaf({ kind: "diamond_gate" }, 0),
+                { ...leaf({ kind: "neuron_gate", governanceCanister: "gov" }, 1), refused: true },
+            ],
+            tokens,
+            text,
+            new Map(),
+        );
+
+        expect(props.gates.map((g) => g.refused)).toEqual([
+            undefined,
+            "t:access.refusedRequirement",
+        ]);
+    });
+
+    // #10815 invariant 2: a balance the join's payments would leave short shows as short
+    test("a balance short once the join's payments are made says by how much", () => {
+        const props = joinGateProps(
+            gate(),
+            [
+                leaf(
+                    { kind: "token_balance_gate", ledgerCanister: icp, minBalance: 200_000_000n },
+                    0,
+                ),
+            ],
+            tokens,
+            text,
+            new Map([[0, 50_000_000n]]),
+        );
+        expect(props.gates).toMatchObject([{ kind: "balance", short: 0.5 }]);
+    });
+
+    test("a credential's row offers to verify it until it's met", () => {
+        const credential: LeafGate = {
+            kind: "credential_gate",
+            credential: {
+                credentialName: "Verified",
+                issuerCanisterId: "i",
+                issuerOrigin: "o",
+                credentialType: "t",
+            },
+        };
+        const row = (satisfied: boolean) =>
+            joinGateProps(gate(), [leaf(credential, 0, satisfied)], tokens, text, new Map())
+                .gates[0];
+        expect(row(false)).toMatchObject({ kind: "other", action: "t:access.verify" });
+        expect(row(true).action).toBeUndefined();
+    });
+
     test("re-checked every so many days for a gate that expires", () => {
         const expiry = BigInt(30 * 24 * 60 * 60 * 1000);
         expect(joinGateProps(gate({ expiry }), [], tokens, text, new Map()).recheckDays).toBe(30);

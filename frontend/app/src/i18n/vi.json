@@ -50,7 +50,13 @@
         "evaluationIntervalSummary": "Cổng truy cập này sẽ được đánh giá lại sau mỗi {interval}",
         "gate": "cổng ra vào",
         "gateCheckFailed": "Cổng truy cập không được đáp ứng",
+        "refusedRequirement": "Chưa đáp ứng khi bạn thử tham gia",
         "gateInvalid": "Cổng truy cập không hợp lệ",
+        "chitInvalid": "CHIT tối thiểu phải là số nguyên lớn hơn 0",
+        "priceInvalid": "Nhập mức giá lớn hơn 0",
+        "minBalanceInvalid": "Nhập số dư tối thiểu lớn hơn 0",
+        "neuronInvalid": "Thời gian chờ giải thể và số tiền stake của cổng neuron phải là số lớn hơn 0, hoặc để trống",
+        "tooManyGates": "Bạn có thể thêm tối đa {n} cổng truy cập",
         "join": "Tham gia",
         "joined": "Bạn đã tham gia {name}",
         "lapsed": {
@@ -191,6 +197,7 @@
         "communityNotAvailable": "Một cộng đồng mà bạn là thành viên không khả dụng trong phiên bản ứng dụng này",
         "messageNotAvailable": "Tin nhắn này không khả dụng trong phiên bản ứng dụng này",
         "notAvailable": "Nội dung này không khả dụng trong phiên bản ứng dụng này. Bạn vẫn có thể truy cập nó từ ứng dụng web tại [oc.app](https://oc.app).",
+        "notAvailableOnWeb": "Nội dung này không khả dụng trong phiên bản ứng dụng này. Bạn vẫn có thể truy cập nó từ ứng dụng web tại oc.app.",
         "notAvailableTitle": "Nội dung không khả dụng"
     },
     "autoTranslate": {
@@ -252,7 +259,11 @@
         "dismiss": "Bỏ qua",
         "reload": "Tải lại",
         "toDesktop": "Cửa sổ này giờ đủ rộng cho giao diện máy tính. Tải lại để chuyển.",
-        "toPhone": "Cửa sổ này giờ có kích thước điện thoại. Tải lại để chuyển sang giao diện điện thoại."
+        "toPhone": "Cửa sổ này giờ có kích thước điện thoại. Tải lại để chuyển sang giao diện điện thoại.",
+        "toDesktopSite": "Chuyển sang trang dành cho máy tính",
+        "toDesktopSiteHelp": "Tải lại OpenChat trên thiết bị này với bố cục cho màn hình lớn.",
+        "toMobileSite": "Chuyển sang trang dành cho di động",
+        "toMobileSiteHelp": "Tải lại OpenChat trên thiết bị này với bố cục cho điện thoại."
     },
     "nativeUpdate": {
         "downloadingTitle": "Chờ một chút! Đang cập nhật ...",
@@ -321,6 +332,7 @@
             "title": "Thêm bot vào cộng đồng",
             "titleDirect": "Chọn quyền để tương tác với bot này"
         },
+        "badge": "Bot",
         "builder": {
             "addAnother": "Thêm một cái nữa",
             "addChoice": "Thêm một lựa chọn",
@@ -563,6 +575,7 @@
             "select": "Chọn bot để cập nhật",
             "title": "Cập nhật {name}"
         },
+        "usedCommand": "{user} đã dùng /{command}",
         "view": {
             "close": "Đóng",
             "title": "Chi tiết bot"
@@ -647,6 +660,8 @@
         "embed": "Thêm kênh nhúng",
         "enterUserGroupName": "Nhập tên nhóm người dùng",
         "errors": {
+            "cantCreatePrivateChannel": "Bạn không thể tạo kênh riêng tư trong cộng đồng này",
+            "cantCreatePublicChannel": "Bạn không thể tạo kênh công khai trong cộng đồng này",
             "convertFailed": "Xin lỗi nhưng chúng tôi không thể chuyển đổi nhóm của bạn thành cộng đồng",
             "createGroupFailed": "Rất tiếc, chúng tôi không thể tạo nhóm người dùng",
             "deleteFailed": "Xin lỗi, chúng tôi không thể xóa cộng đồng này",
@@ -657,9 +672,13 @@
             "inviteUsers": "Rất tiếc, chúng tôi không thể mời những người dùng này",
             "joinFailed": "Rất tiếc, chúng tôi không thể tham gia cùng bạn với cộng đồng này",
             "leaveFailed": "Rất tiếc, chúng tôi không thể xóa bạn khỏi cộng đồng này",
+            "maxCreated": "Bạn đã tạo số lượng cộng đồng tối đa",
             "name_taken": "Xin lỗi - đã có một cộng đồng hoặc nhóm công khai có tên này",
+            "notDiamond": "Chỉ thành viên Diamond mới có thể tạo cộng đồng",
             "saveFailed": "Xin lỗi, chúng tôi không thể lưu cập nhật của bạn",
             "updateGroupFailed": "Rất tiếc, chúng tôi không thể cập nhật nhóm người dùng",
+            "userGroupNameLength": "Tên nhóm người dùng phải dài từ {min} đến {max} ký tự",
+            "userGroupNameReserved": "“{name}” đã được dành riêng. Hãy chọn tên khác",
             "userGroupNameTaken": "Rất tiếc, tên nhóm người dùng đã được sử dụng"
         },
         "explore": "Khám phá cộng đồng",
@@ -1704,7 +1723,7 @@
     "videoProcessing": "Đang tối ưu hoá video…",
     "videoProcessingPercent": "Đang tối ưu hoá video… {percent}%",
     "member": "hội viên",
-    "memberCount": "{count} thành viên",
+    "memberCount": "{count, plural, other {# thành viên}}",
     "memberIsTyping": "{username} đang nhập",
     "members": "Các thành viên",
     "membersAreTyping": "{number} thành viên đang nhập",
@@ -1844,6 +1863,10 @@
             "smallBalances": "{count} số dư nhỏ",
             "smallSub": "Mỗi khoản dưới {floor}",
             "tokenOptions": "Tùy chọn token",
+            "hideToken": "Ẩn",
+            "showToken": "Hiện",
+            "tokenHidden": "Đã ẩn {symbol}",
+            "tokenShown": "Đã hiện {symbol}",
             "sendSymbol": "Gửi {symbol}",
             "receiveSymbol": "Nhận {symbol}",
             "swapSymbol": "Hoán đổi {symbol}",
@@ -2261,6 +2284,7 @@
             },
             "diamond": {
                 "row": "Hội viên Diamond",
+                "explore": "Khám phá Diamond",
                 "lifetime": "Trọn đời",
                 "active": "Đang hoạt động",
                 "lifetimeTitle": "Diamond trọn đời",
@@ -2300,6 +2324,8 @@
                 "lowBandwidthHelp": "Dùng ít dữ liệu hơn khi kết nối kém. Nội dung đa phương tiện chỉ tải khi bạn mở.",
                 "hideBlocked": "Ẩn tin nhắn từ người dùng bị chặn",
                 "hideBlockedHelp": "Ẩn cả tin nhắn của họ trong nhóm và cộng đồng. Bạn có thể bỏ lỡ một phần cuộc trò chuyện.",
+                "askBeforeDeleting": "Hỏi trước khi xoá",
+                "askBeforeDeletingHelp": "Xác nhận trước khi xoá tin nhắn.",
                 "calls": "Cuộc gọi",
                 "cameraOnHelp": "Camera của bạn bật ngay khi bạn tham gia cuộc gọi.",
                 "micOnHelp": "Bạn tham gia cuộc gọi mà không tắt tiếng.",
@@ -2513,11 +2539,29 @@
                 "rules": "Quy tắc",
                 "permissions": "Quyền",
                 "bots": "Bot và webhook",
-                "stats": "Thống kê"
+                "stats": "Thống kê",
+                "convert": "Chuyển thành cộng đồng",
+                "import": "Nhập vào cộng đồng"
+            },
+            "convert": {
+                "title": "Chuyển {name} thành cộng đồng?",
+                "message": "Nhóm trở thành một cộng đồng cùng tên, và một kênh công khai giữ lại thành viên và lịch sử. Sau đó nhóm bị xóa. Không thể hoàn tác.",
+                "confirm": "Chuyển",
+                "done": "{name} giờ là một cộng đồng"
+            },
+            "import": {
+                "title": "Nhập vào cộng đồng",
+                "pick": "Cộng đồng bạn sở hữu",
+                "confirmTitle": "Nhập {group} vào {community}?",
+                "message": "Nhóm trở thành một kênh ở đó với thành viên và lịch sử, và nhóm bị xóa. Không thể hoàn tác.",
+                "confirm": "Nhập",
+                "done": "{group} giờ là một kênh trong {community}"
             },
             "deleteGroup": "Xóa nhóm",
             "deleteChannel": "Xóa kênh",
             "deleted": "Đã xóa {name}",
+            "deleteMessage": "Nó sẽ biến mất với mọi người, cùng toàn bộ tin nhắn. Không thể hoàn tác.",
+            "typeName": "Nhập tên để xác nhận",
             "menu": {
                 "editGroup": "Chỉnh sửa nhóm",
                 "editChannel": "Chỉnh sửa kênh"
@@ -2535,6 +2579,14 @@
                     "admin": "Đặt làm quản trị viên",
                     "moderator": "Đặt làm điều hành viên",
                     "member": "Đặt làm thành viên"
+                },
+                "stepDown": {
+                    "admin": "Hạ xuống quản trị viên",
+                    "moderator": "Hạ xuống người kiểm duyệt",
+                    "member": "Hạ xuống thành viên",
+                    "title": "Hạ vai trò của bạn?",
+                    "message": "Bạn sẽ mất vai trò của mình ở đây. Chỉ người có vai trò cao hơn mới có thể trả lại.",
+                    "confirm": "Hạ vai trò"
                 },
                 "remove": "Xóa",
                 "block": "Chặn",
@@ -2646,11 +2698,15 @@
             "menu": {
                 "moveToTop": "Chuyển lên đầu",
                 "invite": "Mời mọi người",
+                "unmuteAll": "Bật tiếng tất cả các kênh",
+                "muteEveryone": "Tắt tiếng @everyone trong tất cả các kênh",
                 "manage": "Quản lý"
             },
             "toast": {
                 "mutedAll": "Đã tắt tiếng tất cả kênh",
                 "muteFailed": "Không thể tắt tiếng các kênh",
+                "mutedEveryone": "Đã tắt tiếng @everyone trong tất cả các kênh",
+                "muteEveryoneFailed": "Không thể tắt tiếng @everyone",
                 "left": "Bạn đã rời {name}"
             },
             "switcher": {
@@ -2917,10 +2973,12 @@
                     "changeRoles": "Đổi vai trò thành viên",
                     "updateGroup": "Sửa thông tin nhóm",
                     "inviteUsers": "Mời người khác",
+                    "addMembers": "Thêm thành viên",
                     "removeMembers": "Xóa hoặc chặn thành viên",
                     "deleteMessages": "Xóa tin nhắn",
                     "pinMessages": "Ghim tin nhắn",
                     "reactToMessages": "Bày tỏ cảm xúc với tin nhắn",
+                    "tipMessages": "Tặng tiền boa cho tin nhắn",
                     "mentionAllMembers": "Nhắc @everyone",
                     "startVideoCall": "Bắt đầu cuộc gọi"
                 },
@@ -2975,7 +3033,8 @@
                 "all": "Chưa có gì ở đây.",
                 "mentions": "Chưa có lượt nhắc nào. Khi ai đó @nhắc đến bạn, nó sẽ hiện ở đây.",
                 "payments": "Chưa có khoản thanh toán nào."
-            }
+            },
+            "privateChat": "Trò chuyện riêng"
         },
         "chit": {
             "settings": "Cài đặt CHIT",

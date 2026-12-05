@@ -34,7 +34,7 @@
             context: false,
             component: NotificationsPage,
         },
-        chats: { title: "native.you.chats.title", context: false, component: ChatsPage },
+        chats: { title: "native.you.chats.title", context: true, component: ChatsPage },
         communities: {
             title: "native.you.communities.title",
             context: true,

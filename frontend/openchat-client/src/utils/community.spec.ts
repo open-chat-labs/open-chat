@@ -1,12 +1,15 @@
 import {
+    ROLE_ADMIN,
     ROLE_MEMBER,
     ROLE_NONE,
     type AccessGate,
     type CommunityIdentifier,
+    type CommunitySummary,
     type MemberRole,
 } from "@shared";
 import { describe, expect, test } from "vitest";
 import {
+    channelVisibilityProblem,
     defaultCommunity,
     isCommunityMember,
     isPreviewingCommunity,
@@ -104,5 +107,22 @@ describe("defaultCommunity", () => {
     test("is none without a community to open", () => {
         expect(defaultCommunity(undefined, lookup, [])).toBeUndefined();
         expect(defaultCommunity(undefined, lookup, [a])).toBeUndefined();
+    });
+});
+
+// Invariant: a new channel is refused before saving only when the community's permissions don't let
+// the user make it public (or private), so a channel they may create is never blocked
+describe("channelVisibilityProblem", () => {
+    const member = {
+        membership: { role: ROLE_MEMBER },
+        permissions: { createPublicChannel: ROLE_MEMBER, createPrivateChannel: ROLE_ADMIN },
+    } as CommunitySummary;
+
+    test("a channel the user's role may create passes", () => {
+        expect(channelVisibilityProblem(member, true)).toBeUndefined();
+    });
+
+    test("a channel the user's role may not create is refused", () => {
+        expect(channelVisibilityProblem(member, false)).toBeDefined();
     });
 });

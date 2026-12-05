@@ -42,7 +42,8 @@ export type NativeScreen =
     | { kind: "conversation"; route: ChatRoute }
     | { kind: "thread"; route: ChatRoute }
     | { kind: "threads"; scope: ChatListScope }
-    | { kind: "explore" }
+    // its search text, in the URL (`?q=`) so Back and a reload keep it
+    | { kind: "explore"; text: string }
     | { kind: "token"; ledger: string }
     | { kind: "wallet_flow"; view: WalletFlow["view"]; ledger?: string }
     | { kind: "recipients" }
@@ -203,6 +204,11 @@ export type LocationContext = {
      */
     previewing?: (id: CommunityIdentifier) => boolean;
     /**
+     * Explore's search text as it was left (communitySearchState's): Explore under a community's
+     * preview shows at it, so Back from the preview comes back to the search. None: no search.
+     */
+    exploreText?: string;
+    /**
      * Whether this build has the wallet. An app store build has none (`disableWalletFeature`):
      * no tab, and a wallet URL (/wallet, a token's page, a flow) opens the Chats tab instead, as an
      * unknown page does (the epic's store build: no way to reach the wallet).
@@ -261,7 +267,11 @@ export function locationFor(
             ]);
         case "communities_route":
         case "welcome_route":
-            return tabs("communities", url, exploreSteps(context));
+            return tabs(
+                "communities",
+                url,
+                exploreSteps(context, query.get(EXPLORE_TEXT)?.trim() ?? ""),
+            );
         case "wallet_route":
             return context.wallet
                 ? tabs("wallet", url, [walletRoot(), ...walletSteps(route)])
@@ -332,7 +342,7 @@ function rootScreen(tab: NativeTabId, community: CommunityIdentifier | undefined
         case "chats":
             return chatsRoot({ kind: "chats" });
         case "communities":
-            return community !== undefined ? communitiesRoot(community) : exploreStep();
+            return community !== undefined ? communitiesRoot(community) : exploreStep("");
         case "wallet":
             return walletRoot();
         case "activity":
@@ -388,9 +398,27 @@ function communityUrl(communityId: CommunityIdentifier): string {
     return `/community/${communityId.communityId}`;
 }
 
-function exploreStep(): StackStep {
-    return step("explore", { kind: "explore" }, "/communities");
+function exploreStep(text: string): StackStep {
+    return step(
+        "explore",
+        { kind: "explore", text },
+        exploreTextUrl("/communities", new URLSearchParams(), text),
+    );
 }
+
+/**
+ * Explore's URL at `path` (/communities, or /welcome) showing a search text, as the web's
+ * (`?q=`), the URL's other params kept. No text, no `q`.
+ */
+export function exploreTextUrl(path: string, params: URLSearchParams, text: string): string {
+    const next = new URLSearchParams(params);
+    if (text === "") next.delete(EXPLORE_TEXT);
+    else next.set(EXPLORE_TEXT, text);
+    const search = next.toString();
+    return search === "" ? path : `${path}?${search}`;
+}
+
+const EXPLORE_TEXT = "q";
 
 // The tab's member community, if it has one (not one only being previewed)
 function memberCommunity(context: LocationContext): CommunityIdentifier | undefined {
@@ -398,10 +426,12 @@ function memberCommunity(context: LocationContext): CommunityIdentifier | undefi
     return shown === undefined || context.previewing?.(shown) ? undefined : shown;
 }
 
-// Explore, over the community the tab shows (none: Explore is the root)
-function exploreSteps(context: LocationContext): StackStep[] {
+// Explore, over the community the tab shows (none: Explore is the root), showing `text`: the URL's
+// own on Explore, else the search it was left on (under a preview, so Back comes back to it)
+function exploreSteps(context: LocationContext, text = context.exploreText ?? ""): StackStep[] {
     const member = memberCommunity(context);
-    return member !== undefined ? [communitiesRoot(member), exploreStep()] : [exploreStep()];
+    const explore = exploreStep(text);
+    return member !== undefined ? [communitiesRoot(member), explore] : [explore];
 }
 
 // A community's page: the tab's root for one the user's in; one being previewed is pushed over
