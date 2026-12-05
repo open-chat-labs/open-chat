@@ -173,3 +173,77 @@ describe("refreshing a history", () => {
         expect(c.getAccountTransactions).toHaveBeenCalledTimes(3);
     });
 });
+
+describe("after a send", () => {
+    const tx = (id: bigint): AccountTransaction => ({
+        kind: "transfer",
+        id,
+        amount: 1n,
+        timestamp: new Date(0),
+        from: "a",
+        to: "b",
+    });
+
+    // #10826 invariant 1: the send's pending row goes once the index canister lists its block,
+    // which it does a moment after the ledger has it
+    test("the history is fetched again until the index canister lists the send's block, then left", async () => {
+        // the index canister catches up on the third fetch
+        let calls = 0;
+        const getAccountTransactions = vi.fn(async (): Promise<AccountTransactionResult> => {
+            calls++;
+            return {
+                kind: "success",
+                transactions: calls >= 3 ? [tx(8n), tx(7n)] : [tx(7n)],
+                oldestTransactionId: 7n,
+            };
+        });
+        const histories = new WalletHistories({ getAccountTransactions });
+        const icp = histories.load("icp", "icp-index", 100n);
+        await vi.waitFor(() => expect(icp.state.kind).toBe("loaded"));
+
+        expect(await histories.watchFor("icp", "icp-index", 8n, { interval: 1 })).toBe(true);
+        expect(getAccountTransactions).toHaveBeenCalledTimes(3);
+        expect(icp.state.kind === "loaded" && icp.state.history.transactions[0].id).toBe(8n);
+
+        // already listed: nothing more is fetched
+        expect(await histories.watchFor("icp", "icp-index", 8n, { interval: 1 })).toBe(true);
+        expect(getAccountTransactions).toHaveBeenCalledTimes(3);
+    });
+
+    test("gives up after its tries when the block never shows", async () => {
+        const getAccountTransactions = vi.fn(
+            async (): Promise<AccountTransactionResult> => ({
+                kind: "success",
+                transactions: [tx(7n)],
+                oldestTransactionId: 7n,
+            }),
+        );
+        const histories = new WalletHistories({ getAccountTransactions });
+        expect(await histories.watchFor("icp", "icp-index", 8n, { interval: 1, tries: 2 })).toBe(
+            false,
+        );
+        // the first load, then two more
+        expect(getAccountTransactions).toHaveBeenCalledTimes(3);
+    });
+
+    test("stops once the wallet closes", async () => {
+        const getAccountTransactions = vi.fn(
+            async (): Promise<AccountTransactionResult> => ({
+                kind: "success",
+                transactions: [tx(7n)],
+                oldestTransactionId: 7n,
+            }),
+        );
+        const histories = new WalletHistories({ getAccountTransactions });
+        const closed = new AbortController();
+        closed.abort();
+        expect(
+            await histories.watchFor("icp", "icp-index", 8n, {
+                signal: closed.signal,
+                interval: 1,
+            }),
+        ).toBe(false);
+        // only the first load
+        expect(getAccountTransactions).toHaveBeenCalledTimes(1);
+    });
+});

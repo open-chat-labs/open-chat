@@ -2,7 +2,8 @@
      minimum value, or hand-picked through the Token list sheet), Security (PIN on transfers), Display currency, and
      Recipients (saved addresses; only reachable via `section`).
      The PIN itself goes to the host: setting it (choose + confirm) calls onSetPin, changing it asks for the current PIN
-     first (onChangePin), and turning it off needs the current PIN too (onDisablePin). `pinOn` only changes once the host's
+     first (onChangePin), and turning it off needs the current PIN too (onDisablePin). Asked for the current PIN, the
+     user can say they've forgotten it (onForgotPin): the sheet closes and the host takes over. `pinOn` only changes once the host's
      promise resolves; a rejection keeps the sheet open with an error. Without those callbacks the PIN can't be managed.
      `value` stays the source of truth: edits made here show at once and are dropped when the host sends a new `value`.
      Saved recipients go through onSaveRecipient / onRemoveRecipient when given (the host assigns ids; a rejection keeps
@@ -65,7 +66,8 @@
   ];
 
   interface Props {
-    /** Wallet tokens; the ones with a balance can be listed. */
+    /** Wallet tokens: the automatic list picks from the ones with a balance, the hand-picked list from all of them (a
+     *  token about to be received can be picked). */
     tokens: WalletToken[];
     value?: Partial<WalletSettings> | null;
     section?: Section;
@@ -76,6 +78,9 @@
     onChangePin?: (current: string, next: string) => Promise<unknown>;
     /** Turn the PIN off; reject if `current` is wrong. */
     onDisablePin?: (current: string) => Promise<unknown>;
+    /** "I've forgotten my PIN", offered where the current PIN is asked for (changing it or turning it off): the sheet
+     *  closes and the host resets the PIN its own way. Not offered without it. */
+    onForgotPin?: (mode: 'change' | 'disable') => void;
     /** Add (no id) or edit a saved recipient; resolve with the stored entry, with its id. Reject to keep the sheet open. */
     onSaveRecipient?: (r: Omit<SavedRecipient, 'id'> & { id?: string }) => Promise<SavedRecipient>;
     /** Remove a saved recipient. The row comes back if this rejects. */
@@ -83,12 +88,13 @@
     onCancel?: () => void;
   }
 
-  let { tokens, value = null, section = 'tokens', onChange, onSetPin, onChangePin, onDisablePin, onSaveRecipient, onRemoveRecipient, onCancel }: Props = $props();
+  let { tokens, value = null, section = 'tokens', onChange, onSetPin, onChangePin, onDisablePin, onForgotPin, onSaveRecipient, onRemoveRecipient, onCancel }: Props = $props();
   const t = useT();
 
   // values in USD, matching the wallet panel's holdings
   // a token is its id (`id`, else the symbol): two can share a symbol
-  const held = $derived(tokens.filter((t) => t.held > 0).map((t) => ({ id: t.id ?? t.symbol, symbol: t.symbol, mark: t.mark, grad: t.grad, value: Math.round(t.price * t.held) })));
+  const all = $derived(tokens.map((t) => ({ id: t.id ?? t.symbol, symbol: t.symbol, mark: t.mark, grad: t.grad, held: t.held, value: Math.round(t.price * t.held) })));
+  const held = $derived(all.filter((t) => t.held > 0));
 
   let tabOverride = $state<Section | null>(null);
   // the dialog's own exit (the sheets' host calls block it, see `pending`)
@@ -145,9 +151,11 @@
   const floor = $derived(parseAmount(settings.minBalance || '0'));
   const picked = $derived(settings.tokens);
   const autoOn = $derived(settings.autoConfig !== false);
-  const shown = $derived(autoOn ? held.filter((t) => t.value >= floor) : held.filter((t) => picked.includes(t.id)));
+  const shown = $derived(autoOn ? held.filter((t) => t.value >= floor) : all.filter((t) => picked.includes(t.id)));
+  // the token list: automatic lists what's held, by hand anything can be picked
+  const listed = $derived(autoOn ? held : all);
   const q = $derived(query.trim().toLowerCase());
-  const filtered = $derived(q ? held.filter((t) => t.symbol.toLowerCase().includes(q)) : held);
+  const filtered = $derived(q ? listed.filter((t) => t.symbol.toLowerCase().includes(q)) : listed);
 
   const saved = $derived(settings.recipients);
   const rq = $derived(recipQuery.trim().toLowerCase());
@@ -242,6 +250,14 @@
       }
       recipError = true;
     }
+  }
+
+  // the host resets a forgotten PIN its own way; the sheet makes way for it
+  function forgotPin() {
+    if (!pin || pin.busy || pin.mode === 'set') return;
+    const mode = pin.mode;
+    pin = null;
+    onForgotPin?.(mode);
   }
 
   const startPin = (mode: PinFlow['mode']) => (pin = { mode, step: PIN_STEPS[mode][0], value: '', current: '', first: '', error: null, busy: false });
@@ -380,7 +396,7 @@
               <div class="list-card-text">
                 <span class="list-card-title">{t('ui.walletSettingsDialog.tokenList')}</span>
                 <span class="list-card-sub"
-                  >{t(autoOn ? 'ui.walletSettingsDialog.shownByMinimum' : 'ui.walletSettingsDialog.shownByYou', { shown: autoOn ? shown.length : picked.length, total: held.length })}</span
+                  >{t(autoOn ? 'ui.walletSettingsDialog.shownByMinimum' : 'ui.walletSettingsDialog.shownByYou', { shown: autoOn ? shown.length : picked.length, total: listed.length })}</span
                 >
               </div>
               {@render glyph('chevron-right', 14, 'var(--ink-4)')}
@@ -666,6 +682,9 @@
                 )}</span
               >
             </div>
+            {#if currentStep && onForgotPin}
+              <span class="forgot-pin" onclick={forgotPin} role="button" tabindex="0" aria-disabled={pin.busy}>{t('ui.walletSettingsDialog.forgotPin')}</span>
+            {/if}
           </div>
 
           <div class="sheet-foot">
@@ -1736,6 +1755,20 @@
 
   .pin-note.error {
     color: var(--status-danger);
+  }
+
+  .forgot-pin {
+    align-self: center;
+    padding: var(--space-8) var(--space-12);
+    border-radius: var(--radius-md);
+    font: var(--weight-semibold) var(--text-sm) / 1 var(--font-sans);
+    color: var(--accent);
+    cursor: pointer;
+    user-select: none;
+
+    &:hover {
+      background: var(--accent-soft);
+    }
   }
 
   .cancel {
