@@ -6,7 +6,7 @@ import {
     composerEmojiSource,
     composerEmojiSuggestions,
     type ComposerEmojiInput,
-} from "./composerEmoji.adapter";
+} from "./composerEmoji";
 
 const robot: CustomEmoji = {
     kind: "custom",
@@ -80,6 +80,17 @@ describe("composerEmojiSource", () => {
         expect(bots.lockedNote).toBe("10 CHIT");
         expect(popular.lockedNote).toBeUndefined();
         expect(popular.items[0]).toMatchObject({ kind: "image", locked: false });
+    });
+
+    test("a custom emoji in Recent is locked with its pack, so picking it offers the pack", () => {
+        const [recent] = composerEmojiSource(
+            input({ recent: ["👍", "@CE(bots_robot)", "@CE(popular_cat)", "@CE(gone)"] }),
+        ).sections;
+        expect(recent.items).toEqual([
+            { kind: "char", char: "👍", name: "👍" },
+            expect.objectContaining({ kind: "image", code: "bots_robot", locked: true }),
+            expect.objectContaining({ kind: "image", code: "popular_cat", locked: false }),
+        ]);
     });
 
     test("loading, failed, then ready", () => {

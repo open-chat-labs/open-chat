@@ -14,6 +14,7 @@
         currentUserIdStore,
         directChatBotsStore,
         favouritesStore,
+        messagesRead,
         platformModeratorStore,
         selectedChatPinnedMessagesStore,
         selectedChatSummaryStore,
@@ -30,10 +31,14 @@
     import type { MiddleRegion, ScreenProps } from "../app/screens";
     import { chatMenuState, runChatMenuItem } from "./chatMenu";
     import { LastOnline } from "@src/logic/conversation/lastOnline.svelte";
-    import { senderColor } from "@src/logic/conversation/messageRow";
+    import { hasProposals, senderColor } from "@src/logic/conversation/messageRow";
     import { now } from "@src/stores/time";
     import { chatAvatarUrl, groupAvatarLookups, userLoading } from "@src/logic/chats/chatRow";
-    import { headerMenuItems, moderationMenuItems } from "./conversation.adapter";
+    import {
+        headerMenuItems,
+        moderationMenuItems,
+        proposalFiltersItem,
+    } from "./conversation.adapter";
     import MessageArea from "./MessageArea.svelte";
     import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
     import { activeVideoCall } from "@src/stores/video";
@@ -108,15 +113,32 @@
                   translate: (key) => interpolateNewUi($_, key),
               }),
     );
+    // a proposals chat's filters open in the right column, where there is one
+    const withFilters = $derived(
+        menuState !== undefined && screen.hasRightColumn && hasProposals(chat)
+            ? { ...menuState, proposalFilters: $_("proposal.filter") }
+            : menuState,
+    );
     const readonly = $derived(chat !== undefined && client.isChatReadOnly(chat.id));
-    // a preview (read only) has no menu, but a platform moderator's items (freeze), as the old
-    // preview footer's button
+    // a dot on the pin while a group's or channel's pinned messages have changed since the user
+    // last looked at them, as the old desktop header's; opening them marks them read
+    // (PinnedMessages), so it follows the read state
+    const unreadPins = $derived.by(() => {
+        void $messagesRead;
+        return (
+            chat !== undefined &&
+            chat.kind !== "direct_chat" &&
+            client.unreadPinned(chat.id, chat.dateLastPinned)
+        );
+    });
+    // a preview (read only) has no menu, but a proposals chat's filters and a platform moderator's
+    // items (freeze), as the old preview footer's button
     const menuItems = $derived(
-        menuState === undefined
+        withFilters === undefined
             ? []
             : readonly
-              ? moderationMenuItems(menuState)
-              : headerMenuItems(menuState),
+              ? [...proposalFiltersItem(withFilters), ...moderationMenuItems(withFilters)]
+              : headerMenuItems(withFilters),
     );
 
     // ── the call (web 7b) ──
@@ -166,6 +188,10 @@
     // TODO(4b): convert, import and the webhook (parts 4 and 5); the search action
     function onMenu(id: string) {
         if (chat === undefined) return;
+        if (id === "proposalFilters") {
+            showInRightColumn(screen.rightColumn, { kind: "proposal_filters" });
+            return;
+        }
         runChatMenuItem(id, {
             client,
             chat,
@@ -234,6 +260,8 @@
                     ? [
                           {
                               icon: "pin",
+                              label: $_("pinnedMessages"),
+                              dot: unreadPins,
                               onPress: () =>
                                   showInRightColumn(screen.rightColumn, { kind: "show_pinned" }),
                           },

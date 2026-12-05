@@ -11,7 +11,7 @@
   import * as S from '../samples';
   import {
     ActivityRow, CallEvent, ChatBubble, ChatRow, ComposerBar, EmojiPicker, EmptyState, FileMessage, LinkPreview,
-    MediaMessage, MemberRow, MessageComposer, PanelCover, PanelNavRow, PollMessage, PrizeMessage, ProposalMessage,
+    MediaMessage, MediaViewer, MemberRow, MessageComposer, PanelCover, PanelNavRow, PollMessage, PrizeMessage, ProposalMessage,
     StatCard, StatsDonut, SwapOffer as SwapOfferMessage, TileButtons, TransferMessage, TypingIndicator, VoiceMessage,
     Button, MessageActions, MessageGroup, SegmentedTabs, TokenCoin, UnreadDivider,
   } from '../../lib/index';
@@ -109,7 +109,7 @@
   let following = $state(true);
 
   // Dialogs
-  let dialog = $state<'' | 'join' | 'poll' | 'puzzle'>('');
+  let dialog = $state<'' | 'join' | 'poll' | 'puzzle' | 'media'>('');
   // MessageActions opens at the click point; keyboard activation (no pointer) falls back to the button's centre
   let actionsAt = $state<{ x: number; y: number } | null>(null);
   let pointer: { x: number; y: number } | null = null;
@@ -511,6 +511,7 @@
     <span class="actions-trigger" bind:this={trigger}>
       <Button variant="secondary" label="docs.features.dialogs.messageActions" onClick={openActions} />
     </span>
+    <Button variant="secondary" label="docs.features.dialogs.mediaViewer" onClick={() => (dialog = 'media')} />
   </Frame>
   {#if dialog === 'join'}
     <JoinGateDialog {...joinGate as unknown as ComponentProps<typeof JoinGateDialog>} chatBalance={60501} recheckDays={84} onClose={() => (dialog = '')} onJoin={() => {
@@ -522,6 +523,8 @@
       }} />
   {:else if dialog === 'puzzle'}
     <PuzzleDialog {...S.puzzleDemo} tutorialSeen puzzleStreak={4} balance={102000} countdown="10:57:11" onClose={() => (dialog = '')} />
+  {:else if dialog === 'media'}
+    <MediaViewer kind="album" items={S.album} sender="Alice Anderson" when="2 hours ago" caption="Offsite photos" selected={['❤️']} onReact={() => {}} onDownload={() => {}} onReply={() => {}} onForward={() => {}} onClose={() => (dialog = '')} />
   {/if}
   <MessageActions open={!!actionsAt} point={actionsAt} items={[...messageActionItems]} recent={['❤️', '👍', '🔥', '😂']} onReact={() => (actionsAt = null)} onClose={() => (actionsAt = null)} />
 </Section>

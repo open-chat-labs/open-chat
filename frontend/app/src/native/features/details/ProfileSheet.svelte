@@ -43,10 +43,11 @@
         onMessage: (userId: string) => void;
         /** Blocks or unblocks them where the sheet was opened; the sheet closes first. */
         onBlock: (person: ProfilePerson, blocking: boolean, context: BlockContext) => void;
-        /** A platform moderator suspends them (with a reason: SuspendSheet); the sheet closes first. */
-        onSuspend: (person: ProfilePerson) => void;
+        /** A platform moderator suspends them (with a reason: SuspendSheet); the sheet closes first.
+         * Without both handlers the sheet offers no suspend or unsuspend. */
+        onSuspend?: (person: ProfilePerson) => void;
         /** A platform moderator lifts their suspension; the sheet closes first. */
-        onUnsuspend: (person: ProfilePerson) => void;
+        onUnsuspend?: (person: ProfilePerson) => void;
         onClose: () => void;
     };
 
@@ -166,7 +167,7 @@
                 </SettingsGroup>
             {/if}
 
-            {#if moderatorAction !== undefined}
+            {#if moderatorAction !== undefined && onSuspend !== undefined && onUnsuspend !== undefined}
                 {@const suspending = moderatorAction === "suspend"}
                 <!-- TODO(design): the design has no place for a moderator's suspend / unsuspend -->
                 <SettingsGroup>
@@ -174,7 +175,7 @@
                         icon="ban"
                         label={$_(suspending ? "suspendUser" : "unsuspendUser")}
                         danger={suspending}
-                        onClick={() => (suspending ? onSuspend(shown) : onUnsuspend(shown))} />
+                        onClick={() => (suspending ? onSuspend?.(shown) : onUnsuspend?.(shown))} />
                 </SettingsGroup>
             {/if}
         </div>

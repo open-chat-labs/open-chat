@@ -50,7 +50,13 @@
         "evaluationIntervalSummary": "此通道门将每 {interval} 次重新评估一次",
         "gate": "门禁",
         "gateCheckFailed": "未满足访问门禁",
+        "refusedRequirement": "你尝试加入时未满足此要求",
         "gateInvalid": "访问门无效",
+        "chitInvalid": "最低 CHIT 必须是大于 0 的整数",
+        "priceInvalid": "请输入大于 0 的价格",
+        "minBalanceInvalid": "请输入大于 0 的最低余额",
+        "neuronInvalid": "神经元门槛的解散延迟和质押必须是大于 0 的数字，或留空",
+        "tooManyGates": "最多可以添加 {n} 个访问门槛",
         "join": "加入",
         "joined": "你已加入 {name}",
         "lapsed": {
@@ -321,6 +327,7 @@
             "title": "将机器人添加到社区",
             "titleDirect": "选择与此机器人互动的权限"
         },
+        "badge": "机器人",
         "builder": {
             "addAnother": "添加另一个",
             "addChoice": "添加选择",
@@ -563,6 +570,7 @@
             "select": "选择要更新的机器人",
             "title": "更新 {name}"
         },
+        "usedCommand": "{user} 使用了 /{command}",
         "view": {
             "close": "关闭",
             "title": "机器人详细信息"
@@ -647,6 +655,8 @@
         "embed": "添加内嵌频道",
         "enterUserGroupName": "输入用户组名称",
         "errors": {
+            "cantCreatePrivateChannel": "你无法在此社区中创建私密频道",
+            "cantCreatePublicChannel": "你无法在此社区中创建公开频道",
             "convertFailed": "抱歉，我们无法将您的群组转换为社区",
             "createGroupFailed": "抱歉，我们无法创建用户组",
             "deleteFailed": "抱歉，我们无法删除此社区",
@@ -657,9 +667,13 @@
             "inviteUsers": "抱歉，我们无法邀请这些用户",
             "joinFailed": "抱歉，我们无法让您加入此社区",
             "leaveFailed": "抱歉，我们无法将您从该社区中删除",
+            "maxCreated": "你创建的社区数量已达上限",
             "name_taken": "抱歉 - 已有一个同名的公共社区或群组",
+            "notDiamond": "只有 Diamond 会员才能创建社区",
             "saveFailed": "抱歉，我们无法保存您的更新",
             "updateGroupFailed": "抱歉，我们无法更新用户组",
+            "userGroupNameLength": "用户组名称长度必须为 {min} 到 {max} 个字符",
+            "userGroupNameReserved": "“{name}”是保留名称，请换一个名称",
             "userGroupNameTaken": "抱歉，用户组名已被占用"
         },
         "explore": "探索社区",
@@ -1419,6 +1433,7 @@
         "searchForCommunityMember": "搜索社区成员",
         "searchForUser": "搜索用户",
         "shareTab": "分享",
+        "shareToChat": "分享到聊天",
         "tooManyInvites": "您只能有 100 个未完成的邀请",
         "update": "更新 {level}",
         "updateInfo": "更新 {level} 信息",
@@ -1703,7 +1718,7 @@
     "videoProcessing": "正在优化视频…",
     "videoProcessingPercent": "正在优化视频… {percent}%",
     "member": "成员",
-    "memberCount": "{count} 个成员",
+    "memberCount": "{count, plural, other {# 个成员}}",
     "memberIsTyping": "{username} 正在输入",
     "members": "成员",
     "membersAreTyping": "{number} 成员正在输入",
@@ -2463,7 +2478,6 @@
             "resetLink": "重置链接",
             "resetHelp": "当前链接将失效。已加入的人不受影响。",
             "linkReset": "链接已重置",
-            "gatesIgnored": "通过链接加入的人不受访问门槛限制。",
             "linkFailed": "无法加载邀请链接。",
             "retry": "重试",
             "notAllowed": {
@@ -2673,11 +2687,15 @@
             "menu": {
                 "moveToTop": "移到顶部",
                 "invite": "邀请他人",
+                "unmuteAll": "取消所有频道的静音",
+                "muteEveryone": "在所有频道中静音 @everyone",
                 "manage": "管理"
             },
             "toast": {
                 "mutedAll": "已将所有频道设为静音",
                 "muteFailed": "无法将频道设为静音",
+                "mutedEveryone": "已在所有频道中静音 @everyone",
+                "muteEveryoneFailed": "无法静音 @everyone",
                 "left": "你已离开 {name}"
             },
             "switcher": {
@@ -2944,10 +2962,12 @@
                     "changeRoles": "更改成员角色",
                     "updateGroup": "编辑群组信息",
                     "inviteUsers": "邀请他人",
+                    "addMembers": "添加成员",
                     "removeMembers": "移除或屏蔽成员",
                     "deleteMessages": "删除消息",
                     "pinMessages": "置顶消息",
                     "reactToMessages": "回应消息",
+                    "tipMessages": "打赏消息",
                     "mentionAllMembers": "提及 @everyone",
                     "startVideoCall": "发起通话"
                 },
@@ -3395,6 +3415,29 @@
     },
     "profile": {
         "block": "屏蔽",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "编辑个人资料",
+            "lifetimeDiamond": "终身 Diamond",
+            "role": {
+                "channel": {
+                    "admin": "频道管理员",
+                    "moderator": "频道版主",
+                    "owner": "频道所有者"
+                },
+                "community": {
+                    "admin": "社区管理员",
+                    "moderator": "社区版主",
+                    "owner": "社区所有者"
+                },
+                "group": {
+                    "admin": "群组管理员",
+                    "moderator": "群组版主",
+                    "owner": "群组所有者"
+                }
+            },
+            "streak": "连续 {days} 天"
+        },
         "chat": "聊天",
         "communities": "社区",
         "earnMore": "得到更多",

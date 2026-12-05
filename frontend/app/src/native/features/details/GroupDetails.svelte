@@ -6,8 +6,8 @@
      disappearing messages, the library's TimedToggle for those its settings let change them
      (DisappearingRow), read only for the rest, then muting @everyone); the rules, read only; Manage for those whose role meets "Update group" (Access gates, Rules,
      Permissions, Bots and webhooks, Stats: N7's group_settings; Convert to community and Import
-     into community for a group's owner: MoveGroup); Leave and Delete, each with Undo, Delete once
-     the name is typed (DeleteByNameSheet). What
+     into community for a group's owner: MoveGroup), and for the rest Permissions alone, read only;
+     Leave and Delete, each with Undo, Delete once the name is typed (DeleteByNameSheet). What
      the viewer may do is the web panel's (logic/groupOrCommunity/detailsPermissions). -->
 <script lang="ts">
     import {
@@ -349,6 +349,15 @@
                         label={$_("native.details.manage.import")}
                         onClick={startImport} />
                 {/if}
+            </SettingsGroup>
+        {:else}
+            <!-- who may do what, read only (GroupSettingsEditor: nothing to save) -->
+            <SettingsGroup>
+                <SettingsLink
+                    icon="shield"
+                    label={$_("native.details.manage.permissions")}
+                    onClick={() =>
+                        context.push({ kind: "group_settings", chatId: chat.id, page: "permissions" })} />
             </SettingsGroup>
         {/if}
 

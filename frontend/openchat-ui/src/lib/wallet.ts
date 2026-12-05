@@ -8,6 +8,12 @@ export function txIdOf(result: unknown): string | null {
   return result && typeof result === 'object' && 'id' in result && typeof result.id === 'string' ? result.id : null;
 }
 
+/** What Send's receipt shows for the transaction: the result's `ref` when it has one (an id the host keys its activity
+ *  by may not be what people know the transaction as), else its id. */
+export function txRefOf(result: unknown): string | null {
+  return result && typeof result === 'object' && 'ref' in result && typeof result.ref === 'string' ? result.ref : txIdOf(result);
+}
+
 /** Where WalletMain is: its view, and how an open flow was reached. */
 export interface WalletPlace {
   view: 'all' | 'token' | 'send' | 'receive' | 'swap' | 'recipients';

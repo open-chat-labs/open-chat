@@ -15,13 +15,21 @@ import {
 // gates. A local screen is pushed as data, so the draft can't go with it (as newGroupDraft). With
 // it, the entry being added or changed.
 
-export type HeldGates = { editor: UpdateGroupOrCommunityState; entry: GateEntryDraft };
+export type HeldGates = {
+    editor: UpdateGroupOrCommunityState;
+    entry: GateEntryDraft;
+    /** Create group's draft, not an existing group's (canAddGates). */
+    creating: boolean;
+};
 
 let held: HeldGates[] = [];
 
 /** Holds the gates page's `editor` for the screens it pushes; returns what lets it go. */
-export function holdGatesEditor(editor: UpdateGroupOrCommunityState): () => void {
-    const h: HeldGates = { editor, entry: new GateEntryDraft() };
+export function holdGatesEditor(
+    editor: UpdateGroupOrCommunityState,
+    creating: boolean,
+): () => void {
+    const h: HeldGates = { editor, entry: new GateEntryDraft(), creating };
     held = [...held, h];
     return () => {
         held = held.filter((x) => x !== h);

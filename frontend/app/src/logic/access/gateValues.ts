@@ -117,7 +117,7 @@ export function chitGateOf(text: string): ChitEarnedGate | undefined {
         : undefined;
 }
 
-/** The tokens a payment or balance gate may name: those the old gate editors offered. */
+/** The tokens a payment gate may name: those the old gate editors offered. */
 export function gateTokens(lookups: GateLookups): CryptocurrencyDetails[] {
     const nsLedgers = new Set(
         [...lookups.nervousSystems.values()].map((ns) => ns.ledgerCanisterId),
@@ -125,6 +125,11 @@ export function gateTokens(lookups: GateLookups): CryptocurrencyDetails[] {
     return getPaymentGateBindings(lookups.tokens, nsLedgers)
         .filter((b) => b.enabled)
         .flatMap((b) => lookups.tokens.get(b.gate.ledgerCanister) ?? []);
+}
+
+/** The tokens a minimum balance gate may name: every token, as the old gate editors offered. */
+export function gateBalanceTokens(lookups: GateLookups): CryptocurrencyDetails[] {
+    return [...lookups.tokens.values()];
 }
 
 /** The nervous systems a neuron gate may name: those the old gate editors offered. */

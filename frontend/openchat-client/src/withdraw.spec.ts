@@ -65,7 +65,7 @@ describe("withdrawing from the wallet", () => {
             sent.push(req);
             switch (req.kind) {
                 case "withdrawCryptocurrency":
-                    return Promise.resolve({ kind: "completed" });
+                    return Promise.resolve({ kind: "completed", blockIndex: 7n });
                 case "refreshAccountBalance":
                     return Promise.resolve(0n);
                 default:
@@ -93,9 +93,10 @@ describe("withdrawing from the wallet", () => {
         expect(sent).toEqual([]);
     });
 
-    // Invariant: once a withdrawal has gone, the ledger's balance is refreshed, on both trees
-    test("a withdrawal that goes through refreshes the ledger's balance", async () => {
-        expect(await client.withdraw(withdrawal)).toEqual({ kind: "sent" });
+    // Invariant: once a withdrawal has gone, the ledger's balance is refreshed, on both trees.
+    // Invariant (#10826 1): it names the ledger block it went in, for the web wallet's pending row
+    test("a withdrawal that goes through names its block and refreshes the ledger's balance", async () => {
+        expect(await client.withdraw(withdrawal)).toEqual({ kind: "sent", blockIndex: 7n });
 
         await vi.waitFor(() =>
             expect(sent).toContainEqual(

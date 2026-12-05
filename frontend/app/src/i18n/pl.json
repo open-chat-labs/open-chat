@@ -50,7 +50,13 @@
         "evaluationIntervalSummary": "Ta bramka dostępowa będzie ponownie oceniana co {interval}",
         "gate": "Brama dostępowa",
         "gateCheckFailed": "Brama dostępu nie została spełniona",
+        "refusedRequirement": "Niespełnione podczas próby dołączenia",
         "gateInvalid": "Brama dostępu jest nieprawidłowa",
+        "chitInvalid": "Minimalna liczba CHIT musi być liczbą całkowitą większą od 0",
+        "priceInvalid": "Podaj cenę większą od 0",
+        "minBalanceInvalid": "Podaj minimalne saldo większe od 0",
+        "neuronInvalid": "Opóźnienie rozwiązania i stawka bramki neuronu muszą być liczbami większymi od 0 albo pozostać puste",
+        "tooManyGates": "Możesz dodać maksymalnie {n} bramek dostępu",
         "join": "Dołączyć",
         "joined": "Dołączyłeś do {name}",
         "lapsed": {
@@ -321,6 +327,7 @@
             "title": "Dodaj bota do społeczności",
             "titleDirect": "Wybierz uprawnienia do interakcji z tym botem"
         },
+        "badge": "Bot",
         "builder": {
             "addAnother": "Dodaj kolejny",
             "addChoice": "Dodaj wybór",
@@ -563,6 +570,7 @@
             "select": "Wybierz bota do aktualizacji",
             "title": "Aktualizacja {name}"
         },
+        "usedCommand": "{user} użył(a) /{command}",
         "view": {
             "close": "Zamknąć",
             "title": "Szczegóły bota"
@@ -647,6 +655,8 @@
         "embed": "Dodaj osadzony kanał",
         "enterUserGroupName": "Wprowadź nazwę grupy użytkowników",
         "errors": {
+            "cantCreatePrivateChannel": "Nie możesz tworzyć prywatnych kanałów w tej społeczności",
+            "cantCreatePublicChannel": "Nie możesz tworzyć publicznych kanałów w tej społeczności",
             "convertFailed": "Przepraszamy, ale nie udało nam się przekonwertować Twoich grup w społeczność",
             "createGroupFailed": "Przepraszamy, nie udało się utworzyć grupy użytkowników",
             "deleteFailed": "Przepraszamy, nie mogliśmy usunąć tej społeczności",
@@ -657,9 +667,13 @@
             "inviteUsers": "Przepraszamy, nie udało nam się zaprosić tych użytkowników",
             "joinFailed": "Przepraszamy, nie mogliśmy dołączyć Cię do tej społeczności",
             "leaveFailed": "Przepraszamy, nie mogliśmy usunąć Cię z tej społeczności",
+            "maxCreated": "Utworzyłeś już maksymalną liczbę społeczności",
             "name_taken": "Przepraszamy - istnieje już społeczność lub grupa publiczna o tej nazwie",
+            "notDiamond": "Tylko członkowie Diamond mogą tworzyć społeczności",
             "saveFailed": "Przepraszamy, nie udało się zapisać Twoich aktualizacji",
             "updateGroupFailed": "Przepraszamy, nie udało się zaktualizować grupy użytkowników",
+            "userGroupNameLength": "Nazwa grupy użytkowników musi mieć od {min} do {max} znaków",
+            "userGroupNameReserved": "„{name}” jest zarezerwowana. Wybierz inną nazwę",
             "userGroupNameTaken": "Przepraszamy, nazwa grupy użytkowników jest już zajęta"
         },
         "explore": "Przeglądaj społeczności",
@@ -1419,6 +1433,7 @@
         "searchForCommunityMember": "Wyszukaj członka społeczności",
         "searchForUser": "Wyszukaj użytkownika",
         "shareTab": "Udział",
+        "shareToChat": "Udostępnij na czacie",
         "tooManyInvites": "Możesz mieć tylko 100 zaległych zaproszeń",
         "update": "Zaktualizuj {level}",
         "updateInfo": "Zaktualizuj informacje {level}",
@@ -1703,7 +1718,7 @@
     "videoProcessing": "Optymalizowanie wideo…",
     "videoProcessingPercent": "Optymalizowanie wideo… {percent}%",
     "member": "członek",
-    "memberCount": "{count} członków",
+    "memberCount": "{count, plural, one {# członek} few {# członków} many {# członków} other {# członka}}",
     "memberIsTyping": "{username} pisze",
     "members": "Członkowie",
     "membersAreTyping": "Użytkownicy {number} piszą",
@@ -2463,7 +2478,6 @@
             "resetLink": "Zresetuj link",
             "resetHelp": "Obecny link przestanie działać. Ci, którzy już dołączyli, zostają.",
             "linkReset": "Link zresetowany",
-            "gatesIgnored": "Warunki dostępu nie dotyczą osób dołączających przez link.",
             "linkFailed": "Nie udało się wczytać linku z zaproszeniem.",
             "retry": "Spróbuj ponownie",
             "notAllowed": {
@@ -2673,11 +2687,15 @@
             "menu": {
                 "moveToTop": "Przenieś na górę",
                 "invite": "Zaproś osoby",
+                "unmuteAll": "Wyłącz wyciszenie wszystkich kanałów",
+                "muteEveryone": "Wycisz @everyone we wszystkich kanałach",
                 "manage": "Zarządzaj"
             },
             "toast": {
                 "mutedAll": "Wyciszono wszystkie kanały",
                 "muteFailed": "Nie udało się wyciszyć kanałów",
+                "mutedEveryone": "Wyciszono @everyone we wszystkich kanałach",
+                "muteEveryoneFailed": "Nie udało się wyciszyć @everyone",
                 "left": "Opuszczono {name}"
             },
             "switcher": {
@@ -2944,10 +2962,12 @@
                     "changeRoles": "Zmiana ról członków",
                     "updateGroup": "Edycja informacji o grupie",
                     "inviteUsers": "Zapraszanie osób",
+                    "addMembers": "Dodawanie członków",
                     "removeMembers": "Usuwanie lub blokowanie członków",
                     "deleteMessages": "Usuwanie wiadomości",
                     "pinMessages": "Przypinanie wiadomości",
                     "reactToMessages": "Reagowanie na wiadomości",
+                    "tipMessages": "Dawanie napiwków za wiadomości",
                     "mentionAllMembers": "Wzmianka @everyone",
                     "startVideoCall": "Rozpoczynanie połączeń"
                 },
@@ -3395,6 +3415,29 @@
     },
     "profile": {
         "block": "Blok",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "Edytuj profil",
+            "lifetimeDiamond": "Dożywotni Diamond",
+            "role": {
+                "channel": {
+                    "admin": "Administrator kanału",
+                    "moderator": "Moderator kanału",
+                    "owner": "Właściciel kanału"
+                },
+                "community": {
+                    "admin": "Administrator społeczności",
+                    "moderator": "Moderator społeczności",
+                    "owner": "Właściciel społeczności"
+                },
+                "group": {
+                    "admin": "Administrator grupy",
+                    "moderator": "Moderator grupy",
+                    "owner": "Właściciel grupy"
+                }
+            },
+            "streak": "Seria {days} dni"
+        },
         "chat": "Czat",
         "communities": "Społeczności",
         "earnMore": "Zarabiać więcej",

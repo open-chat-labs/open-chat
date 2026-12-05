@@ -50,7 +50,13 @@
         "evaluationIntervalSummary": "سيتم إعادة تقييم بوابة الوصول هذه كل {interval}",
         "gate": "بوابة الوصول",
         "gateCheckFailed": "لم يتم الوصول إلى بوابة الدخول",
+        "refusedRequirement": "لم يُستوفَ عندما حاولت الانضمام",
         "gateInvalid": "بوابة الدخول غير صالحة",
+        "chitInvalid": "يجب أن يكون الحد الأدنى من CHIT عددًا صحيحًا أكبر من 0",
+        "priceInvalid": "أدخل سعرًا أكبر من 0",
+        "minBalanceInvalid": "أدخل حدًا أدنى للرصيد أكبر من 0",
+        "neuronInvalid": "يجب أن تكون مهلة الحل والحصة المرهونة لبوابة العصبون أرقامًا أكبر من 0، أو أن تُترك فارغة",
+        "tooManyGates": "يمكنك إضافة ما يصل إلى {n} من بوابات الوصول",
         "join": "ينضم",
         "joined": "لقد انضممت إلى {name}",
         "lapsed": {
@@ -321,6 +327,7 @@
             "title": "إضافة بوت إلى المجتمع",
             "titleDirect": "اختر الأذونات للتفاعل مع هذا الروبوت"
         },
+        "badge": "بوت",
         "builder": {
             "addAnother": "أضف آخر",
             "addChoice": "أضف خيارا",
@@ -563,6 +570,7 @@
             "select": "حدد الروبوت للتحديث",
             "title": "تحديث {name}"
         },
+        "usedCommand": "استخدم {user} الأمر /{command}",
         "view": {
             "close": "يغلق",
             "title": "تفاصيل البوت"
@@ -647,6 +655,8 @@
         "embed": "إضافة قناة مضمنة",
         "enterUserGroupName": "أدخل اسم مجموعة المستخدم",
         "errors": {
+            "cantCreatePrivateChannel": "لا يمكنك إنشاء قنوات خاصة في هذا المجتمع",
+            "cantCreatePublicChannel": "لا يمكنك إنشاء قنوات عامة في هذا المجتمع",
             "convertFailed": "نأسف ولكن لم نتمكن من تحويل مجموعاتك إلى مجتمع",
             "createGroupFailed": "نأسف لأننا لم نتمكن من إنشاء مجموعة المستخدمين",
             "deleteFailed": "نأسف لأننا لم نتمكن من حذف هذا المجتمع",
@@ -657,9 +667,13 @@
             "inviteUsers": "نأسف لأننا لم نتمكن من دعوة هؤلاء المستخدمين",
             "joinFailed": "نأسف لعدم تمكننا من ضمك إلى هذا المجتمع",
             "leaveFailed": "نأسف لأننا لم نتمكن من إزالتك من هذا المجتمع",
+            "maxCreated": "لقد أنشأت بالفعل الحد الأقصى من المجتمعات",
             "name_taken": "عذرا - يوجد بالفعل مجتمع عام أو مجموعة بهذا الاسم",
+            "notDiamond": "يمكن لأعضاء Diamond فقط إنشاء مجتمع",
             "saveFailed": "نأسف لعدم تمكننا من حفظ تحديثاتك",
             "updateGroupFailed": "نأسف لعدم تمكننا من تحديث مجموعة المستخدمين",
+            "userGroupNameLength": "يجب أن يتكون اسم مجموعة المستخدمين من {min} إلى {max} حرفًا",
+            "userGroupNameReserved": "«{name}» محجوز. اختر اسمًا آخر",
             "userGroupNameTaken": "نأسف لأن اسم مجموعة المستخدم قد تم أخذه بالفعل"
         },
         "explore": "استكشاف المجتمعات",
@@ -1419,6 +1433,7 @@
         "searchForCommunityMember": "البحث عن عضو المجتمع",
         "searchForUser": "البحث عن مستخدم",
         "shareTab": "يشارك",
+        "shareToChat": "مشاركة في محادثة",
         "tooManyInvites": "يمكنك الحصول على 100 دعوة معلقة فقط",
         "update": "تحديث {level}",
         "updateInfo": "تحديث معلومات {level}",
@@ -1703,7 +1718,7 @@
     "videoProcessing": "جارٍ تحسين الفيديو…",
     "videoProcessingPercent": "جارٍ تحسين الفيديو… {percent}%",
     "member": "عضو",
-    "memberCount": "أعضاء {count}",
+    "memberCount": "{count, plural, zero {لا أعضاء} one {عضو واحد} two {عضوان} few {# أعضاء} many {# عضوًا} other {# عضو}}",
     "memberIsTyping": "{username} يكتب",
     "members": "أعضاء",
     "membersAreTyping": "أعضاء {number} يكتبون",
@@ -2463,7 +2478,6 @@
             "resetLink": "إعادة تعيين الرابط",
             "resetHelp": "سيتوقف الرابط الحالي عن العمل. من انضم بالفعل يبقى.",
             "linkReset": "أُعيد تعيين الرابط",
-            "gatesIgnored": "لا تنطبق شروط الوصول على من ينضم عبر الرابط.",
             "linkFailed": "تعذّر تحميل رابط الدعوة.",
             "retry": "حاول مجددًا",
             "notAllowed": {
@@ -2673,11 +2687,15 @@
             "menu": {
                 "moveToTop": "نقل إلى الأعلى",
                 "invite": "دعوة أشخاص",
+                "unmuteAll": "إلغاء كتم كل القنوات",
+                "muteEveryone": "كتم @everyone في كل القنوات",
                 "manage": "إدارة"
             },
             "toast": {
                 "mutedAll": "تم كتم جميع القنوات",
                 "muteFailed": "تعذر كتم القنوات",
+                "mutedEveryone": "تم كتم @everyone في كل القنوات",
+                "muteEveryoneFailed": "تعذر كتم @everyone",
                 "left": "غادرت {name}"
             },
             "switcher": {
@@ -2944,10 +2962,12 @@
                     "changeRoles": "تغيير أدوار الأعضاء",
                     "updateGroup": "تعديل معلومات المجموعة",
                     "inviteUsers": "دعوة الأشخاص",
+                    "addMembers": "إضافة أعضاء",
                     "removeMembers": "إزالة الأعضاء أو حظرهم",
                     "deleteMessages": "حذف الرسائل",
                     "pinMessages": "تثبيت الرسائل",
                     "reactToMessages": "التفاعل مع الرسائل",
+                    "tipMessages": "منح إكراميات على الرسائل",
                     "mentionAllMembers": "الإشارة إلى @everyone",
                     "startVideoCall": "بدء المكالمات"
                 },
@@ -3395,6 +3415,29 @@
     },
     "profile": {
         "block": "حاجز",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "تعديل الملف الشخصي",
+            "lifetimeDiamond": "Diamond مدى الحياة",
+            "role": {
+                "channel": {
+                    "admin": "مشرف القناة",
+                    "moderator": "مراقب القناة",
+                    "owner": "مالك القناة"
+                },
+                "community": {
+                    "admin": "مشرف المجتمع",
+                    "moderator": "مراقب المجتمع",
+                    "owner": "مالك المجتمع"
+                },
+                "group": {
+                    "admin": "مشرف المجموعة",
+                    "moderator": "مراقب المجموعة",
+                    "owner": "مالك المجموعة"
+                }
+            },
+            "streak": "سلسلة {days} يومًا"
+        },
         "chat": "محادثة",
         "communities": "المجتمعات",
         "earnMore": "اكسب المزيد",

@@ -1,13 +1,20 @@
-import { customEmojis, emojiReaction, type CustomEmoji, type PremiumItem } from "@client";
+import {
+    customEmojis,
+    emojiReaction,
+    reactionCustomEmoji,
+    type CustomEmoji,
+    type PremiumItem,
+} from "@client";
 import type { EmojiPickerSource, PickerEmojiItem } from "@openchat/ui/src/lib/types";
 import { customEmojiMatching, type CustomEmojiPack } from "@src/logic/composer/customEmoji";
 import { EmojiSections } from "@src/logic/composer/emojiSections.svelte";
 import { countEmojiPicked } from "@src/utils/emojis";
-import { composerEmojiSource } from "./composerEmoji.adapter";
+import { composerEmojiSource } from "./composerEmoji";
 
-// The emoji a web emoji picker offers (the library's EmojiPicker `source`), the same in the
-// composer's picker and the message menu's reaction picker: Recent and every emoji by category,
-// got as the picker first opens (again after they failed), and the custom emoji packs.
+// The emoji an emoji picker offers (the library's EmojiPicker `source`), the same in the
+// composer's picker and the message menu's reaction picker, in the web tree and the native one
+// (EmojiGrid): Recent and every emoji by category, got as the picker first opens (again after
+// they failed), and the custom emoji packs.
 
 type Translate = (key: string, options?: { values: Record<string, string> }) => string;
 
@@ -56,25 +63,38 @@ export class EmojiPickerEmoji {
                 price: (chit) =>
                     t("premiumItem.priceTooltip", { values: { price: chit.toLocaleString() } }),
             },
-            onQuery: (q) => {
-                this.#query = q;
-                this.sections.search(q);
-            },
-            onOpen: () => this.#opened(),
+            onQuery: (q) => this.search(q),
+            onOpen: () => this.open(),
         });
     }
 
-    /** A character picked counts towards Recent and the emoji data's favourites (as the old
-     *  pickers); custom emoji aren't kept in Recent, which the native tree shares. */
+    /** Searches for what's typed once typing pauses (the custom emoji at once). */
+    search(query: string): void {
+        this.#query = query;
+        this.sections.search(query);
+    }
+
+    /** Ends the search now. */
+    clearSearch(): void {
+        this.#query = "";
+        this.sections.clearSearch();
+    }
+
+    /** An emoji picked goes to the front of Recent, a custom one as its reaction (`@CE(code)`); a
+     *  character counts towards the emoji data's favourites too (as the old pickers). */
     picked(item: PickerEmojiItem): void {
-        if (item.kind !== "char") return;
+        if (item.kind === "image") {
+            const emoji = customEmojis.get(item.code);
+            if (emoji !== undefined) this.sections.picked(emojiReaction(emoji));
+            return;
+        }
         this.sections.picked(item.char);
         countEmojiPicked(item.base ?? this.#base(item.char));
     }
 
-    #opened(): void {
-        this.#query = "";
-        this.sections.clearSearch();
+    /** The picker opened: no search, and the emoji got (again after they failed). */
+    open(): void {
+        this.clearSearch();
         if (!this.#asked || this.sections.failed) {
             this.#asked = true;
             this.sections.failed = false;
@@ -111,4 +131,15 @@ export function pickedReaction(
     return item.locked
         ? { kind: "buy", item: emoji.premiumItem, reaction }
         : { kind: "react", reaction };
+}
+
+/** `item` is one of the user's `reactions` on a message already (a custom emoji under either of
+ *  its keys, `@CE(code)` or the older `@CustomEmoji(code)`): picking it takes it off. */
+export function alreadyReacted(
+    item: PickerEmojiItem,
+    reactions: readonly string[],
+    custom: ReadonlyMap<string, CustomEmoji>,
+): boolean {
+    if (item.kind === "char") return reactions.includes(item.char);
+    return reactions.some((r) => reactionCustomEmoji(r, custom)?.code === item.code);
 }
