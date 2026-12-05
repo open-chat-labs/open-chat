@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "این دروازه دسترسی هر {interval} دوباره ارزیابی می‌شود",
         "gate": "دروازه دسترسی",
         "gateCheckFailed": "دروازه دسترسی برقرار نشد",
+        "refusedRequirement": "هنگام تلاش برای پیوستن برآورده نشده بود",
         "gateInvalid": "دروازه دسترسی نامعتبر است",
         "join": "پیوستن",
         "joined": "به {name} پیوستید",
@@ -321,6 +322,7 @@
             "title": "اضافه کردن ربات به انجمن",
             "titleDirect": "مجوزهایی را برای تعامل با این ربات انتخاب کنید"
         },
+        "badge": "ربات",
         "builder": {
             "addAnother": "دیگری اضافه کنید",
             "addChoice": "یک انتخاب اضافه کنید",
@@ -563,6 +565,7 @@
             "select": "ربات را برای به روز رسانی انتخاب کنید",
             "title": "به‌روزرسانی {name}"
         },
+        "usedCommand": "{user} از /{command} استفاده کرد",
         "view": {
             "close": "بستن",
             "title": "جزئیات ربات"
@@ -1419,6 +1422,7 @@
         "searchForCommunityMember": "جستجوی یک عضو انجمن",
         "searchForUser": "جستجوی کاربر",
         "shareTab": "به اشتراک بگذارید",
+        "shareToChat": "اشتراک در گفتگو",
         "tooManyInvites": "شما فقط می توانید 100 دعوتنامه برجسته داشته باشید",
         "update": "به‌روزرسانی {level}",
         "updateInfo": "به‌روزرسانی اطلاعات {level}",
@@ -2463,7 +2467,6 @@
             "resetLink": "بازنشانی پیوند",
             "resetHelp": "پیوند فعلی دیگر کار نمی‌کند. کسانی که پیوسته‌اند می‌مانند.",
             "linkReset": "پیوند بازنشانی شد",
-            "gatesIgnored": "شرایط دسترسی برای کسانی که با پیوند می‌پیوندند اعمال نمی‌شود.",
             "linkFailed": "پیوند دعوت بارگیری نشد.",
             "retry": "دوباره امتحان کنید",
             "notAllowed": {
@@ -2647,11 +2650,15 @@
             "menu": {
                 "moveToTop": "انتقال به بالا",
                 "invite": "دعوت از افراد",
+                "unmuteAll": "باز کردن صدای همه کانال‌ها",
+                "muteEveryone": "بی‌صدا کردن @everyone در همه کانال‌ها",
                 "manage": "مدیریت"
             },
             "toast": {
                 "mutedAll": "همه کانال‌ها بی‌صدا شدند",
                 "muteFailed": "بی‌صدا کردن کانال‌ها ممکن نشد",
+                "mutedEveryone": "@everyone در همه کانال‌ها بی‌صدا شد",
+                "muteEveryoneFailed": "بی‌صدا کردن @everyone ممکن نشد",
                 "left": "از {name} خارج شدید"
             },
             "switcher": {
@@ -2918,10 +2925,12 @@
                     "changeRoles": "تغییر نقش اعضا",
                     "updateGroup": "ویرایش اطلاعات گروه",
                     "inviteUsers": "دعوت افراد",
+                    "addMembers": "افزودن اعضا",
                     "removeMembers": "حذف یا مسدود کردن اعضا",
                     "deleteMessages": "حذف پیام‌ها",
                     "pinMessages": "سنجاق کردن پیام‌ها",
                     "reactToMessages": "واکنش به پیام‌ها",
+                    "tipMessages": "انعام دادن به پیام‌ها",
                     "mentionAllMembers": "اشاره به @everyone",
                     "startVideoCall": "شروع تماس"
                 },
@@ -3369,6 +3378,29 @@
     },
     "profile": {
         "block": "مسدود کردن",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "ویرایش نمایه",
+            "lifetimeDiamond": "Diamond مادام‌العمر",
+            "role": {
+                "channel": {
+                    "admin": "مدیر کانال",
+                    "moderator": "ناظر کانال",
+                    "owner": "مالک کانال"
+                },
+                "community": {
+                    "admin": "مدیر انجمن",
+                    "moderator": "ناظر انجمن",
+                    "owner": "مالک انجمن"
+                },
+                "group": {
+                    "admin": "مدیر گروه",
+                    "moderator": "ناظر گروه",
+                    "owner": "مالک گروه"
+                }
+            },
+            "streak": "{days} روز پیاپی"
+        },
         "chat": "چت کنید",
         "communities": "جوامع",
         "earnMore": "بیشتر بدست آوردن",

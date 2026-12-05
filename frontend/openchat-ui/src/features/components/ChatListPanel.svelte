@@ -8,7 +8,7 @@
      ending in "+N more …" that switches to its tab (lib/searchTabs). TODO(design): Groups; web/04 has no groups. -->
 <script lang="ts">
   import { useT } from '../../lib/i18n';
-  import type { ComponentProps, Snippet } from 'svelte';
+  import { untrack, type ComponentProps, type Snippet } from 'svelte';
   import type { MenuItem } from '../../lib/types';
   import Badge from '../../lib/components/Badge.svelte';
   import ChatListHeader from './ChatListHeader.svelte';
@@ -18,7 +18,7 @@
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
   import Skeleton from '../../lib/components/Skeleton.svelte';
   import { SKELETON_DELAY_MS } from '../../lib/components/skeleton';
-  import { SEARCH_TABS, searchSections, searchTabBadges } from '../../lib/searchTabs';
+  import { SEARCH_TABS, searchSections, searchTabBadges, type SearchKind } from '../../lib/searchTabs';
 
   const SECTION_ORDER = ['', 'Pinned', 'Chats'];
   // sections and filters are identified by their English names (rows and logic use them); these keys are for display
@@ -84,9 +84,17 @@
     query?: string;
     /** Server-side search: called as the user types; local title filtering is then off. */
     onSearch?: (query: string) => void;
+    /** With onSearch, the kinds the host is still looking up: their tabs, and All, show no count until they're in. */
+    searchPending?: SearchKind[];
+    /** The empty list's New message: the search takes the focus and the search typed there opens on People. The host
+        answers whether to go on (false: it did something else, such as asking a guest to sign in). Without it the
+        action does nothing. */
+    onNewMessage?: () => boolean;
     /** The Thread replies row, above the chats. Hidden while a search is on, whatever this says. */
     showThreads?: boolean;
     threadCount?: number;
+    /** Only muted threads are unread: their count is grey, as a muted chat's. */
+    threadsMuted?: boolean;
     threadsAction?: () => void;
     /** The Thread replies row scrolls away with the chats (the first thing in the list) instead of staying above them. */
     scrollThreads?: boolean;
@@ -128,8 +136,11 @@
     searchable = false,
     query: initialQuery = '',
     onSearch,
+    searchPending = [],
+    onNewMessage,
     showThreads = true,
     threadCount = 0,
+    threadsMuted = false,
     threadsAction,
     scrollThreads = false,
     showTabs = true,
@@ -152,17 +163,29 @@
   };
   const search = (q: string) => {
     query = q;
+    // a search cleared: the next one starts on All again
+    if (q.trim() === '') startTab = 0;
     onSearch?.(q);
   };
 
   // a search pushes the filter tabs out for its own, and the filter they hide doesn't narrow the results
   const searching = $derived(searchable && query.trim() !== '');
+  // the tab the next search starts on: All, or People after New message
+  let startTab = $state(0);
   // the search tab (SEARCH_TABS' index): the user's pick sticks until the search is cleared, and every new search
-  // starts on All (it's worked out again, as 0, whenever `searching` changes)
+  // starts on `startTab` (it's worked out again whenever `searching` changes)
   let searchTab = $derived.by(() => {
     void searching;
-    return 0;
+    return untrack(() => startTab);
   });
+
+  let searchCell = $state<HTMLDivElement>();
+  // the empty list's New message: the search, to find someone, on People
+  function newMessage() {
+    if (!onNewMessage?.()) return;
+    startTab = SEARCH_TABS.indexOf('people');
+    searchCell?.querySelector('input')?.focus();
+  }
 
   const withDefaults = (r: Row) => ({ ...r, kind: r.kind ?? 'user', pinned: r.pinned ?? r.section === 'Pinned' });
   const all = $derived(rows.map(withDefaults));
@@ -203,7 +226,7 @@
     people: searching ? people.map(withDefaults).filter(matches) : [],
     groups: searching ? groups.map(withDefaults).filter(matches) : [],
   });
-  const badges = $derived(searchTabBadges(found));
+  const badges = $derived(searchTabBadges(found, onSearch ? searchPending : []));
   const resultSections = $derived(searchSections(SEARCH_TABS[searchTab] ?? 'all', found));
 </script>
 
@@ -219,6 +242,7 @@
       preview={row.preview}
       previewIcon={row.previewIcon}
       previewText={rendered ? previewText : undefined}
+      previewAuthorLoading={row.previewAuthorLoading}
       time={row.time}
       unreadCount={row.unreadCount}
       mentions={row.mentions}
@@ -243,7 +267,7 @@
     <span class="threads-slot"><span class="threads-icon"></span></span>
     <span class="threads-label">{t('ui.chatListPanel.threadReplies')}</span>
     {#if threadCount > 0}
-      <span class="threads-badge"><Badge label={String(threadCount)} variant="count" /></span>
+      <span class="threads-badge"><Badge label={String(threadCount)} variant="count" muted={threadsMuted} /></span>
     {/if}
   </div>
 {/snippet}
@@ -273,7 +297,7 @@
       />
     </div>
   {/if}
-  <div class="cell">
+  <div class="cell" bind:this={searchCell}>
     <Field placeholder={t(searchPlaceholder)} value={query} onInput={searchable ? (e) => search(e.currentTarget.value) : undefined} onClear={() => search('')} />
   </div>
   {#if showTabs}
@@ -344,7 +368,7 @@
     </div>
   {:else}
     <div class="empty">
-      <div class="empty-inner"><EmptyState preset={all.length > 0 ? 'no-results' : emptyPreset} /></div>
+      <div class="empty-inner"><EmptyState preset={all.length > 0 ? 'no-results' : emptyPreset} actionHandler={all.length === 0 && emptyPreset === 'no-conversations' ? newMessage : undefined} /></div>
     </div>
   {/if}
 </div>

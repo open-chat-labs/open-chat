@@ -16,6 +16,7 @@ export function withdrawResult(
 ): WithdrawOutcome {
     switch (resp.kind) {
         case "completed":
+            return { kind: "sent", blockIndex: resp.blockIndex };
         case "success":
             return { kind: "sent" };
         case "failed":

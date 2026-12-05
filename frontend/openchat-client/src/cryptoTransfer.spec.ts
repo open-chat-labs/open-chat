@@ -134,7 +134,9 @@ describe("sending tokens in a message", () => {
 
     // Invariant: a transfer that goes through is reported as sent, or the user is asked to pay
     // again. A message carrying a transfer comes back as `transfer_success`.
-    test("a transfer that goes through is reported as sent", async () => {
+    // Invariant (#10826 1): it names the ledger block the transfer went in, for the web wallet's
+    // pending row.
+    test("a transfer that goes through is reported as sent, with its block", async () => {
         response = {
             kind: "transfer_success",
             timestamp: 0n,
@@ -145,6 +147,7 @@ describe("sending tokens in a message", () => {
 
         expect(await client.sendCryptoTransfer(messageContext, transfer, "")).toEqual({
             kind: "sent",
+            blockIndex: 1n,
         });
     });
 

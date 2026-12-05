@@ -26,6 +26,9 @@
     previewIcon?: string;
     /** The preview's text as the host renders it (markdown, mentions), shown in its place; plain text without it. */
     previewText?: Snippet<[string]>;
+    /** The preview's author (a group's latest message's sender) is still loading: a shimmer in place of their name,
+        before the preview, which then leaves the name out. */
+    previewAuthorLoading?: boolean;
     time: string;
     kind?: 'user' | 'group' | 'channel';
     color?: 'violet' | 'blue' | 'teal' | 'amber' | 'plum';
@@ -61,6 +64,7 @@
     preview,
     previewIcon,
     previewText,
+    previewAuthorLoading = false,
     time,
     kind = 'user',
     color = 'violet',
@@ -267,7 +271,7 @@
                 role={previewIconLabel ? 'img' : undefined}
                 aria-label={previewIconLabel ? t(previewIconLabel) : undefined}
                 aria-hidden={previewIconLabel ? undefined : 'true'}></span
-              >{/if}<span class="preview-text"
+              >{/if}{#if previewAuthorLoading}<SkeletonText width="64px" />{/if}<span class="preview-text"
                 >{#if previewText}{@render previewText(preview)}{:else}{preview}{/if}</span
               ></span>
         {/if}
@@ -275,7 +279,7 @@
           <span class="count mention" role="img" aria-label={t('ui.chatRow.mentions', { count: mentions })} title={t('ui.chatRow.mentions', { count: mentions })}>@</span>
         {/if}
         {#if unreadCount > 0}
-          <span class="count">{unreadCount}</span>
+          <span class="count" class:muted>{unreadCount}</span>
         {/if}
         {#if hasMenu}<span class="kebab-slot" class:shown={showKebab} aria-hidden={showKebab ? undefined : 'true'}
             ><span
@@ -544,6 +548,12 @@
     background: var(--accent);
     color: var(--on-accent);
     font: var(--weight-bold) var(--text-xs) / 1 var(--font-sans);
+
+    // a muted chat's unread count: grey, as Badge's muted count
+    &.muted {
+      background: var(--overlay-2);
+      color: var(--ink-3);
+    }
   }
 
   .kebab-slot {

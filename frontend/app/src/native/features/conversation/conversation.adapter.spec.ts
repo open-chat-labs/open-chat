@@ -16,6 +16,7 @@ const dm: HeaderMenuState = {
     muted: false,
     favourite: false,
     isBot: false,
+    previewing: false,
     actions: ["block", "delete"],
 };
 

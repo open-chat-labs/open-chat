@@ -1,7 +1,9 @@
 <!-- The app's toast layer, docked at the foot of the middle panel, just above its composer (above
      the panel's bottom where it has none), centred on the panel, over every dialog, sheet and veil
-     and any popup it has open (web/00 and pass 7: bottomPlacement's toastSpot; the window's
-     bottom with the panel hidden):
+     and any popup it has open, and above a thread sheet's composer over the panel (web/00 and
+     pass 7: bottomPlacement's toastSpot; the window's bottom with the panel hidden). An app toast
+     about a thread's or the details panel's action (toastStore's `panel`) docks the same way at
+     the right column's foot, above a thread's composer, while the column is open:
      the library components' toasts (`library`: a wallet send's, an invite's …, which they hand to
      the host: setToastHost), and under them the app's toast (toastStore: showFailureToast,
      showSuccessToast), as the library's UndoToast without its action. Both can show at once, as
@@ -20,6 +22,7 @@
         bottomAnchor,
         bottomAnchorFor,
         boxOf,
+        composerBoxes,
         composerPopups,
         watchBoxes,
         windowSize,
@@ -49,22 +52,29 @@
     const showing = $derived(
         library.current !== null || (toast !== undefined && resourceKey !== undefined),
     );
+    // the app's toast about a thread's or the details panel's action docks at the right column's
+    // foot while it's open (web/00), and the layer with it
+    const onRight = $derived(toast?.panel === "right");
     let spot = $state<ToastSpot | undefined>();
     $effect(() => {
         if (!showing) {
             spot = undefined;
             return;
         }
-        const middle = bottomAnchor("middle");
-        const composer = bottomAnchor("composer");
+        const right = onRight ? bottomAnchor("right") : undefined;
+        const panel = right ?? bottomAnchor("middle");
+        const composer = bottomAnchor(right !== undefined ? "rightComposer" : "composer");
+        // a thread's composer in a sheet over the middle panel (below the docking width): the
+        // toasts sit above it too (toastSpot only counts it where it's across the panel)
+        const sheet = right === undefined ? bottomAnchor("rightComposer") : undefined;
         const toasts = bottomAnchor("toasts");
         let last: ToastSpot | undefined;
-        return watchBoxes([middle, composer, toasts], composer, () => {
+        return watchBoxes([panel, composer, sheet, toasts], [composer, sheet], () => {
             const next = toastSpot(
                 windowSize(),
-                boxOf(middle),
+                boxOf(panel),
                 boxOf(composer),
-                composerPopups(composer),
+                [...composerPopups(composer), ...composerBoxes(sheet)],
                 boxOf(toasts)?.height,
             );
             if (last?.left !== next.left || last?.width !== next.width || last?.y !== next.y) {

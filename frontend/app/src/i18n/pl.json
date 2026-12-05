@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "Ta bramka dostępowa będzie ponownie oceniana co {interval}",
         "gate": "Brama dostępowa",
         "gateCheckFailed": "Brama dostępu nie została spełniona",
+        "refusedRequirement": "Niespełnione podczas próby dołączenia",
         "gateInvalid": "Brama dostępu jest nieprawidłowa",
         "join": "Dołączyć",
         "joined": "Dołączyłeś do {name}",
@@ -321,6 +322,7 @@
             "title": "Dodaj bota do społeczności",
             "titleDirect": "Wybierz uprawnienia do interakcji z tym botem"
         },
+        "badge": "Bot",
         "builder": {
             "addAnother": "Dodaj kolejny",
             "addChoice": "Dodaj wybór",
@@ -563,6 +565,7 @@
             "select": "Wybierz bota do aktualizacji",
             "title": "Aktualizacja {name}"
         },
+        "usedCommand": "{user} użył(a) /{command}",
         "view": {
             "close": "Zamknąć",
             "title": "Szczegóły bota"
@@ -1419,6 +1422,7 @@
         "searchForCommunityMember": "Wyszukaj członka społeczności",
         "searchForUser": "Wyszukaj użytkownika",
         "shareTab": "Udział",
+        "shareToChat": "Udostępnij na czacie",
         "tooManyInvites": "Możesz mieć tylko 100 zaległych zaproszeń",
         "update": "Zaktualizuj {level}",
         "updateInfo": "Zaktualizuj informacje {level}",
@@ -2463,7 +2467,6 @@
             "resetLink": "Zresetuj link",
             "resetHelp": "Obecny link przestanie działać. Ci, którzy już dołączyli, zostają.",
             "linkReset": "Link zresetowany",
-            "gatesIgnored": "Warunki dostępu nie dotyczą osób dołączających przez link.",
             "linkFailed": "Nie udało się wczytać linku z zaproszeniem.",
             "retry": "Spróbuj ponownie",
             "notAllowed": {
@@ -2647,11 +2650,15 @@
             "menu": {
                 "moveToTop": "Przenieś na górę",
                 "invite": "Zaproś osoby",
+                "unmuteAll": "Wyłącz wyciszenie wszystkich kanałów",
+                "muteEveryone": "Wycisz @everyone we wszystkich kanałach",
                 "manage": "Zarządzaj"
             },
             "toast": {
                 "mutedAll": "Wyciszono wszystkie kanały",
                 "muteFailed": "Nie udało się wyciszyć kanałów",
+                "mutedEveryone": "Wyciszono @everyone we wszystkich kanałach",
+                "muteEveryoneFailed": "Nie udało się wyciszyć @everyone",
                 "left": "Opuszczono {name}"
             },
             "switcher": {
@@ -2918,10 +2925,12 @@
                     "changeRoles": "Zmiana ról członków",
                     "updateGroup": "Edycja informacji o grupie",
                     "inviteUsers": "Zapraszanie osób",
+                    "addMembers": "Dodawanie członków",
                     "removeMembers": "Usuwanie lub blokowanie członków",
                     "deleteMessages": "Usuwanie wiadomości",
                     "pinMessages": "Przypinanie wiadomości",
                     "reactToMessages": "Reagowanie na wiadomości",
+                    "tipMessages": "Dawanie napiwków za wiadomości",
                     "mentionAllMembers": "Wzmianka @everyone",
                     "startVideoCall": "Rozpoczynanie połączeń"
                 },
@@ -3369,6 +3378,29 @@
     },
     "profile": {
         "block": "Blok",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "Edytuj profil",
+            "lifetimeDiamond": "Dożywotni Diamond",
+            "role": {
+                "channel": {
+                    "admin": "Administrator kanału",
+                    "moderator": "Moderator kanału",
+                    "owner": "Właściciel kanału"
+                },
+                "community": {
+                    "admin": "Administrator społeczności",
+                    "moderator": "Moderator społeczności",
+                    "owner": "Właściciel społeczności"
+                },
+                "group": {
+                    "admin": "Administrator grupy",
+                    "moderator": "Moderator grupy",
+                    "owner": "Właściciel grupy"
+                }
+            },
+            "streak": "Seria {days} dni"
+        },
         "chat": "Czat",
         "communities": "Społeczności",
         "earnMore": "Zarabiać więcej",

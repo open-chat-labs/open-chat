@@ -186,13 +186,14 @@ const pinDemo = {
   },
 };
 
-// SendCryptoDialog / SwapOfferDialog demo tokens and members (hosts pass live balances, fees and prices)
+// SendCryptoDialog / SwapOfferDialog demo tokens and members (hosts pass live balances, fees and prices, in each
+// token's smallest unit)
 const cryptoTokens = [
-  { symbol: 'CHAT', name: 'OpenChat', mark: 'C', gradient: 'linear-gradient(140deg,#ff5f9e,#ffb03d)', bal: 132.332136, fee: 0.001, min: 0.01, usd: 0.053, dp: 4 },
-  { symbol: 'ICP', name: 'Internet Computer', mark: '∞', gradient: 'linear-gradient(140deg,#ff5f9e,#6a2bff)', bal: 4.2153, fee: 0.0001, min: 0.0001, usd: 4.8, dp: 4 },
-  { symbol: 'ckBTC', name: 'Chain-key Bitcoin', mark: '₿', gradient: 'linear-gradient(140deg,#ffb03d,#f7931a)', bal: 0.00213, fee: 0.0000001, min: 0.0000001, usd: 62000, dp: 8 },
-  { symbol: 'ckUSDC', name: 'Chain-key USDC', mark: '$', gradient: 'linear-gradient(140deg,#2775ca,#1FB6FF)', bal: 48.5, fee: 0.01, min: 0.01, usd: 1, dp: 2 },
-  { symbol: 'STK', name: 'Stake', mark: 'S', gradient: 'linear-gradient(140deg,#1b2a6b,#4fc3ff)', bal: 0, fee: 0.0001, min: 1, usd: 0.0021, dp: 2 },
+  { symbol: 'CHAT', name: 'OpenChat', mark: 'C', gradient: 'linear-gradient(140deg,#ff5f9e,#ffb03d)', decimals: 8, bal: 13_233_213_600n, fee: 100_000n, min: 1_000_000n, usd: 0.053, dp: 4 },
+  { symbol: 'ICP', name: 'Internet Computer', mark: '∞', gradient: 'linear-gradient(140deg,#ff5f9e,#6a2bff)', decimals: 8, bal: 421_530_000n, fee: 10_000n, min: 10_000n, usd: 4.8, dp: 4 },
+  { symbol: 'ckBTC', name: 'Chain-key Bitcoin', mark: '₿', gradient: 'linear-gradient(140deg,#ffb03d,#f7931a)', decimals: 8, bal: 213_000n, fee: 10n, min: 10n, usd: 62000, dp: 8 },
+  { symbol: 'ckUSDC', name: 'Chain-key USDC', mark: '$', gradient: 'linear-gradient(140deg,#2775ca,#1FB6FF)', decimals: 6, bal: 48_500_000n, fee: 10_000n, min: 10_000n, usd: 1, dp: 2 },
+  { symbol: 'STK', name: 'Stake', mark: 'S', gradient: 'linear-gradient(140deg,#1b2a6b,#4fc3ff)', decimals: 8, bal: 0n, fee: 10_000n, min: 100_000_000n, usd: 0.0021, dp: 2 },
 ];
 const cryptoMembers = [
   { id: 'u-alice', name: 'Alice Anderson', handle: '@alice_anderson', grad: 'linear-gradient(140deg,#ff5f9e,#6a2bff)' },
@@ -695,10 +696,10 @@ export const samples: Record<string, Record<string, unknown>> = {
   },
   PrizeBuilderDialog: {
     tokens: [
-      { symbol: 'CHAT', mark: 'C', gradient: 'linear-gradient(140deg,#ff5f9e,#ffb03d)', bal: 132.332136, fee: 0.001, minPer: 0.1, dp: 4 },
-      { symbol: 'ICP', mark: '∞', gradient: 'linear-gradient(140deg,#ff5f9e,#6a2bff)', bal: 4.2153, fee: 0.0001, minPer: 0.01, dp: 4 },
-      { symbol: 'ckBTC', mark: '₿', gradient: 'linear-gradient(140deg,#ffb03d,#f7931a)', bal: 0.00213, fee: 0.0000001, minPer: 0.000001, dp: 8 },
-      { symbol: 'ckUSDC', mark: '$', gradient: 'linear-gradient(140deg,#2775ca,#1FB6FF)', bal: 48.5, fee: 0.01, minPer: 0.1, dp: 2 },
+      { symbol: 'CHAT', mark: 'C', gradient: 'linear-gradient(140deg,#ff5f9e,#ffb03d)', decimals: 8, bal: 13_233_213_600n, fee: 100_000n, minPer: 10_000_000n, dp: 4 },
+      { symbol: 'ICP', mark: '∞', gradient: 'linear-gradient(140deg,#ff5f9e,#6a2bff)', decimals: 8, bal: 421_530_000n, fee: 10_000n, minPer: 1_000_000n, dp: 4 },
+      { symbol: 'ckBTC', mark: '₿', gradient: 'linear-gradient(140deg,#ffb03d,#f7931a)', decimals: 8, bal: 213_000n, fee: 10n, minPer: 100n, dp: 8 },
+      { symbol: 'ckUSDC', mark: '$', gradient: 'linear-gradient(140deg,#2775ca,#1FB6FF)', decimals: 6, bal: 48_500_000n, fee: 10_000n, minPer: 100_000n, dp: 2 },
     ],
   },
   MemeFighterDialog: {

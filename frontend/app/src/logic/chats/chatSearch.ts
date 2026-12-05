@@ -1,12 +1,16 @@
 import {
+    chatListSearchResults,
     chatMatchesSearch,
     type BotMatch,
+    type ChatListSearch,
+    type ChatListSearchKind,
     type ChatListSearchResults,
     type ChatSummary,
     type UserLookup,
     type UserSummary,
 } from "@client";
 import { trimLeadingAtSymbol } from "@src/utils/user";
+import type { TermResults } from "./termSearch.svelte";
 
 // Searching from the chat list (native design notes §3.2): the user's chats that match, and people
 // found on OpenChat who aren't a chat yet. Message search across chats is still to come (GAPS).
@@ -67,6 +71,47 @@ export function outsideList(
         bots: found.bots.filter((bot) => !dms.has(bot.id)),
         groups: found.groups.filter((match) => !groups.has(match.chatId.groupId)),
     };
+}
+
+/** What a chat list search has found so far, and which kinds of result are in. */
+export type ChatListSearchProgress = {
+    found: ChatListSearchResults;
+    arrived: ReadonlySet<ChatListSearchKind>;
+};
+
+const ALL_KINDS: ReadonlySet<ChatListSearchKind> = new Set<ChatListSearchKind>([
+    "users",
+    "bots",
+    "groups",
+]);
+
+/** `chatListSearchResults` for a `TermSearch` that needs to know which kinds have arrived. */
+export async function chatListSearchProgress(
+    search: ChatListSearch,
+    soFar: (progress: ChatListSearchProgress) => void,
+): Promise<ChatListSearchProgress> {
+    const found = await chatListSearchResults(search, (found, arrived) =>
+        soFar({ found, arrived }),
+    );
+    return { found, arrived: ALL_KINDS };
+}
+
+/**
+ * The search tabs whose answer hasn't come for `term` (a `searchTerm`): People until the people
+ * and the bots are in, Groups until the groups are. Their counts aren't known yet. None with no
+ * term.
+ */
+export function pendingSearchTabs(
+    results: TermResults<ChatListSearchProgress>,
+    term: string,
+): ("people" | "groups")[] {
+    if (term === "") return [];
+    if (results.kind === "idle" || results.term !== term) return ["people", "groups"];
+    const arrived = results.kind === "found" ? ALL_KINDS : results.soFar?.arrived;
+    const pending: ("people" | "groups")[] = [];
+    if (!arrived?.has("users") || !arrived.has("bots")) pending.push("people");
+    if (!arrived?.has("groups")) pending.push("groups");
+    return pending;
 }
 
 /** A bot's avatar: its own, else the app's bot picture (as the old trees show it). */
