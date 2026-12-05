@@ -1,6 +1,7 @@
-import type { ChatIdentifier } from "@client";
+import type { ChatIdentifier, GroupChatSummary, UserSummary } from "@client";
+import { ModerationFlags } from "@shared";
 import { describe, expect, test, vi } from "vitest";
-import { ringActions } from "./incomingCall";
+import { ringActions, ringCard } from "./incomingCall";
 
 const chatId: ChatIdentifier = { kind: "direct_chat", userId: "them" };
 
@@ -34,5 +35,48 @@ describe("answering an incoming call", () => {
         ringActions({ chatId, callType: "default" }, declined).decline();
         expect(declined.decline).toHaveBeenCalledWith(chatId);
         expect(declined.clear).toHaveBeenCalled();
+    });
+});
+
+describe("an incoming call's card", () => {
+    const group = (groupId: string, moderationFlags: number) =>
+        ({
+            kind: "group_chat",
+            id: { kind: "group_chat", groupId },
+            name: groupId,
+            moderationFlags,
+        }) as GroupChatSummary;
+    const chats = [group("adult", ModerationFlags.Adult), group("fine", 0)];
+    const client = {
+        lookupChatSummary: (id: ChatIdentifier) =>
+            chats.find((c) => id.kind === "group_chat" && c.id.groupId === id.groupId),
+        displayName: () => "Caller",
+        userAvatarUrl: () => "",
+        groupAvatarUrl: () => "",
+    };
+    const users = new Map([["caller", { kind: "user", userId: "caller" } as UserSummary]]);
+    const ringFrom = (groupId: string) => ({
+        chatId: { kind: "group_chat" as const, groupId },
+        userId: "caller",
+        messageId: 1n,
+        callType: "default" as const,
+    });
+
+    test("names the group outside an app store build, restricted or not", () => {
+        expect(ringCard(client, ringFrom("adult"), users, new Map())?.name).toBe("adult");
+    });
+
+    /** #10846 invariant 2: a store build never shows a restricted chat, ringing included */
+    test("in an app store build, a restricted group's call doesn't ring", async () => {
+        vi.stubEnv("OC_APP_STORE", "true");
+        vi.resetModules();
+        try {
+            const store = await import("./incomingCall");
+            expect(store.ringCard(client, ringFrom("adult"), users, new Map())).toBeUndefined();
+            expect(store.ringCard(client, ringFrom("fine"), users, new Map())?.name).toBe("fine");
+        } finally {
+            vi.unstubAllEnvs();
+            vi.resetModules();
+        }
     });
 });

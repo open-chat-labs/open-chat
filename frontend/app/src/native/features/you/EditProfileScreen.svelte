@@ -35,7 +35,7 @@
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenProps } from "../app/screens";
     import AvatarCropSheet from "../start/AvatarCropSheet.svelte";
-    import CoverPaymentSheet from "./CoverPaymentSheet.svelte";
+    import PremiumItemSheet from "./PremiumItemSheet.svelte";
     import { displayNameNote, profileUsernameNote } from "./you.adapter";
 
     let { context }: ScreenProps<Extract<NativeScreen, { kind: "edit_profile" }>> = $props();
@@ -288,9 +288,10 @@
     {/key}
 {/if}
 
-<CoverPaymentSheet
-    open={paying}
-    onChoose={() => {
+<PremiumItemSheet
+    item={paying ? PremiumItem.CustomProfileBackground : undefined}
+    useLabel={$_("chooseImage")}
+    onUse={() => {
         paying = false;
         pick("cover");
     }}

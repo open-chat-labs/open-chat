@@ -9,6 +9,7 @@
   import { modal } from '../../lib/behaviours/modal';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import { useT } from '../../lib/i18n';
+  import { nameTyped } from '../../lib/typedName';
   import Translate from '../../lib/components/Translate.svelte';
 
   interface Props {
@@ -25,7 +26,7 @@
   const t = useT();
 
   let typed = $state('');
-  const armed = $derived(!typeToConfirm || typed.trim().toLowerCase() === groupName.trim().toLowerCase());
+  const armed = $derived(!typeToConfirm || nameTyped(typed, groupName));
 
   // busy / leaving / the exit: the shared dialog contract (lib/behaviours/dialog.svelte.ts)
   const flow = new DialogFlow();

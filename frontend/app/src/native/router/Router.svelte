@@ -8,6 +8,10 @@
 <script lang="ts">
     import RouteEffects from "@src/core/RouteEffects.svelte";
     import {
+        communityLookupStarted,
+        communityNotFound,
+    } from "../features/communities/missingCommunities.svelte";
+    import {
         flushPendingNavigation,
         initNavigationHistoryTracking,
         navigate,
@@ -23,6 +27,7 @@
         OpenChat,
         routerReadyStore,
         routeStore,
+        selectedCommunityIdStore,
         subscribe,
         type RouteParams,
     } from "@client";
@@ -87,6 +92,13 @@
         }
     });
 
+    // a community selected again is looked up again (RouteEffects): its page waits for that
+    // lookup (an invite link's) rather than saying it wasn't found last time
+    $effect(() => {
+        const id = $selectedCommunityIdStore;
+        if (id !== undefined) untrack(() => communityLookupStarted(id));
+    });
+
     function openColdStartIntent() {
         const intent = consumeColdStartIntent();
         switch (intent?.kind) {
@@ -104,6 +116,6 @@
     }
 </script>
 
-<RouteEffects />
+<RouteEffects onCommunityNotFound={communityNotFound} />
 
 {@render children()}

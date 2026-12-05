@@ -1,7 +1,8 @@
 <!-- A message's long-press menu and what it opens (native design notes §3.3): the kit's
      MessageLongPressMenu (the quick reactions, then Reply, Forward, Copy, Info, Edit … and, after the
      divider, Delete, Report), the emoji sheet behind the reactions' + (ReactionPicker: the
-     composer's emoji panel's emoji), the forward sheet, the report sheet, and the alert offering
+     composer's emoji panel's emoji; a custom one from a pack not bought yet offers the pack,
+     PremiumItemSheet, then reacts), the forward sheet, the report sheet, and the alert offering
      Diamond for a translation. What each action does is the shared `messageAction`
      (logic/conversation, the web's too); here is how it's shown: toasts (a delete with Undo, which
      restores it, after a native confirm while "ask before deleting" is on; a pin's and an unpin's
@@ -17,8 +18,10 @@
         chatIdentifierToString,
         cryptoLookup,
         currentUserIdStore,
+        customEmojis,
         i18nKey,
         isDiamondStore,
+        premiumItemsStore,
         routeForChatIdentifier,
         userGroupSummariesStore,
         type ChatIdentifier,
@@ -27,6 +30,7 @@
         type Message,
         type MessageContext,
         type OpenChat,
+        type PremiumItem,
         type ReportReason,
     } from "@client";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
@@ -35,7 +39,9 @@
     import MessageLongPressMenu from "@openchat/ui/src/native/MessageLongPressMenu.svelte";
     import NativeAlert from "@openchat/ui/src/native/NativeAlert.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
+    import { customEmojiPacks } from "@src/logic/composer/customEmoji";
     import {
+        deleteStep,
         messageAction,
         undeleteMessage,
         type MessageActionOutcome,
@@ -53,6 +59,7 @@
     import { DIAMOND_URL } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenContext } from "../app/screens";
+    import { diamondLinkLabel } from "../you/you.adapter";
     import { ChatTurns, outlivesChatSwitch } from "./actionFollowUp";
     import ForwardSheet from "./ForwardSheet.svelte";
     import { pinWithUndo, unpinWithUndo } from "./pinToasts";
@@ -65,6 +72,7 @@
     } from "./messageMenu.adapter";
     import ReactionPicker from "./ReactionPicker.svelte";
     import ReportSheet from "./ReportSheet.svelte";
+    import PremiumItemSheet from "../you/PremiumItemSheet.svelte";
 
     type Props = {
         /** The conversation's chat. */
@@ -105,6 +113,8 @@
     let menuOpen = $state(false);
     // what the menu opened: the emoji sheet, the forward and report sheets, Diamond's alert
     let picking = $state<Pressed>();
+    // a custom emoji picked from a pack not bought yet: the pack's payment, then the reaction
+    let buying = $state<{ at: Pressed; item: PremiumItem; reaction: string }>();
     let forwarding = $state<{ chatId: ChatIdentifier; message: Message }>();
     let reporting = $state<Pressed>();
     let upgrading = $state(false);
@@ -152,6 +162,7 @@
     const opened: { isOpen: () => boolean; close: () => void }[] = [
         { isOpen: () => menuOpen, close: () => (menuOpen = false) },
         { isOpen: () => picking !== undefined, close: () => (picking = undefined) },
+        { isOpen: () => buying !== undefined, close: () => (buying = undefined) },
         { isOpen: () => forwarding !== undefined, close: () => (forwarding = undefined) },
         { isOpen: () => reporting !== undefined, close: () => (reporting = undefined) },
         { isOpen: () => upgrading, close: () => (upgrading = false) },
@@ -200,6 +211,11 @@
         if (selection !== null && !selection.isCollapsed && selection.containsNode(el, true)) {
             selection.removeAllRanges();
         }
+    }
+
+    /** Opens the forward sheet for the message (the media viewer's Forward). */
+    export function openForward(evt: EventWrapper<Message>): void {
+        if (chat !== undefined) forwarding = { chatId: chat.id, message: evt.event };
     }
 
     /** Asks the sender to confirm taking the link's preview off their message (notes §1: a small alert). */
@@ -331,7 +347,7 @@
         // a sent message's delete puts its toast up before the backend has it (deleteWithUndo),
         // unless it asks first: then messageAction says so and show() asks
         const confirmDelete = $confirmMessageDeletion;
-        if (isDelete(action) && !at.failed && !confirmDelete) {
+        if (isDelete(action) && deleteStep({ failed: at.failed, confirmDelete }) === "send") {
             await deleteWithUndo(at, action);
             return;
         }
@@ -508,14 +524,36 @@
     keyboard={softKeyboard.covering}>
     <ReactionPicker
         userId={me}
+        packs={customEmojiPacks(customEmojis, $premiumItemsStore)}
         selected={picking === undefined ? [] : myReactions(picking.evt.event.reactions, me)}
         onPick={(emoji) => {
             const at = picking;
             picking = undefined;
             settle();
             if (at !== undefined) react(at, emoji);
+        }}
+        onBuy={(item, reaction) => {
+            const at = picking;
+            if (at !== undefined) buying = { at, item, reaction };
+            picking = undefined;
+            settle();
         }} />
 </BottomSheet>
+
+<!-- the pack paid for, the reaction goes on -->
+<PremiumItemSheet
+    item={buying?.item}
+    onUse={() => {
+        const bought = buying;
+        buying = undefined;
+        settle();
+        if (bought !== undefined) react(bought.at, bought.reaction);
+    }}
+    onFailed={(reason) => context.toast(reason)}
+    onClose={() => {
+        buying = undefined;
+        settle();
+    }} />
 
 <ForwardSheet
     message={forwarding?.message}
@@ -573,7 +611,7 @@
     open={upgrading}
     title={$_("native.conversation.message.translateTitle")}
     message={$_("native.conversation.message.translateDiamond")}
-    confirmLabel={$_("native.conversation.message.getDiamond")}
+    confirmLabel={$_(diamondLinkLabel("native.conversation.message.getDiamond"))}
     onConfirm={() => {
         upgrading = false;
         settle();

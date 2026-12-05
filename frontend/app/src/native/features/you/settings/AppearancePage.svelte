@@ -2,9 +2,11 @@
      text size. The same stored settings as Welcome's Appearance menu and the web's profile
      (themeType, accentStore, fontScaleStore), so each shows what the others picked; System follows
      the phone's light and dark live. The text size scales every size in the app (--text-scale),
-     on top of the phone's own text size (GAPS.md: the design's "Chat text size"). -->
+     on top of the phone's own text size (GAPS.md: the design's "Chat text size"). In a browser,
+     "Switch to desktop site" stores that choice on this device and reloads (logic/layout/siteSwitch). -->
 <script lang="ts">
     import { fontScaleStore } from "@client";
+    import SettingsAction from "@openchat/ui/src/native/SettingsAction.svelte";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
     import SettingsSegmented from "@openchat/ui/src/native/SettingsSegmented.svelte";
     import SettingsSwatches from "@openchat/ui/src/native/SettingsSwatches.svelte";
@@ -16,6 +18,7 @@
         THEME_PREFS,
         themePrefOf,
     } from "@src/logic/profile/appearance";
+    import { switchSite, useSiteSwitch } from "@src/logic/layout/siteSwitch";
     import { accentStore } from "@theme/accent";
     import { themeType } from "@theme/themes";
     import { _ } from "svelte-i18n";
@@ -33,6 +36,9 @@
 
     const sizes = $derived(FONT_SIZES.map((size) => $_(`native.you.appearance.sizes.${size}`)));
     const size = $derived(FONT_SIZES.indexOf(fontSizeOf($fontScaleStore)));
+
+    // none in the apps
+    const siteSwitch = useSiteSwitch();
 </script>
 
 <SettingsGroup label={$_("native.start.appearance.theme")}>
@@ -55,3 +61,14 @@
         selected={size}
         onSelect={(i) => fontScaleStore.set(fontScaleFor(FONT_SIZES[i], $fontScaleStore))} />
 </SettingsGroup>
+
+{#if siteSwitch === "desktop"}
+    <!-- TODO(design): the design has no row for it -->
+    <SettingsGroup>
+        <SettingsAction
+            label={$_("layoutSwitch.toDesktopSite")}
+            help={$_("layoutSwitch.toDesktopSiteHelp")}
+            icon="device"
+            onClick={() => switchSite("desktop")} />
+    </SettingsGroup>
+{/if}

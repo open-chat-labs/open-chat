@@ -1,11 +1,14 @@
 <!-- The requirements joining a group, channel or community has (8b #10128): JoinGateDialog over the gates' evaluation
      (logic/access/GateEvaluation), a level at a time: a gated channel in a gated community shows the community's
-     requirements, then the channel's, in a dialog each; nothing is approved or sent until the last is met. "Pay and
-     join" records the user's choice (logic/join/joinGate: the gates' own amounts) and carries the join on through the
-     client (the PIN, the approval, the join). The dialog leaves once joined; while the join doesn't go through (the
-     PIN dismissed, the approval or the join failed, a gate the backend found unmet) it stays, with a toast saying
-     why, and "Pay and join" records the user's choice again. Closing drops the join. "Get Diamond" closes it for the Diamond dialog (a dialog replaces, never stacks); joining again after buying
-     finds that requirement met. -->
+     requirements, then the channel's, in a dialog each, titled for its level ("Join community", "Join channel");
+     nothing is approved or sent until the last is met. "Pay and join" records the user's choice (logic/join/joinGate:
+     the gates' own amounts) and carries the join on through the client (the PIN, the approval, the join). The dialog
+     leaves once joined; while the join doesn't go through (the PIN dismissed, the approval or the join failed) it
+     stays, with a toast saying why, and "Pay and join" records the user's choice again. A gate the backend found
+     unmet starts the requirements again, with the one it named not met (`refusal`) until "Check again" or Diamond.
+     A credential is verified with its issuer from its row (logic/join verifyCredential). Closing drops the join.
+     "Get Diamond" hands over to the Diamond dialog, whose back arrow hands back to this one, the evaluation as it
+     was and the Diamond row re-evaluated. -->
 <script lang="ts">
     import {
         currentUserIdStore,
@@ -14,32 +17,42 @@
         isLifetimeDiamondStore,
         PAYMENT_GATE_OWNER_PERCENT,
         i18nKey,
-        publish,
         type OpenChat,
         type ResourceKey,
     } from "@client";
-    import JoinGateDialog from "@openchat/ui/src/features/components/JoinGateDialog.svelte";
+    import JoinGateDialog, {
+        type Gate,
+    } from "@openchat/ui/src/features/components/JoinGateDialog.svelte";
     import { interpolateNewUi } from "@i18n/i18n";
-    import { GateEvaluation } from "@src/logic/access/gateEvaluation.svelte";
+    import {
+        GateEvaluation,
+        refusalNamesRequirement,
+    } from "@src/logic/access/gateEvaluation.svelte";
     import { dropJoin, joinFailure, submitGates } from "@src/logic/join/joinFlow.svelte";
     import { toastStore } from "@src/stores/toast";
-    import { recordGateChoice } from "@src/logic/join/joinGate";
+    import { recordGateChoice, verifyCredential } from "@src/logic/join/joinGate";
     import { userWalletAddress } from "@src/logic/wallet/receiveAddress";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
-    import type { DialogProps, LocalDialog } from "../app/dialogs";
+    import type { DialogProps, JoinGateDialog as JoinGateDialogKind } from "../app/dialogs";
     import { showJoinStep } from "./join";
     import { joinGateProps, paidLeaves, type JoinGateProps } from "./joinGate.adapter";
 
-    let { dialog, onClose, dialogs }: DialogProps<Extract<LocalDialog, { kind: "join_gate" }>> =
-        $props();
+    let { dialog, onClose, dialogs }: DialogProps<JoinGateDialogKind> = $props();
 
     const client = getContext<OpenChat>("client");
 
-    // the gates as the dialog was opened with them, walked a level at a time
-    const evaluation = new GateEvaluation(
-        client,
-        untrack(() => dialog.gates),
+    // the gates as the dialog was opened with them, walked a level at a time: the one under way
+    // when the Diamond dialog hands back (a membership bought re-evaluates it, and the refusal no
+    // longer stands), else a new one
+    let evaluation = $state.raw(
+        untrack(() => {
+            if (dialog.evaluation === undefined) {
+                return new GateEvaluation(client, dialog.gates, dialog.refusal);
+            }
+            dialog.evaluation.clearRefusal();
+            return dialog.evaluation;
+        }),
     );
     // the level showing: each has a dialog of its own
     let level = $state(0);
@@ -55,7 +68,7 @@
             evaluation.leaves,
             $enhancedCryptoLookup,
             text,
-            evaluation.paymentShortfalls,
+            evaluation.shortfalls,
         );
         return held;
     });
@@ -74,7 +87,9 @@
     // choice that doesn't meet it, or a join that doesn't go through, rejects, and the dialog stays
     // and says it couldn't join. A join that doesn't go through puts the last level back as it was
     // before this choice, so "Pay and join" records the user's choice again, changed or not (the
-    // client doesn't approve, or charge the fee for, a payment it approved moments ago again)
+    // client doesn't approve, or charge the fee for, a payment it approved moments ago again). A
+    // gate the backend found unmet starts again from the first level, the requirement it named not
+    // met; one it named that isn't shown leaves the dialog as it was, with a toast
     async function join(result: {
         paid: { id?: string }[];
         neuronConfirmed: boolean;
@@ -103,8 +118,16 @@
             case "cancelled":
                 putBack();
                 throw new Error("the PIN prompt was dismissed");
-            case "failed":
             case "gate_check_failed":
+                putBack();
+                if (refusalNamesRequirement(step.gates, step.reason)) {
+                    evaluation = new GateEvaluation(client, step.gates, step.reason);
+                    level += 1;
+                } else {
+                    toastStore.showFailureToast(joinFailure(step));
+                }
+                throw new Error("the join didn't go through");
+            case "failed":
                 putBack();
                 toastStore.showFailureToast(joinFailure(step));
                 throw new Error("the join didn't go through");
@@ -113,7 +136,8 @@
         }
     }
 
-    function refreshBalances(): Promise<unknown> {
+    // fresh balances: a refusal no longer stands
+    async function refreshBalances(): Promise<unknown> {
         const ledgers = new Set(
             evaluation.leaves.flatMap((l) =>
                 l.kind === "payment_gate" || l.kind === "token_balance_gate"
@@ -121,12 +145,37 @@
                     : [],
             ),
         );
-        return Promise.all([...ledgers].map((ledger) => client.refreshAccountBalance(ledger)));
+        const refreshed = await Promise.all(
+            [...ledgers].map((ledger) => client.refreshAccountBalance(ledger)),
+        );
+        evaluation.clearRefusal();
+        return refreshed;
     }
 
+    // a credential's row: verified with its issuer, the row then met, or a toast saying why not
+    async function verify(gate: Gate): Promise<void> {
+        const leaf = evaluation.leaves.find((l) => String(l.originalIndex) === gate.id);
+        if (leaf?.kind !== "credential_gate") return;
+        const outcome = await verifyCredential(client, evaluation, leaf);
+        if (outcome.kind === "no_internet_identity") {
+            toastStore.showFailureToast(
+                i18nKey("identity.credentialWarning", { name: leaf.credential.credentialName }),
+            );
+        } else if (outcome.kind === "failed") {
+            toastStore.showFailureToast(
+                i18nKey(
+                    "access.credential.credentialCheckFailed",
+                    { credential: leaf.credential.credentialName },
+                    leaf.level,
+                    true,
+                ),
+            );
+        }
+    }
+
+    // Diamond in this dialog's place; its back arrow hands back to this evaluation
     function getDiamond() {
-        close(level);
-        publish("upgrade");
+        dialogs.handOff(dialog, { kind: "join_diamond", back: { ...dialog, evaluation } }, "scrim");
     }
 </script>
 
@@ -134,6 +183,7 @@
     {#if gateProps !== undefined}
         <JoinGateDialog
             community={gateProps.community}
+            title={gateProps.title}
             rule={gateProps.rule}
             gates={gateProps.gates}
             tokens={gateProps.tokens}
@@ -143,6 +193,7 @@
             recheckDays={gateProps.recheckDays}
             ownerShare={PAYMENT_GATE_OWNER_PERCENT / 100}
             onGetDiamond={getDiamond}
+            onAction={verify}
             onJoin={join}
             onRecheck={refreshBalances}
             onClose={() => close(shown)}

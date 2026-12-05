@@ -12,7 +12,12 @@ import { vi } from "vitest";
 import { rowMessageContext } from "./threadTimeline";
 import { toastStore } from "@src/stores/toast";
 import { buildMessageUrl } from "@src/utils/share";
-import { messageAction, undeleteMessage, type MessageActionTarget } from "./messageAction";
+import {
+    deleteStep,
+    messageAction,
+    undeleteMessage,
+    type MessageActionTarget,
+} from "./messageAction";
 
 const chatId = { kind: "group_chat" as const, groupId: "g" };
 
@@ -50,6 +55,7 @@ function fakeClient() {
         ),
         retrySendMessage: vi.fn(async () => ({ kind: "failure" as const })),
         revealBlockedMessage: vi.fn(),
+        toggleProposalFilterMessageExpansion: vi.fn(),
         peekDeletedMessage: vi.fn(async () => true),
         translateMessage: vi.fn(async () => true),
         undeleteMessage: vi.fn(async () => true),
@@ -92,7 +98,12 @@ describe("a message's actions", () => {
         expect(client.deleteMessage).not.toHaveBeenCalled();
     });
 
-    test("deleting asks first while the setting says to, and deletes straight away otherwise", async () => {
+    // invariant (#10833): with "ask before deleting" on, a sent message's delete never goes out
+    // before the user confirms, in the native tree (deleteStep) or through messageAction
+    test("with ask before deleting on, a delete waits for the confirm; off, it goes straight away", async () => {
+        expect(deleteStep({ failed: false, confirmDelete: true })).toBe("ask");
+        expect(deleteStep({ failed: false, confirmDelete: false })).toBe("send");
+
         const asking = fakeClient();
         expect(await messageAction("delete", target(asking, { confirmDelete: true }))).toEqual({
             kind: "ask",
