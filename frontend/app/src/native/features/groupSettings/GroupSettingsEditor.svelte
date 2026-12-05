@@ -144,6 +144,7 @@
         <PermissionsPage
             {editor}
             readOnly={readOnly.includes("permissions")}
-            addMembers={showsAddMembers(chat, community)} />
+            addMembers={showsAddMembers(chat, community)}
+            {context} />
     {/if}
 </SettingsEditorFrame>

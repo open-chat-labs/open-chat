@@ -259,7 +259,11 @@
         "dismiss": "Zamknij",
         "reload": "Załaduj ponownie",
         "toDesktop": "To okno jest teraz wystarczająco szerokie dla układu komputerowego. Załaduj ponownie, aby przełączyć.",
-        "toPhone": "To okno ma teraz rozmiar telefonu. Załaduj ponownie, aby przełączyć na układ telefonu."
+        "toPhone": "To okno ma teraz rozmiar telefonu. Załaduj ponownie, aby przełączyć na układ telefonu.",
+        "toDesktopSite": "Przełącz na wersję na komputer",
+        "toDesktopSiteHelp": "Ponownie wczytuje OpenChat na tym urządzeniu z układem dla większych ekranów.",
+        "toMobileSite": "Przełącz na wersję mobilną",
+        "toMobileSiteHelp": "Ponownie wczytuje OpenChat na tym urządzeniu z układem dla telefonów."
     },
     "nativeUpdate": {
         "downloadingTitle": "Chwileczkę! Aktualizowanie ...",
@@ -2317,6 +2321,8 @@
                 "lowBandwidthHelp": "Zużywa mniej danych przy słabym połączeniu. Multimedia wczytują się dopiero po otwarciu.",
                 "hideBlocked": "Ukryj wiadomości od zablokowanych użytkowników",
                 "hideBlockedHelp": "Usuwa ich wiadomości także z grup i społeczności. Część rozmowy może ci umknąć.",
+                "askBeforeDeleting": "Pytaj przed usunięciem",
+                "askBeforeDeletingHelp": "Potwierdzaj przed usunięciem wiadomości.",
                 "calls": "Połączenia",
                 "cameraOnHelp": "Kamera włącza się, gdy tylko dołączysz do połączenia.",
                 "micOnHelp": "Dołączasz do połączeń z włączonym mikrofonem.",

@@ -20,6 +20,8 @@
     import type { UpdateGroupState } from "@src/logic/groupOrCommunity/group.svelte";
     import { untrack } from "svelte";
     import { _ } from "svelte-i18n";
+    import { useMenuOverlay } from "../../shell/overlays.svelte";
+    import type { ScreenContext } from "../app/screens";
     import {
         changedPermissions,
         customisedPerType,
@@ -36,9 +38,17 @@
         type PermissionRow,
     } from "./settings.adapter";
 
-    type Props = { editor: UpdateGroupState; readOnly: boolean; addMembers?: boolean };
+    type Props = {
+        editor: UpdateGroupState;
+        readOnly: boolean;
+        addMembers?: boolean;
+        context: ScreenContext;
+    };
 
-    let { editor, readOnly, addMembers = false }: Props = $props();
+    let { editor, readOnly, addMembers = false, context }: Props = $props();
+
+    // a role menu, which Android's back closes before it pops the page
+    const menuChange = useMenuOverlay(untrack(() => context.overlays));
 
     const t = (key: string, values?: Record<string, string | number>) => $_(key, { values });
     const permissions = $derived(editor.candidateGroup.permissions);
@@ -123,7 +133,8 @@
         value={row.value}
         accent={row.changed}
         {readOnly}
-        {onChange} />
+        {onChange}
+        onMenuChange={menuChange} />
 {/snippet}
 
 {#snippet messageRows(scope: Scope, current: MessagePermissions, on: boolean)}

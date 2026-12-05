@@ -30,7 +30,7 @@
     import { onDestroy, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import { DIAMOND_URL } from "../../router/locations";
-    import { useOverlay } from "../../shell/overlays.svelte";
+    import { useMenuOverlay, useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenContext } from "../app/screens";
     import { diamondLinkLabel } from "../you/you.adapter";
     import GateSheet from "./GateSheet.svelte";
@@ -60,6 +60,8 @@
 
     const t = (key: string, values?: Record<string, string | number>) => $_(key, { values });
     const overlays = untrack(() => context.overlays);
+    // the settings' menus, which Android's back closes before it pops the page
+    const menuChange = useMenuOverlay(overlays);
     const lookups = $derived({ tokens: $cryptoLookup, nervousSystems: $nervousSystemLookup });
     const config = $derived(editor.gateConfig);
     const rows = $derived(gateRows(config, lookups, t, $locale ?? "en"));
@@ -212,7 +214,8 @@
                     { id: "or", label: $_("native.groupSettings.gates.any") },
                 ]}
                 value={operator}
-                onChange={(id) => editor.setOperator(id === "or" ? "or" : "and")} />
+                onChange={(id) => editor.setOperator(id === "or" ? "or" : "and")}
+                onMenuChange={menuChange} />
             <SettingsValue
                 label={$_("native.groupSettings.gates.recheck")}
                 help={$_(
@@ -228,7 +231,8 @@
                     setConfig({
                         ...$state.snapshot(editor.gateConfig),
                         expiry: recheckExpiry(Number(id)),
-                    })} />
+                    })}
+                onMenuChange={menuChange} />
         </SettingsGroup>
     {/if}
 </div>

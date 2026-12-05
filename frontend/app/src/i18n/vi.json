@@ -259,7 +259,11 @@
         "dismiss": "Bỏ qua",
         "reload": "Tải lại",
         "toDesktop": "Cửa sổ này giờ đủ rộng cho giao diện máy tính. Tải lại để chuyển.",
-        "toPhone": "Cửa sổ này giờ có kích thước điện thoại. Tải lại để chuyển sang giao diện điện thoại."
+        "toPhone": "Cửa sổ này giờ có kích thước điện thoại. Tải lại để chuyển sang giao diện điện thoại.",
+        "toDesktopSite": "Chuyển sang trang dành cho máy tính",
+        "toDesktopSiteHelp": "Tải lại OpenChat trên thiết bị này với bố cục cho màn hình lớn.",
+        "toMobileSite": "Chuyển sang trang dành cho di động",
+        "toMobileSiteHelp": "Tải lại OpenChat trên thiết bị này với bố cục cho điện thoại."
     },
     "nativeUpdate": {
         "downloadingTitle": "Chờ một chút! Đang cập nhật ...",
@@ -2317,6 +2321,8 @@
                 "lowBandwidthHelp": "Dùng ít dữ liệu hơn khi kết nối kém. Nội dung đa phương tiện chỉ tải khi bạn mở.",
                 "hideBlocked": "Ẩn tin nhắn từ người dùng bị chặn",
                 "hideBlockedHelp": "Ẩn cả tin nhắn của họ trong nhóm và cộng đồng. Bạn có thể bỏ lỡ một phần cuộc trò chuyện.",
+                "askBeforeDeleting": "Hỏi trước khi xoá",
+                "askBeforeDeletingHelp": "Xác nhận trước khi xoá tin nhắn.",
                 "calls": "Cuộc gọi",
                 "cameraOnHelp": "Camera của bạn bật ngay khi bạn tham gia cuộc gọi.",
                 "micOnHelp": "Bạn tham gia cuộc gọi mà không tắt tiếng.",

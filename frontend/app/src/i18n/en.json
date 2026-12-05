@@ -1561,7 +1561,11 @@
         "dismiss": "Dismiss",
         "reload": "Reload",
         "toDesktop": "This window is now wide enough for the desktop layout. Reload to switch.",
-        "toPhone": "This window is now phone-sized. Reload to switch to the phone layout."
+        "toPhone": "This window is now phone-sized. Reload to switch to the phone layout.",
+        "toDesktopSite": "Switch to desktop site",
+        "toDesktopSiteHelp": "Reloads OpenChat on this device with the layout for bigger screens.",
+        "toMobileSite": "Switch to mobile site",
+        "toMobileSiteHelp": "Reloads OpenChat on this device with the layout for phones."
     },
     "learnToEarn": {
         "accepted_swap_offer": "Accept a swap offer",
@@ -2225,6 +2229,8 @@
                 "lowBandwidthHelp": "Uses less data when your connection is poor. Media loads when you open it.",
                 "hideBlocked": "Hide messages from blocked users",
                 "hideBlockedHelp": "Removes their messages from groups and communities too. You may lose some of the conversation.",
+                "askBeforeDeleting": "Ask before deleting",
+                "askBeforeDeletingHelp": "Confirm before a message is deleted.",
                 "calls": "Calls",
                 "cameraOnHelp": "Your camera is on as soon as you join a call.",
                 "micOnHelp": "You join calls unmuted.",
