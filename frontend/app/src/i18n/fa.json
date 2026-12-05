@@ -1863,6 +1863,10 @@
             "smallBalances": "{count} موجودی کوچک",
             "smallSub": "هر کدام کمتر از {floor}",
             "tokenOptions": "گزینه‌های توکن",
+            "hideToken": "پنهان کردن",
+            "showToken": "نمایش",
+            "tokenHidden": "{symbol} پنهان شد",
+            "tokenShown": "{symbol} نمایش داده شد",
             "sendSymbol": "ارسال {symbol}",
             "receiveSymbol": "دریافت {symbol}",
             "swapSymbol": "مبادله {symbol}",
@@ -3030,7 +3034,8 @@
                 "all": "هنوز چیزی اینجا نیست.",
                 "mentions": "هنوز اشاره‌ای نیست. وقتی کسی شما را @اشاره کند، اینجا نمایش داده می‌شود.",
                 "payments": "هنوز پرداختی نیست."
-            }
+            },
+            "privateChat": "گفتگوی خصوصی"
         },
         "chit": {
             "settings": "تنظیمات CHIT",

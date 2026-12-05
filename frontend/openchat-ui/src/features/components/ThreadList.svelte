@@ -39,6 +39,8 @@
     header?: boolean;
     /** The groups are a community's channels: each headed "#name", without the mark or the count (the native list). */
     channelHeads?: boolean;
+    /** All / Unread's size: `md` (44px, the default) or `sm`, SegmentedTabs' compact bar (the native list). */
+    tabsSize?: 'md' | 'sm';
     /** The threads are still loading: the list shows the thread skeleton (after SKELETON_DELAY_MS), not that there are
         none. The header and the filter stay. */
     loading?: boolean;
@@ -47,7 +49,7 @@
     menuItems?: MenuItem[];
   }
 
-  let { scopeLabel = 'ui.threadList.scopeChats', groups, headerHeight = '54px', header = true, channelHeads = false, loading = false, onBack, menuItems = [] }: Props = $props();
+  let { scopeLabel = 'ui.threadList.scopeChats', groups, headerHeight = '54px', header = true, channelHeads = false, tabsSize = 'md', loading = false, onBack, menuItems = [] }: Props = $props();
   const t = useT();
 
   let filter = $state(0);
@@ -79,7 +81,7 @@
     </div>
   {/if}
   <div class="filter">
-    <SegmentedTabs labels={[t('ui.threadList.all'), t('ui.threadList.unread')]} counts={[null, unreadCount || null]} dotOnLast={false} selectedIndex={filter} onSelect={(i) => (filter = i)} />
+    <SegmentedTabs labels={[t('ui.threadList.all'), t('ui.threadList.unread')]} counts={[null, unreadCount || null]} dotOnLast={false} size={tabsSize} selectedIndex={filter} onSelect={(i) => (filter = i)} />
   </div>
   <div class="list">
     {#each shown as g, gi}

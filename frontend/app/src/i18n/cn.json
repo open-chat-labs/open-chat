@@ -1863,6 +1863,10 @@
             "smallBalances": "{count} 笔小额余额",
             "smallSub": "每笔低于 {floor}",
             "tokenOptions": "代币选项",
+            "hideToken": "隐藏",
+            "showToken": "显示",
+            "tokenHidden": "已隐藏 {symbol}",
+            "tokenShown": "已显示 {symbol}",
             "sendSymbol": "发送 {symbol}",
             "receiveSymbol": "接收 {symbol}",
             "swapSymbol": "兑换 {symbol}",
@@ -3030,7 +3034,8 @@
                 "all": "这里还没有内容。",
                 "mentions": "还没有提及。有人 @提及你时，会显示在这里。",
                 "payments": "还没有付款。"
-            }
+            },
+            "privateChat": "私聊"
         },
         "chit": {
             "settings": "CHIT 设置",

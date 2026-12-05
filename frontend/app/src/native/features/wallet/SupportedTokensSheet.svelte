@@ -1,12 +1,14 @@
 <!-- The Supported tokens sheet (native plan's 13 Root, Empty wallet; the prototype's token sheet with
      its "browse" target): a search, the tokens held ("Your tokens", amount and value), then the rest
-     of the catalogue ("All tokens", their price). A token picked opens its page. One fixed height, as
+     of the catalogue ("All tokens", their price). A token picked opens its page; a long-press, its
+     menu (Hide or Show, the wallet's). One fixed height, as
      a sheet whose content changes (notes §1 Sheets). -->
 <script lang="ts">
     import Field from "@openchat/ui/src/lib/components/Field.svelte";
     import ListSectionLabel from "@openchat/ui/src/lib/components/ListSectionLabel.svelte";
     import TokenAvatar from "@openchat/ui/src/lib/components/TokenAvatar.svelte";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
+    import { longPress } from "@openchat/ui/src/native/longPress";
     import { softKeyboard } from "../../aboveKeyboard.svelte";
     import { _ } from "svelte-i18n";
     import { supportedSheet, type SheetRow, type WalletFigures } from "./wallet.adapter";
@@ -17,9 +19,11 @@
         onClose: () => void;
         /** A token picked, by its id. */
         onPick: (id: string) => void;
+        /** A token's row long-pressed (its menu: Hide or Show), by its id, with the row. */
+        onPress: (id: string, symbol: string, row: HTMLElement) => void;
     };
 
-    let { open, figures, onClose, onPick }: Props = $props();
+    let { open, figures, onClose, onPick, onPress }: Props = $props();
 
     let query = $state("");
     const sheet = $derived(supportedSheet(figures, query));
@@ -32,7 +36,11 @@
 
 {#snippet rows(list: SheetRow[])}
     {#each list as t (t.id)}
-        <button type="button" class="row" onclick={() => onPick(t.id)}>
+        <button
+            type="button"
+            class="row"
+            use:longPress={(el) => onPress(t.id, t.symbol, el)}
+            onclick={() => onPick(t.id)}>
             <TokenAvatar size={40} symbol={t.symbol} mark={t.mark} gradient={t.grad} logo={t.logo} />
             <span class="names">
                 <span class="symbol">{t.symbol}</span>

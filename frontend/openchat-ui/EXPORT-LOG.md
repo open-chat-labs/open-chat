@@ -1689,6 +1689,12 @@
 - `meta.json`: the three new props.
 - Used by the app: the native settings pages with value menus (You → Chats, a group's and a community's permissions, access gates), and the web's "Switch to mobile site" in a build with the native tree.
 
+## 2026-12-03 — ThreadPanel: `header`; ThreadList: `tabsSize` (#10845), by hand
+- `ThreadPanel`: `header` (optional, default true): the panel's own header (Back or Close, "Thread", the chat's name). False leaves it out, for a host with a header of its own, as `ThreadList`'s `header` does. `meta.json` (`header`).
+- `ThreadList`: `tabsSize` (optional, `md` by default): All / Unread's `SegmentedTabs` size, `sm` for the compact bar. `meta.json` (`tabsSize`).
+- Used by the app: a native thread shows the native page header (the platform's back) over the panel, and the native threads list has the compact All / Unread.
+- Not in the design export: the prototype's native thread and threads list are drawn inline.
+
 ## 2026-12-03 — MessageGroup press feedback, a toast action in place of Undo (#10836), by hand
 - `MessageGroup`: `pressScale` (default off): halfway through a touch hold (250ms of the 500ms) the message's row eases down to 0.95 (150ms ease-out), back on release or a move; it snaps back to full size just before the menu opens, so the menu measures and copies it at its size. None under reduced motion. `meta.json` updated.
 - `MessageLongPressMenu`: the message's copy eases in from 0.95 (150ms ease-out, none under reduced motion), the way back from the hold.

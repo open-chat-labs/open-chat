@@ -1863,6 +1863,10 @@
             "smallBalances": "{count, plural, one {# малый баланс} few {# малых баланса} many {# малых балансов} other {# малого баланса}}",
             "smallSub": "Меньше {floor} каждый",
             "tokenOptions": "Параметры токена",
+            "hideToken": "Скрыть",
+            "showToken": "Показать",
+            "tokenHidden": "{symbol} скрыт",
+            "tokenShown": "{symbol} показан",
             "sendSymbol": "Отправить {symbol}",
             "receiveSymbol": "Получить {symbol}",
             "swapSymbol": "Обменять {symbol}",
@@ -3030,7 +3034,8 @@
                 "all": "Здесь пока ничего нет.",
                 "mentions": "Упоминаний пока нет. Когда кто-то @упомянет вас, это появится здесь.",
                 "payments": "Платежей пока нет."
-            }
+            },
+            "privateChat": "Личный чат"
         },
         "chit": {
             "settings": "Настройки CHIT",

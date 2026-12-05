@@ -1863,6 +1863,10 @@
             "smallBalances": "{count} 件の少額残高",
             "smallSub": "各 {floor} 未満",
             "tokenOptions": "トークンのオプション",
+            "hideToken": "非表示",
+            "showToken": "表示",
+            "tokenHidden": "{symbol} を非表示にしました",
+            "tokenShown": "{symbol} を表示しました",
             "sendSymbol": "{symbol} を送る",
             "receiveSymbol": "{symbol} を受け取る",
             "swapSymbol": "{symbol} をスワップ",
@@ -3030,7 +3034,8 @@
                 "all": "まだ何もありません。",
                 "mentions": "まだメンションはありません。誰かがあなたを@メンションすると、ここに表示されます。",
                 "payments": "まだ支払いはありません。"
-            }
+            },
+            "privateChat": "プライベートチャット"
         },
         "chit": {
             "settings": "CHIT の設定",

@@ -1863,6 +1863,10 @@
             "smallBalances": "{count, plural, one {# saldo piccolo} other {# saldi piccoli}}",
             "smallSub": "Sotto {floor} ciascuno",
             "tokenOptions": "Opzioni del token",
+            "hideToken": "Nascondi",
+            "showToken": "Mostra",
+            "tokenHidden": "{symbol} nascosto",
+            "tokenShown": "{symbol} mostrato",
             "sendSymbol": "Invia {symbol}",
             "receiveSymbol": "Ricevi {symbol}",
             "swapSymbol": "Scambia {symbol}",
@@ -3030,7 +3034,8 @@
                 "all": "Ancora niente qui.",
                 "mentions": "Ancora nessuna menzione. Quando qualcuno ti @menziona, apparirà qui.",
                 "payments": "Ancora nessun pagamento."
-            }
+            },
+            "privateChat": "Chat privata"
         },
         "chit": {
             "settings": "Impostazioni CHIT",

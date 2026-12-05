@@ -22051,6 +22051,20 @@
         "doc": "The groups are a community's channels: each headed \"#name\", without the mark or the count (the native list)."
       },
       {
+        "name": "tabsSize",
+        "type": "'md' | 'sm'",
+        "default": "md",
+        "editor": "enum",
+        "options": [
+          "md",
+          "sm"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "'md'",
+        "doc": "All / Unread's size: md (44px, the default) or sm, SegmentedTabs' compact bar (the native list) (by hand, 2026-12-03)."
+      },
+      {
         "name": "onBack",
         "type": "() => void",
         "default": null,
@@ -22249,6 +22263,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": ""
+      },
+      {
+        "name": "header",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "The panel's own header (Back or Close, \"Thread\", the chat's name); false where the host has its own (the native page header) (by hand, 2026-12-03)."
       },
       {
         "name": "buttonSize",

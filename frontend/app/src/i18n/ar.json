@@ -1863,6 +1863,10 @@
             "smallBalances": "{count, plural, zero {لا أرصدة صغيرة} one {رصيد صغير واحد} two {رصيدان صغيران} few {# أرصدة صغيرة} many {# رصيدًا صغيرًا} other {# رصيد صغير}}",
             "smallSub": "أقل من {floor} لكل منها",
             "tokenOptions": "خيارات الرمز",
+            "hideToken": "إخفاء",
+            "showToken": "إظهار",
+            "tokenHidden": "تم إخفاء {symbol}",
+            "tokenShown": "تم إظهار {symbol}",
             "sendSymbol": "إرسال {symbol}",
             "receiveSymbol": "استلام {symbol}",
             "swapSymbol": "مبادلة {symbol}",
@@ -3030,7 +3034,8 @@
                 "all": "لا شيء هنا بعد.",
                 "mentions": "لا توجد إشارات بعد. عندما يشير إليك أحد بـ @، ستظهر هنا.",
                 "payments": "لا توجد مدفوعات بعد."
-            }
+            },
+            "privateChat": "محادثة خاصة"
         },
         "chit": {
             "settings": "إعدادات CHIT",

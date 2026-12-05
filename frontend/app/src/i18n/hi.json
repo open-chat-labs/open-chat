@@ -1863,6 +1863,10 @@
             "smallBalances": "{count, plural, one {# छोटा बैलेंस} other {# छोटे बैलेंस}}",
             "smallSub": "प्रत्येक {floor} से कम",
             "tokenOptions": "टोकन विकल्प",
+            "hideToken": "छिपाएँ",
+            "showToken": "दिखाएँ",
+            "tokenHidden": "{symbol} छिपाया गया",
+            "tokenShown": "{symbol} दिखाया गया",
             "sendSymbol": "{symbol} भेजें",
             "receiveSymbol": "{symbol} प्राप्त करें",
             "swapSymbol": "{symbol} स्वैप करें",
@@ -3030,7 +3034,8 @@
                 "all": "यहाँ अभी कुछ नहीं है।",
                 "mentions": "अभी कोई उल्लेख नहीं। जब कोई आपको @उल्लेख करेगा, तो वह यहाँ दिखेगा।",
                 "payments": "अभी कोई भुगतान नहीं।"
-            }
+            },
+            "privateChat": "निजी चैट"
         },
         "chit": {
             "settings": "CHIT सेटिंग्स",

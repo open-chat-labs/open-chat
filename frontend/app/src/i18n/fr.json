@@ -1863,6 +1863,10 @@
             "smallBalances": "{count, plural, one {# petit solde} other {# petits soldes}}",
             "smallSub": "Moins de {floor} chacun",
             "tokenOptions": "Options du jeton",
+            "hideToken": "Masquer",
+            "showToken": "Afficher",
+            "tokenHidden": "{symbol} masqué",
+            "tokenShown": "{symbol} affiché",
             "sendSymbol": "Envoyer des {symbol}",
             "receiveSymbol": "Recevoir des {symbol}",
             "swapSymbol": "Échanger des {symbol}",
@@ -3030,7 +3034,8 @@
                 "all": "Rien ici pour l’instant.",
                 "mentions": "Aucune mention pour l’instant. Quand quelqu’un vous @mentionne, cela apparaît ici.",
                 "payments": "Aucun paiement pour l’instant."
-            }
+            },
+            "privateChat": "Discussion privée"
         },
         "chit": {
             "settings": "Paramètres CHIT",

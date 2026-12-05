@@ -7,6 +7,7 @@ import {
 import { describe, expect, test } from "vitest";
 import type { HistoryState } from "./transactionHistoryState.svelte";
 import {
+    activityExplorerUrl,
     activityId,
     allActivityPage,
     displayDecimals,
@@ -217,6 +218,32 @@ describe("activity ids", () => {
         expect(activityId("a", 1n)).not.toBe(activityId("b", 1n));
         expect(parseActivityId("42")).toBeUndefined();
         expect(parseActivityId("ledger:x")).toBeUndefined();
+    });
+});
+
+describe("a history row's explorer link", () => {
+    const tokens = new Map([
+        ["icp-ledger", { transactionUrlFormat: "https://icp.example/tx/{block_index}" }],
+        ["chat-ledger", { transactionUrlFormat: "https://chat.example/{transaction_index}" }],
+        ["no-explorer", { transactionUrlFormat: "" }],
+    ]);
+
+    test("invariant: it opens exactly that transaction, on its own token's ledger", () => {
+        expect(activityExplorerUrl(activityId("icp-ledger", 42n), tokens)).toBe(
+            "https://icp.example/tx/42",
+        );
+        // the same block index on another ledger is another transaction, on that token's explorer
+        expect(activityExplorerUrl(activityId("chat-ledger", 42n), tokens)).toBe(
+            "https://chat.example/42",
+        );
+        expect(activityExplorerUrl(activityId("chat-ledger", 7n), tokens)).toBe(
+            "https://chat.example/7",
+        );
+    });
+
+    test("no link for a token without an explorer, or one the app doesn't know", () => {
+        expect(activityExplorerUrl(activityId("no-explorer", 1n), tokens)).toBeUndefined();
+        expect(activityExplorerUrl(activityId("unknown", 1n), tokens)).toBeUndefined();
     });
 });
 
