@@ -8,7 +8,9 @@
      with onReact / onReactPicker, and Reply / Edit only with onReply / onEdit.
      Native (design notes §3.3): `mirror` puts a sent run at the inline end with mirrored corners, `avatarSize` 28, and
      `swipeStyle="inset"` the native swipe (the hint in the freed space, armed at 60px), `hoverBar={false}` no hover bar,
-     `pressVibration={false}` no vibration of its own on a long-press (the host plays its haptic as the menu opens). The host may set
+     `pressVibration={false}` no vibration of its own on a long-press (the host plays its haptic as the menu opens), and
+     `pressScale` the message easing down to 0.95 halfway through a touch hold (150ms), back on release or a move, and
+     at full size as the menu opens (its copy plays the way back: MessageLongPressMenu; by hand, #10836). The host may set
      `--group-gap` (the avatar's gap), `--group-ring` (the avatar's ring), and the marked row's tint: `--message-mark`
      (its colour), `--message-mark-start` / `--message-mark-end` (how far it reaches past the message) and
      `--message-mark-radius`.
@@ -106,6 +108,9 @@
     /** A short vibration as a touch long-press opens the message's menu (web). Off where the host plays its own haptic
      *  as it opens the menu (native), so a long-press gives one. */
     pressVibration?: boolean;
+    /** A touch hold's feedback (native): the message eases down to 0.95 halfway through the hold, and back on release
+     *  or a move; at full size again as the menu opens. None under reduced motion. */
+    pressScale?: boolean;
     /**
      * The host's own message kinds (by hand, 2026-11-25): a `kind: 'custom'` message is drawn by the snippet for its
      * `customKind`, given the message's index, full width in the column; one with no snippet shows its `fallback` in a
@@ -144,6 +149,7 @@
     swipeStyle = 'gutter',
     hoverBar = true,
     pressVibration = true,
+    pressScale = false,
     customContent = {},
   }: Props = $props();
   const t = useT();
@@ -171,6 +177,9 @@
   let pending: number | null = null;
   let hoverTimer: ReturnType<typeof setTimeout> | undefined;
   let pressTimer: ReturnType<typeof setTimeout> | undefined;
+  let shrinkTimer: ReturnType<typeof setTimeout> | undefined;
+  // the row eased down by a touch hold (pressScale)
+  let shrunk: HTMLElement | null = null;
   let wheelTimer: ReturnType<typeof setTimeout> | undefined;
   let pressFired = false;
   let justSwiped = 0;
@@ -182,6 +191,7 @@
     clearTimeout(hoverTimer);
     clearTimeout(pressTimer);
     clearTimeout(wheelTimer);
+    clearTimeout(shrinkTimer);
   });
 
   const quickReactions = $derived((recentReactions.length ? recentReactions : ['👍', '❤️', '😂']).slice(0, 3));
@@ -423,6 +433,8 @@
       pressFired = false;
       return;
     }
+    // the platform's own long-press can come first
+    unshrink(false);
     openMenu(i, { point: { x: e.clientX, y: e.clientY } });
   }
 
@@ -434,20 +446,52 @@
     }
   }
 
+  // a touch hold's feedback (pressScale, as the old mobile tree's long-press): halfway through the hold the row eases
+  // down to 0.95 (150ms ease-out)
+  const PRESS_MS = 500;
+  const PRESS_SCALE_MS = 150;
+
+  function shrinkAfter(i: number) {
+    clearTimeout(shrinkTimer);
+    if (!pressScale || reducedMotion()) return;
+    shrinkTimer = setTimeout(() => {
+      const el = rows[i];
+      if (!el) return;
+      shrunk = el;
+      el.style.transition = `scale ${PRESS_SCALE_MS}ms ease-out`;
+      el.style.scale = '0.95';
+    }, PRESS_MS / 2);
+  }
+
+  // back to full size: eased on a release or a move; at once as the menu opens, so it measures and copies the message
+  // at its size (the copy plays the way back)
+  function unshrink(eased: boolean) {
+    clearTimeout(shrinkTimer);
+    const el = shrunk;
+    shrunk = null;
+    if (!el) return;
+    el.style.transition = eased ? `scale ${PRESS_SCALE_MS}ms ease-out` : 'none';
+    el.style.scale = '';
+  }
+
   function pointerDown(e: PointerEvent, i: number, m: GroupMessage) {
     touch = e.pointerType === 'touch';
     if (!menuable(m)) return;
     if (e.pointerType === 'mouse' && (e.button !== 0 || (e.target as Element).closest?.('a,button,input,textarea,[role=button],[data-msg-acts],[role=slider]'))) return;
     gesture = { x: e.clientX, y: e.clientY, i, swiping: false, id: e.pointerId, type: e.pointerType };
     clearTimeout(pressTimer);
-    if (touch)
+    unshrink(false);
+    if (touch) {
+      shrinkAfter(i);
       pressTimer = setTimeout(() => {
         if (!gesture || gesture.swiping) return;
         pressFired = true;
         if (pressVibration) navigator.vibrate?.(8);
+        unshrink(false);
         openMenu(i, { touch: true });
         gesture = null;
-      }, 500);
+      }, PRESS_MS);
+    }
   }
 
   function pointerMove(e: PointerEvent, i: number, m: GroupMessage) {
@@ -457,12 +501,14 @@
     if (!g.swiping) {
       if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
         clearTimeout(pressTimer);
+        unshrink(true);
         gesture = null;
         return;
       }
       if (!(Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy))) return;
       g.swiping = true;
       clearTimeout(pressTimer);
+      unshrink(false);
       hover = -1;
       try {
         rows[i].setPointerCapture(e.pointerId);
@@ -477,6 +523,7 @@
 
   function pointerUp(i: number, m: GroupMessage) {
     clearTimeout(pressTimer);
+    unshrink(true);
     const g = gesture;
     gesture = null;
     if (!g || g.i !== i || !g.swiping) return;

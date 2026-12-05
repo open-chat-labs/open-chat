@@ -1991,6 +1991,7 @@
                                             swipeStyle="inset"
                                             hoverBar={false}
                                             pressVibration={false}
+                                            pressScale
                                             marked={searchMatch ||
                                             quoted ||
                                             (args.focusIndex === msg.messageIndex && !failed) ||

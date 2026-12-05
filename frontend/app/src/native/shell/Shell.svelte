@@ -75,6 +75,7 @@
     import {
         ToastQueue,
         type PendingToast,
+        type ToastAction,
         type ToastUndo,
     } from "@openchat/ui/src/native/toastQueue.svelte";
     import { toastStore } from "@src/stores/toast";
@@ -608,7 +609,7 @@
         if (url !== undefined) navigate(url, "dismiss");
     }
 
-    function showToast(message: string, undo?: ToastUndo): () => void {
+    function showToast(message: string, undo?: ToastUndo | ToastAction): () => void {
         toastStore.hideToast();
         return toasts.show(message, undo);
     }

@@ -377,6 +377,7 @@
                                     mirror
                                     hoverBar={false}
                                     pressVibration={false}
+                                    pressScale
                                     onMessageMenu={(_, pos) => openMenu(evt, pos.el, row.side)}
                                     messages={[message]}
                                 />

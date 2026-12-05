@@ -1,5 +1,5 @@
 import type { BlockContext } from "@client";
-import type { ToastUndo } from "@openchat/ui/src/native/toastQueue.svelte";
+import type { ToastAction, ToastUndo } from "@openchat/ui/src/native/toastQueue.svelte";
 import { PendingRemovals } from "@src/logic/chats/pendingRemovals.svelte";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { blockFromProfile } from "./profileBlock";
@@ -12,9 +12,9 @@ function setup() {
         blockUserInContext: vi.fn(async () => true),
         unblockUserInContext: vi.fn(async () => true),
     };
-    let undo: ToastUndo | undefined;
+    let undo: ToastUndo | ToastAction | undefined;
     const context = {
-        toast: vi.fn((_: string, u?: ToastUndo) => {
+        toast: vi.fn((_: string, u?: ToastUndo | ToastAction) => {
             undo = u;
             return () => {};
         }),

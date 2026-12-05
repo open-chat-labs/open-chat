@@ -1694,3 +1694,10 @@
 - `ThreadList`: `tabsSize` (optional, `md` by default): All / Unread's `SegmentedTabs` size, `sm` for the compact bar. `meta.json` (`tabsSize`).
 - Used by the app: a native thread shows the native page header (the platform's back) over the panel, and the native threads list has the compact All / Unread.
 - Not in the design export: the prototype's native thread and threads list are drawn inline.
+
+## 2026-12-03 — MessageGroup press feedback, a toast action in place of Undo (#10836), by hand
+- `MessageGroup`: `pressScale` (default off): halfway through a touch hold (250ms of the 500ms) the message's row eases down to 0.95 (150ms ease-out), back on release or a move; it snaps back to full size just before the menu opens, so the menu measures and copies it at its size. None under reduced motion. `meta.json` updated.
+- `MessageLongPressMenu`: the message's copy eases in from 0.95 (150ms ease-out, none under reduced motion), the way back from the hold.
+- `ToastQueue.show` takes a `ToastAction` (`{ label, run }`) in place of an Undo: the toast shows `actionLabel` (`NativeToast`) with the check icon (`Toasts`), stays 5s, and goes as the action runs. `meta.json` updated (`Toasts`).
+- Used by the app: the native conversation's long-press (the old mobile tree's press feedback), and the native reminder toast's View, which opens the OpenChat Bot's DM.
+- Not in the design export: to take back to it.
