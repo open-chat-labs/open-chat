@@ -127,11 +127,18 @@ describe("selectLayout with the native flag", () => {
     });
 
     test("the stored override beats the automatic rule in a browser", () => {
-        expect(selectLayout(inputs({ ...phone, override: "desktop" }))).toBe("v1");
-        expect(selectLayout(inputs({ ...phone, override: "desktop", webLayoutFlag: "v3" }))).toBe(
-            "v3",
-        );
+        const portrait = { ...tablet, width: 820, override: "desktop" as const };
+        expect(selectLayout(inputs(portrait))).toBe("v1");
+        expect(selectLayout(inputs({ ...portrait, webLayoutFlag: "v3" }))).toBe("v3");
         expect(selectLayout(inputs({ ...native, override: "mobile" }))).toBe("v4");
+    });
+
+    // invariant 3 (#10833): the desktop site has no narrow layout, so on a phone its "Switch to
+    // mobile site" is out of reach; a phone that stored "desktop" keeps the native tree
+    test("a phone's stored desktop override is ignored", () => {
+        expect(selectLayout(inputs({ ...phone, override: "desktop", webLayoutFlag: "v3" }))).toBe(
+            "v4",
+        );
     });
 });
 
@@ -195,9 +202,11 @@ describe("the stored layout override", () => {
 describe("the site settings offer to switch to", () => {
     const native = { nativeLayoutFlag: "v4", webLayoutFlag: "v3" };
     const phone = { ...native, width: 400, coarsePointer: true, canHover: false };
+    const tablet = { ...phone, width: 820 };
 
-    test("a phone's browser on the native tree is offered the desktop site", () => {
-        expect(siteSwitchOffered({ layout: "v4", inputs: inputs(phone) })).toBe("desktop");
+    test("a tablet's browser on the native tree is offered the desktop site, a phone's isn't", () => {
+        expect(siteSwitchOffered({ layout: "v4", inputs: inputs(tablet) })).toBe("desktop");
+        expect(siteSwitchOffered({ layout: "v4", inputs: inputs(phone) })).toBeUndefined();
     });
 
     test("the desktop site is offered the mobile one, from a website page too", () => {
@@ -212,7 +221,7 @@ describe("the site settings offer to switch to", () => {
         expect(siteSwitchOffered(web)).toBeUndefined();
         // invariant 2 (#10833): a switch is offered only when the tree it lands on offers the
         // switch back; the old desktop tree (v1, a build without the new web UI) has none
-        const noWebUi = { ...phone, webLayoutFlag: undefined };
+        const noWebUi = { ...tablet, webLayoutFlag: undefined };
         expect(siteSwitchOffered({ layout: "v4", inputs: inputs(noWebUi) })).toBeUndefined();
     });
 });
