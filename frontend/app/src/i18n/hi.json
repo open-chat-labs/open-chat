@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "इस प्रवेश द्वार का हर {interval} पर पुनः मूल्यांकन किया जाएगा",
         "gate": "प्रवेश द्वार",
         "gateCheckFailed": "प्रवेश द्वार नहीं मिला",
+        "refusedRequirement": "शामिल होने की कोशिश के समय पूरा नहीं हुआ",
         "gateInvalid": "प्रवेश द्वार अमान्य है",
         "join": "जोड़ना",
         "joined": "आप {name} से जुड़ गए",
@@ -215,6 +216,10 @@
         "unlinkFailed": "खाते को अनलिंक नहीं किया जा सका"
     },
     "builders": {
+        "noTokens": {
+            "title": "आपके पास अभी कोई टोकन नहीं है",
+            "body": "पहले अपने वॉलेट में कुछ टोकन प्राप्त करें, फिर आप उन्हें भेज सकते हैं, इनाम दे सकते हैं या स्वैप का ऑफ़र कर सकते हैं।"
+        },
         "paymentRefused": "इसे संलग्न नहीं किया जा सकता। राशि और अपना बैलेंस जाँचें, फिर से कोशिश करें।",
         "replace": {
             "confirm": "बदलें",
@@ -317,6 +322,7 @@
             "title": "बॉट को समुदाय में जोड़ें",
             "titleDirect": "इस बॉट के साथ बातचीत करने के लिए अनुमतियाँ चुनें"
         },
+        "badge": "बॉट",
         "builder": {
             "addAnother": "एक और जोड़ें",
             "addChoice": "कोई विकल्प जोड़ें",
@@ -559,6 +565,7 @@
             "select": "अपडेट करने के लिए बॉट का चयन करें",
             "title": "{name} अपडेट करें"
         },
+        "usedCommand": "{user} ने /{command} का उपयोग किया",
         "view": {
             "close": "बंद करना",
             "title": "बॉट विवरण"
@@ -1415,6 +1422,7 @@
         "searchForCommunityMember": "समुदाय के सदस्य को खोजें",
         "searchForUser": "किसी उपयोगकर्ता को खोजें",
         "shareTab": "शेयर करना",
+        "shareToChat": "चैट में शेयर करें",
         "tooManyInvites": "आपके पास केवल 100 उत्कृष्ट निमंत्रण हो सकते हैं",
         "update": "अद्यतन करें {level}",
         "updateInfo": "{level} जानकारी अपडेट करें",
@@ -2459,7 +2467,6 @@
             "resetLink": "लिंक रीसेट करें",
             "resetHelp": "मौजूदा लिंक काम करना बंद कर देगा। जो पहले से जुड़ चुके हैं, वे बने रहेंगे।",
             "linkReset": "लिंक रीसेट किया गया",
-            "gatesIgnored": "लिंक से जुड़ने वालों पर एक्सेस शर्तें लागू नहीं होतीं।",
             "linkFailed": "आमंत्रण लिंक लोड नहीं हो सका।",
             "retry": "फिर से कोशिश करें",
             "notAllowed": {
@@ -2918,10 +2925,12 @@
                     "changeRoles": "सदस्यों की भूमिकाएँ बदलें",
                     "updateGroup": "ग्रुप की जानकारी बदलें",
                     "inviteUsers": "लोगों को आमंत्रित करें",
+                    "addMembers": "सदस्य जोड़ें",
                     "removeMembers": "सदस्यों को हटाएँ या ब्लॉक करें",
                     "deleteMessages": "संदेश हटाएँ",
                     "pinMessages": "संदेश पिन करें",
                     "reactToMessages": "संदेशों पर प्रतिक्रिया दें",
+                    "tipMessages": "संदेशों पर टिप दें",
                     "mentionAllMembers": "@everyone का उल्लेख करें",
                     "startVideoCall": "कॉल शुरू करें"
                 },
@@ -3303,6 +3312,7 @@
         "votersPublic": "मतदाता सार्वजनिक होंगे"
     },
     "preferredLanguage": "पसंदीदा भाषा",
+    "preferredLanguageCaps": "भाषा",
     "premiumItem": {
         "botEmojis": "बॉट इमोजी पैक",
         "customProfileBackground": "कस्टम प्रोफ़ाइल पृष्ठभूमि",
@@ -3368,6 +3378,29 @@
     },
     "profile": {
         "block": "ब्लॉक करें",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "प्रोफ़ाइल संपादित करें",
+            "lifetimeDiamond": "आजीवन Diamond",
+            "role": {
+                "channel": {
+                    "admin": "चैनल के व्यवस्थापक",
+                    "moderator": "चैनल के मॉडरेटर",
+                    "owner": "चैनल के मालिक"
+                },
+                "community": {
+                    "admin": "समुदाय के व्यवस्थापक",
+                    "moderator": "समुदाय के मॉडरेटर",
+                    "owner": "समुदाय के मालिक"
+                },
+                "group": {
+                    "admin": "समूह के व्यवस्थापक",
+                    "moderator": "समूह के मॉडरेटर",
+                    "owner": "समूह के मालिक"
+                }
+            },
+            "streak": "{days} दिन की स्ट्रीक"
+        },
         "chat": "बात करना",
         "communities": "समुदाय",
         "earnMore": "अधिक कमाएं",

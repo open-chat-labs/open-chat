@@ -5,7 +5,9 @@ import {
     isUniquePersonGate,
     type EnhancedAccessGate,
     type EnhancedLeafGate,
+    type GateCheckFailedReason,
     type GateCheckSucceeded,
+    type LeafGate,
     type OpenChat,
 } from "@client";
 import { createSubscriber, SvelteMap, SvelteSet } from "svelte/reactivity";
@@ -14,7 +16,45 @@ export type EvaluatedLeafGate = EnhancedLeafGate & {
     satisfied: boolean;
     // the leaf's index in its composite gate, which is what the backend expects as compositeGateIndex
     originalIndex: number;
+    // the backend refused the join for this requirement (GateEvaluation's `refusal`), so it isn't
+    // satisfied, whatever the app's own figures say
+    refused?: boolean;
 };
+
+// The requirements each reason the backend refuses a join for names
+const REFUSED: Record<GateCheckFailedReason, LeafGate["kind"][]> = {
+    not_diamond: ["diamond_gate"],
+    not_lifetime_diamond: ["lifetime_diamond_gate"],
+    no_sns_neuron_found: ["neuron_gate"],
+    dissolve_delay_not_met: ["neuron_gate"],
+    min_stake_not_met: ["neuron_gate"],
+    payment_failed: ["payment_gate"],
+    insufficient_balance: ["token_balance_gate"],
+    failed_verified_credential_check: ["credential_gate"],
+    no_unique_person_proof: ["unique_person_gate"],
+    locked: ["locked_gate"],
+    not_referred_by_member: ["referred_by_member_gate"],
+    chit_earned_too_low: ["chit_earned_gate"],
+};
+
+/** Whether the backend's reason for refusing a join (`refusal`) names this requirement. */
+export function refusedBy(
+    leaf: { kind: LeafGate["kind"] },
+    refusal: GateCheckFailedReason | undefined,
+): boolean {
+    return refusal !== undefined && REFUSED[refusal].includes(leaf.kind);
+}
+
+/**
+ * Whether a refusal names any requirement of the gates a join asks for that the user is shown
+ * (not unique person, which is hidden): without one there's nothing to mark unmet.
+ */
+export function refusalNamesRequirement(
+    gates: EnhancedAccessGate[],
+    refusal: GateCheckFailedReason,
+): boolean {
+    return gates.some((gate) => gateLeaves(gate).some((leaf) => refusedBy(leaf, refusal)));
+}
 
 /**
  * Walks the user through the gates they must meet before a join, one gate per level (community, then channel),
@@ -29,6 +69,8 @@ export class GateEvaluation {
     #credentials: string[] = [];
     #paymentApprovals = new SvelteMap<string, { amount: bigint; approvalFee: bigint }>();
     #compositeGateIndex: number | undefined;
+    // why the backend refused the join last time, until the user checks again (clearRefusal)
+    #refusal = $state<GateCheckFailedReason | undefined>();
     // Re-evaluates the leaves when a balance or the user changes, e.g. a top-up or a Diamond
     // purchase part way through. Both stores emit on subscribe, which is skipped.
     #subscribe = createSubscriber((update) => {
@@ -39,9 +81,18 @@ export class GateEvaluation {
         return () => unsubs.forEach((unsub) => unsub());
     });
 
-    constructor(client: Pick<OpenChat, "doesUserMeetAccessGate">, gates: EnhancedAccessGate[]) {
+    /**
+     * `refusal`: why the backend refused this join, when it did. The requirements it names aren't
+     * satisfied (`refused` leaves), and a gate with one is evaluated even if the app finds it met.
+     */
+    constructor(
+        client: Pick<OpenChat, "doesUserMeetAccessGate">,
+        gates: EnhancedAccessGate[],
+        refusal?: GateCheckFailedReason,
+    ) {
         this.#client = client;
         this.#gates = gates;
+        this.#refusal = refusal;
         this.#index = this.#nextUnmet(0);
     }
 
@@ -58,7 +109,7 @@ export class GateEvaluation {
     /** The current gate's leaves, satisfied ones first */
     get leaves(): EvaluatedLeafGate[] {
         return this.#leaves
-            .map((g) => ({ ...g, satisfied: this.#satisfied(g) }))
+            .map((g) => ({ ...g, satisfied: this.#satisfied(g), refused: this.#refused(g) }))
             .toSorted((a, b) => Number(b.satisfied) - Number(a.satisfied));
     }
 
@@ -82,6 +133,11 @@ export class GateEvaluation {
         return !this.complete && !this.#done.has(leaf.originalIndex);
     }
 
+    /** The user checks again (fresh balances, a Diamond membership): the refusal no longer stands. */
+    clearRefusal(): void {
+        this.#refusal = undefined;
+    }
+
     balanceAfterCurrentCommitments(ledger: string, balance: bigint): bigint {
         return balance - (this.#paymentApprovals.get(ledger)?.amount ?? 0n);
     }
@@ -95,6 +151,20 @@ export class GateEvaluation {
         if (gate === undefined) return new Map();
         this.#subscribe();
         return paymentShortfalls(gate, this.leaves, (ledger) =>
+            this.balanceAfterCurrentCommitments(ledger, cryptoBalanceStore.value.get(ledger) ?? 0n),
+        );
+    }
+
+    /**
+     * How far the wallet falls short of each of the current gate's payments (`paymentShortfalls`)
+     * and balance requirements (`balanceShortfalls`: a balance counts what the join pays from its
+     * ledger), by the leaf's originalIndex.
+     */
+    get shortfalls(): Map<number, bigint> {
+        const gate = this.gate;
+        if (gate === undefined) return new Map();
+        this.#subscribe();
+        return gateShortfalls(gate, this.leaves, (ledger) =>
             this.balanceAfterCurrentCommitments(ledger, cryptoBalanceStore.value.get(ledger) ?? 0n),
         );
     }
@@ -169,12 +239,23 @@ export class GateEvaluation {
 
     #nextUnmet(from: number): number {
         let i = from;
-        while (i < this.#gates.length && this.#client.doesUserMeetAccessGate(this.#gates[i])) i++;
+        while (
+            i < this.#gates.length &&
+            !gateLeaves(this.#gates[i]).some((leaf) => refusedBy(leaf, this.#refusal)) &&
+            this.#client.doesUserMeetAccessGate(this.#gates[i])
+        )
+            i++;
         return i;
+    }
+
+    // refused, until the user satisfies it here (a credential verified …)
+    #refused(leaf: EnhancedLeafGate & { originalIndex: number }): boolean {
+        return !this.#done.has(leaf.originalIndex) && refusedBy(leaf, this.#refusal);
     }
 
     #satisfied(leaf: EnhancedLeafGate & { originalIndex: number }): boolean {
         if (this.#done.has(leaf.originalIndex)) return true;
+        if (this.#refused(leaf)) return false;
         this.#subscribe();
         if (leaf.kind === "token_balance_gate") {
             const balance = cryptoBalanceStore.value.get(leaf.ledgerCanister) ?? 0n;
@@ -232,6 +313,47 @@ export function paymentShortfalls(
         const needed = any ? p.amount : (owed.get(p.ledgerCanister) ?? 0n);
         const left = available(p.ledgerCanister);
         if (needed > left) shortfalls.set(p.originalIndex, needed - left);
+    }
+    return shortfalls;
+}
+
+/** A gate's payment and balance shortfalls together, by the leaf's originalIndex. */
+export function gateShortfalls(
+    gate: EnhancedAccessGate,
+    leaves: EvaluatedLeafGate[],
+    available: (ledger: string) => bigint,
+): Map<number, bigint> {
+    return new Map([
+        ...paymentShortfalls(gate, leaves, available),
+        ...balanceShortfalls(gate, leaves, available),
+    ]);
+}
+
+/**
+ * How far each of a gate's balance requirements is short, by the leaf's originalIndex; one the
+ * wallet meets isn't in it. `available` is what a ledger's balance has left for this gate (after
+ * an earlier level's payments). An "all" gate's payments still to make come out of the same
+ * balance, so they're counted against it; in an "any" gate the balance is a way in of its own,
+ * with nothing paid.
+ */
+export function balanceShortfalls(
+    gate: EnhancedAccessGate,
+    leaves: EvaluatedLeafGate[],
+    available: (ledger: string) => bigint,
+): Map<number, bigint> {
+    const any = isCompositeGate(gate) && gate.operator === "or";
+    const paying = new Map<string, bigint>();
+    if (!any) {
+        for (const l of leaves) {
+            if (l.kind !== "payment_gate" || l.satisfied) continue;
+            paying.set(l.ledgerCanister, (paying.get(l.ledgerCanister) ?? 0n) + l.amount);
+        }
+    }
+    const shortfalls = new Map<number, bigint>();
+    for (const l of leaves) {
+        if (l.kind !== "token_balance_gate") continue;
+        const left = available(l.ledgerCanister) - (paying.get(l.ledgerCanister) ?? 0n);
+        if (left < l.minBalance) shortfalls.set(l.originalIndex, l.minBalance - left);
     }
     return shortfalls;
 }

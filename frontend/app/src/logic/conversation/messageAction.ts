@@ -35,6 +35,7 @@ export type MessageActionClient = Pick<
     | "replyPrivately"
     | "retrySendMessage"
     | "revealBlockedMessage"
+    | "toggleProposalFilterMessageExpansion"
     | "peekDeletedMessage"
     | "translateMessage"
     | "undeleteMessage"
@@ -237,8 +238,10 @@ export async function messageAction(
             }
             if (target.confirmDelete) return { kind: "ask", dialog: { kind: "delete", evt } };
             return { kind: "deleted", ok: await deleteMessage(client, context, evt) };
+        case "collapse_proposal":
+            client.toggleProposalFilterMessageExpansion(msg.messageId, false);
+            return DONE;
         default:
-            // not carried out here yet (a proposal's)
             return DONE;
     }
 }

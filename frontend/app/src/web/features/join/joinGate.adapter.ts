@@ -1,4 +1,5 @@
 import {
+    i18nKey,
     isCompositeGate,
     type EnhancedAccessGate,
     type EnhancedTokenDetails,
@@ -15,12 +16,15 @@ import { diamondWalletTokens, units } from "../diamond/diamond.adapter";
 // channel's). Each row's id is its leaf's `originalIndex`, which the dialog hands back with a
 // payment, so the payment approved is the gate's own amount (logic/join/joinGate), never the
 // dialog's number. A requirement the dialog has no row of its own for shows as `other`, met or
-// not as the app found it.
+// not as the app found it; a credential's row offers to verify it. A requirement the backend
+// refused the join for (the leaf's `refused`) shows not met, saying so.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type JoinGateProps = {
     community: { name: string };
+    /** "Join channel", "Join community" …: the gate's level. */
+    title: string;
     rule: "all" | "any";
     gates: Gate[];
     tokens: WalletToken[];
@@ -41,7 +45,14 @@ function other(leaf: EvaluatedLeafGate, text: (key: ResourceKey) => string): Gat
         detail: requirement.detail === undefined ? undefined : text(requirement.detail),
         met: leaf.satisfied,
         icon: requirement.icon,
+        ...(leaf.kind === "credential_gate" && !leaf.satisfied
+            ? { action: text(i18nKey("access.verify")) }
+            : {}),
     };
+}
+
+function refusedRow(leaf: EvaluatedLeafGate, gate: Gate, text: (key: ResourceKey) => string): Gate {
+    return leaf.refused ? { ...gate, refused: text(i18nKey("access.refusedRequirement")) } : gate;
 }
 
 function row(
@@ -70,6 +81,7 @@ function row(
         }
         case "token_balance_gate": {
             const token = tokens.get(leaf.ledgerCanister);
+            const shortfall = shortfalls.get(leaf.originalIndex);
             return token === undefined
                 ? other(leaf, text)
                 : {
@@ -78,6 +90,9 @@ function row(
                       symbol: token.symbol,
                       ledger: token.ledger,
                       amount: units(leaf.minBalance, token.decimals),
+                      ...(shortfall === undefined
+                          ? {}
+                          : { short: units(shortfall, token.decimals) }),
                   };
         }
         case "neuron_gate":
@@ -93,8 +108,9 @@ function row(
 
 /**
  * The dialog's props for a gate and its leaves (GateEvaluation's), with the user's tokens. A
- * payment in `shortfalls` (GateEvaluation's paymentShortfalls: the payments on a ledger counted
- * together) shows as short by that much, so the dialog doesn't offer a join the wallet can't pay for.
+ * payment or balance in `shortfalls` (GateEvaluation's: the payments on a ledger counted
+ * together, and a balance after them) shows as short by that much, so the dialog doesn't offer a
+ * join the wallet can't pay for or that would leave a balance short.
  */
 export function joinGateProps(
     gate: EnhancedAccessGate,
@@ -111,8 +127,9 @@ export function joinGateProps(
     const held = [...ledgers].flatMap((ledger) => tokens.get(ledger) ?? []);
     return {
         community: { name: gate.collectionName },
+        title: text(i18nKey("joinGroup", undefined, gate.level, true)),
         rule: isCompositeGate(gate) && gate.operator === "or" ? "any" : "all",
-        gates: leaves.map((leaf) => row(leaf, tokens, text, shortfalls)),
+        gates: leaves.map((leaf) => refusedRow(leaf, row(leaf, tokens, text, shortfalls), text)),
         tokens: diamondWalletTokens(held),
         recheckDays:
             gate.expiry === undefined ? undefined : Math.round(Number(gate.expiry) / DAY_MS),

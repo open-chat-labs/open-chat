@@ -1,4 +1,5 @@
 import { i18nKey, type OpenChat } from "@client";
+import { refusalNamesRequirement } from "@src/logic/access/gateEvaluation.svelte";
 import {
     beginJoin,
     joinFailure,
@@ -16,7 +17,8 @@ import type { LocalDialog } from "../app/dialogs";
 
 /**
  * What the web tree shows for a join's next step: the requirements in the join gate dialog (in
- * place of one already open, or of the rules dialog `from`, over its backdrop), "You joined …"
+ * place of one already open, or of the rules dialog `from`, over its backdrop), as it does on a
+ * gate the backend found unmet, with the requirement it names not met, "You joined …"
  * (`name`: what the user joined from, the target's own name unless given), or why it failed. A
  * guest's join opens sign-in by itself (the client moves the identity state to logging_in), and a
  * dismissed PIN prompt says nothing.
@@ -28,18 +30,29 @@ export function showJoinStep(
     name: string = joinTargetName(target),
     from?: LocalDialog,
 ): void {
+    const showGates = (gate: LocalDialog) => {
+        if (from !== undefined) dialogs.handOff(from, gate, "scrim");
+        else dialogs.replace(gate, (open) => open.kind === "join_gate");
+    };
     switch (step.kind) {
-        case "evaluate_gates": {
-            const gate: LocalDialog = { kind: "join_gate", target, gates: step.gates, name };
-            if (from !== undefined) dialogs.handOff(from, gate, "scrim");
-            else dialogs.replace(gate, (open) => open.kind === "join_gate");
+        case "evaluate_gates":
+            showGates({ kind: "join_gate", target, gates: step.gates, name });
             break;
-        }
         case "joined":
             toastStore.showSuccessToast(i18nKey("access.joined", { name }));
             break;
         case "gate_check_failed":
-            toastStore.showFailureToast(joinFailure(step));
+            if (refusalNamesRequirement(step.gates, step.reason)) {
+                showGates({
+                    kind: "join_gate",
+                    target,
+                    gates: step.gates,
+                    name,
+                    refusal: step.reason,
+                });
+            } else {
+                toastStore.showFailureToast(joinFailure(step));
+            }
             break;
         case "failed":
             toastStore.showFailureToast(joinFailure(step));

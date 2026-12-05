@@ -126,7 +126,7 @@ export const rightScreens: Screens<RightRegion> = {
     thread: () => import("../thread/ThreadScreen.svelte"),
 
     // a proposals group's filters (phase 4, 4a)
-    proposal_filters: undefined,
+    proposal_filters: () => import("../conversation/ProposalFiltersScreen.svelte"),
 
     // the old desktop Explore's filters. Not used: Explore (8a) is full width, with its language
     // filter in place

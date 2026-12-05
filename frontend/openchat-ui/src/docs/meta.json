@@ -453,6 +453,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": ""
+      },
+      {
+        "name": "muted",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "count only: grey, not the accent (a muted chat's or thread's unread count)."
       }
     ],
     "group": "library"
@@ -477,6 +488,17 @@
         "required": true,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "body",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The text as the host renders it (markdown, links), shown in its place."
       },
       {
         "name": "tone",
@@ -838,6 +860,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": ""
+      },
+      {
+        "name": "typing",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A bot still working on its reply: TypingIndicator's bubble in the bubble's place, `text` its label."
       },
       {
         "name": "edited",
@@ -2633,6 +2666,17 @@
         "doc": "The preview's text as the host renders it (markdown, mentions), shown in its place; plain text without it."
       },
       {
+        "name": "previewAuthorLoading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The preview's author (a group's latest message's sender) is still loading: a shimmer (SkeletonText) in place of their name, before the preview, which then leaves the name out."
+      },
+      {
         "name": "time",
         "type": "string",
         "default": "10:48",
@@ -3344,6 +3388,17 @@
         "doc": ""
       },
       {
+        "name": "textDisabled",
+        "type": "ComposerProps['textDisabled']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The text box can't be written in (a chat that takes no text), passed to the composer (see MessageComposer)."
+      },
+      {
         "name": "text",
         "type": "string",
         "default": null,
@@ -3471,6 +3526,28 @@
         "required": false,
         "componentDefault": null,
         "doc": "Called when the banner's action (`bannerAction`) is pressed (by hand)."
+      },
+      {
+        "name": "bannerBody",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The banner's text as the host renders it (Banner's `body`)."
+      },
+      {
+        "name": "onBannerDismiss",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Shows a dismiss (×) on the banner; called when it's pressed."
       },
       {
         "name": "onSend",
@@ -5531,6 +5608,17 @@
         "doc": ""
       },
       {
+        "name": "botBadge",
+        "type": "string",
+        "default": "",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "The sender is a bot: the bot mark after the name, labelled by this (resource key or literal text)."
+      },
+      {
         "name": "avatarSpace",
         "type": "boolean",
         "default": false,
@@ -6014,6 +6102,85 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      }
+    ],
+    "group": "library"
+  },
+  {
+    "name": "PinBoxes",
+    "source": "lib/WalletSend.dc.html (its PIN step), by hand (2026-12-03)",
+    "hash": "",
+    "description": "A masked PIN as a row of boxes over one invisible input (typing, paste and one-time-code autofill): digits only, a dot in each box once its digit is in, the next box ringed in the accent while focused, all in the danger colour with `error`. WalletSend's PIN step and the app's PIN prompts.",
+    "preview": {
+      "width": 360,
+      "height": 80
+    },
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": null,
+        "required": true,
+        "doc": "The digits so far."
+      },
+      {
+        "name": "length",
+        "type": "number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": "PIN_LENGTH (6)",
+        "required": false,
+        "doc": "How many digits."
+      },
+      {
+        "name": "error",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": "false",
+        "required": false,
+        "doc": "The PIN was refused (a wrong PIN): the boxes turn the danger colour."
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": null,
+        "required": true,
+        "doc": "Resource key (or literal text): the field's accessible name."
+      },
+      {
+        "name": "onInput",
+        "type": "(pin: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": null,
+        "required": true,
+        "doc": "The digits as typed, pasted or autofilled: digits only, at most `length`."
+      },
+      {
+        "name": "onComplete",
+        "type": "(pin: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": null,
+        "required": false,
+        "doc": "All `length` digits are in."
       }
     ],
     "group": "library"
@@ -8313,14 +8480,14 @@
       },
       {
         "name": "chats",
-        "type": "{ id: string; name: string; kind?: string; sub?: string; group?: string; grad: string; radius?: string }[]",
+        "type": "{ id: string; name: string; kind?: string; sub?: string; group?: string; grad: string; radius?: string; avatarUrl?: string }[]",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": ""
+        "doc": "A chat's avatarUrl is its picture over grad; grad alone without one."
       },
       {
         "name": "onSend",
@@ -8332,6 +8499,28 @@
         "required": false,
         "componentDefault": null,
         "doc": "Send to the picked chat: its id, its name (for display) and the optional message."
+      },
+      {
+        "name": "multi",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Tick several chats (footer \"Next · N\"), then one confirm step with one note for all of them, sent with onSendMany."
+      },
+      {
+        "name": "onSendMany",
+        "type": "(v: { chatIds: string[]; chats: string[]; message: string }) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Send, in multi: the ticked chats' ids (each once, in the order ticked), their names and the optional message."
       },
       {
         "name": "onClose",
@@ -9751,7 +9940,7 @@
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": "The other participants: id, name, initial, grad, avatarUrl, muted, speaking (from audio levels), stream (MediaStream)."
+        "doc": "The other participants: id, name, initial, grad, avatarUrl, muted, speaking (from audio levels), stream (MediaStream), demotable (a broadcast's speaker the host can send back to the audience)."
       },
       {
         "name": "self",
@@ -10030,6 +10219,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The host turned that request down."
+      },
+      {
+        "name": "onDemote",
+        "type": "(id: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The host sent that speaker back to the audience: Make viewer on a demotable person's tile."
       }
     ],
     "group": "features"
@@ -10488,6 +10688,28 @@
         "doc": "Server-side search: called as the user types; local title filtering is then off."
       },
       {
+        "name": "searchPending",
+        "type": "SearchKind[]",
+        "default": [],
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "With onSearch, the kinds the host is still looking up: their tabs, and All, show no count until they're in."
+      },
+      {
+        "name": "onNewMessage",
+        "type": "() => boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The empty list's New message: the search takes the focus and the search typed there opens on People. The host answers whether to go on (false: it did something else, such as asking a guest to sign in). Without it the action does nothing."
+      },
+      {
         "name": "showThreads",
         "type": "boolean",
         "default": true,
@@ -10508,6 +10730,17 @@
         "required": false,
         "componentDefault": "0",
         "doc": ""
+      },
+      {
+        "name": "threadsMuted",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Only muted threads are unread: their count is grey, as a muted chat's."
       },
       {
         "name": "threadsAction",
@@ -11300,7 +11533,7 @@
         "section": null,
         "required": false,
         "componentDefault": "['search']",
-        "doc": "Extra icon buttons before the menu; strings are icon names wired through actionHandlers."
+        "doc": "Extra icon buttons before the menu; strings are icon names wired through actionHandlers. An object may carry its label and an unread dot."
       },
       {
         "name": "actionHandlers",
@@ -12485,6 +12718,17 @@
         "doc": ""
       },
       {
+        "name": "muteSpans",
+        "type": "MuteKey[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "['8h', '1w', 'always']",
+        "doc": "The mute lengths offered (all of them by default): a host that can't keep a length leaves it out."
+      },
+      {
         "name": "disappearOn",
         "type": "boolean",
         "default": true,
@@ -13642,25 +13886,47 @@
       },
       {
         "name": "ownerCount",
-        "type": "number",
+        "type": "number | null",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Owner count for the summary line (otherwise counted from `members`)."
+        "doc": "Owner count for the summary line (otherwise counted from `members`); null when it isn't known (the host holds only some members): the line gives the member total alone."
       },
       {
         "name": "adminCount",
-        "type": "number",
+        "type": "number | null",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Admin count for the summary line (otherwise counted from `members`)."
+        "doc": "Admin count for the summary line (otherwise counted from `members`); null as for ownerCount."
+      },
+      {
+        "name": "canLeave",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "The Leave entry (true by default)."
+      },
+      {
+        "name": "canCall",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "The Video call tile (true by default; tileHandlers.video is its action)."
       },
       {
         "name": "botsPart",
@@ -13759,7 +14025,7 @@
         "section": null,
         "required": false,
         "componentDefault": "[]",
-        "doc": "Pinned messages; each needs a `messageId` (passed to onOpenPinned / onUnpin)."
+        "doc": "Pinned messages; each needs a `messageId` (passed to onOpenPinned / onUnpin), and may have its author's picture (`avatarUrl`)."
       },
       {
         "name": "pinnedOnly",
@@ -13804,6 +14070,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "Host-controlled mute; omitted = kept here."
+      },
+      {
+        "name": "muteSpans",
+        "type": "MuteKey[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "['8h', '1w', 'always']",
+        "doc": "The mute lengths offered (all of them by default): a host that can't keep a length leaves it out."
       },
       {
         "name": "muteEveryone",
@@ -14295,6 +14572,17 @@
         "required": false,
         "componentDefault": "[]",
         "doc": "The parts the viewer may see but not change: those pages show plain On/Off status, and 'disappearing', 'history' and 'visibility' lock those switches."
+      },
+      {
+        "name": "addMembers",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Shows the Add members row on the Permissions page: a channel whose members can be added, not only invited."
       },
       {
         "name": "ownerMoves",
@@ -14939,14 +15227,14 @@
       },
       {
         "name": "onResetLink",
-        "type": "() => Promise<{ link: string }>",
+        "type": "() => Promise<{ link: string } | undefined>",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Issue a new link (the old one stops working). Hidden without it."
+        "doc": "Issue a new link (the old one stops working). Resolve `undefined` when nothing was reset and there's nothing to say (the user backed out of the host's confirm). Hidden without it."
       },
       {
         "name": "qr",
@@ -15182,6 +15470,17 @@
         "doc": ""
       },
       {
+        "name": "title",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "'ui.joinGateDialog.title'",
+        "doc": "The dialog's title and its Join (without a payment): what's joined, e.g. \"Join channel\"."
+      },
+      {
         "name": "rule",
         "type": "'all' | 'any'",
         "default": "all",
@@ -15304,6 +15603,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "onAction",
+        "type": "(gate: Gate) => Promise<unknown> | void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "A row's `action` pressed: the host meets the requirement (then passes `met`) or says why it couldn't."
       },
       {
         "name": "onJoin",
@@ -16776,6 +17086,17 @@
         "required": false,
         "componentDefault": "'Message'",
         "doc": ""
+      },
+      {
+        "name": "textDisabled",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The text box can't be written in (a chat that takes no text): it shows the placeholder, disabled, and there's no emoji button (nothing can be typed or pasted in), unless the host takes GIFs: then the button opens the picker on GIFs alone. The + menu and the mic stay."
       },
       {
         "name": "text",
@@ -18513,14 +18834,14 @@
       },
       {
         "name": "pricing",
-        "type": "(token: PrizeToken, amount: number, winners: number) => { fees: number; min: number }",
+        "type": "(token: PrizeToken, amount: bigint, winners: number) => { fees: bigint; min: bigint }",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "The host's prices for `amount` among `winners`: every fee on top of the amount, and the least the amount can be. Without it a fee per winner plus one for the fund, and `minPer` a winner."
+        "doc": "The host's prices for `amount` (in the token's smallest unit) among `winners`: every fee on top of the amount, and the least the amount can be, in the same units. Without it a fee per winner plus one for the fund, and `minPer` a winner."
       },
       {
         "name": "onAttach",
@@ -19209,6 +19530,17 @@
         "doc": "Literal text (the host's translation) in place of a chat setting's own title and hint."
       },
       {
+        "name": "chatAvailability",
+        "type": "Partial<Record<Exclude<keyof ChatSettings, 'ringtone'>, 'disabled' | 'hidden'>>",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "{}",
+        "doc": "Chat settings the user can't change here: 'disabled' shows the toggle greyed out (say why in its chatText hint), 'hidden' leaves the row out."
+      },
+      {
         "name": "themePref",
         "type": "'system' | 'dark' | 'light'",
         "default": null,
@@ -19240,6 +19572,39 @@
         "required": false,
         "componentDefault": "'default'",
         "doc": ""
+      },
+      {
+        "name": "languages",
+        "type": "{ code: string; name: string }[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "The interface's languages, each its code and its own name, for Appearance's language menu (with onLanguage)."
+      },
+      {
+        "name": "language",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The code of the language in use."
+      },
+      {
+        "name": "languageTitle",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Literal text (the host's translation) in place of the language menu's own heading."
       },
       {
         "name": "storageUsedMB",
@@ -19327,7 +19692,18 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Whether a username is free (checked before saving a new one)."
+        "doc": "Whether a username is free (checked before saving a new one); a rejection is an error, as onSave's."
+      },
+      {
+        "name": "handleProblem",
+        "type": "(handle: string) => string | undefined",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Why a username typed can't be one (resource key or literal text), or nothing when it can: shown as it's typed, and nothing is saved until it can. Without it, the dialog's own check (3+ letters, numbers and underscores)."
       },
       {
         "name": "onPreviewRingtone",
@@ -19514,7 +19890,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": ""
+        "doc": "Open the ways to earn CHIT (the CHIT section's \"Ways to earn more\"): it replaces this one, over the same backdrop (no exit plays). Without it, the row isn't offered."
       },
       {
         "name": "onDiamond",
@@ -19536,7 +19912,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Save the profile fields. Reject to keep the editor open with an error."
+        "doc": "Save the profile fields. Reject to keep the editor open with an error: the given one when it rejects with { reason } (resource key or literal text)."
       },
       {
         "name": "onLogout",
@@ -19646,7 +20022,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Set (or clear) your name in a community; rolls back with an error on rejection."
+        "doc": "Set (or clear, with null) your name in a community. Rolls back with an error on rejection: the given one when it rejects with { reason } (resource key or literal text)."
       },
       {
         "name": "onChatSettings",
@@ -19669,6 +20045,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "onLanguage",
+        "type": "(code: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Switch the interface to a language (its code). Without it, Appearance has no language menu."
       },
       {
         "name": "onClearCache",
@@ -19914,6 +20301,28 @@
         "doc": ""
       },
       {
+        "name": "collapsed",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Folded to one line, its outcome and title (a proposals chat's filters, or the reader collapsed it)."
+      },
+      {
+        "name": "expandLabel",
+        "type": "string",
+        "default": "Expand",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The folded card's accessible name and tooltip (\"Expand\"). Resource key (or literal text)."
+      },
+      {
         "name": "onDetails",
         "type": "() => void",
         "default": null,
@@ -19923,6 +20332,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "onExpand",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The folded card pressed: open it."
       }
     ],
     "group": "library"
@@ -20410,7 +20830,7 @@
         "section": null,
         "required": false,
         "componentDefault": "[]",
-        "doc": "Pickable recipients (a group), when there is no fixed one; each has the user id."
+        "doc": "Pickable recipients (a group), when there is no fixed one; each has the user id, and may have their picture (`avatarUrl`) in place of the initial."
       },
       {
         "name": "to",
@@ -21084,6 +21504,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "onDetails",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The offer's amounts tapped: the host shows its details (who took it, its escrow transfers). Without it the amounts are only shown."
       }
     ],
     "group": "library"
@@ -21133,14 +21564,14 @@
       },
       {
         "name": "depositFees",
-        "type": "(token: CryptoToken) => number",
+        "type": "(token: CryptoToken) => bigint",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "What an offer of a token costs on top of the amount offered (the escrow deposit's fees): two of its fees without it."
+        "doc": "What an offer of a token costs on top of the amount offered (the escrow deposit's fees), in its smallest unit: two of its fees without it."
       },
       {
         "name": "onAttach",
@@ -21190,14 +21621,14 @@
       },
       {
         "name": "groups",
-        "type": "{ name: string; grad: string; radius: string; threads: Thread[] }[]",
+        "type": "{ name: string; grad: string; radius: string; avatarUrl?: string; threads: Thread[] }[]",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": ""
+        "doc": "A group's `avatarUrl`: its chat's picture over the `grad` mark; a thread's `menu`: its row menu (by hand, 2026-12-03)."
       },
       {
         "name": "headerHeight",
@@ -21253,6 +21684,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": "The threads are still loading: the list shows the thread skeleton (after SKELETON_DELAY_MS), not that there are none; the header and the filter stay (by hand, 2026-11-30)."
+      },
+      {
+        "name": "menuItems",
+        "type": "MenuItem[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "The header's ⋯ menu; no ⋯ without it (by hand, 2026-12-03)."
       }
     ],
     "group": "features"
@@ -22340,6 +22782,17 @@
         "doc": "A platform moderator's action on this person (suspend / unsuspend). Label: resource key (or literal text). Hidden without it. It plays the exit, then calls onAction and onCancel; with `handOff` (an action that opens another dialog in this one's place) it calls onAction at once, with no exit, and the host replaces the dialog."
       },
       {
+        "name": "profileAction",
+        "type": "{ label: string; onAction: () => void }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "On your own card (isSelf), the way to your profile. Label: resource key (or literal text). Hidden without it. It plays the exit, then calls onAction and onCancel."
+      },
+      {
         "name": "online",
         "type": "boolean",
         "default": true,
@@ -22371,6 +22824,28 @@
         "required": false,
         "componentDefault": "false",
         "doc": "Their account is suspended: a Suspended tag after the name, and no online dot."
+      },
+      {
+        "name": "lastSeen",
+        "type": "string",
+        "default": "Online now",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "When they were last online (\"Online now\", \"Last online 2 hours ago\"), under the handle; hidden while suspended."
+      },
+      {
+        "name": "badges",
+        "type": "{ label: string; variant: 'tag' | 'neutral' | 'chit' }[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "Badges under the name (Diamond, streak, CHIT, their roles), drawn by Badge. Labels: resource keys (or literal text); a chit badge's is the amount."
       },
       {
         "name": "cover",
@@ -22437,6 +22912,17 @@
         "required": false,
         "componentDefault": "null",
         "doc": ""
+      },
+      {
+        "name": "muteSpans",
+        "type": "MuteKey[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "['8h', '1w', 'always']",
+        "doc": "The mute lengths offered (all of them by default): a host that can't keep a length leaves it out."
       },
       {
         "name": "fav",
@@ -22629,7 +23115,7 @@
         "section": null,
         "required": false,
         "componentDefault": "[]",
-        "doc": "Community members you can add, each with a userId (the initial list; onSearch can find more)."
+        "doc": "Community members you can add, each with a userId and maybe their picture (`avatarUrl`) (the initial list; onSearch can find more)."
       },
       {
         "name": "onSearch",
@@ -23269,6 +23755,39 @@
         "required": false,
         "componentDefault": "false",
         "doc": "The host is still loading `activity` for All activity: it shows the transaction skeleton (after SKELETON_DELAY_MS; by hand, 2026-12-02) until there's something to list."
+      },
+      {
+        "name": "allHistory",
+        "type": "{ more: boolean; loadingMore: boolean; failed: string[] }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "All activity as the host loads it, a page at a time: older entries to load (`more`, `onMoreAllActivity`) or loading, and the tokens (their ids) whose history failed to load, each said in the list with a retry (`onRetryAllActivity`). Without it, `activity` is all there is. By hand, 2026-12-03."
+      },
+      {
+        "name": "onMoreAllActivity",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "All activity's Load older (see `allHistory`)."
+      },
+      {
+        "name": "onRetryAllActivity",
+        "type": "(token: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Try again on a token whose history failed on All activity (see `allHistory`)."
       },
       {
         "name": "onBalanceHiddenChange",
@@ -24152,7 +24671,7 @@
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": "Wallet tokens; the ones with a balance can be listed."
+        "doc": "Wallet tokens: the automatic list picks from the ones with a balance, the hand-picked list from all of them (a token about to be received can be picked). By hand, 2026-12-03."
       },
       {
         "name": "value",
@@ -24224,6 +24743,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "Turn the PIN off; reject if `current` is wrong."
+      },
+      {
+        "name": "onForgotPin",
+        "type": "(mode: 'change' | 'disable') => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "\"I've forgotten my PIN\", offered where the current PIN is asked for (changing it or turning it off): the sheet closes and the host resets the PIN its own way. Not offered without it. By hand, 2026-12-03."
       },
       {
         "name": "onSaveRecipient",

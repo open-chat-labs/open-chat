@@ -18,6 +18,7 @@
     } from "@client";
     import ManageDialog from "@openchat/ui/src/features/components/ManageDialog.svelte";
     import {
+        canLeave as canLeaveCollection,
         chatDetailsPermissions,
         chatManageAccess,
         communityDetailsPermissions,
@@ -99,13 +100,7 @@
               ),
     );
 
-    const canLeave = $derived(
-        target === undefined
-            ? false
-            : target.kind === "community"
-              ? communityMenuPermissions(client, target).canLeave
-              : client.canLeaveGroup(target.id),
-    );
+    const canLeave = $derived(target !== undefined && canLeaveCollection(client, target));
     const danger = $derived.by(() => {
         if (target === undefined) return undefined;
         const kind = manageDanger(permissions?.canDelete ?? false, canLeave);

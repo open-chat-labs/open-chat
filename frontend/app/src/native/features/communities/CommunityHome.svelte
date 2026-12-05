@@ -132,7 +132,8 @@
     );
 
     function rowProps({ chat, row }: Listed) {
-        return nativeChatRow(row, $favouritesStore.has(chat.id));
+        // TODO: who's typing, unread mentions and pictures, as the Chats tab's (#10835 left them)
+        return nativeChatRow(row, $favouritesStore.has(chat.id), undefined);
     }
 
     function open(chat: ChatSummary) {

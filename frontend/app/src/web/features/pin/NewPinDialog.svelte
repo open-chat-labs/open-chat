@@ -4,7 +4,7 @@
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
     import { _ } from "svelte-i18n";
-    import PinField from "./PinField.svelte";
+    import PinBoxes from "@openchat/ui/src/lib/components/PinBoxes.svelte";
 
     interface Props {
         /** Translated: why the last save failed. */
@@ -16,13 +16,21 @@
     }
 
     let { error, canSave, onInput, onSave, onClose }: Props = $props();
+
+    let pin = $state("");
 </script>
 
-<!-- TODO(design): no Set PIN dialog in the design (#10795) -->
+<!-- TODO(design): no Set PIN dialog in the design; the boxes are WalletSend's PIN step's -->
 <DialogShell title={$_("pinNumber.changePinTitle")} width={360} height="auto" {onClose}>
     <div class="pin">
         <span class="label">{$_("pinNumber.newPin")}</span>
-        <PinField label={$_("pinNumber.newPin")} {onInput} />
+        <PinBoxes
+            value={pin}
+            label={$_("pinNumber.newPin")}
+            onInput={(typed) => {
+                pin = typed;
+                onInput(typed);
+            }} />
         {#if error !== undefined}
             <span class="error" role="alert">{error}</span>
         {/if}

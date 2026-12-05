@@ -1,3 +1,5 @@
+import { i18nKey, type ResourceKey } from "@shared";
+
 export function isDisplayNameValid(displayName: string): boolean {
     const MIN_DISPLAY_NAME_LENGTH = 3;
     const MAX_DISPLAY_NAME_LENGTH = 25;
@@ -24,10 +26,10 @@ export function isDisplayNameValid(displayName: string): boolean {
     return true;
 }
 
-export function isUsernameValid(displayName: string): boolean {
-    const MIN_USERNAME_LENGTH = 5;
-    const MAX_USERNAME_LENGTH = 20;
+const MIN_USERNAME_LENGTH = 5;
+const MAX_USERNAME_LENGTH = 20;
 
+export function isUsernameValid(displayName: string): boolean {
     if (displayName.length < MIN_USERNAME_LENGTH || displayName.length > MAX_USERNAME_LENGTH) {
         return false;
     }
@@ -45,4 +47,12 @@ export function isUsernameValid(displayName: string): boolean {
     }
 
     return true;
+}
+
+/** Why `username` can't be a username (isUsernameValid), or undefined when it can. */
+export function usernameFailure(username: string): ResourceKey | undefined {
+    if (isUsernameValid(username)) return undefined;
+    if (username.length < MIN_USERNAME_LENGTH) return i18nKey("register.usernameTooShort");
+    if (username.length > MAX_USERNAME_LENGTH) return i18nKey("register.usernameTooLong");
+    return i18nKey("register.usernameInvalid");
 }
