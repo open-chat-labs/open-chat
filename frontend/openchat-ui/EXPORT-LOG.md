@@ -1629,4 +1629,8 @@
 - `Gate.action` (`other` rows, optional) and `onAction(gate)`: a button under a row that isn't met, for something the user can do here to meet it (the app's is verifying a credential). Its spinner shows until `onAction` settles; a rejection leaves the row as it was.
 - `meta.json` updated (`title`, `onAction`). The component's spec is unchanged.
 - Used by the app: the web join gate dialog (v3 web UI polish, #10815).
+
+## 2026-12-03 — PinBoxes (#10795), by hand
+- `PinBoxes` (new): `WalletSend`'s six-box PIN moved out (one invisible input over the boxes for typing, paste and one-time-code autofill; a dot per digit; the next box ringed in the accent while focused), with `value`, `length` (default `PIN_LENGTH`, 6), `label`, `onInput`, `onComplete` (all the digits in) and `error` (the boxes in the danger colour). Anything but 0-9 is dropped (`lib/pinBoxes.ts`, `typedPin`). It exports `focus()`. `WalletSend` draws it in place of its own markup (and passes `error` after a refused PIN, which it didn't colour before). Exported from `lib/index.ts`; `meta.json` (new entry).
+- Used by the app: the web PIN prompt for tips, prizes, swaps and gates, and Set PIN after Forgot PIN, which were one masked field (v3 web UI polish, #10795).
 - Not in the design export: to take back to it.

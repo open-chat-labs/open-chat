@@ -111,6 +111,7 @@
         type P2PSwapContent,
         type PollContent,
         type ProposalContent,
+        type ToastPanel,
         proposalTopicsStore,
         proposalVotesStore,
         dailyPuzzleStore,
@@ -368,6 +369,9 @@
     };
 
     let { chat, thread, screen, frame }: Props = $props();
+
+    // a thread's toasts dock at the right column's foot (shell/Toasts)
+    const toastPanel = $derived<ToastPanel | undefined>(thread === undefined ? undefined : "right");
 
     const client = getContext<OpenChat>("client");
 
@@ -908,7 +912,7 @@
     // a command that failed says so, as the old trees' toasts do
     async function reportCommand(result: Promise<BotCommandResult>) {
         const failure = botCommandFailure(await result);
-        if (failure !== undefined) toastStore.showFailureToast(failure);
+        if (failure !== undefined) toastStore.showFailureToast(failure, undefined, toastPanel);
     }
 
     // the built-in commands' own screens, for one run from this composer (the client publishes
@@ -979,7 +983,7 @@
         const step = fileAttachStep(client, context, file.type, draftAttachment(draft));
         switch (step.kind) {
             case "refused":
-                toastStore.showFailureToast(attachRefusal(step.refusal, $_));
+                toastStore.showFailureToast(attachRefusal(step.refusal, $_), undefined, toastPanel);
                 break;
             case "confirm": {
                 const agreed = draftAttachment(draft);
@@ -1012,7 +1016,7 @@
     ) {
         const prepared = await client.prepareAttachment(file, context);
         if (prepared.kind !== "prepared") {
-            toastStore.showFailureToast(attachRefusal(prepared, $_));
+            toastStore.showFailureToast(attachRefusal(prepared, $_), undefined, toastPanel);
             return;
         }
         const content = prepared.content;
@@ -1054,7 +1058,7 @@
     // the client puts the draft back as the edit goes out, and undoes the edit if it fails
     async function saveEdit(context: MessageContext, text: string) {
         if (!(await submitEdit(client, context, draft, text))) {
-            toastStore.showFailureToast(i18nKey("errorEditingMessage"));
+            toastStore.showFailureToast(i18nKey("errorEditingMessage"), undefined, toastPanel);
         }
     }
 
@@ -1740,7 +1744,7 @@
             removing.evt,
             removing.url,
         );
-        if (failure !== undefined) toastStore.showFailureToast(failure);
+        if (failure !== undefined) toastStore.showFailureToast(failure, undefined, toastPanel);
     }
 
     // a rich kind's controls (withHandlers), acting where its message is (a swap's accept or
@@ -1785,7 +1789,7 @@
     ) {
         const rootIndex = context.threadRootMessageIndex;
         if ((await votePoll(client, chat, me, msg, content, next, rootIndex)) === "failed") {
-            toastStore.showFailureToast(i18nKey("poll.voteFailed"));
+            toastStore.showFailureToast(i18nKey("poll.voteFailed"), undefined, toastPanel);
         }
     }
 
@@ -1840,14 +1844,16 @@
     async function voteProposal(msg: Message, content: ProposalContent, adopt: boolean) {
         const result = await voteOnProposal(client, chat.id, msg, content, adopt);
         if (result.kind === "problem") proposalProblem = result.problem;
-        if (result.kind === "failed") toastStore.showFailureToast(result.message);
+        if (result.kind === "failed") {
+            toastStore.showFailureToast(result.message, undefined, toastPanel);
+        }
     }
 
     // a prize claim, from the reader's own click (claimPrize refuses any other)
     async function claim(msg: Message, e: MouseEvent) {
         if (chat.kind === "direct_chat") return;
         const failure = await claimPrizeFromClick(client, chat.id, msg.messageId, e);
-        if (failure !== undefined) toastStore.showFailureToast(failure);
+        if (failure !== undefined) toastStore.showFailureToast(failure, undefined, toastPanel);
     }
 
     // accepting someone's swap offer (Diamond only: anyone else is offered the upgrade, as in the
@@ -1913,9 +1919,13 @@
                 action === "accept" ? content.token1.ledger : content.token0.ledger,
             );
         } else if ($pinNumberErrorMessageStore !== undefined) {
-            toastStore.showFailureToast($pinNumberErrorMessageStore);
+            toastStore.showFailureToast($pinNumberErrorMessageStore, undefined, toastPanel);
         } else {
-            toastStore.showFailureToast(swapFailureMessage(action === "accept"));
+            toastStore.showFailureToast(
+                swapFailureMessage(action === "accept"),
+                undefined,
+                toastPanel,
+            );
         }
     }
 
@@ -2299,9 +2309,11 @@
 
 {#snippet messageComposer()}
     {#if composerShown}
-        <!-- the chat's own composer is what the toasts and the achievement toast play above
-             (bottomAnchors); a thread's isn't -->
-        <div class="composer" {@attach thread === undefined && bottomAnchorFor("composer")}>
+        <!-- the chat's own composer, or a thread's in the right column: what the toasts and the
+             achievement toast play above (bottomAnchors) -->
+        <div
+            class="composer"
+            {@attach bottomAnchorFor(thread === undefined ? "composer" : "rightComposer")}>
             <!-- one composer per chat or thread: it starts from that one's draft (again once
                  a share writes its text: composerGeneration) -->
             {#key `${contextKey}#${composerGeneration}`}

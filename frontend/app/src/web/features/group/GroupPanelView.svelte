@@ -43,6 +43,7 @@
         usersFromIds,
         userGroupSummariesStore,
         type MultiUserChat,
+        type ToastPanel,
     } from "@client";
     import { membersLoading, pinnedLoading } from "./membersLoading";
     import GroupPanelLoading from "./GroupPanelLoading.svelte";
@@ -145,6 +146,9 @@
     }: Props = $props();
 
     const client = getContext<OpenChat>("client");
+
+    // in the right column, not in Manage, its toasts dock at the column's foot (shell/Toasts)
+    const toastPanel = $derived<ToastPanel | undefined>(embedded ? undefined : "right");
 
     const chat = $derived<MultiUserChat | undefined>(
         $selectedChatSummaryStore?.kind === "group_chat" ||
@@ -338,7 +342,7 @@
     async function act(outcome: Promise<MemberActionOutcome> | undefined): Promise<void> {
         if (outcome === undefined) throw new Error("no members");
         const result = await outcome;
-        toastStore.showOutcome(result);
+        toastStore.showOutcome(result, toastPanel);
         // GroupPanel rolls the row back when the promise rejects
         if (result.kind === "failed") throw new Error("member action failed");
     }
@@ -395,7 +399,7 @@
             return;
         }
         const failed = await muteChat(client, collection.id, key !== null, undefined, $_);
-        if (failed !== undefined) toastStore.showFailureToast(failed);
+        if (failed !== undefined) toastStore.showFailureToast(failed, undefined, toastPanel);
     }
 
     async function muteEveryone(on: boolean) {
@@ -408,7 +412,7 @@
             return;
         }
         const failed = await muteChat(client, collection.id, undefined, on, $_);
-        if (failed !== undefined) toastStore.showFailureToast(failed);
+        if (failed !== undefined) toastStore.showFailureToast(failed, undefined, toastPanel);
     }
 
     const permissions = $derived(
