@@ -197,6 +197,7 @@
         "communityNotAvailable": "Una community di cui fai parte non è disponibile in questa versione dell'app",
         "messageNotAvailable": "Questo messaggio non è disponibile in questa versione dell'app",
         "notAvailable": "Questo contenuto non è disponibile in questa versione dell'app. Puoi comunque accedervi dalla web app su [oc.app](https://oc.app).",
+        "notAvailableOnWeb": "Questo contenuto non è disponibile in questa versione dell'app. Puoi comunque accedervi dalla web app su oc.app.",
         "notAvailableTitle": "Contenuto non disponibile"
     },
     "autoTranslate": {
@@ -2280,6 +2281,7 @@
             },
             "diamond": {
                 "row": "Abbonamento Diamond",
+                "explore": "Scopri Diamond",
                 "lifetime": "A vita",
                 "active": "Attivo",
                 "lifetimeTitle": "Diamond a vita",
@@ -2534,11 +2536,29 @@
                 "rules": "Regole",
                 "permissions": "Autorizzazioni",
                 "bots": "Bot e webhook",
-                "stats": "Statistiche"
+                "stats": "Statistiche",
+                "convert": "Converti in comunità",
+                "import": "Importa in una comunità"
+            },
+            "convert": {
+                "title": "Convertire {name} in una comunità?",
+                "message": "Diventa una comunità con lo stesso nome, e un canale pubblico ne conserva membri e cronologia. Poi il gruppo viene eliminato. Non si può annullare.",
+                "confirm": "Converti",
+                "done": "{name} ora è una comunità"
+            },
+            "import": {
+                "title": "Importa in una comunità",
+                "pick": "Comunità di cui sei proprietario",
+                "confirmTitle": "Importare {group} in {community}?",
+                "message": "Lì diventa un canale con i suoi membri e la sua cronologia, e il gruppo viene eliminato. Non si può annullare.",
+                "confirm": "Importa",
+                "done": "{group} ora è un canale di {community}"
             },
             "deleteGroup": "Elimina gruppo",
             "deleteChannel": "Elimina canale",
             "deleted": "{name} eliminato",
+            "deleteMessage": "Sparisce per tutti, con tutti i suoi messaggi. Non si può annullare.",
+            "typeName": "Digita il nome per confermare",
             "menu": {
                 "editGroup": "Modifica gruppo",
                 "editChannel": "Modifica canale"
@@ -2556,6 +2576,14 @@
                     "admin": "Rendi amministratore",
                     "moderator": "Rendi moderatore",
                     "member": "Rendi membro"
+                },
+                "stepDown": {
+                    "admin": "Passa ad amministratore",
+                    "moderator": "Passa a moderatore",
+                    "member": "Passa a membro",
+                    "title": "Rinunciare al ruolo?",
+                    "message": "Perderai il tuo ruolo qui. Solo chi ha un ruolo più alto può restituirtelo.",
+                    "confirm": "Rinuncia"
                 },
                 "remove": "Rimuovi",
                 "block": "Blocca",

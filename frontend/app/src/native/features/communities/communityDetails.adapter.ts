@@ -1,5 +1,5 @@
 import type { ChatSummary, CommunityPermissions, MemberRole, VersionedRules } from "@client";
-import { ROLE_ADMIN, ROLE_NONE, ROLE_OWNER } from "@client";
+import { ROLE_NONE } from "@client";
 import type { CommunitySettingsPage } from "../../router/locations";
 import { changedCommunityPermissions } from "../communitySettings/communitySettings.adapter";
 import type { DetailTile, Translate } from "../details/details.adapter";
@@ -52,14 +52,17 @@ export function muteHelp(muted: boolean, t: Translate): string {
     );
 }
 
-/** Who sees what: Manage for those who may edit it (owners and admins), the Info rows for the rest. */
+/**
+ * Who sees what: Manage for those its "Update community" permission lets edit it (`canEdit`,
+ * communityDetailsPermissions', as the web decides it), the Info rows for the rest.
+ */
 export function detailsSections(
     role: MemberRole,
     canEdit: boolean,
     frozen: boolean,
 ): { manage: boolean; info: boolean } {
     const member = role !== ROLE_NONE;
-    const manage = member && !frozen && canEdit && (role === ROLE_OWNER || role === ROLE_ADMIN);
+    const manage = member && !frozen && canEdit;
     return { manage, info: member && !manage };
 }
 

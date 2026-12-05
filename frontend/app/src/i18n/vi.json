@@ -197,6 +197,7 @@
         "communityNotAvailable": "Một cộng đồng mà bạn là thành viên không khả dụng trong phiên bản ứng dụng này",
         "messageNotAvailable": "Tin nhắn này không khả dụng trong phiên bản ứng dụng này",
         "notAvailable": "Nội dung này không khả dụng trong phiên bản ứng dụng này. Bạn vẫn có thể truy cập nó từ ứng dụng web tại [oc.app](https://oc.app).",
+        "notAvailableOnWeb": "Nội dung này không khả dụng trong phiên bản ứng dụng này. Bạn vẫn có thể truy cập nó từ ứng dụng web tại oc.app.",
         "notAvailableTitle": "Nội dung không khả dụng"
     },
     "autoTranslate": {
@@ -2280,6 +2281,7 @@
             },
             "diamond": {
                 "row": "Hội viên Diamond",
+                "explore": "Khám phá Diamond",
                 "lifetime": "Trọn đời",
                 "active": "Đang hoạt động",
                 "lifetimeTitle": "Diamond trọn đời",
@@ -2534,11 +2536,29 @@
                 "rules": "Quy tắc",
                 "permissions": "Quyền",
                 "bots": "Bot và webhook",
-                "stats": "Thống kê"
+                "stats": "Thống kê",
+                "convert": "Chuyển thành cộng đồng",
+                "import": "Nhập vào cộng đồng"
+            },
+            "convert": {
+                "title": "Chuyển {name} thành cộng đồng?",
+                "message": "Nhóm trở thành một cộng đồng cùng tên, và một kênh công khai giữ lại thành viên và lịch sử. Sau đó nhóm bị xóa. Không thể hoàn tác.",
+                "confirm": "Chuyển",
+                "done": "{name} giờ là một cộng đồng"
+            },
+            "import": {
+                "title": "Nhập vào cộng đồng",
+                "pick": "Cộng đồng bạn sở hữu",
+                "confirmTitle": "Nhập {group} vào {community}?",
+                "message": "Nhóm trở thành một kênh ở đó với thành viên và lịch sử, và nhóm bị xóa. Không thể hoàn tác.",
+                "confirm": "Nhập",
+                "done": "{group} giờ là một kênh trong {community}"
             },
             "deleteGroup": "Xóa nhóm",
             "deleteChannel": "Xóa kênh",
             "deleted": "Đã xóa {name}",
+            "deleteMessage": "Nó sẽ biến mất với mọi người, cùng toàn bộ tin nhắn. Không thể hoàn tác.",
+            "typeName": "Nhập tên để xác nhận",
             "menu": {
                 "editGroup": "Chỉnh sửa nhóm",
                 "editChannel": "Chỉnh sửa kênh"
@@ -2556,6 +2576,14 @@
                     "admin": "Đặt làm quản trị viên",
                     "moderator": "Đặt làm điều hành viên",
                     "member": "Đặt làm thành viên"
+                },
+                "stepDown": {
+                    "admin": "Hạ xuống quản trị viên",
+                    "moderator": "Hạ xuống người kiểm duyệt",
+                    "member": "Hạ xuống thành viên",
+                    "title": "Hạ vai trò của bạn?",
+                    "message": "Bạn sẽ mất vai trò của mình ở đây. Chỉ người có vai trò cao hơn mới có thể trả lại.",
+                    "confirm": "Hạ vai trò"
                 },
                 "remove": "Xóa",
                 "block": "Chặn",

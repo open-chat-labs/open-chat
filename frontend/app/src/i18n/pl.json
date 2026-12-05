@@ -197,6 +197,7 @@
         "communityNotAvailable": "Społeczność, do której należysz, jest niedostępna w tej wersji aplikacji",
         "messageNotAvailable": "Ta wiadomość jest niedostępna w tej wersji aplikacji",
         "notAvailable": "Ta treść jest niedostępna w tej wersji aplikacji. Nadal możesz uzyskać do niej dostęp w aplikacji internetowej pod adresem [oc.app](https://oc.app).",
+        "notAvailableOnWeb": "Ta treść jest niedostępna w tej wersji aplikacji. Nadal możesz uzyskać do niej dostęp w aplikacji internetowej pod adresem oc.app.",
         "notAvailableTitle": "Treść niedostępna"
     },
     "autoTranslate": {
@@ -2280,6 +2281,7 @@
             },
             "diamond": {
                 "row": "Członkostwo Diamond",
+                "explore": "Poznaj Diamond",
                 "lifetime": "Dożywotnie",
                 "active": "Aktywne",
                 "lifetimeTitle": "Dożywotni Diamond",
@@ -2534,11 +2536,29 @@
                 "rules": "Zasady",
                 "permissions": "Uprawnienia",
                 "bots": "Boty i webhooki",
-                "stats": "Statystyki"
+                "stats": "Statystyki",
+                "convert": "Przekształć w społeczność",
+                "import": "Importuj do społeczności"
+            },
+            "convert": {
+                "title": "Przekształcić {name} w społeczność?",
+                "message": "Powstanie społeczność o tej samej nazwie, a publiczny kanał zachowa członków i historię. Potem grupa zostanie usunięta. Tego nie można cofnąć.",
+                "confirm": "Przekształć",
+                "done": "{name} jest teraz społecznością"
+            },
+            "import": {
+                "title": "Importuj do społeczności",
+                "pick": "Twoje społeczności",
+                "confirmTitle": "Zaimportować {group} do {community}?",
+                "message": "Stanie się tam kanałem z członkami i historią, a grupa zostanie usunięta. Tego nie można cofnąć.",
+                "confirm": "Importuj",
+                "done": "{group} jest teraz kanałem w {community}"
             },
             "deleteGroup": "Usuń grupę",
             "deleteChannel": "Usuń kanał",
             "deleted": "Usunięto {name}",
+            "deleteMessage": "Zniknie dla wszystkich, ze wszystkimi wiadomościami. Tego nie można cofnąć.",
+            "typeName": "Wpisz nazwę, aby potwierdzić",
             "menu": {
                 "editGroup": "Edytuj grupę",
                 "editChannel": "Edytuj kanał"
@@ -2556,6 +2576,14 @@
                     "admin": "Ustaw jako administratora",
                     "moderator": "Ustaw jako moderatora",
                     "member": "Ustaw jako członka"
+                },
+                "stepDown": {
+                    "admin": "Zejdź do roli administratora",
+                    "moderator": "Zejdź do roli moderatora",
+                    "member": "Zejdź do roli członka",
+                    "title": "Zrezygnować z roli?",
+                    "message": "Stracisz tu swoją rolę. Przywrócić ją może tylko ktoś z wyższą rolą.",
+                    "confirm": "Zrezygnuj"
                 },
                 "remove": "Usuń",
                 "block": "Zablokuj",

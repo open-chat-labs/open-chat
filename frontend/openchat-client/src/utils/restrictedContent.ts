@@ -1,5 +1,6 @@
 import {
     ModerationFlags,
+    type ChatMap,
     type ChatSummary,
     type CommunitySummary,
     type Message,
@@ -35,6 +36,18 @@ export function chatRestricted(chat: ChatSummary): boolean {
         return community !== undefined && communityRestricted(community);
     }
     return false;
+}
+
+// The chats an app store build may list: none that's restricted (chatRestricted). Every other
+// build lists them all.
+export function unrestrictedChats(chats: ChatMap<ChatSummary>): ChatMap<ChatSummary> {
+    return appStoreBuild ? chats.filter((chat) => !chatRestricted(chat)) : chats;
+}
+
+// The communities an app store build may list: none that's restricted (communityRestricted).
+// Every other build lists them all.
+export function unrestrictedCommunities<C extends CommunitySummary>(communities: C[]): C[] {
+    return appStoreBuild ? communities.filter((c) => !communityRestricted(c)) : communities;
 }
 
 // Message flags are the classifier's category bits (see MODERATION_CATEGORY_NAMES). The store

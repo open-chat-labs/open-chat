@@ -197,6 +197,7 @@
         "communityNotAvailable": "Une communauté dont vous êtes membre n'est pas disponible dans cette version de l'application",
         "messageNotAvailable": "Ce message n'est pas disponible dans cette version de l'application",
         "notAvailable": "Ce contenu n'est pas disponible dans cette version de l'application. Vous pouvez toujours y accéder depuis l'application web sur [oc.app](https://oc.app).",
+        "notAvailableOnWeb": "Ce contenu n'est pas disponible dans cette version de l'application. Vous pouvez toujours y accéder depuis l'application web sur oc.app.",
         "notAvailableTitle": "Contenu non disponible"
     },
     "autoTranslate": {
@@ -2280,6 +2281,7 @@
             },
             "diamond": {
                 "row": "Abonnement Diamond",
+                "explore": "Découvrir Diamond",
                 "lifetime": "À vie",
                 "active": "Actif",
                 "lifetimeTitle": "Diamond à vie",
@@ -2534,11 +2536,29 @@
                 "rules": "Règles",
                 "permissions": "Autorisations",
                 "bots": "Bots et webhooks",
-                "stats": "Statistiques"
+                "stats": "Statistiques",
+                "convert": "Convertir en communauté",
+                "import": "Importer dans une communauté"
+            },
+            "convert": {
+                "title": "Convertir {name} en communauté ?",
+                "message": "Il devient une communauté du même nom, et un canal public garde ses membres et son historique. Le groupe est ensuite supprimé. Cette action est irréversible.",
+                "confirm": "Convertir",
+                "done": "{name} est maintenant une communauté"
+            },
+            "import": {
+                "title": "Importer dans une communauté",
+                "pick": "Vos communautés",
+                "confirmTitle": "Importer {group} dans {community} ?",
+                "message": "Il y devient un canal avec ses membres et son historique, et le groupe est supprimé. Cette action est irréversible.",
+                "confirm": "Importer",
+                "done": "{group} est maintenant un canal de {community}"
             },
             "deleteGroup": "Supprimer le groupe",
             "deleteChannel": "Supprimer le canal",
             "deleted": "{name} supprimé",
+            "deleteMessage": "Il disparaît pour tout le monde, avec tous ses messages. Cette action est irréversible.",
+            "typeName": "Saisissez son nom pour confirmer",
             "menu": {
                 "editGroup": "Modifier le groupe",
                 "editChannel": "Modifier le canal"
@@ -2556,6 +2576,14 @@
                     "admin": "Nommer admin",
                     "moderator": "Nommer modérateur",
                     "member": "Rendre membre"
+                },
+                "stepDown": {
+                    "admin": "Redevenir administrateur",
+                    "moderator": "Redevenir modérateur",
+                    "member": "Redevenir membre",
+                    "title": "Renoncer à votre rôle ?",
+                    "message": "Vous perdrez votre rôle ici. Seule une personne au rôle supérieur pourra vous le rendre.",
+                    "confirm": "Renoncer"
                 },
                 "remove": "Retirer",
                 "block": "Bloquer",

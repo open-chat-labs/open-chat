@@ -9,6 +9,7 @@ import { describe, expect, test, vi } from "vitest";
 import {
     moderatorChatActionLabel,
     moderatorChatActions,
+    profileModeratorAction,
     suspendee,
     suspendUser,
     unsuspend,
@@ -96,6 +97,19 @@ describe("un-suspending a user in a pending toast", () => {
             kind: "failed",
             message: i18nKey("moderationToast.unsuspendFailed", { username: "u2" }),
         });
+    });
+});
+
+// #10842 invariant 4: suspend (and unsuspend) is offered on a profile only to platform moderators,
+// in the web's user card and the native profile sheet alike
+describe("a profile's moderator action", () => {
+    test("is offered only to platform moderators", () => {
+        expect(profileModeratorAction(false, false)).toBeUndefined();
+        expect(profileModeratorAction(false, true)).toBeUndefined();
+        expect(profileModeratorAction(true, false)).toBe("suspend");
+        expect(profileModeratorAction(true, true)).toBe("unsuspend");
+        // not before their user is loaded
+        expect(profileModeratorAction(true, undefined)).toBeUndefined();
     });
 });
 

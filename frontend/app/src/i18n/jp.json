@@ -197,6 +197,7 @@
         "communityNotAvailable": "あなたが参加しているコミュニティは、このバージョンのアプリでは利用できません",
         "messageNotAvailable": "このメッセージは、このバージョンのアプリでは利用できません",
         "notAvailable": "このコンテンツは、このバージョンのアプリでは利用できません。ウェブアプリ [oc.app](https://oc.app) からは引き続きアクセスできます。",
+        "notAvailableOnWeb": "このコンテンツは、このバージョンのアプリでは利用できません。ウェブアプリ oc.app からは引き続きアクセスできます。",
         "notAvailableTitle": "コンテンツを利用できません"
     },
     "autoTranslate": {
@@ -2280,6 +2281,7 @@
             },
             "diamond": {
                 "row": "Diamond メンバーシップ",
+                "explore": "Diamond を見る",
                 "lifetime": "永久",
                 "active": "有効",
                 "lifetimeTitle": "永久 Diamond",
@@ -2534,11 +2536,29 @@
                 "rules": "ルール",
                 "permissions": "権限",
                 "bots": "ボットと Webhook",
-                "stats": "統計"
+                "stats": "統計",
+                "convert": "コミュニティに変換",
+                "import": "コミュニティにインポート"
+            },
+            "convert": {
+                "title": "{name} をコミュニティに変換しますか？",
+                "message": "同じ名前のコミュニティになり、公開チャンネルがメンバーと履歴を引き継ぎます。その後グループは削除されます。元に戻せません。",
+                "confirm": "変換する",
+                "done": "{name} はコミュニティになりました"
+            },
+            "import": {
+                "title": "コミュニティにインポート",
+                "pick": "あなたが所有するコミュニティ",
+                "confirmTitle": "{group} を {community} にインポートしますか？",
+                "message": "メンバーと履歴を持つチャンネルになり、グループは削除されます。元に戻せません。",
+                "confirm": "インポート",
+                "done": "{group} は {community} のチャンネルになりました"
             },
             "deleteGroup": "グループを削除",
             "deleteChannel": "チャンネルを削除",
             "deleted": "{name} を削除しました",
+            "deleteMessage": "すべてのメッセージとともに、全員から削除されます。元に戻せません。",
+            "typeName": "確認のため名前を入力してください",
             "menu": {
                 "editGroup": "グループを編集",
                 "editChannel": "チャンネルを編集"
@@ -2556,6 +2576,14 @@
                     "admin": "管理者にする",
                     "moderator": "モデレーターにする",
                     "member": "メンバーにする"
+                },
+                "stepDown": {
+                    "admin": "管理者に降格",
+                    "moderator": "モデレーターに降格",
+                    "member": "メンバーに降格",
+                    "title": "降格しますか？",
+                    "message": "ここでの役割を失います。元に戻せるのは、より上の役割の人だけです。",
+                    "confirm": "降格する"
                 },
                 "remove": "削除",
                 "block": "ブロック",
