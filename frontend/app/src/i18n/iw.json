@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "שער גישה זה יוערך מחדש בכל {interval}",
         "gate": "שער גישה",
         "gateCheckFailed": "שער הגישה לא נפגש",
+        "refusedRequirement": "לא התקיים כשניסית להצטרף",
         "gateInvalid": "שער הגישה אינו חוקי",
         "join": "לְהִצְטַרֵף",
         "joined": "הצטרפת ל-{name}",
@@ -215,6 +216,10 @@
         "unlinkFailed": "לא ניתן לבטל את קישור החשבון"
     },
     "builders": {
+        "noTokens": {
+            "title": "עדיין אין לך אסימונים",
+            "body": "קבלו קודם כמה לארנק, ואז תוכלו לשלוח אותם, לממן פרס או להציע החלפה."
+        },
         "paymentRefused": "לא ניתן לצרף זאת. בדקו את הסכום ואת היתרה ונסו שוב.",
         "replace": {
             "confirm": "החלפה",
@@ -317,6 +322,7 @@
             "title": "הוסף בוט לקהילה",
             "titleDirect": "בחר הרשאות לאינטראקציה עם הבוט הזה"
         },
+        "badge": "בוט",
         "builder": {
             "addAnother": "הוסף עוד אחד",
             "addChoice": "הוסף בחירה",
@@ -559,6 +565,7 @@
             "select": "בחר בוט לעדכון",
             "title": "עדכן את {name}"
         },
+        "usedCommand": "{user} השתמש ב־/{command}",
         "view": {
             "close": "לִסְגוֹר",
             "title": "פרטי בוט"
@@ -1415,6 +1422,7 @@
         "searchForCommunityMember": "חפש חבר בקהילה",
         "searchForUser": "חפש משתמש",
         "shareTab": "לַחֲלוֹק",
+        "shareToChat": "שיתוף בצ'אט",
         "tooManyInvites": "אתה יכול לקבל רק 100 הזמנות יוצאות דופן",
         "update": "עדכן את {level}",
         "updateInfo": "עדכון מידע של {level}",
@@ -2459,7 +2467,6 @@
             "resetLink": "איפוס הקישור",
             "resetHelp": "הקישור הנוכחי יפסיק לעבוד. מי שכבר הצטרף נשאר.",
             "linkReset": "הקישור אופס",
-            "gatesIgnored": "תנאי הגישה לא חלים על מי שמצטרף בקישור.",
             "linkFailed": "לא ניתן לטעון את קישור ההזמנה.",
             "retry": "נסו שוב",
             "notAllowed": {
@@ -2914,10 +2921,12 @@
                     "changeRoles": "שינוי תפקידי חברים",
                     "updateGroup": "עריכת פרטי הקבוצה",
                     "inviteUsers": "הזמנת אנשים",
+                    "addMembers": "הוספת חברים",
                     "removeMembers": "הסרה או חסימה של חברים",
                     "deleteMessages": "מחיקת הודעות",
                     "pinMessages": "הצמדת הודעות",
                     "reactToMessages": "תגובה להודעות",
+                    "tipMessages": "מתן טיפ על הודעות",
                     "mentionAllMembers": "אזכור @everyone",
                     "startVideoCall": "התחלת שיחות"
                 },
@@ -3299,6 +3308,7 @@
         "votersPublic": "המצביעים יהיו פומביים"
     },
     "preferredLanguage": "שפה מועדפת",
+    "preferredLanguageCaps": "שפה",
     "premiumItem": {
         "botEmojis": "חבילת אימוג'י של בוט",
         "customProfileBackground": "רקע פרופיל מותאם אישית",
@@ -3364,6 +3374,29 @@
     },
     "profile": {
         "block": "לַחסוֹם",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "עריכת פרופיל",
+            "lifetimeDiamond": "Diamond לכל החיים",
+            "role": {
+                "channel": {
+                    "admin": "מנהל הערוץ",
+                    "moderator": "מנחה הערוץ",
+                    "owner": "בעלים של הערוץ"
+                },
+                "community": {
+                    "admin": "מנהל הקהילה",
+                    "moderator": "מנחה הקהילה",
+                    "owner": "בעלים של הקהילה"
+                },
+                "group": {
+                    "admin": "מנהל הקבוצה",
+                    "moderator": "מנחה הקבוצה",
+                    "owner": "בעלים של הקבוצה"
+                }
+            },
+            "streak": "רצף של {days} ימים"
+        },
         "chat": "לְשׂוֹחֵחַ",
         "communities": "קהילות",
         "earnMore": "להרוויח יותר",

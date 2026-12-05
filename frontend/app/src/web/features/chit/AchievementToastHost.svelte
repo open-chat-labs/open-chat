@@ -15,6 +15,7 @@
     import {
         bottomAnchor,
         boxOf,
+        composerBoxes,
         composerPopups,
         watchBoxes,
         windowSize,
@@ -67,16 +68,18 @@
         }
         const middle = bottomAnchor("middle");
         const composer = bottomAnchor("composer");
+        // a thread's composer in a sheet over the middle panel: it plays above that too
+        const sheet = bottomAnchor("rightComposer");
         const toasts = bottomAnchor("toasts");
         let last: AchievementSpot | undefined;
-        return watchBoxes([middle, composer, toasts], composer, () => {
+        return watchBoxes([middle, composer, sheet, toasts], [composer, sheet], () => {
             // the toasts' height, not their place: they're placed by the same rule (toastSpot), so
             // this doesn't wait on them having moved
             const next = achievementSpot(
                 windowSize(),
                 boxOf(middle),
                 boxOf(composer),
-                composerPopups(composer),
+                [...composerPopups(composer), ...composerBoxes(sheet)],
                 boxOf(toasts)?.height,
             );
             if (last?.x !== next.x || last?.y !== next.y) spot = last = next;

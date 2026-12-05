@@ -15,6 +15,9 @@ import type SwapOfferMessage from './components/SwapOffer.svelte';
 import type TransferMessage from './components/TransferMessage.svelte';
 import type VoiceMessage from './components/VoiceMessage.svelte';
 
+/** How long a mute lasts: GroupPanel's, DmPanel's and UserDialog's mute menus. */
+export type MuteKey = '8h' | '1w' | 'always';
+
 /** One entry of Menu `items` (and DmPanel `menuItems`), rendered as a MenuItem. */
 export interface MenuItem {
   /** Stable action id; menus report and match it instead of the (translated) label. */
@@ -37,6 +40,8 @@ interface GroupMessageBase {
   time: string;
   /** Deleted messages render as a tombstone and get no menu (unless `menu`). */
   deleted?: boolean;
+  /** A line over the message, resource key or literal text: a bot's reply's "@alice used /poll" (by hand, 2026-12-03). */
+  byline?: string;
   /** A deleted message revealed: its content shows (a bin in its ticks' place, for the kinds that draw one), and its
    *  hover bar sits beside it, as a deleted one's does (by hand, 2026-11-20). */
   revealed?: boolean;
@@ -136,6 +141,7 @@ export interface TokenRef {
 
 /** PrizeBuilderDialog form state, carried in `Prize.draft` so `initial` can reopen it. */
 export interface PrizeDraft {
+  /** The token's id (`PrizeToken.id`, else its symbol). */
   tok: string;
   amt: string;
   win: string;
@@ -157,7 +163,8 @@ export type PrizeGateKind = 'auth' | 'diamond' | 'lifetime' | 'chit' | 'streak' 
 
 export interface Prize {
   token: TokenRef;
-  amount: number;
+  /** In the token's smallest unit. */
+  amount: bigint;
   amountText: string;
   winners: number;
   even: boolean;
@@ -170,7 +177,8 @@ export interface Prize {
   gates: { label: string; met: boolean }[];
   /** Machine-readable entry rules (min: CHIT amount or streak days). */
   rules: { kind: PrizeGateKind; min?: number }[];
-  fee: number;
+  /** In the token's smallest unit. */
+  fee: bigint;
   feeText: string;
   totalText: string;
   summary: string;
@@ -179,6 +187,7 @@ export interface Prize {
 
 /** SendCryptoDialog form state, carried in `Transfer.draft`. `to` is the recipient's user id. */
 export interface TransferDraft {
+  /** The token's id (`CryptoToken.id`, else its symbol). */
   tok: string;
   amt: string;
   to: string | null;
@@ -188,13 +197,15 @@ export interface TransferDraft {
 export interface Transfer {
   type: 'transfer';
   token: TokenRef;
-  amount: number;
+  /** In the token's smallest unit. */
+  amount: bigint;
   amountText: string;
   usd: number;
   usdText: string;
   /** `id` is the user id (principal) the funds go to. */
   recipient: { id: string; name: string; handle: string };
-  fee: number;
+  /** In the token's smallest unit. */
+  fee: bigint;
   feeText: string;
   totalText: string;
   title: string;
@@ -210,6 +221,7 @@ export interface SwapSide extends TokenRef {
 
 /** SwapOfferDialog form state, carried in `SwapOffer.draft`. */
 export interface SwapOfferDraft {
+  /** The tokens' ids (`CryptoToken.id`, else their symbols). */
   give: string;
   get: string;
   amt: string;
@@ -225,9 +237,9 @@ export interface SwapOffer {
   give: SwapSide;
   get: SwapSide;
   pair: [TokenRef, TokenRef];
-  /** Exact amounts for the escrow (give/get carry the formatted text). */
-  giveAmount: number;
-  getAmount: number;
+  /** Exact amounts for the escrow, in each token's smallest unit (give/get carry the formatted text). */
+  giveAmount: bigint;
+  getAmount: bigint;
   /** Short display label, e.g. "1d". */
   expiresIn: string;
   expiresInMs: number;

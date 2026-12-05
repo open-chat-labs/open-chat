@@ -5,11 +5,13 @@
 // achievement stacks above the toasts on the same centre line while one shows, so neither ever
 // covers the composer, its popups or the other.
 //
-// The middle panel's foot, not the right column's: web/00 docks a toast at the foot of the panel
-// whose content changed, but the app's toasts (toastStore) don't say which panel raised them
-// (#10795). With the middle panel hidden (the narrow layout showing the list) both play
-// centred at the window's bottom instead, where the toasts were before. Either way they stay on
-// screen: a window smaller than the shell's minimum scrolls the shell (Shell's frame), and the
+// web/00 docks a toast at the foot of the panel whose content changed: an app toast raised from a
+// thread or the details panel (toastStore's `panel: "right"`) plays the same way at the right
+// column's foot, above a thread's composer, and every other one at the middle panel's. Below the
+// docking width the right column is a sheet over the middle panel, and the toasts there sit above
+// the sheet's composer too. With the middle panel hidden (the narrow layout showing the list) both
+// play centred at the window's bottom instead, where the toasts were before. Either way they stay
+// on screen: a window smaller than the shell's minimum scrolls the shell (Shell's frame), and the
 // panel's foot may then be below or beside what shows.
 
 /** A box on the window, in CSS pixels from its top left (a `getBoundingClientRect`). */
@@ -52,12 +54,15 @@ function shown(box: Box | undefined): box is Box {
 }
 
 /**
- * Where the app's toasts sit, given the middle panel and the composer in it, each if it's there.
+ * Where the app's toasts sit, given the panel they play in and the composer in it, each if it's
+ * there.
  *
- * - `middle`: the middle panel. Hidden (a narrow layout showing the list), or scrolled out of
- *   view, the toasts sit centred on the window, `WINDOW_INSET` over its bottom safe area.
- * - `composer`: the middle panel's own composer, if it has one showing.
- * - `popups`: what the composer has open above it, which they sit above too.
+ * - `middle`: the panel (the middle panel, or the right column). Hidden (a narrow layout showing
+ *   the list), or scrolled out of view, the toasts sit centred on the window, `WINDOW_INSET` over
+ *   its bottom safe area.
+ * - `composer`: the panel's own composer, if it has one showing.
+ * - `popups`: what else they sit above, where it's across the panel: what the composer has open
+ *   above it, and a thread sheet's composer (and its popups) over the middle panel.
  * - `height`: how tall the toasts are (their layer), so they're kept below the window's top.
  */
 export function toastSpot(
@@ -74,9 +79,11 @@ export function toastSpot(
     if (!shown(middle) || right <= left) {
         return { left: 0, width: window.width, y: belowTop(bottom - WINDOW_INSET, height) };
     }
-    const floor = shown(composer)
-        ? Math.min(composer.top, ...popups.filter(shown).map((p) => p.top))
-        : middle.top + middle.height;
+    const over = popups.filter((p) => shown(p) && p.left < right && p.left + p.width > left);
+    const floor = Math.min(
+        shown(composer) ? composer.top : middle.top + middle.height,
+        ...over.map((p) => p.top),
+    );
     return { left, width: right - left, y: belowTop(Math.min(floor, bottom) - BOTTOM_GAP, height) };
 }
 

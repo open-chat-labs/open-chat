@@ -1,11 +1,19 @@
-import type { AccountTransaction, EnhancedTokenDetails } from "@client";
+import {
+    LEDGER_CANISTER_CKBTC,
+    LEDGER_CANISTER_CKSOL,
+    type AccountTransaction,
+    type EnhancedTokenDetails,
+} from "@client";
 import { describe, expect, test } from "vitest";
+import type { HistoryState } from "./transactionHistoryState.svelte";
 import {
     activityId,
+    allActivityPage,
     displayDecimals,
     panelSettings,
     parseActivityId,
     sendTokenNets,
+    sentTransaction,
     supportedCount,
     tokenActivity,
     walletToken,
@@ -69,10 +77,23 @@ describe("the wallet's tokens", () => {
         ]);
     });
 
-    test("Send's networks: the IC for every token, and Bitcoin's own for BTC", () => {
-        expect(sendTokenNets("CHAT")).toEqual(["icp"]);
-        expect(sendTokenNets("ICP")).toEqual(["icp"]);
-        expect(sendTokenNets("BTC")).toEqual(["icp", "btc"]);
+    test("Send's networks: the IC for every token, Bitcoin's own for BTC, Solana for ckSOL, the EVM chains for oneSec's", () => {
+        expect(sendTokenNets(token())).toEqual(["icp"]);
+        expect(sendTokenNets(token({ symbol: "ICP" }))).toEqual(["icp"]);
+        expect(sendTokenNets(token({ symbol: "BTC", ledger: LEDGER_CANISTER_CKBTC }))).toEqual([
+            "icp",
+            "btc",
+        ]);
+        expect(sendTokenNets(token({ symbol: "ckSOL", ledger: LEDGER_CANISTER_CKSOL }))).toEqual([
+            "icp",
+            "sol",
+        ]);
+        const usdc = token({
+            symbol: "USDC",
+            oneSecEnabled: true,
+            evmContractAddresses: [{ token: "USDC", chain: "Base", address: "0x1" }],
+        });
+        expect(sendTokenNets(usdc)).toEqual(["icp", "eth"]);
     });
 
     test("shows 8 places for a token worth a lot, 2 for a dollar one, else 4, never more than it has", () => {
@@ -196,5 +217,85 @@ describe("activity ids", () => {
         expect(activityId("a", 1n)).not.toBe(activityId("b", 1n));
         expect(parseActivityId("42")).toBeUndefined();
         expect(parseActivityId("ledger:x")).toBeUndefined();
+    });
+});
+
+describe("a send's pending row", () => {
+    // #10826 invariant 1: the pending row is named by the block the send returned, and is the id
+    // the token's history lists that transaction under, so it goes once the history has it
+    test("is named by the send's block, as the history's row for that block is", () => {
+        const sent = sentTransaction("chat-ledger", 42n);
+        if (sent === true) throw new Error("expected an id");
+        const tx: AccountTransaction = {
+            kind: "transfer",
+            id: 42n,
+            amount: 1n,
+            timestamp: new Date(0),
+            from: "me-account",
+            to: "them",
+        };
+        const [row] = tokenActivity([tx], token(), 0, {
+            me: { userId: "me-user", cryptoAccount: "me-account" },
+            users: new Map(),
+            saved: [],
+            unknown: "?",
+        });
+        expect(sent.id).toBe(row.id);
+        expect(sent.ref).toBe("42");
+        expect(sentTransaction("chat-ledger", undefined)).toBe(true);
+    });
+});
+
+describe("All activity", () => {
+    const at = (id: bigint, time: number): AccountTransaction => ({
+        kind: "transfer",
+        id,
+        amount: 1n,
+        timestamp: new Date(time),
+        from: "a",
+        to: "b",
+    });
+    const history = (transactions: AccountTransaction[], more: boolean, loadingMore = false) => ({
+        state: {
+            kind: "loaded",
+            history: { transactions },
+            loadingMore,
+        } satisfies HistoryState,
+        moreAvailable: more,
+    });
+    const ids = (page: ReturnType<typeof allActivityPage>) =>
+        Object.fromEntries(page.transactions.map(([l, txs]) => [l, txs.map((t) => t.id)]));
+
+    test("lists a row only once every history with more to load has reached back past it", () => {
+        // ICP's page reaches back to 50, CHAT's to 10 with more to come, BTC's is all there is
+        const page = allActivityPage([
+            ["icp", history([at(3n, 90), at(2n, 70), at(1n, 50)], true)],
+            ["chat", history([at(9n, 80), at(8n, 10)], true)],
+            ["btc", history([at(5n, 60), at(4n, 5)], false)],
+        ]);
+        expect(ids(page)).toEqual({ icp: [3n, 2n, 1n], chat: [9n], btc: [5n] });
+        expect(page.more).toBe(true);
+        // ICP has reached back least: its next page comes first
+        expect(page.next).toEqual(["icp"]);
+    });
+
+    test("with nothing more to load, every row is listed", () => {
+        const page = allActivityPage([
+            ["icp", history([at(1n, 50)], false)],
+            ["chat", history([at(8n, 10)], false)],
+        ]);
+        expect(ids(page)).toEqual({ icp: [1n], chat: [8n] });
+        expect(page.more).toBe(false);
+        expect(page.next).toEqual([]);
+    });
+
+    test("a history that failed is named, one still loading isn't yet", () => {
+        const page = allActivityPage([
+            ["icp", { state: { kind: "failed" }, moreAvailable: false }],
+            ["chat", { state: { kind: "loading" }, moreAvailable: false }],
+            ["btc", history([at(1n, 1)], false, true)],
+        ]);
+        expect(page.failed).toEqual(["icp"]);
+        expect(page.loadingMore).toBe(true);
     });
 });

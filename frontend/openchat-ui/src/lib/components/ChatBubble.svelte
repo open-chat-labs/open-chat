@@ -4,13 +4,15 @@
      failed + Retry line, reaction chips and the thread link under them. By hand (web 5a): video players for its links
      (PlayerCard, a Twitch link's) before the cards, in a wider bubble (534px, the least a player plays at and more). Emoji-only messages of one or two emoji render large.
      Reaction chips are limited to maxReactionRows; the rest fold into a "+N" chip that expands them.
+     By hand (2026-12-03): `typing`, a bot still working on its reply, is TypingIndicator's bubble in the bubble's place, `text` its label.
      By hand (2026-11-19): a deleted message's placeholder, with `deletedBy` or `deletedAt`, is a button whose popover
      (the Tooltip's inverted style, 8px above it at its start edge, the end edge mirrored; under it where it wouldn't fit)
      says who deleted it (`deletedBy`, the host's words: "Deleted by Alice") and when, linked by aria-describedby. It opens
      on hover after 400ms (a mouse, or a pen that hovers), keyboard focus or a tap, and closes on leave, blur, Esc, a second
      tap or a press elsewhere (lib/deletedPopover), and when the placeholder goes. Without either, no popover. By hand
      (2026-11-20): `revealed`, a deleted message's content shown, has a bin in its ticks' place with the same popover;
-     both are DeletedPopover's. -->
+     both are DeletedPopover's. By hand (2026-12-03): `linked`, the OpenChat messages its text links to, each a
+     ReplyQuote (who wrote it, its text) first in the card area, tapped through with `onOpenLinked`. -->
 <script lang="ts">
   import { useT } from '../i18n';
   import type { ComponentProps, Snippet } from 'svelte';
@@ -20,6 +22,7 @@
   import ReplyQuote from './ReplyQuote.svelte';
   import ThreadLink from './ThreadLink.svelte';
   import DeletedPopover from './DeletedPopover.svelte';
+  import TypingIndicator from './TypingIndicator.svelte';
 
   // count grapheme clusters so flags, skin tones and ZWJ families read as one emoji
   const SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
@@ -52,6 +55,8 @@
     /** Shown above the text, as in pasted snippets. */
     code?: string;
     forwarded?: boolean;
+    /** A bot still working on its reply: TypingIndicator's bubble in the bubble's place, `text` its label. */
+    typing?: boolean;
     edited?: boolean;
     deleted?: boolean;
     deletedText?: string;
@@ -95,6 +100,10 @@
     onRemovePreview?: (index: number) => void;
     /** Video players for the links in the text (a Twitch link's), before the cards; the bubble widens for them. */
     players?: Omit<ComponentProps<typeof PlayerCard>, 'side'>[];
+    /** The OpenChat messages the text links to, each a quote (who wrote it, its text) first in the card area. */
+    linked?: { name: string; text: string }[];
+    /** A linked message's quote tapped (by its index in `linked`): the host goes to it. Only shown without it. */
+    onOpenLinked?: (index: number) => void;
   }
 
   let {
@@ -109,6 +118,7 @@
     retryAction,
     code = '',
     forwarded = false,
+    typing = false,
     edited = false,
     deleted = false,
     deletedText = 'ui.chatBubble.deleted',
@@ -134,11 +144,13 @@
     previews = [],
     onRemovePreview,
     players = [],
+    linked = [],
+    onOpenLinked,
   }: Props = $props();
   const t = useT();
 
   const sent = $derived(side === 'sent');
-  const carded = $derived(previews.length > 0 || players.length > 0);
+  const carded = $derived(previews.length > 0 || players.length > 0 || linked.length > 0);
   const emojiCount = $derived(emojiOnlyCount(text));
   const scale = $derived(
     emojiCount === 1 ? { size: '42px', leading: '1.15' } : emojiCount === 2 ? { size: '32px', leading: '1.2' } : { size: 'var(--text-base)', leading: '1.5' },
@@ -153,7 +165,9 @@
 {#snippet stamp(live: boolean)}{edited ? t('ui.chatBubble.edited') + ' · ' : ''}{time}{#if revealed}{#if live}<DeletedPopover variant="mark" {deletedBy} {deletedAt} label="ui.chatBubble.deletedMark"><span class="bin"></span></DeletedPopover>{:else}<span class="bin"></span>{/if}{:else if sent}<span class="tick" style:mask="var(--icon-{STATUS[status] ?? 'check-double'}) center/contain no-repeat"></span>{/if}{/snippet}
 
 <div class="wrap" class:mirror>
-  {#if deleted}
+  {#if typing}
+    <TypingIndicator variant="bubble" names={[]} label={text} />
+  {:else if deleted}
     <DeletedPopover variant="placeholder" {deletedBy} {deletedAt} {mirror}>
       <span class="trash"></span>
       <span class="deleted-text">{t(deletedText)}</span>
@@ -178,6 +192,9 @@
         {/if}
         {#if carded}
           <div class="previews">
+            {#each linked as l, i}
+              <ReplyQuote name={l.name} text={l.text} {sent} onOpen={onOpenLinked ? () => onOpenLinked(i) : undefined} />
+            {/each}
             {#each players as p}
               <PlayerCard {...p} {side} />
             {/each}

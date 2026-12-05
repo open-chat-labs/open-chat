@@ -55,6 +55,7 @@ export { default as MessageGroup } from './components/MessageGroup.svelte';
 export { default as PageHeader } from './components/PageHeader.svelte';
 export { default as PanelCover } from './components/PanelCover.svelte';
 export { default as PanelNavRow } from './components/PanelNavRow.svelte';
+export { default as PinBoxes } from './components/PinBoxes.svelte';
 export { default as Pill } from './components/Pill.svelte';
 export { default as PollMessage } from './components/PollMessage.svelte';
 export { default as PrizeMessage } from './components/PrizeMessage.svelte';

@@ -82,6 +82,19 @@ describe('WalletSend PIN step', () => {
     expect(cta().textContent).toBe('Send 1 ICP to 5sj6i-pqaa…mq-cai');
   });
 
+  test('WalletSend submits only a complete six-digit PIN', async () => {
+    const { sent } = openPinStep(() => undefined);
+    typePin('12a456');
+    submit();
+    await settle();
+    expect(sent).not.toHaveBeenCalled();
+    typePin('123456');
+    submit();
+    await settle();
+    expect(sent).toHaveBeenCalledOnce();
+    expect(sent.mock.calls[0][0]).toMatchObject({ pin: '123456' });
+  });
+
   test('a send can only run once while it is pending', async () => {
     const d = deferred();
     const { sent } = openPinStep(() => d.promise);

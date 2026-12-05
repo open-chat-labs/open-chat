@@ -51,7 +51,10 @@ export type EntryState = {
     externalContent: boolean;
     /** Signed out. */
     anonymous: boolean;
-    /** The reader's role lets them send here. */
+    /**
+     * The reader's role lets them send something here: text, or only what else the chat allows (a
+     * chat that takes only images or files keeps its entry, without its text box: `entryTakesText`).
+     */
     canSend: boolean;
     /**
      * A DM whose other user is still being fetched (the chats can show before their users), so
@@ -163,7 +166,7 @@ export function chatEntryState(
         direct: chat.kind === "direct_chat",
         externalContent: chat.kind === "channel" && chat.externalUrl !== undefined,
         anonymous: reader.anonymous,
-        canSend: entryPermitted(reader.permissions, thread).has("text"),
+        canSend: entryPermitted(reader.permissions, thread).size > 0,
         recipientLoading:
             chat.kind === "direct_chat" &&
             reader.recipient === undefined &&
@@ -338,6 +341,19 @@ export function pickableAttachments(
     if (permitted.has("image") || permitted.has("video")) kinds.push("media");
     if (permitted.has("file")) kinds.push("file");
     return kinds;
+}
+
+/**
+ * Whether the entry's text box can be written in: where text may be sent, and otherwise to caption
+ * what's attached or to change an edited message's text. Where it can't, the entry still offers
+ * what else may be sent (`pickableAttachments`, `composerBuilders`), as the old entries did.
+ */
+export function entryTakesText(state: {
+    textPermitted: boolean;
+    editing: boolean;
+    attached: boolean;
+}): boolean {
+    return state.textPermitted || state.editing || state.attached;
 }
 
 /** What the entry's builders make: a poll, a prize, a transfer, a swap offer, a Meme Fighter meme. */
@@ -563,7 +579,8 @@ export function composerAnswer(sent: ComposedSend): false | undefined {
  * editor's mentions, in the text as `@UserId`). In a direct chat with a bot the text goes to the bot as its direct-message
  * command. Refused, nothing is sent: a payment the composer doesn't show, or one an external
  * wallet would have to approve first (the web tree's builders pay from the OpenChat wallet only),
- * which would otherwise be taken from the OpenChat wallet.
+ * which would otherwise be taken from the OpenChat wallet; or text alone where text may not be sent
+ * (`permitted`: the chat's or the thread's), though it may caption what's attached.
  */
 export async function sendComposed(
     client: Pick<OpenChat, "directChatWithBot" | "sendDirectBotMessage" | "sendMessage">,
@@ -571,13 +588,16 @@ export async function sendComposed(
     context: MessageContext,
     text: string,
     attachment: { content: AttachmentContent | undefined; shown: boolean },
+    permitted: ReadonlySet<MessagePermission>,
     mentioned: User[] = [],
 ): Promise<ComposedSend> {
+    const textRefused: ComposedSend = { kind: "refused", reason: "text_not_permitted" };
     const markdown = detectMarkdown(text);
     if (
         context.threadRootMessageIndex === undefined &&
         client.directChatWithBot(chat) !== undefined
     ) {
+        if (!permitted.has("text")) return textRefused;
         const outcome = client.sendDirectBotMessage(context, text, markdown);
         return outcome.kind === "sent"
             ? { kind: "posted" }
@@ -585,6 +605,7 @@ export async function sendComposed(
     }
     const taken = attachmentToSend(attachment.content, attachment.shown);
     if (taken.kind === "payment_not_shown") return { kind: "refused", reason: taken.kind };
+    if (taken.attachment === undefined && !permitted.has("text")) return textRefused;
     if (externalWalletPayment(taken.attachment) !== undefined) {
         return { kind: "refused", reason: "external_wallet" };
     }

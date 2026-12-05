@@ -130,7 +130,7 @@
     onPickSaved?: (token: string) => Promise<string | null | undefined>;
     onScanQr?: () => Promise<string | null | undefined>;
     /** Make the transfer; reject (e.g. wrong PIN) to keep Send open with an error. Resolve with the transaction's { id }
-     *  to show a pending row until `activity` lists it. */
+     *  to show a pending row until `activity` lists it (and `ref`, what Send's receipt shows for it, see WalletSend). */
     onSent?: (x: WalletSendRequest) => Promise<unknown> | void;
     /** Open the DM with the person a send went to: Send's "View in chat", or the toast's "Message" action. */
     onMessage?: (x: { userId: string; text: string }) => void;
@@ -152,7 +152,12 @@
     btcRoutes?: ('btc' | 'ckbtc')[];
     /** Send: the host asks for the PIN itself, and its say on an address (see WalletSend). */
     sendHostPin?: boolean;
-    checkAddress?: (address: string, symbol: string) => boolean;
+    checkAddress?: (address: string, symbol: string, token: string) => boolean;
+    /** Send: the routes to another chain's address, the least a send may be, and whether an address send takes a
+     *  note (see WalletSend's chainRoutes, minimum and addressMemo). */
+    chainRoutes?: ComponentProps<typeof WalletSend>['chainRoutes'];
+    sendMinimum?: ComponentProps<typeof WalletSend>['minimum'];
+    sendAddressMemo?: boolean;
     /** Swap: quote and execution (see WalletSwap). */
     onQuote?: ComponentProps<typeof WalletSwap>['onQuote'];
     onSwap?: ComponentProps<typeof WalletSwap>['onSwap'];
@@ -179,6 +184,12 @@
     allActivityNote?: { title: string; body: string };
     /** The host is still loading `activity` for All activity: it shows a skeleton until there's something to list. */
     allActivityLoading?: boolean;
+    /** All activity as the host loads it, a page at a time: older entries to load (`more`, `onMoreAllActivity`) or
+     *  loading, and the tokens (their ids) whose history failed to load, each said in the list with a retry
+     *  (`onRetryAllActivity`). Without it, `activity` is all there is. */
+    allHistory?: { more: boolean; loadingMore: boolean; failed: string[] };
+    onMoreAllActivity?: () => void;
+    onRetryAllActivity?: (token: string) => void;
     /** The host is still loading `tokens` (and their balances): All activity and a token's page wait, showing a skeleton
      *  (not the welcome, an empty list, a balance of 0 or "Token not found"). */
     tokensLoading?: boolean;
@@ -214,6 +225,9 @@
     btcRoutes,
     sendHostPin = false,
     checkAddress,
+    chainRoutes,
+    sendMinimum,
+    sendAddressMemo = true,
     onQuote,
     onSwap,
     swapOptions,
@@ -229,6 +243,9 @@
     onActivity,
     allActivityNote,
     allActivityLoading = false,
+    allHistory,
+    onMoreAllActivity,
+    onRetryAllActivity,
     onBalanceHiddenChange,
     flows = ['send', 'receive', 'swap'],
     tokensLoading = false,
@@ -241,6 +258,8 @@
   let backToAll = $state(false);
   let backToRecipients = $state(false);
   let sendAddr = $state('');
+  // an address just sent to, to save: Recipients opens on its add form
+  let saveAddr = $state('');
   let extTok = $state<string | null>(null);
   let flowNonce = $state(0);
   // a send or swap waiting on the host: the flow must stay mounted until its result is in
@@ -329,6 +348,7 @@
     backToAll = flow && backTo === 'all';
     backToRecipients = flow && backTo === 'recipients';
     sendAddr = '';
+    saveAddr = '';
     // ... and a flow requested again (e.g. Send for the token whose receipt is showing) remounts as a fresh form
     if (flow) flowNonce++;
     view = view0 || 'all';
@@ -368,6 +388,7 @@
 
   function go(next: Partial<{ view: View; sym: string; fromAll: boolean }>) {
     extTok = null;
+    saveAddr = '';
     if (next.view) view = next.view;
     if (next.sym) sym = next.sym;
     pinFlowSym();
@@ -391,6 +412,7 @@
     fromAll = false;
     backToRecipients = true;
     sendAddr = r.address;
+    saveAddr = '';
     flowNonce++;
     report();
   }
@@ -434,13 +456,20 @@
       return;
     }
     const userId = x.person ? (x.userId ?? null) : null;
+    // an address that isn't saved yet: the toast offers to save it, on Recipients' add form, as it was sent to
+    const unsaved = !x.person && !!onAddRecipient && !!x.to && !recipients.some((r) => r.address === x.to);
     showToast({
       message,
       tone: 'success',
       size: 'lg',
       icon: 'check',
-      actionLabel: t(userId && onMessage ? 'ui.walletMain.message' : 'ui.walletMain.view'),
+      actionLabel: t(userId && onMessage ? 'ui.walletMain.message' : unsaved ? 'ui.walletMain.saveAddress' : 'ui.walletMain.view'),
       onAction: () => {
+        if (unsaved) {
+          go({ view: 'recipients' });
+          saveAddr = x.to;
+          return;
+        }
         go({ view: 'token' });
         if (userId) onMessage?.({ userId, text: message });
       },
@@ -655,6 +684,9 @@
         canOpenChat={!!onMessage}
         hostPin={sendHostPin}
         {checkAddress}
+        {chainRoutes}
+        minimum={sendMinimum}
+        addressMemo={sendAddressMemo}
       />{/key}{/if}
   {#if view === 'receive'}{#key flowKey}<WalletReceive
         tokens={receiveTokens}
@@ -670,7 +702,7 @@
         onClose={leaveFlow}
       />{/key}{/if}
   {#if view === 'swap'}{#key flowKey}<WalletSwap {tokens} token={fromAll ? '' : flowSym} {onQuote} onSwap={swapPinned} onClose={leaveFlow} {...swapOptions} />{/key}{/if}
-  {#if view === 'recipients'}
+  {#if view === 'recipients'}{#key saveAddr}
     <WalletRecipients
       {tokens}
       {recipients}
@@ -679,9 +711,10 @@
       onRemove={onRemoveRecipient}
       onSend={sendToRecipient}
       onClose={() => go({ view: 'all' })}
+      addAddress={saveAddr || undefined}
       {...recipientOptions}
     />
-  {/if}
+  {/key}{/if}
   {#if view === 'all' || view === 'token'}
     <PageHeader
       title={pending ? '' : showToken ? raw.name : notFound ? t('ui.walletMain.tokenNotFoundTitle') : t(empty ? 'ui.walletMain.wallet' : 'ui.walletMain.allActivity')}
@@ -730,7 +763,14 @@
         {:else if !showToken && allActivityNote}
           <EmptyState icon="receive" title={t(allActivityNote.title)} body={t(allActivityNote.body)} actionLabel="" />
         {:else if !showToken}
+          {@const allFailed = (allHistory?.failed ?? []).flatMap((id) => tokenFor(id) ?? [])}
           <div class="tabs"><SegmentedTabs labels={FILTERS.map((k) => t(k))} selectedIndex={filter} dotOnLast={false} onSelect={(i) => (filter = i)} /></div>
+          {#each allFailed as tk (idOf(tk))}
+            <div class="history-failed" role="alert">
+              <span class="history-failed-text">{t('ui.walletMain.historyFailedBody', { symbol: tk.symbol })}</span>
+              {#if onRetryAllActivity}<Button label="ui.emptyState.tryAgain" variant="secondary" onClick={() => onRetryAllActivity(idOf(tk))} />{/if}
+            </div>
+          {/each}
           {#each allGroups as g}
             <div class="day">
               <ListSectionLabel label={g.label} inset={true} />
@@ -757,9 +797,16 @@
           {/each}
           {#if allGroups.length === 0 && allActivityLoading}
             <div class="history-note"><Skeleton variant="transaction" count={6} delay={SKELETON_DELAY_MS} /></div>
-          {:else if allGroups.length === 0 && filter === 0}
+          {:else if allGroups.length === 0 && allHistory?.more}
+            <!-- nothing of this kind loaded yet: Load older below -->
+          {:else if allGroups.length === 0 && filter === 0 && allFailed.length === 0}
             <EmptyState icon="receive" title={t('ui.walletMain.emptyTitle')} body={t('ui.walletMain.emptyAllBody')} actionLabel="" />
-          {:else if allGroups.length === 0}<span class="none">{t('ui.walletMain.noneOfType')}</span>{/if}
+          {:else if allGroups.length === 0 && allFailed.length === 0}<span class="none">{t('ui.walletMain.noneOfType')}</span>{/if}
+          {#if allHistory?.more && onMoreAllActivity && !(allGroups.length === 0 && allActivityLoading)}
+            <div class="more-history">
+              <Button label={allHistory.loadingMore ? 'ui.walletMain.loadingOlder' : 'ui.walletMain.loadOlder'} variant="secondary" disabled={allHistory.loadingMore} onClick={onMoreAllActivity} />
+            </div>
+          {/if}
         {:else}
           {@const tokenEmpty = EMPTY[tokFilter]}
           <div class="token-page">
@@ -957,6 +1004,19 @@
 
   .history-note {
     padding: var(--space-8) 0;
+  }
+
+  .history-failed {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+    padding: var(--space-8) 0;
+  }
+
+  .history-failed-text {
+    font: var(--weight-regular) var(--text-md) / 1.5 var(--font-sans);
+    color: var(--ink-3);
   }
 
   .more-history {

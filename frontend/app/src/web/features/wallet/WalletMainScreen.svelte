@@ -1,12 +1,15 @@
 <!-- The wallet's page (region "wallet", 6a #10120): WalletMain on /wallet (All activity) and
      /wallet/:ledger (the token's page: summary, facts and its history from the index canister, a
      page at a time, WalletHistories). The URL says which: WalletMain's own moves (a row on
-     All activity, Back to All activity) navigate there. All activity merges the first page of
-     every token held that has a history (its empty state when there's none). Receive (6b) is /wallet/receive?token=<ledger>: the
+     All activity, Back to All activity) navigate there. All activity merges the histories of
+     every token held, a page at a time (allActivityPage), and says which failed (its empty state
+     when there's none). A send that names its block shows pending until the token's history
+     lists it (WalletHistories.watchFor). Receive (6b) is /wallet/receive?token=<ledger>: the
      token's networks and address (ReceiveAccount), its QR, Share to chat, the balance refreshed
      every 10 s while it's open. Send (6b) is /wallet/send?token=<ledger>: to a user already DM'd,
      a transfer in their DM; to an address, a withdrawal over the ledger or, for BTC, Bitcoin's own
-     network. The client asks for the PIN (S3), so Send has no PIN step of its own. Recipients
+     network, for ckSOL Solana's, for oneSec's tokens the EVM chain picked (#10825). The client asks
+     for the PIN (S3), so Send has no PIN step of its own. Recipients
      (6d) is /wallet/recipients: the address book (namedAccountsStore), saved through the client
      under the old address book's rules (logic/wallet/addressBook). Swap (6c) is
      /wallet/swap?token=<ledger>: SwapForm (every DEX's quote, the steps, the location check), at
@@ -30,7 +33,10 @@
         swappableTokensStore,
         walletConfigStore,
         walletTokensSorted,
+        type CksolMinterWithdrawalInfo,
+        type EnhancedTokenDetails,
         type NamedAccount,
+        type OneSecTransferFees,
         type OpenChat,
         type ResourceKey,
     } from "@client";
@@ -40,7 +46,11 @@
     import { ReceiveAccount, type ReceiveToken } from "@src/logic/wallet/receiveAccount.svelte";
     import QRCode from "@src/core/QRCode.svelte";
     import type { ShareChat } from "@openchat/ui/src/features/components/WalletReceive.svelte";
-    import type { WalletSendRequest } from "@openchat/ui/src/features/components/WalletSend.svelte";
+    import type {
+        SendRoute,
+        WalletSendRequest,
+    } from "@openchat/ui/src/features/components/WalletSend.svelte";
+    import type { AddressNetwork as LibraryNetwork } from "@openchat/ui/src/lib/networks";
     import type {
         Recipient,
         RecipientDraft,
@@ -49,20 +59,26 @@
         checkRecipientAddress,
         checkRecipientName,
         recipientAddressError,
+        recipientToAdd,
         RECIPIENT_NAME_MAX,
     } from "@src/logic/wallet/addressBook";
     import { recipientToSave } from "@src/utils/savedRecipient";
     import { sendInDirectChat } from "@src/logic/cryptoTransfer/cryptoTransferForm.svelte";
     import {
         acceptsAddress,
+        chainRoutes,
+        oneSecChains,
         ownAccounts,
         sendAnswer,
         sendCost,
+        sendMinimum,
         sendNetworks,
         sendPlan,
         type BtcWithdrawal,
+        type Minters,
     } from "@src/logic/wallet/walletSend";
     import { CkbtcWithdrawalInfoRequests } from "@src/utils/ckbtcWithdrawalInfo";
+    import type { AddressNetwork } from "@src/utils/cryptoAddress";
     import { pinNumberErrorMessageStore } from "@src/stores/pinNumber";
     import { sharedLinkText } from "../share/share.adapter";
     import { SharePicker } from "../share/sharePicker.svelte";
@@ -87,8 +103,11 @@
         walletRecipients,
     } from "./wallet.adapter";
     import {
+        allActivityPage,
         historyActivity,
+        ledgerActivity,
         parseActivityId,
+        sentTransaction,
         wholeTokens,
         walletToken,
     } from "@src/logic/wallet/walletTokens";
@@ -151,7 +170,12 @@
             walletRequests.send(page === undefined ? { view } : { view, token: page });
         });
     });
-    onDestroy(() => walletRequests.clear());
+    // a send's history, fetched again until it lists the send, stops when the wallet closes
+    const closed = new AbortController();
+    onDestroy(() => {
+        walletRequests.clear();
+        closed.abort();
+    });
 
     // the balances of the tokens the wallet lists, asked for as the page opens (the panel asks for
     // the same: the client shares the request, or answers from a recent one); the page waits for
@@ -202,8 +226,10 @@
     });
 
     // every history loaded so far as activity rows: the token page lists its own, All activity all
-    const activity = $derived(
-        historyActivity(histories.all, $cryptoLookup, $exchangeRatesLookupStore, {
+    // of them, merged by time as far as each has loaded
+    const allPage = $derived(allActivityPage(histories.all));
+    const activity = $derived.by(() => {
+        const ctx = {
             me: {
                 userId: $currentUserStore.userId,
                 cryptoAccount: $currentUserStore.cryptoAccount,
@@ -211,8 +237,11 @@
             users: $allUsersStore,
             saved: $namedAccountsStore,
             unknown: $_("unknownUser"),
-        }),
-    );
+        };
+        return region.view === "all"
+            ? ledgerActivity(allPage.transactions, $cryptoLookup, $exchangeRatesLookupStore, ctx)
+            : historyActivity(histories.all, $cryptoLookup, $exchangeRatesLookupStore, ctx);
+    });
     // All activity waits while a held token's first page is still coming (or not yet asked for)
     const allActivityLoading = $derived(
         heldIndexed !== "" &&
@@ -234,6 +263,22 @@
         if ((await shown?.loadMore()) === "failed") {
             toastStore.showFailureToast(i18nKey("cryptoAccount.transactionError"));
         }
+    }
+
+    // All activity's Load older: the next page of the histories that have reached back least
+    async function loadOlderActivity(): Promise<void> {
+        const outcomes = await Promise.all(
+            allPage.next.map((ledger) => histories.get(ledger)?.loadMore()),
+        );
+        if (outcomes.includes("failed")) {
+            toastStore.showFailureToast(i18nKey("cryptoAccount.transactionError"));
+        }
+    }
+
+    // a token's history that failed on All activity, asked for again
+    function retryActivity(ledger: string): void {
+        const token = $cryptoLookup.get(ledger);
+        if (token !== undefined) histories.load(ledger, token.index);
     }
 
     // a transaction opens on the token's explorer
@@ -385,6 +430,101 @@
         };
     });
 
+    // the ckSOL minter's minimum and fee, and oneSec's fees, asked each time Send opens while a
+    // token that goes through them is held; an answer counts only while Send stays open
+    let solWithdrawal = $state<CksolMinterWithdrawalInfo>();
+    let oneSecFees = $state<OneSecTransferFees[]>();
+    const sendingSol = $derived(
+        sending && ($enhancedCryptoLookup.get(LEDGER_CANISTER_CKSOL)?.balance ?? 0n) > 0n,
+    );
+    const sendingOneSec = $derived(
+        sending &&
+            [...$enhancedCryptoLookup.values()].some(
+                (t) => t.balance > 0n && oneSecChains(t).length > 0,
+            ),
+    );
+    function askWhileSending<T>(
+        ask: () => Promise<T>,
+        answer: (value: T | undefined) => void,
+    ): () => void {
+        let open = true;
+        untrack(async () => {
+            try {
+                const value = await ask();
+                if (open) answer(value);
+            } catch (err) {
+                console.warn("Send couldn't get a minter's withdrawal fees", err);
+            }
+        });
+        return () => {
+            open = false;
+            answer(undefined);
+        };
+    }
+    $effect(() => {
+        if (!sendingSol) return;
+        return askWhileSending(
+            () => client.getCksolMinterWithdrawalInfo(),
+            (info) => (solWithdrawal = info),
+        );
+    });
+    $effect(() => {
+        if (!sendingOneSec) return;
+        return askWhileSending(
+            () => client.oneSecGetTransferFees(),
+            (fees) => (oneSecFees = fees),
+        );
+    });
+
+    // what the minters a token's send could go through have said
+    function minters(token: EnhancedTokenDetails): Minters {
+        return {
+            btc: token.symbol === BTC_SYMBOL ? btcWithdrawal : undefined,
+            sol: solWithdrawal,
+            oneSec: oneSecFees,
+        };
+    }
+
+    // Send's routes to a Solana or EVM address (#10825), priced in whole tokens
+    const LIBRARY_NETWORKS: Partial<Record<LibraryNetwork, AddressNetwork>> = {
+        SOL: "sol",
+        ETH: "eth",
+    };
+    function sendRoutes(x: { token: string; chain: LibraryNetwork; amount: number }): SendRoute[] {
+        const token = enhancedCryptoLookup.value.get(x.token);
+        const network = LIBRARY_NETWORKS[x.chain];
+        if (token === undefined || network === undefined) return [];
+        const amount = amountUnits(x.amount.toFixed(token.decimals), token.decimals);
+        const whole = (units: bigint | undefined) =>
+            units === undefined ? undefined : wholeTokens(units, token.decimals);
+        return chainRoutes(token, network, amount, minters(token)).map((r) => ({
+            id: r.id,
+            label: r.label,
+            fee: whole(r.cost),
+            deducted: whole(r.deducted),
+        }));
+    }
+
+    // the least Send sends (#10825 invariant 1): the minimum the plan refuses anything under
+    function sendMinimumFor(x: {
+        token: string;
+        to: string;
+        person: boolean;
+        network: string;
+    }): number {
+        const token = enhancedCryptoLookup.value.get(x.token);
+        if (token === undefined) return 0;
+        const request = {
+            amountText: "",
+            max: false,
+            userId: x.person ? x.to : undefined,
+            to: x.to,
+            network: x.network,
+        };
+        const minimum = sendMinimum(request, token, minters(token));
+        return minimum === undefined ? 0 : wholeTokens(minimum, token.decimals);
+    }
+
     // the user's own wallet for a token, in each form, worked out once per token and user
     const ownWallets = $derived.by(() => {
         const owner = {
@@ -404,9 +544,11 @@
     });
 
     // never the user's own wallet, nor an account of a MultiUser user id, and only on a network
-    // the send can reach
-    function checkAddress(address: string, symbol: string): boolean {
-        return acceptsAddress(address, sendNetworks(symbol), {
+    // the send can reach (the token by its ledger: two can share a symbol)
+    function checkAddress(address: string, symbol: string, ledger: string): boolean {
+        const token = $cryptoLookup.get(ledger);
+        if (token === undefined) return false;
+        return acceptsAddress(address, sendNetworks(token), {
             ownAccounts: ownWallets(symbol),
             isUserIdAccount: (a) => client.isAccountOfMultiUserCanisterUserId(a),
         });
@@ -415,8 +557,11 @@
     // One send per confirm (WalletSend can't confirm again while this runs): to a person a
     // transfer in their DM, to an address a withdrawal, each through the client's PIN prompt.
     // Resolves `false` when nothing was sent and there's nothing to say; rejects on a failure,
-    // which the toast explains
-    async function send(x: WalletSendRequest): Promise<boolean> {
+    // which the toast explains. A send that names its block resolves with its row's id, which
+    // shows pending until the token's history, fetched again until then, lists it
+    async function send(
+        x: WalletSendRequest,
+    ): Promise<ReturnType<typeof sentTransaction> | false> {
         const token = enhancedCryptoLookup.value.get(x.token);
         if (token === undefined) throw new Error(`no token ${x.token} to send`);
         const plan = sendPlan(
@@ -429,7 +574,7 @@
             },
             token,
             token.balance,
-            token.symbol === BTC_SYMBOL ? btcWithdrawal : undefined,
+            minters(token),
         );
         if (plan === undefined) throw new Error("nothing to send");
         if (plan.kind === "too_small") {
@@ -450,8 +595,15 @@
                   });
         const answer = sendAnswer(outcome);
         switch (answer.kind) {
-            case "sent":
-                return true;
+            case "sent": {
+                const blockIndex = outcome.kind === "sent" ? outcome.blockIndex : undefined;
+                if (blockIndex !== undefined && hasTransactionHistory(token)) {
+                    void histories.watchFor(token.ledger, token.index, blockIndex, {
+                        signal: closed.signal,
+                    });
+                }
+                return sentTransaction(token.ledger, blockIndex);
+            }
             case "not_sent":
                 return false;
             case "failed":
@@ -494,15 +646,12 @@
         return check.kind === "taken" ? $_("addressBook.nameTaken") : null;
     }
 
+    // also Send's "Save address" for one just sent to: saved as it was sent to (#10825 invariant 3)
     async function addRecipient(draft: RecipientDraft): Promise<Recipient> {
-        const address = draft.address.trim();
-        const name = draft.name.trim();
-        const ok =
-            checkRecipientAddress(address, $namedAccountsStore, isUserIdAccount).kind === "valid" &&
-            checkRecipientName(name, $namedAccountsStore).kind === "valid";
-        if (!ok) throw new Error("not a recipient to save");
-        await saveAccount({ name, account: address });
-        return { id: address, name, address };
+        const account = recipientToAdd(draft, $namedAccountsStore, isUserIdAccount);
+        if (account === undefined) throw new Error("not a recipient to save");
+        await saveAccount(account);
+        return { id: account.account, name: account.name, address: account.account };
     }
 
     async function renameRecipient(recipient: Recipient): Promise<void> {
@@ -545,10 +694,10 @@
 
     // the saved recipients the token being sent can reach
     const pickable = $derived.by(() => {
-        const symbol = picking === undefined ? undefined : $cryptoLookup.get(picking.token)?.symbol;
-        if (symbol === undefined) return [];
+        const token = picking === undefined ? undefined : $cryptoLookup.get(picking.token);
+        if (token === undefined) return [];
         return walletRecipients($namedAccountsStore, recipientLedgers).filter((r) =>
-            checkAddress(r.address, symbol),
+            checkAddress(r.address, token.symbol, token.ledger),
         );
     });
 
@@ -667,6 +816,9 @@
     history={historyProp}
     onMoreHistory={loadMore}
     onRetryHistory={() => shown?.load()}
+    allHistory={{ more: allPage.more, loadingMore: allPage.loadingMore, failed: allPage.failed }}
+    onMoreAllActivity={loadOlderActivity}
+    onRetryAllActivity={retryActivity}
     onActivity={openActivity}
     onViewChange={viewChanged}
     onBalanceHiddenChange={(hidden) => hideTokenBalances.set(hidden)}
@@ -685,6 +837,9 @@
     btcRoutes={["btc"]}
     sendHostPin
     {checkAddress}
+    chainRoutes={sendRoutes}
+    sendMinimum={sendMinimumFor}
+    sendAddressMemo={false}
     onSent={send}
     onMessage={openDm}
     onSearchUsers={async (query) => searchContacts(contacts, query)}

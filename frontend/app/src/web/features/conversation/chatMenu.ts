@@ -1,5 +1,6 @@
 import {
     allUsersStore,
+    i18nKey,
     publish,
     type ChatSummary,
     type CommunitySummary,
@@ -11,7 +12,7 @@ import {
 import { signInFirst } from "@src/logic/auth/guestPass";
 import { chatMenuActions } from "@src/logic/chats/chatMenu";
 import { muteChat } from "@src/logic/chats/muteChat";
-import { chatDetailsPermissions } from "@src/logic/groupOrCommunity/detailsPermissions";
+import { canLeave, chatDetailsPermissions } from "@src/logic/groupOrCommunity/detailsPermissions";
 import type { PendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
 import {
     moderatorChatActionLabel,
@@ -50,6 +51,10 @@ export function chatMenuState(
 ): HeaderMenuState {
     const them = chat.kind === "direct_chat" ? input.users.get(chat.them.userId) : undefined;
     const isBot = them?.kind === "bot";
+    const details =
+        chat.kind === "direct_chat"
+            ? undefined
+            : chatDetailsPermissions(client, chat, input.community, input.anon);
     return {
         kind:
             chat.kind === "direct_chat" ? "user" : chat.kind === "group_chat" ? "group" : "channel",
@@ -59,14 +64,21 @@ export function chatMenuState(
         isBot,
         unread: client.unreadMessageCount(chat.id, chat.latestMessage?.event.messageIndex) > 0,
         actions: chatMenuActions(chat, {
-            canLeave: chat.kind !== "direct_chat" && client.canLeaveGroup(chat.id),
+            canLeave: canLeave(client, chat),
             blocked: chat.kind === "direct_chat" && input.blocked.has(chat.them.userId),
             isBot,
         }),
         unblockLabel: input.unblockLabel,
-        canEdit:
-            chat.kind !== "direct_chat" &&
-            chatDetailsPermissions(client, chat, input.community, input.anon).canEdit,
+        canEdit: details?.canEdit ?? false,
+        // as the old desktop menu worded it
+        inviteLabel:
+            chat.kind !== "direct_chat" && details?.canInvite
+                ? input.translate(i18nKey("group.inviteUsers", undefined, chat.level, true))
+                : undefined,
+        // as the panel's Invite & share offers its Share tab
+        shareLabel: details?.canOpenInvite
+            ? input.translate(i18nKey("group.shareToChat"))
+            : undefined,
         moderation: moderatorChatActions(chat, {
             platformModerator: input.platformModerator,
             themSuspended: them?.suspended ?? false,
@@ -110,6 +122,18 @@ export function runChatMenuItem(
         case "manage":
             if (chat.kind !== "direct_chat") {
                 dialogs.open({ kind: "manage", target: chat.id, section: "main" });
+            }
+            break;
+        // Invite & share's pages (ManageInvite): the people to invite, or the link's chat picker
+        case "invite":
+        case "share":
+            if (chat.kind !== "direct_chat") {
+                dialogs.open({
+                    kind: "manage",
+                    target: chat.id,
+                    section: "invite",
+                    inviteTab: id === "share" ? "share" : "people",
+                });
             }
             break;
         case "chatSettings":

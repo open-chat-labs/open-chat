@@ -116,7 +116,8 @@
     let removing = $state<{ where: MessageContext; evt: EventWrapper<Message>; url: string }>();
 
     /**
-     * Opens the message's menu over it (`el`, its row), offering what `offered` says. True if it's
+     * Opens the message's menu over it (`el`, its row, on the row's `side`: a message relayed from
+     * the reader's own linked account is on theirs), offering what `offered` says. True if it's
      * open.
      */
     export function open(
@@ -124,6 +125,7 @@
         el: HTMLElement | undefined,
         offered: MessageOffer,
         failed: boolean,
+        side: "received" | "sent",
         where?: MessageContext,
     ): boolean {
         if (chat === undefined || el === undefined || !offered.menu) return false;
@@ -138,7 +140,7 @@
             el,
             offered,
             failed,
-            side: evt.event.sender === me ? "sent" : "received",
+            side,
         };
         menuOpen = true;
         session = true;

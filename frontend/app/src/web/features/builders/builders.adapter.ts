@@ -9,6 +9,7 @@ import {
     ONE_DAY,
     ONE_HOUR,
     ONE_WEEK,
+    ownUserAvatarUrl,
     pollAnswerBytes,
     prizeCosts,
     swapOfferCosts,
@@ -68,8 +69,16 @@ export function newPoll(draft: PollDraft): NewPoll {
     };
 }
 
-/** A token as a builder lists it, and the ledger it stands for (the library knows it by symbol). */
+/** A token as a builder lists it (its `id` is its ledger), and the ledger it stands for. */
 export type BuilderToken = { ledger: string; token: CryptoToken };
+
+/**
+ * The ledger of the token a builder picked, by the id its draft names (#10812 invariant 1: never
+ * by symbol, which two tokens can share); none for a token the builder doesn't offer.
+ */
+export function builderLedger(tokens: { ledger: string }[], id: string): string | undefined {
+    return tokens.find((t) => t.ledger === id)?.ledger;
+}
 
 /** A token's face: its symbol's first letter on the swatch its ledger picks (as the wallet's). */
 export function tokenRef(token: Pick<EnhancedTokenDetails, "symbol" | "ledger">): TokenRef {
@@ -82,10 +91,10 @@ export function tokenRef(token: Pick<EnhancedTokenDetails, "symbol" | "ledger">)
 
 /**
  * The tokens a payment builder offers, `first` first (the token last sent, as the old builders
- * start from), in the wallet's order after it. One per symbol, since the library tells tokens
- * apart by their symbol: the first listed is kept. A payment pulled from the wallet costs the
- * transfer's fee and its approval's (`fee`); the least it can be is 10 transfer fees (`min`, the
- * old builders' `minAmount`).
+ * start from), in the wallet's order after it, each known by its ledger (two can share a symbol).
+ * Amounts are in the ledger's units, exactly (#10812 invariant 2). A payment pulled from the wallet
+ * costs the transfer's fee and its approval's (`fee`); the least it can be is 10 transfer fees
+ * (`min`, the old builders' `minAmount`).
  */
 export function builderTokens(
     tokens: EnhancedTokenDetails[],
@@ -96,34 +105,32 @@ export function builderTokens(
         ...tokens.filter((t) => t.ledger === first),
         ...tokens.filter((t) => t.ledger !== first),
     ];
-    const symbols = new Set<string>();
-    return ordered.flatMap((t) => {
-        if (symbols.has(t.symbol)) return [];
-        symbols.add(t.symbol);
+    return ordered.map((t) => {
         const usd = rates.get(t.ledger)?.toUSD ?? 0;
-        return [
-            {
-                ledger: t.ledger,
-                token: {
-                    ...tokenRef(t),
-                    name: t.name,
-                    bal: wholeTokens(t.balance, t.decimals),
-                    fee: wholeTokens(t.transferFee + walletApprovalFee(t.transferFee), t.decimals),
-                    min: wholeTokens(t.transferFee * 10n, t.decimals),
-                    usd,
-                    dp: displayDecimals(t.decimals, usd),
-                },
+        return {
+            ledger: t.ledger,
+            token: {
+                ...tokenRef(t),
+                id: t.ledger,
+                name: t.name,
+                decimals: t.decimals,
+                bal: t.balance,
+                fee: t.transferFee + walletApprovalFee(t.transferFee),
+                min: t.transferFee * 10n,
+                usd,
+                dp: displayDecimals(t.decimals, usd),
             },
-        ];
+        };
     });
 }
 
-/** Someone a transfer can go to, as `SendCryptoDialog` lists them. */
+/** Someone a transfer can go to, as `SendCryptoDialog` lists them, with their own picture. */
 export function cryptoMember(user: UserSummary): CryptoMember {
     return {
         id: user.userId,
         name: user.displayName ?? user.username,
         handle: `@${user.username}`,
+        avatarUrl: ownUserAvatarUrl(user),
     };
 }
 
@@ -168,18 +175,18 @@ export function composerTransfer(
     return {
         type: "transfer",
         token: tokenRef(token),
-        amount: wholeTokens(transfer.amountE8s, token.decimals),
+        amount: transfer.amountE8s,
         amountText,
         usd,
         usdText,
         recipient: { id: member.id, name: member.name, handle: member.handle },
-        fee: wholeTokens(fee, token.decimals),
+        fee,
         feeText: tokenAmount(fee, token),
         totalText: tokenAmount(transfer.amountE8s + fee, token),
         title: amountText,
         summary: t("ui.sendCryptoDialog.summary", { handle: member.handle, usd: usdText }),
         draft: {
-            tok: token.symbol,
+            tok: token.ledger,
             amt: typedAmount(transfer.amountE8s, token.decimals),
             to: transfer.recipient,
         },
@@ -205,11 +212,11 @@ function nearest(list: number[], ms: number): number {
 }
 
 /**
- * What an offer of a token costs on top of the amount offered, as `SwapOfferDialog` prices it
- * (`swapOfferCosts`: the deposit's two fees and the approval's).
+ * What an offer of a token costs on top of the amount offered, in its ledger's units, as
+ * `SwapOfferDialog` prices it (`swapOfferCosts`: the deposit's two fees and the approval's).
  */
-export function swapDepositFees(token: TokenFacts): number {
-    return wholeTokens(swapOfferCosts(token.transferFee).totalFees, token.decimals);
+export function swapDepositFees(token: Pick<TokenFacts, "transferFee">): bigint {
+    return swapOfferCosts(token.transferFee).totalFees;
 }
 
 /** A side of a staged offer, as the composer's chip shows it. */
@@ -252,8 +259,8 @@ export function composerSwapOffer(
         give: giveSide,
         get: getSide,
         pair: [tokenRef(give), tokenRef(get)],
-        giveAmount: wholeTokens(content.token0Amount, give.decimals),
-        getAmount: wholeTokens(content.token1Amount, get.decimals),
+        giveAmount: content.token0Amount,
+        getAmount: content.token1Amount,
         expiresIn: `${count}${unit}`,
         expiresInMs: ms,
         title: `${giveSide.amount} ${give.symbol} → ${getSide.amount} ${get.symbol}`,
@@ -264,8 +271,8 @@ export function composerSwapOffer(
         }),
         hint: t("ui.swapOfferDialog.hint", { duration: label, amount: lock, symbol: give.symbol }),
         draft: {
-            give: give.symbol,
-            get: get.symbol,
+            give: give.ledger,
+            get: get.ledger,
             amt: typedAmount(content.token0Amount, give.decimals),
             want: typedAmount(content.token1Amount, get.decimals),
             dur,
@@ -305,12 +312,14 @@ export function prizeTokens(
             {
                 ledger,
                 token: {
+                    id: ledger,
                     symbol: token.symbol,
                     mark: token.mark,
                     gradient: token.gradient,
-                    bal: token.bal,
-                    fee: wholeTokens(details.transferFee, details.decimals),
-                    minPer: wholeTokens(details.transferFee * 100n, details.decimals),
+                    decimals: details.decimals,
+                    bal: details.balance,
+                    fee: details.transferFee,
+                    minPer: details.transferFee * 100n,
                     dp: token.dp,
                 },
             },
@@ -319,25 +328,17 @@ export function prizeTokens(
 }
 
 /**
- * What a prize of `amount` (whole tokens, as the dialog holds it) among `winners` costs, as the
- * dialog shows it (`prizeCosts`): every fee on top of the fund, and the least the fund can be.
- * The amount is rounded to the token's smallest unit (0.29 is 28999999.999… units in floating
- * point), so it's priced as the typed amount is charged.
+ * What a prize of `amount` (in the ledger's units, exactly as the dialog holds it) among `winners`
+ * costs, as the dialog shows it (`prizeCosts`): every fee on top of the fund, and the least the
+ * fund can be, in the same units.
  */
 export function prizePricing(
-    token: TokenFacts,
-    amount: number,
+    token: Pick<TokenFacts, "transferFee">,
+    amount: bigint,
     winners: number,
-): { fees: number; min: number } {
-    const units =
-        Number.isFinite(amount) && amount > 0
-            ? BigInt(Math.round(amount * 10 ** token.decimals))
-            : 0n;
-    const costs = prizeCosts(units, winners, token.transferFee);
-    return {
-        fees: wholeTokens(costs.totalFees, token.decimals),
-        min: wholeTokens(costs.minAmount, token.decimals),
-    };
+): { fees: bigint; min: bigint } {
+    const costs = prizeCosts(amount > 0n ? amount : 0n, winners, token.transferFee);
+    return { fees: costs.totalFees, min: costs.minAmount };
 }
 
 /** The restrictions a prize has, as the dialog's draft holds them. */
@@ -454,7 +455,7 @@ export function composerPrize(
     const amountText = tokenAmount(content.amount, token);
     return {
         token: tokenRef(token),
-        amount: wholeTokens(content.amount, token.decimals),
+        amount: content.amount,
         amountText,
         winners,
         even,
@@ -464,7 +465,7 @@ export function composerPrize(
         durationMs: ms,
         gates: [],
         rules,
-        fee: wholeTokens(content.fees, token.decimals),
+        fee: content.fees,
         feeText: tokenAmount(content.fees, token),
         totalText: tokenAmount(content.amount + content.fees, token),
         summary: [
@@ -475,7 +476,7 @@ export function composerPrize(
                 : []),
         ].join(" · "),
         draft: {
-            tok: token.symbol,
+            tok: token.ledger,
             amt: typedAmount(content.amount, token.decimals),
             win: String(winners),
             dur,

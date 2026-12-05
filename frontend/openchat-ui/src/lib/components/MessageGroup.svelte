@@ -12,16 +12,19 @@
      `--group-gap` (the avatar's gap), `--group-ring` (the avatar's ring), and the marked row's tint: `--message-mark`
      (its colour), `--message-mark-start` / `--message-mark-end` (how far it reaches past the message) and
      `--message-mark-radius`.
+     By hand (2026-12-03): `botBadge`, the bot mark after the name, labelled by it; a message's `byline`, a line over it
+     (a bot's reply: who used which command).
      A message of a kind the library doesn't draw (`kind: 'custom'`) is drawn by the host's `customContent` snippet for its
-     `customKind`, given the message's index (by hand, 2026-11-25). -->
+     `customKind`, given the message's index (by hand, 2026-11-25). `avatarBadge`, a small logo over the avatar's
+     bottom end corner (a relayed message's platform, by hand, 2026-12-03). -->
 <script lang="ts">
   import { useT } from '../i18n';
-  import { onDestroy, type ComponentProps, type Snippet } from 'svelte';
+  import { onDestroy, tick, type ComponentProps, type Snippet } from 'svelte';
   import type { GroupMessage } from '../types';
   import Avatar from './Avatar.svelte';
   import ChatBubble from './ChatBubble.svelte';
   import DailyResultMessage from './DailyResultMessage.svelte';
-  import { barBeside, barPlacement, overBubble, type BarPlacement } from '../hoverBar';
+  import { BAR_W, barBeside, barPlacement, overBubble, type BarPlacement } from '../hoverBar';
   import ReactionChips from './ReactionChips.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
   import FileMessage from './FileMessage.svelte';
@@ -55,8 +58,12 @@
     color?: 'violet' | 'blue' | 'teal' | 'amber' | 'plum';
     /** The sender's picture over their colour (Avatar's `url`); the colour alone without it. */
     avatarUrl?: string;
+    /** A small logo over the avatar's bottom end corner, named by `label` (a relayed message's platform). */
+    avatarBadge?: { url: string; label: string };
     showAvatar?: boolean;
     showName?: boolean;
+    /** The sender is a bot: the bot mark after the name, labelled by this (resource key or literal text). */
+    botBadge?: string;
     /** With showAvatar off, keeps the avatar's space, so a sender's run split over several groups lines up. */
     avatarSpace?: boolean;
     /** Whether the last message ends the sender's run (the bubble's last-in-group shape); off when the run carries on in the next group. */
@@ -112,8 +119,10 @@
     senderName,
     color = 'violet',
     avatarUrl,
+    avatarBadge,
     showAvatar = true,
     showName = true,
+    botBadge = '',
     avatarSpace = false,
     endsRun = true,
     messages,
@@ -154,6 +163,8 @@
 
   let hover = $state(-1);
   let bar = $state<BarPlacement>({ left: 8 });
+  // the bar's width as last measured: a bar with fewer buttons than it can hold is shorter (lib/hoverBar)
+  let barW = BAR_W;
 
   // gesture bookkeeping (never rendered)
   let touch = false;
@@ -217,11 +228,21 @@
   // bubble and its popover
   const besideBar = (m: GroupMessage) => barBeside(m);
 
-  function showBar(i: number) {
-    const b = bubbleOf(rows[i]);
-    const m = messages[i];
-    bar = b && m ? barPlacement(b, rows[i].getBoundingClientRect().width, besideBar(m), mirrored) : { left: 8 };
+  async function showBar(i: number) {
+    const place = () => {
+      const b = bubbleOf(rows[i]);
+      const m = messages[i];
+      bar = b && m ? barPlacement(b, rows[i].getBoundingClientRect().width, besideBar(m), mirrored, barW) : { left: 8 };
+    };
+    place();
     hover = i;
+    // placed again at its measured width once it's laid out, before it's painted
+    await tick();
+    const el = hover === i ? rows[i]?.querySelector<HTMLElement>('[data-msg-acts]') : null;
+    if (el && el.offsetWidth !== barW) {
+      barW = el.offsetWidth;
+      place();
+    }
   }
 
   // own text: right = edit, left = reply · everything else: right = reply, left = forward;
@@ -364,7 +385,7 @@
       const w = rows[i], b = bubbleOf(w);
       if (w && b) {
         const x = e.clientX - w.getBoundingClientRect().left;
-        over = overBubble(x, b, besideBar(m), mirrored);
+        over = overBubble(x, b, besideBar(m), mirrored, barW);
       }
     }
     if (over && hover !== i) {
@@ -374,7 +395,7 @@
         pending = i;
         hoverTimer = setTimeout(() => {
           pending = null;
-          showBar(i);
+          void showBar(i);
         }, 350);
       }
     } else if (!over) {
@@ -486,14 +507,16 @@
   }
 </script>
 
+{#snippet badge()}{#if avatarBadge}<img class="avatar-badge" src={avatarBadge.url} alt={avatarBadge.label} title={avatarBadge.label} draggable="false" />{/if}{/snippet}
+
 <div class="group" class:raised={hover >= 0} class:mirrored class:inset bind:this={group} style:--group-avatar="{avatarSize}px">
   {#if showAvatar}
     {#if onSenderClick}
       <span class="avatar sender" data-group-head onclick={(e) => onSenderClick(e.currentTarget)} onkeydown={(e) => senderKey(e)} role="button" tabindex="0" aria-label={senderName}
-        ><Avatar size={avatarSize} {color} url={avatarUrl} online={false} /></span
+        ><Avatar size={avatarSize} {color} url={avatarUrl} online={false} />{@render badge()}</span
       >
     {:else}
-      <span class="avatar" data-group-head><Avatar size={avatarSize} {color} url={avatarUrl} online={false} /></span>
+      <span class="avatar" data-group-head><Avatar size={avatarSize} {color} url={avatarUrl} online={false} />{@render badge()}</span>
     {/if}
   {:else if avatarSpace}
     <span class="avatar-space" aria-hidden="true"></span>
@@ -501,9 +524,9 @@
   <div class="column">
     {#if showName}
       {#if onSenderClick}
-        <span class="name sender" data-group-head onclick={(e) => onSenderClick(e.currentTarget)} onkeydown={(e) => senderKey(e)} role="button" tabindex="0"><span class="name-text">{senderName}</span></span>
+        <span class="name sender" class:badged={botBadge} data-group-head onclick={(e) => onSenderClick(e.currentTarget)} onkeydown={(e) => senderKey(e)} role="button" tabindex="0"><span class="name-text">{senderName}</span>{@render botMark()}</span>
       {:else}
-        <span class="name" data-group-head><span class="name-text">{senderName}</span></span>
+        <span class="name" class:badged={botBadge} data-group-head><span class="name-text">{senderName}</span>{@render botMark()}</span>
       {/if}
     {/if}
     {#each messages as m, i (m.id ?? i)}
@@ -519,7 +542,7 @@
         data-msg={m.id ?? ''}
         onmousemove={(e) => mouseMove(e, i, m)}
         onmouseleave={() => leave(i)}
-        onfocusin={() => barred(m) && !touch && hover !== i && showBar(i)}
+        onfocusin={() => barred(m) && !touch && hover !== i && void showBar(i)}
         onfocusout={(e) => !rows[i]?.contains(e.relatedTarget as Node | null) && hover === i && (hover = -1)}
         oncontextmenu={(e) => contextMenu(e, i, m)}
         onkeydown={(e) => keyDown(e, i, m)}
@@ -536,6 +559,9 @@
         <span class="mark" aria-hidden="true" data-msg-mark=""></span>
         <span class="hint start" class:past-avatar={i === 0 && showAvatar} aria-hidden="true" data-swipe-hint=""><span class="hint-icon" style:mask="var(--icon-{map.right}) center/contain no-repeat"></span></span>
         <span class="hint end" aria-hidden="true" data-swipe-hint-end=""><span class="hint-icon" style:mask="var(--icon-{map.left}) center/contain no-repeat"></span></span>
+        {#if m.byline}
+          <span class="byline">{t(m.byline)}</span>
+        {/if}
         {#if m.kind === 'voice'}
           <VoiceMessage {...m} {side} lastInGroup={last} mirror={mirrored} />
         {:else if m.kind === 'image' || m.kind === 'album' || m.kind === 'video' || m.kind === 'gif'}
@@ -662,6 +688,9 @@
   </div>
 </div>
 
+<!-- the bot mark after a bot's name -->
+{#snippet botMark()}{#if botBadge}<span class="bot-badge" role="img" aria-label={t(botBadge)} title={t(botBadge)}></span>{/if}{/snippet}
+
 <style lang="scss">
   @use '../styles/mixins' as *;
 
@@ -703,6 +732,18 @@
     box-shadow: 0 0 0 4px var(--group-ring, var(--surface-1));
   }
 
+  .avatar-badge {
+    position: absolute;
+    inset-inline-end: -3px;
+    bottom: -3px;
+    width: 40%;
+    height: 40%;
+    border-radius: 50%;
+    background: var(--surface-1);
+    box-shadow: 0 0 0 2px var(--group-ring, var(--surface-1));
+    object-fit: contain;
+  }
+
   .avatar-space {
     flex: none;
     width: var(--group-avatar);
@@ -732,6 +773,24 @@
     &.sender:hover {
       text-decoration: underline;
     }
+
+    &.badged {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+    }
+  }
+
+  .bot-badge {
+    @include icon(bot, 14px, var(--accent));
+  }
+
+  /* a line over a message (a bot's reply: who used which command) */
+  .byline {
+    @include truncate;
+    padding: 0 var(--space-4) var(--space-4);
+    font: var(--weight-regular) var(--text-xs) / 1.3 var(--font-sans);
+    color: var(--ink-3);
   }
 
   /* the name's text, truncated in its own box, so the room its glyphs need (glyph-room) reaches past the name's

@@ -40,7 +40,7 @@ import type {
     UserSuspended,
 } from "../response";
 import type { ChatListScope, HasLevel } from "../structure";
-import type { Referral, UserSummary } from "../user/user";
+import type { Referral, User, UserSummary } from "../user/user";
 
 export type CallerNotInGroup = { kind: "caller_not_in_group" };
 export type CanisterNotFound = { kind: "canister_not_found" };
@@ -429,10 +429,15 @@ export function canRetryMessage(content: MessageContent): boolean {
     );
 }
 
+// What a queued message goes with besides itself, which the message doesn't hold: whom it
+// mentions, and the rules the user accepted as it was sent
+export type QueuedSendExtras = { mentioned: User[]; acceptedRules: AcceptedRules | undefined };
+
 // A failed message as it's kept on the device. `queued`: it was sent without a connection and is
 // waiting to go once the app is back online, rather than failed (only the new UIs queue them, see
-// `OpenChatConfig.queueOfflineSends`).
-export type StoredFailedMessage = EventWrapper<Message> & { queued?: boolean };
+// `OpenChatConfig.queueOfflineSends`), with what it goes with; `true` if it was kept by a version
+// that didn't keep those (#10811).
+export type StoredFailedMessage = EventWrapper<Message> & { queued?: true | QueuedSendExtras };
 
 export type IndexRange = [number, number];
 
@@ -2900,10 +2905,10 @@ export type TipOutcome =
 /**
  * How sending tokens to a user in a message went. `pin_failed` means the PIN the user entered was
  * refused; the message to show for that is in the PIN failure store, since it counts down to the
- * next attempt.
+ * next attempt. `sent` carries the ledger block the transfer went in, when the backend says.
  */
 export type CryptoTransferOutcome =
-    | { kind: "sent" }
+    | { kind: "sent"; blockIndex?: bigint }
     | { kind: "cancelled" }
     | { kind: "pin_failed" }
     | { kind: "failed"; message: ResourceKey };

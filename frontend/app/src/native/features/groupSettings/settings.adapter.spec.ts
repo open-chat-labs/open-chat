@@ -2,6 +2,7 @@ import {
     type ActiveLeafGate,
     defaultChatPermissions,
     defaultChatRules,
+    groupChanges,
     nullMembership,
     ROLE_ADMIN,
     ROLE_MEMBER,
@@ -335,7 +336,7 @@ describe("the permissions", () => {
             ...defaultChatPermissions(),
             pinMessages: ROLE_MODERATOR,
         };
-        const rows = generalRows(permissions, "moderation", t);
+        const rows = generalRows(permissions, "moderation", false, t);
         expect(rows.find((r) => r.key === "pinMessages")).toMatchObject({
             value: "moderator",
             changed: true,
@@ -480,6 +481,38 @@ describe("what a save would change", () => {
                 }),
             ),
         ).toBe(true);
+    });
+
+    // #10823 invariant 1: saving permissions stores the tip-messages and add-members roles chosen
+    // on their rows (the page sets the row's key to the role picked: PermissionsPage's setGeneral)
+    test("the tip-messages and add-members roles chosen on their rows are saved", () => {
+        const original = group();
+        const rows = [
+            ...generalRows(original.permissions, "members", true, t),
+            ...generalRows(original.permissions, "moderation", true, t),
+        ];
+        const tip = rows.find((r) => r.key === "tipMessages");
+        const add = rows.find((r) => r.key === "addMembers");
+        expect(tip?.value).toBe("member");
+        expect(add?.value).toBe("admin");
+
+        const draft = group({
+            ...original.permissions,
+            [tip!.key]: roleOf("none"),
+            [add!.key]: roleOf("moderator"),
+        });
+
+        expect(hasSavableChanges(original, draft)).toBe(true);
+        const sent = groupChanges(original, draft).permissions;
+        expect(sent?.tipMessages).toBe(ROLE_NONE);
+        expect(sent?.addMembers).toBe(ROLE_MODERATOR);
+    });
+
+    test("adding members has a row only where it applies", () => {
+        const keys = (addMembers: boolean) =>
+            generalRows(defaultChatPermissions(), "members", addMembers, t).map((r) => r.key);
+        expect(keys(true)).toContain("addMembers");
+        expect(keys(false)).not.toContain("addMembers");
     });
 
     test("threads of their own taken off is a change", () => {

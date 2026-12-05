@@ -1,6 +1,6 @@
 // Which network an address belongs to, read off its own shape. Shared by Send and saved recipients so an address
 // saved as valid is judged the same way when sending.
-export type AddressNetwork = 'BTC' | 'ETH' | 'XRP' | 'ICP';
+export type AddressNetwork = 'BTC' | 'ETH' | 'XRP' | 'ICP' | 'SOL';
 
 const TESTS: [AddressNetwork, RegExp][] = [
   ['BTC', /^(bc1[a-z0-9]{20,}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/],
@@ -9,6 +9,8 @@ const TESTS: [AddressNetwork, RegExp][] = [
   // textual principal (groups of 5, shorter last group), optionally an ICRC-1 account's checksum and subaccount, or a
   // 64-hex account identifier
   ['ICP', /^([a-z0-9]{5}-){2,10}[a-z0-9]{1,5}(-[a-z2-7]{7}\.[0-9a-f]{1,64})?$|^[0-9a-f]{64}$/],
+  // a 32-byte key in base58; last, as a short one can look like a Bitcoin or XRP address
+  ['SOL', /^[1-9A-HJ-NP-Za-km-z]{32,44}$/],
 ];
 
 /** null for an empty address, 'unknown' when no network matches. */

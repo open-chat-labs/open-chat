@@ -226,7 +226,8 @@
                             class:entering={motion.entering}
                             class:closing={motion.closing}
                             inert={motion.closing}
-                            onanimationend={onAnimationEnd}>
+                            onanimationend={onAnimationEnd}
+                            {@attach bottomAnchorFor("right")}>
                             <div class="right-content">
                                 {@render props.right()}
                             </div>
@@ -249,7 +250,8 @@
                             role="dialog"
                             aria-modal="true"
                             aria-label={t(props.rightLabel)}
-                            onanimationend={onAnimationEnd}>
+                            onanimationend={onAnimationEnd}
+                            {@attach bottomAnchorFor("right")}>
                             {@render props.right()}
                         </div>
                     </div>

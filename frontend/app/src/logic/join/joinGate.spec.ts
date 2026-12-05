@@ -5,9 +5,9 @@ import {
     type LeafGate,
     type PaymentGate,
 } from "@client";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { GateEvaluation } from "../access/gateEvaluation.svelte";
-import { otherRequirement, recordGateChoice } from "./joinGate";
+import { otherRequirement, recordGateChoice, verifyCredential } from "./joinGate";
 
 const icp = "ryjl3-tyaaa-aaaaa-aaaba-cai";
 const chat = "2ouva-viaaa-aaaaq-aaamq-cai";
@@ -271,6 +271,62 @@ describe("payments on one ledger", () => {
         expect(
             recordGateChoice(evaluation, { paid: [0, 1], neuronConfirmed: false }, fee),
         ).toMatchObject({ kind: "ready" });
+    });
+});
+
+describe("a credential the join asks for", () => {
+    const credential: LeafGate = {
+        kind: "credential_gate",
+        credential: {
+            credentialName: "Verified",
+            issuerCanisterId: "issuer",
+            issuerOrigin: "https://issuer",
+            credentialType: "t",
+        },
+    };
+
+    function verifier(principal: string | undefined, jwt: string | undefined) {
+        return {
+            getLinkedIIPrincipal: vi.fn(() => Promise.resolve(principal)),
+            verifyAccessGate: vi.fn(() => Promise.resolve(jwt)),
+        };
+    }
+
+    function choose(evaluation: GateEvaluation) {
+        return recordGateChoice(evaluation, { paid: [], neuronConfirmed: false }, fee);
+    }
+
+    // #10815 invariant 3: a join to a chat with a credential gate isn't sent until the credential
+    // has been verified
+    test("isn't sent until the credential has been verified", async () => {
+        const evaluation = new GateEvaluation(client, [enhanced(credential)]);
+        const leaf = () => evaluation.leaves[0];
+        expect(choose(evaluation)).toMatchObject({ kind: "incomplete" });
+
+        expect(await verifyCredential(verifier(undefined, "jwt"), evaluation, leaf())).toEqual({
+            kind: "no_internet_identity",
+        });
+        expect(choose(evaluation)).toMatchObject({ kind: "incomplete" });
+
+        expect(await verifyCredential(verifier("ii", undefined), evaluation, leaf())).toEqual({
+            kind: "failed",
+        });
+        expect(choose(evaluation)).toMatchObject({ kind: "incomplete" });
+
+        const verified = verifier("ii", "jwt");
+        expect(await verifyCredential(verified, evaluation, leaf())).toEqual({ kind: "verified" });
+        expect(verified.verifyAccessGate).toHaveBeenCalledWith(
+            expect.objectContaining({ kind: "credential_gate" }),
+            "ii",
+        );
+        expect(choose(evaluation)).toEqual({
+            kind: "ready",
+            gateCheck: {
+                credentials: ["jwt"],
+                paymentApprovals: new Map(),
+                compositeGateIndex: undefined,
+            },
+        });
     });
 });
 
