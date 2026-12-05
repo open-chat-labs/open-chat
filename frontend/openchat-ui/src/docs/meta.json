@@ -8770,7 +8770,18 @@
         "section": null,
         "required": false,
         "componentDefault": "[]",
-        "doc": "Tokens payment / balance gates can name (ledger canister ids). Those gates are hidden while this is empty."
+        "doc": "Tokens payment gates (and balance gates, without `balanceTokens`) can name (ledger canister ids). Those gates are hidden while their list is empty."
+      },
+      {
+        "name": "balanceTokens",
+        "type": "GateAsset[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Tokens minimum balance gates can name, when they differ from `tokens`."
       },
       {
         "name": "nervousSystems",
@@ -8815,6 +8826,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The gate types offered to add (default: all). Rules of other types already in `value` still show."
+      },
+      {
+        "name": "max",
+        "type": "number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The most rules there may be: no more are offered to add once there are this many (default: no limit)."
       },
       {
         "name": "onUpgrade",
@@ -11906,6 +11928,39 @@
         "doc": "Nervous systems (governance canister ids) the gate editor offers."
       },
       {
+        "name": "gateBalanceTokens",
+        "type": "GateAsset[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "AccessGates' `balanceTokens`, `types` and `max`."
+      },
+      {
+        "name": "gateTypes",
+        "type": "string[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
+        "name": "gateMax",
+        "type": "number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
         "name": "onSearchPeople",
         "type": "(query: string, scope: 'members' | 'invite') => Promise<CreateGroupPerson[]>",
         "default": null,
@@ -14473,6 +14528,50 @@
         "required": false,
         "componentDefault": "[]",
         "doc": "Nervous systems (governance canister ids) the gate editor offers."
+      },
+      {
+        "name": "gateBalanceTokens",
+        "type": "GateAsset[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "AccessGates' `balanceTokens`, `types` and `max`."
+      },
+      {
+        "name": "gateTypes",
+        "type": "string[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
+        "name": "gateMax",
+        "type": "number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
+        "name": "canEditGates",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Whether gates can be added and changed (default: isDiamond)."
       },
       {
         "name": "noun",

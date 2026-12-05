@@ -2,7 +2,7 @@
      joined by AND / OR; configurable rows edit inline (asset pills, a searchable token / nervous-system picker, numeric fields).
      An optional periodic re-check sits below. Non-diamond users see an explainer and an upgrade banner (or, when the group
      already has gates, those gates — removable, not editable — above the banner); readOnly shows the requirements as facts. `value` restores the last state handed out by onChange, so gates survive the tab being remounted.
-     The tokens and nervous systems come from the host (`tokens`, `nervousSystems`); a rule stores the canister id. Gate
+     The tokens and nervous systems come from the host (`tokens`, `balanceTokens`, `nervousSystems`); a rule stores the canister id. Gate
      types that need one of those lists are not offered while it is empty. -->
 <script lang="ts" module>
   /** A token (ledger canister) or nervous system (governance canister) a gate can name. */
@@ -28,6 +28,8 @@
 
   type Field = { key: 'a' | 'b'; placeholder: string; unit: string; required?: boolean };
   type Chip = { label: string; dot?: boolean | string };
+  /** Which list a gate's asset comes from: payment tokens, balance tokens or nervous systems. */
+  type Picker = 'token' | 'balance' | 'sns';
   type GateType = {
     label: string;
     icon: string;
@@ -37,7 +39,7 @@
     /** Needs an asset from the `picker` list (tokens or nervous systems). */
     assets?: boolean;
     searchable?: boolean;
-    picker?: 'token' | 'sns';
+    picker?: Picker;
     pickerSub?: string;
     repeatable?: boolean;
     uniqueAsset?: boolean;
@@ -76,8 +78,10 @@
   }
 
   // copy fields are resource keys
+  const TOKEN_PICKER = { title: 'ui.accessGates.tokenPickerTitle', search: 'ui.accessGates.tokenSearch', all: 'ui.accessGates.allTokens', empty: 'ui.accessGates.tokenEmpty', more: 'ui.accessGates.moreTokens', change: 'ui.accessGates.changeToken' };
   const PICKERS = {
-    token: { title: 'ui.accessGates.tokenPickerTitle', search: 'ui.accessGates.tokenSearch', all: 'ui.accessGates.allTokens', empty: 'ui.accessGates.tokenEmpty', more: 'ui.accessGates.moreTokens', change: 'ui.accessGates.changeToken' },
+    token: TOKEN_PICKER,
+    balance: TOKEN_PICKER,
     sns: { title: 'ui.accessGates.snsPickerTitle', search: 'ui.accessGates.snsSearch', all: 'ui.accessGates.allSystems', empty: 'ui.accessGates.snsEmpty', more: 'ui.accessGates.moreSystems', change: 'ui.accessGates.changeSystem' },
   };
   const nonEmpty = (chips: (Chip | '' | false)[]) => chips.filter((c): c is Chip => !!c);
@@ -130,7 +134,7 @@
       assetLabel: 'ui.accessGates.token',
       assets: true,
       searchable: true,
-      picker: 'token',
+      picker: 'balance',
       repeatable: true,
       uniqueAsset: true,
       pickerSub: 'ui.accessGates.balancePickerSub',
@@ -182,8 +186,10 @@
   interface Props {
     /** false (the default) shows the explainer and upgrade banner instead of the editor (ignored when readOnly). */
     isDiamond?: boolean;
-    /** Tokens payment / balance gates can name (ledger canister ids). Those gates are hidden while this is empty. */
+    /** Tokens payment gates (and balance gates, without `balanceTokens`) can name (ledger canister ids). Those gates are hidden while their list is empty. */
     tokens?: GateAsset[];
+    /** Tokens minimum balance gates can name, when they differ from `tokens`. */
+    balanceTokens?: GateAsset[];
     /** Nervous systems neuron gates can name (governance canister ids). */
     nervousSystems?: GateAsset[];
     /** Members' view: requirements as facts, nothing to change. */
@@ -192,16 +198,18 @@
     value?: Partial<AccessGatesState> | null;
     /** The gate types offered to add (default: all). Rules of other types already in `value` still show. */
     types?: string[];
+    /** The most rules there may be: no more are offered to add once there are this many (default: no limit). */
+    max?: number;
     onUpgrade?: () => void;
     onChange?: (state: AccessGatesState) => void;
   }
 
-  let { isDiamond = false, tokens = [], nervousSystems = [], readOnly = false, value = null, types, onUpgrade, onChange }: Props = $props();
+  let { isDiamond = false, tokens = [], balanceTokens, nervousSystems = [], readOnly = false, value = null, types, max, onUpgrade, onChange }: Props = $props();
   const t = useT();
 
-  const dirFor = (kind: 'token' | 'sns' | undefined) => (kind === 'sns' ? nervousSystems : tokens);
+  const dirFor = (kind: Picker | undefined) => (kind === 'sns' ? nervousSystems : kind === 'balance' ? (balanceTokens ?? tokens) : tokens);
   // tokens read as their symbol, nervous systems as their name; an id no list knows is shown as it is
-  function labelOf(kind: 'token' | 'sns' | undefined, id: string) {
+  function labelOf(kind: Picker | undefined, id: string) {
     const a = dirFor(kind).find((x) => x.id === id);
     return a ? (kind === 'sns' ? a.name : a.symbol) : id;
   }
@@ -225,6 +233,7 @@
 
   // without Diamond nothing can be added or changed; gates the group already has stay visible and can be removed
   const canEdit = $derived(!readOnly && isDiamond);
+  const full = $derived(max !== undefined && rules.length >= max);
   const locked = $derived(!readOnly && !isDiamond && rules.length === 0);
   const lapsed = $derived(!readOnly && !isDiamond && rules.length > 0);
   const recurring = $derived(intervalOn && rules.length > 0);
@@ -237,7 +246,7 @@
 
   function add(key: string) {
     const gt = TYPES[key];
-    if (gt.soon) return;
+    if (gt.soon || full) return;
     const rule = { id: `r${Date.now()}`, type: key, asset: '', a: '', b: '' };
     rules = [...rules, rule];
     addOpen = false;
@@ -462,7 +471,7 @@
       {/if}
     </div>
 
-    {#if canEdit}
+    {#if canEdit && !full}
       <div class="add" onclick={() => (addOpen = true)} role="button" tabindex="0">
         <span class="add-icon"></span>
         <span>{t('ui.accessGates.addRequirement')}</span>

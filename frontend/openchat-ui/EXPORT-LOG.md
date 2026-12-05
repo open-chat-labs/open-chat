@@ -1655,4 +1655,10 @@
 - `WalletMain`: `btcDeducted`, passed to `WalletSend`; `swapOptions` takes `slippagePct` and `minFees`.
 - `meta.json` updated.
 - Used by the app: the web wallet's Swap at a fixed 2% slippage with a 10-fee minimum, and its Bitcoin sends, where the ckBTC minter's fee comes out of the amount.
+
+## 2026-12-03 — AccessGates: balance tokens and a gate limit (#10817), by hand
+- `AccessGates`: `balanceTokens` (optional), the tokens a minimum balance gate's picker offers when they differ from `tokens` (which payment gates keep). Without it, both use `tokens` as before. `max` (optional): once there are that many rules, Add requirement goes and nothing more is added. Without it, no limit.
+- `GroupSettingsDialog`, `CreateGroupDialog`: `gateBalanceTokens`, `gateTypes` and `gateMax`, handed to `AccessGates` as `balanceTokens`, `types` and `max`. `GroupSettingsDialog.canEditGates` (optional): whether its gates can be added and changed, in place of `isDiamond` (which still decides going public).
+- `meta.json` updated (those props).
+- Used by the app: the web gate editors offer every token to balance gates, stop at 10 gates, never offer the unique-person gate, and don't ask for Diamond to edit an existing group's gates.
 - Not in the design export: to take back to it.

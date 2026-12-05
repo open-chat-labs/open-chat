@@ -52,6 +52,11 @@
         "gateCheckFailed": "アクセスゲートが満たされていません",
         "refusedRequirement": "参加しようとしたときに満たされていませんでした",
         "gateInvalid": "アクセスゲートが無効です",
+        "chitInvalid": "最低 CHIT は 0 より大きい整数にしてください",
+        "priceInvalid": "0 より大きい価格を入力してください",
+        "minBalanceInvalid": "0 より大きい最低残高を入力してください",
+        "neuronInvalid": "ニューロンゲートの解散遅延とステークは 0 より大きい数値にするか、空欄にしてください",
+        "tooManyGates": "アクセスゲートは最大 {n} 個まで追加できます",
         "join": "参加する",
         "joined": "{name} に参加しました",
         "lapsed": {

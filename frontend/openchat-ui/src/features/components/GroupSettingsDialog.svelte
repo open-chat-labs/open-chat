@@ -151,6 +151,12 @@
     /** Tokens (ledger canisters) and nervous systems (governance canisters) the gate editor offers. */
     gateTokens?: GateAsset[];
     gateSystems?: GateAsset[];
+    /** AccessGates' `balanceTokens`, `types` and `max`. */
+    gateBalanceTokens?: GateAsset[];
+    gateTypes?: string[];
+    gateMax?: number;
+    /** Whether gates can be added and changed (default: isDiamond). */
+    canEditGates?: boolean;
     /** What it is, for the words that name it ("Channel name", "How this community works"). "community" also
      *  allows a custom cover image (and a taller cover), and has no history or messages of its own. */
     noun?: 'group' | 'channel' | 'community';
@@ -194,6 +200,10 @@
     isDiamond = false,
     gateTokens = [],
     gateSystems = [],
+    gateBalanceTokens,
+    gateTypes,
+    gateMax,
+    canEditGates,
     onUpgrade,
     noun = 'group',
     onSave,
@@ -911,7 +921,7 @@
         {#if tabIdx === 1}
           <div class="gates-page">
             <div class="column cell">
-              <AccessGates tokens={gateTokens} nervousSystems={gateSystems} readOnly={statusOnly} {isDiamond} value={gates} onChange={(g) => (gates = g)} />
+              <AccessGates tokens={gateTokens} balanceTokens={gateBalanceTokens} nervousSystems={gateSystems} types={gateTypes} max={gateMax} readOnly={statusOnly} isDiamond={canEditGates ?? isDiamond} value={gates} onChange={(g) => (gates = g)} />
             </div>
           </div>
         {/if}

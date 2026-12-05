@@ -52,6 +52,11 @@
         "gateCheckFailed": "Brama dostępu nie została spełniona",
         "refusedRequirement": "Niespełnione podczas próby dołączenia",
         "gateInvalid": "Brama dostępu jest nieprawidłowa",
+        "chitInvalid": "Minimalna liczba CHIT musi być liczbą całkowitą większą od 0",
+        "priceInvalid": "Podaj cenę większą od 0",
+        "minBalanceInvalid": "Podaj minimalne saldo większe od 0",
+        "neuronInvalid": "Opóźnienie rozwiązania i stawka bramki neuronu muszą być liczbami większymi od 0 albo pozostać puste",
+        "tooManyGates": "Możesz dodać maksymalnie {n} bramek dostępu",
         "join": "Dołączyć",
         "joined": "Dołączyłeś do {name}",
         "lapsed": {

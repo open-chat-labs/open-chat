@@ -137,7 +137,7 @@
             color={senderColor(chatIdentifierToString(chat.id))}
             {context} />
     {:else if page === "gates"}
-        <GatesPage {editor} {context} />
+        <GatesPage {editor} {context} creating={false} />
     {:else if page === "rules"}
         <RulesPage {editor} />
     {:else}

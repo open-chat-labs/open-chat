@@ -1,8 +1,8 @@
 <!-- A payment, minimum balance or neuron gate's entries (native plan 11, Access gates; the design's
      screens), pushed from the Access gates page without a URL, on the page's draft (gatesEditor):
      - list: what the gate is, its tokens (or nervous systems), each with its value (tap to change
-       it, × to take it out, with Undo), Add a token / Add a nervous system (Diamond's), and Remove
-       gate (with Undo) while it has any;
+       it, × to take it out, with Undo), Add a token / Add a nervous system (Diamond's while
+       creating a group: canAddGates), and Remove gate (with Undo) while it has any;
      - pick: a search and the tokens (or nervous systems) the gate doesn't have yet;
      - value: the picked one (Change goes back to the pick), the price or minimum with what it's
        worth, a neuron's stake and dissolve delay, and Add / Save, which lands back on the list.
@@ -23,10 +23,12 @@
     import TokenAvatar from "@openchat/ui/src/lib/components/TokenAvatar.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import { assetOf } from "@src/logic/access/gateEntryDraft.svelte";
+    import { canAddGates } from "@src/logic/access/gateRules";
     import {
         balanceGateOf,
         DAY_MS,
         gateAmountText,
+        gateBalanceTokens,
         gateNervousSystems,
         gateTokens,
         neuronGateOf,
@@ -61,6 +63,10 @@
     const step = untrack(() => screen.step);
     const neuron = kind === "neuron_gate";
     const lookups = $derived({ tokens: $cryptoLookup, nervousSystems: $nervousSystemLookup });
+    const canAdd = $derived(
+        held !== undefined &&
+            canAddGates($isDiamondStore, held.creating, held.editor.candidate.level),
+    );
 
     type Asset = { id: string; symbol: string; name: string; sub: string; logo: string };
 
@@ -87,7 +93,11 @@
     }
 
     const assets = $derived(
-        neuron ? gateNervousSystems(lookups).map(nsAsset) : gateTokens(lookups).map(tokenAsset),
+        neuron
+            ? gateNervousSystems(lookups).map(nsAsset)
+            : kind === "token_balance_gate"
+              ? gateBalanceTokens(lookups).map(tokenAsset)
+              : gateTokens(lookups).map(tokenAsset),
     );
 
     // an entry's token or nervous system as the rows show it, known or not
@@ -358,7 +368,7 @@
                             )}
                         </p>
                     {/each}
-                    {#if $isDiamondStore}
+                    {#if canAdd}
                         <button
                             type="button"
                             class="add-row"

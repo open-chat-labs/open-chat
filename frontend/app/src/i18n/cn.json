@@ -52,6 +52,11 @@
         "gateCheckFailed": "未满足访问门禁",
         "refusedRequirement": "你尝试加入时未满足此要求",
         "gateInvalid": "访问门无效",
+        "chitInvalid": "最低 CHIT 必须是大于 0 的整数",
+        "priceInvalid": "请输入大于 0 的价格",
+        "minBalanceInvalid": "请输入大于 0 的最低余额",
+        "neuronInvalid": "神经元门槛的解散延迟和质押必须是大于 0 的数字，或留空",
+        "tooManyGates": "最多可以添加 {n} 个访问门槛",
         "join": "加入",
         "joined": "你已加入 {name}",
         "lapsed": {

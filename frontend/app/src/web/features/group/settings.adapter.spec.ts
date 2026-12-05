@@ -123,6 +123,80 @@ describe("group settings adapter", () => {
         expect(changes).toEqual({ externalUrl: "https://other.example.com/app" });
     });
 
+    // #10817 invariant 5: adding a gate to a public group stops non-members seeing its messages,
+    // as the old editors did; saving without touching the gates leaves it on
+    test("adding a gate turns off non-members seeing messages", () => {
+        const original = group({ public: true, messagesVisibleToNonMembers: true });
+        const unchanged = savedUnchanged(groupSettings(original, lookups));
+        expect(groupChanges(original, candidateFromSettings(unchanged, original, lookups))).toEqual(
+            {},
+        );
+
+        const gated = savedUnchanged(groupSettings(original, lookups));
+        gated.gates = {
+            ...gated.gates!,
+            count: 1,
+            rules: [{ id: "n", type: "diamond", asset: "", a: "", b: "" }],
+        };
+        const candidate = candidateFromSettings(gated, original, lookups);
+        expect(candidate.gateConfig.gate).toEqual({ kind: "diamond_gate" });
+        expect(candidate.messagesVisibleToNonMembers).toBe(false);
+    });
+
+    // #10817 invariant 7: a save that doesn't touch the gates never changes previews or resends
+    // the gate, whatever order the composite's keys and gates came in
+    test("renaming a group with several gates changes only its name", () => {
+        const composites: CandidateGroupChat["gateConfig"]["gate"][] = [
+            // as the agent maps it: kind, operator, gates
+            {
+                kind: "composite_gate",
+                operator: "or",
+                gates: [{ kind: "diamond_gate" }, { kind: "chit_earned_gate", minEarned: 100 }],
+            },
+            // a dormant unique-person gate first, which writing back moves to the end
+            {
+                kind: "composite_gate",
+                operator: "and",
+                gates: [
+                    { kind: "unique_person_gate" },
+                    { kind: "diamond_gate" },
+                    { kind: "locked_gate" },
+                ],
+            },
+        ];
+        for (const gate of composites) {
+            const original = group({
+                public: true,
+                messagesVisibleToNonMembers: true,
+                gateConfig: { gate, expiry: undefined },
+            });
+            const saved = savedUnchanged(groupSettings(original, lookups));
+            saved.info.name = "Ramblers";
+            const changes = groupChanges(original, candidateFromSettings(saved, original, lookups));
+            expect(changes).toEqual({ name: "Ramblers" });
+        }
+
+        // and a changed gate in the composite is still a change
+        const original = group({
+            gateConfig: {
+                gate: {
+                    kind: "composite_gate",
+                    operator: "or",
+                    gates: [{ kind: "diamond_gate" }, { kind: "chit_earned_gate", minEarned: 100 }],
+                },
+                expiry: undefined,
+            },
+        });
+        const saved = savedUnchanged(groupSettings(original, lookups));
+        saved.gates = {
+            ...saved.gates!,
+            rules: saved.gates!.rules.map((r) => (r.type === "chit" ? { ...r, a: "200" } : r)),
+        };
+        expect(
+            Object.keys(groupChanges(original, candidateFromSettings(saved, original, lookups))),
+        ).toEqual(["gateConfig"]);
+    });
+
     test("a group that isn't embedded has no URL to edit", () => {
         expect(groupSettings(group(), lookups).info.url).toBeUndefined();
     });
@@ -324,6 +398,27 @@ describe("a channel created from CreateGroupDialog", () => {
             ).messagesVisibleToNonMembers;
         expect(preview(true)).toBe(true);
         expect(preview(false)).toBe(false);
+    });
+
+    // #10817 invariant 5: a new public channel with a gate doesn't show its messages to non-members
+    test("a gate turns off non-members seeing its messages", () => {
+        const channel = candidateFromCreate(
+            result({
+                previewForNonMembers: true,
+                gates: {
+                    count: 1,
+                    joiner: "All",
+                    rules: [{ id: "n", type: "diamond", asset: "", a: "", b: "" }],
+                    complete: true,
+                    intervalOn: false,
+                    every: "1 month",
+                },
+            }),
+            blank,
+            lookups,
+        );
+        expect(channel.gateConfig.gate).toEqual({ kind: "diamond_gate" });
+        expect(channel.messagesVisibleToNonMembers).toBe(false);
     });
 });
 

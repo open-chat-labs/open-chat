@@ -164,8 +164,7 @@
     onSearchPeople={searchAndKeep}
     isDiamond={$isDiamondStore}
     onUpgrade={() => publish("upgrade")}
-    gateTokens={assets.tokens}
-    gateSystems={assets.nervousSystems}
+    {...assets}
     languages={communityLanguages}
     defaultLanguage={($locale ?? "en").split("-")[0]}
     communityDefaults={communityPermissionsValue(newCommunity().permissions).general}

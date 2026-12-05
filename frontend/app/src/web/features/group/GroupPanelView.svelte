@@ -584,8 +584,8 @@
         canPin={collection.kind !== "community" && client.canPinMessages(collection.id)}
         userGroups={collection.kind === "community" ? userGroups : undefined}
         gateState={gates}
-        gateTokens={assets.tokens}
-        gateSystems={assets.nervousSystems}
+        gateTokens={assets.gateBalanceTokens}
+        gateSystems={assets.gateSystems}
         {rules}
         pinned={pins}
         pinnedLoading={pinnedLoading(pinned.messages.kind, $offlineStore)}
