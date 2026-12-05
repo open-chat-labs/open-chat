@@ -1634,3 +1634,16 @@
 - `PinBoxes` (new): `WalletSend`'s six-box PIN moved out (one invisible input over the boxes for typing, paste and one-time-code autofill; a dot per digit; the next box ringed in the accent while focused), with `value`, `length` (default `PIN_LENGTH`, 6), `label`, `onInput`, `onComplete` (all the digits in) and `error` (the boxes in the danger colour). Anything but 0-9 is dropped (`lib/pinBoxes.ts`, `typedPin`). It exports `focus()`. `WalletSend` draws it in place of its own markup (and passes `error` after a refused PIN, which it didn't colour before). Exported from `lib/index.ts`; `meta.json` (new entry).
 - Used by the app: the web PIN prompt for tips, prizes, swaps and gates, and Set PIN after Forgot PIN, which were one masked field (v3 web UI polish, #10795).
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — MediaViewer ported, and MediaMessage's held media (#10804), by hand
+- `MediaViewer` (new), ported by hand from `lib/MediaViewer.dc.html` (source hash `70bfbc8d`, the 2026-11-17 export): the header (avatar, sender, time; Download, Reply, Forward, Close), ‹ › and ←/→, dots and "2 / 5", the caption, the quick reactions with `EmojiPicker` over the viewer, the zoom pill, zoom 1×–4× (wheel, double click, pinch, + − 0) with pan only on an overflowing axis, a rubber-band edge and a fling, the bar fading after 3s, and `touch` (drag between items, a tap toggles all the chrome) and `topInset` for native. Esc goes through `use:modal` (the picker first, then the viewer). New strings under `ui.mediaViewer`; Reply is `ui.common.reply`. Exported from `lib/index.ts`; docs: Features › Dialogs; `meta.json` (new entry); `MediaViewerItem` in `types.ts`; `export-manifest.json` and EXPORT.md.
+- Beyond the export, to take back to it:
+  - `index` is bindable, and an item may carry its message's own `sender`, `senderColor`, `senderAvatar`, `when`, `caption` and `selected`, so a host pages through several messages, not only an album's items. `onReact` gets the item's index too.
+  - A button whose callback isn't given isn't shown (Close always is), and without `onReact` there are no quick reactions: a reader who can't reply, forward or react isn't offered it.
+  - An item's `video` plays: a video's poster is `src`, the design's play button starts it and the video's own controls take over once it has (`onPlay` tells the host, which stops any other); a GIF's `video` loops, muted. `fallback` shows where `src` won't load (an image's thumbnail).
+  - Dots only up to ten items (a chat's gallery can be long); the counter always.
+  - A video is `preload="none"`: paging onto one shows its poster and fetches nothing until it's played (low bandwidth).
+  - The export's placeholder sender ("Alice Anderson") and time default to empty.
+- `MediaMessage`: `held`, low bandwidth's held-back full size: the tile's veil with a download mark and "Load image" / "Load GIF" (`ui.mediaMessage.loadImage`, `loadGif`), which calls `onOpen(0)` as the tile does. `meta.json`.
+- Used by the app: `core/MediaViewer`, the web and native conversations' viewer, paging through the loaded events' media (`logic/conversation/mediaGallery`); `held` from `messageRow`.
+- `held` is not in the design export: to take back to it.
