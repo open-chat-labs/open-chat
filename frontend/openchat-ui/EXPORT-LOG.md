@@ -1655,7 +1655,19 @@
 - `WalletMain`: `btcDeducted`, passed to `WalletSend`; `swapOptions` takes `slippagePct` and `minFees`.
 - `meta.json` updated.
 - Used by the app: the web wallet's Swap at a fixed 2% slippage with a 10-fee minimum, and its Bitcoin sends, where the ckBTC minter's fee comes out of the amount.
+
+## 2026-12-03 — AccessGates: balance tokens and a gate limit (#10817), by hand
+- `AccessGates`: `balanceTokens` (optional), the tokens a minimum balance gate's picker offers when they differ from `tokens` (which payment gates keep). Without it, both use `tokens` as before. `max` (optional): once there are that many rules, Add requirement goes and nothing more is added. Without it, no limit.
+- `GroupSettingsDialog`, `CreateGroupDialog`: `gateBalanceTokens`, `gateTypes` and `gateMax`, handed to `AccessGates` as `balanceTokens`, `types` and `max`. `GroupSettingsDialog.canEditGates` (optional): whether its gates can be added and changed, in place of `isDiamond` (which still decides going public).
+- `meta.json` updated (those props).
+- Used by the app: the web gate editors offer every token to balance gates, stop at 10 gates, never offer the unique-person gate, and don't ask for Diamond to edit an existing group's gates.
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — MessageComposer: an image emoji from the host's panel (#10839), by hand
+- `MessageComposer.insert` also takes `{ key, emoji }`, an image emoji (`PickerEmojiItem` of kind `image`): it goes in at the caret without focusing the field, as one through the host's editor (`insertEmoji(code, false)`), else as its `text`.
+- `ComposerEditor.insertEmoji` takes `focus`, as `insertText` does; the composer's own picker passes true.
+- `meta.json`: `MessageComposer.insert`'s type and doc.
+- Used by the app: the native emoji panel's custom emoji.
 
 ## 2026-12-03 — Manage: small fixes and user groups (#10820), by hand
 - `GroupSettingsDialog`: a read-only Rules page shows no character counter and no hint under the rules.

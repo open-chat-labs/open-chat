@@ -141,8 +141,7 @@
         onSearchPeople={search}
         isDiamond={$isDiamondStore}
         onUpgrade={() => publish("upgrade")}
-        gateTokens={assets.tokens}
-        gateSystems={assets.nervousSystems}
+        {...assets}
         {checkName}
         onCreate={create}
         onCancel={onClose}

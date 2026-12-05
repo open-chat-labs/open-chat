@@ -4,15 +4,15 @@ import type {
     PickerEmojiItem,
     PickerEmojiSection,
 } from "@openchat/ui/src/lib/types";
-import { PremiumItem, type CustomEmoji } from "@client";
+import { PremiumItem, reactionCustomEmoji, type CustomEmoji } from "@client";
 import { customEmojiText, type CustomEmojiPack } from "@src/logic/composer/customEmoji";
 import { rankEmojiSuggestions, type EmojiSuggestion } from "@src/logic/composer/emojiSuggest";
 import type { FoundEmoji } from "@src/logic/composer/emojiSuggestions.svelte";
 import { EMOJI_CATEGORIES, type PickerEmoji } from "@src/utils/emojiCategories";
 
-// The composer's emoji picker's emoji (the library's EmojiPicker `source`): Recent, the custom
-// emoji packs, then every emoji the device draws by category (EmojiSections'), and what a search
-// found, custom emoji first (as the old trees' search).
+// An emoji picker's emoji (the library's EmojiPicker `source`, which the native tree's EmojiGrid
+// draws too): Recent, the custom emoji packs, then every emoji the device draws by category
+// (EmojiSections'), and what a search found, custom emoji first (as the old trees' search).
 
 // the category bar's line icons (the library's), in place of an emoji each
 const CATEGORY_GLYPHS: Record<(typeof EMOJI_CATEGORIES)[number]["name"], string> = {
@@ -29,7 +29,7 @@ const CATEGORY_GLYPHS: Record<(typeof EMOJI_CATEGORIES)[number]["name"], string>
 
 /** What the picker shows, as the app has it. */
 export type ComposerEmojiInput = {
-    /** Recent, newest first (EmojiSections'). */
+    /** Recent, newest first (EmojiSections'): a custom emoji as its reaction, `@CE(code)`. */
     recent: readonly string[];
     /** EMOJI_CATEGORIES' emoji, each undefined until it's in. */
     categories: readonly (readonly PickerEmoji[] | undefined)[];
@@ -67,7 +67,7 @@ export function composerEmojiSource(input: ComposerEmojiInput): EmojiPickerSourc
             label: labels.recent,
             icon: { kind: "char", char: "🕘", name: labels.recent },
             glyph: "clock",
-            items: input.recent.map((char) => ({ kind: "char", char, name: char })),
+            items: recentItems(input.recent, input.packs),
         },
         ...input.packs.map(
             (pack): PickerEmojiSection => ({
@@ -101,6 +101,20 @@ export function composerEmojiSource(input: ComposerEmojiInput): EmojiPickerSourc
         onOpen: input.onOpen,
         categoriesLabel: labels.categoriesBar,
     };
+}
+
+// a custom emoji in Recent is drawn as one, locked with its pack; one no pack has isn't shown
+function recentItems(
+    recent: readonly string[],
+    packs: readonly CustomEmojiPack[],
+): PickerEmojiItem[] {
+    const custom = new Map(packs.flatMap((p) => p.emoji.map((e) => [e.code, e])));
+    const locked = new Set(packs.filter((p) => p.locked).map((p) => p.item));
+    return recent.flatMap((entry): PickerEmojiItem[] => {
+        if (!entry.startsWith("@")) return [{ kind: "char", char: entry, name: entry }];
+        const emoji = reactionCustomEmoji(entry, custom);
+        return emoji === undefined ? [] : [customItem(emoji, locked.has(emoji.premiumItem))];
+    });
 }
 
 // custom emoji found show at once; with none, nothing's shown until the others are in (not "no

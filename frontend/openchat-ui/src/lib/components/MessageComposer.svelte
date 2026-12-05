@@ -174,8 +174,11 @@
     /** A text box inside the composer took focus (a native host closes its panels as the keyboard opens). */
     onInputFocus?: () => void;
     /** Typing from the host (its emoji panel): each new `key` puts `text` in at the caret without focusing the field,
-     *  so no keyboard opens. "\b" deletes the selection, or the character before the caret. */
-    insert?: { key: string | number; text: string };
+     *  so no keyboard opens. "\b" deletes the selection, or the character before the caret. An image emoji (`emoji`)
+     *  goes in as one (the host's editor's `insertEmoji`), else as its text. */
+    insert?:
+      | { key: string | number; text: string }
+      | { key: string | number; emoji: PickerEmojiItem & { kind: 'image' } };
     /** Resource key (or literal text): the text box's placeholder while something's attached (a caption). */
     attachedPlaceholder?: string;
     /** A count on Send (how many photos and videos go), shown when it's 1 or more. */
@@ -769,7 +772,7 @@
       menu = null;
       onLockedEmoji?.(item, 'picker');
       return;
-    } else if (hostEditor?.insertEmoji) hostEditor.insertEmoji(item.code);
+    } else if (hostEditor?.insertEmoji) hostEditor.insertEmoji(item.code, true);
     else insert(item.text);
     onEmojiPicked?.(item);
   }
@@ -829,13 +832,19 @@
     const next = hostInsert;
     if (!next || next.key === lastInsert) return;
     lastInsert = next.key;
-    // "\b" deletes the selection, or the whole character (an emoji with its skin tone, a flag) before the caret
+    // "\b" deletes the selection, or the whole character (an emoji with its skin tone, a flag) before the caret; an
+    // image emoji goes in as one where the host's editor can, else as its text
     untrack(() => {
       const ed = hostEditor;
+      if ('emoji' in next && ed?.insertEmoji) {
+        ed.insertEmoji(next.emoji.code, false);
+        return;
+      }
+      const text = 'emoji' in next ? next.emoji.text : next.text;
       if (ed) {
-        if (next.text === '\b') ed.deleteBackward();
-        else ed.insertText(next.text, false);
-      } else void editDraft(next.text === '\b' ? deleteBackward : (d, a, b) => insertAt(d, a, b, next.text), false);
+        if (text === '\b') ed.deleteBackward();
+        else ed.insertText(text, false);
+      } else void editDraft(text === '\b' ? deleteBackward : (d, a, b) => insertAt(d, a, b, text), false);
     });
   });
 

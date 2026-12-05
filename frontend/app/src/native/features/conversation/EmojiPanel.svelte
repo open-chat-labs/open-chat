@@ -1,8 +1,10 @@
 <!-- The emoji and GIF panel (native plan 07), in the keyboard-area slot (KeyboardPanel): the Emoji /
-     GIF switch and a search field, then the emoji by section (Recent first, then every emoji the
-     phone draws, by category) in eight columns, with the category bar and backspace pinned at the
-     bottom; or the GIFs in two columns. A tap types the emoji at the caret without the keyboard
-     (the panel stays); backspace deletes the character before it. Searching emoji, the panel is a
+     GIF switch and a search field, then the emoji by section (Recent first, then OpenChat's custom
+     emoji packs, then every emoji the phone draws, by category) in eight columns, with the category
+     bar and backspace pinned at the bottom; or the GIFs in two columns. A tap types the emoji at the
+     caret without the keyboard (the panel stays), a custom one as one; one from a pack not bought
+     yet is the host's to offer. Backspace deletes the character before the caret, and goes on
+     deleting while it's held (holdRepeat). Searching emoji, the panel is a
      strip over the keyboard (the user's, over the plan's full height): the field across it and the
      emoji found in one line under it, the composer above. Searching GIFs, the panel grows (to 90%)
      before the keyboard comes up for the field, so it never covers the results. Either search
@@ -13,16 +15,18 @@
     import type { GiphyContent, KlipyObject } from "@client";
     import SegmentedTabs from "@openchat/ui/src/lib/components/SegmentedTabs.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
+    import type { PickerEmojiItem } from "@openchat/ui/src/lib/types";
+    import type { CustomEmojiPack } from "@src/logic/composer/customEmoji";
+    import { EmojiPickerEmoji } from "@src/logic/composer/emojiPicker.svelte";
     import { GifFeed } from "@src/logic/composer/gifFeed.svelte";
     import { gifContent } from "@src/logic/composer/gifs";
-    import type { PickerEmoji } from "@src/utils/emojiCategories";
-    import { countEmojiPicked } from "@src/utils/emojis";
     import { klipyApiKey } from "@src/utils/features";
     import { onDestroy, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import EmojiGrid from "./EmojiGrid.svelte";
-    import { EMOJI_SEARCH_DELAY_MS, EmojiSections } from "@src/logic/composer/emojiSections.svelte";
+    import { EMOJI_SEARCH_DELAY_MS } from "@src/logic/composer/emojiSections.svelte";
     import EmojiSearchField from "./EmojiSearchField.svelte";
+    import { holdRepeat } from "./holdRepeat";
     import { panelContentPull } from "./panelDragHandle";
     import type { Search } from "./keyboardSlot";
     import { GIF_PULL_HIDES_KEYBOARD } from "./panelDrag";
@@ -32,18 +36,33 @@
         panel: KeyboardPanelState;
         /** Whose Recent it is. */
         userId: string;
+        /** The custom emoji packs, each locked until it's bought. */
+        packs: readonly CustomEmojiPack[];
         /** GIFs may be sent here. */
         gifs: boolean;
         /** The search field has the keyboard, and how the panel shows it (the slot's). */
         search: Search;
         /** Types into the draft at the caret ("\b" deletes). */
         onInsert: (text: string) => void;
+        /** A custom emoji picked: in at the caret, as one; from a pack not bought yet, the pack
+         *  offered first. */
+        onCustom: (emoji: PickerEmojiItem & { kind: "image" }) => void;
         onGif: (content: GiphyContent) => void;
         /** The search field took the keyboard (as the emoji strip, or the grown GIFs), or gave it up. */
         onSearch: (search: Search) => void;
     };
 
-    let { panel, userId, gifs, search: searchMode, onInsert, onGif, onSearch }: Props = $props();
+    let {
+        panel,
+        userId,
+        packs,
+        gifs,
+        search: searchMode,
+        onInsert,
+        onCustom,
+        onGif,
+        onSearch,
+    }: Props = $props();
     const searching = $derived(searchMode !== "none");
     const strip = $derived(searchMode === "strip");
 
@@ -54,16 +73,17 @@
     let field = $state<HTMLInputElement>();
 
     // ---- emoji: Recent as kept on the device for this user (07: "persist per user"), read as the
-    // panel opens (it's made again each time)
+    // panel opens (it's made again each time); the custom ones among them too
 
-    const emoji = new EmojiSections(untrack(() => userId));
-    onMount(() => void emoji.load());
+    const emoji = new EmojiPickerEmoji(untrack(() => userId));
+    onMount(() => emoji.open());
     onDestroy(() => emoji.dispose());
 
-    function pick(picked: PickerEmoji) {
-        onInsert(picked.char);
-        emoji.picked(picked.char);
-        countEmojiPicked(picked.base);
+    // a custom one from a pack not bought yet isn't a use of it (its pack is offered)
+    function pick(picked: PickerEmojiItem) {
+        if (picked.kind === "char") onInsert(picked.char);
+        else onCustom(picked);
+        if (picked.kind === "char" || !picked.locked) emoji.picked(picked);
     }
 
     // ---- search: the emoji matching (names and keywords; EmojiSections'), or the GIFs
@@ -260,6 +280,7 @@
     {#if tab === "emoji"}
         <EmojiGrid
             {emoji}
+            {packs}
             bind:query
             {strip}
             overSafeArea={!searching}
@@ -267,11 +288,12 @@
             onPick={pick}
         >
             {#snippet barEnd()}
+                <!-- held, it goes on deleting, as the keyboard's does -->
                 <button
                     type="button"
                     class="backspace"
                     aria-label={$_("native.composer.emoji.backspace")}
-                    onclick={() => onInsert("\b")}
+                    {@attach holdRepeat(() => onInsert("\b"))}
                 >
                     <span class="backspace-icon"></span>
                 </button>

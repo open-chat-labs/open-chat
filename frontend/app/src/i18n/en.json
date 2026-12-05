@@ -52,6 +52,11 @@
         "gateCheckFailed": "Access gate not met",
         "refusedRequirement": "Not met when you tried to join",
         "gateInvalid": "Access gate is invalid",
+        "chitInvalid": "Minimum CHIT must be a whole number above 0",
+        "priceInvalid": "Enter a price above 0",
+        "minBalanceInvalid": "Enter a minimum balance above 0",
+        "neuronInvalid": "A neuron gate's dissolve delay and stake must be numbers above 0, or left empty",
+        "tooManyGates": "You can add up to {n} access gates",
         "join": "Join",
         "joined": "You joined {name}",
         "lapsed": {

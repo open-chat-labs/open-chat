@@ -52,6 +52,11 @@
         "gateCheckFailed": "Porte d'accès non rencontrée",
         "refusedRequirement": "Non rempli lors de votre tentative d'adhésion",
         "gateInvalid": "La porte d'accès n'est pas valide",
+        "chitInvalid": "Le minimum de CHIT doit être un nombre entier supérieur à 0",
+        "priceInvalid": "Saisissez un prix supérieur à 0",
+        "minBalanceInvalid": "Saisissez un solde minimum supérieur à 0",
+        "neuronInvalid": "Le délai de dissolution et la mise d'une porte de neurone doivent être des nombres supérieurs à 0, ou rester vides",
+        "tooManyGates": "Vous pouvez ajouter jusqu'à {n} portes d'accès",
         "join": "Rejoindre",
         "joined": "Vous avez rejoint {name}",
         "lapsed": {

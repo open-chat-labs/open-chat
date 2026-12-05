@@ -161,6 +161,10 @@
     /** Tokens (ledger canisters) and nervous systems (governance canisters) the gate editor offers. */
     gateTokens?: GateAsset[];
     gateSystems?: GateAsset[];
+    /** AccessGates' `balanceTokens`, `types` and `max`. */
+    gateBalanceTokens?: GateAsset[];
+    gateTypes?: string[];
+    gateMax?: number;
     /** Search beyond `people` / `invitePeople` (server side): 'members' = the community's members, 'invite' = anyone. */
     onSearchPeople?: (query: string, scope: 'members' | 'invite') => Promise<Person[]>;
     /** Is this name free? Checked as the user types (debounced); a taken or invalid name blocks Create. */
@@ -186,6 +190,9 @@
     isDiamond: isDiamondProp = false,
     gateTokens = [],
     gateSystems = [],
+    gateBalanceTokens,
+    gateTypes,
+    gateMax,
     onUpgrade,
     onSearchPeople,
     checkName,
@@ -1145,7 +1152,7 @@
               <span class="info-text"><Translate key={CG + 'gatesInfo'} params={{ kind: isComm ? 'community' : isChan ? 'channel' : 'group' }}>{#snippet strong()}<span class="info-strong">{t(CG + 'gatesInfoStrong')}</span>{/snippet}</Translate></span>
             </div>
             <!-- the draft, not a prop: the builder unmounts on tab switch and must return showing the edits, which are also what Create submits -->
-            <AccessGates tokens={gateTokens} nervousSystems={gateSystems} {isDiamond} {onUpgrade} value={gates} onChange={(g) => (gates = g)} />
+            <AccessGates tokens={gateTokens} balanceTokens={gateBalanceTokens} nervousSystems={gateSystems} types={gateTypes} max={gateMax} {isDiamond} {onUpgrade} value={gates} onChange={(g) => (gates = g)} />
           </div>
         </div>
       {/if}

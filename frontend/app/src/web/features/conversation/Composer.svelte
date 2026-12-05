@@ -16,10 +16,11 @@
      chunk is here (App warms it): formatting shows as it's typed, a mention picked goes in as one
      (sent as `@UserId`), and the draft is its markdown. The emoji picker offers Recent, OpenChat's
      custom emoji packs and every emoji the device draws, by category, with a search (the old
-     picker's, from the same emoji data: emojiPicker, composerEmoji.adapter); a custom emoji goes
+     picker's, from the same emoji data: logic/composer's emojiPicker and composerEmoji, the
+     native tree's too); a custom emoji goes
      in as one, and one from a pack not bought yet offers to buy it (PremiumItemDialog), then goes
      in. A ":name" typed suggests emoji in a strip over it (#10704: EmojiSuggestions, with the
-     picker's search; composerEmoji.adapter); a locked one picked there offers to buy its pack too,
+     picker's search; composerEmoji); a locked one picked there offers to buy its pack too,
      then goes in the name's place. Mount it once per chat (keyed). -->
 <script lang="ts">
     import CommunityPreviewBar from "@openchat/ui/src/features/components/CommunityPreviewBar.svelte";
@@ -47,9 +48,9 @@
     import ComposerRichText from "@src/core/richText/ComposerRichText.svelte";
     import { customEmojiPacks } from "@src/logic/composer/customEmoji";
     import { EmojiSuggestions } from "@src/logic/composer/emojiSuggestions.svelte";
-    import { EmojiPickerEmoji } from "./emojiPicker.svelte";
+    import { EmojiPickerEmoji } from "@src/logic/composer/emojiPicker.svelte";
     import PremiumItemDialog from "../profile/PremiumItemDialog.svelte";
-    import { composerEmojiSuggestions } from "./composerEmoji.adapter";
+    import { composerEmojiSuggestions } from "@src/logic/composer/composerEmoji";
     import { RichTextEditorLoad } from "@src/core/richText/richTextEditorLoad.svelte";
     import { untrack, type ComponentProps } from "svelte";
     import { _ } from "svelte-i18n";
@@ -251,7 +252,7 @@
         if (bought === undefined) return;
         if (bought.suggested && textEditor?.pickEmoji !== undefined)
             textEditor.pickEmoji({ kind: "image", code: bought.code });
-        else textEditor?.insertEmoji?.(bought.code);
+        else textEditor?.insertEmoji?.(bought.code, true);
     }
 
     function withEditorHandle(args: ComposerEditorArgs): ComposerEditorArgs {
