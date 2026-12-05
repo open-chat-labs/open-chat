@@ -1,7 +1,13 @@
 import type { AccessGateConfig, CryptocurrencyDetails, NervousSystemDetails } from "@client";
 import { describe, expect, test } from "vitest";
 import { i18nKey } from "@src/i18n/i18n";
-import { gateConfig, gatesProblem, gatesState, type GateLookups } from "./gates.adapter";
+import {
+    gateAssets,
+    gateConfig,
+    gatesProblem,
+    gatesState,
+    type GateLookups,
+} from "./gates.adapter";
 
 const icp = { ledger: "icp-ledger", symbol: "ICP", name: "ICP", decimals: 8, transferFee: 10_000n };
 const eth = {
@@ -184,6 +190,43 @@ describe("the gates adapter", () => {
         });
     });
 
+    // #10817 invariant 1: a new or changed rule that would be left out of the saved config stops
+    // the save with its reason, rather than being dropped
+    test("a rule gateConfig would leave out stops the save with its reason", () => {
+        const none: AccessGateConfig = { gate: { kind: "no_gate" }, expiry: undefined };
+        const state = (a: string) => ({
+            ...gatesState(none, lookups),
+            count: 2,
+            rules: [
+                { id: "n1", type: "diamond", asset: "", a: "", b: "" },
+                { id: "n2", type: "chit", asset: "", a, b: "" },
+            ],
+        });
+        expect(gatesProblem(state("1.5"), none, lookups)).toEqual(i18nKey("access.chitInvalid"));
+        expect(gatesProblem(state("15"), none, lookups)).toBeUndefined();
+    });
+
+    // #10817 invariant 3: more than 10 gates, counting a dormant one kept, stops the save
+    test("an eleventh gate stops the save", () => {
+        const config: AccessGateConfig = {
+            gate: { kind: "unique_person_gate" },
+            expiry: undefined,
+        };
+        const rules = (n: number) =>
+            Array.from({ length: n }, (_, i) => ({
+                id: `n${i}`,
+                type: "chit",
+                asset: "",
+                a: String(i + 1),
+                b: "",
+            }));
+        const state = (n: number) => ({ ...gatesState(config, lookups), rules: rules(n) });
+        expect(gatesProblem(state(9), config, lookups)).toBeUndefined();
+        expect(gatesProblem(state(10), config, lookups)).toEqual(
+            i18nKey("access.tooManyGates", { n: 10 }),
+        );
+    });
+
     // 4a invariant 3: never shows a unique-person gate, and keeps a dormant one on the way back
     test("never shows a unique-person gate, and writing back keeps a dormant one", () => {
         const config: AccessGateConfig = {
@@ -212,5 +255,28 @@ describe("the gates adapter", () => {
         ).toEqual({
             kind: "diamond_gate",
         });
+    });
+
+    // #10817 invariants 2, 3 and 6: what the dialogs are handed for the gate editor (they spread
+    // gateAssets): never the unique-person gate, at most 10 gates, and every token for balance gates
+    test("the gate editor is handed its types, its limit and every token for balance gates", () => {
+        const icrc2 = { ...icp, supportedStandards: ["ICRC-1", "ICRC-2"] } as CryptocurrencyDetails;
+        const icrc1 = {
+            ...icp,
+            ledger: "icrc1-ledger",
+            symbol: "OLD",
+            supportedStandards: ["ICRC-1"],
+        } as CryptocurrencyDetails;
+        const assets = gateAssets({
+            tokens: new Map([
+                [icrc2.ledger, icrc2],
+                [icrc1.ledger, icrc1],
+            ]),
+            nervousSystems: new Map(),
+        });
+        expect(assets.gateBalanceTokens.map((t) => t.id)).toContain(icrc1.ledger);
+        expect(assets.gateTokens.map((t) => t.id)).toEqual([icrc2.ledger]);
+        expect(assets.gateTypes).not.toContain("unique");
+        expect(assets.gateMax).toBe(10);
     });
 });

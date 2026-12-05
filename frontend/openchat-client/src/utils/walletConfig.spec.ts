@@ -5,6 +5,7 @@ import {
     defaultWalletLedgers,
     walletConfigChanged,
     walletConfigForMode,
+    walletConfigWithToken,
     walletConfigWithoutToken,
 } from "./walletConfig";
 
@@ -44,6 +45,19 @@ describe("removing a token from the wallet", () => {
         expect(walletConfigWithoutToken(stored, "x")).toBeUndefined();
         expect(
             walletConfigWithoutToken({ kind: "auto_wallet", minDollarValue: 0 }, "a"),
+        ).toBeUndefined();
+    });
+});
+
+describe("adding a token back to the wallet", () => {
+    test("adds only that token to a manual wallet, leaving the stored config unchanged", () => {
+        const stored: WalletConfig = { kind: "manual_wallet", tokens: new Set(["b"]) };
+        const next = walletConfigWithToken(stored, "a");
+        expect(next).toEqual({ kind: "manual_wallet", tokens: new Set(["a", "b"]) });
+        expect(stored).toEqual({ kind: "manual_wallet", tokens: new Set(["b"]) });
+        expect(walletConfigWithToken(stored, "b")).toBeUndefined();
+        expect(
+            walletConfigWithToken({ kind: "auto_wallet", minDollarValue: 5 }, "a"),
         ).toBeUndefined();
     });
 });

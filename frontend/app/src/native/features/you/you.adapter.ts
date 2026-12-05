@@ -8,6 +8,7 @@ import type { PageAccent } from "@openchat/ui/src/pages/types";
 import type { ThemePref } from "@src/logic/profile/appearance";
 import type { NotificationSwitch } from "@src/logic/profile/notifications";
 import type { UsernameStatus } from "@src/logic/profile/usernameCheck.svelte";
+import { disableDiamondPaymentFeature } from "@src/utils/features";
 import type { SettingsPage } from "../../router/locations";
 import { usernameNote, type FieldNote } from "../start/start.adapter";
 
@@ -137,6 +138,14 @@ export function diamondAction(
         case "inactive":
             return "upgrade";
     }
+}
+
+/**
+ * What a link to the Diamond screen says: the caller's Get Diamond, or Explore Diamond in an app
+ * store build, which sells no Diamond (as v2's store build: DiamondUpgradeBox).
+ */
+export function diamondLinkLabel(getLabel: string): string {
+    return disableDiamondPaymentFeature ? "native.you.diamond.explore" : getLabel;
 }
 
 /**

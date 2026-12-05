@@ -50,7 +50,13 @@
         "evaluationIntervalSummary": "سيتم إعادة تقييم بوابة الوصول هذه كل {interval}",
         "gate": "بوابة الوصول",
         "gateCheckFailed": "لم يتم الوصول إلى بوابة الدخول",
+        "refusedRequirement": "لم يُستوفَ عندما حاولت الانضمام",
         "gateInvalid": "بوابة الدخول غير صالحة",
+        "chitInvalid": "يجب أن يكون الحد الأدنى من CHIT عددًا صحيحًا أكبر من 0",
+        "priceInvalid": "أدخل سعرًا أكبر من 0",
+        "minBalanceInvalid": "أدخل حدًا أدنى للرصيد أكبر من 0",
+        "neuronInvalid": "يجب أن تكون مهلة الحل والحصة المرهونة لبوابة العصبون أرقامًا أكبر من 0، أو أن تُترك فارغة",
+        "tooManyGates": "يمكنك إضافة ما يصل إلى {n} من بوابات الوصول",
         "join": "ينضم",
         "joined": "لقد انضممت إلى {name}",
         "lapsed": {
@@ -191,6 +197,7 @@
         "communityNotAvailable": "أحد المجتمعات التي أنت عضو فيها غير متاح في هذا الإصدار من التطبيق",
         "messageNotAvailable": "هذه الرسالة غير متاحة في هذا الإصدار من التطبيق",
         "notAvailable": "هذا المحتوى غير متاح في هذا الإصدار من التطبيق. لا يزال بإمكانك الوصول إليه من تطبيق الويب على [oc.app](https://oc.app).",
+        "notAvailableOnWeb": "هذا المحتوى غير متاح في هذا الإصدار من التطبيق. لا يزال بإمكانك الوصول إليه من تطبيق الويب على oc.app.",
         "notAvailableTitle": "المحتوى غير متاح"
     },
     "autoTranslate": {
@@ -252,7 +259,11 @@
         "dismiss": "إغلاق",
         "reload": "إعادة التحميل",
         "toDesktop": "أصبحت هذه النافذة الآن عريضة بما يكفي لتخطيط سطح المكتب. أعد التحميل للتبديل.",
-        "toPhone": "أصبحت هذه النافذة الآن بحجم الهاتف. أعد التحميل للتبديل إلى تخطيط الهاتف."
+        "toPhone": "أصبحت هذه النافذة الآن بحجم الهاتف. أعد التحميل للتبديل إلى تخطيط الهاتف.",
+        "toDesktopSite": "التبديل إلى موقع سطح المكتب",
+        "toDesktopSiteHelp": "يعيد تحميل OpenChat على هذا الجهاز بالتخطيط المخصص للشاشات الأكبر.",
+        "toMobileSite": "التبديل إلى موقع الجوال",
+        "toMobileSiteHelp": "يعيد تحميل OpenChat على هذا الجهاز بالتخطيط المخصص للهواتف."
     },
     "nativeUpdate": {
         "downloadingTitle": "لحظة واحدة! جارٍ التحديث ...",
@@ -321,6 +332,7 @@
             "title": "إضافة بوت إلى المجتمع",
             "titleDirect": "اختر الأذونات للتفاعل مع هذا الروبوت"
         },
+        "badge": "بوت",
         "builder": {
             "addAnother": "أضف آخر",
             "addChoice": "أضف خيارا",
@@ -568,6 +580,7 @@
             "select": "حدد الروبوت للتحديث",
             "title": "تحديث {name}"
         },
+        "usedCommand": "استخدم {user} الأمر /{command}",
         "view": {
             "close": "يغلق",
             "title": "تفاصيل البوت"
@@ -652,6 +665,8 @@
         "embed": "إضافة قناة مضمنة",
         "enterUserGroupName": "أدخل اسم مجموعة المستخدم",
         "errors": {
+            "cantCreatePrivateChannel": "لا يمكنك إنشاء قنوات خاصة في هذا المجتمع",
+            "cantCreatePublicChannel": "لا يمكنك إنشاء قنوات عامة في هذا المجتمع",
             "convertFailed": "نأسف ولكن لم نتمكن من تحويل مجموعاتك إلى مجتمع",
             "createGroupFailed": "نأسف لأننا لم نتمكن من إنشاء مجموعة المستخدمين",
             "deleteFailed": "نأسف لأننا لم نتمكن من حذف هذا المجتمع",
@@ -662,9 +677,13 @@
             "inviteUsers": "نأسف لأننا لم نتمكن من دعوة هؤلاء المستخدمين",
             "joinFailed": "نأسف لعدم تمكننا من ضمك إلى هذا المجتمع",
             "leaveFailed": "نأسف لأننا لم نتمكن من إزالتك من هذا المجتمع",
+            "maxCreated": "لقد أنشأت بالفعل الحد الأقصى من المجتمعات",
             "name_taken": "عذرا - يوجد بالفعل مجتمع عام أو مجموعة بهذا الاسم",
+            "notDiamond": "يمكن لأعضاء Diamond فقط إنشاء مجتمع",
             "saveFailed": "نأسف لعدم تمكننا من حفظ تحديثاتك",
             "updateGroupFailed": "نأسف لعدم تمكننا من تحديث مجموعة المستخدمين",
+            "userGroupNameLength": "يجب أن يتكون اسم مجموعة المستخدمين من {min} إلى {max} حرفًا",
+            "userGroupNameReserved": "«{name}» محجوز. اختر اسمًا آخر",
             "userGroupNameTaken": "نأسف لأن اسم مجموعة المستخدم قد تم أخذه بالفعل"
         },
         "explore": "استكشاف المجتمعات",
@@ -1956,7 +1975,7 @@
     "videoProcessing": "جارٍ تحسين الفيديو…",
     "videoProcessingPercent": "جارٍ تحسين الفيديو… {percent}%",
     "member": "عضو",
-    "memberCount": "أعضاء {count}",
+    "memberCount": "{count, plural, zero {لا أعضاء} one {عضو واحد} two {عضوان} few {# أعضاء} many {# عضوًا} other {# عضو}}",
     "memberIsTyping": "{username} يكتب",
     "members": "أعضاء",
     "membersAreTyping": "أعضاء {number} يكتبون",
@@ -2096,6 +2115,10 @@
             "smallBalances": "{count, plural, zero {لا أرصدة صغيرة} one {رصيد صغير واحد} two {رصيدان صغيران} few {# أرصدة صغيرة} many {# رصيدًا صغيرًا} other {# رصيد صغير}}",
             "smallSub": "أقل من {floor} لكل منها",
             "tokenOptions": "خيارات الرمز",
+            "hideToken": "إخفاء",
+            "showToken": "إظهار",
+            "tokenHidden": "تم إخفاء {symbol}",
+            "tokenShown": "تم إظهار {symbol}",
             "sendSymbol": "إرسال {symbol}",
             "receiveSymbol": "استلام {symbol}",
             "swapSymbol": "مبادلة {symbol}",
@@ -2514,6 +2537,7 @@
             },
             "diamond": {
                 "row": "عضوية Diamond",
+                "explore": "استكشف Diamond",
                 "lifetime": "مدى الحياة",
                 "active": "نشطة",
                 "lifetimeTitle": "Diamond مدى الحياة",
@@ -2553,6 +2577,8 @@
                 "lowBandwidthHelp": "يستهلك بيانات أقل عندما يكون الاتصال ضعيفًا. تُحمَّل الوسائط عند فتحها.",
                 "hideBlocked": "إخفاء رسائل المستخدمين المحظورين",
                 "hideBlockedHelp": "يزيل رسائلهم من المجموعات والمجتمعات أيضًا. قد يفوتك جزء من المحادثة.",
+                "askBeforeDeleting": "السؤال قبل الحذف",
+                "askBeforeDeletingHelp": "تأكيد قبل حذف أي رسالة.",
                 "calls": "المكالمات",
                 "cameraOnHelp": "تعمل الكاميرا بمجرد انضمامك إلى مكالمة.",
                 "micOnHelp": "تنضم إلى المكالمات دون كتم الصوت.",
@@ -2766,11 +2792,29 @@
                 "rules": "القواعد",
                 "permissions": "الأذونات",
                 "bots": "البوتات وخطافات الويب",
-                "stats": "الإحصاءات"
+                "stats": "الإحصاءات",
+                "convert": "تحويل إلى مجتمع",
+                "import": "استيراد إلى مجتمع"
+            },
+            "convert": {
+                "title": "هل تريد تحويل {name} إلى مجتمع؟",
+                "message": "تصبح مجتمعًا بالاسم نفسه، وتحتفظ قناة عامة بأعضائها وسجلها. ثم تُحذف المجموعة. لا يمكن التراجع عن ذلك.",
+                "confirm": "تحويل",
+                "done": "أصبحت {name} مجتمعًا"
+            },
+            "import": {
+                "title": "استيراد إلى مجتمع",
+                "pick": "المجتمعات التي تملكها",
+                "confirmTitle": "هل تريد استيراد {group} إلى {community}؟",
+                "message": "تصبح هناك قناة بأعضائها وسجلها، وتُحذف المجموعة. لا يمكن التراجع عن ذلك.",
+                "confirm": "استيراد",
+                "done": "أصبحت {group} قناة في {community}"
             },
             "deleteGroup": "حذف المجموعة",
             "deleteChannel": "حذف القناة",
             "deleted": "تم حذف {name}",
+            "deleteMessage": "ستُحذف لدى الجميع مع كل رسائلها. لا يمكن التراجع عن ذلك.",
+            "typeName": "اكتب الاسم للتأكيد",
             "menu": {
                 "editGroup": "تعديل المجموعة",
                 "editChannel": "تعديل القناة"
@@ -2788,6 +2832,14 @@
                     "admin": "تعيين مشرفًا",
                     "moderator": "تعيين مراقبًا",
                     "member": "تعيين عضوًا"
+                },
+                "stepDown": {
+                    "admin": "التنحي إلى مشرف عام",
+                    "moderator": "التنحي إلى مشرف",
+                    "member": "التنحي إلى عضو",
+                    "title": "هل تريد التنحي؟",
+                    "message": "ستفقد دورك هنا. ولا يستطيع إعادته إليك إلا من لديه دور أعلى.",
+                    "confirm": "تنحَّ"
                 },
                 "remove": "إزالة",
                 "block": "حظر",
@@ -2899,11 +2951,15 @@
             "menu": {
                 "moveToTop": "نقل إلى الأعلى",
                 "invite": "دعوة أشخاص",
+                "unmuteAll": "إلغاء كتم كل القنوات",
+                "muteEveryone": "كتم @everyone في كل القنوات",
                 "manage": "إدارة"
             },
             "toast": {
                 "mutedAll": "تم كتم جميع القنوات",
                 "muteFailed": "تعذر كتم القنوات",
+                "mutedEveryone": "تم كتم @everyone في كل القنوات",
+                "muteEveryoneFailed": "تعذر كتم @everyone",
                 "left": "غادرت {name}"
             },
             "switcher": {
@@ -3170,10 +3226,12 @@
                     "changeRoles": "تغيير أدوار الأعضاء",
                     "updateGroup": "تعديل معلومات المجموعة",
                     "inviteUsers": "دعوة الأشخاص",
+                    "addMembers": "إضافة أعضاء",
                     "removeMembers": "إزالة الأعضاء أو حظرهم",
                     "deleteMessages": "حذف الرسائل",
                     "pinMessages": "تثبيت الرسائل",
                     "reactToMessages": "التفاعل مع الرسائل",
+                    "tipMessages": "منح إكراميات على الرسائل",
                     "mentionAllMembers": "الإشارة إلى @everyone",
                     "startVideoCall": "بدء المكالمات"
                 },
@@ -3228,7 +3286,8 @@
                 "all": "لا شيء هنا بعد.",
                 "mentions": "لا توجد إشارات بعد. عندما يشير إليك أحد بـ @، ستظهر هنا.",
                 "payments": "لا توجد مدفوعات بعد."
-            }
+            },
+            "privateChat": "محادثة خاصة"
         },
         "chit": {
             "settings": "إعدادات CHIT",

@@ -30,6 +30,7 @@ import type {
     GroupChatDetails,
     IndexRange,
     Message,
+    QueuedSendExtras,
     StoredFailedMessage,
     MessageActivityEvent,
     MessageContent,
@@ -90,7 +91,7 @@ type EnhancedWrapper<T extends ChatEvent> = EventWrapper<T> & {
     messageKey: string | undefined;
     dirty?: boolean;
     // A failed message which is waiting for the app to be online instead (`StoredFailedMessage`)
-    queued?: boolean;
+    queued?: true | QueuedSendExtras;
     // The website version that couldn't read the content, when it couldn't
     unsupportedIn?: string;
 };
@@ -802,12 +803,13 @@ export class ChatsDb {
         await db.delete(store, createFailedCacheKey({ chatId, threadRootMessageIndex }, messageId));
     }
 
-    // `queued`: sent without a connection, to be sent once the app is back online, not failed
+    // `queued`: sent without a connection, to be sent once the app is back online, not failed, with
+    // what it goes with
     async recordFailedMessage<T extends Message>(
         chatId: ChatIdentifier,
         event: EventWrapper<T>,
         threadRootMessageIndex?: number,
-        queued = false,
+        queued?: QueuedSendExtras,
     ): Promise<void> {
         if (!canRetryMessage(event.event.content)) {
             return;
@@ -830,7 +832,7 @@ export class ChatsDb {
                     threadRootMessageIndex,
                 ),
                 messageKey: key,
-                ...(queued ? { queued: true } : {}),
+                ...(queued !== undefined ? { queued } : {}),
             },
             key,
         );

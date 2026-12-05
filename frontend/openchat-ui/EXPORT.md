@@ -135,6 +135,7 @@ No `.logic.js` and no `useLogic`: state in runes, view values in `$derived`, sty
 - **LinkPreview** — from source hash `ebdc8a5b`.
 - **ListSectionLabel** — from source hash `0ec0eea5`.
 - **MediaMessage** — from source hash `67e8474e`.
+- **MediaViewer** — from source hash `70bfbc8d` (2026-11-17 export, ported by hand).
 - **MemberRow** — from source hash `d9f8023f`.
 - **MemeFighterDialog** — from source hash `a1fc291c`.
 - **Menu** — from source hash `bb465679` (passes 4–6, ported by hand).
@@ -220,7 +221,7 @@ No `.logic.js` and no `useLogic`: state in runes, view values in `$derived`, sty
 ## Keeping in sync with the prototype
 Every component was hand-converted after export, so **do not re-export**: regenerating a component would overwrite the conversion. Each file's source hash (in `export-manifest.json` and the tables below) records which prototype version it was converted from; when the prototype changes, compare against that hash and port the change by hand. `tokens.css` has local additions (the native platform layer, swatches, the always-dark scope), so an export's tokens are merged, not copied: last merged from source hash `a7be4345` (pass 7, the `--toast-*` tokens).
 
-## Library (74)
+## Library (75)
 | Component | Source | Source hash | Exported |
 |---|---|---|---|
 | ActivityRow | `lib/ActivityRow.dc.html` | `ada8248e` | 2026-10-07 |
@@ -252,6 +253,7 @@ Every component was hand-converted after export, so **do not re-export**: regene
 | LinkPreview | `lib/LinkPreview.dc.html` | `ebdc8a5b` | 2026-10-13 |
 | ListSectionLabel | `lib/ListSectionLabel.dc.html` | `0ec0eea5` | 2026-10-07 |
 | MediaMessage | `lib/MediaMessage.dc.html` | `67e8474e` | 2026-10-13 |
+| MediaViewer | `lib/MediaViewer.dc.html` | `70bfbc8d` | 2026-12-03 |
 | MemberRow | `lib/MemberRow.dc.html` | `d9f8023f` | 2026-10-07 |
 | Menu | `lib/Menu.dc.html` | `fd3b9a33` | 2026-10-07 |
 | MenuItem | `lib/MenuItem.dc.html` | `81252d62` | 2026-10-07 |

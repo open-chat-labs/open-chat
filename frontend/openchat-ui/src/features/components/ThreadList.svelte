@@ -1,6 +1,9 @@
-<!-- All threads you've replied in or follow, grouped by conversation (chats) or by channel (a community). All / Unread filter. -->
+<!-- All threads you've replied in or follow, grouped by conversation (chats) or by channel (a community). All / Unread filter.
+     The header's ⋯ (menuItems) and each thread's menu (its kebab on hover / focus, or a right-click) share one ContextMenu. -->
 <script lang="ts">
   import { useT } from '../../lib/i18n';
+  import type { MenuItem } from '../../lib/types';
+  import ContextMenu from '../../lib/components/ContextMenu.svelte';
   import IconButton from '../../lib/components/IconButton.svelte';
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
   import Skeleton from '../../lib/components/Skeleton.svelte';
@@ -20,31 +23,48 @@
     followOnly?: boolean;
     selected?: boolean;
     onOpen?: () => void;
+    /** The thread's menu (by hand, 2026-12-03). */
+    menu?: MenuItem[];
   }
 
   interface Props {
     /** Where the threads come from, under the title. */
     /** Resource key (or literal text). */
     scopeLabel?: string;
-    groups: { name: string; grad: string; radius: string; threads: Thread[] }[];
+    /** A group's `avatarUrl`: its chat's picture over the `grad` mark (by hand, 2026-12-03). */
+    groups: { name: string; grad: string; radius: string; avatarUrl?: string; threads: Thread[] }[];
     /** Match the chat list header: 54px plain, 62px with the community avatar. */
     headerHeight?: string;
     /** The list's own header (back, title, scope); false where the host has its own (the native page header). */
     header?: boolean;
     /** The groups are a community's channels: each headed "#name", without the mark or the count (the native list). */
     channelHeads?: boolean;
+    /** All / Unread's size: `md` (44px, the default) or `sm`, SegmentedTabs' compact bar (the native list). */
+    tabsSize?: 'md' | 'sm';
     /** The threads are still loading: the list shows the thread skeleton (after SKELETON_DELAY_MS), not that there are
         none. The header and the filter stay. */
     loading?: boolean;
     onBack?: () => void;
+    /** The header's ⋯ menu; no ⋯ without it (by hand, 2026-12-03). */
+    menuItems?: MenuItem[];
   }
 
-  let { scopeLabel = 'ui.threadList.scopeChats', groups, headerHeight = '54px', header = true, channelHeads = false, loading = false, onBack }: Props = $props();
+  let { scopeLabel = 'ui.threadList.scopeChats', groups, headerHeight = '54px', header = true, channelHeads = false, tabsSize = 'md', loading = false, onBack, menuItems = [] }: Props = $props();
   const t = useT();
 
   let filter = $state(0);
 
   const unreadCount = $derived(groups.reduce((n, g) => n + g.threads.filter((th) => th.unread).length, 0));
+  // the open menu, the header's ("header") or a thread's ("group:thread"): at the cursor (a right-click) or under its button
+  let menu = $state<{ items: MenuItem[]; key: string; point: { x: number; y: number } | null; anchor: DOMRect | null } | null>(null);
+
+  function openMenu(e: Event, items: MenuItem[], key: string, under: Element | null) {
+    e.stopPropagation();
+    e.preventDefault();
+    const point = e instanceof MouseEvent && e.type === 'contextmenu' ? { x: e.clientX, y: e.clientY } : null;
+    menu = { items, key, point, anchor: point ? null : (under?.getBoundingClientRect() ?? null) };
+  }
+
   const shown = $derived(groups.map((g) => ({ ...g, threads: filter === 1 ? g.threads.filter((th) => th.unread) : g.threads })).filter((g) => g.threads.length > 0));
 </script>
 
@@ -53,25 +73,41 @@
     <div class="header" style:height={headerHeight}>
       <div class="back"><IconButton label="ui.threadList.backToChats" variant="ghost" size="lg" icon="back" onClick={() => onBack?.()} /></div>
       <span class="heading"><span class="title">{t('ui.threadList.title')}</span><span class="scope">{t(scopeLabel)}</span></span>
+      {#if menuItems.length > 0}
+        <div class="more" onclick={(e) => openMenu(e, menuItems, 'header', e.currentTarget)} role="presentation">
+          <IconButton variant="ghost" size="lg" pressed={menu?.key === 'header'} icon="more" />
+        </div>
+      {/if}
     </div>
   {/if}
   <div class="filter">
-    <SegmentedTabs labels={[t('ui.threadList.all'), t('ui.threadList.unread')]} counts={[null, unreadCount || null]} dotOnLast={false} selectedIndex={filter} onSelect={(i) => (filter = i)} />
+    <SegmentedTabs labels={[t('ui.threadList.all'), t('ui.threadList.unread')]} counts={[null, unreadCount || null]} dotOnLast={false} size={tabsSize} selectedIndex={filter} onSelect={(i) => (filter = i)} />
   </div>
   <div class="list">
-    {#each shown as g}
+    {#each shown as g, gi}
       <div class="group">
         <div class="group-head">
           {#if channelHeads}
             <span class="group-name channel">#{g.name}</span>
           {:else}
-            <span class="group-mark" style:border-radius={g.radius} style:background={g.grad}></span>
+            <span class="group-mark" style:border-radius={g.radius} style:background={g.grad}
+              >{#if g.avatarUrl}<img src={g.avatarUrl} alt="" loading="lazy" draggable="false" onerror={(e) => ((e.currentTarget as HTMLImageElement).hidden = true)} />{/if}</span
+            >
             <span class="group-name">{g.name}</span>
             <span class="group-count">{g.threads.length}</span>
           {/if}
         </div>
-        {#each g.threads as th}
-          <div class="thread" class:selected={th.selected} onclick={th.onOpen} role="button" tabindex="0" aria-current={th.selected}>
+        {#each g.threads as th, ti}
+          <div
+            class="thread"
+            class:selected={th.selected}
+            class:menu-open={menu?.key === `${gi}:${ti}`}
+            onclick={th.onOpen}
+            oncontextmenu={(e) => th.menu?.length && openMenu(e, th.menu, `${gi}:${ti}`, null)}
+            role="button"
+            tabindex="0"
+            aria-current={th.selected}
+          >
             <span class="face" style:background={th.grad}></span>
             <span class="body">
               <span class="line"><span class="author">{th.author}</span><span class="time">{th.time}</span></span>
@@ -80,6 +116,19 @@
                 >{th.count}{#if th.unread}<span class="new"><span class="dot"></span>{t('ui.threadList.newCount', { count: th.unread })}</span>{/if}{#if th.followOnly}<span class="following">· {t('ui.threadList.following')}</span>{/if}</span
               >
             </span>
+            {#if th.menu?.length}
+              <span
+                class="kebab"
+                onclick={(e) => openMenu(e, th.menu!, `${gi}:${ti}`, e.currentTarget)}
+                onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && openMenu(e, th.menu!, `${gi}:${ti}`, e.currentTarget)}
+                role="button"
+                tabindex="0"
+                aria-label={t('ui.common.moreOptions')}
+                title={t('ui.common.moreOptions')}
+                aria-haspopup="menu"
+                aria-expanded={menu?.key === `${gi}:${ti}`}><span class="kebab-icon"></span></span
+              >
+            {/if}
           </div>
         {/each}
       </div>
@@ -90,6 +139,7 @@
       <span class="empty">{t(filter === 1 ? 'ui.threadList.caughtUp' : 'ui.threadList.empty')}</span>
     {/if}
   </div>
+  <ContextMenu open={!!menu} items={menu?.items ?? []} point={menu?.point} anchor={menu?.anchor} onClose={() => (menu = null)} />
 </div>
 
 <style lang="scss">
@@ -176,6 +226,19 @@
     flex: none;
     width: 18px;
     height: 18px;
+    overflow: hidden;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      vertical-align: top;
+    }
+  }
+
+  .more {
+    flex: none;
+    display: flex;
   }
 
   /* a channel's name as it's written everywhere else ("#general"), not upper-cased */
@@ -216,8 +279,39 @@
     background: var(--overlay-2);
   }
 
-  .thread:hover {
+  .thread:hover,
+  .thread.menu-open {
     background: var(--overlay-1);
+  }
+
+  /* a thread's kebab shows on hover or focus, and while its menu is open */
+  .kebab {
+    flex: none;
+    align-self: flex-start;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-sm);
+    opacity: 0;
+
+    .thread:hover &,
+    .thread:focus-within &,
+    .thread.menu-open & {
+      opacity: 1;
+    }
+
+    &:hover {
+      background: var(--overlay-2);
+    }
+  }
+
+  .kebab-icon {
+    width: 14px;
+    height: 14px;
+    background: var(--ink-3);
+    mask: var(--icon-kebab) center/contain no-repeat;
   }
 
   .face {

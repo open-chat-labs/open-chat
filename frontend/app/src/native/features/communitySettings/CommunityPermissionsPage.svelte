@@ -10,7 +10,10 @@
     import SettingsValue from "@openchat/ui/src/native/SettingsValue.svelte";
     import type { UpdateCommunityState } from "@src/logic/groupOrCommunity/community.svelte";
     import { defaultCommunityPermissions } from "@src/stores/community";
+    import { untrack } from "svelte";
     import { _ } from "svelte-i18n";
+    import { useMenuOverlay } from "../../shell/overlays.svelte";
+    import type { ScreenContext } from "../app/screens";
     import {
         changedCommunityPermissions,
         COMMUNITY_PERMISSION_CARDS,
@@ -20,9 +23,12 @@
         type CommunityPermission,
     } from "./communitySettings.adapter";
 
-    type Props = { editor: UpdateCommunityState; readOnly: boolean };
+    type Props = { editor: UpdateCommunityState; readOnly: boolean; context: ScreenContext };
 
-    let { editor, readOnly }: Props = $props();
+    let { editor, readOnly, context }: Props = $props();
+
+    // a role menu, which Android's back closes before it pops the page
+    const menuChange = useMenuOverlay(untrack(() => context.overlays));
 
     const t = (key: string, values?: Record<string, string | number>) => $_(key, { values });
     const permissions = $derived(editor.candidateCommunity.permissions);
@@ -57,7 +63,8 @@
                     value={row.value}
                     accent={row.changed}
                     {readOnly}
-                    onChange={(id) => set(row.key as CommunityPermission, id)} />
+                    onChange={(id) => set(row.key as CommunityPermission, id)}
+                    onMenuChange={menuChange} />
             {/each}
         </SettingsGroup>
     {/each}

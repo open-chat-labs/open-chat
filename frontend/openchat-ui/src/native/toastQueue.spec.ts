@@ -53,6 +53,17 @@ describe('ToastQueue', () => {
     expect(toasts.current).toBeNull();
   });
 
+  test('an action in place of Undo (View) shows its label, stays 5s, and runs once as it is used', () => {
+    const view = vi.fn();
+    toasts.show("I'll remind you today at 14:32", { label: 'View', run: view });
+    expect(toasts.current).toMatchObject({ undoable: true, actionLabel: 'View' });
+    vi.advanceTimersByTime(4999);
+    toasts.undo();
+    toasts.undo();
+    expect(view).toHaveBeenCalledTimes(1);
+    expect(toasts.current).toBeNull();
+  });
+
   test("a replaced toast's undo is gone: Undo only undoes what's showing", () => {
     const first = vi.fn();
     toasts.show('Chat archived', first);

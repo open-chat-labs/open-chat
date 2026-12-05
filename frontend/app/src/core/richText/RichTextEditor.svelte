@@ -281,8 +281,12 @@
         emojiSuggestion = undefined;
     }
 
-    export function insertEmoji(emoji: SelectedEmoji): void {
-        editor?.chain().focus().insertContent(emojiToContent(emoji)).run();
+    // without `focus` the editor isn't focused, so no keyboard opens (the native emoji panel)
+    export function insertEmoji(emoji: SelectedEmoji, focus = true): void {
+        if (!editor) return;
+        const chain = editor.chain();
+        if (focus) chain.focus();
+        chain.insertContent(emojiToContent(emoji)).run();
     }
 
     // Text put in at the caret; without `focus` the editor isn't focused, so no keyboard opens

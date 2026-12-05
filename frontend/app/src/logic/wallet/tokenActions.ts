@@ -52,3 +52,15 @@ export function tokenActions(token: TokenActionsToken, ctx: TokenActionsContext)
 export function hasTransactionHistory(token: { index: string | undefined }): boolean {
     return token.index !== undefined;
 }
+
+/**
+ * Whether a token's row offers Hide or Show: only in a manual wallet, as the web panel hides only
+ * there (an auto wallet lists by value), Hide for a token on its list and Show for one off it.
+ */
+export function tokenVisibilityAction(
+    walletConfig: WalletConfig,
+    ledger: string,
+): "hide" | "show" | undefined {
+    if (walletConfig.kind !== "manual_wallet") return undefined;
+    return walletConfig.tokens.has(ledger) ? "hide" : "show";
+}

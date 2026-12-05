@@ -2,16 +2,18 @@ import type { Attachment } from "svelte/attachments";
 import type { Box, WindowSize } from "./bottomPlacement";
 
 // What the app's toasts and the achievement toast place themselves by (bottomPlacement): the
-// middle panel (Shell), its composer (a chat's own, MessageArea; a thread's, in the right column,
-// isn't one) and the app's toast layer while a toast shows (shell/Toasts). Each element says it's
-// there with an attachment, and is forgotten when it goes, unless another has taken its place (a
-// chat opened as the last one goes).
+// middle panel (Shell), its composer (a chat's own, MessageArea), the right column, docked or a
+// sheet (Shell), and a thread's composer in it (MessageArea), and the app's toast layer while a
+// toast shows (shell/Toasts). Each element says it's there with an attachment, and is forgotten
+// when it goes, unless another has taken its place (a chat opened as the last one goes).
 
-export type BottomAnchor = "middle" | "composer" | "toasts";
+export type BottomAnchor = "middle" | "composer" | "right" | "rightComposer" | "toasts";
 
 const anchors = $state<Record<BottomAnchor, HTMLElement | undefined>>({
     middle: undefined,
     composer: undefined,
+    right: undefined,
+    rightComposer: undefined,
     toasts: undefined,
 });
 
@@ -43,6 +45,12 @@ export function composerPopups(composer: HTMLElement | undefined): Box[] {
     );
 }
 
+/** A composer's box and the popups it has open above it, if there's a composer. */
+export function composerBoxes(composer: HTMLElement | undefined): Box[] {
+    if (composer === undefined) return [];
+    return [composer.getBoundingClientRect(), ...composerPopups(composer)];
+}
+
 /** The window's size and its bottom safe area (`--safe-bottom`, a home indicator's). */
 export function windowSize(): WindowSize {
     const probe = document.createElement("div");
@@ -57,12 +65,12 @@ export function windowSize(): WindowSize {
 /**
  * Calls `measure` once a frame at most, from the next frame on, and again whenever any of `els`
  * changes size, the window does, something holding them scrolls (Shell's frame, on a window
- * smaller than the shell), or `composer` opens or closes a popup; returns what stops it. A scroll
+ * smaller than the shell), or one of `composers` opens or closes a popup; returns what stops it. A scroll
  * inside them (the messages) doesn't move them, so it doesn't measure.
  */
 export function watchBoxes(
     els: (HTMLElement | undefined)[],
-    composer: HTMLElement | undefined,
+    composers: (HTMLElement | undefined)[],
     measure: () => void,
 ): () => void {
     const present = els.filter((el): el is HTMLElement => el !== undefined);
@@ -81,7 +89,9 @@ export function watchBoxes(
     for (const el of present) resizes.observe(el);
     // a popup coming or going (it's laid over the composer, so the composer doesn't resize)
     const popups = new MutationObserver(schedule);
-    if (composer !== undefined) popups.observe(composer, { childList: true, subtree: true });
+    for (const composer of composers) {
+        if (composer !== undefined) popups.observe(composer, { childList: true, subtree: true });
+    }
     const scrolled = (e: Event) => {
         const target = e.target === document ? document.documentElement : e.target;
         if (target instanceof Node && present.some((el) => target !== el && target.contains(el))) {

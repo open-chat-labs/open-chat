@@ -5,7 +5,11 @@ import {
     type ResourceKey,
     type Toast,
 } from "@client";
-import type { PendingToast, ToastUndo } from "@openchat/ui/src/native/toastQueue.svelte";
+import type {
+    PendingToast,
+    ToastAction,
+    ToastUndo,
+} from "@openchat/ui/src/native/toastQueue.svelte";
 import { toastStore } from "@src/stores/toast";
 import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from "vitest";
 import { blockWithToast, favouriteWithToast, muteWithToast, unblockWithToast } from "./chatToasts";
@@ -27,7 +31,7 @@ let done: Mock<PendingToast["done"]>;
 let failed: Mock<() => void>;
 
 const toasts = {
-    toast: (message: string, undo?: ToastUndo) => {
+    toast: (message: string, undo?: ToastUndo | ToastAction) => {
         events.push(`toast:${message}${undo ? "+undo" : ""}`);
         return () => {};
     },

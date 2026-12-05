@@ -9,7 +9,8 @@
      their layout), so it looks as the message does. A tap outside, Esc or a pick closes it: the veil, the reactions
      and the card fade out in 170ms while the copy stays as it is, over the hidden message, until they're gone (fading
      it too would show the dimmed chat through it, and the message blink back in at the end); the press that opened it
-     ends without closing it. It's a fixed layer over the native root. Reduced motion: no scale or fade. -->
+     ends without closing it. The copy eases back from the 0.95 a touch hold eased the message down to (MessageGroup's
+     `pressScale`; by hand, #10836). It's a fixed layer over the native root. Reduced motion: no scale or fade. -->
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
   import { useT } from '../lib/i18n';
@@ -334,6 +335,8 @@
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
+    // back from the 0.95 a touch hold eased the message down to (MessageGroup's pressScale)
+    animation: press-out 0.15s ease-out;
   }
 
   // the quick reactions: a pill of 44px (48px on Android) emoji, then +
@@ -426,6 +429,12 @@
     from {
       opacity: 0;
       transform: scale(0.92);
+    }
+  }
+
+  @keyframes press-out {
+    from {
+      scale: 0.95;
     }
   }
 

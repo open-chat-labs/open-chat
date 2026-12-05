@@ -96,6 +96,8 @@
     author: string;
     authorId?: string;
     color?: 'violet' | 'blue' | 'teal' | 'amber' | 'plum';
+    /** The author's picture over their colour (MessageGroup's `avatarUrl`). */
+    avatarUrl?: string;
     text?: string;
     code?: string;
     time: string;
@@ -331,7 +333,8 @@
     menuOverride?: MenuItem[];
     coverHandlers?: ComponentProps<typeof PanelCover>['handlers'];
     tileHandlers?: Record<string, (e?: Event) => void>;
-    /** A view to open ("members", "settings", …); anything after "#" is ignored. Re-send to re-open. */
+    /** A view to open ("members", "settings", …, "usergroup:<key>" for one user group); anything after "#" is
+     * ignored. Re-send to re-open. */
     viewRequest?: string | null;
     /** localStorage key for the open view; "" opts out. */
     storageKey?: string;
@@ -562,7 +565,11 @@
   function request(req: string | null) {
     if (!req) return;
     const target = req.split('#')[0];
-    if (isView(target)) go(target);
+    if (target.startsWith('usergroup:')) {
+      ugKey = target.slice('usergroup:'.length);
+      ugMemberQuery = '';
+      go('usergroup');
+    } else if (isView(target)) go(target);
     else if (target === 'settings') onDialog?.('settings', settingsPayload(), 'group');
   }
 
@@ -1446,7 +1453,8 @@
             </div>
           {/if}
 
-          {#if !canManageBots && !botNeedle && shownBots.length === 0}
+          <!-- someone who manages bots sees it too while there are none to add -->
+          {#if !botNeedle && shownBots.length === 0 && (!canManageBots || (showBotLists && shownRecommended.length === 0))}
             <span class="empty-line">{t('ui.groupPanel.noBots', { scope })}</span>
           {/if}
           {#if botNeedle && (!showBotLists || shownBots.length === 0) && (!allowHooks || shownHooks.length === 0) && (!canManageBots || !showBotLists || shownRecommended.length === 0)}
@@ -1603,7 +1611,7 @@
             <div class="pin-day">
               <span class="pin-date">{day.date}</span>
               {#each day.items as p (p.messageId)}
-                <div class="cell"><MessageGroup side="received" senderName={p.author} color={p.color} showAvatar={true} showName={true} messages={p.messages} /></div>
+                <div class="cell"><MessageGroup side="received" senderName={p.author} color={p.color} avatarUrl={p.avatarUrl} showAvatar={true} showName={true} messages={p.messages} /></div>
                 {#if onOpenPinned || (canPin && onUnpin)}
                   <div class="pin-actions">
                     {#if onOpenPinned}<span class="pin-action" onclick={() => onOpenPinned(p.messageId)} role="button" tabindex="0">{t('ui.groupPanel.goToMessage')}</span>{/if}

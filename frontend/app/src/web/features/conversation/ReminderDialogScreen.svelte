@@ -9,9 +9,7 @@
         i18nKey,
         REMINDER_PRESETS,
         reminderPresetText,
-        reminderTime,
         type OpenChat,
-        type ReminderPreset,
     } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
@@ -20,9 +18,13 @@
     import { getToastHost } from "@openchat/ui/src/lib/toasts.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
     import {
+        earliestReminder,
         OPENCHAT_BOT_DM,
+        reminderAt,
         reminderConfirmationRoute,
         reminderSetText,
+        setMessageReminder,
+        type ReminderWhen,
     } from "@src/logic/conversation/reminderSet";
     import { now } from "@src/stores/time";
     import { toastStore } from "@src/stores/toast";
@@ -39,7 +41,7 @@
     // the app's library toast layer (App), which outlasts the dialog and shows an action
     const toastHost = getToastHost();
 
-    let when = $state<ReminderPreset | "custom">("twentyMinutes");
+    let when = $state<ReminderWhen>("twentyMinutes");
     // the custom time, as the date and time field holds it (local time)
     let custom = $state("");
     let note = $state("");
@@ -52,19 +54,11 @@
     }
 
     // when it goes off (ms); none for a custom time not given yet
-    const remindAt = $derived.by(() => {
-        if (when !== "custom") return reminderTime(when, $now);
-        const at = custom === "" ? NaN : new Date(custom).getTime();
-        return Number.isNaN(at) ? undefined : at;
-    });
+    const remindAt = $derived(reminderAt(when, custom, $now));
     const valid = $derived(remindAt !== undefined && remindAt > $now);
 
     // the earliest the field offers: now, in local time
-    const earliest = $derived.by(() => {
-        const d = new Date($now);
-        d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-        return d.toISOString().slice(0, 16);
-    });
+    const earliest = $derived(earliestReminder($now));
 
     // set, and the dialog closed: a toast says how it went, as the old dialog did. Set, it says when
     // it goes off, with View: the OpenChat Bot's DM, where its "I will remind you about this
@@ -75,13 +69,7 @@
         // the words, read while the dialog is still mounted
         const formatter = $_;
         onClose();
-        const set = await client.setMessageReminder(
-            dialog.chatId,
-            dialog.eventIndex,
-            at,
-            note.trim() === "" ? undefined : note.trim(),
-            dialog.threadRootMessageIndex,
-        );
+        const set = await setMessageReminder(client, dialog, at, note);
         if (!set) {
             toastStore.showFailureToast(i18nKey("reminders.failure"));
             return;

@@ -7,6 +7,7 @@
     import {
         currentUserProfileStore,
         sortedCommunitiesStore,
+        unrestrictedCommunities,
         type CommunitySummary,
     } from "@client";
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
@@ -25,6 +26,8 @@
     const displayName = $derived(
         $currentUserProfileStore.displayName ?? $currentUserProfileStore.username,
     );
+    // a store build lists no restricted community
+    const communities = $derived(unrestrictedCommunities($sortedCommunitiesStore));
 
     // the community whose name is being set; kept while its sheet plays its way out. The sheet is
     // mounted again each time it opens (`sheetKey`), so what was typed and not saved goes with it.
@@ -44,7 +47,7 @@
     }
 </script>
 
-{#if $sortedCommunitiesStore.length === 0}
+{#if communities.length === 0}
     <!-- nothing to name yet: where to find a community (the design has no empty state: GAPS.md) -->
     <div class="empty">
         <EmptyState
@@ -58,7 +61,7 @@
 {:else}
     <p class="intro">{$_("native.you.communities.intro")}</p>
     <SettingsGroup label={$_("native.you.communities.names")}>
-        {#each $sortedCommunitiesStore as community (community.id.communityId)}
+        {#each communities as community (community.id.communityId)}
             <SettingsLink
                 label={community.name}
                 value={community.membership.displayName ?? displayName}

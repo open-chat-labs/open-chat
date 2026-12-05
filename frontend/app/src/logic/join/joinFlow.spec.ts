@@ -52,9 +52,12 @@ describe("a join's next step", () => {
             kind: "evaluate_gates",
             gates: [gate],
         });
-        expect(joinStep({ kind: "gate_check_failed", gates: [gate] })).toEqual({
+        expect(
+            joinStep({ kind: "gate_check_failed", gates: [gate], reason: "not_diamond" }),
+        ).toEqual({
             kind: "gate_check_failed",
             gates: [gate],
+            reason: "not_diamond",
         });
         const message = i18nKey("joinGroupFailed");
         expect(joinStep({ kind: "failed", message })).toEqual({ kind: "failed", message });
@@ -159,11 +162,16 @@ describe("the join flow", () => {
         expect(join.joining).toBeUndefined();
     });
 
-    test("keeps the gates the backend found unmet until they're closed", async () => {
-        const { join, client } = flow({ kind: "gate_check_failed", gates: [gate] });
+    test("keeps the refused join, to send again, and its gates until they're closed", async () => {
+        const { join, client } = flow({
+            kind: "gate_check_failed",
+            gates: [gate],
+            reason: "not_diamond",
+        });
 
         await join.join(client, chat);
         expect(join.gateCheckFailed).toEqual([gate]);
+        expect(join.evaluating).toBe(chat);
         join.reset();
         expect(join.gateCheckFailed).toEqual([]);
     });

@@ -11,6 +11,7 @@
         communityFiltersStore,
         exploreCommunitiesFiltersStore,
         isCommunityMember,
+        routeStore,
         type OpenChat,
     } from "@client";
     import { supportedLanguagesByCode } from "@i18n/i18n";
@@ -29,11 +30,11 @@
     } from "@src/logic/explore/exploreSearch";
     import { communitySearchState, heldCommunitySearch } from "@src/stores/search.svelte";
     import { disableRestrictedContent } from "@src/utils/features";
-    import { navigate } from "@src/utils/navigation";
+    import { navigate, replaceQuery } from "@src/utils/navigation";
     import { getContext, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import { SvelteSet } from "svelte/reactivity";
-    import type { NativeScreen } from "../../router/locations";
+    import { exploreTextUrl, type NativeScreen } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenProps } from "../app/screens";
     import LanguageSheet from "../start/LanguageSheet.svelte";
@@ -41,17 +42,34 @@
     import { exploreFirstPage, exploreNextPage } from "./exploreFeed";
     import ExploreRowView from "./ExploreRowView.svelte";
 
-    let { context }: ScreenProps<Extract<NativeScreen, { kind: "explore" }>> = $props();
+    let { screen, context }: ScreenProps<Extract<NativeScreen, { kind: "explore" }>> = $props();
 
     const client = getContext<OpenChat>("client");
 
-    // what's typed, and what's searched for: the text once typing pauses
-    let text = $state(untrack(() => communitySearchState.term));
-    let term = $state(untrack(() => communitySearchState.term));
+    // what's typed, and what's searched for: the text once typing pauses. It opens on the URL's
+    // (`?q=`, a reload or a link), else the search last shown (communitySearchState's)
+    const opening = untrack(() => screen.text || communitySearchState.term);
+    let text = $state(opening);
+    let term = $state(opening);
     $effect(() => {
         const next = text.trim();
         const timer = setTimeout(() => (term = next), 300);
         return () => clearTimeout(timer);
+    });
+
+    // the text searched for goes in the URL (replacing its entry) while Explore is what it shows,
+    // so Back to it and a reload keep it
+    $effect(() => {
+        const shown = term;
+        untrack(() => {
+            const route = routeStore.value.kind;
+            if (!context.onTop() || (route !== "communities_route" && route !== "welcome_route")) {
+                return;
+            }
+            const { pathname, search } = window.location;
+            const to = exploreTextUrl(pathname, new URLSearchParams(search), shown);
+            if (to !== `${pathname}${search}`) replaceQuery(to);
+        });
     });
 
     const languages = $derived([...$communityFiltersStore]);

@@ -56,6 +56,8 @@
     onAttach?: (kind: 'media' | 'file' | 'poll' | 'prize' | 'crypto' | 'swap' | 'memeFighter') => void;
     asModal?: boolean;
     onClose?: () => void;
+    /** The panel's own header (Back or Close, "Thread", the chat's name); false where the host has its own (the native page header). */
+    header?: boolean;
     /** Back and Close's size: `md` (34px, the default) or `lg` (38px, the web's, beside its conversation header). */
     buttonSize?: 'md' | 'lg';
     /** The host's own list of the replies, in place of `replies` / `newReplies`; it scrolls itself. */
@@ -86,6 +88,7 @@
     onAttach,
     asModal = false,
     onClose,
+    header = true,
     buttonSize = 'md',
     list,
     composer,
@@ -150,6 +153,7 @@
 </script>
 
 <div class="thread">
+  {#if header}
   <div class="header" class:modal={asModal}>
     {#if !asModal}
       <div class="icon-slot"><IconButton label="ui.threadPanel.backToDetails" variant="ghost" size={buttonSize} icon="back" onClick={() => onClose?.()} /></div>
@@ -163,6 +167,7 @@
       <div class="icon-slot"><IconButton label="ui.threadPanel.closeThread" variant="ghost" size={buttonSize} icon="close" onClick={() => onClose?.()} /></div>
     {/if}
   </div>
+  {/if}
   <div class="summary">
     {#if loading}
     <div class="root loading" {@attach pinSkeletonWait}>

@@ -57,6 +57,15 @@ export function getVotersForAnswer(content: PollContent, idx: number): string[] 
 }
 
 /**
+ * Who voted for an answer, as a poll may name them: never on an anonymous poll, whatever its votes
+ * hold, and only once its votes show (`pollView`).
+ */
+export function pollVoters(content: PollContent, idx: number, showVotes: boolean): string[] {
+    if (content.config.anonymous || !showVotes) return [];
+    return getVotersForAnswer(content, idx) ?? [];
+}
+
+/**
  * Whether a poll's votes can change. A multiple-choice poll's always can: the backend lets a voter
  * add and remove votes whatever its "change vote" flag says, so the flag only counts for single
  * choice.

@@ -1558,6 +1558,149 @@
 - Used by the app: the web user card (v3 web UI polish, #10810).
 - Not in the design export: to take back to it.
 
+## 2026-12-03 — pickers: people's pictures, and ChatPicker's multi-select (#10798), by hand
+- `ChatPicker`: a chat's `avatarUrl`, its picture over `grad` (the gradient alone without one, or while it loads), in the list and on the confirm step. New `multi` and `onSendMany`, as the design's `ChatPicker` has them: each row has a round tick in place of the chevron and a click ticks or unticks it; a footer names the ticked chats ("A and B", "A, B and 3 more") or says "Pick one or more chats", with "Next · N" (disabled until something is ticked); Next opens the one confirm step, its recipient the joined names with the first chat's face, and Send calls `onSendMany({ chatIds, chats, message })` with each ticked chat once. The ticks stay while the search changes, and Back keeps them. The design's `onSendMany` passes names; this passes ids too, as `onSend` does. New `ui.chatPicker` keys: `manyChats`, `next`, `pickSome`, `twoChats`.
+- `UserGroupDialog`: `UserGroupPerson.avatarUrl`, their picture over their colour, in the search results and the members.
+- `GroupPanel`: a pinned message's `avatarUrl`, its author's picture (passed to its `MessageGroup`).
+- `SendCryptoDialog`: `CryptoMember.avatarUrl`, their picture over `grad` in place of the initial, in the recipient button and the member picker.
+- `meta.json` updated (`ChatPicker.chats`, `multi`, `onSendMany`; `GroupPanel.pinned`; `SendCryptoDialog.members`; `UserGroupDialog.people`).
+- Used by the app: the share and forward pickers, the user group editor, the pinned messages and Send crypto (v3 web UI polish, #10798). Forwarding now picks several chats.
+- `avatarUrl` is not in the design export: to take back to it. `multi` is the design's.
+
+## 2026-12-03 — ThreadList: menus and chat pictures (#10800), by hand
+- `ThreadList`: `menuItems` (new): the header's ⋯ (`IconButton` `more`) after the title, opening them in a `ContextMenu` under itself; no ⋯ without them.
+- `ThreadList`: a thread's `menu` (new): its row menu, opened by a kebab at the row's end (shown on hover, focus, or while the menu is open) or by a right-click at the cursor; one `ContextMenu` for the header's and the rows'. Its aria label is `ui.common.moreOptions`.
+- `ThreadList`: a group's `avatarUrl` (new): the chat's picture over its `grad` mark, which shows without one and if it fails to load. `meta.json` (`groups`, `menuItems`).
+- Used by the app: the web list of threads' ⋯ (Mark all as read), each thread's menu (Mark as read, Unfollow this thread) and each chat's picture.
+
+## 2026-12-03 — MessageComposer: a text box that can't be written in; PollBuilderDialog: Lock votes with Multiple (#10814), by hand
+- `MessageComposer`: `textDisabled` (optional). The textarea is disabled and shows the placeholder (the host's editor isn't shown in its place), and there's no emoji button, so nothing can be typed or pasted in. The + menu and the mic stay. `ComposerBar` passes it through.
+- `MessageComposer`, after review: with `textDisabled` and a host that takes GIFs (`onGif` / `onPickGif`), the emoji button stays and opens the picker on its GIF tab, with no Emoji / GIF tabs. A chat that takes no text usually still takes GIFs, and a GIF picked is staged like any attachment, which opens the text box for a caption.
+- `PollBuilderDialog`: a multiple-choice poll always lets voters change their votes, so with Multiple on, Lock votes shows off and is disabled, the summary says votes can change, the preview shows it, and the poll is published with `canChange` true. Turning Multiple off again brings back what Lock votes was set to. No props changed.
+- `meta.json`: `textDisabled` on both composers.
+- Used by the app: a chat that lets the reader send images or files but not text keeps its composer, with the + menu, in the web and native trees (v3 web UI polish, #10814); the web poll builder.
+- Not in the design export: to take back to it.
+
+## 2026-12-03 — the payment builders key tokens by id and hold exact amounts (#10812), by hand
+- `SendCryptoDialog`, `PrizeBuilderDialog`, `SwapOfferDialog`: a token is told apart by `id` (`CryptoToken.id`, `PrizeToken.id`; the symbol without it), as the wallet's are since 2026-10-27, so two tokens sharing a symbol are both offered and each is its own. The drafts' `tok`, `give` and `get` name the id; the token pickers key their rows by it (`SwapOfferDialog` passes it to `TokenPicker`).
+- The same dialogs hold amounts exactly: `CryptoToken` and `PrizeToken` take `decimals`, and `bal`, `fee`, `min` / `minPer` are bigint counts of the token's smallest unit. What's typed is read with `textUnits`, compared as bigints, shown with `formatUnits` (rounded down to `dp`), and the quick chips pick with `shareUnits` (Max is all of what's available, exactly). `pricing` takes and returns units (`amount: bigint` → `{ fees: bigint; min: bigint }`); `depositFees` returns them. `Transfer.amount` / `fee`, `Prize.amount` / `fee` and `SwapOffer.giveAmount` / `getAmount` are bigint units.
+- No amount text has more decimals than its token, so what's shown is what's sent. A typed or pasted amount is cut to the token's decimals as it's typed (`capAmount`, as WalletSend's typed amounts are), and again when another token is picked or the swap is flipped. `SwapOfferDialog`'s price chips fill the ask in at 4 significant digits rounded to the asked token's unit (`askText`); they used to give "0.0000008548" for an 8-decimal token, which asked for 85 units, and could give exponent form ("1.234e-7", read back as 1.2347).
+- `lib/amount.ts`: `textUnits`, `unitsInput`, `formatUnits`, `shareUnits`, `capAmount`, `askText`, spec'd. `meta.json` (`pricing`, `depositFees`) and the docs' sample tokens updated.
+- Used by the app: the web composer's Send crypto, Prize and Swap builders.
+
+## 2026-12-03 — a swap offer's details, and the hover bar at its measured width (#10807), by hand
+- `SwapOffer`: `onDetails` (optional): the amounts are a button that opens the offer's details. Without it they're only shown, as before. `meta.json` (the new prop).
+- `SwapOffer`: the amounts as a button take Enter and Space as a button does, and are a static `role="button"` (two branches over one `legsBody` snippet), so svelte-check has no a11y warning for them.
+- `lib/hoverBar`: `barPlacement` and `overBubble` take the bar's width (`barW`, default `BAR_W`, the widest bar). `MessageGroup` measures the bar it shows once it's laid out and places it again at that width, so a bar with fewer buttons sits at the bubble's end too; the pointer's way to a bar beside a deleted placeholder uses it as well.
+- Used by the app: the web conversation's swap offers open a details dialog (DialogShell, ProgressTimeline); every message's hover bar.
+
+## 2026-12-03 — ChatBubble, MessageGroup, Banner and ComposerBar: bot messages (#10805), by hand
+- `ChatBubble`: `typing` (optional). A bot still working on its reply shows `TypingIndicator`'s bubble in the bubble's place, with `text` as its label.
+- `MessageGroup`: `botBadge` (optional), a label (resource key or literal text). With it, the bot mark (`--icon-bot`, accent, 14px) follows the sender's name, labelled by it.
+- `GroupMessage`: `byline` (optional), a line over the message in small `--ink-3` text, truncated. It carries a bot reply's "@alice used /poll".
+- `Banner`: `body` (optional), a snippet with the text as the host renders it (markdown, links), shown in its place.
+- `ComposerBar`: `bannerBody` and `onBannerDismiss` (optional), passed to its banner as `body` and `onDismiss`.
+- `meta.json` updated (the four).
+- Used by the app: bot replies in the conversation (both trees). The placeholder while a bot works, the bot mark by its name, who used which command over its reply, and its ephemeral reply over the composer for a minute with a ×.
+
+## 2026-12-03 — GroupSettingsDialog: tipping and adding members on the Permissions page (#10823), by hand
+- `GroupSettingsDialog`: two general rows for a group or channel, drawn like the others: "Tip messages" (`tip`, Moderation, default member) and "Add members" (`addMembers`, Members, default admin). The Add members row shows only with the new `addMembers` prop (optional, default false): a channel whose members can be added, not only invited. New strings `ui.groupSettingsDialog.perm.tip` and `perm.addMembers`.
+- The general rows move to the module script as the exported `GENERAL_PERMISSIONS` (they were the instance's `GENERAL`), so the app can check that it saves every row the dialog shows. They draw as before.
+- `meta.json` updated (`addMembers`).
+- Used by the app: Manage's Permissions page, editable for whoever may change the permissions and read only for everyone else (members now reach it from the nav too).
+- Not in the design export: to take back to it.
+
+## 2026-12-03 — ProposalMessage: collapsed (#10809), by hand
+- `ProposalMessage`: `collapsed`, `expandLabel` and `onExpand` (all optional). Collapsed, the card is one line in the shell: its outcome pill, its title (truncated) and a chevron, with the time under it. Pressing it (or Enter / Space) calls `onExpand`. `expandLabel` is its tooltip and, with the title, its accessible name.
+- Used by the app: a proposals chat's proposals whose type the reader's filters hide, or that they collapsed from the message menu, as the old trees' collapsed proposals (v3 web UI polish, #10809).
+- Not in the design export: to take back to it. The folded card wants a look from design.
+
+## 2026-12-03 — Wallet: All activity paging, the send's receipt ref, settings' forgotten PIN and token list (#10826), by hand
+- `WalletMain`: `allHistory` (`{ more, loadingMore, failed }`), `onMoreAllActivity` and `onRetryAllActivity` (all optional). All activity gets a Load older at its foot, like the token page's, and a line for each token whose history failed (`ui.walletMain.historyFailedBody`) with Try again. A failed token no longer leaves All activity looking empty. Without these props it's as before.
+- `lib/wallet`: `txRefOf(result)`, the result's `ref` (a string) when it has one, else its id (`txIdOf`). `WalletSend`'s receipt shows it, so a host can key its activity by an id people don't know the transaction by (the app's is the ledger and the block index) and show the block index. `onSent`'s docs on `WalletMain` and `WalletSend` say so.
+- `WalletSettingsDialog`: `onForgotPin(mode)` (optional). Where the current PIN is asked for (changing it or turning it off), "I've forgotten my PIN" (`ui.walletSettingsDialog.forgotPin`, new) closes the sheet and hands over to the host. Not offered without it.
+- `WalletSettingsDialog`: the hand-picked token list offers every token in `tokens`, not only those with a balance, so a token about to be received can be picked. Its count is of those. The automatic list still picks from the tokens held.
+- `meta.json`: the new props, and `tokens`' doc.
+- Used by the app: the web wallet (v3 web UI polish, #10826).
+
+## 2026-12-03 — JoinGateDialog: title, a refused requirement, a row's action (#10815), by hand
+- `title` (optional, `ui.joinGateDialog.title` by default): the dialog's title and its Join without a payment, so a channel's requirements after its community's read "Join channel".
+- `Gate.refused` (optional): the host's join was refused for this requirement. The row shows not met (`todo`), whatever its other figures say, with this text as its detail. A refused payment or balance shows "Check again" under it (with `onRecheck`); a refused neuron doesn't offer its toggle again.
+- `Gate.action` (`other` rows, optional) and `onAction(gate)`: a button under a row that isn't met, for something the user can do here to meet it (the app's is verifying a credential). Its spinner shows until `onAction` settles; a rejection leaves the row as it was.
+- `meta.json` updated (`title`, `onAction`). The component's spec is unchanged.
+- Used by the app: the web join gate dialog (v3 web UI polish, #10815).
+
+## 2026-12-03 — PinBoxes (#10795), by hand
+- `PinBoxes` (new): `WalletSend`'s six-box PIN moved out (one invisible input over the boxes for typing, paste and one-time-code autofill; a dot per digit; the next box ringed in the accent while focused), with `value`, `length` (default `PIN_LENGTH`, 6), `label`, `onInput`, `onComplete` (all the digits in) and `error` (the boxes in the danger colour). Anything but 0-9 is dropped (`lib/pinBoxes.ts`, `typedPin`). It exports `focus()`. `WalletSend` draws it in place of its own markup (and passes `error` after a refused PIN, which it didn't colour before). Exported from `lib/index.ts`; `meta.json` (new entry).
+- Used by the app: the web PIN prompt for tips, prizes, swaps and gates, and Set PIN after Forgot PIN, which were one masked field (v3 web UI polish, #10795).
+- Not in the design export: to take back to it.
+
+## 2026-12-03 — MediaViewer ported, and MediaMessage's held media (#10804), by hand
+- `MediaViewer` (new), ported by hand from `lib/MediaViewer.dc.html` (source hash `70bfbc8d`, the 2026-11-17 export): the header (avatar, sender, time; Download, Reply, Forward, Close), ‹ › and ←/→, dots and "2 / 5", the caption, the quick reactions with `EmojiPicker` over the viewer, the zoom pill, zoom 1×–4× (wheel, double click, pinch, + − 0) with pan only on an overflowing axis, a rubber-band edge and a fling, the bar fading after 3s, and `touch` (drag between items, a tap toggles all the chrome) and `topInset` for native. Esc goes through `use:modal` (the picker first, then the viewer). New strings under `ui.mediaViewer`; Reply is `ui.common.reply`. Exported from `lib/index.ts`; docs: Features › Dialogs; `meta.json` (new entry); `MediaViewerItem` in `types.ts`; `export-manifest.json` and EXPORT.md.
+- Beyond the export, to take back to it:
+  - `index` is bindable, and an item may carry its message's own `sender`, `senderColor`, `senderAvatar`, `when`, `caption` and `selected`, so a host pages through several messages, not only an album's items. `onReact` gets the item's index too.
+  - A button whose callback isn't given isn't shown (Close always is), and without `onReact` there are no quick reactions: a reader who can't reply, forward or react isn't offered it.
+  - An item's `video` plays: a video's poster is `src`, the design's play button starts it and the video's own controls take over once it has (`onPlay` tells the host, which stops any other); a GIF's `video` loops, muted. `fallback` shows where `src` won't load (an image's thumbnail).
+  - Dots only up to ten items (a chat's gallery can be long); the counter always.
+  - A video is `preload="none"`: paging onto one shows its poster and fetches nothing until it's played (low bandwidth).
+  - The export's placeholder sender ("Alice Anderson") and time default to empty.
+- `MediaMessage`: `held`, low bandwidth's held-back full size: the tile's veil with a download mark and "Load image" / "Load GIF" (`ui.mediaMessage.loadImage`, `loadGif`), which calls `onOpen(0)` as the tile does. `meta.json`.
+- Used by the app: `core/MediaViewer`, the web and native conversations' viewer, paging through the loaded events' media (`logic/conversation/mediaGallery`); `held` from `messageRow`.
+- `held` is not in the design export: to take back to it.
+
+## 2026-12-03 — WalletSwap and WalletSend: the old wallet's money rules (#10827), by hand
+- `WalletSwap`: `slippagePct` (optional): the slippage every swap allows, fixed by the host. With it there's no slippage picker, and "Minimum received" and the swap step's hint use it. Without it, the user picks one as before.
+- `WalletSwap`: `minFees` (optional): the least a swap may be, in the token's fees. An amount under it is too small, and the amount reads "Must be at least {min} {symbol}" (`ui.walletSwap.belowMinimum`, new). Without it, 3 fees or less is too small, as before.
+- `WalletSend`: `btcDeducted` (optional): what each Bitcoin route takes from what arrives, shown in its fee and taken off "They receive", as a chain route's `deducted` is.
+- `WalletMain`: `btcDeducted`, passed to `WalletSend`; `swapOptions` takes `slippagePct` and `minFees`.
+- `meta.json` updated.
+- Used by the app: the web wallet's Swap at a fixed 2% slippage with a 10-fee minimum, and its Bitcoin sends, where the ckBTC minter's fee comes out of the amount.
+
+## 2026-12-03 — AccessGates: balance tokens and a gate limit (#10817), by hand
+- `AccessGates`: `balanceTokens` (optional), the tokens a minimum balance gate's picker offers when they differ from `tokens` (which payment gates keep). Without it, both use `tokens` as before. `max` (optional): once there are that many rules, Add requirement goes and nothing more is added. Without it, no limit.
+- `GroupSettingsDialog`, `CreateGroupDialog`: `gateBalanceTokens`, `gateTypes` and `gateMax`, handed to `AccessGates` as `balanceTokens`, `types` and `max`. `GroupSettingsDialog.canEditGates` (optional): whether its gates can be added and changed, in place of `isDiamond` (which still decides going public).
+- `meta.json` updated (those props).
+- Used by the app: the web gate editors offer every token to balance gates, stop at 10 gates, never offer the unique-person gate, and don't ask for Diamond to edit an existing group's gates.
+- Not in the design export: to take back to it.
+
+## 2026-12-03 — MessageComposer: an image emoji from the host's panel (#10839), by hand
+- `MessageComposer.insert` also takes `{ key, emoji }`, an image emoji (`PickerEmojiItem` of kind `image`): it goes in at the caret without focusing the field, as one through the host's editor (`insertEmoji(code, false)`), else as its `text`.
+- `ComposerEditor.insertEmoji` takes `focus`, as `insertText` does; the composer's own picker passes true.
+- `meta.json`: `MessageComposer.insert`'s type and doc.
+- Used by the app: the native emoji panel's custom emoji.
+
+## 2026-12-03 — Manage: small fixes and user groups (#10820), by hand
+- `GroupSettingsDialog`: a read-only Rules page shows no character counter and no hint under the rules.
+- `CreateGroupDialog`: an embedded channel starts private, as its hint says channels do (it started public).
+- `GroupPanel`: the bots view says no bots are installed to someone who manages them too, while there are none installed and none to add (it was blank).
+- `GroupPanel.viewRequest`: `"usergroup:<key>"` opens that user group.
+- `UserGroupDialog`: `checkName` (optional): the host's rules for a name, giving what it is saved as (the @mention shows that, and duplicates are checked on it) and why it can't be one, shown under the field and blocking Save. `nameMaxLength` (default 40) sets the field's maxlength.
+- `ui.inviteDialog.inviteAndShare` reads "Invite & share", as Manage's nav has it.
+- `meta.json` updated (`UserGroupDialog.checkName`, `nameMaxLength`, and `GroupPanel.viewRequest`'s doc).
+- Used by the app: Manage (#10820).
+
+## 2026-12-03 — the type-the-name check moves to `lib/typedName.ts` (#10842), by hand
+- `DeleteGroupDialog`'s check that the typed name matches (case and the spaces around it aside) is now `nameTyped` in `lib/typedName.ts`, so the app's native delete sheet arms its Delete by the same rule. The dialog behaves as before.
+- Not in the design export: to take back to it.
+
+## 2026-12-03 — SettingsValue's menu for the host, ProfileDialog's site switch (#10833), by hand
+- `SettingsValue`: new `onMenuChange(close | undefined)`: the row's menu opened, with how to close it, or closed (also when the row goes with it open). A host that closes what's open itself registers that close: the native tree's Android back closes the menu before it pops the page.
+- `ProfileDialog`: new `siteSwitchText` (`{ title, hint, action }`, literal text) and `onSiteSwitch`: with both, Appearance ends with a row like Storage's Clear cache, its outline button switching to the host's other site. The design has no such row (TODO(design)).
+- `meta.json`: the three new props.
+- Used by the app: the native settings pages with value menus (You → Chats, a group's and a community's permissions, access gates), and the web's "Switch to mobile site" in a build with the native tree.
+
+## 2026-12-03 — ThreadPanel: `header`; ThreadList: `tabsSize` (#10845), by hand
+- `ThreadPanel`: `header` (optional, default true): the panel's own header (Back or Close, "Thread", the chat's name). False leaves it out, for a host with a header of its own, as `ThreadList`'s `header` does. `meta.json` (`header`).
+- `ThreadList`: `tabsSize` (optional, `md` by default): All / Unread's `SegmentedTabs` size, `sm` for the compact bar. `meta.json` (`tabsSize`).
+- Used by the app: a native thread shows the native page header (the platform's back) over the panel, and the native threads list has the compact All / Unread.
+- Not in the design export: the prototype's native thread and threads list are drawn inline.
+
+## 2026-12-03 — MessageGroup press feedback, a toast action in place of Undo (#10836), by hand
+- `MessageGroup`: `pressScale` (default off): halfway through a touch hold (250ms of the 500ms) the message's row eases down to 0.95 (150ms ease-out), back on release or a move; it snaps back to full size just before the menu opens, so the menu measures and copies it at its size. None under reduced motion. `meta.json` updated.
+- `MessageLongPressMenu`: the message's copy eases in from 0.95 (150ms ease-out, none under reduced motion), the way back from the hold.
+- `ToastQueue.show` takes a `ToastAction` (`{ label, run }`) in place of an Undo: the toast shows `actionLabel` (`NativeToast`) with the check icon (`Toasts`), stays 5s, and goes as the action runs. `meta.json` updated (`Toasts`).
+- Used by the app: the native conversation's long-press (the old mobile tree's press feedback), and the native reminder toast's View, which opens the OpenChat Bot's DM.
+
 ## 2026-12-03 — BotDialog: the install button's label (#10796), by hand
 - `BotDialog`: new `installLabel` (optional, `ui.botDialog.installIntoGroup` by default), the install step's button, for a place that isn't a group. `meta.json` updated.
 - Used by the app: a bot opened from a direct chat with it says "Install bot", with "this chat" as its `groupName`, where it said "Install into group" and "this group".

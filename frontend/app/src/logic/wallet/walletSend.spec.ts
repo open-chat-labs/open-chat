@@ -118,7 +118,7 @@ describe("the amount sent", () => {
         expect(sendPlan(request({ max: true, userId: "u1" }), chat, balance)).toMatchObject({
             amount: balance - 200_000n,
         });
-        // to Bitcoin, the minter's fee goes on top: Max burns all but the approval and the fee
+        // to Bitcoin, Max burns all but the fee and the approval; the minter's fee comes out of it
         expect(
             sendPlan(request({ max: true, to: "bc1", network: "btc" }), ckbtc, balance, { btc }),
         ).toMatchObject({ amount: balance - 200_000n });
@@ -152,30 +152,39 @@ describe("where a send goes", () => {
         ).toMatchObject({
             kind: "withdraw",
             route: { kind: "btc" },
-            amount: 150_000_000n + 5_000n,
+            amount: 150_000_000n,
         });
     });
 
-    test("a Bitcoin send waits for the minter's fee, and stops under its minimum, less the fee sent on top", () => {
+    // As the old WithdrawForm sends it: the minter's fee is never burnt on top of the amount
+    test("#10827 invariant 1: a Bitcoin withdrawal burns the amount typed, and the minter takes its fee out of it", () => {
         expect(sendPlan(request({ to: "bc1", network: "btc" }), ckbtc, 10n ** 10n)).toBeUndefined();
         const btc = { fee: 5_000n, minimum: 50_000n };
+        // the minimum is the minter's own, on the amount typed
         expect(
             sendPlan(
-                request({ amountText: "0.00001", to: "bc1", network: "btc" }),
+                request({ amountText: "0.00049999", to: "bc1", network: "btc" }),
                 ckbtc,
                 10n ** 10n,
                 { btc },
             ),
-        ).toEqual({ kind: "too_small", minimum: 45_000n });
-        // 45_000 typed burns 50_000, the minter's minimum
+        ).toEqual({ kind: "too_small", minimum: 50_000n });
         expect(
             sendPlan(
-                request({ amountText: "0.00045", to: "bc1", network: "btc" }),
+                request({ amountText: "0.0005", to: "bc1", network: "btc" }),
                 ckbtc,
                 10n ** 10n,
                 { btc },
             ),
-        ).toMatchObject({ kind: "withdraw", amount: 50_000n });
+        ).toEqual({
+            kind: "withdraw",
+            to: "bc1",
+            route: { kind: "btc" },
+            amount: 50_000n,
+            fee: ckbtc.transferFee,
+        });
+        // what Send shows on top is the ledger's fee and the approval, not the minter's fee
+        expect(sendCost(ckbtc, "btc")).toBe(200_000n);
     });
 
     test("#10825 invariant 2: a Solana or EVM address goes over its network's route, for exactly the amount typed", () => {
@@ -241,7 +250,7 @@ describe("where a send goes", () => {
     test("#10825 invariant 1: the minimum Send shows is the one a send under it is refused at, for each route", () => {
         const cases: [Parameters<typeof request>[0], SendToken, bigint][] = [
             [{ userId: "u1", to: "u1" }, chat, 1_000_000n],
-            [{ to: "bc1", network: "btc" }, ckbtc, 5_000n],
+            [{ to: "bc1", network: "btc" }, ckbtc, 10_000n],
             [{ to: SOLANA }, cksol, 1_000_000n],
             [{ to: EVM, network: ETHEREUM_NETWORK }, usdc, 2_000_000n],
             [{ to: EVM, network: BASE_NETWORK }, usdc, 500_000n],
@@ -326,10 +335,10 @@ describe("where a send goes", () => {
         expect(sendNetworks(ckbtc)).toContain("btc");
     });
 
-    test("what Send shows on top: a fee to an address, the approval too for a person, and the minter's fee to Bitcoin", () => {
+    test("what Send shows on top: a fee to an address, the approval too for a person or a minter", () => {
         expect(sendCost(chat, "address")).toBe(100_000n);
         expect(sendCost(chat, "person")).toBe(200_000n);
-        expect(sendCost(chat, "btc", btc)).toBe(205_000n);
+        expect(sendCost(chat, "btc")).toBe(200_000n);
     });
 });
 

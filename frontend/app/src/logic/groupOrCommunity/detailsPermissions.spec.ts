@@ -10,7 +10,20 @@ import {
     communityManageAccess,
     chatRulesText,
     communityDetailsPermissions,
+    settingsPageEditable,
+    showsAddMembers,
 } from "./detailsPermissions";
+
+// #10823 invariant 3: Add members is offered only for a channel in a private community
+test("Add members is offered only for a channel in a private community", () => {
+    const channel = { kind: "channel" } as MultiUserChat;
+    const group = { kind: "group_chat" } as MultiUserChat;
+    const community = (isPublic: boolean) => ({ public: isPublic }) as CommunitySummary;
+
+    expect(showsAddMembers(channel, community(false))).toBe(true);
+    expect(showsAddMembers(channel, community(true))).toBe(false);
+    expect(showsAddMembers(group, community(false))).toBe(false);
+});
 
 const channel = {
     kind: "channel",
@@ -271,6 +284,21 @@ describe("chatManageAccess", () => {
                 false,
             ),
         ).toEqual({ kind: "edit", readOnly: [] });
+    });
+
+    // #10823 invariant 2: a member's read-only permissions view can't send a change
+    test("only someone who may change the permissions gets a Save on their page", () => {
+        const access = (edit: boolean, owner: boolean, role: number) =>
+            chatManageAccess(viewer({ edit, owner }), group(role), undefined, false);
+        const member = access(false, false, ROLE_MEMBER);
+        const admin = access(true, false, ROLE_ADMIN);
+        const owner = access(true, true, ROLE_OWNER);
+
+        expect(settingsPageEditable(member, "permissions")).toBe(false);
+        expect(settingsPageEditable(member, "edit")).toBe(false);
+        expect(settingsPageEditable(admin, "permissions")).toBe(false);
+        expect(settingsPageEditable(admin, "edit")).toBe(true);
+        expect(settingsPageEditable(owner, "permissions")).toBe(true);
     });
 });
 
