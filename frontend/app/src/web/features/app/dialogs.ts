@@ -95,6 +95,8 @@ export type LocalDialog =
           section: ManageSection;
           /** Invite & share's tab, when it opens there. */
           inviteTab?: "people" | "share";
+          /** The user group it opens on, on the User groups page (?usergroup=). */
+          userGroupId?: number;
       }
     | { kind: "create_group"; level: "group" | "community" }
     | { kind: "convert_group"; chatId: GroupChatIdentifier }

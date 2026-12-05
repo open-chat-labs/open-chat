@@ -118,7 +118,7 @@ export type RightPanelView =
     | { kind: "community_details" }
     | { kind: "group_members" }
     | { kind: "community_members"; userGroupId?: number }
-    | { kind: "channel_or_community_members"; tab: "channel" | "community" }
+    | { kind: "channel_or_community_members"; tab: "channel" | "community"; userGroupId?: number }
     | { kind: "invite_users"; level: Level }
     | { kind: "channel_or_community_invite"; tab: "channel" | "community" }
     | { kind: "pinned" }

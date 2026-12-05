@@ -333,7 +333,8 @@
     menuOverride?: MenuItem[];
     coverHandlers?: ComponentProps<typeof PanelCover>['handlers'];
     tileHandlers?: Record<string, (e?: Event) => void>;
-    /** A view to open ("members", "settings", …); anything after "#" is ignored. Re-send to re-open. */
+    /** A view to open ("members", "settings", …, "usergroup:<key>" for one user group); anything after "#" is
+     * ignored. Re-send to re-open. */
     viewRequest?: string | null;
     /** localStorage key for the open view; "" opts out. */
     storageKey?: string;
@@ -564,7 +565,11 @@
   function request(req: string | null) {
     if (!req) return;
     const target = req.split('#')[0];
-    if (isView(target)) go(target);
+    if (target.startsWith('usergroup:')) {
+      ugKey = target.slice('usergroup:'.length);
+      ugMemberQuery = '';
+      go('usergroup');
+    } else if (isView(target)) go(target);
     else if (target === 'settings') onDialog?.('settings', settingsPayload(), 'group');
   }
 
@@ -1448,7 +1453,8 @@
             </div>
           {/if}
 
-          {#if !canManageBots && !botNeedle && shownBots.length === 0}
+          <!-- someone who manages bots sees it too while there are none to add -->
+          {#if !botNeedle && shownBots.length === 0 && (!canManageBots || (showBotLists && shownRecommended.length === 0))}
             <span class="empty-line">{t('ui.groupPanel.noBots', { scope })}</span>
           {/if}
           {#if botNeedle && (!showBotLists || shownBots.length === 0) && (!allowHooks || shownHooks.length === 0) && (!canManageBots || !showBotLists || shownRecommended.length === 0)}

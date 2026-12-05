@@ -982,9 +982,9 @@
                       value={rulesText}
                       onInput={(e) => (rulesText = e.currentTarget.value)}
                       placeholder={t('ui.groupSettingsDialog.rulesPlaceholder')}
-                      maxLength={RULES_MAX}
+                      maxLength={statusOnly ? undefined : RULES_MAX}
                       minHeight={162}
-                      help={t('ui.groupSettingsDialog.rulesHelp')}
+                      help={statusOnly ? '' : t('ui.groupSettingsDialog.rulesHelp')}
                       error={rulesBad && submitted}
                       errorText={t('ui.groupSettingsDialog.rulesError')}
                     />

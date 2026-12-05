@@ -4,15 +4,19 @@
 <script lang="ts">
     import {
         allUsersStore,
+        MAX_USER_GROUP_NAME_LENGTH,
         selectedCommunityMembersStore,
         selectedCommunitySummaryStore,
         selectedCommunityUserGroupsStore,
+        userGroupName,
         type OpenChat,
     } from "@client";
     import UserGroupDialog, {
         type UserGroupPerson,
     } from "@openchat/ui/src/features/components/UserGroupDialog.svelte";
     import { toastStore } from "@src/stores/toast";
+    import { interpolateNewUi } from "@i18n/i18n";
+    import { _ } from "svelte-i18n";
     import { getContext, untrack } from "svelte";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
     import { userGroupDialogGroup, userGroupPerson } from "./group.adapter";
@@ -56,10 +60,19 @@
         return found.map((u) => userGroupPerson(u.userId, u));
     }
 
+    // the name as it will be saved (its @mention), and why the backend would refuse it
+    function checkName(typed: string) {
+        const { name, problem } = userGroupName(typed);
+        return { name, problem: problem && interpolateNewUi($_, problem) };
+    }
+
     // the dialog keeps the form and says it failed when these reject
     async function save(g: { title: string; memberIds: string[] }) {
-        // a user group's name has no spaces, so its @mention is the name
-        const name = g.title.replace(/\s+/g, "_");
+        const { name, problem } = userGroupName(g.title);
+        if (problem !== undefined) {
+            toastStore.showFailureToast(problem);
+            throw new Error("invalid name");
+        }
         const outcome = await client.saveUserGroup(dialog.communityId, original, name, g.memberIds);
         if (outcome.kind === "failed") {
             toastStore.showFailureToast(outcome.message);
@@ -83,6 +96,8 @@
         {people}
         onSearch={client.membersIncomplete(dialog.communityId) ? search : undefined}
         {takenNames}
+        {checkName}
+        nameMaxLength={MAX_USER_GROUP_NAME_LENGTH}
         onSave={save}
         onDelete={remove}
         onCancel={onClose}

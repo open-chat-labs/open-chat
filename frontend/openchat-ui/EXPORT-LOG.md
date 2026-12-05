@@ -1668,3 +1668,13 @@
 - `ComposerEditor.insertEmoji` takes `focus`, as `insertText` does; the composer's own picker passes true.
 - `meta.json`: `MessageComposer.insert`'s type and doc.
 - Used by the app: the native emoji panel's custom emoji.
+
+## 2026-12-03 — Manage: small fixes and user groups (#10820), by hand
+- `GroupSettingsDialog`: a read-only Rules page shows no character counter and no hint under the rules.
+- `CreateGroupDialog`: an embedded channel starts private, as its hint says channels do (it started public).
+- `GroupPanel`: the bots view says no bots are installed to someone who manages them too, while there are none installed and none to add (it was blank).
+- `GroupPanel.viewRequest`: `"usergroup:<key>"` opens that user group.
+- `UserGroupDialog`: `checkName` (optional): the host's rules for a name, giving what it is saved as (the @mention shows that, and duplicates are checked on it) and why it can't be one, shown under the field and blocking Save. `nameMaxLength` (default 40) sets the field's maxlength.
+- `ui.inviteDialog.inviteAndShare` reads "Invite & share", as Manage's nav has it.
+- `meta.json` updated (`UserGroupDialog.checkName`, `nameMaxLength`, and `GroupPanel.viewRequest`'s doc).
+- Used by the app: Manage (#10820).

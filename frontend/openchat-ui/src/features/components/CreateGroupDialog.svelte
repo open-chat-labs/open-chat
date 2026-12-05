@@ -259,7 +259,8 @@
   const langFlag = $derived(langPicked ? flagOf(langPicked) : languageFlag(lang));
   let langOpen = $state(false);
   let langQuery = $state('');
-  let publicOn = $state(untrack(() => kindProp === 'embedded'));
+  // every kind starts private, as the hints say
+  let publicOn = $state(false);
   let disappearOn = $state(false);
   let historyOn = $state(false);
   let previewOn = $state(false);
