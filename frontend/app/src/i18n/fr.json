@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "Cette porte d'accès sera réévaluée tous les {interval}",
         "gate": "Porte d'accès",
         "gateCheckFailed": "Porte d'accès non rencontrée",
+        "refusedRequirement": "Non rempli lors de votre tentative d'adhésion",
         "gateInvalid": "La porte d'accès n'est pas valide",
         "join": "Rejoindre",
         "joined": "Vous avez rejoint {name}",

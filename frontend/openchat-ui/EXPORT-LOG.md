@@ -1622,4 +1622,11 @@
 - `WalletSettingsDialog`: the hand-picked token list offers every token in `tokens`, not only those with a balance, so a token about to be received can be picked. Its count is of those. The automatic list still picks from the tokens held.
 - `meta.json`: the new props, and `tokens`' doc.
 - Used by the app: the web wallet (v3 web UI polish, #10826).
+
+## 2026-12-03 — JoinGateDialog: title, a refused requirement, a row's action (#10815), by hand
+- `title` (optional, `ui.joinGateDialog.title` by default): the dialog's title and its Join without a payment, so a channel's requirements after its community's read "Join channel".
+- `Gate.refused` (optional): the host's join was refused for this requirement. The row shows not met (`todo`), whatever its other figures say, with this text as its detail. A refused payment or balance shows "Check again" under it (with `onRecheck`); a refused neuron doesn't offer its toggle again.
+- `Gate.action` (`other` rows, optional) and `onAction(gate)`: a button under a row that isn't met, for something the user can do here to meet it (the app's is verifying a credential). Its spinner shows until `onAction` settles; a rejection leaves the row as it was.
+- `meta.json` updated (`title`, `onAction`). The component's spec is unchanged.
+- Used by the app: the web join gate dialog (v3 web UI polish, #10815).
 - Not in the design export: to take back to it.

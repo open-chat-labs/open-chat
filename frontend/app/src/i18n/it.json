@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "Questo gate di accesso verrà rivalutato ogni {interval}",
         "gate": "Cancello di accesso",
         "gateCheckFailed": "Cancello di accesso non rispettato",
+        "refusedRequirement": "Non soddisfatto quando hai provato a unirti",
         "gateInvalid": "Il cancello di accesso non è valido",
         "join": "Giuntura",
         "joined": "Ti sei unito a {name}",
