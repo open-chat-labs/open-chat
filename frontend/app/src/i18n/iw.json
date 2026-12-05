@@ -50,7 +50,13 @@
         "evaluationIntervalSummary": "שער גישה זה יוערך מחדש בכל {interval}",
         "gate": "שער גישה",
         "gateCheckFailed": "שער הגישה לא נפגש",
+        "refusedRequirement": "לא התקיים כשניסית להצטרף",
         "gateInvalid": "שער הגישה אינו חוקי",
+        "chitInvalid": "מינימום ה-CHIT חייב להיות מספר שלם גדול מ-0",
+        "priceInvalid": "הזינו מחיר גדול מ-0",
+        "minBalanceInvalid": "הזינו יתרה מינימלית גדולה מ-0",
+        "neuronInvalid": "השהיית הפירוק והסטייק של שער נוירון חייבים להיות מספרים גדולים מ-0, או להישאר ריקים",
+        "tooManyGates": "אפשר להוסיף עד {n} שערי גישה",
         "join": "לְהִצְטַרֵף",
         "joined": "הצטרפת ל-{name}",
         "lapsed": {
@@ -322,6 +328,7 @@
             "title": "הוסף בוט לקהילה",
             "titleDirect": "בחר הרשאות לאינטראקציה עם הבוט הזה"
         },
+        "badge": "בוט",
         "builder": {
             "addAnother": "הוסף עוד אחד",
             "addChoice": "הוסף בחירה",
@@ -564,6 +571,7 @@
             "select": "בחר בוט לעדכון",
             "title": "עדכן את {name}"
         },
+        "usedCommand": "{user} השתמש ב־/{command}",
         "view": {
             "close": "לִסְגוֹר",
             "title": "פרטי בוט"
@@ -648,6 +656,8 @@
         "embed": "הוסף ערוץ מוטבע",
         "enterUserGroupName": "הזן את שם קבוצת המשתמשים",
         "errors": {
+            "cantCreatePrivateChannel": "אינך יכול ליצור ערוצים פרטיים בקהילה זו",
+            "cantCreatePublicChannel": "אינך יכול ליצור ערוצים ציבוריים בקהילה זו",
             "convertFailed": "מצטערים אבל לא הצלחנו להמיר את הקבוצות שלך לקהילה",
             "createGroupFailed": "מצטערים שלא הצלחנו ליצור את קבוצת המשתמשים",
             "deleteFailed": "מצטערים שלא הצלחנו למחוק את הקהילה הזו",
@@ -658,9 +668,13 @@
             "inviteUsers": "מצטערים שלא הצלחנו להזמין משתמשים אלה",
             "joinFailed": "מצטערים שלא הצלחנו להצטרף אליך לקהילה הזו",
             "leaveFailed": "מצטערים שלא הצלחנו להסיר אותך מהקהילה הזו",
+            "maxCreated": "כבר יצרת את המספר המרבי של קהילות",
             "name_taken": "מצטערים - כבר קיימת קהילה או קבוצה ציבורית בשם זה",
+            "notDiamond": "רק חברי Diamond יכולים ליצור קהילה",
             "saveFailed": "מצטערים שלא הצלחנו לשמור את העדכונים שלך",
             "updateGroupFailed": "מצטערים שלא הצלחנו לעדכן את קבוצת המשתמשים",
+            "userGroupNameLength": "שם קבוצת משתמשים חייב להכיל {min} עד {max} תווים",
+            "userGroupNameReserved": "\"{name}\" שמור. בחר שם אחר",
             "userGroupNameTaken": "מצטערים ששם קבוצת המשתמשים כבר תפוס"
         },
         "explore": "חקור קהילות",
@@ -1420,6 +1434,7 @@
         "searchForCommunityMember": "חפש חבר בקהילה",
         "searchForUser": "חפש משתמש",
         "shareTab": "לַחֲלוֹק",
+        "shareToChat": "שיתוף בצ'אט",
         "tooManyInvites": "אתה יכול לקבל רק 100 הזמנות יוצאות דופן",
         "update": "עדכן את {level}",
         "updateInfo": "עדכון מידע של {level}",
@@ -1704,7 +1719,7 @@
     "videoProcessing": "מייעל את הווידאו…",
     "videoProcessingPercent": "מייעל את הווידאו… {percent}%",
     "member": "חבר",
-    "memberCount": "{count} חברים",
+    "memberCount": "{count, plural, one {חבר אחד} two {שני חברים} other {# חברים}}",
     "memberIsTyping": "{username} מקליד",
     "members": "חברים",
     "membersAreTyping": "חברי {number} מקלידים",
@@ -2465,7 +2480,6 @@
             "resetLink": "איפוס הקישור",
             "resetHelp": "הקישור הנוכחי יפסיק לעבוד. מי שכבר הצטרף נשאר.",
             "linkReset": "הקישור אופס",
-            "gatesIgnored": "תנאי הגישה לא חלים על מי שמצטרף בקישור.",
             "linkFailed": "לא ניתן לטעון את קישור ההזמנה.",
             "retry": "נסו שוב",
             "notAllowed": {
@@ -2649,11 +2663,15 @@
             "menu": {
                 "moveToTop": "העבר לראש",
                 "invite": "הזמן אנשים",
+                "unmuteAll": "ביטול השתקת כל הערוצים",
+                "muteEveryone": "השתקת @everyone בכל הערוצים",
                 "manage": "ניהול"
             },
             "toast": {
                 "mutedAll": "כל הערוצים הושתקו",
                 "muteFailed": "לא ניתן היה להשתיק את הערוצים",
+                "mutedEveryone": "@everyone הושתק בכל הערוצים",
+                "muteEveryoneFailed": "לא ניתן היה להשתיק את @everyone",
                 "left": "עזבת את {name}"
             },
             "switcher": {
@@ -2920,10 +2938,12 @@
                     "changeRoles": "שינוי תפקידי חברים",
                     "updateGroup": "עריכת פרטי הקבוצה",
                     "inviteUsers": "הזמנת אנשים",
+                    "addMembers": "הוספת חברים",
                     "removeMembers": "הסרה או חסימה של חברים",
                     "deleteMessages": "מחיקת הודעות",
                     "pinMessages": "הצמדת הודעות",
                     "reactToMessages": "תגובה להודעות",
+                    "tipMessages": "מתן טיפ על הודעות",
                     "mentionAllMembers": "אזכור @everyone",
                     "startVideoCall": "התחלת שיחות"
                 },
@@ -3371,6 +3391,29 @@
     },
     "profile": {
         "block": "לַחסוֹם",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "עריכת פרופיל",
+            "lifetimeDiamond": "Diamond לכל החיים",
+            "role": {
+                "channel": {
+                    "admin": "מנהל הערוץ",
+                    "moderator": "מנחה הערוץ",
+                    "owner": "בעלים של הערוץ"
+                },
+                "community": {
+                    "admin": "מנהל הקהילה",
+                    "moderator": "מנחה הקהילה",
+                    "owner": "בעלים של הקהילה"
+                },
+                "group": {
+                    "admin": "מנהל הקבוצה",
+                    "moderator": "מנחה הקבוצה",
+                    "owner": "בעלים של הקבוצה"
+                }
+            },
+            "streak": "רצף של {days} ימים"
+        },
         "chat": "לְשׂוֹחֵחַ",
         "communities": "קהילות",
         "earnMore": "להרוויח יותר",

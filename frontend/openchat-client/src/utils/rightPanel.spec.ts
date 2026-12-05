@@ -42,11 +42,13 @@ describe("rightPanelView", () => {
             tab: "channel",
         });
         const members: RightPanelContent = { kind: "show_community_members", userGroupId: 4 };
+        // the usergroup deep link opens the community's members on that user group, with a
+        // channel selected (as a community's URL always has on desktop) or without
         expect(view(members, { chatKind: "channel", inCommunity: true })).toEqual({
             kind: "channel_or_community_members",
             tab: "community",
+            userGroupId: 4,
         });
-        // the usergroup deep link opens the community's members on that user group
         expect(view(members, { chatKind: undefined, inCommunity: true })).toEqual({
             kind: "community_members",
             userGroupId: 4,

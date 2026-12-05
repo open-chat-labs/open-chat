@@ -149,6 +149,30 @@ export function communityManageAccess(
     return { kind: "edit", readOnly };
 }
 
+/**
+ * Whether a chat's permissions show who may add members: a channel in a private community, whose
+ * members can be added and not only invited (as the old editors had it; no community counts as
+ * public there).
+ */
+export function showsAddMembers(
+    chat: MultiUserChat,
+    community: CommunitySummary | undefined,
+): boolean {
+    return chat.kind === "channel" && community !== undefined && !community.public;
+}
+
+/**
+ * Whether a settings page has a Save for this viewer: not for someone who can't edit the chat or
+ * community (they see every page read-only), nor on the permissions page for someone whose role
+ * can't change them.
+ */
+export function settingsPageEditable(access: ManageAccess, page: string): boolean {
+    return (
+        access.kind === "edit" &&
+        !(page === "permissions" && access.readOnly.includes("permissions"))
+    );
+}
+
 /** What a community's menu offers: a member may leave, and the rest needs it not to be frozen. */
 export type CommunityMenuPermissions = {
     canLeave: boolean;

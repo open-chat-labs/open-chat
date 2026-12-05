@@ -53,6 +53,13 @@ export function userIdsFromEvents(events: EventWrapper<ChatEvent>[]): Partitione
                 if (e.event.senderContext?.kind === "webhook") {
                     webhooks.add(e.event.sender);
                 }
+                // a bot's reply names who ran its command ("@alice used /poll")
+                if (
+                    e.event.senderContext?.kind === "bot" &&
+                    e.event.senderContext.command !== undefined
+                ) {
+                    userIds.add(e.event.senderContext.command.initiator);
+                }
                 if (
                     e.event.repliesTo !== undefined &&
                     e.event.repliesTo.kind === "rehydrated_reply_context"

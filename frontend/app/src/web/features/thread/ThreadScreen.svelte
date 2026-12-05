@@ -75,7 +75,11 @@
         signInFirstOrCancel(client);
         if (chat === undefined) return;
         if (!(await client.followThread(chat.id, root.event, on))) {
-            toastStore.showFailureToast(i18nKey(on ? "followThreadFailed" : "unfollowThreadFailed"));
+            toastStore.showFailureToast(
+                i18nKey(on ? "followThreadFailed" : "unfollowThreadFailed"),
+                undefined,
+                "right",
+            );
             throw new Error("not followed");
         }
     }

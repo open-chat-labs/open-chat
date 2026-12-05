@@ -17,6 +17,7 @@
         allUsersStore,
         anonUserStore,
         bridgedUsersStore,
+        byContext as typersByContext,
         canRemoveFromList,
         chatIdentifierToString,
         chatListOrder,
@@ -59,7 +60,7 @@
         chatListFilterFrom,
         passesChatListFilter,
     } from "@src/logic/chats/chatListFilter";
-    import { chatRow, rowContext, type ChatListRow } from "@src/logic/chats/chatRow";
+    import { chatRow, rowContext, typingIn, type ChatListRow } from "@src/logic/chats/chatRow";
     import {
         latestUnsentByChat,
         orderWithUnsent,
@@ -123,7 +124,7 @@
     );
 
     const rowCtx = $derived.by(() => {
-        // read so unread counts follow messages being read
+        // read so unread counts and mentions follow messages being read
         void $messagesRead;
         return rowContext(client, {
             formatter: $_,
@@ -135,6 +136,7 @@
             translations: $translationsStore,
             bridgedUsers: { get: (key) => $bridgedUsersStore.get(key) },
             pinned: $pinnedChatsStore.get(scope.kind) ?? [],
+            withMentionsAndAvatars: true,
             usersLoading: $usersLoadingStore,
         });
     });
@@ -171,8 +173,13 @@
         chatListFilterStore.set(CHAT_LIST_FILTERS[i] ?? "all");
     }
 
+    // who's typing goes over the built row (typingIn), so the rows aren't built again as it changes
     function rowProps({ chat, row }: Listed) {
-        return nativeChatRow(row, $favouritesStore.has(chat.id));
+        return nativeChatRow(
+            row,
+            $favouritesStore.has(chat.id),
+            typingIn(chat, { formatter: $_, users: $allUsersStore, typers: $typersByContext }),
+        );
     }
 
     function open(chat: ChatSummary) {

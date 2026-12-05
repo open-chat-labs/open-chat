@@ -1,4 +1,4 @@
-import type { ChatIdentifier, GroupChatIdentifier } from "@shared";
+import type { ChatIdentifier, GroupChatIdentifier, QueuedSendExtras } from "@shared";
 import type { Principal } from "@icp-sdk/core/principal";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { ChatsDb, createCacheKey } from "./chatsDb";
@@ -342,20 +342,27 @@ describe("failed messages kept on the device", () => {
         },
     });
 
-    test("one queued for the connection loads queued; one failed doesn't (#10591)", async () => {
+    const noExtras: QueuedSendExtras = { mentioned: [], acceptedRules: undefined };
+
+    // Invariants 1 and 2 of #10811: what a queued message goes with survives a reload
+    test("one queued for the connection loads queued, with its mentions and the rules accepted for it; one failed doesn't (#10591, #10811)", async () => {
         const chatsDb = chatsDbWithFailed();
-        await chatsDb.recordFailedMessage(chatId, textMessage(1n), undefined, true);
+        const extras: QueuedSendExtras = {
+            mentioned: [{ userId: "bob", username: "bob", displayName: undefined }],
+            acceptedRules: { chat: 3, community: undefined },
+        };
+        await chatsDb.recordFailedMessage(chatId, textMessage(1n), undefined, extras);
         await chatsDb.recordFailedMessage(chatId, textMessage(2n));
 
         const loaded = (await chatsDb.loadFailedMessages()).get({ chatId });
-        expect(loaded?.["1"].queued).toBe(true);
+        expect(loaded?.["1"].queued).toEqual(extras);
         expect(loaded?.["2"].queued).toBeUndefined();
     });
 
     test("recorded again as failed, a queued one is no longer queued", async () => {
         const chatsDb = chatsDbWithFailed();
-        await chatsDb.recordFailedMessage(chatId, textMessage(1n), undefined, true);
-        await chatsDb.recordFailedMessage(chatId, textMessage(1n), undefined, false);
+        await chatsDb.recordFailedMessage(chatId, textMessage(1n), undefined, noExtras);
+        await chatsDb.recordFailedMessage(chatId, textMessage(1n), undefined, undefined);
 
         const loaded = (await chatsDb.loadFailedMessages()).get({ chatId });
         expect(loaded?.["1"].queued).toBeUndefined();
@@ -364,7 +371,7 @@ describe("failed messages kept on the device", () => {
     test("one sent again stays until the send has gone, then goes (#10591)", async () => {
         const chatsDb = chatsDbWithFailed();
         const msg = textMessage(1n);
-        await chatsDb.recordFailedMessage(chatId, msg, undefined, true);
+        await chatsDb.recordFailedMessage(chatId, msg, undefined, noExtras);
 
         const failure = { kind: "error", code: 1, message: undefined } as const;
         chatsDb.setCachedMessageFromSendResponse(chatId, msg)([failure, msg.event]);

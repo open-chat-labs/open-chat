@@ -32,8 +32,10 @@ import {
     type OptionalChatPermissions,
     type OptionUpdate,
     type P2PSwapStatus,
+    type QueuedSendExtras,
     type RehydratedMessagePreview,
     type SenderContext,
+    type StoredFailedMessage,
     type StreakInsurance,
     type Tally,
     type ThreadSummary,
@@ -105,6 +107,8 @@ export class GlobalLocalState {
         undefined,
         notEq,
     );
+    // What each queued message goes with, by its id, kept on the device with it (#10811)
+    #queuedSendExtras = new Map<bigint, QueuedSendExtras>();
     readonly draftMessages = createDraftMessagesStore();
     readonly chats = writable<LocalChatMap<ChatSummary>>(new LocalChatMap(), undefined, notEq);
     readonly communities = writable<LocalCommunityMap<CommunitySummary>>(
@@ -138,6 +142,7 @@ export class GlobalLocalState {
         this.#blockedDirectUsers.set(new LocalSet());
         this.#failedMessages.set(new MessageContextMap());
         this.#queuedMessages.set(new MessageContextMap());
+        this.#queuedSendExtras.clear();
         this.#recentlySentMessages.set(new SafeMap());
         this.#ephemeral.set(new MessageContextMap());
         this.#unconfirmed.set(new MessageContextMap());
@@ -174,20 +179,54 @@ export class GlobalLocalState {
         return this.#unconfirmed;
     }
 
+    /**
+     * The failed messages kept on the device, as the session starts. With `queueing` (the new UIs)
+     * the queued ones are queued again, with what they go with; the old UIs show them failed, with
+     * Retry, as they always have.
+     */
     initialiseFailedMessages(
-        messages: MessageContextMap<FailedMessageState>,
-        queued: MessageContextMap<Set<bigint>> = new MessageContextMap(),
+        stored: MessageContextMap<Record<string, StoredFailedMessage>>,
+        queueing: boolean,
     ) {
-        this.#failedMessages.set(messages);
+        const queued = new MessageContextMap<Set<bigint>>();
+        const extras = new Map<bigint, QueuedSendExtras>();
+        const failed = stored.map((context, rec) => {
+            const messages = new Map<bigint, EventWrapper<Message>>();
+            for (const [k, { queued: storedQueued, ...event }] of Object.entries(rec)) {
+                const messageId = BigInt(k);
+                messages.set(messageId, event);
+                if (queueing && storedQueued !== undefined) {
+                    const ids = queued.get(context) ?? new Set<bigint>();
+                    ids.add(messageId);
+                    queued.set(context, ids);
+                    // kept by a version that didn't keep them: without mentions, nor rules
+                    extras.set(
+                        messageId,
+                        storedQueued === true
+                            ? { mentioned: [], acceptedRules: undefined }
+                            : storedQueued,
+                    );
+                }
+            }
+            return messages;
+        });
+        this.#failedMessages.set(failed);
         this.#queuedMessages.set(queued);
+        this.#queuedSendExtras = extras;
     }
 
     /**
-     * A message sent without a connection: kept with the failed ones, but queued, not failed. It
-     * leaves the unconfirmed ones, keeping its pictures' object URLs, which it goes on showing.
+     * A message sent without a connection: kept with the failed ones, but queued, not failed, with
+     * what it goes with. It leaves the unconfirmed ones, keeping its pictures' object URLs, which it
+     * goes on showing.
      */
-    addQueuedMessage(key: MessageContext, message: EventWrapper<Message>) {
+    addQueuedMessage(
+        key: MessageContext,
+        message: EventWrapper<Message>,
+        extras: QueuedSendExtras,
+    ) {
         const messageId = message.event.messageId;
+        this.#queuedSendExtras.set(messageId, extras);
         withPausedStores(() => {
             if (this.isUnconfirmed(key, messageId)) {
                 this.#unconfirmed.update((map) => {
@@ -213,6 +252,11 @@ export class GlobalLocalState {
         return this.#queuedMessages;
     }
 
+    /** What a queued message goes with; undefined if it isn't queued. */
+    queuedSendExtras(key: MessageContext, messageId: bigint): QueuedSendExtras | undefined {
+        return this.isQueued(key, messageId) ? this.#queuedSendExtras.get(messageId) : undefined;
+    }
+
     /** The queued messages, each with where it is. */
     allQueuedMessages(): { context: MessageContext; event: EventWrapper<Message> }[] {
         const queued: { context: MessageContext; event: EventWrapper<Message> }[] = [];
@@ -229,6 +273,7 @@ export class GlobalLocalState {
     /** A queued message which is to show as failed instead, with Retry. */
     unqueue(key: MessageContext, messageId: bigint) {
         if (!this.isQueued(key, messageId)) return;
+        this.#queuedSendExtras.delete(messageId);
         this.#queuedMessages.update((map) => {
             const ids = map.get(key);
             ids?.delete(messageId);
@@ -318,13 +363,21 @@ export class GlobalLocalState {
         return moved;
     }
 
-    deleteFailedMessage(key: MessageContext, messageId: bigint) {
+    /**
+     * `objectUrls`: "keep" when the message is being sent again, its copy on its way showing the
+     * same pictures, which are revoked once that copy goes (#10811)
+     */
+    deleteFailedMessage(
+        key: MessageContext,
+        messageId: bigint,
+        objectUrls: "revoke" | "keep" = "revoke",
+    ) {
         this.unqueue(key, messageId);
         let deleted = false;
         this.#failedMessages.update((map) => {
             const state = map.get(key);
             if (state !== undefined) {
-                deleted = this.#deleteLocalMessage(state, messageId);
+                deleted = this.#deleteLocalMessage(state, messageId, objectUrls);
             }
             return map;
         });
@@ -358,10 +411,14 @@ export class GlobalLocalState {
         return state ? [...state.values()] : [];
     }
 
-    #deleteLocalMessage<T extends EventWrapper<Message>>(state: Map<bigint, T>, messageId: bigint) {
+    #deleteLocalMessage<T extends EventWrapper<Message>>(
+        state: Map<bigint, T>,
+        messageId: bigint,
+        objectUrls: "revoke" | "keep" = "revoke",
+    ) {
         const msg = state.get(messageId);
         if (msg !== undefined) {
-            revokeObjectUrls(msg);
+            if (objectUrls === "revoke") revokeObjectUrls(msg);
             state.delete(messageId);
             return true;
         }

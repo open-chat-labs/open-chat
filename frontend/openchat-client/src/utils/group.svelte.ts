@@ -56,7 +56,22 @@ export function hasAccessGateChanged(
         return JSON.stringify(current.credential) !== JSON.stringify(original.credential);
     }
     if (isCompositeGate(current) && isCompositeGate(original)) {
-        return JSON.stringify(current) !== JSON.stringify(original);
+        // the same gates in any order, compared leaf by leaf: an editor may rebuild the composite
+        // with its keys or gates in another order (a dormant gate moved to the end)
+        if (current.operator !== original.operator) return true;
+        if (current.gates.length !== original.gates.length) return true;
+        const unmatched = [...original.gates];
+        for (const gate of current.gates) {
+            const i = unmatched.findIndex(
+                (g) =>
+                    !hasAccessGateChanged(
+                        { gate, expiry: undefined },
+                        { gate: g, expiry: undefined },
+                    ),
+            );
+            if (i < 0) return true;
+            unmatched.splice(i, 1);
+        }
     }
     return false;
 }
