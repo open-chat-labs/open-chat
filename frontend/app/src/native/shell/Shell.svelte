@@ -41,6 +41,7 @@
         type CommunityIdentifier,
     } from "@client";
     import { PendingRemovals } from "@src/logic/chats/pendingRemovals.svelte";
+    import { communitySearchState } from "@src/stores/search.svelte";
     import { UNDO_TOAST_MS } from "@openchat/ui/src/native/toastQueue.svelte";
     import { getContext, onDestroy, onMount, untrack } from "svelte";
     import { MediaQuery } from "svelte/reactivity";
@@ -165,6 +166,7 @@
             // what the tab shows is the stacks' own state, not something to recompute on
             community: untrack(communityShown) ?? defaultCommunityId,
             previewing,
+            exploreText: communitySearchState.term,
             // an app store build has no wallet to go to
             wallet: !disableWalletFeature,
         }),

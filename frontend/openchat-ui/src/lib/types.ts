@@ -1,6 +1,7 @@
 // Shared prop types. The export referenced these by name without defining them;
 // each shape mirrors what the matching .logic.js file produces or reads.
 import type { Component } from 'svelte';
+import type { AVATAR_GRADIENTS } from './avatarGradients';
 import type ChatBubble from './components/ChatBubble.svelte';
 import type DailyResultMessage from './components/DailyResultMessage.svelte';
 import type FileMessage from './components/FileMessage.svelte';
@@ -13,6 +14,9 @@ import type ProposalMessage from './components/ProposalMessage.svelte';
 import type SwapOfferMessage from './components/SwapOffer.svelte';
 import type TransferMessage from './components/TransferMessage.svelte';
 import type VoiceMessage from './components/VoiceMessage.svelte';
+
+/** How long a mute lasts: GroupPanel's, DmPanel's and UserDialog's mute menus. */
+export type MuteKey = '8h' | '1w' | 'always';
 
 /** One entry of Menu `items` (and DmPanel `menuItems`), rendered as a MenuItem. */
 export interface MenuItem {
@@ -36,6 +40,8 @@ interface GroupMessageBase {
   time: string;
   /** Deleted messages render as a tombstone and get no menu (unless `menu`). */
   deleted?: boolean;
+  /** A line over the message, resource key or literal text: a bot's reply's "@alice used /poll" (by hand, 2026-12-03). */
+  byline?: string;
   /** A deleted message revealed: its content shows (a bin in its ticks' place, for the kinds that draw one), and its
    *  hover bar sits beside it, as a deleted one's does (by hand, 2026-11-20). */
   revealed?: boolean;
@@ -135,6 +141,7 @@ export interface TokenRef {
 
 /** PrizeBuilderDialog form state, carried in `Prize.draft` so `initial` can reopen it. */
 export interface PrizeDraft {
+  /** The token's id (`PrizeToken.id`, else its symbol). */
   tok: string;
   amt: string;
   win: string;
@@ -156,7 +163,8 @@ export type PrizeGateKind = 'auth' | 'diamond' | 'lifetime' | 'chit' | 'streak' 
 
 export interface Prize {
   token: TokenRef;
-  amount: number;
+  /** In the token's smallest unit. */
+  amount: bigint;
   amountText: string;
   winners: number;
   even: boolean;
@@ -169,7 +177,8 @@ export interface Prize {
   gates: { label: string; met: boolean }[];
   /** Machine-readable entry rules (min: CHIT amount or streak days). */
   rules: { kind: PrizeGateKind; min?: number }[];
-  fee: number;
+  /** In the token's smallest unit. */
+  fee: bigint;
   feeText: string;
   totalText: string;
   summary: string;
@@ -178,6 +187,7 @@ export interface Prize {
 
 /** SendCryptoDialog form state, carried in `Transfer.draft`. `to` is the recipient's user id. */
 export interface TransferDraft {
+  /** The token's id (`CryptoToken.id`, else its symbol). */
   tok: string;
   amt: string;
   to: string | null;
@@ -187,13 +197,15 @@ export interface TransferDraft {
 export interface Transfer {
   type: 'transfer';
   token: TokenRef;
-  amount: number;
+  /** In the token's smallest unit. */
+  amount: bigint;
   amountText: string;
   usd: number;
   usdText: string;
   /** `id` is the user id (principal) the funds go to. */
   recipient: { id: string; name: string; handle: string };
-  fee: number;
+  /** In the token's smallest unit. */
+  fee: bigint;
   feeText: string;
   totalText: string;
   title: string;
@@ -209,6 +221,7 @@ export interface SwapSide extends TokenRef {
 
 /** SwapOfferDialog form state, carried in `SwapOffer.draft`. */
 export interface SwapOfferDraft {
+  /** The tokens' ids (`CryptoToken.id`, else their symbols). */
   give: string;
   get: string;
   amt: string;
@@ -224,9 +237,9 @@ export interface SwapOffer {
   give: SwapSide;
   get: SwapSide;
   pair: [TokenRef, TokenRef];
-  /** Exact amounts for the escrow (give/get carry the formatted text). */
-  giveAmount: number;
-  getAmount: number;
+  /** Exact amounts for the escrow, in each token's smallest unit (give/get carry the formatted text). */
+  giveAmount: bigint;
+  getAmount: bigint;
   /** Short display label, e.g. "1d". */
   expiresIn: string;
   expiresInMs: number;
@@ -299,6 +312,29 @@ export interface MediaAttachment {
   items: { kind: 'image' | 'video'; src?: string; bg?: string; dur?: string }[];
 }
 
+/** One photo, video or GIF in MediaViewer. `src` is an image URL (a video's poster), `bg` a CSS background in its
+ *  place (placeholders). By hand (#10804): `video` a video's or GIF's playable file, `fallback` an image shown where
+ *  `src` fails to load, and the message's own `sender`, `senderColor`, `senderAvatar`, `when`, `caption` and `selected`
+ *  (the reader's reactions), over the viewer's, for a gallery of several messages. */
+export interface MediaViewerItem {
+  src?: string;
+  bg?: string;
+  w?: number;
+  h?: number;
+  kind?: 'image' | 'video' | 'gif';
+  duration?: string;
+  /** Resource key (or literal text); default "Image 2 of 5". */
+  alt?: string;
+  video?: string;
+  fallback?: string;
+  sender?: string;
+  senderColor?: keyof typeof AVATAR_GRADIENTS;
+  senderAvatar?: string;
+  when?: string;
+  caption?: string;
+  selected?: string[];
+}
+
 /** Someone (a user, a group, everyone) MessageComposer offers to mention for the "@word" being typed. */
 export interface ComposerMention {
   /** The same while it's the same user or group. */
@@ -329,8 +365,9 @@ export interface ComposerEditor {
   deleteBackward(): void;
   /** Puts the one picked from the composer's mention list in place of the "@word" at the caret. */
   insertMention(mention: ComposerMention): void;
-  /** Puts in an image emoji picked (a custom emoji, by its code) at the caret, focused, as one; without it, its text. */
-  insertEmoji?(code: string): void;
+  /** Puts in an image emoji picked (a custom emoji, by its code) at the caret as one; `focus` takes the focus too
+   *  (without, no keyboard opens). Without it, its text. */
+  insertEmoji?(code: string, focus: boolean): void;
   /** Puts the emoji picked from the composer's emoji suggestions (a character, or an image emoji by its code) in place
    *  of the ":name" (or ":name:") at the caret, focused. Without it, the editor gets no suggestions. */
   pickEmoji?(emoji: { kind: 'char'; char: string } | { kind: 'image'; code: string }): void;

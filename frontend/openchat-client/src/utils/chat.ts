@@ -110,6 +110,7 @@ import {
     threadEventIndexesLoadedStore,
     threadEventsStore,
 } from "../state";
+import type { FilteredProposals } from "../state/filteredProposals.svelte";
 import type { LocalTipsReceived, MessageLocalUpdates } from "../state/message/localUpdates";
 import type { TypersByKey } from "../stores/typing";
 import { areOnSameDay } from "../utils/date";
@@ -689,6 +690,40 @@ export function sameUser(a: EventWrapper<ChatEvent>, b: EventWrapper<ChatEvent>)
 
 export function groupBySender<T extends ChatEvent>(events: EventWrapper<T>[]): EventWrapper<T>[][] {
     return groupWhile(sameUser, events);
+}
+
+/**
+ * Whether a message is a proposal shown collapsed: one whose type the reader's proposal filters
+ * hide, unless they expanded it, or one they collapsed themselves.
+ */
+export function isCollapsedProposal(
+    message: Message,
+    filters: FilteredProposals | undefined,
+): boolean {
+    if (message.content.kind !== "proposal_content") return false;
+    return filters?.isCollapsed(message.messageId, message.content.proposal) ?? false;
+}
+
+/**
+ * A proposals chat's grouping of a day's events (`groupEvents`' `groupInner`): each expanded
+ * proposal on its own, collapsed proposals in a run together, everything else by sender.
+ */
+export function groupProposals(
+    filters: FilteredProposals | undefined,
+): (events: EventWrapper<ChatEvent>[]) => EventWrapper<ChatEvent>[][] {
+    return (events) =>
+        groupWhile((a, b) => {
+            if (a.event.kind !== "message" || b.event.kind !== "message") return false;
+            if (
+                a.event.content.kind === "proposal_content" ||
+                b.event.content.kind === "proposal_content"
+            ) {
+                return (
+                    isCollapsedProposal(a.event, filters) && isCollapsedProposal(b.event, filters)
+                );
+            }
+            return sameUser(a, b);
+        }, events);
 }
 
 export function groupEvents(

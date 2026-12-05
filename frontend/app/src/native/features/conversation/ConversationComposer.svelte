@@ -4,7 +4,8 @@
      keyboard's space kept, as an empty panel, while it's down for a message's menu), with the
      chat's draft (its text, the reply or edit a swipe set, a file attached), the photos and videos
      picked (MediaPicks: the attach panel's selection, live in the composer), @mentions, a voice
-     message, and the
+     message, the emoji panel's custom emoji (one from a pack not bought yet offers the pack first:
+     PremiumItemSheet), and the
      notice over it (the throttle, a video being prepared); where the reader can't send, the old
      footer's reason instead. Its operations are the shared ones the web's composer uses
      (logic/composer, logic/conversation/draftActions, the client's sends). A part of the
@@ -16,12 +17,15 @@
         anonUserStore,
         audioRecordingMimeType,
         blockedUsersStore,
+        botState,
         currentUserIdStore,
+        customEmojis,
         isDiamondStore,
         localUpdates,
         maxMediaSizes,
         messageContextsEqual,
         messagePermissionsForSelectedChatStore,
+        premiumItemsStore,
         selectedChatDraftMessageStore,
         selectedThreadDraftMessageStore,
         selectedChatMembersStore,
@@ -40,11 +44,12 @@
         type LazyFile,
         type MessageContext,
         type OpenChat,
+        type PremiumItem,
     } from "@client";
     import { interpolateNewUi } from "@i18n/i18n";
     import Banner from "@openchat/ui/src/lib/components/Banner.svelte";
     import MessageComposer from "@openchat/ui/src/lib/components/MessageComposer.svelte";
-    import type { ComposerEditorArgs } from "@openchat/ui/src/lib/types";
+    import type { ComposerEditorArgs, PickerEmojiItem } from "@openchat/ui/src/lib/types";
     import ComposerRichText from "@src/core/richText/ComposerRichText.svelte";
     import { mentionedUsers, pickedMention } from "@src/core/richText/composerEditor";
     import { RichTextEditorLoad } from "@src/core/richText/richTextEditorLoad.svelte";
@@ -62,6 +67,7 @@
         entryNoticeText,
         entryPermitted,
         entryPlaceholder,
+        entryTakesText,
         MemberFinder,
         mentionsFor,
         pickableAttachments,
@@ -80,6 +86,8 @@
         composerMention,
         composerStartText,
     } from "@src/logic/composer/composerProps";
+    import { customEmojiPacks } from "@src/logic/composer/customEmoji";
+    import { pickedReaction } from "@src/logic/composer/emojiPicker.svelte";
     import {
         leftMedia,
         MAX_MEDIA,
@@ -95,6 +103,11 @@
         submitEdit,
     } from "@src/logic/conversation/draftActions";
     import type { ConversationContext } from "@src/logic/conversation/messageRow";
+    import {
+        EphemeralReply,
+        ephemeralReplyView,
+    } from "@src/logic/conversation/ephemeralReply.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
     import { enterSend } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
     import { fileFromDataTransferItems } from "@src/utils/datatransfer";
@@ -106,6 +119,7 @@
     import type { NativeOs } from "../../platform";
     import { useOverlay, type Overlays } from "../../shell/overlays.svelte";
     import JoinBar from "../join/JoinBar.svelte";
+    import PremiumItemSheet from "../you/PremiumItemSheet.svelte";
     import AttachPanel, { type RecentItem } from "./AttachPanel.svelte";
     import EmojiPanel from "./EmojiPanel.svelte";
     import { HeldWhileLeaving } from "./heldWhileLeaving";
@@ -218,6 +232,20 @@
         if (blocked !== undefined) untrack(() => slot.close());
     });
 
+    // a bot's ephemeral reply to a command run here, over the composer when there's no notice (the
+    // composer is keyed by chat, so it listens for its chat or thread once)
+    const ephemeral = new EphemeralReply();
+    onMount(() => ephemeral.listen(context));
+    const ephemeralView = $derived(
+        ephemeral.event === undefined
+            ? undefined
+            : ephemeralReplyView(
+                  ephemeral.event,
+                  botState.externalBots.get(ephemeral.event.botId)?.name,
+                  (content) => client.getContentAsText($_, content),
+              ),
+    );
+
     // the throttle's countdown (the clock only ticks once there's a deadline), else a video picked
     // here being prepared
     const countdown = $derived(
@@ -288,13 +316,22 @@
         if (!canPlus && slot.panel === "attach") untrack(() => slot.close());
     });
 
+    // a chat that takes no text keeps its composer for what it does take (the +, the mic), without
+    // its text box, unless there's an attachment to caption or an edit (the web's too)
+    const textDisabled = $derived(
+        !entryTakesText({
+            textPermitted: permitted.has("text"),
+            editing: draft?.editingEvent !== undefined,
+            attached: staged !== null,
+        }),
+    );
     // a thread's says whom it replies to, as the design's thread panel does (the web's too)
     const placeholder = $derived(
-        thread !== undefined
+        thread !== undefined && !textDisabled
             ? $_("ui.threadPanel.replyTo", { values: { name: thread.rootAuthor } })
             : interpolateNewUi(
                   $_,
-                  entryPlaceholder({ canEnterText: true, attached: false, directBot }),
+                  entryPlaceholder({ canEnterText: !textDisabled, attached: false, directBot }),
               ),
     );
 
@@ -381,6 +418,7 @@
                     context,
                     text,
                     { content: contents[0], shown: true },
+                    permitted,
                     mentioned,
                 );
                 if (sent.kind !== "posted") return composerAnswer(sent);
@@ -398,6 +436,7 @@
                 context,
                 text,
                 { content: draftAttachment(draft), shown: staged !== null },
+                permitted,
                 mentioned,
             ),
         );
@@ -516,10 +555,39 @@
         }
     }
 
-    // the emoji panel types into the draft without focusing it (no keyboard): "\b" deletes
-    let inserted = $state<{ key: number; text: string }>();
+    // the emoji panel types into the draft without focusing it (no keyboard): "\b" deletes, and a
+    // custom emoji goes in as one
+    type CustomPick = PickerEmojiItem & { kind: "image" };
+    let inserted = $state<{ key: number; text: string } | { key: number; emoji: CustomPick }>();
     function insert(text: string) {
         inserted = { key: (inserted?.key ?? 0) + 1, text };
+    }
+
+    // the custom emoji packs; one picked from a pack not bought yet offers the pack (as the web's
+    // composer), then goes in once it's paid for. Nothing else checks the pack is owned, so this
+    // goes by the reaction sheet's rule (pickedReaction): locked, it's offered, never used
+    const emojiPacks = $derived(customEmojiPacks(customEmojis, $premiumItemsStore));
+    let buyingEmoji = $state<{ emoji: CustomPick; item: PremiumItem }>();
+    useOverlay(
+        untrack(() => overlays),
+        () => buyingEmoji !== undefined,
+        () => (buyingEmoji = undefined),
+    );
+
+    function putIn(emoji: CustomPick) {
+        inserted = { key: (inserted?.key ?? 0) + 1, emoji };
+    }
+
+    function customEmoji(emoji: CustomPick) {
+        const picked = pickedReaction(emoji, customEmojis);
+        if (picked.kind === "buy") buyingEmoji = { emoji, item: picked.item };
+        else if (picked.kind === "react") putIn(emoji);
+    }
+
+    function boughtEmoji() {
+        const bought = buyingEmoji;
+        buyingEmoji = undefined;
+        if (bought !== undefined) putIn({ ...bought.emoji, locked: false });
     }
 
     // a GIF is sent as it's tapped, as a reply to the draft's reply, and the panel goes (07);
@@ -657,6 +725,19 @@
         <div class="notice">
             <Banner tone={notice.tone} text={notice.text} />
         </div>
+    {:else if ephemeralView !== undefined}
+        {@const reply = ephemeralView}
+        {#snippet replyBody()}
+            <strong class="ephemeral-title">{reply.title}</strong>
+            <Markdown text={reply.text} inline={reply.inline} />
+        {/snippet}
+        <div class="notice">
+            <Banner
+                tone="info"
+                text={reply.title}
+                body={replyBody}
+                onDismiss={() => ephemeral.close()} />
+        </div>
     {/if}
     <!-- only there to hear a paste: lays nothing out -->
     <div class="pill" onpaste={paste}>
@@ -664,6 +745,7 @@
             bind:this={composer}
             text={composerStartText(draft)}
             {placeholder}
+            {textDisabled}
             enterSends={$enterSend}
             {onInput}
             onSend={send}
@@ -736,6 +818,11 @@
         />
         <input bind:this={fileInput} hidden type="file" onchange={picked} />
     {/if}
+    <PremiumItemSheet
+        item={buyingEmoji?.item}
+        onUse={boughtEmoji}
+        onFailed={toast}
+        onClose={() => (buyingEmoji = undefined)} />
 {/if}
 
 <!-- under the composer: the safe area, or the keyboard or a panel in its place -->
@@ -759,9 +846,11 @@
                 <EmojiPanel
                     {panel}
                     userId={me}
+                    packs={emojiPacks}
                     {gifs}
                     search={slot.search}
                     onInsert={insert}
+                    onCustom={customEmoji}
                     onGif={sendGif}
                     onSearch={(search) => slot.searchChanged(search)}
                 />
@@ -795,6 +884,12 @@
 
     .notice {
         padding-block-end: var(--space-8);
+    }
+
+    // the bot and command over a bot's ephemeral reply
+    .ephemeral-title {
+        display: block;
+        font-weight: var(--weight-semibold);
     }
 
     // the design's pill (notes §3.3): 30px radius, 44px round buttons, at least 52px, 4px inside

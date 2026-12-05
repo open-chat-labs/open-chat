@@ -34,7 +34,6 @@
         ROLE_NONE,
         selectedCommunitySummaryStore,
         usersFromIds,
-        blockOutcome,
         type BlockContext,
         type MemberRole,
         type MemberTab,
@@ -66,6 +65,7 @@
     import { keptTab, MEMBER_TAB_LABELS, MEMBER_TAB_SEARCH, memberTabCounts } from "./members.adapter";
     import { openInvite } from "./openInvite";
     import ProfileSheet, { type ProfilePerson } from "./ProfileSheet.svelte";
+    import { blockFromProfile, memberRemovalKey } from "./profileBlock";
 
     type Props = {
         /** The group, channel or community, held by the host while the screen slides out. */
@@ -103,7 +103,7 @@
     );
 
     // one being removed, blocked or unblocked is gone from its list while its Undo shows
-    const removalKey = (userId: string) => `member:${targetKey}:${userId}`;
+    const removalKey = (userId: string) => memberRemovalKey(targetKey, userId);
     const shown = (users: UserSummary[]) =>
         users.filter((u) => !context.removals.has(removalKey(u.userId)));
 
@@ -361,17 +361,20 @@
     // the ⋯'s
     function blockFromSheet(person: ProfilePerson, blocking: boolean, where: BlockContext) {
         profile = undefined;
-        const outcome = async (done: Promise<boolean>) => blockOutcome(blocking, await done);
-        if (blocking) {
-            blockLater(person.userId, person.name, async () => {
-                const result = await outcome(client.blockUserInContext(where, person.userId));
-                if (result.kind === "failed") toastStore.showOutcome(result);
-            });
-        } else {
-            unblockLater(person.userId, person.name, () =>
-                outcome(client.unblockUserInContext(where, person.userId)),
-            );
-        }
+        blockFromProfile(
+            client,
+            context,
+            removalKey(person.userId),
+            person.userId,
+            blocking,
+            where,
+            t(
+                blocking
+                    ? "native.conversation.toast.blocked"
+                    : "native.details.members.unblockedRejoin",
+                { name: person.name },
+            ),
+        );
     }
 </script>
 

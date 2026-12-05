@@ -18,6 +18,8 @@
     import { i18nKey, interpolateNewUi } from "@src/i18n/i18n";
     import {
         chatManageAccess,
+        settingsPageEditable,
+        showsAddMembers,
         type ReadOnlySetting,
     } from "@src/logic/groupOrCommunity/detailsPermissions";
     import { UpdateGroupState } from "@src/logic/groupOrCommunity/group.svelte";
@@ -58,9 +60,7 @@
     const ALL: ReadOnlySetting[] = ["gates", "rules", "permissions", "disappearing", "visibility"];
     const readOnly = $derived(access.kind === "edit" ? access.readOnly : ALL);
     // the permissions are the owner's: anyone else sees them, with nothing to save
-    const editable = $derived(
-        access.kind === "edit" && !(page === "permissions" && readOnly.includes("permissions")),
-    );
+    const editable = $derived(settingsPageEditable(access, page));
 
     // the draft: the chat and its rules as the page opened, which a save moves on; the threads'
     // permissions as saved last, while the client's local update would misread them (savedThreads)
@@ -137,10 +137,14 @@
             color={senderColor(chatIdentifierToString(chat.id))}
             {context} />
     {:else if page === "gates"}
-        <GatesPage {editor} {context} />
+        <GatesPage {editor} {context} creating={false} />
     {:else if page === "rules"}
         <RulesPage {editor} />
     {:else}
-        <PermissionsPage {editor} readOnly={readOnly.includes("permissions")} {context} />
+        <PermissionsPage
+            {editor}
+            readOnly={readOnly.includes("permissions")}
+            addMembers={showsAddMembers(chat, community)}
+            {context} />
     {/if}
 </SettingsEditorFrame>

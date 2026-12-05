@@ -19,6 +19,8 @@
         failedMessagesStore,
         FilteredProposals,
         TimelineGrouper,
+        groupProposals,
+        isCollapsedProposal,
         localUpdates,
         messageIndexStore,
         isPrivateCommunityPreview,
@@ -187,50 +189,13 @@
         ew: EventWrapper<ChatEventType>,
         filteredProposals: FilteredProposals | undefined,
     ): boolean {
-        return ew.event.kind === "message" && isCollpasedProposal(ew.event, filteredProposals);
+        return ew.event.kind === "message" && isCollapsedProposal(ew.event, filteredProposals);
     }
 
     function toggleMessageExpansion(ew: EventWrapper<ChatEventType>, expand: boolean) {
         if (ew.event.kind === "message" && ew.event.content.kind === "proposal_content") {
             client.toggleProposalFilterMessageExpansion(ew.event.messageId, expand);
         }
-    }
-
-    function groupInner(filteredProposals: FilteredProposals | undefined) {
-        return (events: EventWrapper<ChatEventType>[]) => {
-            return client.groupWhile((a, b) => inSameGroup(a, b, filteredProposals), events);
-        };
-    }
-
-    // Each expanded proposal should be in a group by itself
-    // All collapsed proposals should be grouped together
-    // Otherwise group by sender
-    function inSameGroup(
-        a: EventWrapper<ChatEventType>,
-        b: EventWrapper<ChatEventType>,
-        filteredProposals: FilteredProposals | undefined,
-    ): boolean {
-        if (a.event.kind === "message" && b.event.kind === "message") {
-            const aKind = a.event.content.kind;
-            const bKind = b.event.content.kind;
-            if (aKind === "proposal_content" || bKind === "proposal_content") {
-                return (
-                    isCollpasedProposal(a.event, filteredProposals) &&
-                    isCollpasedProposal(b.event, filteredProposals)
-                );
-            } else {
-                return client.sameUser(a, b);
-            }
-        }
-        return false;
-    }
-
-    function isCollpasedProposal(
-        message: Message,
-        filteredProposals: FilteredProposals | undefined,
-    ): boolean {
-        if (message.content.kind !== "proposal_content") return false;
-        return filteredProposals?.isCollapsed(message.messageId, message.content.proposal) ?? false;
     }
 
     function shouldShowAvatar(
@@ -276,7 +241,7 @@
     const flattener = new TimelineFlattener();
     // Derived (not inline) so its identity only changes with filteredProposals,
     // which is what the grouper's memo keys on.
-    let groupInnerFn = $derived(groupInner(filteredProposals));
+    let groupInnerFn = $derived(groupProposals(filteredProposals));
     let timeline = $derived(
         grouper.group(
             $eventsStore,

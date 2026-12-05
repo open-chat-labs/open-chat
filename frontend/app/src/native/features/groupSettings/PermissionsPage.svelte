@@ -7,7 +7,7 @@
      messages'); and Reset to defaults (the client's defaultChatPermissions), a text link under
      the cards, as the design has it. It edits the draft until it's saved.
      Someone whose role can't change them (`readOnly`: the owner's, as the backend has it) sees the
-     roles only. -->
+     roles only. Adding members has a row only where it applies (`addMembers`: showsAddMembers). -->
 <script lang="ts">
     import {
         defaultChatPermissions,
@@ -38,9 +38,14 @@
         type PermissionRow,
     } from "./settings.adapter";
 
-    type Props = { editor: UpdateGroupState; readOnly: boolean; context: ScreenContext };
+    type Props = {
+        editor: UpdateGroupState;
+        readOnly: boolean;
+        addMembers?: boolean;
+        context: ScreenContext;
+    };
 
-    let { editor, readOnly, context }: Props = $props();
+    let { editor, readOnly, addMembers = false, context }: Props = $props();
 
     // a role menu, which Android's back closes before it pops the page
     const menuChange = useMenuOverlay(untrack(() => context.overlays));
@@ -166,7 +171,7 @@
 <div class="permissions">
     {#each PERMISSION_CARDS as card (card.card)}
         <SettingsGroup label={$_(`native.groupSettings.permissions.${card.card}`)}>
-            {#each generalRows(permissions, card.card, t) as row (row.key)}
+            {#each generalRows(permissions, card.card, addMembers, t) as row (row.key)}
                 {@render roleRow(row, (id) => setGeneral(row.key as GeneralPermission, id))}
             {/each}
         </SettingsGroup>

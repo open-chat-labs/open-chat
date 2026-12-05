@@ -1,6 +1,7 @@
 import {
     hasOwnerRights,
     ROLE_NONE,
+    type ChatSummary,
     type CommunitySummary,
     type MultiUserChat,
     type OpenChat,
@@ -148,6 +149,30 @@ export function communityManageAccess(
     return { kind: "edit", readOnly };
 }
 
+/**
+ * Whether a chat's permissions show who may add members: a channel in a private community, whose
+ * members can be added and not only invited (as the old editors had it; no community counts as
+ * public there).
+ */
+export function showsAddMembers(
+    chat: MultiUserChat,
+    community: CommunitySummary | undefined,
+): boolean {
+    return chat.kind === "channel" && community !== undefined && !community.public;
+}
+
+/**
+ * Whether a settings page has a Save for this viewer: not for someone who can't edit the chat or
+ * community (they see every page read-only), nor on the permissions page for someone whose role
+ * can't change them.
+ */
+export function settingsPageEditable(access: ManageAccess, page: string): boolean {
+    return (
+        access.kind === "edit" &&
+        !(page === "permissions" && access.readOnly.includes("permissions"))
+    );
+}
+
 /** What a community's menu offers: a member may leave, and the rest needs it not to be frozen. */
 export type CommunityMenuPermissions = {
     canLeave: boolean;
@@ -170,6 +195,22 @@ export function communityMenuPermissions(
         canInvite: acting && client.canInviteUsers(community.id),
         canCreateChannel: acting && client.canCreateChannel(community.id),
     };
+}
+
+/**
+ * Whether the viewer may leave the chat or community, so Leave is offered only when it can work: a
+ * group's or channel's owner can't (`canLeaveGroup`), a community's member can, and a DM has
+ * nothing to leave. The group panel, Manage and the chat menu all offer Leave by it.
+ */
+export function canLeave(client: OpenChat, collection: ChatSummary | CommunitySummary): boolean {
+    switch (collection.kind) {
+        case "direct_chat":
+            return false;
+        case "community":
+            return communityMenuPermissions(client, collection).canLeave;
+        default:
+            return client.canLeaveGroup(collection.id);
+    }
 }
 
 /**

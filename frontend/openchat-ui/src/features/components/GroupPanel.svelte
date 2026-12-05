@@ -14,7 +14,7 @@
   import { getI18n, useT, durationText } from '../../lib/i18n';
   import Translate from '../../lib/components/Translate.svelte';
   import { onDestroy, onMount, tick, untrack, type ComponentProps } from 'svelte';
-  import type { GroupRole, GroupSettings, MenuItem } from '../../lib/types';
+  import type { GroupRole, GroupSettings, MenuItem, MuteKey } from '../../lib/types';
   import type { GateAsset } from './AccessGates.svelte';
   import Field from '../../lib/components/Field.svelte';
   import GroupStats from './GroupStats.svelte';
@@ -35,7 +35,6 @@
 
   type MemberColor = ComponentProps<typeof MemberRow>['color'];
   type View = 'main' | 'usergroups' | 'usergroup' | 'members' | 'bots' | 'permissions' | 'gates' | 'rules' | 'stats' | 'pinned';
-  type MuteKey = '8h' | '1w' | 'always';
   type Dialog = 'settings' | 'usergroup' | 'user' | 'bot' | 'webhook' | 'invite' | 'convert' | 'delete' | 'import' | 'newchannel' | 'embed' | 'leave';
   type Permissions = GroupSettings['permissions'];
 
@@ -97,6 +96,8 @@
     author: string;
     authorId?: string;
     color?: 'violet' | 'blue' | 'teal' | 'amber' | 'plum';
+    /** The author's picture over their colour (MessageGroup's `avatarUrl`). */
+    avatarUrl?: string;
     text?: string;
     code?: string;
     time: string;
@@ -292,9 +293,14 @@
     canManageUserGroups?: boolean;
     /** Unpin pinned messages. */
     canPin?: boolean;
-    /** Owner and admin counts for the summary line (otherwise counted from `members`). */
-    ownerCount?: number;
-    adminCount?: number;
+    /** Owner and admin counts for the summary line (otherwise counted from `members`); null when they aren't known
+     *  (the host holds only some members): the line gives the member total alone. */
+    ownerCount?: number | null;
+    adminCount?: number | null;
+    /** The Leave entry (true by default). */
+    canLeave?: boolean;
+    /** The Video call tile (true by default; tileHandlers.video is its action). */
+    canCall?: boolean;
     /** Manage dialog: show only bots or only webhooks. */
     botsPart?: '' | 'bots' | 'webhooks';
     userGroups?: UserGroup[];
@@ -316,6 +322,8 @@
     isFavourite?: boolean;
     /** Host-controlled mute; omitted = kept here. */
     mutedUntil?: MuteKey | null;
+    /** The mute lengths offered (all of them by default): a host that can't keep a length leaves it out. */
+    muteSpans?: MuteKey[];
     muteEveryone?: boolean;
     quick?: boolean;
     embedded?: boolean;
@@ -325,7 +333,8 @@
     menuOverride?: MenuItem[];
     coverHandlers?: ComponentProps<typeof PanelCover>['handlers'];
     tileHandlers?: Record<string, (e?: Event) => void>;
-    /** A view to open ("members", "settings", …); anything after "#" is ignored. Re-send to re-open. */
+    /** A view to open ("members", "settings", …, "usergroup:<key>" for one user group); anything after "#" is
+     * ignored. Re-send to re-open. */
     viewRequest?: string | null;
     /** localStorage key for the open view; "" opts out. */
     storageKey?: string;
@@ -400,6 +409,8 @@
     canPin = false,
     ownerCount,
     adminCount,
+    canLeave = true,
+    canCall = true,
     botsPart = '',
     userGroups = [],
     permissions,
@@ -414,6 +425,7 @@
     stats = null,
     isFavourite,
     mutedUntil,
+    muteSpans = ['8h', '1w', 'always'],
     muteEveryone,
     quick = false,
     embedded = false,
@@ -553,7 +565,11 @@
   function request(req: string | null) {
     if (!req) return;
     const target = req.split('#')[0];
-    if (isView(target)) go(target);
+    if (target.startsWith('usergroup:')) {
+      ugKey = target.slice('usergroup:'.length);
+      ugMemberQuery = '';
+      go('usergroup');
+    } else if (isView(target)) go(target);
     else if (target === 'settings') onDialog?.('settings', settingsPayload(), 'group');
   }
 
@@ -799,13 +815,14 @@
   );
   // role split reads at a glance; the raw total lives in "View all"
   const roleSummary = $derived.by(() => {
+    if (ownerCount === null || adminCount === null) return t('ui.groupPanel.memberCount', { count: total });
     const owners = ownerCount ?? members.filter((m) => m.tag === 'OWNER').length;
     const admins = adminCount ?? members.filter((m) => m.tag === 'ADMIN').length;
     return t('ui.groupPanel.roleSummary', { owners, admins, members: Math.max(total - owners - admins, 0) });
   });
   const muteSpan = $derived(MUTE_SPANS.find((o) => o.key === muted));
   const tiles = $derived([
-    ...(scope === 'community' ? [] : (['video'] as const)),
+    ...(scope === 'community' || !canCall ? [] : (['video'] as const)),
     { icon: 'mute' as const, label: t(scope === 'community' && !muted ? 'ui.groupPanel.muteAllChannels' : muted ? (muteSpan?.tile ?? 'ui.mute.muted') : 'ui.mute.mute'), on: !!muted },
     { icon: 'everyone' as const, label: t(muteAll ? 'ui.groupPanel.everyoneMuted' : 'ui.groupPanel.muteEveryone'), on: muteAll },
   ]);
@@ -820,7 +837,7 @@
     everyone: toggleMuteAll,
   });
   const muteOptions = $derived<{ label: string; key: MuteKey | null; separator?: boolean }[]>(
-    muted && quick ? [{ label: 'ui.mute.unmute', key: null }] : MUTE_SPANS.map((o) => ({ label: o.label, key: o.key })),
+    muted && quick ? [{ label: 'ui.mute.unmute', key: null }] : MUTE_SPANS.filter((o) => muteSpans.includes(o.key)).map((o) => ({ label: o.label, key: o.key })),
   );
 
   // ── permissions, gates, rules ──
@@ -949,7 +966,9 @@
             ? canDelete
             : a === 'newusergroup'
               ? canManageUserGroups
-              : true;
+              : a === 'leave'
+                ? canLeave
+                : true;
     const entries = MENU_ITEMS.filter((it) => scope === 'group' || !['convert', 'import', 'sep-after-bots'].includes(it.action ?? ''))
       .filter((it) => scope !== 'community' || !['favourite', 'webhook'].includes(it.action ?? ''))
       .flatMap((it) => (scope === 'community' && it.view === 'stats' ? [it, ...SCOPE_MENU_EXTRA] : [it]))
@@ -1434,7 +1453,8 @@
             </div>
           {/if}
 
-          {#if !canManageBots && !botNeedle && shownBots.length === 0}
+          <!-- someone who manages bots sees it too while there are none to add -->
+          {#if !botNeedle && shownBots.length === 0 && (!canManageBots || (showBotLists && shownRecommended.length === 0))}
             <span class="empty-line">{t('ui.groupPanel.noBots', { scope })}</span>
           {/if}
           {#if botNeedle && (!showBotLists || shownBots.length === 0) && (!allowHooks || shownHooks.length === 0) && (!canManageBots || !showBotLists || shownRecommended.length === 0)}
@@ -1591,7 +1611,7 @@
             <div class="pin-day">
               <span class="pin-date">{day.date}</span>
               {#each day.items as p (p.messageId)}
-                <div class="cell"><MessageGroup side="received" senderName={p.author} color={p.color} showAvatar={true} showName={true} messages={p.messages} /></div>
+                <div class="cell"><MessageGroup side="received" senderName={p.author} color={p.color} avatarUrl={p.avatarUrl} showAvatar={true} showName={true} messages={p.messages} /></div>
                 {#if onOpenPinned || (canPin && onUnpin)}
                   <div class="pin-actions">
                     {#if onOpenPinned}<span class="pin-action" onclick={() => onOpenPinned(p.messageId)} role="button" tabindex="0">{t('ui.groupPanel.goToMessage')}</span>{/if}
