@@ -34,6 +34,8 @@ export {
     getMembersString,
     getMessageText,
     getTypingString,
+    groupProposals,
+    isCollapsedProposal,
     isPreviewing,
     isPreviewingOrLapsed,
     isUninitialisedDirectChat,
@@ -84,6 +86,7 @@ export {
     hasAccessGateChanged,
 } from "./utils/group.svelte";
 export {
+    channelVisibilityProblem,
     communityChanges,
     communityFlagLabels,
     defaultCommunity,
@@ -204,7 +207,11 @@ export {
     type LeaveOrDelete,
     type LeaveOrDeleteOutcome,
 } from "./utils/leaveOrDelete";
-export { type UserGroupSaveOutcome } from "./utils/userGroups";
+export {
+    MAX_USER_GROUP_NAME_LENGTH,
+    userGroupName,
+    type UserGroupSaveOutcome,
+} from "./utils/userGroups";
 export {
     WEBHOOK_NAME_MAX_LENGTH,
     WEBHOOK_NAME_MIN_LENGTH,
@@ -236,7 +243,7 @@ export {
     walletConfigForMode,
 } from "./utils/walletConfig";
 export type { TrackingCategory } from "./utils/ga";
-export { toRecord, toRecord2 } from "./utils/list";
+export { groupBy, toRecord, toRecord2 } from "./utils/list";
 export {
     MAX_MENTION_CANDIDATES_SHOWN,
     mentionCandidateKey,
@@ -257,7 +264,7 @@ export {
 export * from "./utils/permissions";
 export { Poller } from "./utils/poller";
 export * from "./utils/routes";
-export { DEFAULT_SWAP_SLIPPAGE_PCT, dexName, swapMinimumOut } from "./utils/swap";
+export { dexName, SWAP_SLIPPAGE_PCT, swapMinimumOut } from "./utils/swap";
 export { formatTimeRemaining } from "./utils/time";
 export {
     allowsVoteChange,
@@ -272,6 +279,7 @@ export {
     pollAnswers,
     pollVoteChange,
     pollView,
+    pollVoters,
     totalVotes,
     voteCount,
     votedFor,

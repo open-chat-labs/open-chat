@@ -92,6 +92,10 @@
     demo?: 'interactive' | 'idle' | 'typing' | 'plus' | 'emoji' | 'gif' | 'recording' | 'review';
     /** Resource key (or literal text). */
     placeholder?: string;
+    /** The text box can't be written in (a chat that takes no text): it shows the placeholder, disabled, and there's
+     *  no emoji button (nothing can be typed or pasted in), unless the host takes GIFs: then the button opens the picker
+     *  on GIFs alone. The + menu and the mic stay. */
+    textDisabled?: boolean;
     /** The draft to start from, read when the composer mounts (key the composer to start another). Not read when
      *  mounted in edit mode: the box starts from the edit's text, and is empty once the edit ends. */
     text?: string;
@@ -170,8 +174,11 @@
     /** A text box inside the composer took focus (a native host closes its panels as the keyboard opens). */
     onInputFocus?: () => void;
     /** Typing from the host (its emoji panel): each new `key` puts `text` in at the caret without focusing the field,
-     *  so no keyboard opens. "\b" deletes the selection, or the character before the caret. */
-    insert?: { key: string | number; text: string };
+     *  so no keyboard opens. "\b" deletes the selection, or the character before the caret. An image emoji (`emoji`)
+     *  goes in as one (the host's editor's `insertEmoji`), else as its text. */
+    insert?:
+      | { key: string | number; text: string }
+      | { key: string | number; emoji: PickerEmojiItem & { kind: 'image' } };
     /** Resource key (or literal text): the text box's placeholder while something's attached (a caption). */
     attachedPlaceholder?: string;
     /** A count on Send (how many photos and videos go), shown when it's 1 or more. */
@@ -207,6 +214,7 @@
   let {
     demo = 'interactive',
     placeholder = 'ui.messageComposer.placeholder',
+    textDisabled = false,
     text = '',
     onInput,
     enterSends = true,
@@ -285,7 +293,8 @@
   // GIFs only for a host that takes them (none while editing, say): without, the picker is emoji only, whatever
   // tab was picked last
   const takesGifs = $derived(!!(onGif || onPickGif || demo !== 'interactive'));
-  const tab = $derived(takesGifs ? picked : 0);
+  // with the text box disabled there's nothing to put an emoji in: the picker is GIFs only
+  const tab = $derived(takesGifs ? (textDisabled ? 1 : picked) : 0);
   let query = $state('');
   let gifCat = $state(0);
   let voice = $state<'recording' | 'review' | null>(null);
@@ -763,7 +772,7 @@
       menu = null;
       onLockedEmoji?.(item, 'picker');
       return;
-    } else if (hostEditor?.insertEmoji) hostEditor.insertEmoji(item.code);
+    } else if (hostEditor?.insertEmoji) hostEditor.insertEmoji(item.code, true);
     else insert(item.text);
     onEmojiPicked?.(item);
   }
@@ -823,13 +832,19 @@
     const next = hostInsert;
     if (!next || next.key === lastInsert) return;
     lastInsert = next.key;
-    // "\b" deletes the selection, or the whole character (an emoji with its skin tone, a flag) before the caret
+    // "\b" deletes the selection, or the whole character (an emoji with its skin tone, a flag) before the caret; an
+    // image emoji goes in as one where the host's editor can, else as its text
     untrack(() => {
       const ed = hostEditor;
+      if ('emoji' in next && ed?.insertEmoji) {
+        ed.insertEmoji(next.emoji.code, false);
+        return;
+      }
+      const text = 'emoji' in next ? next.emoji.text : next.text;
       if (ed) {
-        if (next.text === '\b') ed.deleteBackward();
-        else ed.insertText(next.text, false);
-      } else void editDraft(next.text === '\b' ? deleteBackward : (d, a, b) => insertAt(d, a, b, next.text), false);
+        if (text === '\b') ed.deleteBackward();
+        else ed.insertText(text, false);
+      } else void editDraft(text === '\b' ? deleteBackward : (d, a, b) => insertAt(d, a, b, text), false);
     });
   });
 
@@ -1427,7 +1442,7 @@
   {/if}
   {#if menu === 'picker'}
     <div class="popup picker" data-composer-popup role="dialog" aria-label={t(tab ? 'ui.messageComposer.gifs' : 'ui.messageComposer.emoji')}>
-      {#if takesGifs}
+      {#if takesGifs && !textDisabled}
         <SegmentedTabs
           labels={[t('ui.messageComposer.emoji'), t('ui.messageComposer.gif')]}
           selectedIndex={tab}
@@ -1601,20 +1616,21 @@
       </div>
     {/if}
     {#if !voice}
-      {#if (showPlus && plusPlacement === 'start') || emojiPlacement === 'start'}
+      {#if (showPlus && plusPlacement === 'start') || (emojiPlacement === 'start' && (!textDisabled || takesGifs))}
         <div class="tools">
           <!-- the + menu only offers attachments a host takes -->
           {#if showPlus && plusPlacement === 'start'}{@render plusTool()}{/if}
-          {#if emojiPlacement === 'start'}{@render emojiTool()}{/if}
+          {#if emojiPlacement === 'start' && (!textDisabled || takesGifs)}{@render emojiTool()}{/if}
         </div>
       {/if}
       <div class="input-wrap" {@attach measureLines}>
-        {#if editor}
+        {#if editor && !textDisabled}
           {@render editor(editorArgs)}
         {:else}
           <textarea
             bind:this={input}
             rows="1"
+            disabled={textDisabled}
             value={draft}
             oninput={(e) => {
               keptEmoticons = moveKept(keptEmoticons, draft, e.currentTarget.value);
@@ -1649,7 +1665,7 @@
       </div>
       <!-- after the text: one with it in a row (display: contents), the toolbar's right end when stacked -->
       <div class="trail">
-        {#if emojiPlacement === 'end'}{@render emojiTool()}{/if}
+        {#if emojiPlacement === 'end' && (!textDisabled || takesGifs)}{@render emojiTool()}{/if}
         {#if showPlus && plusPlacement === 'end'}{@render plusTool()}{/if}
         {#if hasContent || editing || !canRecord}
           <span class="action send" onclick={send} role="button" tabindex="0" aria-disabled={editing ? !draft.trim() : !hasContent || sending} aria-label={t(editing ? 'ui.messageComposer.saveEdit' : 'ui.messageComposer.sendMessage')} title={t(editing ? 'ui.messageComposer.saveHint' : 'ui.messageComposer.sendHint')}
@@ -2510,6 +2526,11 @@
     background: transparent;
     font: var(--weight-regular) var(--text-base) / 22px var(--font-sans);
     color: var(--ink);
+
+    // a chat that takes no text (textDisabled): the placeholder says so
+    &:disabled {
+      cursor: default;
+    }
   }
 
   .action {

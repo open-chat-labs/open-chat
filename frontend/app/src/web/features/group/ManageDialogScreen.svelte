@@ -128,8 +128,17 @@
 
     const close = () => manage.close(onClose);
 
+    // the user group it was opened on (?usergroup=), until another page is picked
+    let userGroupId = $state(untrack(() => dialog.userGroupId));
+    const panelRequest = $derived(
+        manage.section === "usergroups" && userGroupId !== undefined
+            ? `usergroup:${userGroupId}`
+            : manage.section,
+    );
+
     // convert and import open their own dialog over Manage; the rest are its pages
     function select(key: string) {
+        userGroupId = undefined;
         if (target?.kind === "group_chat" && (key === "convert" || key === "import")) {
             dialogs.open({
                 kind: key === "convert" ? "convert_group" : "import_group",
@@ -265,7 +274,7 @@
         {:else if manage.section === "members" || manage.section === "usergroups"}
             <GroupPanelView
                 communityScope={target.kind === "community"}
-                viewRequest={manage.section}
+                viewRequest={panelRequest}
                 {dialogs}
                 embedded
                 onManage={(section) => manage.go(section)}

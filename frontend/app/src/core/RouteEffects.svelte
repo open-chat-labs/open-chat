@@ -4,13 +4,15 @@
      copies until they go. Renders nothing.
      What a tree does on top: `onPreviewWithoutChat` when a previewed community opens with no channel
      selected (the web selects its default chat), `onRoute` for each route once the chats are in
-     and the shared handling hasn't redirected it (the web's ?profile and ?share), and
-     `onGuestSignIn` when a guest goes to a page that needs an account (the web's guest pass). -->
+     and the shared handling hasn't redirected it (the web's ?profile and ?share),
+     `onGuestSignIn` when a guest goes to a page that needs an account (the web's guest pass), and
+     `onCommunityNotFound` when the URL's community can't be found (the native page's not found). -->
 <script lang="ts">
     import {
         anonUserStore,
         chatIdentifiersEqual,
         chatsInitialisedStore,
+        communitiesStore,
         communityIdentifiersEqual,
         currentUserChatsLoadedStore,
         messageIndexStore,
@@ -34,8 +36,12 @@
         onPreviewWithoutChat,
         onRoute,
         onGuestSignIn,
+        onCommunityNotFound,
     }: {
         onPreviewWithoutChat?: () => void;
+        // the URL's community isn't the user's and couldn't be looked up (private and not
+        // invited, or not there)
+        onCommunityNotFound?: (id: CommunityIdentifier) => void;
         onRoute?: (route: RouteParams) => void;
         // a guest went to a page that needs an account (guestRouteAccess); the URL is still its
         onGuestSignIn?: () => void;
@@ -71,6 +77,11 @@
         // a previewed community's first channel has to be selected by hand
         if (preview && $selectedChatIdStore === undefined) {
             onPreviewWithoutChat?.();
+        }
+        // not the user's, and the lookup found none they may see (the client said so: noAccess,
+        // restrictedContent)
+        if (communitiesStore.value.get(id) === undefined) {
+            onCommunityNotFound?.(id);
         }
     }
 

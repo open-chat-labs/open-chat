@@ -1,6 +1,6 @@
 <!-- Profile dialog for a person: cover, avatar, name, facts and about, then Block and Message.
      dmTabs (opened from your DM with them): Mute / Favourite pills and Profile / This chat tabs instead of Message.
-     isSelf: your own profile — nothing to message, block or favourite. Closing plays the exit animation first.
+     isSelf: your own profile — nothing to message, block or favourite, and a way to your profile (profileAction). Closing plays the exit animation first.
      Mute / favourite / chat settings apply at once and roll back with an error if the host rejects. Block asks first and
      waits for the host; Block, Message and Favourite are hidden when their callbacks are absent. -->
 <script lang="ts">
@@ -48,6 +48,10 @@
     verified?: boolean;
     /** Their account is suspended: a Suspended tag after the name, and no online dot. */
     suspended?: boolean;
+    /** When they were last online ("Online now", "Last online 2 hours ago"), under the handle; hidden while suspended. */
+    lastSeen?: string;
+    /** Badges under the name (Diamond, streak, CHIT, their roles), drawn by Badge. Labels: resource keys (or literal text); a chit badge's is the amount. */
+    badges?: { label: string; variant: 'tag' | 'neutral' | 'chit' }[];
     cover?: string;
     /** The same fields the DM panel shows (member since, CHIT, status), one column each. Labels: resource keys (or literal text). */
     facts: { label: string; value: string; dot?: boolean; highlight?: boolean }[];
@@ -79,6 +83,8 @@
      * in this one's place) it calls onAction at once, with no exit, and the host replaces the dialog.
      */
     moderatorAction?: { label: string; onAction: () => void; handOff?: boolean };
+    /** On your own card (isSelf), the way to your profile. Label: resource key (or literal text). Hidden without it. It plays the exit, then calls onAction and onCancel. */
+    profileAction?: { label: string; onAction: () => void };
     onCancel?: () => void;
     /** The person's profile is still loading (by hand, 2026-12-03): the dialog opens at once, its cover and Close real
         and live, the pills, tabs and footer real but inert, the facts' labels real; the picture, the name, the handle
@@ -97,6 +103,8 @@
     online = false,
     verified = false,
     suspended = false,
+    lastSeen = '',
+    badges = [],
     cover = '',
     facts,
     isSelf = false,
@@ -117,6 +125,7 @@
     onBlock,
     onUnblock,
     moderatorAction,
+    profileAction,
     onCancel,
     loading = false,
   }: Props = $props();
@@ -252,6 +261,16 @@
         {:else if handle}
           <span class="handle">{handle}</span>
         {/if}
+        {#if lastSeen && !suspended}
+          <span class="last-seen">{lastSeen}</span>
+        {/if}
+        {#if badges.length > 0}
+          <div class="badges">
+            {#each badges as b}
+              <Badge variant={b.variant} label={b.label} />
+            {/each}
+          </div>
+        {/if}
       </div>
 
       {#if dm}
@@ -316,6 +335,14 @@
             <span class="message-icon"></span>
           </div>
         {/if}
+      </div>
+    {:else if isSelf && profileAction}
+      <div class="footer">
+        <span class="grow"></span>
+        <div class="message" onclick={() => flow.dismiss(left(profileAction.onAction))} role="button" tabindex="0">
+          <span>{t(profileAction.label)}</span>
+          <span class="message-icon profile-icon"></span>
+        </div>
       </div>
     {/if}
     {#if muteMenu}
@@ -455,6 +482,19 @@
   .handle {
     font: var(--weight-medium) var(--text-md) / 1 var(--font-mono);
     color: var(--ink-3);
+  }
+
+  .last-seen {
+    font: var(--weight-regular) var(--text-sm) / 1.3 var(--font-sans);
+    color: var(--ink-3);
+  }
+
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-6);
+    margin-top: var(--space-4);
   }
 
   .pills {
@@ -640,6 +680,10 @@
     height: 16px;
     background: var(--on-accent);
     mask: var(--icon-chat) center/contain no-repeat;
+  }
+
+  .profile-icon {
+    mask-image: var(--icon-user);
   }
 
   .mute-backdrop {

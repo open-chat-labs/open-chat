@@ -50,7 +50,13 @@
         "evaluationIntervalSummary": "このアクセスゲートは{interval}ごとに再評価されます",
         "gate": "アクセスゲート",
         "gateCheckFailed": "アクセスゲートが満たされていません",
+        "refusedRequirement": "参加しようとしたときに満たされていませんでした",
         "gateInvalid": "アクセスゲートが無効です",
+        "chitInvalid": "最低 CHIT は 0 より大きい整数にしてください",
+        "priceInvalid": "0 より大きい価格を入力してください",
+        "minBalanceInvalid": "0 より大きい最低残高を入力してください",
+        "neuronInvalid": "ニューロンゲートの解散遅延とステークは 0 より大きい数値にするか、空欄にしてください",
+        "tooManyGates": "アクセスゲートは最大 {n} 個まで追加できます",
         "join": "参加する",
         "joined": "{name} に参加しました",
         "lapsed": {
@@ -191,6 +197,7 @@
         "communityNotAvailable": "あなたが参加しているコミュニティは、このバージョンのアプリでは利用できません",
         "messageNotAvailable": "このメッセージは、このバージョンのアプリでは利用できません",
         "notAvailable": "このコンテンツは、このバージョンのアプリでは利用できません。ウェブアプリ [oc.app](https://oc.app) からは引き続きアクセスできます。",
+        "notAvailableOnWeb": "このコンテンツは、このバージョンのアプリでは利用できません。ウェブアプリ oc.app からは引き続きアクセスできます。",
         "notAvailableTitle": "コンテンツを利用できません"
     },
     "autoTranslate": {
@@ -252,7 +259,11 @@
         "dismiss": "閉じる",
         "reload": "再読み込み",
         "toDesktop": "このウィンドウはデスクトップ用レイアウトに十分な幅になりました。再読み込みすると切り替わります。",
-        "toPhone": "このウィンドウはスマートフォンサイズになりました。再読み込みするとスマートフォン用レイアウトに切り替わります。"
+        "toPhone": "このウィンドウはスマートフォンサイズになりました。再読み込みするとスマートフォン用レイアウトに切り替わります。",
+        "toDesktopSite": "デスクトップ版サイトに切り替え",
+        "toDesktopSiteHelp": "このデバイスで、大きな画面向けのレイアウトで OpenChat を再読み込みします。",
+        "toMobileSite": "モバイル版サイトに切り替え",
+        "toMobileSiteHelp": "このデバイスで、スマートフォン向けのレイアウトで OpenChat を再読み込みします。"
     },
     "nativeUpdate": {
         "downloadingTitle": "少々お待ちください！更新中 ...",
@@ -321,6 +332,7 @@
             "title": "コミュニティにボットを追加する",
             "titleDirect": "このボットとやり取りするための権限を選択してください"
         },
+        "badge": "ボット",
         "builder": {
             "addAnother": "追加する",
             "addChoice": "選択肢を追加",
@@ -563,6 +575,7 @@
             "select": "更新するボットを選択",
             "title": "{name} を更新"
         },
+        "usedCommand": "{user} が /{command} を使用しました",
         "view": {
             "close": "近い",
             "title": "ボットの詳細"
@@ -647,6 +660,8 @@
         "embed": "埋め込みチャンネルを追加",
         "enterUserGroupName": "ユーザーグループ名を入力してください",
         "errors": {
+            "cantCreatePrivateChannel": "このコミュニティではプライベートチャンネルを作成できません",
+            "cantCreatePublicChannel": "このコミュニティでは公開チャンネルを作成できません",
             "convertFailed": "申し訳ありませんが、グループをコミュニティに変換できませんでした",
             "createGroupFailed": "申し訳ありませんが、ユーザー グループを作成できませんでした",
             "deleteFailed": "申し訳ありませんが、このコミュニティを削除できませんでした",
@@ -657,9 +672,13 @@
             "inviteUsers": "申し訳ありませんが、これらのユーザーを招待できませんでした",
             "joinFailed": "申し訳ありませんが、このコミュニティに参加できませんでした",
             "leaveFailed": "申し訳ありませんが、このコミュニティからあなたを削除できませんでした",
+            "maxCreated": "作成できるコミュニティの数の上限に達しています",
             "name_taken": "申し訳ありませんが、この名前の公開コミュニティまたはグループがすでに存在します。",
+            "notDiamond": "コミュニティを作成できるのは Diamond メンバーだけです",
             "saveFailed": "申し訳ありませんが、更新を保存できませんでした",
             "updateGroupFailed": "申し訳ありませんが、ユーザー グループを更新できませんでした",
+            "userGroupNameLength": "ユーザーグループ名は {min}〜{max} 文字にしてください",
+            "userGroupNameReserved": "「{name}」は予約されています。別の名前を選んでください",
             "userGroupNameTaken": "申し訳ありませんが、ユーザー グループ名はすでに使用されています"
         },
         "explore": "コミュニティを探索する",
@@ -1704,7 +1723,7 @@
     "videoProcessing": "動画を最適化しています…",
     "videoProcessingPercent": "動画を最適化しています… {percent}%",
     "member": "メンバー",
-    "memberCount": "{カウント}メンバー",
+    "memberCount": "{count, plural, other {メンバー # 人}}",
     "memberIsTyping": "{username}は入力中です",
     "members": "メンバー",
     "membersAreTyping": "{number}メンバーが入力しています",
@@ -2266,6 +2285,7 @@
             },
             "diamond": {
                 "row": "Diamond メンバーシップ",
+                "explore": "Diamond を見る",
                 "lifetime": "永久",
                 "active": "有効",
                 "lifetimeTitle": "永久 Diamond",
@@ -2305,6 +2325,8 @@
                 "lowBandwidthHelp": "接続が不安定なときにデータ使用量を抑えます。メディアは開いたときに読み込まれます。",
                 "hideBlocked": "ブロックしたユーザーのメッセージを非表示",
                 "hideBlockedHelp": "グループやコミュニティからも相手のメッセージが消えます。会話の一部がわからなくなることがあります。",
+                "askBeforeDeleting": "削除前に確認",
+                "askBeforeDeletingHelp": "メッセージを削除する前に確認します。",
                 "calls": "通話",
                 "cameraOnHelp": "通話に参加するとすぐにカメラがオンになります。",
                 "micOnHelp": "ミュートせずに通話に参加します。",
@@ -2518,11 +2540,29 @@
                 "rules": "ルール",
                 "permissions": "権限",
                 "bots": "ボットと Webhook",
-                "stats": "統計"
+                "stats": "統計",
+                "convert": "コミュニティに変換",
+                "import": "コミュニティにインポート"
+            },
+            "convert": {
+                "title": "{name} をコミュニティに変換しますか？",
+                "message": "同じ名前のコミュニティになり、公開チャンネルがメンバーと履歴を引き継ぎます。その後グループは削除されます。元に戻せません。",
+                "confirm": "変換する",
+                "done": "{name} はコミュニティになりました"
+            },
+            "import": {
+                "title": "コミュニティにインポート",
+                "pick": "あなたが所有するコミュニティ",
+                "confirmTitle": "{group} を {community} にインポートしますか？",
+                "message": "メンバーと履歴を持つチャンネルになり、グループは削除されます。元に戻せません。",
+                "confirm": "インポート",
+                "done": "{group} は {community} のチャンネルになりました"
             },
             "deleteGroup": "グループを削除",
             "deleteChannel": "チャンネルを削除",
             "deleted": "{name} を削除しました",
+            "deleteMessage": "すべてのメッセージとともに、全員から削除されます。元に戻せません。",
+            "typeName": "確認のため名前を入力してください",
             "menu": {
                 "editGroup": "グループを編集",
                 "editChannel": "チャンネルを編集"
@@ -2540,6 +2580,14 @@
                     "admin": "管理者にする",
                     "moderator": "モデレーターにする",
                     "member": "メンバーにする"
+                },
+                "stepDown": {
+                    "admin": "管理者に降格",
+                    "moderator": "モデレーターに降格",
+                    "member": "メンバーに降格",
+                    "title": "降格しますか？",
+                    "message": "ここでの役割を失います。元に戻せるのは、より上の役割の人だけです。",
+                    "confirm": "降格する"
                 },
                 "remove": "削除",
                 "block": "ブロック",
@@ -2651,11 +2699,15 @@
             "menu": {
                 "moveToTop": "一番上に移動",
                 "invite": "メンバーを招待",
+                "unmuteAll": "すべてのチャンネルのミュートを解除",
+                "muteEveryone": "すべてのチャンネルで @everyone をミュート",
                 "manage": "管理"
             },
             "toast": {
                 "mutedAll": "すべてのチャンネルをミュートしました",
                 "muteFailed": "チャンネルをミュートできませんでした",
+                "mutedEveryone": "すべてのチャンネルで @everyone をミュートしました",
+                "muteEveryoneFailed": "@everyone をミュートできませんでした",
                 "left": "{name} から退出しました"
             },
             "switcher": {
@@ -2922,10 +2974,12 @@
                     "changeRoles": "メンバーのロールを変更",
                     "updateGroup": "グループ情報を編集",
                     "inviteUsers": "人を招待",
+                    "addMembers": "メンバーを追加",
                     "removeMembers": "メンバーを削除・ブロック",
                     "deleteMessages": "メッセージを削除",
                     "pinMessages": "メッセージをピン留め",
                     "reactToMessages": "メッセージにリアクション",
+                    "tipMessages": "メッセージにチップを送る",
                     "mentionAllMembers": "@everyone をメンション",
                     "startVideoCall": "通話を開始"
                 },
@@ -3373,6 +3427,29 @@
     },
     "profile": {
         "block": "ブロック",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "プロフィールを編集",
+            "lifetimeDiamond": "永久 Diamond",
+            "role": {
+                "channel": {
+                    "admin": "チャンネルの管理者",
+                    "moderator": "チャンネルのモデレーター",
+                    "owner": "チャンネルのオーナー"
+                },
+                "community": {
+                    "admin": "コミュニティの管理者",
+                    "moderator": "コミュニティのモデレーター",
+                    "owner": "コミュニティのオーナー"
+                },
+                "group": {
+                    "admin": "グループの管理者",
+                    "moderator": "グループのモデレーター",
+                    "owner": "グループのオーナー"
+                }
+            },
+            "streak": "{days}日連続"
+        },
         "chat": "チャット",
         "communities": "コミュニティ",
         "earnMore": "もっと稼ぎます",

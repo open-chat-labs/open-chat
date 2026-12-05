@@ -50,7 +50,13 @@
         "evaluationIntervalSummary": "שער גישה זה יוערך מחדש בכל {interval}",
         "gate": "שער גישה",
         "gateCheckFailed": "שער הגישה לא נפגש",
+        "refusedRequirement": "לא התקיים כשניסית להצטרף",
         "gateInvalid": "שער הגישה אינו חוקי",
+        "chitInvalid": "מינימום ה-CHIT חייב להיות מספר שלם גדול מ-0",
+        "priceInvalid": "הזינו מחיר גדול מ-0",
+        "minBalanceInvalid": "הזינו יתרה מינימלית גדולה מ-0",
+        "neuronInvalid": "השהיית הפירוק והסטייק של שער נוירון חייבים להיות מספרים גדולים מ-0, או להישאר ריקים",
+        "tooManyGates": "אפשר להוסיף עד {n} שערי גישה",
         "join": "לְהִצְטַרֵף",
         "joined": "הצטרפת ל-{name}",
         "lapsed": {
@@ -191,6 +197,7 @@
         "communityNotAvailable": "קהילה שאתה חבר בה אינה זמינה בגרסה זו של האפליקציה",
         "messageNotAvailable": "ההודעה הזו אינה זמינה בגרסה זו של האפליקציה",
         "notAvailable": "התוכן הזה אינו זמין בגרסה זו של האפליקציה. עדיין באפשרותך לגשת אליו מאפליקציית הווב בכתובת [oc.app](https://oc.app).",
+        "notAvailableOnWeb": "התוכן הזה אינו זמין בגרסה זו של האפליקציה. עדיין באפשרותך לגשת אליו מאפליקציית הווב בכתובת oc.app.",
         "notAvailableTitle": "התוכן אינו זמין"
     },
     "autoTranslate": {
@@ -252,7 +259,11 @@
         "dismiss": "סגור",
         "reload": "טען מחדש",
         "toDesktop": "החלון הזה רחב מספיק עכשיו לתצוגת המחשב. טען מחדש כדי לעבור.",
-        "toPhone": "החלון הזה בגודל של טלפון עכשיו. טען מחדש כדי לעבור לתצוגת הטלפון."
+        "toPhone": "החלון הזה בגודל של טלפון עכשיו. טען מחדש כדי לעבור לתצוגת הטלפון.",
+        "toDesktopSite": "מעבר לאתר למחשב",
+        "toDesktopSiteHelp": "טוען מחדש את OpenChat במכשיר הזה בפריסה למסכים גדולים.",
+        "toMobileSite": "מעבר לאתר לנייד",
+        "toMobileSiteHelp": "טוען מחדש את OpenChat במכשיר הזה בפריסה לטלפונים."
     },
     "nativeUpdate": {
         "downloadingTitle": "רגע אחד! מתעדכן ...",
@@ -321,6 +332,7 @@
             "title": "הוסף בוט לקהילה",
             "titleDirect": "בחר הרשאות לאינטראקציה עם הבוט הזה"
         },
+        "badge": "בוט",
         "builder": {
             "addAnother": "הוסף עוד אחד",
             "addChoice": "הוסף בחירה",
@@ -563,6 +575,7 @@
             "select": "בחר בוט לעדכון",
             "title": "עדכן את {name}"
         },
+        "usedCommand": "{user} השתמש ב־/{command}",
         "view": {
             "close": "לִסְגוֹר",
             "title": "פרטי בוט"
@@ -647,6 +660,8 @@
         "embed": "הוסף ערוץ מוטבע",
         "enterUserGroupName": "הזן את שם קבוצת המשתמשים",
         "errors": {
+            "cantCreatePrivateChannel": "אינך יכול ליצור ערוצים פרטיים בקהילה זו",
+            "cantCreatePublicChannel": "אינך יכול ליצור ערוצים ציבוריים בקהילה זו",
             "convertFailed": "מצטערים אבל לא הצלחנו להמיר את הקבוצות שלך לקהילה",
             "createGroupFailed": "מצטערים שלא הצלחנו ליצור את קבוצת המשתמשים",
             "deleteFailed": "מצטערים שלא הצלחנו למחוק את הקהילה הזו",
@@ -657,9 +672,13 @@
             "inviteUsers": "מצטערים שלא הצלחנו להזמין משתמשים אלה",
             "joinFailed": "מצטערים שלא הצלחנו להצטרף אליך לקהילה הזו",
             "leaveFailed": "מצטערים שלא הצלחנו להסיר אותך מהקהילה הזו",
+            "maxCreated": "כבר יצרת את המספר המרבי של קהילות",
             "name_taken": "מצטערים - כבר קיימת קהילה או קבוצה ציבורית בשם זה",
+            "notDiamond": "רק חברי Diamond יכולים ליצור קהילה",
             "saveFailed": "מצטערים שלא הצלחנו לשמור את העדכונים שלך",
             "updateGroupFailed": "מצטערים שלא הצלחנו לעדכן את קבוצת המשתמשים",
+            "userGroupNameLength": "שם קבוצת משתמשים חייב להכיל {min} עד {max} תווים",
+            "userGroupNameReserved": "\"{name}\" שמור. בחר שם אחר",
             "userGroupNameTaken": "מצטערים ששם קבוצת המשתמשים כבר תפוס"
         },
         "explore": "חקור קהילות",
@@ -1704,7 +1723,7 @@
     "videoProcessing": "מייעל את הווידאו…",
     "videoProcessingPercent": "מייעל את הווידאו… {percent}%",
     "member": "חבר",
-    "memberCount": "{count} חברים",
+    "memberCount": "{count, plural, one {חבר אחד} two {שני חברים} other {# חברים}}",
     "memberIsTyping": "{username} מקליד",
     "members": "חברים",
     "membersAreTyping": "חברי {number} מקלידים",
@@ -2266,6 +2285,7 @@
             },
             "diamond": {
                 "row": "מינוי Diamond",
+                "explore": "לגלות את Diamond",
                 "lifetime": "לכל החיים",
                 "active": "פעיל",
                 "lifetimeTitle": "Diamond לכל החיים",
@@ -2305,6 +2325,8 @@
                 "lowBandwidthHelp": "צורך פחות נתונים כשהחיבור חלש. מדיה נטענת כשפותחים אותה.",
                 "hideBlocked": "הסתרת הודעות ממשתמשים חסומים",
                 "hideBlockedHelp": "מסיר את ההודעות שלהם גם מקבוצות ומקהילות. ייתכן שחלק מהשיחה יחסר.",
+                "askBeforeDeleting": "לשאול לפני מחיקה",
+                "askBeforeDeletingHelp": "אישור לפני שהודעה נמחקת.",
                 "calls": "שיחות",
                 "cameraOnHelp": "המצלמה שלך פועלת מהרגע שמצטרפים לשיחה.",
                 "micOnHelp": "מצטרפים לשיחות בלי השתקה.",
@@ -2518,11 +2540,29 @@
                 "rules": "כללים",
                 "permissions": "הרשאות",
                 "bots": "בוטים ו-webhooks",
-                "stats": "סטטיסטיקה"
+                "stats": "סטטיסטיקה",
+                "convert": "המרה לקהילה",
+                "import": "ייבוא לקהילה"
+            },
+            "convert": {
+                "title": "להמיר את {name} לקהילה?",
+                "message": "היא תהפוך לקהילה באותו שם, וערוץ ציבורי ישמור את החברים וההיסטוריה שלה. לאחר מכן הקבוצה תימחק. אי אפשר לבטל זאת.",
+                "confirm": "המרה",
+                "done": "{name} היא עכשיו קהילה"
+            },
+            "import": {
+                "title": "ייבוא לקהילה",
+                "pick": "קהילות בבעלותך",
+                "confirmTitle": "לייבא את {group} אל {community}?",
+                "message": "היא תהפוך שם לערוץ עם החברים וההיסטוריה שלה, והקבוצה תימחק. אי אפשר לבטל זאת.",
+                "confirm": "ייבוא",
+                "done": "{group} היא עכשיו ערוץ ב{community}"
             },
             "deleteGroup": "מחיקת הקבוצה",
             "deleteChannel": "מחיקת הערוץ",
             "deleted": "{name} נמחק",
+            "deleteMessage": "היא תיעלם לכולם, עם כל ההודעות שלה. אי אפשר לבטל זאת.",
+            "typeName": "יש להקליד את השם לאישור",
             "menu": {
                 "editGroup": "עריכת הקבוצה",
                 "editChannel": "עריכת הערוץ"
@@ -2540,6 +2580,14 @@
                     "admin": "הפיכה למנהל",
                     "moderator": "הפיכה למנחה",
                     "member": "הפיכה לחבר"
+                },
+                "stepDown": {
+                    "admin": "לרדת לתפקיד מנהל",
+                    "moderator": "לרדת לתפקיד מנחה",
+                    "member": "לרדת לתפקיד חבר",
+                    "title": "לרדת בתפקיד?",
+                    "message": "התפקיד שלך כאן יאבד. רק מי שתפקידו גבוה יותר יוכל להחזיר אותו.",
+                    "confirm": "לרדת בתפקיד"
                 },
                 "remove": "הסרה",
                 "block": "חסימה",
@@ -2651,11 +2699,15 @@
             "menu": {
                 "moveToTop": "העבר לראש",
                 "invite": "הזמן אנשים",
+                "unmuteAll": "ביטול השתקת כל הערוצים",
+                "muteEveryone": "השתקת @everyone בכל הערוצים",
                 "manage": "ניהול"
             },
             "toast": {
                 "mutedAll": "כל הערוצים הושתקו",
                 "muteFailed": "לא ניתן היה להשתיק את הערוצים",
+                "mutedEveryone": "@everyone הושתק בכל הערוצים",
+                "muteEveryoneFailed": "לא ניתן היה להשתיק את @everyone",
                 "left": "עזבת את {name}"
             },
             "switcher": {
@@ -2922,10 +2974,12 @@
                     "changeRoles": "שינוי תפקידי חברים",
                     "updateGroup": "עריכת פרטי הקבוצה",
                     "inviteUsers": "הזמנת אנשים",
+                    "addMembers": "הוספת חברים",
                     "removeMembers": "הסרה או חסימה של חברים",
                     "deleteMessages": "מחיקת הודעות",
                     "pinMessages": "הצמדת הודעות",
                     "reactToMessages": "תגובה להודעות",
+                    "tipMessages": "מתן טיפ על הודעות",
                     "mentionAllMembers": "אזכור @everyone",
                     "startVideoCall": "התחלת שיחות"
                 },
@@ -3373,6 +3427,29 @@
     },
     "profile": {
         "block": "לַחסוֹם",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "עריכת פרופיל",
+            "lifetimeDiamond": "Diamond לכל החיים",
+            "role": {
+                "channel": {
+                    "admin": "מנהל הערוץ",
+                    "moderator": "מנחה הערוץ",
+                    "owner": "בעלים של הערוץ"
+                },
+                "community": {
+                    "admin": "מנהל הקהילה",
+                    "moderator": "מנחה הקהילה",
+                    "owner": "בעלים של הקהילה"
+                },
+                "group": {
+                    "admin": "מנהל הקבוצה",
+                    "moderator": "מנחה הקבוצה",
+                    "owner": "בעלים של הקבוצה"
+                }
+            },
+            "streak": "רצף של {days} ימים"
+        },
         "chat": "לְשׂוֹחֵחַ",
         "communities": "קהילות",
         "earnMore": "להרוויח יותר",

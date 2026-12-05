@@ -34,10 +34,14 @@ export type MessageHandlers = {
     openUrl: (url: string) => void;
     /** Accepting or cancelling a swap offer. None leaves the card without its button. */
     swap?: (msg: Message, content: P2PSwapContent, action: "accept" | "cancel") => void;
+    /** A swap offer's details: who took it, its escrow transfers. None leaves them unoffered. */
+    swapDetails?: (msg: Message, content: P2PSwapContent) => void;
     claim: (msg: Message, e: MouseEvent) => void;
     /** A prize's claim is on its way (`claimsStore`). */
     claiming: (messageId: bigint) => boolean;
     vote: (msg: Message, content: PollContent, next: number[]) => void;
+    /** A public poll's View votes: who voted for what. None leaves the card without it. */
+    viewVotes?: (msg: Message, content: PollContent) => void;
     download: (content: FileContent) => void;
     /** The conversation's voice player: one voice message plays at a time. */
     voice: VoicePlayer;
@@ -45,6 +49,8 @@ export type MessageHandlers = {
     voteOnProposal?: (msg: Message, content: ProposalContent, adopt: boolean) => void;
     /** A proposal's details: its page on the IC dashboard. */
     openProposal?: (content: ProposalContent) => void;
+    /** A collapsed proposal pressed: open it. */
+    expandProposal?: (msg: Message) => void;
     /** A daily puzzle result card's Play: today's puzzle of its game. None leaves the card without it. */
     playPuzzle?: (gameId: string) => void;
 };
@@ -79,10 +85,14 @@ export function withHandlers(
         }
         case "p2p_swap_content": {
             const swap = handlers.swap;
+            const details = handlers.swapDetails;
+            const onDetails =
+                details === undefined ? {} : { onDetails: () => details(msg, content) };
             return swap === undefined
-                ? ({ ...row.message, canAct: false } as GroupMessage)
+                ? ({ ...row.message, ...onDetails, canAct: false } as GroupMessage)
                 : ({
                       ...row.message,
+                      ...onDetails,
                       onAccept: () => swap(msg, content, "accept"),
                       onCancel: () => swap(msg, content, "cancel"),
                   } as GroupMessage);
@@ -95,11 +105,17 @@ export function withHandlers(
                 },
                 onClaim: (e: MouseEvent) => handlers.claim(msg, e),
             } as GroupMessage;
-        case "poll_content":
+        case "poll_content": {
+            const viewVotes = handlers.viewVotes;
+            // an anonymous poll never offers its voters, whatever the card shows
             return {
                 ...row.message,
                 onVote: (next: number[]) => handlers.vote(msg, content, next),
+                ...(viewVotes === undefined || content.config.anonymous
+                    ? {}
+                    : { onViewVotes: () => viewVotes(msg, content) }),
             } as GroupMessage;
+        }
         case "file_content":
             return { ...row.message, onDownload: () => handlers.download(content) } as GroupMessage;
         case "daily_result": {
@@ -111,6 +127,7 @@ export function withHandlers(
         case "proposal_content": {
             const vote = handlers.voteOnProposal;
             const open = handlers.openProposal;
+            const expand = handlers.expandProposal;
             return {
                 ...row.message,
                 ...(vote === undefined
@@ -120,6 +137,7 @@ export function withHandlers(
                               vote(msg, content, side === "adopt"),
                       }),
                 ...(open === undefined ? {} : { onDetails: () => open(content) }),
+                ...(expand === undefined ? {} : { onExpand: () => expand(msg) }),
             } as GroupMessage;
         }
         case "audio_content": {

@@ -284,6 +284,8 @@
     language?: string;
     /** Literal text (the host's translation) in place of the language menu's own heading. */
     languageTitle?: string;
+    /** Literal text (the host's translation) for Appearance's switch to the host's other site (with onSiteSwitch). */
+    siteSwitchText?: { title: string; hint: string; action: string };
     storageUsedMB?: number;
     /** Storage allowance in MB; defaults to 1024 for Diamond, else 100. */
     storageLimitMB?: number;
@@ -352,6 +354,8 @@
     onAppearance?: (patch: { theme?: string; accent?: string; font?: string }) => void;
     /** Switch the interface to a language (its code). Without it, Appearance has no language menu. */
     onLanguage?: (code: string) => void;
+    /** Switch to the host's other site (its layout for phones, say). Without it, or siteSwitchText, Appearance has no such row. */
+    onSiteSwitch?: () => void;
     /** Clear this device's cache; "Cleared" shows once it resolves. Hidden without it. */
     onClearCache?: () => Promise<unknown> | void;
     /** Play a ringtone preview; may return a function that stops it. The play buttons are hidden without it. */
@@ -408,6 +412,7 @@
     languages = [],
     language,
     languageTitle,
+    siteSwitchText,
     storageUsedMB,
     storageLimitMB,
     onRequestLinkCode,
@@ -443,6 +448,7 @@
     onChatSettings,
     onAppearance,
     onLanguage,
+    onSiteSwitch,
     onClearCache,
     onPreviewRingtone,
     onLinkMethod,
@@ -1647,6 +1653,18 @@
             <div class="block wide-gap">
               <span class="caps">{heading}</span>
               <SelectInput value={language ?? ''} options={languages.map((l) => ({ value: l.code, label: l.name }))} ariaLabel={heading} onChange={onLanguage} />
+            </div>
+          {/if}
+          {#if onSiteSwitch && siteSwitchText}
+            <!-- TODO(design): the design has no switch to another site; a row like Storage's Clear cache -->
+            <div class="list">
+              <div class="cache-row">
+                <div class="cache-text">
+                  <span class="setting-title">{siteSwitchText.title}</span>
+                  <span class="setting-hint muted3">{siteSwitchText.hint}</span>
+                </div>
+                <span class="outline-button" onclick={() => onSiteSwitch()} role="button" tabindex="0">{siteSwitchText.action}</span>
+              </div>
             </div>
           {/if}
         </div>

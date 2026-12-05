@@ -1,5 +1,16 @@
-import { ROLE_ADMIN, ROLE_MEMBER, ROLE_MODERATOR, ROLE_NONE, ROLE_OWNER } from "@client";
+import {
+    ROLE_ADMIN,
+    ROLE_MEMBER,
+    ROLE_MODERATOR,
+    ROLE_NONE,
+    ROLE_OWNER,
+    type MemberRole,
+    type MultiUserChat,
+    type OpenChat,
+} from "@client";
+import { canEditGroupDetails } from "@client/utils/chat";
 import { DISAPPEARING_DURATIONS } from "@src/logic/chats/disappearingMessages";
+import { chatManageAccess } from "@src/logic/groupOrCommunity/detailsPermissions";
 import { IntlMessageFormat } from "intl-messageformat";
 import { describe, expect, test } from "vitest";
 import ar from "../../../i18n/ar.json";
@@ -85,16 +96,52 @@ describe("the tiles", () => {
 });
 
 describe("Manage", () => {
-    test("is for owners and admins only", () => {
-        expect(showsManage(ROLE_OWNER, false)).toBe(true);
-        expect(showsManage(ROLE_ADMIN, false)).toBe(true);
-        expect(showsManage(ROLE_MODERATOR, false)).toBe(false);
-        expect(showsManage(ROLE_MEMBER, false)).toBe(false);
-        expect(showsManage(ROLE_NONE, false)).toBe(false);
+    // #10842 invariant 1: Manage shows exactly when the user's role passes the chat's "Update
+    // group" permission (the client's canEditGroupDetails, through chatManageAccess, as the web's
+    // settings decide it), whatever that role is called; never in a frozen chat
+    const group = (role: MemberRole, updateGroup: MemberRole, frozen = false) =>
+        ({
+            kind: "group_chat",
+            id: { kind: "group_chat", groupId: "g" },
+            frozen,
+            membership: { role },
+            permissions: { updateGroup },
+        }) as never as MultiUserChat;
+    const shows = (chat: MultiUserChat) =>
+        showsManage(
+            chatManageAccess(
+                {
+                    isChatFrozen: () => chat.frozen,
+                    isCommunityFrozen: () => false,
+                    isChatPrivate: () => false,
+                    canEditGroupDetails: () => canEditGroupDetails(chat),
+                    canDeleteGroup: () => false,
+                    canInviteUsers: () => false,
+                    canAddMembers: () => false,
+                    canConvertGroupToCommunity: () => false,
+                    canImportToCommunity: () => false,
+                    canRegisterWebhook: () => false,
+                    canManageBots: () => false,
+                    canChangePermissions: () => false,
+                } as never as OpenChat,
+                chat,
+                undefined,
+                false,
+            ),
+        );
+    const roles: MemberRole[] = [ROLE_NONE, ROLE_MEMBER, ROLE_MODERATOR, ROLE_ADMIN, ROLE_OWNER];
+
+    test("shows exactly when the role passes the chat's update permission", () => {
+        for (const needed of roles.slice(1)) {
+            for (const role of roles) {
+                const passes = role !== ROLE_NONE && role >= needed;
+                expect(shows(group(role, needed)), `${role} with ${needed}`).toBe(passes);
+            }
+        }
     });
 
     test("isn't offered in a frozen chat", () => {
-        expect(showsManage(ROLE_OWNER, true)).toBe(false);
+        expect(shows(group(ROLE_OWNER, ROLE_ADMIN, true))).toBe(false);
     });
 
     test("lists the settings pages in the design's order", () => {

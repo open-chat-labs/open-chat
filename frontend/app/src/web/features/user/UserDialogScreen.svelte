@@ -1,6 +1,8 @@
 <!-- Someone's profile card, opened by a name clicked in a message (`<profile-link>`): their name,
-     avatar, cover, bio, when they joined and their CHIT, with Block / Unblock where the card was
-     opened, the Chat button, and suspend / unsuspend for platform moderators. Opened from your DM
+     avatar, cover, bio, when they were last online, when they joined, their CHIT, their Diamond,
+     streak and CHIT badges and their roles where the card was opened, with Block / Unblock where
+     the card was opened, the Chat button, and suspend / unsuspend for platform moderators. Your own
+     card has a way to your profile instead. Opened from your DM
      with them (`dmTab`), it has Profile / This chat tabs with the DM's mute, favourite and
      disappearing messages, as the design's DM profile. -->
 <script lang="ts">
@@ -17,16 +19,26 @@
         selectedChatSummaryStore,
         platformModeratorStore,
         publish,
+        selectedChatMembersStore,
         selectedChatWebhooksStore,
         selectedCommunityMembersStore,
         userBadges,
+        type ResourceKey,
     } from "@client";
+    import { interpolateNewUi } from "@i18n/i18n";
     import UserDialog from "@openchat/ui/src/features/components/UserDialog.svelte";
     import Markdown from "@src/core/Markdown.svelte";
-    import { profileCardChat } from "@src/logic/profile/profileCard";
+    import {
+        profileCardBadges,
+        profileCardChat,
+        profileCardRoles,
+    } from "@src/logic/profile/profileCard";
     import { askToSignIn } from "@src/logic/auth/guestPass";
     import { chatWithRoute } from "@src/logic/appEvents/appEvents";
-    import { unsuspend as unsuspendAction } from "@src/logic/moderation/chatModeration";
+    import {
+        profileModeratorAction,
+        unsuspend as unsuspendAction,
+    } from "@src/logic/moderation/chatModeration";
     import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
     import { runInPendingToast } from "../../shell/pendingToast";
     import { ProfileCardBlock, ProfileCardData } from "@src/logic/profile/profileCardData.svelte";
@@ -49,7 +61,7 @@
     const userId = dialog.userId;
     const card = new ProfileCardData(client, userId, onClose, dialog.shown);
 
-    const online = $derived(lastOnlineStatus($_, Date.now(), card.lastOnline)[1]);
+    const [lastSeen, online] = $derived(lastOnlineStatus($_, Date.now(), card.lastOnline));
 
     const isMe = $derived(userId === $currentUserIdStore);
 
@@ -68,6 +80,18 @@
         ),
     );
 
+    // their roles in the chat the card was opened over, not on their global profile
+    const roles = $derived(
+        dialog.inGlobalContext
+            ? []
+            : profileCardRoles(
+                  userId,
+                  $selectedChatSummaryStore,
+                  $selectedChatMembersStore,
+                  $selectedCommunityMembersStore,
+              ),
+    );
+
     const userProps = $derived.by(() => {
         const { user, profile } = card;
         if (user === undefined || profile === undefined) return undefined;
@@ -79,6 +103,9 @@
             },
             $disableChit,
         );
+        const shown = profileCardBadges(badges);
+        const text = (key: ResourceKey | undefined) =>
+            key === undefined ? undefined : interpolateNewUi($_, key);
         return userDialogProps({
             name,
             profile,
@@ -87,8 +114,13 @@
             coverUrl: buildUserBackgroundUrl(blobUrlPattern, userId, profile.backgroundId),
             online,
             suspended,
+            lastSeen,
             joined: client.toMonthYearString(new Date(Number(profile.created))),
             chit: badges.chit,
+            diamond: text(shown.diamond),
+            streak: text(shown.streak),
+            chitBand: shown.chitBand,
+            roles: roles.map((role) => interpolateNewUi($_, role)),
         });
     });
 
@@ -135,6 +167,12 @@
         }
     }
 
+    // your own card's way to your profile and settings (?profile)
+    function openProfile() {
+        onClose();
+        publish("profile");
+    }
+
     // the app's pending toast, which outlasts the card: "Un-suspending …", then how it went
     const pendingToasts = getPendingToastHost();
 
@@ -154,10 +192,16 @@
     }
 
     // TODO(design): the design has no place for a moderator's suspend / unsuspend
+    const moderatorKind = $derived(
+        profileModeratorAction(
+            $platformModeratorStore,
+            card.user === undefined ? undefined : suspended,
+        ),
+    );
     const moderatorAction = $derived(
-        !$platformModeratorStore || card.user === undefined
+        moderatorKind === undefined
             ? undefined
-            : suspended
+            : moderatorKind === "unsuspend"
               ? { label: $_("unsuspendUser"), onAction: unsuspend }
               : { label: $_("suspendUser"), onAction: suspend, handOff: true },
     );
@@ -173,6 +217,7 @@
     onUnblock={block.kind === "unblock" ? unblockUser : undefined}
     onMessage={dialog.chatButton && !isMe ? chat : undefined}
     {moderatorAction}
+    profileAction={isMe ? { label: $_("profile.card.edit"), onAction: openProfile } : undefined}
     dmTabs={dm !== undefined}
     initialTab={dialog.dmTab}
     muted={dm?.membership.notificationsMuted ? "always" : null}
