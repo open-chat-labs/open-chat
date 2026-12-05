@@ -258,7 +258,11 @@
         "dismiss": "关闭",
         "reload": "重新加载",
         "toDesktop": "此窗口现在已足够宽，可使用桌面布局。重新加载以切换。",
-        "toPhone": "此窗口现在为手机尺寸。重新加载以切换到手机布局。"
+        "toPhone": "此窗口现在为手机尺寸。重新加载以切换到手机布局。",
+        "toDesktopSite": "切换到桌面版网站",
+        "toDesktopSiteHelp": "在此设备上以适合大屏幕的布局重新加载 OpenChat。",
+        "toMobileSite": "切换到移动版网站",
+        "toMobileSiteHelp": "在此设备上以适合手机的布局重新加载 OpenChat。"
     },
     "nativeUpdate": {
         "downloadingTitle": "稍等！正在更新 ...",
@@ -2315,6 +2319,8 @@
                 "lowBandwidthHelp": "网络较差时使用更少的数据。媒体在你打开时才加载。",
                 "hideBlocked": "隐藏已屏蔽用户的消息",
                 "hideBlockedHelp": "也会从群组和社区中移除他们的消息。你可能会错过部分对话内容。",
+                "askBeforeDeleting": "删除前询问",
+                "askBeforeDeletingHelp": "删除消息前先确认。",
                 "calls": "通话",
                 "cameraOnHelp": "加入通话时摄像头立即开启。",
                 "micOnHelp": "加入通话时不静音。",

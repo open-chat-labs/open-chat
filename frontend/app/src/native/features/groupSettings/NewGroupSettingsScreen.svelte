@@ -34,7 +34,7 @@
             {:else if screen.page === "rules"}
                 <RulesPage {editor} />
             {:else}
-                <PermissionsPage {editor} readOnly={false} />
+                <PermissionsPage {editor} readOnly={false} {context} />
             {/if}
         </div>
 

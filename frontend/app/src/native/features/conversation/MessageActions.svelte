@@ -41,6 +41,7 @@
     import { interpolateNewUi } from "@src/i18n/i18n";
     import { customEmojiPacks } from "@src/logic/composer/customEmoji";
     import {
+        deleteStep,
         messageAction,
         undeleteMessage,
         type MessageActionOutcome,
@@ -345,7 +346,7 @@
         // a sent message's delete puts its toast up before the backend has it (deleteWithUndo),
         // unless it asks first: then messageAction says so and show() asks
         const confirmDelete = $confirmMessageDeletion;
-        if (isDelete(action) && !at.failed && !confirmDelete) {
+        if (isDelete(action) && deleteStep({ failed: at.failed, confirmDelete }) === "send") {
             await deleteWithUndo(at, action);
             return;
         }
