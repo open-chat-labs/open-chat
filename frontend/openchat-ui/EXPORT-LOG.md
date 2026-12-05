@@ -1662,3 +1662,9 @@
 - `meta.json` updated (those props).
 - Used by the app: the web gate editors offer every token to balance gates, stop at 10 gates, never offer the unique-person gate, and don't ask for Diamond to edit an existing group's gates.
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — MessageComposer: an image emoji from the host's panel (#10839), by hand
+- `MessageComposer.insert` also takes `{ key, emoji }`, an image emoji (`PickerEmojiItem` of kind `image`): it goes in at the caret without focusing the field, as one through the host's editor (`insertEmoji(code, false)`), else as its `text`.
+- `ComposerEditor.insertEmoji` takes `focus`, as `insertText` does; the composer's own picker passes true.
+- `meta.json`: `MessageComposer.insert`'s type and doc.
+- Used by the app: the native emoji panel's custom emoji.

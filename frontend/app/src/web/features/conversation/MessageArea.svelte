@@ -164,7 +164,7 @@
     import { customEmojiPacks } from "@src/logic/composer/customEmoji";
     import PremiumItemDialog from "../profile/PremiumItemDialog.svelte";
     import InviteQrCode from "../profile/InviteQrCode.svelte";
-    import { EmojiPickerEmoji, pickedReaction } from "./emojiPicker.svelte";
+    import { EmojiPickerEmoji, pickedReaction } from "@src/logic/composer/emojiPicker.svelte";
     import { reactedWith } from "@src/utils/emojis";
     import { CommandPicker } from "@src/logic/bots/commandPicker.svelte";
     import { commandKey, composerCommand } from "@src/logic/bots/composerCommand";
@@ -1691,7 +1691,8 @@
         const { context, evt } = menu;
         const picked = pickedReaction(item, customEmojis);
         if (picked.kind === "react") {
-            pickerEmoji.picked(item);
+            // Recent keeps it; toggleReaction counts it towards the favourites
+            pickerEmoji.sections.picked(picked.reaction);
             react(context, evt, picked.reaction);
         } else if (picked.kind === "buy") {
             buyingReaction = { item: picked.item, reaction: picked.reaction, context, evt };

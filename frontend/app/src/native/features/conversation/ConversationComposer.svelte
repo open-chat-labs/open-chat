@@ -4,7 +4,8 @@
      keyboard's space kept, as an empty panel, while it's down for a message's menu), with the
      chat's draft (its text, the reply or edit a swipe set, a file attached), the photos and videos
      picked (MediaPicks: the attach panel's selection, live in the composer), @mentions, a voice
-     message, and the
+     message, the emoji panel's custom emoji (one from a pack not bought yet offers the pack first:
+     PremiumItemSheet), and the
      notice over it (the throttle, a video being prepared); where the reader can't send, the old
      footer's reason instead. Its operations are the shared ones the web's composer uses
      (logic/composer, logic/conversation/draftActions, the client's sends). A part of the
@@ -18,11 +19,13 @@
         blockedUsersStore,
         botState,
         currentUserIdStore,
+        customEmojis,
         isDiamondStore,
         localUpdates,
         maxMediaSizes,
         messageContextsEqual,
         messagePermissionsForSelectedChatStore,
+        premiumItemsStore,
         selectedChatDraftMessageStore,
         selectedThreadDraftMessageStore,
         selectedChatMembersStore,
@@ -41,11 +44,12 @@
         type LazyFile,
         type MessageContext,
         type OpenChat,
+        type PremiumItem,
     } from "@client";
     import { interpolateNewUi } from "@i18n/i18n";
     import Banner from "@openchat/ui/src/lib/components/Banner.svelte";
     import MessageComposer from "@openchat/ui/src/lib/components/MessageComposer.svelte";
-    import type { ComposerEditorArgs } from "@openchat/ui/src/lib/types";
+    import type { ComposerEditorArgs, PickerEmojiItem } from "@openchat/ui/src/lib/types";
     import ComposerRichText from "@src/core/richText/ComposerRichText.svelte";
     import { mentionedUsers, pickedMention } from "@src/core/richText/composerEditor";
     import { RichTextEditorLoad } from "@src/core/richText/richTextEditorLoad.svelte";
@@ -82,6 +86,8 @@
         composerMention,
         composerStartText,
     } from "@src/logic/composer/composerProps";
+    import { customEmojiPacks } from "@src/logic/composer/customEmoji";
+    import { pickedReaction } from "@src/logic/composer/emojiPicker.svelte";
     import {
         leftMedia,
         MAX_MEDIA,
@@ -113,6 +119,7 @@
     import type { NativeOs } from "../../platform";
     import { useOverlay, type Overlays } from "../../shell/overlays.svelte";
     import JoinBar from "../join/JoinBar.svelte";
+    import PremiumItemSheet from "../you/PremiumItemSheet.svelte";
     import AttachPanel, { type RecentItem } from "./AttachPanel.svelte";
     import EmojiPanel from "./EmojiPanel.svelte";
     import { HeldWhileLeaving } from "./heldWhileLeaving";
@@ -548,10 +555,39 @@
         }
     }
 
-    // the emoji panel types into the draft without focusing it (no keyboard): "\b" deletes
-    let inserted = $state<{ key: number; text: string }>();
+    // the emoji panel types into the draft without focusing it (no keyboard): "\b" deletes, and a
+    // custom emoji goes in as one
+    type CustomPick = PickerEmojiItem & { kind: "image" };
+    let inserted = $state<{ key: number; text: string } | { key: number; emoji: CustomPick }>();
     function insert(text: string) {
         inserted = { key: (inserted?.key ?? 0) + 1, text };
+    }
+
+    // the custom emoji packs; one picked from a pack not bought yet offers the pack (as the web's
+    // composer), then goes in once it's paid for. Nothing else checks the pack is owned, so this
+    // goes by the reaction sheet's rule (pickedReaction): locked, it's offered, never used
+    const emojiPacks = $derived(customEmojiPacks(customEmojis, $premiumItemsStore));
+    let buyingEmoji = $state<{ emoji: CustomPick; item: PremiumItem }>();
+    useOverlay(
+        untrack(() => overlays),
+        () => buyingEmoji !== undefined,
+        () => (buyingEmoji = undefined),
+    );
+
+    function putIn(emoji: CustomPick) {
+        inserted = { key: (inserted?.key ?? 0) + 1, emoji };
+    }
+
+    function customEmoji(emoji: CustomPick) {
+        const picked = pickedReaction(emoji, customEmojis);
+        if (picked.kind === "buy") buyingEmoji = { emoji, item: picked.item };
+        else if (picked.kind === "react") putIn(emoji);
+    }
+
+    function boughtEmoji() {
+        const bought = buyingEmoji;
+        buyingEmoji = undefined;
+        if (bought !== undefined) putIn({ ...bought.emoji, locked: false });
     }
 
     // a GIF is sent as it's tapped, as a reply to the draft's reply, and the panel goes (07);
@@ -782,6 +818,11 @@
         />
         <input bind:this={fileInput} hidden type="file" onchange={picked} />
     {/if}
+    <PremiumItemSheet
+        item={buyingEmoji?.item}
+        onUse={boughtEmoji}
+        onFailed={toast}
+        onClose={() => (buyingEmoji = undefined)} />
 {/if}
 
 <!-- under the composer: the safe area, or the keyboard or a panel in its place -->
@@ -805,9 +846,11 @@
                 <EmojiPanel
                     {panel}
                     userId={me}
+                    packs={emojiPacks}
                     {gifs}
                     search={slot.search}
                     onInsert={insert}
+                    onCustom={customEmoji}
                     onGif={sendGif}
                     onSearch={(search) => slot.searchChanged(search)}
                 />

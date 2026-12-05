@@ -49,9 +49,9 @@
             },
             // a custom emoji picked, as one, as the old pickers put it in (`!emoji(code)` in the
             // markdown)
-            insertEmoji: (code) => {
+            insertEmoji: (code, focus) => {
                 const custom = customEmojis.get(code);
-                if (custom !== undefined) ed.insertEmoji(custom);
+                if (custom !== undefined) ed.insertEmoji(custom, focus);
             },
             pickEmoji: (emoji) => {
                 if (emoji.kind === "char") {
