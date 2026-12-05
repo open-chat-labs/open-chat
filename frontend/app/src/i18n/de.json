@@ -2530,11 +2530,29 @@
                 "rules": "Regeln",
                 "permissions": "Berechtigungen",
                 "bots": "Bots und Webhooks",
-                "stats": "Statistiken"
+                "stats": "Statistiken",
+                "convert": "In Community umwandeln",
+                "import": "In Community importieren"
+            },
+            "convert": {
+                "title": "{name} in eine Community umwandeln?",
+                "message": "Daraus wird eine Community mit demselben Namen, und ein öffentlicher Kanal behält Mitglieder und Verlauf. Danach wird die Gruppe gelöscht. Das lässt sich nicht rückgängig machen.",
+                "confirm": "Umwandeln",
+                "done": "{name} ist jetzt eine Community"
+            },
+            "import": {
+                "title": "In Community importieren",
+                "pick": "Communities, die dir gehören",
+                "confirmTitle": "{group} in {community} importieren?",
+                "message": "Sie wird dort ein Kanal mit Mitgliedern und Verlauf, und die Gruppe wird gelöscht. Das lässt sich nicht rückgängig machen.",
+                "confirm": "Importieren",
+                "done": "{group} ist jetzt ein Kanal in {community}"
             },
             "deleteGroup": "Gruppe löschen",
             "deleteChannel": "Kanal löschen",
             "deleted": "{name} gelöscht",
+            "deleteMessage": "Sie verschwindet für alle, mit allen Nachrichten. Das lässt sich nicht rückgängig machen.",
+            "typeName": "Gib zur Bestätigung den Namen ein",
             "menu": {
                 "editGroup": "Gruppe bearbeiten",
                 "editChannel": "Kanal bearbeiten"
@@ -2552,6 +2570,14 @@
                     "admin": "Zum Admin machen",
                     "moderator": "Zum Moderator machen",
                     "member": "Zum Mitglied machen"
+                },
+                "stepDown": {
+                    "admin": "Zum Admin zurückstufen",
+                    "moderator": "Zum Moderator zurückstufen",
+                    "member": "Zum Mitglied zurückstufen",
+                    "title": "Zurückstufen?",
+                    "message": "Du verlierst hier deine Rolle. Nur jemand mit einer höheren Rolle kann sie dir zurückgeben.",
+                    "confirm": "Zurückstufen"
                 },
                 "remove": "Entfernen",
                 "block": "Blockieren",

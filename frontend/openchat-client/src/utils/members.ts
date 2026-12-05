@@ -189,7 +189,7 @@ function sectionRole(role: MemberRole): MemberRole {
 
 /** What a member's ⋯ offers you. */
 export type MemberMenu =
-    // no ⋯: your own row, someone above your role, or you're a plain member
+    // no ⋯: someone above your role, you're a plain member, or your own row as its last owner
     | { kind: "none" }
     // a ⋯ that says, in a toast, that your role can't do anything to them here
     | { kind: "not_allowed" }
@@ -197,17 +197,23 @@ export type MemberMenu =
     | { kind: "actions"; roles: MemberRole[]; remove: boolean; block: boolean };
 
 /**
- * Whether a member's row has a ⋯ for you with `myRole`: members at or below your rank do (the
- * backend lets you act on them), unless you're a plain member. It's `memberMenu`'s "none" without
- * the permissions, cheap enough for every row of a large group; the menu itself is worked out when
- * it's opened.
+ * A members list row as the ⋯ sees it. `lastOwner`: it's your own row and you're the only owner,
+ * whose role the backend won't change.
  */
-export function memberHasMenu(
-    myRole: MemberRole,
-    member: { role: MemberRole; isMe: boolean },
-): boolean {
+export type MenuMember = { role: MemberRole; isMe: boolean; lastOwner?: boolean };
+
+/**
+ * Whether a member's row has a ⋯ for you with `myRole`: members at or below your rank do (the
+ * backend lets you act on them), unless you're a plain member. Your own row has one to step down
+ * with (`memberActions` offers it only the roles below yours), unless you're the last owner. It's
+ * `memberMenu`'s "none" without the permissions, cheap enough for every row of a large group; the
+ * menu itself is worked out when it's opened.
+ */
+export function memberHasMenu(myRole: MemberRole, member: MenuMember): boolean {
     return (
-        !member.isMe && compareRoles(myRole, ROLE_MEMBER) > 0 && isSameOrSenior(myRole, member.role)
+        !(member.isMe && member.lastOwner === true) &&
+        compareRoles(myRole, ROLE_MEMBER) > 0 &&
+        isSameOrSenior(myRole, member.role)
     );
 }
 
@@ -217,7 +223,7 @@ export function memberHasMenu(
  */
 export function memberMenu(
     myRole: MemberRole,
-    member: { role: MemberRole; isMe: boolean },
+    member: MenuMember,
     actions: MemberActions,
 ): MemberMenu {
     if (!memberHasMenu(myRole, member)) return { kind: "none" };

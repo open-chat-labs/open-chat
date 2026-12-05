@@ -2530,11 +2530,29 @@
                 "rules": "规则",
                 "permissions": "权限",
                 "bots": "机器人和 Webhook",
-                "stats": "统计"
+                "stats": "统计",
+                "convert": "转换为社区",
+                "import": "导入到社区"
+            },
+            "convert": {
+                "title": "将 {name} 转换为社区？",
+                "message": "它会变成同名社区，一个公开频道保留其成员和历史记录。随后该群组会被删除。此操作无法撤销。",
+                "confirm": "转换",
+                "done": "{name} 现在是一个社区"
+            },
+            "import": {
+                "title": "导入到社区",
+                "pick": "你拥有的社区",
+                "confirmTitle": "将 {group} 导入到 {community}？",
+                "message": "它会在那里成为一个保留成员和历史记录的频道，群组将被删除。此操作无法撤销。",
+                "confirm": "导入",
+                "done": "{group} 现在是 {community} 中的一个频道"
             },
             "deleteGroup": "删除群组",
             "deleteChannel": "删除频道",
             "deleted": "已删除 {name}",
+            "deleteMessage": "它将对所有人消失，连同所有消息。此操作无法撤销。",
+            "typeName": "输入名称以确认",
             "menu": {
                 "editGroup": "编辑群组",
                 "editChannel": "编辑频道"
@@ -2552,6 +2570,14 @@
                     "admin": "设为管理员",
                     "moderator": "设为版主",
                     "member": "设为成员"
+                },
+                "stepDown": {
+                    "admin": "降为管理员",
+                    "moderator": "降为版主",
+                    "member": "降为成员",
+                    "title": "确定降级？",
+                    "message": "你将失去在这里的角色。只有角色更高的人才能恢复它。",
+                    "confirm": "降级"
                 },
                 "remove": "移除",
                 "block": "屏蔽",

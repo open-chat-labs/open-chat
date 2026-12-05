@@ -10,14 +10,14 @@
        TODO, #10838);
      - Members (MembersRow: "Members" over "N members", a few faces) to the Members screen (plan 10) and, for a regular member,
        Channels, Rules and Access gates, read only;
-     - Manage for owners and admins, each row with what it holds (Channels, User groups, Invite and
+     - Manage for those whose role meets "Update community", each row with what it holds (Channels, User groups, Invite and
        share, Access gates, Rules, Permissions, Bots and webhooks, Stats: N7's settings pages);
      - "You in this community": Mute all channels, the Mute tile's setting (every channel of the
        user's muted), both ways (the client's muteAllChannels, which can unmute them all too);
-     - Leave, or Delete for the owner, each confirmed in a small alert, then gone with Undo
-       (removeCommunityWithUndo, as the page's menu's Leave).
-     A community has no moderators (owner, admin and member are its roles), so Manage is for owners
-     and admins, who may edit what the app's permission checks let them (the pages' own). -->
+     - Leave, confirmed in a small alert, or Delete for the owner, once its name is typed
+       (DeleteByNameSheet), then gone with Undo (removeCommunityWithUndo, as the page's menu's
+       Leave).
+     Those in Manage may edit what the app's permission checks let them (the pages' own). -->
 <script lang="ts">
     import {
         allChatsStore,
@@ -62,6 +62,7 @@
     import type { NativeScreen } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenProps } from "../app/screens";
+    import DeleteByNameSheet from "../details/DeleteByNameSheet.svelte";
     import DetailsHead from "../details/DetailsHead.svelte";
     import DetailTiles from "../details/DetailTiles.svelte";
     import MembersRow from "../details/MembersRow.svelte";
@@ -302,7 +303,8 @@
         }
     }
 
-    // ---- Leave or Delete: confirmed first, then gone with Undo
+    // ---- Leave or Delete: confirmed first (Delete with its name typed: DeleteByNameSheet), then
+    // gone with Undo
 
     let confirming = $state(false);
     useOverlay(
@@ -310,9 +312,16 @@
         () => confirming,
         () => (confirming = false),
     );
+    let deleting = $state(false);
+    useOverlay(
+        overlays,
+        () => deleting,
+        () => (deleting = false),
+    );
 
     function remove() {
         confirming = false;
+        deleting = false;
         if (community === undefined || danger === undefined) return;
         removeCommunityWithUndo(
             client,
@@ -435,7 +444,8 @@
                                     : "native.communityDetails.leave",
                             )}
                             danger
-                            onClick={() => (confirming = true)} />
+                            onClick={() =>
+                                danger === "delete" ? (deleting = true) : (confirming = true)} />
                     </SettingsGroup>
                 {/if}
             </div>
@@ -452,26 +462,20 @@
 
 <NativeAlert
     open={confirming}
-    title={$_(
-        danger === "delete"
-            ? "native.communityDetails.deleteTitle"
-            : "native.communityDetails.leaveTitle",
-        { values: { name: community?.name ?? "" } },
-    )}
-    message={$_(
-        danger === "delete"
-            ? "native.communityDetails.deleteMessage"
-            : "native.communityDetails.leaveMessage",
-    )}
-    confirmLabel={$_(
-        danger === "delete"
-            ? "native.communityDetails.deleteConfirm"
-            : "native.communityDetails.leaveConfirm",
-    )}
+    title={$_("native.communityDetails.leaveTitle", { values: { name: community?.name ?? "" } })}
+    message={$_("native.communityDetails.leaveMessage")}
+    confirmLabel={$_("native.communityDetails.leaveConfirm")}
     cancelLabel={$_("cancel")}
     danger
     onConfirm={remove}
     onClose={() => (confirming = false)} />
+
+<DeleteByNameSheet
+    open={deleting}
+    name={community?.name ?? ""}
+    message={$_("native.communityDetails.deleteMessage")}
+    onClose={() => (deleting = false)}
+    onDelete={remove} />
 
 <style lang="scss">
     @use "@openchat/ui/src/lib/styles/mixins" as *;
