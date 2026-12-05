@@ -197,6 +197,7 @@
         "communityNotAvailable": "您所在的某个社区在此版本的应用中不可用",
         "messageNotAvailable": "此消息在此版本的应用中不可用",
         "notAvailable": "此内容在此版本的应用中不可用。您仍可通过网页应用 [oc.app](https://oc.app) 访问。",
+        "notAvailableOnWeb": "此内容在此版本的应用中不可用。您仍可通过网页应用 oc.app 访问。",
         "notAvailableTitle": "内容不可用"
     },
     "autoTranslate": {
@@ -2276,6 +2277,7 @@
             },
             "diamond": {
                 "row": "Diamond 会员",
+                "explore": "探索 Diamond",
                 "lifetime": "终身",
                 "active": "有效",
                 "lifetimeTitle": "终身 Diamond",

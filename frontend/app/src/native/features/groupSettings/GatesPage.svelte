@@ -32,6 +32,7 @@
     import { DIAMOND_URL } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenContext } from "../app/screens";
+    import { diamondLinkLabel } from "../you/you.adapter";
     import GateSheet from "./GateSheet.svelte";
     import { holdGatesEditor, takeOffGates } from "./gatesEditor.svelte";
     import {
@@ -155,7 +156,7 @@
         <SettingsGroup note={$_("native.groupSettings.gates.diamondOnly")}>
             <SettingsAction
                 icon="diamond"
-                label={$_("native.groupSettings.gates.getDiamond")}
+                label={$_(diamondLinkLabel("native.groupSettings.gates.getDiamond"))}
                 onClick={() => navigate(DIAMOND_URL)} />
         </SettingsGroup>
     {:else}

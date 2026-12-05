@@ -32,6 +32,7 @@
         pinnedChatsStore,
         routeForChatIdentifier,
         translationsStore,
+        unrestrictedChats,
         userGroupSummariesStore,
         usersLoadingStore,
         type ChatListSearchResults,
@@ -114,7 +115,8 @@
         orderWithUnsent(
             chatListOrder(
                 $pinnedChatsStore.get(scope.kind) ?? [],
-                chatsInScope(scope, $allChatsStore, $favouritesStore),
+                // a store build lists no restricted group or channel
+                unrestrictedChats(chatsInScope(scope, $allChatsStore, $favouritesStore)),
             ),
             new Set(($pinnedChatsStore.get(scope.kind) ?? []).map(chatIdentifierToString)),
             unsent,

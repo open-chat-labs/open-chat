@@ -197,6 +197,7 @@
         "communityNotAvailable": "Một cộng đồng mà bạn là thành viên không khả dụng trong phiên bản ứng dụng này",
         "messageNotAvailable": "Tin nhắn này không khả dụng trong phiên bản ứng dụng này",
         "notAvailable": "Nội dung này không khả dụng trong phiên bản ứng dụng này. Bạn vẫn có thể truy cập nó từ ứng dụng web tại [oc.app](https://oc.app).",
+        "notAvailableOnWeb": "Nội dung này không khả dụng trong phiên bản ứng dụng này. Bạn vẫn có thể truy cập nó từ ứng dụng web tại oc.app.",
         "notAvailableTitle": "Nội dung không khả dụng"
     },
     "autoTranslate": {
@@ -2276,6 +2277,7 @@
             },
             "diamond": {
                 "row": "Hội viên Diamond",
+                "explore": "Khám phá Diamond",
                 "lifetime": "Trọn đời",
                 "active": "Đang hoạt động",
                 "lifetimeTitle": "Diamond trọn đời",

@@ -1,5 +1,7 @@
 import {
+    chatRestricted,
     shareTargets,
+    unrestrictedCommunities,
     type ChatIdentifier,
     type ChatSummary,
     type CommunitySummary,
@@ -26,7 +28,8 @@ export type ShareSources = {
 /**
  * The user's chats something can be shared to (@client shareTargets), for every tree's picker:
  * a DM goes by its other user's display name and "@username", and only chats the user can send
- * text in are offered. `leaveOut` is a chat not to offer (the open one, when sharing from it).
+ * text in are offered. `leaveOut` is a chat not to offer (the open one, when sharing from it). A
+ * store build offers no restricted group or community.
  */
 export function chatsToShareTo(
     client: Pick<OpenChat, "canSendMessage">,
@@ -36,8 +39,8 @@ export function chatsToShareTo(
 ): ShareTargets {
     return shareTargets<ChatSummary, CommunitySummary>({
         directChats: [...sources.directChats],
-        groupChats: [...sources.groupChats],
-        communities: [...sources.communities],
+        groupChats: [...sources.groupChats].filter((g) => !chatRestricted(g)),
+        communities: unrestrictedCommunities([...sources.communities]),
         isFavourite: (id) => sources.favourites.has(id),
         directChatName: (userId) => ({
             // plain text: every picker shows (and sorts and searches) it as it is

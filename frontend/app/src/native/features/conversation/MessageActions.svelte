@@ -58,6 +58,7 @@
     import { DIAMOND_URL } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenContext } from "../app/screens";
+    import { diamondLinkLabel } from "../you/you.adapter";
     import { ChatTurns, outlivesChatSwitch } from "./actionFollowUp";
     import ForwardSheet from "./ForwardSheet.svelte";
     import { pinWithUndo, unpinWithUndo } from "./pinToasts";
@@ -609,7 +610,7 @@
     open={upgrading}
     title={$_("native.conversation.message.translateTitle")}
     message={$_("native.conversation.message.translateDiamond")}
-    confirmLabel={$_("native.conversation.message.getDiamond")}
+    confirmLabel={$_(diamondLinkLabel("native.conversation.message.getDiamond"))}
     onConfirm={() => {
         upgrading = false;
         settle();

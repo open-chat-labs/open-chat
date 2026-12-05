@@ -197,6 +197,7 @@
         "communityNotAvailable": "Eine Community, in der Sie Mitglied sind, ist in dieser Version der App nicht verfügbar",
         "messageNotAvailable": "Diese Nachricht ist in dieser Version der App nicht verfügbar",
         "notAvailable": "Dieser Inhalt ist in dieser Version der App nicht verfügbar. Sie können ihn weiterhin über die Web-App unter [oc.app](https://oc.app) aufrufen.",
+        "notAvailableOnWeb": "Dieser Inhalt ist in dieser Version der App nicht verfügbar. Sie können ihn weiterhin über die Web-App unter oc.app aufrufen.",
         "notAvailableTitle": "Inhalt nicht verfügbar"
     },
     "autoTranslate": {
@@ -2276,6 +2277,7 @@
             },
             "diamond": {
                 "row": "Diamond-Mitgliedschaft",
+                "explore": "Diamond entdecken",
                 "lifetime": "Lebenslang",
                 "active": "Aktiv",
                 "lifetimeTitle": "Diamond auf Lebenszeit",
