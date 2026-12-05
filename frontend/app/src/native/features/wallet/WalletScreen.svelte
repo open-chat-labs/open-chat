@@ -5,7 +5,8 @@
      over the name, amount over value, share bar), Small balances (folding open) and Supported
      tokens (its sheet). With nothing held: Receive leads, Send and Swap wait for funds, the welcome
      card, and the first supported tokens under View all. Send, Receive and Swap open their flows'
-     URLs (N10b's screens). Never in an app store build: no tab, and /wallet doesn't route here. -->
+     URLs (N10b's screens). In a manual wallet a token's long-press menu hides it from the list, or
+     shows it again from the Supported tokens sheet. Never in an app store build: no tab, and /wallet doesn't route here. -->
 <script lang="ts">
     import {
         conversionLedgers,
@@ -13,6 +14,7 @@
         currentUserStore,
         exchangeRatesLookupStore,
         exchangeRatesTriedStore,
+        i18nKey,
         walletConfigStore,
         walletTokensSorted,
         type OpenChat,
@@ -24,8 +26,12 @@
     import ShareBar from "@openchat/ui/src/lib/components/ShareBar.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import TokenAvatar from "@openchat/ui/src/lib/components/TokenAvatar.svelte";
+    import LongPressMenu from "@openchat/ui/src/native/LongPressMenu.svelte";
+    import { longPress } from "@openchat/ui/src/native/longPress";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
+    import type { NativeMenuItem } from "@openchat/ui/src/native/types";
     import { BalanceRefresh } from "@src/logic/wallet/balanceRefresh.svelte";
+    import { tokenVisibilityAction } from "@src/logic/wallet/tokenActions";
     import { walletCatalogue } from "@src/logic/wallet/walletCatalogue.svelte";
     import {
         changeToday,
@@ -36,6 +42,7 @@
     } from "@src/logic/wallet/totalSnapshots";
     import { panelSettings, supportedCount } from "@src/logic/wallet/walletTokens";
     import { hideTokenBalances, walletCurrency } from "@src/stores/settings";
+    import { toastStore } from "@src/stores/toast";
     import { navigate } from "@src/utils/navigation";
     import { getContext, onMount, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
@@ -166,6 +173,59 @@
     function openToken(id: string) {
         navigate(tokenUrl(id));
     }
+
+    // ---- a token row's long-press menu: Hide or Show, in a manual wallet (the web panel's Hide,
+    // which takes the token off the wallet's list; Show puts it back)
+
+    type PressedToken = { id: string; symbol: string; target: HTMLElement };
+    let pressed = $state<PressedToken | null>(null);
+    let rowMenuOpen = $state(false);
+    useOverlay(
+        overlays,
+        () => rowMenuOpen,
+        () => (rowMenuOpen = false),
+    );
+
+    const pressedAction = $derived(
+        pressed === null ? undefined : tokenVisibilityAction($walletConfigStore, pressed.id),
+    );
+    const pressedItems = $derived.by((): NativeMenuItem[] =>
+        pressedAction === "hide"
+            ? [{ id: "hide", label: $_("native.wallet.hideToken"), icon: "eye-off" }]
+            : pressedAction === "show"
+              ? [{ id: "show", label: $_("native.wallet.showToken"), icon: "eye" }]
+              : [],
+    );
+
+    // an auto wallet's rows have nothing to offer: no menu
+    function pressToken(id: string, symbol: string, target: HTMLElement) {
+        if (tokenVisibilityAction($walletConfigStore, id) === undefined) return;
+        pressed = { id, symbol, target };
+        rowMenuOpen = true;
+    }
+
+    function onRowMenu(action: string) {
+        if (pressed === null || (action !== "hide" && action !== "show")) return;
+        void setShown(pressed.id, pressed.symbol, action === "show");
+    }
+
+    // said at once, as the chat rows' actions are; a hide can be undone from its toast
+    async function setShown(ledger: string, symbol: string, show: boolean): Promise<void> {
+        if (show) {
+            context.toast($_("native.wallet.tokenShown", { values: { symbol } }));
+        } else {
+            context.toast(
+                $_("native.wallet.tokenHidden", { values: { symbol } }),
+                () => void setShown(ledger, symbol, true),
+            );
+        }
+        const saved = await (show
+            ? client.addTokenToWallet(ledger)
+            : client.removeTokenFromWallet(ledger));
+        if (saved === false) {
+            toastStore.showFailureToast(i18nKey("cryptoAccount.configureWalletFailure"));
+        }
+    }
 </script>
 
 {#snippet eye()}
@@ -272,7 +332,11 @@
                 <div class="head"><ListSectionLabel label={$_("native.wallet.tokens")} /></div>
                 <div class="rows">
                     {#each root.tokens as t (t.id)}
-                        <button type="button" class="row token" onclick={() => openToken(t.id)}>
+                        <button
+                            type="button"
+                            class="row token"
+                            use:longPress={(el) => pressToken(t.id, t.symbol, el)}
+                            onclick={() => openToken(t.id)}>
                             <span class="token-line">
                                 <TokenAvatar size={40} symbol={t.symbol} mark={t.mark} gradient={t.grad} logo={t.logo} />
                                 <span class="names">
@@ -335,7 +399,17 @@
     onPick={(id) => {
         browsing = false;
         openToken(id);
-    }} />
+    }}
+    onPress={pressToken} />
+
+<!-- after the sheet, so a row pressed in it lifts over it -->
+<LongPressMenu
+    open={rowMenuOpen}
+    target={pressed?.target ?? null}
+    items={pressedItems}
+    label={$_("native.wallet.tokenOptions")}
+    onSelect={onRowMenu}
+    onClose={() => (rowMenuOpen = false)} />
 
 <style lang="scss">
     @use "@openchat/ui/src/lib/styles/mixins" as *;

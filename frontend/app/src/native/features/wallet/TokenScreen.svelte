@@ -32,7 +32,11 @@
     import { hasTransactionHistory } from "@src/logic/wallet/tokenActions";
     import { walletCatalogue } from "@src/logic/wallet/walletCatalogue.svelte";
     import { walletHistories } from "@src/logic/wallet/walletSessionHistories";
-    import { historyActivity, panelSettings } from "@src/logic/wallet/walletTokens";
+    import {
+        activityExplorerUrl,
+        historyActivity,
+        panelSettings,
+    } from "@src/logic/wallet/walletTokens";
     import { hideTokenBalances, walletCurrency } from "@src/stores/settings";
     import { navigate } from "@src/utils/navigation";
     import { getContext, onMount, untrack } from "svelte";
@@ -121,9 +125,17 @@
         receive: "native.wallet.receiveSymbol",
         swap: "native.wallet.swapSymbol",
     };
+    // the buttons say just the flow, as the header names the token: "Receive CHAT" didn't fit beside
+    // Send at 390px, and a longer symbol or language wouldn't either (their accessible names keep it)
+    const BUTTON_LABEL: Record<TokenFlow, string> = {
+        send: "native.wallet.send",
+        receive: "native.wallet.receive",
+        swap: "native.wallet.swap",
+    };
     const FLOW_ICON: Record<TokenFlow, string> = { send: "send", receive: "receive", swap: "swap" };
     const flowLabel = (flow: TokenFlow) =>
         $_(FLOW_LABEL[flow], { values: { symbol: page?.symbol ?? "" } });
+    const buttonLabel = (flow: TokenFlow) => $_(BUTTON_LABEL[flow]);
 
     function open(flow: TokenFlow) {
         navigate(flowUrl(flow, ledger));
@@ -160,6 +172,11 @@
                 context.toast($_("native.wallet.ledgerCopied", { values: { symbol: page.symbol } }));
             }
         }
+    }
+
+    // a transaction opens on its token's explorer, as the web wallet's do
+    function openExplorer(url: string) {
+        window.open(url, "_blank", "noopener");
     }
 
     function addFundsFirst() {
@@ -217,8 +234,8 @@
                             onclick={page.held ? undefined : addFundsFirst}>
                             <span aria-hidden="true"
                                 ><Button
-                                    label={iconOnly ? "" : flowLabel(a.flow)}
-                                    ariaLabel={iconOnly ? flowLabel(a.flow) : undefined}
+                                    label={iconOnly ? "" : buttonLabel(a.flow)}
+                                    ariaLabel={flowLabel(a.flow)}
                                     icon={FLOW_ICON[a.flow]}
                                     variant="secondary"
                                     size="lg"
@@ -227,8 +244,8 @@
                         </button>
                     {:else}
                         <Button
-                            label={iconOnly ? "" : flowLabel(a.flow)}
-                            ariaLabel={iconOnly ? flowLabel(a.flow) : undefined}
+                            label={iconOnly ? "" : buttonLabel(a.flow)}
+                            ariaLabel={flowLabel(a.flow)}
                             icon={FLOW_ICON[a.flow]}
                             variant={a.primary ? "primary" : "secondary"}
                             size="lg"
@@ -255,6 +272,7 @@
                     <div class="day">
                         <div class="day-label"><ListSectionLabel label={g.label} /></div>
                         {#each g.rows as x (x.id)}
+                            {@const url = activityExplorerUrl(x.id, $cryptoLookup)}
                             <TransactionRow
                                 title={x.title}
                                 sub={x.sub}
@@ -263,7 +281,8 @@
                                 kind={x.kind}
                                 positive={x.positive}
                                 hidden={$hideTokenBalances}
-                                divider={x.divider} />
+                                divider={x.divider}
+                                onClick={url === undefined ? undefined : () => openExplorer(url)} />
                         {/each}
                     </div>
                 {/each}

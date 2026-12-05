@@ -43,7 +43,6 @@
     } from "@client";
     import WalletMain from "@openchat/ui/src/features/components/WalletMain.svelte";
     import type { ComponentProps } from "svelte";
-    import { accountTransactionUrl } from "@src/logic/wallet/accountTransactions";
     import { ReceiveAccount, type ReceiveToken } from "@src/logic/wallet/receiveAccount.svelte";
     import QRCode from "@src/core/QRCode.svelte";
     import type { ShareChat } from "@openchat/ui/src/features/components/WalletReceive.svelte";
@@ -104,10 +103,10 @@
         walletRecipients,
     } from "./wallet.adapter";
     import {
+        activityExplorerUrl,
         allActivityPage,
         historyActivity,
         ledgerActivity,
-        parseActivityId,
         sentTransaction,
         wholeTokens,
         walletToken,
@@ -284,10 +283,8 @@
 
     // a transaction opens on the token's explorer
     function openActivity(id: string): void {
-        const row = parseActivityId(id);
-        if (row === undefined) return;
-        const format = $cryptoLookup.get(row.ledger)?.transactionUrlFormat;
-        if (format) window.open(accountTransactionUrl(format, row.blockIndex), "_blank");
+        const url = activityExplorerUrl(id, $cryptoLookup);
+        if (url !== undefined) window.open(url, "_blank");
     }
 
     // WalletMain's own moves go to their URL
