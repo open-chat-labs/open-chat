@@ -471,17 +471,21 @@ export function templateText(template: RuleTemplate, t: Translate): string {
 
 export type GeneralPermission = Exclude<
     keyof ChatPermissions,
-    "messagePermissions" | "threadPermissions" | "addMembers" | "tipMessages"
+    "messagePermissions" | "threadPermissions"
 >;
 
-/** The plan's Members and Moderation cards, with the permissions the design gives each. */
+/**
+ * The plan's Members and Moderation cards, with the permissions the design gives each, and adding
+ * members and tipping, as the old pages had them. Adding members shows only where it applies
+ * (`showsAddMembers`).
+ */
 export const PERMISSION_CARDS: {
     card: "members" | "moderation";
     permissions: GeneralPermission[];
 }[] = [
     {
         card: "members",
-        permissions: ["changeRoles", "updateGroup", "inviteUsers", "removeMembers"],
+        permissions: ["changeRoles", "updateGroup", "inviteUsers", "addMembers", "removeMembers"],
     },
     {
         card: "moderation",
@@ -489,6 +493,7 @@ export const PERMISSION_CARDS: {
             "deleteMessages",
             "pinMessages",
             "reactToMessages",
+            "tipMessages",
             "mentionAllMembers",
             "startVideoCall",
         ],
@@ -545,14 +550,20 @@ export function roleOptions(t: Translate, sameAsDefault: boolean): { id: string;
 
 export type PermissionRow = { key: string; label: string; value: string; changed: boolean };
 
-/** A card's permissions, each with its role and whether that's other than the default. */
+/**
+ * A card's permissions, each with its role and whether that's other than the default; adding
+ * members only with `addMembers` (`showsAddMembers`).
+ */
 export function generalRows(
     permissions: ChatPermissions,
     card: "members" | "moderation",
+    addMembers: boolean,
     t: Translate,
 ): PermissionRow[] {
     const defaults = defaultChatPermissions();
-    const keys = PERMISSION_CARDS.find((c) => c.card === card)?.permissions ?? [];
+    const keys = (PERMISSION_CARDS.find((c) => c.card === card)?.permissions ?? []).filter(
+        (key) => key !== "addMembers" || addMembers,
+    );
     return keys.map((key) => ({
         key,
         label: t(`native.groupSettings.permissions.perm.${key}`),

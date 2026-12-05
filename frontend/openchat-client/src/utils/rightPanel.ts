@@ -50,7 +50,11 @@ export function rightPanelView({
         case "show_community_members":
             if (!inCommunity) return none;
             return channel
-                ? { kind: "channel_or_community_members", tab: "community" }
+                ? {
+                      kind: "channel_or_community_members",
+                      tab: "community",
+                      userGroupId: panel.userGroupId,
+                  }
                 : { kind: "community_members", userGroupId: panel.userGroupId };
         case "invite_group_users":
             if (!multiUser) return none;

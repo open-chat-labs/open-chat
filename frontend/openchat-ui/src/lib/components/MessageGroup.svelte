@@ -8,21 +8,25 @@
      with onReact / onReactPicker, and Reply / Edit only with onReply / onEdit.
      Native (design notes §3.3): `mirror` puts a sent run at the inline end with mirrored corners, `avatarSize` 28, and
      `swipeStyle="inset"` the native swipe (the hint in the freed space, armed at 60px), `hoverBar={false}` no hover bar,
-     `pressVibration={false}` no vibration of its own on a long-press (the host plays its haptic as the menu opens). The host may set
+     `pressVibration={false}` no vibration of its own on a long-press (the host plays its haptic as the menu opens), and
+     `pressScale` the message easing down to 0.95 halfway through a touch hold (150ms), back on release or a move, and
+     at full size as the menu opens (its copy plays the way back: MessageLongPressMenu; by hand, #10836). The host may set
      `--group-gap` (the avatar's gap), `--group-ring` (the avatar's ring), and the marked row's tint: `--message-mark`
      (its colour), `--message-mark-start` / `--message-mark-end` (how far it reaches past the message) and
      `--message-mark-radius`.
+     By hand (2026-12-03): `botBadge`, the bot mark after the name, labelled by it; a message's `byline`, a line over it
+     (a bot's reply: who used which command).
      A message of a kind the library doesn't draw (`kind: 'custom'`) is drawn by the host's `customContent` snippet for its
      `customKind`, given the message's index (by hand, 2026-11-25). `avatarBadge`, a small logo over the avatar's
      bottom end corner (a relayed message's platform, by hand, 2026-12-03). -->
 <script lang="ts">
   import { useT } from '../i18n';
-  import { onDestroy, type ComponentProps, type Snippet } from 'svelte';
+  import { onDestroy, tick, type ComponentProps, type Snippet } from 'svelte';
   import type { GroupMessage } from '../types';
   import Avatar from './Avatar.svelte';
   import ChatBubble from './ChatBubble.svelte';
   import DailyResultMessage from './DailyResultMessage.svelte';
-  import { barBeside, barPlacement, overBubble, type BarPlacement } from '../hoverBar';
+  import { BAR_W, barBeside, barPlacement, overBubble, type BarPlacement } from '../hoverBar';
   import ReactionChips from './ReactionChips.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
   import FileMessage from './FileMessage.svelte';
@@ -60,6 +64,8 @@
     avatarBadge?: { url: string; label: string };
     showAvatar?: boolean;
     showName?: boolean;
+    /** The sender is a bot: the bot mark after the name, labelled by this (resource key or literal text). */
+    botBadge?: string;
     /** With showAvatar off, keeps the avatar's space, so a sender's run split over several groups lines up. */
     avatarSpace?: boolean;
     /** Whether the last message ends the sender's run (the bubble's last-in-group shape); off when the run carries on in the next group. */
@@ -102,6 +108,9 @@
     /** A short vibration as a touch long-press opens the message's menu (web). Off where the host plays its own haptic
      *  as it opens the menu (native), so a long-press gives one. */
     pressVibration?: boolean;
+    /** A touch hold's feedback (native): the message eases down to 0.95 halfway through the hold, and back on release
+     *  or a move; at full size again as the menu opens. None under reduced motion. */
+    pressScale?: boolean;
     /**
      * The host's own message kinds (by hand, 2026-11-25): a `kind: 'custom'` message is drawn by the snippet for its
      * `customKind`, given the message's index, full width in the column; one with no snippet shows its `fallback` in a
@@ -118,6 +127,7 @@
     avatarBadge,
     showAvatar = true,
     showName = true,
+    botBadge = '',
     avatarSpace = false,
     endsRun = true,
     messages,
@@ -139,6 +149,7 @@
     swipeStyle = 'gutter',
     hoverBar = true,
     pressVibration = true,
+    pressScale = false,
     customContent = {},
   }: Props = $props();
   const t = useT();
@@ -158,12 +169,17 @@
 
   let hover = $state(-1);
   let bar = $state<BarPlacement>({ left: 8 });
+  // the bar's width as last measured: a bar with fewer buttons than it can hold is shorter (lib/hoverBar)
+  let barW = BAR_W;
 
   // gesture bookkeeping (never rendered)
   let touch = false;
   let pending: number | null = null;
   let hoverTimer: ReturnType<typeof setTimeout> | undefined;
   let pressTimer: ReturnType<typeof setTimeout> | undefined;
+  let shrinkTimer: ReturnType<typeof setTimeout> | undefined;
+  // the row eased down by a touch hold (pressScale)
+  let shrunk: HTMLElement | null = null;
   let wheelTimer: ReturnType<typeof setTimeout> | undefined;
   let pressFired = false;
   let justSwiped = 0;
@@ -175,6 +191,7 @@
     clearTimeout(hoverTimer);
     clearTimeout(pressTimer);
     clearTimeout(wheelTimer);
+    clearTimeout(shrinkTimer);
   });
 
   const quickReactions = $derived((recentReactions.length ? recentReactions : ['👍', '❤️', '😂']).slice(0, 3));
@@ -221,11 +238,21 @@
   // bubble and its popover
   const besideBar = (m: GroupMessage) => barBeside(m);
 
-  function showBar(i: number) {
-    const b = bubbleOf(rows[i]);
-    const m = messages[i];
-    bar = b && m ? barPlacement(b, rows[i].getBoundingClientRect().width, besideBar(m), mirrored) : { left: 8 };
+  async function showBar(i: number) {
+    const place = () => {
+      const b = bubbleOf(rows[i]);
+      const m = messages[i];
+      bar = b && m ? barPlacement(b, rows[i].getBoundingClientRect().width, besideBar(m), mirrored, barW) : { left: 8 };
+    };
+    place();
     hover = i;
+    // placed again at its measured width once it's laid out, before it's painted
+    await tick();
+    const el = hover === i ? rows[i]?.querySelector<HTMLElement>('[data-msg-acts]') : null;
+    if (el && el.offsetWidth !== barW) {
+      barW = el.offsetWidth;
+      place();
+    }
   }
 
   // own text: right = edit, left = reply · everything else: right = reply, left = forward;
@@ -368,7 +395,7 @@
       const w = rows[i], b = bubbleOf(w);
       if (w && b) {
         const x = e.clientX - w.getBoundingClientRect().left;
-        over = overBubble(x, b, besideBar(m), mirrored);
+        over = overBubble(x, b, besideBar(m), mirrored, barW);
       }
     }
     if (over && hover !== i) {
@@ -378,7 +405,7 @@
         pending = i;
         hoverTimer = setTimeout(() => {
           pending = null;
-          showBar(i);
+          void showBar(i);
         }, 350);
       }
     } else if (!over) {
@@ -406,6 +433,8 @@
       pressFired = false;
       return;
     }
+    // the platform's own long-press can come first
+    unshrink(false);
     openMenu(i, { point: { x: e.clientX, y: e.clientY } });
   }
 
@@ -417,20 +446,52 @@
     }
   }
 
+  // a touch hold's feedback (pressScale, as the old mobile tree's long-press): halfway through the hold the row eases
+  // down to 0.95 (150ms ease-out)
+  const PRESS_MS = 500;
+  const PRESS_SCALE_MS = 150;
+
+  function shrinkAfter(i: number) {
+    clearTimeout(shrinkTimer);
+    if (!pressScale || reducedMotion()) return;
+    shrinkTimer = setTimeout(() => {
+      const el = rows[i];
+      if (!el) return;
+      shrunk = el;
+      el.style.transition = `scale ${PRESS_SCALE_MS}ms ease-out`;
+      el.style.scale = '0.95';
+    }, PRESS_MS / 2);
+  }
+
+  // back to full size: eased on a release or a move; at once as the menu opens, so it measures and copies the message
+  // at its size (the copy plays the way back)
+  function unshrink(eased: boolean) {
+    clearTimeout(shrinkTimer);
+    const el = shrunk;
+    shrunk = null;
+    if (!el) return;
+    el.style.transition = eased ? `scale ${PRESS_SCALE_MS}ms ease-out` : 'none';
+    el.style.scale = '';
+  }
+
   function pointerDown(e: PointerEvent, i: number, m: GroupMessage) {
     touch = e.pointerType === 'touch';
     if (!menuable(m)) return;
     if (e.pointerType === 'mouse' && (e.button !== 0 || (e.target as Element).closest?.('a,button,input,textarea,[role=button],[data-msg-acts],[role=slider]'))) return;
     gesture = { x: e.clientX, y: e.clientY, i, swiping: false, id: e.pointerId, type: e.pointerType };
     clearTimeout(pressTimer);
-    if (touch)
+    unshrink(false);
+    if (touch) {
+      shrinkAfter(i);
       pressTimer = setTimeout(() => {
         if (!gesture || gesture.swiping) return;
         pressFired = true;
         if (pressVibration) navigator.vibrate?.(8);
+        unshrink(false);
         openMenu(i, { touch: true });
         gesture = null;
-      }, 500);
+      }, PRESS_MS);
+    }
   }
 
   function pointerMove(e: PointerEvent, i: number, m: GroupMessage) {
@@ -440,12 +501,14 @@
     if (!g.swiping) {
       if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
         clearTimeout(pressTimer);
+        unshrink(true);
         gesture = null;
         return;
       }
       if (!(Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy))) return;
       g.swiping = true;
       clearTimeout(pressTimer);
+      unshrink(false);
       hover = -1;
       try {
         rows[i].setPointerCapture(e.pointerId);
@@ -460,6 +523,7 @@
 
   function pointerUp(i: number, m: GroupMessage) {
     clearTimeout(pressTimer);
+    unshrink(true);
     const g = gesture;
     gesture = null;
     if (!g || g.i !== i || !g.swiping) return;
@@ -507,9 +571,9 @@
   <div class="column">
     {#if showName}
       {#if onSenderClick}
-        <span class="name sender" data-group-head onclick={(e) => onSenderClick(e.currentTarget)} onkeydown={(e) => senderKey(e)} role="button" tabindex="0"><span class="name-text">{senderName}</span></span>
+        <span class="name sender" class:badged={botBadge} data-group-head onclick={(e) => onSenderClick(e.currentTarget)} onkeydown={(e) => senderKey(e)} role="button" tabindex="0"><span class="name-text">{senderName}</span>{@render botMark()}</span>
       {:else}
-        <span class="name" data-group-head><span class="name-text">{senderName}</span></span>
+        <span class="name" class:badged={botBadge} data-group-head><span class="name-text">{senderName}</span>{@render botMark()}</span>
       {/if}
     {/if}
     {#each messages as m, i (m.id ?? i)}
@@ -525,7 +589,7 @@
         data-msg={m.id ?? ''}
         onmousemove={(e) => mouseMove(e, i, m)}
         onmouseleave={() => leave(i)}
-        onfocusin={() => barred(m) && !touch && hover !== i && showBar(i)}
+        onfocusin={() => barred(m) && !touch && hover !== i && void showBar(i)}
         onfocusout={(e) => !rows[i]?.contains(e.relatedTarget as Node | null) && hover === i && (hover = -1)}
         oncontextmenu={(e) => contextMenu(e, i, m)}
         onkeydown={(e) => keyDown(e, i, m)}
@@ -542,6 +606,9 @@
         <span class="mark" aria-hidden="true" data-msg-mark=""></span>
         <span class="hint start" class:past-avatar={i === 0 && showAvatar} aria-hidden="true" data-swipe-hint=""><span class="hint-icon" style:mask="var(--icon-{map.right}) center/contain no-repeat"></span></span>
         <span class="hint end" aria-hidden="true" data-swipe-hint-end=""><span class="hint-icon" style:mask="var(--icon-{map.left}) center/contain no-repeat"></span></span>
+        {#if m.byline}
+          <span class="byline">{t(m.byline)}</span>
+        {/if}
         {#if m.kind === 'voice'}
           <VoiceMessage {...m} {side} lastInGroup={last} mirror={mirrored} />
         {:else if m.kind === 'image' || m.kind === 'album' || m.kind === 'video' || m.kind === 'gif'}
@@ -668,6 +735,9 @@
   </div>
 </div>
 
+<!-- the bot mark after a bot's name -->
+{#snippet botMark()}{#if botBadge}<span class="bot-badge" role="img" aria-label={t(botBadge)} title={t(botBadge)}></span>{/if}{/snippet}
+
 <style lang="scss">
   @use '../styles/mixins' as *;
 
@@ -750,6 +820,24 @@
     &.sender:hover {
       text-decoration: underline;
     }
+
+    &.badged {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+    }
+  }
+
+  .bot-badge {
+    @include icon(bot, 14px, var(--accent));
+  }
+
+  /* a line over a message (a bot's reply: who used which command) */
+  .byline {
+    @include truncate;
+    padding: 0 var(--space-4) var(--space-4);
+    font: var(--weight-regular) var(--text-xs) / 1.3 var(--font-sans);
+    color: var(--ink-3);
   }
 
   /* the name's text, truncated in its own box, so the room its glyphs need (glyph-room) reaches past the name's

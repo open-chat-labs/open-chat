@@ -61,6 +61,7 @@
         messageRow,
         messageStatus,
         senderColor,
+        sentByBot,
     } from "@src/logic/conversation/messageRow";
     import { revealedDeletion } from "@src/logic/conversation/revealedDeletion";
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
@@ -371,10 +372,12 @@
                                     avatarUrl={row.avatarUrl}
                                     showAvatar={group && received}
                                     showName={group && received}
+                                    botBadge={sentByBot(evt.event) ? $_("bots.badge") : undefined}
                                     avatarSize={28}
                                     mirror
                                     hoverBar={false}
                                     pressVibration={false}
+                                    pressScale
                                     onMessageMenu={(_, pos) => openMenu(evt, pos.el, row.side)}
                                     messages={[message]}
                                 />

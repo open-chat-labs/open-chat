@@ -54,7 +54,7 @@ function sheet(
         [icp, token(icp, "ICP", balances.icp ?? 0n)],
         [chat, token(chat, "CHAT", balances.chat ?? 0n)],
     ]);
-    const rows = sheetRows(evaluation.leaves, tokens, evaluation.paymentShortfalls, false, store);
+    const rows = sheetRows(evaluation.leaves, tokens, evaluation.shortfalls, false, store);
     const gateNow = evaluation.gate;
     if (gateNow === undefined) throw new Error("no gate");
     const how = pick === undefined ? undefined : { ...pick, picked: pick.picked(rows) };
@@ -219,5 +219,29 @@ describe("the requirements sheet (#10375)", () => {
         expect(unmet.payments).toEqual([]);
         // a Diamond member still gets in, paying nothing
         expect(met).toMatchObject({ ready: true, choice: { paid: [] } });
+    });
+});
+
+describe("the requirements sheet after a refused join (#10815)", () => {
+    // #10815 invariant 1: the requirements marked unmet are exactly the ones the backend named
+    test("the requirement the backend named is not met, saying so, and Join waits", () => {
+        const gate = enhanced({
+            kind: "composite_gate",
+            operator: "and",
+            gates: [diamond, { kind: "chit_earned_gate", minEarned: 1 }],
+        });
+        const evaluation = new GateEvaluation(
+            { doesUserMeetAccessGate: () => true },
+            [gate],
+            "not_diamond",
+        );
+        const rows = sheetRows(evaluation.leaves, new Map(), evaluation.shortfalls, false, false);
+
+        expect(rows.map((r) => [r.icon, r.state])).toEqual([
+            ["chit", "met"],
+            ["diamond", "todo"],
+        ]);
+        expect(rows[1].detail?.key).toBe("access.refusedRequirement");
+        expect(sheetChoice(gate, rows, false).ready).toBe(false);
     });
 });

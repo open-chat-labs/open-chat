@@ -50,7 +50,9 @@ export const TABLET_LANDSCAPE_WIDTH = 1024;
 //   phone that claims hover still counts). A narrow desktop window (a fine pointer that hovers) stays
 //   on the desktop site, as decided under #10366. Whether it should get the native tree instead, now
 //   that the new web UI has no narrow layout (web plan 10b), is the user's open question;
-// - "Switch to desktop site / mobile site" (`override`) beats the automatic rule in a browser;
+// - "Switch to desktop site / mobile site" (`override`) beats the automatic rule in a browser,
+//   except that a phone's pick of the desktop site counts for nothing: the desktop site has no
+//   narrow layout, so its "Switch to mobile site" would be out of reach there (#10833);
 // - the website's own pages (`websitePage`) are the desktop site's in any browser: the native tree
 //   has no screen for them (the apps open them in the default browser, native/shell/onWeb), and
 //   the desktop site shows them at any width. Going between them and the app in a browser that
@@ -70,7 +72,8 @@ export function selectLayout(inputs: LayoutInputs): AppLayout {
 
 // Whether a browser gets the native tree rather than the desktop site
 function prefersNative({ width, coarsePointer, canHover, override }: LayoutInputs): boolean {
-    if (override !== undefined) return override === "mobile";
+    if (override === "mobile") return true;
+    if (override === "desktop" && width >= NARROW_WIDTH) return false;
     const touchFirst = coarsePointer && !canHover;
     return (
         (touchFirst && width < TABLET_LANDSCAPE_WIDTH) ||
@@ -93,6 +96,19 @@ export function layoutOverrideOf(stored: string | null | undefined): LayoutOverr
 
 /** The tree main.ts mounted and what it picked it from. Every tree gets it as context. */
 export type StartupLayout = { layout: AppLayout; inputs: LayoutInputs };
+
+/**
+ * The site settings offer to switch this browser to ("Switch to desktop site / mobile site"): the
+ * other one, if storing it as the override would mount another tree in the app, and that tree is a
+ * new one, whose settings offer the switch back (the old desktop tree's don't). None in the apps,
+ * or in a build without the native tree, where the override changes nothing.
+ */
+export function siteSwitchOffered({ layout, inputs }: StartupLayout): LayoutOverride | undefined {
+    const other: LayoutOverride = layout === "v4" ? "desktop" : "mobile";
+    // settings are the app's, wherever the page was loaded
+    const next = selectLayout({ ...inputs, websitePage: false, override: other });
+    return next !== layout && isNewTree(next) ? other : undefined;
+}
 
 export const STARTUP_LAYOUT_CONTEXT = "startupLayout";
 

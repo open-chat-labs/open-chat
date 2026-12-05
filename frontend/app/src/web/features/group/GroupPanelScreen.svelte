@@ -54,11 +54,16 @@
                 region.tab === "community"),
     );
 
+    // ?usergroup=<id> opens Manage on that group, with a channel selected or without
+    const userGroupId = $derived(
+        region.kind === "community_members" || region.kind === "channel_or_community_members"
+            ? region.userGroupId
+            : undefined,
+    );
+
     // the Manage page a panel asks for, when it isn't the chat's own panel
     const managePage = $derived.by((): ManageSection | undefined => {
-        if (region.kind === "community_members" && region.userGroupId !== undefined) {
-            return "usergroups";
-        }
+        if (userGroupId !== undefined) return "usergroups";
         if (
             region.kind === "group_members" ||
             region.kind === "community_members" ||
@@ -82,7 +87,9 @@
                     $selectedChatSummaryStore?.kind === "channel"
                   ? $selectedChatSummaryStore.id
                   : undefined;
-            if (target !== undefined) context.dialogs.open({ kind: "manage", target, section });
+            if (target !== undefined) {
+                context.dialogs.open({ kind: "manage", target, section, userGroupId });
+            }
             if (region.back || (!communityScope && $selectedChatSummaryStore !== undefined)) {
                 client.popRightPanelHistory();
             } else {

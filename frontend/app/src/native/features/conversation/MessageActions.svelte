@@ -1,7 +1,9 @@
 <!-- A message's long-press menu and what it opens (native design notes §3.3): the kit's
      MessageLongPressMenu (the quick reactions, then Reply, Forward, Copy, Info, Edit … and, after the
      divider, Delete, Report), the emoji sheet behind the reactions' + (ReactionPicker: the
-     composer's emoji panel's emoji), the forward sheet, the report sheet, and the alert offering
+     composer's emoji panel's emoji; a custom one from a pack not bought yet offers the pack,
+     PremiumItemSheet, then reacts), the forward sheet, the report sheet, the reminder sheet (its
+     toast says when it goes off, with View: the OpenChat Bot's DM), and the alert offering
      Diamond for a translation. What each action does is the shared `messageAction`
      (logic/conversation, the web's too); here is how it's shown: toasts (a delete with Undo, which
      restores it, after a native confirm while "ask before deleting" is on; a pin's and an unpin's
@@ -13,12 +15,15 @@
      space it kept for the menu: KeyboardSlot's `menuClosed`). -->
 <script lang="ts">
     import {
+        allChatsStore,
         allUsersStore,
         chatIdentifierToString,
         cryptoLookup,
         currentUserIdStore,
+        customEmojis,
         i18nKey,
         isDiamondStore,
+        premiumItemsStore,
         routeForChatIdentifier,
         userGroupSummariesStore,
         type ChatIdentifier,
@@ -27,6 +32,7 @@
         type Message,
         type MessageContext,
         type OpenChat,
+        type PremiumItem,
         type ReportReason,
     } from "@client";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
@@ -35,13 +41,22 @@
     import MessageLongPressMenu from "@openchat/ui/src/native/MessageLongPressMenu.svelte";
     import NativeAlert from "@openchat/ui/src/native/NativeAlert.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
+    import { customEmojiPacks } from "@src/logic/composer/customEmoji";
     import {
+        deleteStep,
         messageAction,
         undeleteMessage,
         type MessageActionOutcome,
         type MessageActionTarget,
     } from "@src/logic/conversation/messageAction";
     import { removeLinkPreview } from "@src/logic/conversation/linkPreview";
+    import {
+        OPENCHAT_BOT_DM,
+        reminderConfirmationRoute,
+        reminderSetText,
+        reminderSubject,
+        setMessageReminder,
+    } from "@src/logic/conversation/reminderSet";
     import { toggleReaction } from "@src/logic/conversation/reaction";
     import { quickReactions as recentReactions } from "@src/stores/quickReactions";
     import { confirmMessageDeletion } from "@src/stores/settings";
@@ -53,6 +68,7 @@
     import { DIAMOND_URL } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenContext } from "../app/screens";
+    import { diamondLinkLabel } from "../you/you.adapter";
     import { ChatTurns, outlivesChatSwitch } from "./actionFollowUp";
     import ForwardSheet from "./ForwardSheet.svelte";
     import { pinWithUndo, unpinWithUndo } from "./pinToasts";
@@ -64,7 +80,9 @@
         quickReactions,
     } from "./messageMenu.adapter";
     import ReactionPicker from "./ReactionPicker.svelte";
+    import ReminderSheet from "./ReminderSheet.svelte";
     import ReportSheet from "./ReportSheet.svelte";
+    import PremiumItemSheet from "../you/PremiumItemSheet.svelte";
 
     type Props = {
         /** The conversation's chat. */
@@ -103,10 +121,13 @@
     };
     let pressed = $state<Pressed>();
     let menuOpen = $state(false);
-    // what the menu opened: the emoji sheet, the forward and report sheets, Diamond's alert
+    // what the menu opened: the emoji sheet, the forward, report and reminder sheets, Diamond's alert
     let picking = $state<Pressed>();
+    // a custom emoji picked from a pack not bought yet: the pack's payment, then the reaction
+    let buying = $state<{ at: Pressed; item: PremiumItem; reaction: string }>();
     let forwarding = $state<{ chatId: ChatIdentifier; message: Message }>();
     let reporting = $state<Pressed>();
+    let reminding = $state<Pressed>();
     let upgrading = $state(false);
     // a sent message's delete, waiting on the sender's confirm ("ask before deleting")
     let deleting = $state<{ at: Pressed; action: DeleteAction }>();
@@ -152,8 +173,10 @@
     const opened: { isOpen: () => boolean; close: () => void }[] = [
         { isOpen: () => menuOpen, close: () => (menuOpen = false) },
         { isOpen: () => picking !== undefined, close: () => (picking = undefined) },
+        { isOpen: () => buying !== undefined, close: () => (buying = undefined) },
         { isOpen: () => forwarding !== undefined, close: () => (forwarding = undefined) },
         { isOpen: () => reporting !== undefined, close: () => (reporting = undefined) },
+        { isOpen: () => reminding !== undefined, close: () => (reminding = undefined) },
         { isOpen: () => upgrading, close: () => (upgrading = false) },
         { isOpen: () => deleting !== undefined, close: () => (deleting = undefined) },
     ];
@@ -200,6 +223,11 @@
         if (selection !== null && !selection.isCollapsed && selection.containsNode(el, true)) {
             selection.removeAllRanges();
         }
+    }
+
+    /** Opens the forward sheet for the message (the media viewer's Forward). */
+    export function openForward(evt: EventWrapper<Message>): void {
+        if (chat !== undefined) forwarding = { chatId: chat.id, message: evt.event };
     }
 
     /** Asks the sender to confirm taking the link's preview off their message (notes §1: a small alert). */
@@ -331,7 +359,7 @@
         // a sent message's delete puts its toast up before the backend has it (deleteWithUndo),
         // unless it asks first: then messageAction says so and show() asks
         const confirmDelete = $confirmMessageDeletion;
-        if (isDelete(action) && !at.failed && !confirmDelete) {
+        if (isDelete(action) && deleteStep({ failed: at.failed, confirmDelete }) === "send") {
             await deleteWithUndo(at, action);
             return;
         }
@@ -361,6 +389,8 @@
                     forwarding = { chatId: at.chatId, message: outcome.dialog.evt.event };
                 } else if (outcome.dialog.kind === "report") {
                     reporting = at;
+                } else if (outcome.dialog.kind === "remind") {
+                    reminding = at;
                 } else if (outcome.dialog.kind === "delete" && isDelete(action)) {
                     deleting = { at, action };
                     dontAskAgain = false;
@@ -463,6 +493,26 @@
         }
     }
 
+    // set by the OpenChat Bot for exactly this message and time; its toast says when it goes off,
+    // with View: the bot's DM, where its "I will remind you…" lands (at its latest message, as the
+    // web's: reminderConfirmationRoute)
+    async function remind(at: Pressed, remindAt: number, note: string) {
+        const subject = reminderSubject(at.where, at.evt);
+        if (!(await setMessageReminder(client, subject, remindAt, note))) {
+            toastStore.showFailureToast(i18nKey("reminders.failure"));
+            return;
+        }
+        const message = reminderSetText(remindAt, Date.now(), {
+            time: (d) => client.toShortTimeString(d),
+            date: (d) => client.toDateString(d),
+        });
+        context.toast(interpolateNewUi($_, message), {
+            label: $_("reminders.view"),
+            run: () =>
+                navigate(reminderConfirmationRoute(allChatsStore.value.get(OPENCHAT_BOT_DM))),
+        });
+    }
+
     async function report(at: Pressed, reason: ReportReason, deleteToo: boolean) {
         const pending = context.pendingToast($_("native.conversation.report.reporting"));
         const reported = await client.reportMessage(
@@ -508,14 +558,36 @@
     keyboard={softKeyboard.covering}>
     <ReactionPicker
         userId={me}
+        packs={customEmojiPacks(customEmojis, $premiumItemsStore)}
         selected={picking === undefined ? [] : myReactions(picking.evt.event.reactions, me)}
         onPick={(emoji) => {
             const at = picking;
             picking = undefined;
             settle();
             if (at !== undefined) react(at, emoji);
+        }}
+        onBuy={(item, reaction) => {
+            const at = picking;
+            if (at !== undefined) buying = { at, item, reaction };
+            picking = undefined;
+            settle();
         }} />
 </BottomSheet>
+
+<!-- the pack paid for, the reaction goes on -->
+<PremiumItemSheet
+    item={buying?.item}
+    onUse={() => {
+        const bought = buying;
+        buying = undefined;
+        settle();
+        if (bought !== undefined) react(bought.at, bought.reaction);
+    }}
+    onFailed={(reason) => context.toast(reason)}
+    onClose={() => {
+        buying = undefined;
+        settle();
+    }} />
 
 <ForwardSheet
     message={forwarding?.message}
@@ -539,6 +611,17 @@
     onReport={(reason, deleteToo) => {
         const at = reporting;
         if (at !== undefined) void report(at, reason, deleteToo);
+    }} />
+
+<ReminderSheet
+    open={reminding !== undefined}
+    onClose={() => {
+        reminding = undefined;
+        settle();
+    }}
+    onCreate={(remindAt, note) => {
+        const at = reminding;
+        if (at !== undefined) void remind(at, remindAt, note);
     }} />
 
 <NativeAlert
@@ -573,7 +656,7 @@
     open={upgrading}
     title={$_("native.conversation.message.translateTitle")}
     message={$_("native.conversation.message.translateDiamond")}
-    confirmLabel={$_("native.conversation.message.getDiamond")}
+    confirmLabel={$_(diamondLinkLabel("native.conversation.message.getDiamond"))}
     onConfirm={() => {
         upgrading = false;
         settle();

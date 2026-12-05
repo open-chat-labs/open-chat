@@ -5,6 +5,7 @@
     import {
         allUsersStore,
         blockedUsersStore,
+        buildUserBackgroundUrl,
         favouritesStore,
         lastOnlineStatus,
         OpenChat,
@@ -54,6 +55,7 @@
             profile,
             userId,
             avatarUrl: profileAvatarUrl(blobUrlPattern, userId, profile.avatarId),
+            coverUrl: buildUserBackgroundUrl(blobUrlPattern, userId, profile.backgroundId),
             online: lastOnlineStatus($_, Date.now(), card.lastOnline)[1],
             // the users store's, so a moderator's suspend or unsuspend shows at once
             suspended: $allUsersStore.get(userId)?.suspended ?? user.suspended,

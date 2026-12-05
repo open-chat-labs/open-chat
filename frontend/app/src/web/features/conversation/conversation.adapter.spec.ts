@@ -50,8 +50,15 @@ describe("a message's menu", () => {
         ]);
     });
 
-    test("leaves out what this screen doesn't carry out", () => {
-        expect(messageMenuItems(offers("collapse_proposal"))).toEqual([]);
+    test("offers Collapse on a proposal", () => {
+        expect(messageMenuItems(offers("collapse_proposal"))).toEqual([
+            {
+                action: "collapse_proposal",
+                label: "proposal.collapse",
+                mask: "var(--icon-chevron-up)",
+                variant: "regular",
+            },
+        ]);
     });
 
     test("offers Tip last before the danger items, as the old desktop menu did", () => {

@@ -66,9 +66,9 @@ describe("a message's long-press menu", () => {
         ]);
     });
 
-    test("Info only where it's given; reminders and tips aren't listed", () => {
+    test("Info only where it's given; Remind me is listed; Tip never is, on any build, until the PIN sheet (#10378)", () => {
         expect(ids(["copy"], false)).toEqual(["copy"]);
-        expect(ids(["remind", "tip", "copy"])).toEqual(["copy", "info"]);
+        expect(ids(["remind", "tip", "copy"])).toEqual(["copy", "info", "remind"]);
     });
 
     test("Reply in thread after Reply, following it after Edit", () => {
@@ -88,7 +88,8 @@ describe("a picked row", () => {
         expect(nativeMessageAction("info")).toBe("info");
         expect(nativeMessageAction("delete_for_me")).toBe("delete_for_me");
         expect(nativeMessageAction("start_thread")).toBe("start_thread");
-        expect(nativeMessageAction("remind")).toBeUndefined();
+        expect(nativeMessageAction("remind")).toBe("remind");
+        expect(nativeMessageAction("tip")).toBeUndefined();
         expect(nativeMessageAction("nonsense")).toBeUndefined();
     });
 });

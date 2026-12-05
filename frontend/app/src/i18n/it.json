@@ -50,7 +50,13 @@
         "evaluationIntervalSummary": "Questo gate di accesso verrà rivalutato ogni {interval}",
         "gate": "Cancello di accesso",
         "gateCheckFailed": "Cancello di accesso non rispettato",
+        "refusedRequirement": "Non soddisfatto quando hai provato a unirti",
         "gateInvalid": "Il cancello di accesso non è valido",
+        "chitInvalid": "Il minimo di CHIT deve essere un numero intero maggiore di 0",
+        "priceInvalid": "Inserisci un prezzo maggiore di 0",
+        "minBalanceInvalid": "Inserisci un saldo minimo maggiore di 0",
+        "neuronInvalid": "Il ritardo di scioglimento e lo stake di un gate neurone devono essere numeri maggiori di 0, oppure restare vuoti",
+        "tooManyGates": "Puoi aggiungere fino a {n} gate di accesso",
         "join": "Giuntura",
         "joined": "Ti sei unito a {name}",
         "lapsed": {
@@ -191,6 +197,7 @@
         "communityNotAvailable": "Una community di cui fai parte non è disponibile in questa versione dell'app",
         "messageNotAvailable": "Questo messaggio non è disponibile in questa versione dell'app",
         "notAvailable": "Questo contenuto non è disponibile in questa versione dell'app. Puoi comunque accedervi dalla web app su [oc.app](https://oc.app).",
+        "notAvailableOnWeb": "Questo contenuto non è disponibile in questa versione dell'app. Puoi comunque accedervi dalla web app su oc.app.",
         "notAvailableTitle": "Contenuto non disponibile"
     },
     "autoTranslate": {
@@ -252,7 +259,11 @@
         "dismiss": "Chiudi",
         "reload": "Ricarica",
         "toDesktop": "Questa finestra ora è abbastanza larga per il layout desktop. Ricarica per passare.",
-        "toPhone": "Questa finestra ora ha le dimensioni di un telefono. Ricarica per passare al layout per telefono."
+        "toPhone": "Questa finestra ora ha le dimensioni di un telefono. Ricarica per passare al layout per telefono.",
+        "toDesktopSite": "Passa al sito desktop",
+        "toDesktopSiteHelp": "Ricarica OpenChat su questo dispositivo con il layout per schermi grandi.",
+        "toMobileSite": "Passa al sito mobile",
+        "toMobileSiteHelp": "Ricarica OpenChat su questo dispositivo con il layout per telefoni."
     },
     "nativeUpdate": {
         "downloadingTitle": "Un attimo! Aggiornamento ...",
@@ -321,6 +332,7 @@
             "title": "Aggiungi bot alla community",
             "titleDirect": "Scegli i permessi per interagire con questo bot"
         },
+        "badge": "Bot",
         "builder": {
             "addAnother": "Aggiungine un altro",
             "addChoice": "Aggiungi una scelta",
@@ -563,6 +575,7 @@
             "select": "Seleziona il bot da aggiornare",
             "title": "Aggiorna {name}"
         },
+        "usedCommand": "{user} ha usato /{command}",
         "view": {
             "close": "Vicino",
             "title": "Dettagli del bot"
@@ -647,6 +660,8 @@
         "embed": "Aggiungi canale incorporato",
         "enterUserGroupName": "Inserisci il nome del gruppo utenti",
         "errors": {
+            "cantCreatePrivateChannel": "Non puoi creare canali privati in questa community",
+            "cantCreatePublicChannel": "Non puoi creare canali pubblici in questa community",
             "convertFailed": "Siamo spiacenti ma non siamo riusciti a convertire i tuoi gruppi in una community",
             "createGroupFailed": "Siamo spiacenti, non siamo riusciti a creare il gruppo utenti",
             "deleteFailed": "Spiacenti, non siamo riusciti a eliminare questa community",
@@ -657,9 +672,13 @@
             "inviteUsers": "Spiacenti, non siamo riusciti a invitare questi utenti",
             "joinFailed": "Siamo spiacenti, non è stato possibile unirti a questa community",
             "leaveFailed": "Siamo spiacenti, non siamo riusciti a rimuoverti da questa community",
+            "maxCreated": "Hai già creato il numero massimo di community",
             "name_taken": "Spiacenti, esiste già una comunità pubblica o un gruppo con questo nome",
+            "notDiamond": "Solo i membri Diamond possono creare una community",
             "saveFailed": "Spiacenti, non siamo riusciti a salvare i tuoi aggiornamenti",
             "updateGroupFailed": "Siamo spiacenti, non siamo riusciti ad aggiornare il gruppo utenti",
+            "userGroupNameLength": "Il nome di un gruppo di utenti deve avere da {min} a {max} caratteri",
+            "userGroupNameReserved": "«{name}» è riservato. Scegli un altro nome",
             "userGroupNameTaken": "Siamo spiacenti, il nome del gruppo utente è già in uso"
         },
         "explore": "Esplora le comunità",
@@ -1704,7 +1723,7 @@
     "videoProcessing": "Ottimizzazione del video…",
     "videoProcessingPercent": "Ottimizzazione del video… {percent}%",
     "member": "membro",
-    "memberCount": "{count} membro/i",
+    "memberCount": "{count, plural, one {# membro} other {# membri}}",
     "memberIsTyping": "{username} sta digitando",
     "members": "Membri",
     "membersAreTyping": "{number} membri stanno digitando",
@@ -1844,6 +1863,10 @@
             "smallBalances": "{count, plural, one {# saldo piccolo} other {# saldi piccoli}}",
             "smallSub": "Sotto {floor} ciascuno",
             "tokenOptions": "Opzioni del token",
+            "hideToken": "Nascondi",
+            "showToken": "Mostra",
+            "tokenHidden": "{symbol} nascosto",
+            "tokenShown": "{symbol} mostrato",
             "sendSymbol": "Invia {symbol}",
             "receiveSymbol": "Ricevi {symbol}",
             "swapSymbol": "Scambia {symbol}",
@@ -2262,6 +2285,7 @@
             },
             "diamond": {
                 "row": "Abbonamento Diamond",
+                "explore": "Scopri Diamond",
                 "lifetime": "A vita",
                 "active": "Attivo",
                 "lifetimeTitle": "Diamond a vita",
@@ -2301,6 +2325,8 @@
                 "lowBandwidthHelp": "Usa meno dati quando la connessione è scarsa. I contenuti multimediali si caricano quando li apri.",
                 "hideBlocked": "Nascondi i messaggi degli utenti bloccati",
                 "hideBlockedHelp": "Rimuove i loro messaggi anche da gruppi e community. Potresti perdere parte della conversazione.",
+                "askBeforeDeleting": "Chiedi prima di eliminare",
+                "askBeforeDeletingHelp": "Conferma prima che un messaggio venga eliminato.",
                 "calls": "Chiamate",
                 "cameraOnHelp": "La fotocamera è accesa appena entri in una chiamata.",
                 "micOnHelp": "Entri nelle chiamate con il microfono attivo.",
@@ -2514,11 +2540,29 @@
                 "rules": "Regole",
                 "permissions": "Autorizzazioni",
                 "bots": "Bot e webhook",
-                "stats": "Statistiche"
+                "stats": "Statistiche",
+                "convert": "Converti in comunità",
+                "import": "Importa in una comunità"
+            },
+            "convert": {
+                "title": "Convertire {name} in una comunità?",
+                "message": "Diventa una comunità con lo stesso nome, e un canale pubblico ne conserva membri e cronologia. Poi il gruppo viene eliminato. Non si può annullare.",
+                "confirm": "Converti",
+                "done": "{name} ora è una comunità"
+            },
+            "import": {
+                "title": "Importa in una comunità",
+                "pick": "Comunità di cui sei proprietario",
+                "confirmTitle": "Importare {group} in {community}?",
+                "message": "Lì diventa un canale con i suoi membri e la sua cronologia, e il gruppo viene eliminato. Non si può annullare.",
+                "confirm": "Importa",
+                "done": "{group} ora è un canale di {community}"
             },
             "deleteGroup": "Elimina gruppo",
             "deleteChannel": "Elimina canale",
             "deleted": "{name} eliminato",
+            "deleteMessage": "Sparisce per tutti, con tutti i suoi messaggi. Non si può annullare.",
+            "typeName": "Digita il nome per confermare",
             "menu": {
                 "editGroup": "Modifica gruppo",
                 "editChannel": "Modifica canale"
@@ -2536,6 +2580,14 @@
                     "admin": "Rendi amministratore",
                     "moderator": "Rendi moderatore",
                     "member": "Rendi membro"
+                },
+                "stepDown": {
+                    "admin": "Passa ad amministratore",
+                    "moderator": "Passa a moderatore",
+                    "member": "Passa a membro",
+                    "title": "Rinunciare al ruolo?",
+                    "message": "Perderai il tuo ruolo qui. Solo chi ha un ruolo più alto può restituirtelo.",
+                    "confirm": "Rinuncia"
                 },
                 "remove": "Rimuovi",
                 "block": "Blocca",
@@ -2649,11 +2701,15 @@
             "menu": {
                 "moveToTop": "Sposta in cima",
                 "invite": "Invita persone",
+                "unmuteAll": "Riattiva l'audio di tutti i canali",
+                "muteEveryone": "Silenzia @everyone in tutti i canali",
                 "manage": "Gestisci"
             },
             "toast": {
                 "mutedAll": "Tutti i canali silenziati",
                 "muteFailed": "Impossibile silenziare i canali",
+                "mutedEveryone": "@everyone silenziato in tutti i canali",
+                "muteEveryoneFailed": "Impossibile silenziare @everyone",
                 "left": "Hai lasciato {name}"
             },
             "switcher": {
@@ -2920,10 +2976,12 @@
                     "changeRoles": "Cambiare i ruoli",
                     "updateGroup": "Modificare le info del gruppo",
                     "inviteUsers": "Invitare persone",
+                    "addMembers": "Aggiungere membri",
                     "removeMembers": "Rimuovere o bloccare membri",
                     "deleteMessages": "Eliminare messaggi",
                     "pinMessages": "Fissare messaggi",
                     "reactToMessages": "Reagire ai messaggi",
+                    "tipMessages": "Lasciare mance ai messaggi",
                     "mentionAllMembers": "Menzionare @everyone",
                     "startVideoCall": "Avviare chiamate"
                 },
@@ -2978,7 +3036,8 @@
                 "all": "Ancora niente qui.",
                 "mentions": "Ancora nessuna menzione. Quando qualcuno ti @menziona, apparirà qui.",
                 "payments": "Ancora nessun pagamento."
-            }
+            },
+            "privateChat": "Chat privata"
         },
         "chit": {
             "settings": "Impostazioni CHIT",
@@ -3371,6 +3430,29 @@
     },
     "profile": {
         "block": "Bloccare",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "Modifica profilo",
+            "lifetimeDiamond": "Diamond a vita",
+            "role": {
+                "channel": {
+                    "admin": "Amministratore del canale",
+                    "moderator": "Moderatore del canale",
+                    "owner": "Proprietario del canale"
+                },
+                "community": {
+                    "admin": "Amministratore della community",
+                    "moderator": "Moderatore della community",
+                    "owner": "Proprietario della community"
+                },
+                "group": {
+                    "admin": "Amministratore del gruppo",
+                    "moderator": "Moderatore del gruppo",
+                    "owner": "Proprietario del gruppo"
+                }
+            },
+            "streak": "Serie di {days} giorni"
+        },
         "chat": "Chiacchierata",
         "communities": "Comunità",
         "earnMore": "Guadagna di più",

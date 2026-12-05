@@ -1,4 +1,8 @@
-import type { PendingToast, ToastUndo } from "@openchat/ui/src/native/toastQueue.svelte";
+import type {
+    PendingToast,
+    ToastAction,
+    ToastUndo,
+} from "@openchat/ui/src/native/toastQueue.svelte";
 import type { PendingRemovals } from "@src/logic/chats/pendingRemovals.svelte";
 import type { Component } from "svelte";
 import type { LocalScreen, NativeScreen } from "../../router/locations";
@@ -27,7 +31,7 @@ export type ScreenContext = {
      * which runs it (an operation of its own keeps the toast, waiting, then saying how it went) (a destructive action, notes §1 Sheets, menus, toasts). Returns what takes it
      * down early, as when its Undo can't work any more (and not a toast that has replaced it).
      */
-    toast: (message: string, undo?: ToastUndo) => () => void;
+    toast: (message: string, undo?: ToastUndo | ToastAction) => () => void;
     /**
      * Shows a toast in place of the one showing for an action still on its way (a block), with a
      * small loader in place of its buttons until it's settled: `done` (with Undo) or `failed`.

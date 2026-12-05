@@ -58,6 +58,7 @@
         themePrefOf,
     } from "@src/logic/profile/appearance";
     import { ProfileForm } from "@src/logic/profile/profileForm.svelte";
+    import { switchSite, useSiteSwitch } from "@src/logic/layout/siteSwitch";
     import {
         chitPopup,
         convertEmoticons,
@@ -139,6 +140,9 @@
 
     const client = getContext<OpenChat>("client");
     const translate = (key: ResourceKey) => interpolateNewUi($_, key);
+
+    // "Switch to mobile site", in a build with the native tree
+    const mobileSite = useSiteSwitch() === "mobile";
 
     // Tokens sent to a user id are lost, so warn before copying it: the copy waiting on that answer
     let copyUserId: (() => void) | undefined = $state(undefined);
@@ -709,6 +713,14 @@
     language={languageCode($locale)}
     languageTitle={$_("preferredLanguageCaps")}
     onLanguage={(code) => void setLocale(code)}
+    siteSwitchText={mobileSite
+        ? {
+              title: $_("layoutSwitch.toMobileSite"),
+              hint: $_("layoutSwitch.toMobileSiteHelp"),
+              action: $_("layoutSwitch.reload"),
+          }
+        : undefined}
+    onSiteSwitch={mobileSite ? () => switchSite("mobile") : undefined}
     {onClose}
     onBack={back}
     onDiamond={() => openFromDialog({ kind: "diamond" })}

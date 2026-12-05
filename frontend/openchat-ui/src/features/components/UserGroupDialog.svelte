@@ -12,6 +12,8 @@
     handle: string;
     /** violet | teal | amber | blue | plum | rose | slate */
     color?: string;
+    /** Their picture over the colour; the colour alone without one. */
+    avatarUrl?: string;
   }
 </script>
 
@@ -22,6 +24,7 @@
   import { modal } from '../../lib/behaviours/modal';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
+  import { cssUrl } from '../../lib/cssUrl';
 
   const GRADIENTS: Record<string, string> = {
     // a person's, chat's or community's swatch is Avatar's, as everywhere (one gradient per name)
@@ -50,6 +53,11 @@
     onSearch?: (query: string) => Promise<Person[]>;
     /** Existing group names, to reject duplicates. */
     takenNames?: string[];
+    /** The host's rules for a name: what the trimmed name is saved as (its @mention shows that, and duplicates are
+     * checked on it) and why it can't be one (a resource key or text), if it can't. Without it, any name not taken. */
+    checkName?: (name: string) => { name: string; problem?: string };
+    /** The longest name the field takes. */
+    nameMaxLength?: number;
     onCancel?: () => void;
     /** Create (key null) or update a group. Reject to keep the dialog open with an error. */
     onSave?: (g: { key: string | null; title: string; memberIds: string[] }) => Promise<unknown> | void;
@@ -57,7 +65,7 @@
     onDelete?: (key: string) => Promise<unknown> | void;
   }
 
-  let { dialogMode = 'create', communityName, group = null, people = [], onSearch, takenNames = [], onCancel, onSave, onDelete }: Props = $props();
+  let { dialogMode = 'create', communityName, group = null, people = [], onSearch, takenNames = [], checkName, nameMaxLength = 40, onCancel, onSave, onDelete }: Props = $props();
   const t = useT();
 
   const isDelete = $derived(dialogMode === 'delete');
@@ -76,6 +84,8 @@
 
   const byId = (id: string): Person => known[id] ?? people.find((x) => x.userId === id) ?? group?.members.find((x) => x.userId === id) ?? { userId: id, name: id, handle: '', color: 'slate' };
   const grad = (p: Person) => GRADIENTS[p.color ?? 'slate'] ?? GRADIENTS.slate;
+  // their picture over their colour
+  const face = (p: Person) => (p.avatarUrl ? `${cssUrl(p.avatarUrl)} center/cover no-repeat, ${grad(p)}` : grad(p));
   const mentionOf = (title: string) => group?.mention ?? slug(title);
   const haystack = (p: Person) => `${p.name} ${p.handle}`.toLowerCase();
 
@@ -85,8 +95,11 @@
   const hi = $derived(Math.min(highlight, Math.max(0, matches.length - 1)));
   const dropOpen = $derived(focused && !!needle);
   const trimmed = $derived(name.trim());
-  const taken = $derived(takenNames.some((n) => n.toLowerCase() === trimmed.toLowerCase() && n.toLowerCase() !== (group?.title ?? '').toLowerCase()));
-  const ok = $derived(isDelete || (trimmed.length > 0 && !taken && picked.length > 0));
+  const checked = $derived(trimmed && checkName ? checkName(trimmed) : null);
+  const saved = $derived(checked?.name ?? trimmed);
+  const problem = $derived(checked?.problem);
+  const taken = $derived(takenNames.some((n) => n.toLowerCase() === saved.toLowerCase() && n.toLowerCase() !== (group?.title ?? '').toLowerCase()));
+  const ok = $derived(isDelete || (trimmed.length > 0 && !taken && !problem && picked.length > 0));
   const memberCount = $derived((group?.members ?? []).length);
 
   function add(person: Person) {
@@ -178,9 +191,9 @@
         <div class="name-row">
           <label class="field">
             <span class="label">{t('ui.userGroupDialog.name')}</span>
-            <input class="box" class:filled={!!name} class:taken bind:value={name} placeholder={t('ui.userGroupDialog.namePlaceholder')} maxlength="40" />
+            <input class="box" class:filled={!!name} class:taken={taken || !!problem} bind:value={name} placeholder={t('ui.userGroupDialog.namePlaceholder')} maxlength={nameMaxLength} />
             <span class="help"
-              >{taken ? t('ui.userGroupDialog.nameTaken') : trimmed ? t('ui.userGroupDialog.mentionWith', { mention: group?.mention && trimmed === group.title ? group.mention : slug(trimmed) }) : t('ui.userGroupDialog.mentionHint')}</span
+              >{taken ? t('ui.userGroupDialog.nameTaken') : problem ? t(problem) : trimmed ? t('ui.userGroupDialog.mentionWith', { mention: checked ? `@${checked.name}` : group?.mention && trimmed === group.title ? group.mention : slug(trimmed) }) : t('ui.userGroupDialog.mentionHint')}</span
             >
           </label>
         </div>
@@ -213,7 +226,7 @@
                     aria-selected={i === hi}
                     tabindex="-1"
                   >
-                    <span class="face small" style:background={grad(person)}></span>
+                    <span class="face small" style:background={face(person)}></span>
                     <div class="who">
                       <span class="who-name small">{person.name}</span>
                       <span class="who-handle">{person.handle}</span>
@@ -236,7 +249,7 @@
             {#each picked as id (id)}
               {@const person = byId(id)}
               <div class="member">
-                <span class="face" style:background={grad(person)}></span>
+                <span class="face" style:background={face(person)}></span>
                 <div class="who">
                   <span class="who-name">{person.name}</span>
                   <span class="who-handle">{person.handle}</span>

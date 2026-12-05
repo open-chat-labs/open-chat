@@ -7,8 +7,9 @@
      until it applies: Members must meet (All gates / Any one gate, from two gates) and Re-check
      members (Never / Weekly / Monthly / Quarterly, from one), each a row with its value that opens
      a menu. It edits the draft (`editor`, the shared UpdateGroupOrCommunityState's gate config),
-     held for the screens it pushes (gatesEditor), until it's saved. Adding gates is Diamond's, as
-     on the web and the old pages; without it, the page says so and links to Diamond. -->
+     held for the screens it pushes (gatesEditor), until it's saved. Adding gates is Diamond's only
+     while creating a group (canAddGates), as the old pages had it; without it, the page says so
+     and links to Diamond. -->
 <script lang="ts">
     import {
         cryptoLookup,
@@ -22,14 +23,16 @@
     import SettingsLink from "@openchat/ui/src/native/SettingsLink.svelte";
     import SettingsSwitch from "@openchat/ui/src/native/SettingsSwitch.svelte";
     import SettingsValue from "@openchat/ui/src/native/SettingsValue.svelte";
+    import { canAddGates } from "@src/logic/access/gateRules";
     import type { UpdateGroupOrCommunityState } from "@src/logic/groupOrCommunity/groupOrCommunity.svelte";
     import { gateLabel } from "@src/utils/access";
     import { navigate } from "@src/utils/navigation";
     import { onDestroy, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import { DIAMOND_URL } from "../../router/locations";
-    import { useOverlay } from "../../shell/overlays.svelte";
+    import { useMenuOverlay, useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenContext } from "../app/screens";
+    import { diamondLinkLabel } from "../you/you.adapter";
     import GateSheet from "./GateSheet.svelte";
     import { holdGatesEditor, takeOffGates } from "./gatesEditor.svelte";
     import {
@@ -46,12 +49,19 @@
         type SwitchGateKind,
     } from "./settings.adapter";
 
-    type Props = { editor: UpdateGroupOrCommunityState; context: ScreenContext };
+    type Props = {
+        editor: UpdateGroupOrCommunityState;
+        context: ScreenContext;
+        /** Create group's (adding gates is Diamond's), not an existing one's. */
+        creating: boolean;
+    };
 
-    let { editor, context }: Props = $props();
+    let { editor, context, creating }: Props = $props();
 
     const t = (key: string, values?: Record<string, string | number>) => $_(key, { values });
     const overlays = untrack(() => context.overlays);
+    // the settings' menus, which Android's back closes before it pops the page
+    const menuChange = useMenuOverlay(overlays);
     const lookups = $derived({ tokens: $cryptoLookup, nervousSystems: $nervousSystemLookup });
     const config = $derived(editor.gateConfig);
     const rows = $derived(gateRows(config, lookups, t, $locale ?? "en"));
@@ -59,6 +69,7 @@
     const combines = $derived(operatorApplies(config));
     const days = $derived(recheckDays(config));
     const level = $derived(editor.candidate.level);
+    const canAdd = $derived(canAddGates($isDiamondStore, creating, level));
 
     function setConfig(next: AccessGateConfig) {
         editor.candidate.gateConfig = next;
@@ -76,7 +87,7 @@
     }
 
     // the screens a payment, minimum balance or neuron gate's row pushes edit this draft
-    onDestroy(holdGatesEditor(editor));
+    onDestroy(holdGatesEditor(editor, untrack(() => creating)));
 
     // Taking the CHIT gate off (its sheet's Remove gate), with Undo; it goes once the page does,
     // with the draft it would change.
@@ -143,11 +154,11 @@
 <div class="gates">
     <p class="intro">{$_("native.groupSettings.gates.intro", { values: { level } })}</p>
 
-    {#if !$isDiamondStore && !any}
+    {#if !canAdd && !any}
         <SettingsGroup note={$_("native.groupSettings.gates.diamondOnly")}>
             <SettingsAction
                 icon="diamond"
-                label={$_("native.groupSettings.gates.getDiamond")}
+                label={$_(diamondLinkLabel("native.groupSettings.gates.getDiamond"))}
                 onClick={() => navigate(DIAMOND_URL)} />
         </SettingsGroup>
     {:else}
@@ -155,7 +166,7 @@
              under the card, rather than switches that are just disabled -->
         <SettingsGroup
             label={$_("native.groupSettings.gates.card")}
-            note={$isDiamondStore ? "" : $_("native.groupSettings.gates.diamondOnly")}>
+            note={canAdd ? "" : $_("native.groupSettings.gates.diamondOnly")}>
             {#each rows as row (row.gate)}
                 {#if row.kind === "switch"}
                     <SettingsSwitch
@@ -163,7 +174,7 @@
                         help={row.help}
                         icon={row.icon}
                         on={row.on}
-                        disabled={editor.busy || (!row.on && !$isDiamondStore)}
+                        disabled={editor.busy || (!row.on && !canAdd)}
                         onChange={(on) => toggle(row.gate, on)} />
                 {:else}
                     <SettingsLink
@@ -179,7 +190,7 @@
                         )}
                         accent={row.on}
                         quiet={!row.on}
-                        disabled={editor.busy || (!row.on && !$isDiamondStore)}
+                        disabled={editor.busy || (!row.on && !canAdd)}
                         onClick={() => openGate(row.gate)} />
                 {/if}
             {/each}
@@ -203,7 +214,8 @@
                     { id: "or", label: $_("native.groupSettings.gates.any") },
                 ]}
                 value={operator}
-                onChange={(id) => editor.setOperator(id === "or" ? "or" : "and")} />
+                onChange={(id) => editor.setOperator(id === "or" ? "or" : "and")}
+                onMenuChange={menuChange} />
             <SettingsValue
                 label={$_("native.groupSettings.gates.recheck")}
                 help={$_(
@@ -219,7 +231,8 @@
                     setConfig({
                         ...$state.snapshot(editor.gateConfig),
                         expiry: recheckExpiry(Number(id)),
-                    })} />
+                    })}
+                onMenuChange={menuChange} />
         </SettingsGroup>
     {/if}
 </div>
@@ -229,7 +242,7 @@
         <GateSheet
             open={sheet.open}
             current={sheet.current}
-            canAdd={$isDiamondStore}
+            {canAdd}
             onDone={chitDone}
             onRemove={removeChit}
             onClose={closeSheet} />

@@ -92,18 +92,15 @@ export type Minters = {
 /**
  * What a send's route costs on top of what arrives, in ledger units, as Send shows it (6b
  * invariant 2: from the ledger, never the form): one fee to an address over the ledger; to a
- * person, or through a minter (Bitcoin, Solana, oneSec), the approval it's pulled through as well;
- * to a Bitcoin address, the minter's own fee too, sent on top so that what arrives is what the user
- * typed.
+ * person, or through a minter (Bitcoin, Solana, oneSec), the approval it's pulled through as well.
+ * A minter's own fee isn't on top: it comes out of the amount (#10827 invariant 1 for Bitcoin).
  */
 export function sendCost(
     token: Pick<SendToken, "transferFee">,
     to: "person" | "address" | "btc" | "sol" | "one_sec",
-    btc?: BtcWithdrawal,
 ): bigint {
     const fee = token.transferFee;
     if (to === "address") return fee;
-    if (to === "btc") return fee + walletApprovalFee(fee) + (btc?.fee ?? 0n);
     return fee + walletApprovalFee(fee);
 }
 
@@ -177,7 +174,7 @@ function destination(request: SendRequest, token: SendToken): Destination {
 /**
  * The least a send may be, in what the user types (#10825 invariant 1: Send shows it before
  * Confirm, and `sendPlan` refuses anything under it): 10 fees to a person; nothing to an address
- * over the ledger; through a minter, the least it takes (for Bitcoin, less the fee sent on top).
+ * over the ledger; through a minter, the least it takes.
  * Undefined while that minter hasn't answered, and for a send that goes nowhere.
  */
 export function sendMinimum(
@@ -193,9 +190,7 @@ export function sendMinimum(
         case "ledger":
             return 0n;
         case "btc": {
-            const btc = minters.btc;
-            if (btc === undefined) return undefined;
-            return btc.minimum > btc.fee ? btc.minimum - btc.fee : 0n;
+            return minters.btc?.minimum;
         }
         case "sol":
             return minters.sol?.minWithdrawalAmount;
@@ -207,9 +202,9 @@ export function sendMinimum(
 /**
  * The send the form's request makes (6b invariants 2 and 3; #10825 invariant 2): to a person, a
  * transfer in the DM with that user id; to an address, a withdrawal over `destination`'s route. The
- * fee is always the token's ledger fee, never the form's figure. A Bitcoin withdrawal burns the
- * minter's fee on top of the amount; a Solana or EVM one is for the amount typed, exactly, and the
- * minter takes its fee from what arrives, as the old WithdrawForm sends it. Max sends what's left
+ * fee is always the token's ledger fee, never the form's figure. A withdrawal through a minter
+ * (Bitcoin, Solana, EVM) is for the amount typed, exactly, and the minter takes its fee from what
+ * arrives, as the old WithdrawForm sends it (#10827 invariant 1 for Bitcoin). Max sends what's left
  * after `sendCost`. No plan for nothing to send, for a send that goes nowhere, or for one through a
  * minter that hasn't answered.
  */
@@ -225,17 +220,16 @@ export function sendPlan(
     const cost =
         to.kind === "person" ? "person" : to.route.kind === "ledger" ? "address" : to.route.kind;
     const amount = request.max
-        ? balance - sendCost(token, cost, minters.btc)
+        ? balance - sendCost(token, cost)
         : amountUnits(request.amountText, token.decimals);
     if (amount <= 0n) return undefined;
     if (amount < minimum) return { kind: "too_small", minimum };
     if (to.kind === "person") return { kind: "transfer", userId: to.userId, amount };
-    const burnt = to.route.kind === "btc" ? amount + (minters.btc?.fee ?? 0n) : amount;
     return {
         kind: "withdraw",
         to: request.to,
         route: to.route,
-        amount: burnt,
+        amount,
         fee: token.transferFee,
     };
 }

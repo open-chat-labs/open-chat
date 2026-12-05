@@ -2,10 +2,11 @@
      threads followed in the scope's chats, a group per chat, All / Unread (the library's
      ThreadList). Opening one shows it in the right column at its root's own URL, keeping the list
      (`?threads`); Back, or no followed threads left, goes back to the chat list (DATA.md,
-     ThreadList). -->
+     ThreadList). The ⋯ marks every listed thread read; a thread's menu marks it read or unfollows it. -->
 <script lang="ts">
     import {
         allUsersStore,
+        chatIdentifierToString,
         chatsInitialisedStore,
         chatSummariesStore,
         messageIndexStore,
@@ -16,9 +17,12 @@
         threadOpenStore,
         threadsByChatStore,
         userGroupSummariesStore,
+        i18nKey,
+        type ChatIdentifier,
         type OpenChat,
         type ThreadPreview,
     } from "@client";
+    import type { MenuItem } from "@openchat/ui/src/lib/types";
     import ThreadList from "@openchat/ui/src/features/components/ThreadList.svelte";
     import { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
     import { ThreadPreviews } from "@src/logic/threads/threadPreviews.svelte";
@@ -33,7 +37,8 @@
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { LeftRegion, ScreenProps } from "../app/screens";
-    import { threadListGroups } from "@src/logic/threads/threadRows";
+    import { markListedThreadsRead, threadListGroups } from "@src/logic/threads/threadRows";
+    import { chatAvatarUrl, groupAvatarLookups } from "@src/logic/chats/chatRow";
 
     let { region, context }: ScreenProps<Extract<LeftRegion, { kind: "threads" }>> = $props();
 
@@ -51,6 +56,17 @@
     $effect(() => () => previews.dispose());
 
     async function load(threadsByChat: typeof $threadsByChatStore) {
+        // an unfollowed thread stays hidden only while the chats still list it as followed: once
+        // a sync drops it, its key goes, so following it again shows it
+        if (unfollowed.size > 0) {
+            const followed = new Set<string>();
+            for (const [chatId, threads] of threadsByChat.entries()) {
+                for (const t of threads) {
+                    followed.add(threadKey(chatId, t.threadRootMessageIndex));
+                }
+            }
+            unfollowed = new Set([...unfollowed].filter((k) => followed.has(k)));
+        }
         const failure = await previews.set(threadsByChat);
         if (failure !== undefined) toastStore.showFailureToast(failure);
     }
@@ -85,13 +101,52 @@
         );
     }
 
+    // threads unfollowed here leave the list at once, before the chat's next sync drops them
+    let unfollowed = $state<ReadonlySet<string>>(new Set<string>());
+    const threadKey = (chatId: ChatIdentifier, rootIndex: number) =>
+        `${chatIdentifierToString(chatId)}/${rootIndex}`;
+    const previewKey = (thread: ThreadPreview) =>
+        threadKey(thread.chatId, thread.rootMessage.event.messageIndex);
+
+    const threads = $derived(
+        previews.previews.kind === "loaded"
+            ? previews.previews.threads.filter((t) => !unfollowed.has(previewKey(t)))
+            : [],
+    );
+
+    function markRead(list: ThreadPreview[]) {
+        markListedThreadsRead(
+            list,
+            (chatId) => $chatSummariesStore.get(chatId),
+            (chatId, rootIndex, readUpTo) => client.markThreadRead(chatId, rootIndex, readUpTo),
+        );
+    }
+
+    async function unfollow(thread: ThreadPreview) {
+        const key = previewKey(thread);
+        unfollowed = new Set([...unfollowed, key]);
+        if (!(await client.followThread(thread.chatId, thread.rootMessage.event, false))) {
+            unfollowed = new Set([...unfollowed].filter((k) => k !== key));
+            toastStore.showFailureToast(i18nKey("unfollowThreadFailed"));
+        }
+    }
+
+    const headerMenu = $derived<MenuItem[]>([
+        { label: $_("markAllRead"), icon: "check-double", onSelect: () => markRead(threads) },
+    ]);
+
     const groups = $derived.by(() => {
         if (previews.previews.kind !== "loaded") return [];
         // read so the unread counts follow messages being read
         void $messagesRead;
         const users = $allUsersStore;
         const chats = $chatSummariesStore;
-        return threadListGroups(previews.previews.threads, {
+        // the chats' own pictures, as the chat list's rows show them
+        const avatars = groupAvatarLookups(
+            client,
+            scope.kind === "community" ? $selectedCommunitySummaryStore : undefined,
+        );
+        return threadListGroups(threads, {
             gradient: (swatch) => AVATAR_GRADIENTS[swatch],
             userName: (userId) => client.displayName(findUser(userId, users)),
             contentText: (content) => client.getContentAsText($_, content),
@@ -118,6 +173,23 @@
                 ),
             selected,
             open,
+            chatAvatar: (chat) => chatAvatarUrl(chat, users, avatars),
+            menu: (thread, unread) => [
+                ...(unread > 0
+                    ? [
+                          {
+                              label: $_("native.chats.markRead"),
+                              icon: "check-double",
+                              onSelect: () => markRead([thread]),
+                          },
+                      ]
+                    : []),
+                {
+                    label: $_("unfollowThread"),
+                    icon: "bell-off",
+                    onSelect: () => unfollow(thread),
+                },
+            ],
         });
     });
 
@@ -137,5 +209,6 @@
     {scopeLabel}
     loading={previews.previews.kind === "loading"}
     headerHeight={scope.kind === "community" ? "62px" : "54px"}
+    menuItems={headerMenu}
     onBack={back}
 />

@@ -1,7 +1,8 @@
 <!-- Diamond membership (?diamond, the `upgrade` event; 8e, #10131): DiamondDialog, paid in CHAT or ICP at the
      backend's own prices through the shared payment (logic/diamond), from the user's OpenChat wallet. A member whose
      membership ends opens on the plans, to extend it. Opened from another dialog (the profile), its back arrow returns
-     to it. -->
+     to it; from the join gate dialog's "Get Diamond" (`join_diamond`), it hands back to that dialog, the Diamond row
+     re-evaluated, and closing it drops the join. -->
 <script lang="ts">
     import {
         currentUserIdStore,
@@ -22,7 +23,8 @@
     import { toastStore } from "@src/stores/toast";
     import { diamondPaysInChat, disableDiamondPaymentFeature } from "@src/utils/features";
     import { getContext, onMount } from "svelte";
-    import type { DialogProps, LinkedDialog } from "../app/dialogs";
+    import { dropJoin } from "@src/logic/join/joinFlow.svelte";
+    import type { AppDialog, DialogProps } from "../app/dialogs";
     import { canGoBack, goBack } from "../app/linkedDialogs.svelte";
     import {
         diamondApprovalFees,
@@ -34,7 +36,25 @@
         planDuration,
     } from "./diamond.adapter";
 
-    let { onClose }: DialogProps<Extract<LinkedDialog, { kind: "diamond" }>> = $props();
+    let {
+        dialog,
+        onClose,
+        dialogs,
+    }: DialogProps<Extract<AppDialog, { kind: "diamond" | "join_diamond" }>> = $props();
+
+    // back to the join gate dialog it was opened from, else along the linked dialogs' chain
+    const back = $derived.by(() => {
+        if (dialog.kind === "join_diamond") {
+            const from = dialog;
+            return () => dialogs.handOff(from, from.back, "veil");
+        }
+        return canGoBack() ? goBack : undefined;
+    });
+
+    function close() {
+        if (dialog.kind === "join_diamond") dropJoin(dialog.back.target);
+        onClose();
+    }
 
     const client = getContext<OpenChat>("client");
 
@@ -117,5 +137,5 @@
     {depositAddresses}
     onUpgrade={disableDiamondPaymentFeature ? undefined : upgrade}
     onRefreshBalance={refreshBalances}
-    onBack={canGoBack() ? goBack : undefined}
-    {onClose} />
+    onBack={back}
+    onClose={close} />
