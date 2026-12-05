@@ -1,6 +1,6 @@
 import type { UserSummary } from "@client";
 import { activeVideoCall, type RequestToSpeak } from "@src/stores/video";
-import type { CallFace } from "./callPeople";
+import type { CallFace, CallParticipants } from "./callPeople";
 
 /** A request to speak as the call views show it: who's asking, by the request's participant. */
 export type SpeakRequestCard = CallFace & { id: string };
@@ -23,4 +23,10 @@ export function answerSpeakRequest(requests: RequestToSpeak[], id: string, appro
     if (request === undefined) return;
     if (approve) activeVideoCall.approveAccessRequest(request);
     else activeVideoCall.rejectAccessRequest(request);
+}
+
+/** The host sends a speaker back to the audience, by their tile's id (Daily's session id). */
+export function demoteSpeaker(participants: CallParticipants, id: string) {
+    const person = Object.values(participants).find((p) => p.session_id === id);
+    if (person !== undefined) activeVideoCall.demote(person.user_id);
 }

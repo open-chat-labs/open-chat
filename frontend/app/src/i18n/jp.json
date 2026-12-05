@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "このアクセスゲートは{interval}ごとに再評価されます",
         "gate": "アクセスゲート",
         "gateCheckFailed": "アクセスゲートが満たされていません",
+        "refusedRequirement": "参加しようとしたときに満たされていませんでした",
         "gateInvalid": "アクセスゲートが無効です",
         "join": "参加する",
         "joined": "{name} に参加しました",
@@ -215,6 +216,10 @@
         "unlinkFailed": "アカウントの連携を解除できませんでした"
     },
     "builders": {
+        "noTokens": {
+            "title": "まだトークンを保有していません",
+            "body": "まずウォレットにトークンを受け取ると、送金、賞品の用意、スワップの提案ができます。"
+        },
         "paymentRefused": "添付できません。金額と残高を確認して、もう一度お試しください。",
         "replace": {
             "confirm": "置き換える",
@@ -317,6 +322,7 @@
             "title": "コミュニティにボットを追加する",
             "titleDirect": "このボットとやり取りするための権限を選択してください"
         },
+        "badge": "ボット",
         "builder": {
             "addAnother": "追加する",
             "addChoice": "選択肢を追加",
@@ -559,6 +565,7 @@
             "select": "更新するボットを選択",
             "title": "{name} を更新"
         },
+        "usedCommand": "{user} が /{command} を使用しました",
         "view": {
             "close": "近い",
             "title": "ボットの詳細"
@@ -1415,6 +1422,7 @@
         "searchForCommunityMember": "コミュニティメンバーを検索",
         "searchForUser": "ユーザーを検索",
         "shareTab": "共有",
+        "shareToChat": "チャットで共有",
         "tooManyInvites": "未処理の招待状は 100 件までしか持てません",
         "update": "{level}を更新",
         "updateInfo": "{level} 情報の更新",
@@ -2459,7 +2467,6 @@
             "resetLink": "リンクをリセット",
             "resetHelp": "現在のリンクは使えなくなります。すでに参加した人はそのままです。",
             "linkReset": "リンクをリセットしました",
-            "gatesIgnored": "リンクから参加する人にはアクセス条件が適用されません。",
             "linkFailed": "招待リンクを読み込めませんでした。",
             "retry": "再試行",
             "notAllowed": {
@@ -2914,10 +2921,12 @@
                     "changeRoles": "メンバーのロールを変更",
                     "updateGroup": "グループ情報を編集",
                     "inviteUsers": "人を招待",
+                    "addMembers": "メンバーを追加",
                     "removeMembers": "メンバーを削除・ブロック",
                     "deleteMessages": "メッセージを削除",
                     "pinMessages": "メッセージをピン留め",
                     "reactToMessages": "メッセージにリアクション",
+                    "tipMessages": "メッセージにチップを送る",
                     "mentionAllMembers": "@everyone をメンション",
                     "startVideoCall": "通話を開始"
                 },
@@ -3299,6 +3308,7 @@
         "votersPublic": "有権者は公開されます"
     },
     "preferredLanguage": "優先言語",
+    "preferredLanguageCaps": "言語",
     "premiumItem": {
         "botEmojis": "ボット絵文字パック",
         "customProfileBackground": "カスタムプロフィール背景",
@@ -3364,6 +3374,29 @@
     },
     "profile": {
         "block": "ブロック",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "プロフィールを編集",
+            "lifetimeDiamond": "永久 Diamond",
+            "role": {
+                "channel": {
+                    "admin": "チャンネルの管理者",
+                    "moderator": "チャンネルのモデレーター",
+                    "owner": "チャンネルのオーナー"
+                },
+                "community": {
+                    "admin": "コミュニティの管理者",
+                    "moderator": "コミュニティのモデレーター",
+                    "owner": "コミュニティのオーナー"
+                },
+                "group": {
+                    "admin": "グループの管理者",
+                    "moderator": "グループのモデレーター",
+                    "owner": "グループのオーナー"
+                }
+            },
+            "streak": "{days}日連続"
+        },
         "chat": "チャット",
         "communities": "コミュニティ",
         "earnMore": "もっと稼ぎます",

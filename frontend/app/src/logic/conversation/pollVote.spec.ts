@@ -1,6 +1,6 @@
-import type { ChatSummary, PollContent } from "@client";
+import type { ChatSummary, PollContent, UserSummary } from "@client";
 import { describe, expect, test, vi } from "vitest";
-import { votePoll } from "./pollVote";
+import { pollVotesList, votePoll } from "./pollVote";
 
 function poll(user: number[] = []): PollContent {
     return {
@@ -47,5 +47,35 @@ describe("a vote on a poll", () => {
         expect(await votePoll(ok, dm, "me", msg, poll(), [1])).toBe("none");
         expect(await votePoll(ok, group, "me", msg, poll([1]), [1])).toBe("none");
         expect(ok.registerPollVote).not.toHaveBeenCalled();
+    });
+});
+
+describe("a poll's who-voted list", () => {
+    const users = new Map([
+        ["alice", { userId: "alice", username: "alice", displayName: "Alice" } as UserSummary],
+    ]);
+    // votes naming their voters, given to an anonymous poll too, so it's the poll's own setting
+    // that hides them
+    const voted = (anonymous: boolean): PollContent => ({
+        ...poll([0]),
+        votes: {
+            total: { kind: "visible_poll_votes", votes: { 0: ["alice", "bob"] } },
+            user: [0],
+        },
+        config: { ...poll().config, anonymous },
+    });
+    const reader = { me: "me", sender: "alice" };
+
+    test("names a public poll's voters, and those still to load", () => {
+        const list = pollVotesList(voted(false), reader, users);
+        expect(list.answers[0].voters.map((v) => v.name)).toEqual(["Alice"]);
+        expect(list.missing).toEqual(["bob"]);
+    });
+
+    // #10807 invariant 1
+    test("an anonymous poll never shows who voted for what", () => {
+        const list = pollVotesList(voted(true), reader, users);
+        expect(list.answers.map((a) => a.voters)).toEqual([[], []]);
+        expect(list.missing).toEqual([]);
     });
 });

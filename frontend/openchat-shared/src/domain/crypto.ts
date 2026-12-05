@@ -50,9 +50,13 @@ export type Withdrawal = {
     fee: bigint;
 };
 
-/** How a withdrawal went. `cancelled` means the user dismissed the PIN prompt, so nothing was sent */
+/**
+ * How a withdrawal went. `cancelled` means the user dismissed the PIN prompt, so nothing was sent.
+ * `sent` carries the ledger block it went in when the route says (a withdrawal on the token's own
+ * ledger); Bitcoin's and Solana's minters and OneSec don't.
+ */
 export type WithdrawOutcome =
-    | { kind: "sent" }
+    | { kind: "sent"; blockIndex?: bigint }
     | { kind: "cancelled" }
     | { kind: "failed"; message: ResourceKey };
 

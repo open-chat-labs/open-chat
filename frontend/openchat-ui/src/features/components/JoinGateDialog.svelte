@@ -5,7 +5,11 @@
      Diamond is bought in the Diamond dialog (onGetDiamond) and never appears in this payment summary.
      Balances come from the host (tokens / chatBalance): pass fresh values to re-check, e.g. when the tab regains focus;
      "Check again" calls onRecheck. "Pay and join" calls onJoin with the ledger of every payment and waits: a rejection
-     ends the spinner and shows an error, with everything left as it was. -->
+     ends the spinner and shows an error, with everything left as it was.
+     `title` names what's joined ("Join channel"; "Join community" without it). A gate the host tried to join with and
+     was refused for (`refused`, the text saying so) shows not met whatever its other figures say, a payment or balance
+     with "Check again" under it. A requirement the user can meet from here (`action`, e.g. verifying a credential)
+     shows that button while it isn't met; onAction runs it, its spinner showing until it settles. -->
 <script lang="ts" module>
   export interface Gate {
     kind: 'pay' | 'balance' | 'neuron' | 'diamond' | 'other';
@@ -27,6 +31,10 @@
     met?: boolean;
     /** other: the row's icon (an icons.js name); `gate` without it. */
     icon?: string;
+    /** The host's join was refused for this requirement: the row's text saying so (a resource key or literal text). The row shows not met, whatever its other figures say. */
+    refused?: string;
+    /** other: the button's label for something the user can do here to meet it (onAction), shown while it isn't met. */
+    action?: string;
   }
 </script>
 
@@ -48,6 +56,8 @@
 
   interface Props {
     community: { name: string; members?: number; grad?: string };
+    /** The dialog's title and its Join (without a payment): what's joined, e.g. "Join channel". */
+    title?: string;
     /** all = every gate required; any = one of them is enough. */
     rule?: 'all' | 'any';
     gates: Gate[];
@@ -63,6 +73,8 @@
     ownerShare: number;
     z?: number;
     onGetDiamond?: () => void;
+    /** A row's `action` pressed: the host meets the requirement (then passes `met`) or says why it couldn't. */
+    onAction?: (gate: Gate) => Promise<unknown> | void;
     /** Join, paying `paid` (ledger + amount each). Reject to keep the dialog open with an error. */
     onJoin?: (r: { paid: { id?: string; ledger: string; symbol: string; amount: number }[]; neuronConfirmed: boolean }) => Promise<unknown> | void;
     /** Fetch fresh balances (the host then passes new `tokens` / `chatBalance`). "Check again" is hidden without it. */
@@ -72,6 +84,7 @@
 
   let {
     community,
+    title = 'ui.joinGateDialog.title',
     rule = 'all',
     gates,
     tokens = [],
@@ -83,6 +96,7 @@
     ownerShare,
     z = 70,
     onGetDiamond,
+    onAction,
     onJoin,
     onRecheck,
     onClose,
@@ -92,6 +106,8 @@
   let confirmed = $state(false);
   let picked = $state<number | null>(null);
   let checking = $state(false);
+  // the row whose action (onAction) is under way
+  let acting = $state<Gate | null>(null);
   // join (and pay) in flight / leaving after it: the shared dialog contract (lib/behaviours/dialog.svelte.ts)
   // DialogShell has no exit animation, so leaving is immediate
   const flow = new DialogFlow({ exitMs: 0 });
@@ -107,7 +123,7 @@
 
   const token = (sym: string) => tokens.find((x) => x.symbol === sym) ?? { symbol: sym, mark: sym[0], grad: 'linear-gradient(140deg,#2EE6A8,#1FB6FF)' };
 
-  const rows = $derived(
+  const figured = $derived(
     gates.map((g) => {
       if (g.kind === 'pay' || g.kind === 'balance') {
         const sym = g.symbol ?? '', amount = g.amount ?? 0, have = held(sym), tk = token(sym);
@@ -168,6 +184,11 @@
         free: true,
       };
     }),
+  );
+
+  // a requirement the host's join was refused for (`refused`) shows not met, saying so
+  const rows = $derived(
+    figured.map((r) => (r.gate.refused === undefined ? r : { ...r, state: 'todo' as GateState, detail: t(r.gate.refused), short: 0 })),
   );
 
   const ready = (r: { state: GateState }) => r.state === 'met' || r.state === 'pay';
@@ -231,11 +252,23 @@
     if (result.ok) flow.leave(onClose);
   }
 
+  async function act(g: Gate) {
+    if (acting || !onAction) return;
+    acting = g;
+    try {
+      await onAction(g);
+    } catch {
+      // the host says why; the row stays as it was
+    } finally {
+      acting = null;
+    }
+  }
+
   // nothing closes while paying or leaving
   const close = () => flow.dismiss(onClose);
 </script>
 
-<DialogShell title={t('ui.joinGateDialog.title')} width={520} height="auto" flush={true} {z} onClose={close}>
+<DialogShell title={t(title)} width={520} height="auto" flush={true} {z} onClose={close}>
   <div class="content">
     <div class="intro">
       <div class="community">
@@ -311,7 +344,19 @@
               {/if}
             </div>
           {/if}
-          {#if active && r.gate.kind === 'neuron' && r.state === 'todo'}
+          {#if active && r.gate.refused !== undefined && (r.gate.kind === 'pay' || r.gate.kind === 'balance') && onRecheck}
+            <div class="extra">
+              <div class="recheck-row">
+                <span class="recheck" onclick={recheck} role="button" tabindex="0" aria-busy={checking}><span class="recheck-icon" class:spinning={checking}></span>{t(checking ? 'ui.joinGateDialog.checking' : 'ui.joinGateDialog.checkAgain')}</span>
+              </div>
+            </div>
+          {/if}
+          {#if active && r.gate.kind === 'other' && r.gate.action && r.state === 'todo'}
+            <div class="extra action">
+              <Button label={t(r.gate.action)} variant="secondary" busy={acting === r.gate} disabled={busy || (acting !== null && acting !== r.gate)} onClick={() => act(r.gate)} />
+            </div>
+          {/if}
+          {#if active && r.gate.kind === 'neuron' && r.state === 'todo' && r.gate.refused === undefined}
             <div class="extra">
               <div class="confirm">
                 <Toggle on={confirmed} label={r.gate.confirm || 'ui.joinGateDialog.confirmNeuron'} onChange={(v) => (confirmed = v)} />
@@ -347,7 +392,7 @@
           {#if busy}
             <Spinner size={16} tone="ink" label={t('ui.joinGateDialog.joining')} />
           {:else}
-            <span>{t(pays.length ? 'ui.joinGateDialog.payAndJoin' : 'ui.joinGateDialog.title')}</span>
+            <span>{t(pays.length ? 'ui.joinGateDialog.payAndJoin' : title)}</span>
           {/if}
         </span>
       </div>
@@ -711,6 +756,10 @@
     font: var(--weight-regular) var(--text-xs) / 1.5 var(--font-sans);
     color: var(--ink-4);
     text-wrap: pretty;
+  }
+
+  .extra.action {
+    flex-direction: row;
   }
 
   .extra.diamond {

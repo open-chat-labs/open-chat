@@ -104,6 +104,26 @@ describe("voting on a proposal", () => {
         expect(proposalVotesStore.get(messageId)).toBe("adopted");
     });
 
+    // Invariant (#10837): a vote goes to the proposal's governance canister for exactly that
+    // proposal, from its message in its chat, with the side picked
+    test("sends the side picked for the card's own proposal", async () => {
+        respondToVotesWith(() => Promise.resolve({ kind: "success" }));
+
+        await client.voteOnProposal(chatId, 7, messageId, content, false);
+
+        expect(votes).toEqual([
+            {
+                kind: "registerProposalVote",
+                chatId,
+                messageIndex: 7,
+                governanceCanisterId: "rrkah-fqaaa-aaaaa-aaaaq-cai",
+                proposalId: 42n,
+                isNns: true,
+                adopt: false,
+            },
+        ]);
+    });
+
     // Invariant 2: a failed vote leaves nothing recorded, so the user can vote again
     test("a failed vote is cleared and can be retried", async () => {
         respondToVotesWith(() =>

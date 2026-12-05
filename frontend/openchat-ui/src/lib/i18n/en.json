@@ -465,6 +465,7 @@
       "cameraOn": "Turn camera on",
       "cameras": "Cameras",
       "controls": "Call controls",
+      "demote": "Make viewer",
       "details": "Details",
       "dragToMove": "Drag to move",
       "duration": "{time} · {count} in call",
@@ -544,15 +545,19 @@
     "chatPicker": {
       "chats": "Chats",
       "chooseAnother": "Choose another chat",
+      "manyChats": "{first}, {second} and {count} more",
       "messagePlaceholder": "Add a message (optional)",
+      "next": "{count, plural, =0 {Next} other {Next · #}}",
       "noChats": "No chats available",
       "noMatches": "No chats match “{query}”.",
+      "pickSome": "Pick one or more chats",
       "recentChats": "RECENT CHATS",
       "results": "RESULTS",
       "searchChats": "Search chats",
       "sendingTo": "Sending to",
       "sharing": "SHARING",
-      "title": "Share to chat"
+      "title": "Share to chat",
+      "twoChats": "{first} and {second}"
     },
     "chatRow": {
       "favourite": "Favourite",
@@ -1608,6 +1613,7 @@
       "optional": "Optional",
       "overview": "Overview",
       "perm": {
+        "addMembers": "Add members",
         "calls": "Start video calls",
         "delete": "Delete messages",
         "edit": "{noun, select, community {Edit community info} channel {Edit channel info} other {Edit group info}}",
@@ -1619,6 +1625,7 @@
         "react": "React to messages",
         "remove": "Remove / block members",
         "roles": "Change member roles",
+        "tip": "Tip messages",
         "userGroups": "Manage user groups"
       },
       "permGeneral": "General",
@@ -1781,7 +1788,6 @@
       "enableSharing": "Enable sharing via link",
       "failed": "That didn't go through. Try again.",
       "frequent": "FREQUENTLY CONTACTED",
-      "gatesIgnored": "Access gates are ignored for people who join by link.",
       "inChannel": "IN CHANNEL",
       "inviteAndShare": "Invite and share",
       "inviteInstead": "Invite “{query}” instead",
@@ -2387,6 +2393,7 @@
       "costFees": "Fees",
       "costPrize": "Prize",
       "costTotal": "Total",
+      "customAge": "Or type a number of days",
       "durations": {
         "ninetyDays": "90 days",
         "ninetyDaysShort": "90d",
@@ -2496,6 +2503,7 @@
       },
       "appearance": {
         "accent": "ACCENT COLOUR",
+        "language": "LANGUAGE",
         "sampleAnswer": "Much better, thanks.",
         "sampleQuestion": "Is this size easier to read?",
         "size": "INTERFACE SIZE",
@@ -3455,6 +3463,7 @@
       "editRecipient": "Edit recipient",
       "followsMinimum": "Follows the minimum of {amount}.",
       "footerNote": "Saved automatically · values in {currency}",
+      "forgotPin": "I've forgotten my PIN",
       "keep": "Keep",
       "minimumValue": "MINIMUM VALUE",
       "moreChips": "+{count} more",

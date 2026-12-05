@@ -78,19 +78,45 @@ describe("a transfer from a builder", () => {
 
     const attached = () => localUpdates.draftMessages.value.get(context)?.attachment;
 
+    // what the builder does: the transfer is read, then confirmed
+    const attachTyped = (f: CryptoTransferForm, ledger: string, amount: string, to: string) =>
+        f.review(ledger, amount, to) === "confirm" && f.confirm(context) ? "attached" : "invalid";
+
+    // #10813 invariant 1
+    test("Send crypto sends nothing until the user presses Confirm on the confirm step", () => {
+        const f = form(group);
+        expect(f.review(icp.ledger, "0.5", "bob")).toBe("confirm");
+        expect(f.stage).toMatchObject({ kind: "confirming", symbol: ICP_SYMBOL });
+        expect(attached()).toBeUndefined();
+        // back to the builder: still nothing, and nothing left to confirm
+        f.back();
+        expect(f.stage).toEqual({ kind: "editing" });
+        expect(f.confirm(context)).toBe(false);
+        expect(attached()).toBeUndefined();
+        // an invalid transfer has nothing to confirm either
+        expect(f.review(icp.ledger, "5", "bob")).toBe("invalid");
+        expect(f.confirm(context)).toBe(false);
+        expect(attached()).toBeUndefined();
+        // only Confirm attaches it
+        f.review(icp.ledger, "0.5", "bob");
+        expect(f.confirm(context)).toBe(true);
+        const content = attached();
+        expect(content?.kind === "crypto_content" && content.transfer.amountE8s).toBe(50_000_000n);
+    });
+
     // 5d invariant 5
     test("a transfer never defaults to the sender as its recipient", () => {
         expect(form(group, "me").receiver).toBeUndefined();
         expect(form(group, "bob").receiver?.userId).toBe("bob");
         expect(form(dm).receiver?.userId).toBe("bob");
         // nor is it attached to them when picked
-        expect(form(group).attachTyped(context, icp.ledger, "0.5", "me")).toBe("invalid");
+        expect(attachTyped(form(group), icp.ledger, "0.5", "me")).toBe("invalid");
         expect(attached()).toBeUndefined();
     });
 
     // 5d invariant 3
     test("an attached transfer amount is the typed amount in the token's smallest unit exactly", () => {
-        expect(form(group).attachTyped(context, icp.ledger, "0.29", "bob")).toBe("attached");
+        expect(attachTyped(form(group), icp.ledger, "0.29", "bob")).toBe("attached");
         const content = attached();
         expect(content?.kind === "crypto_content" && content.transfer).toMatchObject({
             kind: "pending",
@@ -101,28 +127,28 @@ describe("a transfer from a builder", () => {
             feeE8s: 10_000n,
         });
         // a comma decimal mark reads the same
-        expect(form(group).attachTyped(context, icp.ledger, "0,29", "bob")).toBe("attached");
+        expect(attachTyped(form(group), icp.ledger, "0,29", "bob")).toBe("attached");
         const again = attached();
         expect(again?.kind === "crypto_content" && again.transfer.amountE8s).toBe(29_000_000n);
     });
 
     test("is at least the minimum, and within the balance less the transfer's and approval's fees", () => {
         // 10 fees
-        expect(form(group).attachTyped(context, icp.ledger, "0.00099", "bob")).toBe("invalid");
-        expect(form(group).attachTyped(context, icp.ledger, "0.001", "bob")).toBe("attached");
+        expect(attachTyped(form(group), icp.ledger, "0.00099", "bob")).toBe("invalid");
+        expect(attachTyped(form(group), icp.ledger, "0.001", "bob")).toBe("attached");
         // 1 ICP held: two fees (the transfer's and its approval's) stay for the ledger
-        expect(form(group).attachTyped(context, icp.ledger, "0.9998", "bob")).toBe("attached");
-        expect(form(group).attachTyped(context, icp.ledger, "0.99981", "bob")).toBe("invalid");
+        expect(attachTyped(form(group), icp.ledger, "0.9998", "bob")).toBe("attached");
+        expect(attachTyped(form(group), icp.ledger, "0.99981", "bob")).toBe("invalid");
     });
 
     test("never goes to a bot, which has no wallet", () => {
-        expect(form(group).attachTyped(context, icp.ledger, "0.5", "bot")).toBe("invalid");
+        expect(attachTyped(form(group), icp.ledger, "0.5", "bot")).toBe("invalid");
     });
 
     // a token the registry doesn't carry would fall back to ICP
     test("isn't attached in a token the registry doesn't carry", () => {
         localUpdates.draftMessages.delete(context);
-        expect(form(group).attachTyped(context, LEDGER_CANISTER_CHAT, "1", "bob")).toBe("invalid");
+        expect(attachTyped(form(group), LEDGER_CANISTER_CHAT, "1", "bob")).toBe("invalid");
         expect(attached()).toBeUndefined();
     });
 });

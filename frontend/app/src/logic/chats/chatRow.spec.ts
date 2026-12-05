@@ -61,8 +61,10 @@ const ctx: RowContext = {
     userSuspended: (id) => id === "mallory",
     userLoading: (id) => id === "lucy",
     // the preview line itself is latestMessagePreview's (app/src/logic/chats)
-    preview: (chat) =>
-        (chat.latestMessage?.event.content as { text: string } | undefined)?.text ?? "",
+    preview: (chat) => ({
+        text: (chat.latestMessage?.event.content as { text: string } | undefined)?.text ?? "",
+        authorLoading: false,
+    }),
     date: (timestamp) => `t${timestamp}`,
     unread: () => 0,
     mentions: () => 0,
@@ -468,12 +470,12 @@ describe("a list's row context", () => {
         };
         const userGroups = new Map([[7, { name: "mods" }]]);
         // carol's profile hasn't loaded yet: her mention stays as it is
-        expect(rowContext(withText, { ...inputs, userGroups }).preview(chat)).toBe(
+        expect(rowContext(withText, { ...inputs, userGroups }).preview(chat).text).toBe(
             "ask @UserId(carol) and @mods",
         );
         // the list builds its context again as the users load, and she's named then
         const users = new Map([["carol", { userId: "carol", username: "carol" } as UserSummary]]);
-        expect(rowContext(withText, { ...inputs, users, userGroups }).preview(chat)).toBe(
+        expect(rowContext(withText, { ...inputs, users, userGroups }).preview(chat).text).toBe(
             "ask @carol and @mods",
         );
     });
@@ -491,7 +493,7 @@ describe("a list's row context", () => {
             ...group("g1", "Hikers", { sender: "b1", text: "**hey** @UserId(b1)" }),
             latestMessageIndex: 1,
         };
-        expect(rowContext(withText, { ...inputs, users }).preview(chat)).toBe(
+        expect(rowContext(withText, { ...inputs, users }).preview(chat).text).toBe(
             "&#95;Bob&#95;: **hey** @&#95;bob&#95;",
         );
     });

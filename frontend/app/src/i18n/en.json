@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "This access gate will be re-evaluated every {interval}",
         "gate": "Access gate",
         "gateCheckFailed": "Access gate not met",
+        "refusedRequirement": "Not met when you tried to join",
         "gateInvalid": "Access gate is invalid",
         "join": "Join",
         "joined": "You joined {name}",
@@ -252,6 +253,7 @@
             "title": "Install bot into {level}",
             "titleDirect": "Choose permissions to interact with this bot"
         },
+        "badge": "Bot",
         "builder": {
             "addAnother": "Add another",
             "addChoice": "Add a choice",
@@ -494,6 +496,7 @@
             "select": "Select bot to update",
             "title": "Update {name}"
         },
+        "usedCommand": "{user} used /{command}",
         "view": {
             "close": "Close",
             "title": "Bot details"
@@ -512,6 +515,10 @@
         "unlinkFailed": "Couldn't unlink the account"
     },
     "builders": {
+        "noTokens": {
+            "title": "You don't hold any tokens yet",
+            "body": "Receive some into your wallet first, then you can send them, fund a prize or offer a swap."
+        },
         "paymentRefused": "That can't be attached. Check the amount and your balance, then try again.",
         "replace": {
             "confirm": "Replace",
@@ -1393,6 +1400,7 @@
         "searchForCommunityMember": "Search for a community member",
         "searchForUser": "Search for a user",
         "shareTab": "Share",
+        "shareToChat": "Share to chat",
         "tooManyInvites": "You can only have 100 outstanding invitations",
         "update": "Update {level}",
         "updateInfo": "Update {level} info",
@@ -2368,7 +2376,6 @@
             "resetLink": "Reset link",
             "resetHelp": "The current link stops working. Anyone who already joined stays.",
             "linkReset": "Link reset",
-            "gatesIgnored": "Access gates are ignored for people who join by link.",
             "linkFailed": "Couldn't load the invite link.",
             "retry": "Try again",
             "notAllowed": {
@@ -2823,10 +2830,12 @@
                     "changeRoles": "Change member roles",
                     "updateGroup": "Edit group info",
                     "inviteUsers": "Invite people",
+                    "addMembers": "Add members",
                     "removeMembers": "Remove or block members",
                     "deleteMessages": "Delete messages",
                     "pinMessages": "Pin messages",
                     "reactToMessages": "React to messages",
+                    "tipMessages": "Tip messages",
                     "mentionAllMembers": "Mention @everyone",
                     "startVideoCall": "Start calls"
                 },
@@ -3359,6 +3368,7 @@
         "votersPublic": "Voters will be public"
     },
     "preferredLanguage": "Preferred language",
+    "preferredLanguageCaps": "LANGUAGE",
     "premiumItem": {
         "botEmojis": "Bot emoji pack",
         "customProfileBackground": "Custom profile background",
@@ -3427,6 +3437,29 @@
     "profile": {
         "backgroundUpdateFailed": "Profile background update failed",
         "block": "Block",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "Edit profile",
+            "lifetimeDiamond": "Lifetime Diamond",
+            "role": {
+                "channel": {
+                    "admin": "Channel admin",
+                    "moderator": "Channel moderator",
+                    "owner": "Channel owner"
+                },
+                "community": {
+                    "admin": "Community admin",
+                    "moderator": "Community moderator",
+                    "owner": "Community owner"
+                },
+                "group": {
+                    "admin": "Group admin",
+                    "moderator": "Group moderator",
+                    "owner": "Group owner"
+                }
+            },
+            "streak": "{days}-day streak"
+        },
         "chat": "Chat",
         "communities": "Communities",
         "earnMore": "Earn more",

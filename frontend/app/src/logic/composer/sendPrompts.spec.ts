@@ -1,9 +1,11 @@
 import type { ChatIdentifier, PinNumberResolver, RulesAcceptanceResolver } from "@shared";
+import { typedPin } from "@openchat/ui/src/lib/pinBoxes";
 import { describe, expect, test, vi } from "vitest";
 import {
     declineOnChatChange,
     declinePrompt,
     declinesPrompt,
+    PIN_LENGTH,
     PinAnswer,
     waitingPrompt,
 } from "./sendPrompts";
@@ -42,6 +44,46 @@ describe("closing the PIN prompt rejects the waiting request; six digits resolve
         expect(answer.enter("1234567")).toBe(false);
         expect(resolve).not.toHaveBeenCalled();
         expect(reject).not.toHaveBeenCalled();
+    });
+});
+
+// PinDialog: what's typed into PinBoxes (typedPin) answers the request once complete, and closing
+// it answers with PinAnswer.close
+describe("the six-box PIN passes exactly the digits typed to the resolver; cancelling rejects, never resolves an empty or partial PIN", () => {
+    function type(answer: PinAnswer, raw: string): string {
+        const pin = typedPin(raw, PIN_LENGTH);
+        if (pin.complete) answer.enter(pin.digits);
+        return pin.digits;
+    }
+
+    test("six typed or pasted digits resolve it with exactly those digits", () => {
+        const { request, resolve, reject } = pinRequest();
+        const answer = new PinAnswer(request);
+        expect(type(answer, "0 1-2a3 4")).toBe("01234");
+        expect(resolve).not.toHaveBeenCalled();
+        expect(type(answer, "0 1-2a3 4509")).toBe("012345");
+        expect(resolve).toHaveBeenCalledTimes(1);
+        expect(resolve).toHaveBeenCalledWith("012345");
+        expect(reject).not.toHaveBeenCalled();
+    });
+
+    test("digits outside 0-9 aren't counted", () => {
+        const { request, resolve } = pinRequest();
+        const answer = new PinAnswer(request);
+        expect(type(answer, "12345٦")).toBe("12345");
+        expect(resolve).not.toHaveBeenCalled();
+    });
+
+    test("cancelling with nothing or part of it typed rejects it, and typing after that doesn't resolve it", () => {
+        for (const typed of ["", "123"]) {
+            const { request, resolve, reject } = pinRequest();
+            const answer = new PinAnswer(request);
+            type(answer, typed);
+            answer.close();
+            type(answer, "123456");
+            expect(reject).toHaveBeenCalledTimes(1);
+            expect(resolve).not.toHaveBeenCalled();
+        }
     });
 });
 
