@@ -3463,6 +3463,7 @@
       "editRecipient": "Edit recipient",
       "followsMinimum": "Follows the minimum of {amount}.",
       "footerNote": "Saved automatically · values in {currency}",
+      "forgotPin": "I've forgotten my PIN",
       "keep": "Keep",
       "minimumValue": "MINIMUM VALUE",
       "moreChips": "+{count} more",

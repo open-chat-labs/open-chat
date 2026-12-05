@@ -3,8 +3,8 @@
      shows the community's requirements, then the channel's), as the web's JoinGateDialogScreen walks them. Join
      records the user's choice (logic/join/joinGate: the gates' own amounts) and carries the join on through the
      client (the PIN, the approval, the join). The sheet leaves once joined; while the join doesn't go through (the
-     PIN dismissed, the approval or the join failed, a gate the backend found unmet) it stays, with a toast saying
-     why. Closing drops the join. Get Diamond closes it for the Diamond screen; joining again after buying finds
+     PIN dismissed, the approval or the join failed) it stays, with a toast saying why; a gate the backend found
+     unmet starts the requirements again with the one it named not met. Closing drops the join. Get Diamond closes it for the Diamond screen; joining again after buying finds
      that requirement met.
      A join with rules to agree to first (logic/join beginJoin) opens the sheet on them: the rules, then "Agree and
      join" (agreeAndJoin), and requirements to meet next take their place in the same sheet. The client keeps what
@@ -30,6 +30,7 @@
         joinFailure,
         rulesToAcceptSections,
         submitGates,
+        type JoinStep,
         type JoinTarget,
     } from "@src/logic/join/joinFlow.svelte";
     import { recordGateChoice } from "@src/logic/join/joinGate";
@@ -44,6 +45,7 @@
         sheetChoice,
         sheetCopy,
         sheetRows,
+        sheetStart,
         type JoinSheetStart,
         type SheetRow,
     } from "./joinSheet.adapter";
@@ -66,7 +68,7 @@
     // a channel's and its community's each headed with whose they are; the title names the first
     const rules = start.kind === "rules" ? rulesToAcceptSections(start.rules) : undefined;
     let evaluation = $state.raw<GateEvaluation | undefined>(
-        start.kind === "gates" ? new GateEvaluation(client, start.gates) : undefined,
+        start.kind === "gates" ? new GateEvaluation(client, start.gates, start.refusal) : undefined,
     );
     let open = $state(true);
     let neuronConfirmed = $state(false);
@@ -83,7 +85,7 @@
             rows: sheetRows(
                 evaluation.leaves,
                 $enhancedCryptoLookup,
-                evaluation.paymentShortfalls,
+                evaluation.shortfalls,
                 neuronConfirmed,
                 appStoreBuild,
             ),
@@ -116,6 +118,16 @@
         if (focused instanceof HTMLElement) untrack(() => focused.blur());
     });
 
+    // the requirements again, with the one the backend refused the join for not met; false when
+    // it names none shown
+    function refused(step: Extract<JoinStep, { kind: "gate_check_failed" }>): boolean {
+        const again = sheetStart(step);
+        if (again?.kind !== "gates") return false;
+        evaluation = new GateEvaluation(client, again.gates, again.refusal);
+        neuronConfirmed = false;
+        return true;
+    }
+
     // "Agree and join": the join, with the rules agreed to; requirements to meet take the rules'
     // place, and a join that doesn't go through leaves the rules up, with a toast saying why
     async function agree() {
@@ -127,8 +139,10 @@
                 case "evaluate_gates":
                     evaluation = new GateEvaluation(client, step.gates);
                     return;
-                case "failed":
                 case "gate_check_failed":
+                    if (!refused(step)) toast(text(joinFailure(step)));
+                    return;
+                case "failed":
                     toast(text(joinFailure(step)));
                     return;
                 case "cancelled":
@@ -166,8 +180,11 @@
                 case "cancelled":
                     putBack();
                     return;
-                case "failed":
                 case "gate_check_failed":
+                    putBack();
+                    if (!refused(step)) toast(text(joinFailure(step)));
+                    return;
+                case "failed":
                     putBack();
                     toast(text(joinFailure(step)));
                     return;

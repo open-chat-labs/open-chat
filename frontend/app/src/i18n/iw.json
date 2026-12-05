@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "שער גישה זה יוערך מחדש בכל {interval}",
         "gate": "שער גישה",
         "gateCheckFailed": "שער הגישה לא נפגש",
+        "refusedRequirement": "לא התקיים כשניסית להצטרף",
         "gateInvalid": "שער הגישה אינו חוקי",
         "join": "לְהִצְטַרֵף",
         "joined": "הצטרפת ל-{name}",

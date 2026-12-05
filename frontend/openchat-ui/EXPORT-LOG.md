@@ -1615,6 +1615,21 @@
 - Used by the app: a proposals chat's proposals whose type the reader's filters hide, or that they collapsed from the message menu, as the old trees' collapsed proposals (v3 web UI polish, #10809).
 - Not in the design export: to take back to it. The folded card wants a look from design.
 
+## 2026-12-03 — Wallet: All activity paging, the send's receipt ref, settings' forgotten PIN and token list (#10826), by hand
+- `WalletMain`: `allHistory` (`{ more, loadingMore, failed }`), `onMoreAllActivity` and `onRetryAllActivity` (all optional). All activity gets a Load older at its foot, like the token page's, and a line for each token whose history failed (`ui.walletMain.historyFailedBody`) with Try again. A failed token no longer leaves All activity looking empty. Without these props it's as before.
+- `lib/wallet`: `txRefOf(result)`, the result's `ref` (a string) when it has one, else its id (`txIdOf`). `WalletSend`'s receipt shows it, so a host can key its activity by an id people don't know the transaction by (the app's is the ledger and the block index) and show the block index. `onSent`'s docs on `WalletMain` and `WalletSend` say so.
+- `WalletSettingsDialog`: `onForgotPin(mode)` (optional). Where the current PIN is asked for (changing it or turning it off), "I've forgotten my PIN" (`ui.walletSettingsDialog.forgotPin`, new) closes the sheet and hands over to the host. Not offered without it.
+- `WalletSettingsDialog`: the hand-picked token list offers every token in `tokens`, not only those with a balance, so a token about to be received can be picked. Its count is of those. The automatic list still picks from the tokens held.
+- `meta.json`: the new props, and `tokens`' doc.
+- Used by the app: the web wallet (v3 web UI polish, #10826).
+
+## 2026-12-03 — JoinGateDialog: title, a refused requirement, a row's action (#10815), by hand
+- `title` (optional, `ui.joinGateDialog.title` by default): the dialog's title and its Join without a payment, so a channel's requirements after its community's read "Join channel".
+- `Gate.refused` (optional): the host's join was refused for this requirement. The row shows not met (`todo`), whatever its other figures say, with this text as its detail. A refused payment or balance shows "Check again" under it (with `onRecheck`); a refused neuron doesn't offer its toggle again.
+- `Gate.action` (`other` rows, optional) and `onAction(gate)`: a button under a row that isn't met, for something the user can do here to meet it (the app's is verifying a credential). Its spinner shows until `onAction` settles; a rejection leaves the row as it was.
+- `meta.json` updated (`title`, `onAction`). The component's spec is unchanged.
+- Used by the app: the web join gate dialog (v3 web UI polish, #10815).
+
 ## 2026-12-03 — PinBoxes (#10795), by hand
 - `PinBoxes` (new): `WalletSend`'s six-box PIN moved out (one invisible input over the boxes for typing, paste and one-time-code autofill; a dot per digit; the next box ringed in the accent while focused), with `value`, `length` (default `PIN_LENGTH`, 6), `label`, `onInput`, `onComplete` (all the digits in) and `error` (the boxes in the danger colour). Anything but 0-9 is dropped (`lib/pinBoxes.ts`, `typedPin`). It exports `focus()`. `WalletSend` draws it in place of its own markup (and passes `error` after a refused PIN, which it didn't colour before). Exported from `lib/index.ts`; `meta.json` (new entry).
 - Used by the app: the web PIN prompt for tips, prizes, swaps and gates, and Set PIN after Forgot PIN, which were one masked field (v3 web UI polish, #10795).

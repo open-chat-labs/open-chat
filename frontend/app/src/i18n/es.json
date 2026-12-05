@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "Esta puerta de acceso se volverá a evaluar cada {interval}",
         "gate": "Puerta de acceso",
         "gateCheckFailed": "Puerta de acceso no cumplida",
+        "refusedRequirement": "No se cumplía cuando intentaste unirte",
         "gateInvalid": "La puerta de acceso no es válida",
         "join": "Unirse",
         "joined": "Te has unido a {name}",
