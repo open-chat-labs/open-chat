@@ -3030,7 +3030,8 @@
                 "all": "Rien ici pour l’instant.",
                 "mentions": "Aucune mention pour l’instant. Quand quelqu’un vous @mentionne, cela apparaît ici.",
                 "payments": "Aucun paiement pour l’instant."
-            }
+            },
+            "privateChat": "Discussion privée"
         },
         "chit": {
             "settings": "Paramètres CHIT",

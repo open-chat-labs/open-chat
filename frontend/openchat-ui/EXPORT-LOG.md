@@ -1688,3 +1688,9 @@
 - `ProfileDialog`: new `siteSwitchText` (`{ title, hint, action }`, literal text) and `onSiteSwitch`: with both, Appearance ends with a row like Storage's Clear cache, its outline button switching to the host's other site. The design has no such row (TODO(design)).
 - `meta.json`: the three new props.
 - Used by the app: the native settings pages with value menus (You → Chats, a group's and a community's permissions, access gates), and the web's "Switch to mobile site" in a build with the native tree.
+
+## 2026-12-03 — ThreadPanel: `header`; ThreadList: `tabsSize` (#10845), by hand
+- `ThreadPanel`: `header` (optional, default true): the panel's own header (Back or Close, "Thread", the chat's name). False leaves it out, for a host with a header of its own, as `ThreadList`'s `header` does. `meta.json` (`header`).
+- `ThreadList`: `tabsSize` (optional, `md` by default): All / Unread's `SegmentedTabs` size, `sm` for the compact bar. `meta.json` (`tabsSize`).
+- Used by the app: a native thread shows the native page header (the platform's back) over the panel, and the native threads list has the compact All / Unread.
+- Not in the design export: the prototype's native thread and threads list are drawn inline.

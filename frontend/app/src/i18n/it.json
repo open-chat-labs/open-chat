@@ -3030,7 +3030,8 @@
                 "all": "Ancora niente qui.",
                 "mentions": "Ancora nessuna menzione. Quando qualcuno ti @menziona, apparirà qui.",
                 "payments": "Ancora nessun pagamento."
-            }
+            },
+            "privateChat": "Chat privata"
         },
         "chit": {
             "settings": "Impostazioni CHIT",
