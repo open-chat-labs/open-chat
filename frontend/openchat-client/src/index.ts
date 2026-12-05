@@ -34,6 +34,8 @@ export {
     getMembersString,
     getMessageText,
     getTypingString,
+    groupProposals,
+    isCollapsedProposal,
     isPreviewing,
     isPreviewingOrLapsed,
     isUninitialisedDirectChat,
@@ -150,6 +152,7 @@ export {
     chatListSearchResults,
     noChatListSearchResults,
     type ChatListSearch,
+    type ChatListSearchKind,
     type ChatListSearchResults,
 } from "./utils/chatListSearch";
 export {
@@ -240,7 +243,7 @@ export {
     walletConfigForMode,
 } from "./utils/walletConfig";
 export type { TrackingCategory } from "./utils/ga";
-export { toRecord, toRecord2 } from "./utils/list";
+export { groupBy, toRecord, toRecord2 } from "./utils/list";
 export {
     MAX_MENTION_CANDIDATES_SHOWN,
     mentionCandidateKey,
@@ -261,7 +264,7 @@ export {
 export * from "./utils/permissions";
 export { Poller } from "./utils/poller";
 export * from "./utils/routes";
-export { DEFAULT_SWAP_SLIPPAGE_PCT, dexName, swapMinimumOut } from "./utils/swap";
+export { dexName, SWAP_SLIPPAGE_PCT, swapMinimumOut } from "./utils/swap";
 export { formatTimeRemaining } from "./utils/time";
 export {
     allowsVoteChange,
@@ -276,6 +279,7 @@ export {
     pollAnswers,
     pollVoteChange,
     pollView,
+    pollVoters,
     totalVotes,
     voteCount,
     votedFor,

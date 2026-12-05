@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "このアクセスゲートは{interval}ごとに再評価されます",
         "gate": "アクセスゲート",
         "gateCheckFailed": "アクセスゲートが満たされていません",
+        "refusedRequirement": "参加しようとしたときに満たされていませんでした",
         "gateInvalid": "アクセスゲートが無効です",
         "join": "参加する",
         "joined": "{name} に参加しました",
@@ -321,6 +322,7 @@
             "title": "コミュニティにボットを追加する",
             "titleDirect": "このボットとやり取りするための権限を選択してください"
         },
+        "badge": "ボット",
         "builder": {
             "addAnother": "追加する",
             "addChoice": "選択肢を追加",
@@ -563,6 +565,7 @@
             "select": "更新するボットを選択",
             "title": "{name} を更新"
         },
+        "usedCommand": "{user} が /{command} を使用しました",
         "view": {
             "close": "近い",
             "title": "ボットの詳細"
@@ -1425,6 +1428,7 @@
         "searchForCommunityMember": "コミュニティメンバーを検索",
         "searchForUser": "ユーザーを検索",
         "shareTab": "共有",
+        "shareToChat": "チャットで共有",
         "tooManyInvites": "未処理の招待状は 100 件までしか持てません",
         "update": "{level}を更新",
         "updateInfo": "{level} 情報の更新",
@@ -2469,7 +2473,6 @@
             "resetLink": "リンクをリセット",
             "resetHelp": "現在のリンクは使えなくなります。すでに参加した人はそのままです。",
             "linkReset": "リンクをリセットしました",
-            "gatesIgnored": "リンクから参加する人にはアクセス条件が適用されません。",
             "linkFailed": "招待リンクを読み込めませんでした。",
             "retry": "再試行",
             "notAllowed": {
@@ -2653,11 +2656,15 @@
             "menu": {
                 "moveToTop": "一番上に移動",
                 "invite": "メンバーを招待",
+                "unmuteAll": "すべてのチャンネルのミュートを解除",
+                "muteEveryone": "すべてのチャンネルで @everyone をミュート",
                 "manage": "管理"
             },
             "toast": {
                 "mutedAll": "すべてのチャンネルをミュートしました",
                 "muteFailed": "チャンネルをミュートできませんでした",
+                "mutedEveryone": "すべてのチャンネルで @everyone をミュートしました",
+                "muteEveryoneFailed": "@everyone をミュートできませんでした",
                 "left": "{name} から退出しました"
             },
             "switcher": {
@@ -2924,10 +2931,12 @@
                     "changeRoles": "メンバーのロールを変更",
                     "updateGroup": "グループ情報を編集",
                     "inviteUsers": "人を招待",
+                    "addMembers": "メンバーを追加",
                     "removeMembers": "メンバーを削除・ブロック",
                     "deleteMessages": "メッセージを削除",
                     "pinMessages": "メッセージをピン留め",
                     "reactToMessages": "メッセージにリアクション",
+                    "tipMessages": "メッセージにチップを送る",
                     "mentionAllMembers": "@everyone をメンション",
                     "startVideoCall": "通話を開始"
                 },
@@ -3375,6 +3384,29 @@
     },
     "profile": {
         "block": "ブロック",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "プロフィールを編集",
+            "lifetimeDiamond": "永久 Diamond",
+            "role": {
+                "channel": {
+                    "admin": "チャンネルの管理者",
+                    "moderator": "チャンネルのモデレーター",
+                    "owner": "チャンネルのオーナー"
+                },
+                "community": {
+                    "admin": "コミュニティの管理者",
+                    "moderator": "コミュニティのモデレーター",
+                    "owner": "コミュニティのオーナー"
+                },
+                "group": {
+                    "admin": "グループの管理者",
+                    "moderator": "グループのモデレーター",
+                    "owner": "グループのオーナー"
+                }
+            },
+            "streak": "{days}日連続"
+        },
         "chat": "チャット",
         "communities": "コミュニティ",
         "earnMore": "もっと稼ぎます",

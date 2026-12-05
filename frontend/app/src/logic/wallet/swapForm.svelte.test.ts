@@ -237,18 +237,27 @@ describe("quoting a swap from the wallet", () => {
         await vi.waitFor(() => expect(form.restricted).toBe(true));
     });
 
-    test("the swap goes out with the slippage the user chose", async () => {
+    // As the old wallet had it (its amount input's minimum, TokenState.minAmount)
+    test("#10827 invariant 2: a swap under ten fees is refused before a quote is sent", async () => {
         const form = await newForm();
+        // ICP's fee is 10_000: 30_001 was enough under the rule this replaced
+        for (const amount of [30_001n, 99_999n]) {
+            form.inToken.draftAmount = amount;
+            expect(form.canQuote).toBe(false);
+            await form.getQuote();
+        }
+        expect(client.getSwapQuotes).not.toHaveBeenCalled();
+
+        form.inToken.draftAmount = 100_000n;
+        expect(form.canQuote).toBe(true);
         const quoting = form.getQuote();
         answer(tacoQuote);
         await quoting;
-        vi.mocked(client.swapTokens).mockResolvedValueOnce({ kind: "swapped", amountOut: 1n });
-        await form.swap(0.5);
-        expect(client.swapTokens).toHaveBeenCalledWith(
-            tacoQuote.kind === "quoted" ? tacoQuote.quote : undefined,
-            false,
+        expect(client.getSwapQuotes).toHaveBeenCalledWith(
+            icp.ledger,
+            chat.ledger,
+            100_000n,
             expect.any(Function),
-            0.5,
         );
     });
 

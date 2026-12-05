@@ -195,16 +195,100 @@ export function historyActivity(
     rates: { get(ledger: string): TokenExchangeRates | undefined },
     ctx: ActivityContext,
 ): WalletActivity[] {
-    return histories.flatMap(([ledger, history]) => {
+    return ledgerActivity(
+        histories.flatMap(([ledger, history]): [string, AccountTransaction[]][] =>
+            history.state.kind === "loaded" ? [[ledger, history.state.history.transactions]] : [],
+        ),
+        tokens,
+        rates,
+        ctx,
+    );
+}
+
+/** Transactions by ledger as activity rows. A token the app doesn't know lists nothing. */
+export function ledgerActivity(
+    transactions: [string, AccountTransaction[]][],
+    tokens: {
+        get(
+            ledger: string,
+        ): Pick<EnhancedTokenDetails, "ledger" | "symbol" | "decimals"> | undefined;
+    },
+    rates: { get(ledger: string): TokenExchangeRates | undefined },
+    ctx: ActivityContext,
+): WalletActivity[] {
+    return transactions.flatMap(([ledger, txs]) => {
         const token = tokens.get(ledger);
-        if (token === undefined || history.state.kind !== "loaded") return [];
-        return tokenActivity(
-            history.state.history.transactions,
-            token,
-            rates.get(token.ledger)?.toUSD,
-            ctx,
-        );
+        if (token === undefined) return [];
+        return tokenActivity(txs, token, rates.get(token.ledger)?.toUSD, ctx);
     });
+}
+
+/**
+ * All activity as far as the wallet's histories are loaded, merged by time. Each history
+ * loads a page at a time, so a row is listed only once every history with older pages to load has
+ * reached back past it: an older row could otherwise have a newer one from another token loaded
+ * above it later. Load older (`next`) loads the next page of the histories that have reached back
+ * least. A history that failed is named (`failed`), not left out.
+ */
+export type AllActivityPage = {
+    /** Each loaded history's transactions down to where every history has reached, by ledger. */
+    transactions: [string, AccountTransaction[]][];
+    /** There are older transactions to load. */
+    more: boolean;
+    loadingMore: boolean;
+    /** The ledgers whose history failed to load. */
+    failed: string[];
+    /** The ledgers Load older loads the next page of. */
+    next: string[];
+};
+
+export function allActivityPage(
+    histories: [string, Pick<TransactionHistoryState, "state" | "moreAvailable">][],
+): AllActivityPage {
+    const loaded = histories.flatMap(([ledger, history]) => {
+        const state = history.state;
+        if (state.kind !== "loaded") return [];
+        const times = state.history.transactions.map((t) => t.timestamp.getTime());
+        return [
+            {
+                ledger,
+                transactions: state.history.transactions,
+                // undefined: nothing to show yet (a page of approvals only)
+                oldest: times.length === 0 ? undefined : Math.min(...times),
+                more: history.moreAvailable,
+                loadingMore: state.loadingMore,
+            },
+        ];
+    });
+    const paging = loaded.filter((h) => h.more);
+    // the oldest time every history with more to load has reached back to
+    const reached = Math.max(-Infinity, ...paging.map((h) => h.oldest ?? -Infinity));
+    return {
+        transactions: loaded.map((h) => [
+            h.ledger,
+            h.transactions.filter((t) => t.timestamp.getTime() >= reached),
+        ]),
+        more: paging.length > 0,
+        loadingMore: loaded.some((h) => h.loadingMore),
+        failed: histories.filter(([, h]) => h.state.kind === "failed").map(([ledger]) => ledger),
+        next: paging
+            .filter((h) => h.oldest === undefined || h.oldest >= reached)
+            .map((h) => h.ledger),
+    };
+}
+
+/**
+ * What a send resolves WalletMain's `onSent` with: when the send names the block it went in, the
+ * id the token's history will list it under (`activityId`), for its pending row (#10826 invariant
+ * 1), and the block index for the receipt; otherwise only that it went.
+ */
+export function sentTransaction(
+    ledger: string,
+    blockIndex: bigint | undefined,
+): { id: string; ref: string } | true {
+    return blockIndex === undefined
+        ? true
+        : { id: activityId(ledger, blockIndex), ref: String(blockIndex) };
 }
 
 /** An activity row's id: its ledger and the transaction's block index there. */

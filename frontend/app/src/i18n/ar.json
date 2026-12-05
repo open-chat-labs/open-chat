@@ -50,6 +50,7 @@
         "evaluationIntervalSummary": "سيتم إعادة تقييم بوابة الوصول هذه كل {interval}",
         "gate": "بوابة الوصول",
         "gateCheckFailed": "لم يتم الوصول إلى بوابة الدخول",
+        "refusedRequirement": "لم يُستوفَ عندما حاولت الانضمام",
         "gateInvalid": "بوابة الدخول غير صالحة",
         "join": "ينضم",
         "joined": "لقد انضممت إلى {name}",
@@ -321,6 +322,7 @@
             "title": "إضافة بوت إلى المجتمع",
             "titleDirect": "اختر الأذونات للتفاعل مع هذا الروبوت"
         },
+        "badge": "بوت",
         "builder": {
             "addAnother": "أضف آخر",
             "addChoice": "أضف خيارا",
@@ -563,6 +565,7 @@
             "select": "حدد الروبوت للتحديث",
             "title": "تحديث {name}"
         },
+        "usedCommand": "استخدم {user} الأمر /{command}",
         "view": {
             "close": "يغلق",
             "title": "تفاصيل البوت"
@@ -1425,6 +1428,7 @@
         "searchForCommunityMember": "البحث عن عضو المجتمع",
         "searchForUser": "البحث عن مستخدم",
         "shareTab": "يشارك",
+        "shareToChat": "مشاركة في محادثة",
         "tooManyInvites": "يمكنك الحصول على 100 دعوة معلقة فقط",
         "update": "تحديث {level}",
         "updateInfo": "تحديث معلومات {level}",
@@ -2469,7 +2473,6 @@
             "resetLink": "إعادة تعيين الرابط",
             "resetHelp": "سيتوقف الرابط الحالي عن العمل. من انضم بالفعل يبقى.",
             "linkReset": "أُعيد تعيين الرابط",
-            "gatesIgnored": "لا تنطبق شروط الوصول على من ينضم عبر الرابط.",
             "linkFailed": "تعذّر تحميل رابط الدعوة.",
             "retry": "حاول مجددًا",
             "notAllowed": {
@@ -2653,11 +2656,15 @@
             "menu": {
                 "moveToTop": "نقل إلى الأعلى",
                 "invite": "دعوة أشخاص",
+                "unmuteAll": "إلغاء كتم كل القنوات",
+                "muteEveryone": "كتم @everyone في كل القنوات",
                 "manage": "إدارة"
             },
             "toast": {
                 "mutedAll": "تم كتم جميع القنوات",
                 "muteFailed": "تعذر كتم القنوات",
+                "mutedEveryone": "تم كتم @everyone في كل القنوات",
+                "muteEveryoneFailed": "تعذر كتم @everyone",
                 "left": "غادرت {name}"
             },
             "switcher": {
@@ -2924,10 +2931,12 @@
                     "changeRoles": "تغيير أدوار الأعضاء",
                     "updateGroup": "تعديل معلومات المجموعة",
                     "inviteUsers": "دعوة الأشخاص",
+                    "addMembers": "إضافة أعضاء",
                     "removeMembers": "إزالة الأعضاء أو حظرهم",
                     "deleteMessages": "حذف الرسائل",
                     "pinMessages": "تثبيت الرسائل",
                     "reactToMessages": "التفاعل مع الرسائل",
+                    "tipMessages": "منح إكراميات على الرسائل",
                     "mentionAllMembers": "الإشارة إلى @everyone",
                     "startVideoCall": "بدء المكالمات"
                 },
@@ -3375,6 +3384,29 @@
     },
     "profile": {
         "block": "حاجز",
+        "card": {
+            "diamond": "Diamond",
+            "edit": "تعديل الملف الشخصي",
+            "lifetimeDiamond": "Diamond مدى الحياة",
+            "role": {
+                "channel": {
+                    "admin": "مشرف القناة",
+                    "moderator": "مراقب القناة",
+                    "owner": "مالك القناة"
+                },
+                "community": {
+                    "admin": "مشرف المجتمع",
+                    "moderator": "مراقب المجتمع",
+                    "owner": "مالك المجتمع"
+                },
+                "group": {
+                    "admin": "مشرف المجموعة",
+                    "moderator": "مراقب المجموعة",
+                    "owner": "مالك المجموعة"
+                }
+            },
+            "streak": "سلسلة {days} يومًا"
+        },
         "chat": "محادثة",
         "communities": "المجتمعات",
         "earnMore": "اكسب المزيد",

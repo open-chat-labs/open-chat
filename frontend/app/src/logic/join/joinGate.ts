@@ -3,6 +3,7 @@ import {
     isCompositeGate,
     type GateCheckSucceeded,
     type LeafGate,
+    type OpenChat,
     type ResourceKey,
 } from "@client";
 import type { EvaluatedLeafGate, GateEvaluation } from "../access/gateEvaluation.svelte";
@@ -83,6 +84,40 @@ export function recordGateChoice(
     }
     const gateCheck = evaluation.next();
     return gateCheck === undefined ? { kind: "next_level" } : { kind: "ready", gateCheck };
+}
+
+/**
+ * What came of verifying a credential the join asks for: verified (recorded on the evaluation, so
+ * the join carries it), no Internet Identity linked to the account to verify it with, or the
+ * issuer didn't confirm it.
+ */
+export type CredentialOutcome =
+    | { kind: "verified" }
+    | { kind: "no_internet_identity" }
+    | { kind: "failed" };
+
+/**
+ * Verifies a credential requirement with its issuer through the Internet Identity linked to the
+ * account (as the old CredentialGateEvaluator did), recording the credential on the evaluation.
+ * Until it's recorded the requirement isn't met, so no join is sent for its gate.
+ */
+export async function verifyCredential(
+    client: Pick<OpenChat, "getLinkedIIPrincipal" | "verifyAccessGate">,
+    evaluation: GateEvaluation,
+    leaf: EvaluatedLeafGate,
+): Promise<CredentialOutcome> {
+    if (leaf.kind !== "credential_gate") return { kind: "failed" };
+    try {
+        const iiPrincipal = await client.getLinkedIIPrincipal();
+        if (iiPrincipal === undefined) return { kind: "no_internet_identity" };
+        const credential = await client.verifyAccessGate(leaf, iiPrincipal);
+        if (credential === undefined) return { kind: "failed" };
+        evaluation.addCredential(leaf, credential);
+        return { kind: "verified" };
+    } catch (err) {
+        console.warn("Verifying a credential failed", err);
+        return { kind: "failed" };
+    }
 }
 
 /** How the dialog names a requirement it has no row of its own for, and its icon. */

@@ -10,6 +10,7 @@
 <script lang="ts" module>
   import { durationMs as idMs } from '../../lib/durations';
   import { embedUrlOk } from '../../lib/embedUrl';
+  import type { GroupRole } from '../../lib/types';
 
   export type NameCheck = 'ok' | 'taken' | 'invalid';
 
@@ -20,6 +21,29 @@
   export function durationMs(label: string): number | null {
     return idMs(label) || null;
   }
+
+  // only: the rows a community or a group doesn't have (a community has no messages of its own)
+  // communityDef: a community's default where it differs. A community's defaults are all admin, as the backend's
+  // (a community has no moderators)
+  /** The Permissions page's general rows, by the key each has in `GroupSettings['permissions'].general`. */
+  export const GENERAL_PERMISSIONS: { key: string; label: string; group: string; def: GroupRole; communityDef?: GroupRole; only?: 'community' | 'group' }[] = [
+    { key: 'roles', label: 'ui.groupSettingsDialog.perm.roles', group: 'Members', def: 'owner', communityDef: 'admin' },
+    { key: 'edit', label: 'ui.groupSettingsDialog.perm.edit', group: 'Members', def: 'admin' },
+    { key: 'invite', label: 'ui.groupSettingsDialog.perm.invite', group: 'Members', def: 'member', communityDef: 'admin' },
+    // shown only with `addMembers`
+    { key: 'addMembers', label: 'ui.groupSettingsDialog.perm.addMembers', group: 'Members', def: 'admin', only: 'group' },
+    { key: 'remove', label: 'ui.groupSettingsDialog.perm.remove', group: 'Members', def: 'moderator', communityDef: 'admin' },
+    { key: 'delete', label: 'ui.groupSettingsDialog.perm.delete', group: 'Moderation', def: 'moderator', only: 'group' },
+    { key: 'pin', label: 'ui.groupSettingsDialog.perm.pin', group: 'Moderation', def: 'moderator', only: 'group' },
+    { key: 'react', label: 'ui.groupSettingsDialog.perm.react', group: 'Moderation', def: 'member', only: 'group' },
+    { key: 'tip', label: 'ui.groupSettingsDialog.perm.tip', group: 'Moderation', def: 'member', only: 'group' },
+    { key: 'everyone', label: 'ui.groupSettingsDialog.perm.everyone', group: 'Moderation', def: 'admin', only: 'group' },
+    { key: 'calls', label: 'ui.groupSettingsDialog.perm.calls', group: 'Moderation', def: 'member', only: 'group' },
+    // communities only, matching CreateGroupDialog
+    { key: 'pubChannels', label: 'ui.groupSettingsDialog.perm.pubChannels', group: 'Channels', def: 'admin', only: 'community' },
+    { key: 'privChannels', label: 'ui.groupSettingsDialog.perm.privChannels', group: 'Channels', def: 'admin', only: 'community' },
+    { key: 'userGroups', label: 'ui.groupSettingsDialog.perm.userGroups', group: 'Channels', def: 'admin', only: 'community' },
+  ];
 </script>
 
 <script lang="ts">
@@ -28,7 +52,7 @@
   import { useT } from '../../lib/i18n';
   import { durationText } from '../../lib/i18n';
   import { onDestroy, untrack } from 'svelte';
-  import type { AccessGatesState, GroupRole, GroupSettings } from '../../lib/types';
+  import type { AccessGatesState, GroupSettings } from '../../lib/types';
   import AccessGates, { type GateAsset } from './AccessGates.svelte';
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
   import TextArea from '../../lib/components/TextArea.svelte';
@@ -76,24 +100,6 @@
     { key: 'nobody', label: 'ui.groupSettingsDialog.role.nobody' },
   ];
   const VALUE_LABEL: Record<GroupRole, string> = { member: 'ui.groupSettingsDialog.value.member', moderator: 'ui.groupSettingsDialog.value.moderator', admin: 'ui.groupSettingsDialog.value.admin', owner: 'ui.groupSettingsDialog.value.owner', nobody: 'ui.groupSettingsDialog.value.nobody' };
-  // only: the rows a community or a group doesn't have (a community has no messages of its own)
-  // communityDef: a community's default where it differs. A community's defaults are all admin, as the backend's
-  // (a community has no moderators)
-  const GENERAL: { key: string; label: string; group: string; def: GroupRole; communityDef?: GroupRole; only?: 'community' | 'group' }[] = [
-    { key: 'roles', label: 'ui.groupSettingsDialog.perm.roles', group: 'Members', def: 'owner', communityDef: 'admin' },
-    { key: 'edit', label: 'ui.groupSettingsDialog.perm.edit', group: 'Members', def: 'admin' },
-    { key: 'invite', label: 'ui.groupSettingsDialog.perm.invite', group: 'Members', def: 'member', communityDef: 'admin' },
-    { key: 'remove', label: 'ui.groupSettingsDialog.perm.remove', group: 'Members', def: 'moderator', communityDef: 'admin' },
-    { key: 'delete', label: 'ui.groupSettingsDialog.perm.delete', group: 'Moderation', def: 'moderator', only: 'group' },
-    { key: 'pin', label: 'ui.groupSettingsDialog.perm.pin', group: 'Moderation', def: 'moderator', only: 'group' },
-    { key: 'react', label: 'ui.groupSettingsDialog.perm.react', group: 'Moderation', def: 'member', only: 'group' },
-    { key: 'everyone', label: 'ui.groupSettingsDialog.perm.everyone', group: 'Moderation', def: 'admin', only: 'group' },
-    { key: 'calls', label: 'ui.groupSettingsDialog.perm.calls', group: 'Moderation', def: 'member', only: 'group' },
-    // communities only, matching CreateGroupDialog
-    { key: 'pubChannels', label: 'ui.groupSettingsDialog.perm.pubChannels', group: 'Channels', def: 'admin', only: 'community' },
-    { key: 'privChannels', label: 'ui.groupSettingsDialog.perm.privChannels', group: 'Channels', def: 'admin', only: 'community' },
-    { key: 'userGroups', label: 'ui.groupSettingsDialog.perm.userGroups', group: 'Channels', def: 'admin', only: 'community' },
-  ];
   const PERM_GROUP_LABEL: Record<string, string> = {
     Members: 'ui.groupSettingsDialog.permGroup.members',
     Moderation: 'ui.groupSettingsDialog.permGroup.moderation',
@@ -116,7 +122,7 @@
 
   function defaultPerms(community: boolean): Perms {
     const o: Perms = { general: {}, messages: { default: 'member' }, threads: { default: 'member' } };
-    GENERAL.filter((p) => !p.only || p.only === (community ? 'community' : 'group')).forEach((p) => (o.general[p.key] = (community && p.communityDef) || p.def));
+    GENERAL_PERMISSIONS.filter((p) => !p.only || p.only === (community ? 'community' : 'group')).forEach((p) => (o.general[p.key] = (community && p.communityDef) || p.def));
     CONTENT.forEach((c) => {
       o.messages[c.key] = INHERIT;
       o.threads[c.key] = INHERIT;
@@ -163,6 +169,8 @@
     /** The parts the viewer may see but not change (their role doesn't allow it): those pages show plain On/Off
      *  status, and 'disappearing', 'history' and 'visibility' lock those switches on the Group page. */
     readOnlySections?: ReadOnlySection[];
+    /** Shows the Add members row on the Permissions page: a channel whose members can be added, not only invited. */
+    addMembers?: boolean;
     /** Owner-only rows under the Group page ("Move to a community"). */
     ownerMoves?: OwnerMove[];
     /** About page, resource key (or literal text): e.g. "Public group · 1,204 members". */
@@ -196,6 +204,7 @@
     section = 'group',
     readOnly: readOnlyProp = false,
     readOnlySections = [],
+    addMembers = false,
     ownerMoves = [],
     aboutMeta = '',
     roleLabel = '',
@@ -396,7 +405,7 @@
   // a gate still missing its token or amount can't be saved (the host would get a malformed gate)
   const gatesBad = $derived(gates?.complete === false);
   const ruleLines = $derived(rulesOn ? rulesText.split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).filter(Boolean).length : 0);
-  const generalList = $derived(GENERAL.filter((p) => !p.only || p.only === (isCommunity ? 'community' : 'group')));
+  const generalList = $derived(GENERAL_PERMISSIONS.filter((p) => (!p.only || p.only === (isCommunity ? 'community' : 'group')) && (p.key !== 'addMembers' || addMembers)));
   const permGroups = $derived([...new Set(generalList.map((p) => p.group))]);
   const generalChanged = $derived(generalList.filter((p) => perms.general[p.key] !== ((isCommunity && p.communityDef) || p.def)).length);
   // the text changed from the saved rules: offer making members accept them again
