@@ -2650,11 +2650,15 @@
             "menu": {
                 "moveToTop": "Перемістити вгору",
                 "invite": "Запросити людей",
+                "unmuteAll": "Увімкнути звук усіх каналів",
+                "muteEveryone": "Вимкнути звук @everyone в усіх каналах",
                 "manage": "Керувати"
             },
             "toast": {
                 "mutedAll": "Усі канали без звуку",
                 "muteFailed": "Не вдалося вимкнути звук каналів",
+                "mutedEveryone": "Звук @everyone вимкнено в усіх каналах",
+                "muteEveryoneFailed": "Не вдалося вимкнути звук @everyone",
                 "left": "Ви залишили {name}"
             },
             "switcher": {

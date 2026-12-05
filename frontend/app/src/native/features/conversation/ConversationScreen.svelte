@@ -170,9 +170,9 @@
         untilNextDay,
         withFields,
         type ConversationContext,
-        type MediaContent,
         type MessageRow,
     } from "@src/logic/conversation/messageRow";
+    import type { GalleryActions } from "@src/logic/conversation/mediaGallery";
     import { ConversationClock } from "@src/logic/conversation/conversationClock.svelte";
     import { revealedDeletion } from "@src/logic/conversation/revealedDeletion";
     import {
@@ -372,7 +372,7 @@
 
     // what the reader asked to see full size in low bandwidth, and what's open in the viewer
     const revealed = new Set<bigint>();
-    let viewing = $state<MediaContent>();
+    let viewing = $state<EventWrapper<Message>>();
     // bumped when a revealed image needs its row redone
     let rowsVersion = $state(0);
 
@@ -1115,11 +1115,14 @@
     const grouper = new TimelineGrouper();
     const flattener = new TimelineFlattener();
     const heldItems = new HeldWhileLeaving<FlatChatItem[]>([]);
+    // a thread's: its replies alone, under the panel's card of its root
+    const events = $derived(
+        inThread ? threadReplyEvents(root, $threadEventsStore) : $eventsStore,
+    );
     const items = $derived.by((): FlatChatItem[] => {
         if (!onScreen || chat === undefined) return heldItems.of(false, []);
         const timeline = grouper.group(
-            // a thread's: its replies alone, under the panel's card of its root
-            inThread ? threadReplyEvents(root, $threadEventsStore) : $eventsStore,
+            events,
             me,
             chat.kind === "channel" && chat.public,
             $selectedChatExpandedDeletedMessageStore,
@@ -1483,8 +1486,29 @@
             rows.clear();
             rowsVersion += 1;
         } else {
-            viewing = msg.content;
+            // the list's message, or the thread's root (its card is above the replies)
+            viewing =
+                events.find(
+                    (e): e is EventWrapper<Message> =>
+                        isMessage(e) && e.event.messageId === msg.messageId,
+                ) ?? (root?.event.messageId === msg.messageId ? root : undefined);
         }
+    }
+
+    // what the viewer offers on a message's media, as its menu does (messageOffer)
+    function viewerActions(evt: EventWrapper<Message>): GalleryActions {
+        if (chat === undefined) return {};
+        const at = rowWhere(evt);
+        const id = evt.event.messageId;
+        const failed = localUpdates.isFailed(at, id);
+        const offered = offeredFor(chat, evt, failed, !localUpdates.isUnconfirmed(at, id));
+        return {
+            reply: offered.actions.has("reply") ? () => reply(evt) : undefined,
+            forward: offered.actions.has("forward")
+                ? () => messageActions?.openForward(evt)
+                : undefined,
+            react: offered.react ? (emoji) => react(evt, emoji) : undefined,
+        };
     }
 
     function download(content: FileContent) {
@@ -2187,7 +2211,15 @@
 />
 
 {#if viewing !== undefined}
-    <MediaViewer content={viewing} onClose={() => (viewing = undefined)} />
+    <MediaViewer
+        {events}
+        {ctx}
+        opened={viewing}
+        actions={viewerActions}
+        onClose={() => (viewing = undefined)}
+        touch
+        topInset="var(--safe-top)"
+    />
 {/if}
 
 <style lang="scss">

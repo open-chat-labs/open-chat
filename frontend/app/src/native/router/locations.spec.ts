@@ -99,6 +99,23 @@ describe("where a URL is in the native tree", () => {
         expect(back("/communities")).toEqual({ kind: "navigate", url: "/community/c1" });
     });
 
+    test("Explore under a preview shows the search it was left on, so Back keeps it", () => {
+        const searched: LocationContext = {
+            ...signedIn,
+            previewing: (id) => id.communityId === "c9",
+            exploreText: "dao x",
+        };
+        expect(stack("/community/c9", searched)).toBe(
+            "communities: communities@/community/c1 > explore@/communities?q=dao+x > communities@/community/c9",
+        );
+        // the URL's own text on Explore itself
+        const top = at("/communities?q=dao", searched);
+        expect(top.area === "tabs" && top.steps.at(-1)?.screen).toEqual({
+            kind: "explore",
+            text: "dao",
+        });
+    });
+
     test("with no community of the user's, a preview is pushed over Explore at the root", () => {
         const none: LocationContext = {
             ...signedIn,

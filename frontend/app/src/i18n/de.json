@@ -2650,11 +2650,15 @@
             "menu": {
                 "moveToTop": "Nach oben verschieben",
                 "invite": "Personen einladen",
+                "unmuteAll": "Stummschaltung aller Kanäle aufheben",
+                "muteEveryone": "@everyone in allen Kanälen stummschalten",
                 "manage": "Verwalten"
             },
             "toast": {
                 "mutedAll": "Alle Kanäle stummgeschaltet",
                 "muteFailed": "Die Kanäle konnten nicht stummgeschaltet werden",
+                "mutedEveryone": "@everyone in allen Kanälen stummgeschaltet",
+                "muteEveryoneFailed": "@everyone konnte nicht stummgeschaltet werden",
                 "left": "Du hast {name} verlassen"
             },
             "switcher": {

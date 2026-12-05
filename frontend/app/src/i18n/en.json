@@ -2559,11 +2559,15 @@
             "menu": {
                 "moveToTop": "Move to top",
                 "invite": "Invite people",
+                "unmuteAll": "Unmute all channels",
+                "muteEveryone": "Mute @everyone in all channels",
                 "manage": "Manage"
             },
             "toast": {
                 "mutedAll": "All channels muted",
                 "muteFailed": "Couldn't mute the channels",
+                "mutedEveryone": "@everyone muted in all channels",
+                "muteEveryoneFailed": "Couldn't mute @everyone",
                 "left": "You left {name}"
             },
             "switcher": {

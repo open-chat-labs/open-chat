@@ -2650,11 +2650,15 @@
             "menu": {
                 "moveToTop": "一番上に移動",
                 "invite": "メンバーを招待",
+                "unmuteAll": "すべてのチャンネルのミュートを解除",
+                "muteEveryone": "すべてのチャンネルで @everyone をミュート",
                 "manage": "管理"
             },
             "toast": {
                 "mutedAll": "すべてのチャンネルをミュートしました",
                 "muteFailed": "チャンネルをミュートできませんでした",
+                "mutedEveryone": "すべてのチャンネルで @everyone をミュートしました",
+                "muteEveryoneFailed": "@everyone をミュートできませんでした",
                 "left": "{name} から退出しました"
             },
             "switcher": {

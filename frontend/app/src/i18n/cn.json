@@ -2650,11 +2650,15 @@
             "menu": {
                 "moveToTop": "移到顶部",
                 "invite": "邀请他人",
+                "unmuteAll": "取消所有频道的静音",
+                "muteEveryone": "在所有频道中静音 @everyone",
                 "manage": "管理"
             },
             "toast": {
                 "mutedAll": "已将所有频道设为静音",
                 "muteFailed": "无法将频道设为静音",
+                "mutedEveryone": "已在所有频道中静音 @everyone",
+                "muteEveryoneFailed": "无法静音 @everyone",
                 "left": "你已离开 {name}"
             },
             "switcher": {

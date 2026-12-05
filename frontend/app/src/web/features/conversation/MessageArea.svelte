@@ -274,9 +274,9 @@
         untilNextDay,
         withFields,
         type ConversationContext,
-        type MediaContent,
         type MessageRow,
     } from "@src/logic/conversation/messageRow";
+    import type { GalleryActions } from "@src/logic/conversation/mediaGallery";
     import { ConversationClock } from "@src/logic/conversation/conversationClock.svelte";
     import {
         bodyMarkdown,
@@ -493,7 +493,7 @@
     // what the reader asked to see full size in low bandwidth (5a invariant 1), and what's open
     // in the viewer
     const revealed = new Set<bigint>();
-    let viewing = $state<MediaContent>();
+    let viewing = $state<EventWrapper<Message>>();
 
     function openMedia(msg: Message) {
         if (!isMedia(msg.content)) return;
@@ -503,8 +503,30 @@
             rows.clear();
             rowsVersion += 1;
         } else {
-            viewing = msg.content;
+            // the list's message, or the thread's root (its card is above the replies)
+            viewing =
+                events.find(
+                    (e): e is EventWrapper<Message> =>
+                        isMessage(e) && e.event.messageId === msg.messageId,
+                ) ?? (thread?.event.messageId === msg.messageId ? thread : undefined);
         }
+    }
+
+    // what the viewer offers on a message's media, as its menu does (messageOffer)
+    function viewerActions(evt: EventWrapper<Message>): GalleryActions {
+        const where = rowContext(evt);
+        const id = evt.event.messageId;
+        const failed = localUpdates.isFailed(where, id);
+        const offered = offeredFor(chat, evt, failed, !localUpdates.isUnconfirmed(where, id));
+        return {
+            reply: offered.actions.has("reply")
+                ? () => void run(where, "reply", evt, failed)
+                : undefined,
+            forward: offered.actions.has("forward")
+                ? () => void run(where, "forward", evt, failed)
+                : undefined,
+            react: offered.react ? (emoji) => react(where, evt, emoji) : undefined,
+        };
     }
 
     const level = $derived(chat.kind === "channel" ? "channel" : "group");
@@ -2496,7 +2518,13 @@
     {/if}
 {/if}
 {#if viewing !== undefined}
-    <MediaViewer content={viewing} onClose={() => (viewing = undefined)} />
+    <MediaViewer
+        {events}
+        {ctx}
+        opened={viewing}
+        actions={viewerActions}
+        onClose={() => (viewing = undefined)}
+    />
 {/if}
 {#if pollVotes !== undefined}
     <PollVotesDialog votes={pollVotes} onClose={() => (votesOf = undefined)} />

@@ -937,6 +937,7 @@ function kindMessage(
         return {
             ...uploaded,
             ...mediaTile(content, hidden, ctx.media.url),
+            held: hidden,
         };
     }
     switch (content.kind) {
