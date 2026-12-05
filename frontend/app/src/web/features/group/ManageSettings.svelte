@@ -17,6 +17,7 @@
         roleAsText,
         selectedChatRulesStore,
         selectedCommunityRulesStore,
+        selectedCommunitySummaryStore,
         type CommunitySummary,
         type GroupChangeConfirmation,
         type Level,
@@ -39,7 +40,10 @@
         UpdateCommunityState,
         type SaveCommunityOutcome,
     } from "@src/logic/groupOrCommunity/community.svelte";
-    import { type ManageAccess } from "@src/logic/groupOrCommunity/detailsPermissions";
+    import {
+        showsAddMembers,
+        type ManageAccess,
+    } from "@src/logic/groupOrCommunity/detailsPermissions";
     import { visibilityLabel } from "@src/logic/groupOrCommunity/visibility";
     import {
         MAX_NAME_LENGTH,
@@ -51,6 +55,7 @@
     import { AVATAR_SIZE, BANNER_SIZE, cropCentred, type CroppedImage } from "@src/utils/imageCrop";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
+    import { canAddGates } from "@src/logic/access/gateRules";
     import { gateAssets, gatesProblem, type GateLookups } from "../access/gates.adapter";
     import type { GroupSettingsTab } from "../app/dialogs";
     import {
@@ -151,6 +156,9 @@
         target.kind === "community"
             ? communityEditor(target, lookups)
             : chatEditor(target, lookups),
+    );
+    const addMembers = $derived(
+        target.kind !== "community" && showsAddMembers(target, $selectedCommunitySummaryStore),
     );
     // who can see a group's history from before they joined is set when it's made (groupChanges
     // has no field for it)
@@ -273,10 +281,11 @@
         embedded
         {section}
         isDiamond={$isDiamondStore}
+        canEditGates={canAddGates($isDiamondStore, false, target.level)}
         onUpgrade={() => publish("upgrade")}
-        gateTokens={assets.tokens}
-        gateSystems={assets.nervousSystems}
+        {...assets}
         {readOnlySections}
+        {addMembers}
         {checkName}
         onSave={save}
         {onDirtyChange}
@@ -289,6 +298,7 @@
         embedded
         readOnly
         {section}
+        {addMembers}
         {aboutMeta}
         roleLabel={$_(roleAsText(target.membership.role))}
         isMuted={muted}

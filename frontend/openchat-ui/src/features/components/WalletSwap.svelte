@@ -2,10 +2,11 @@
      and shown inline until its expiresAt) → Swap (what you pay and get, then the three on-chain steps: approve, swap,
      withdraw). One column at most 700px wide. The host does the work: onQuote returns the quote (DEX, output, fees, impact,
      expiry) and onSwap runs it, reporting each step through onStep; either rejecting keeps the amount and shows an error.
-     Editing amount/tokens drops a live quote; slippage doesn't (min. received recomputes). Pay offers only held tokens;
-     Get offers anything swappable, yours first.
+     Editing amount/tokens drops a live quote; slippage doesn't (min. received recomputes). A host that fixes the slippage
+     (`slippagePct`) gets no picker. Pay offers only held tokens; Get offers anything swappable, yours first.
      The amount is everything that leaves the wallet: the host takes the swap's ledger fees out of it (2 × WalletToken.fee,
-     approve + pull), so Max is the whole balance and an amount of 3 fees or less is too small to swap. -->
+     approve + pull), so Max is the whole balance and an amount of 3 fees or less is too small to swap, unless the host sets
+     its own minimum (`minFees`). -->
 <script lang="ts" module>
   export interface SwapRequest {
     /** The tokens' ids (WalletToken.id, else the symbol). */
@@ -99,12 +100,16 @@
     onPay?: (id: string) => void;
     /** Swapping isn't allowed where the user is: a notice, and no quote. */
     restricted?: boolean;
+    /** The slippage every swap allows, in percent, fixed by the host: no picker. Without it, the user picks one. */
+    slippagePct?: number;
+    /** The least a swap may be, in the token's fees: an amount under it is too small. Without it, 3 fees or less is. */
+    minFees?: number;
     onClose?: () => void;
     /** After a completed swap, when the user leaves with Done. */
     onSwapped?: (s: { from: string; to: string; amount: number; out: number; fiat: number; fromDp: number; toDp: number }) => void;
   }
 
-  let { tokens, token, onQuote, onSwap, onClose, onSwapped, payable, targets, onPay, restricted = false }: Props = $props();
+  let { tokens, token, onQuote, onSwap, onClose, onSwapped, payable, targets, onPay, restricted = false, slippagePct, minFees }: Props = $props();
   // `t` is the receiving token below, so the translator is `tr`
   const tr = useT();
 
@@ -171,11 +176,14 @@
   const usdIn = $derived(f ? n * f.price : 0);
   const impactPct = $derived(quote?.impactPct ?? 0);
   const out = $derived(received ?? quote?.out ?? 0);
-  const slip = $derived(SLIPS[slipIdx]);
+  const slip = $derived(slippagePct ?? SLIPS[slipIdx]);
   // compared in whole units, so Max (the balance to its last decimal) is never "over" by a float hair
   const over = $derived(!!f && toUnits(n, f.dp) > toUnits(f.held, f.dp));
-  // the approve and pull fees come out of the amount, and what's left must still be more than a fee
-  const tooSmall = $derived(!!f && n > 0 && toUnits(n, f.dp) <= 3n * toUnits(f.fee ?? 0, f.dp));
+  // the host's minimum; else the approve and pull fees come out of the amount, and what's left must still be more than a fee
+  const feeUnits = $derived(f ? toUnits(f.fee ?? 0, f.dp) : 0n);
+  const tooSmall = $derived(
+    !!f && n > 0 && (minFees === undefined ? toUnits(n, f.dp) <= 3n * feeUnits : toUnits(n, f.dp) < BigInt(minFees) * feeUnits),
+  );
   const ok = $derived(n > 0 && !over && !tooSmall && !!onQuote && !restricted && hasTarget);
   const dexName = $derived(quote?.dex ?? '');
   const quoting = $derived(stage === 'quoting');
@@ -452,7 +460,7 @@
                   amt = cleanAmount(e.currentTarget.value);
                 }}
                 tone={over || tooSmall ? 'danger' : 'default'}
-                note={over ? tr('ui.walletSwap.overBalance') : tooSmall ? tr('ui.walletSwap.tooSmall', { min: fmt(3 * (f.fee ?? 0), f.dp), symbol: f.symbol }) : `≈ ${usd(usdIn)}`}
+                note={over ? tr('ui.walletSwap.overBalance') : tooSmall ? (minFees === undefined ? tr('ui.walletSwap.tooSmall', { min: fmt(3 * (f.fee ?? 0), f.dp), symbol: f.symbol }) : tr('ui.walletSwap.belowMinimum', { min: fmt(minFees * (f.fee ?? 0), f.dp), symbol: f.symbol })) : `≈ ${usd(usdIn)}`}
                 symbol={f.symbol}
                 mark={f.mark}
                 gradient={f.grad}
@@ -478,12 +486,14 @@
                 position="bottom"
               />
             </div>
-            <div class="slippage">
-              <div class="slippage-head">
-                <ListSectionLabel label={tr('ui.walletSwap.maxSlippageLabel')} /><span class="slippage-note">{tr('ui.walletSwap.slippageNote')}</span>
+            {#if slippagePct === undefined}
+              <div class="slippage">
+                <div class="slippage-head">
+                  <ListSectionLabel label={tr('ui.walletSwap.maxSlippageLabel')} /><span class="slippage-note">{tr('ui.walletSwap.slippageNote')}</span>
+                </div>
+                <SegmentedTabs labels={SLIPS.map((v) => `${v}%`)} selectedIndex={slipIdx} onSelect={(i) => (slipIdx = i)} dotOnLast={false} />
               </div>
-              <SegmentedTabs labels={SLIPS.map((v) => `${v}%`)} selectedIndex={slipIdx} onSelect={(i) => (slipIdx = i)} dotOnLast={false} />
-            </div>
+            {/if}
             {#if quoted}<Banner tone="info" text={tr('ui.walletSwap.quoteDropNote')} actionLabel="" />{/if}
             {#if error}<span class="swap-error" role="alert">{errorText || tr(error === 'quote' ? 'ui.walletSwap.quoteFailed' : 'ui.walletSwap.swapFailed')}</span>{/if}
             {#if quoted}

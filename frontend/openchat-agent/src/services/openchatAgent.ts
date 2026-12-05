@@ -116,6 +116,7 @@ import type {
     MarkReadResponse,
     MemberRole,
     Message,
+    QueuedSendExtras,
     StoredFailedMessage,
     MessageActivityEvent,
     MessageActivityFeedResponse,
@@ -4371,7 +4372,7 @@ export class OpenChatAgent extends EventTarget {
         chatId: ChatIdentifier,
         event: EventWrapper<Message>,
         threadRootMessageIndex: number | undefined,
-        queued: boolean,
+        queued: QueuedSendExtras | undefined,
     ): Promise<void> {
         return this._chatsDb.recordFailedMessage(chatId, event, threadRootMessageIndex, queued);
     }

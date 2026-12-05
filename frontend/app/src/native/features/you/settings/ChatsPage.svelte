@@ -1,9 +1,10 @@
 <!-- You → Chats (native design notes §3.11): the chat and call settings the app has, as
      components_mobile's Chats & video calls and the web's profile keep them: low bandwidth, hiding
-     blocked users' messages, how calls start, the ringtone (a value menu; picking one plays it for a
-     moment), and which restricted communities and groups show (not in an app store build). The
-     design's read receipts, typing indicator, link previews, translation and auto-download aren't
-     settings the app has. -->
+     blocked users' messages, asking before a message is deleted (the delete alert's "Don't show me
+     this again" turns it off), how calls start, the ringtone (a value menu, which Android's back
+     closes; picking one plays it for a moment), and which restricted communities and groups show
+     (not in an app store build). The design's read receipts, typing indicator, link previews,
+     translation and auto-download aren't settings the app has. -->
 <script lang="ts">
     import {
         adultEnabledStore,
@@ -19,6 +20,7 @@
     import SettingsSwitch from "@openchat/ui/src/native/SettingsSwitch.svelte";
     import SettingsValue from "@openchat/ui/src/native/SettingsValue.svelte";
     import {
+        confirmMessageDeletion,
         lowBandwidth,
         videoCameraOn,
         videoMicOn,
@@ -32,10 +34,16 @@
     } from "@src/stores/ringtone.svelte";
     import { selectedRingtone } from "@src/stores/video";
     import { disableRestrictedContent } from "@src/utils/features";
-    import { getContext, onDestroy } from "svelte";
+    import { getContext, onDestroy, untrack } from "svelte";
     import { _ } from "svelte-i18n";
+    import { useMenuOverlay } from "../../../shell/overlays.svelte";
+    import type { ScreenContext } from "../../app/screens";
+
+    let { context }: { context: ScreenContext } = $props();
 
     const client = getContext<OpenChat>("client");
+    // the ringtone's menu, which Android's back closes before it pops the page
+    const menuChange = useMenuOverlay(untrack(() => context.overlays));
 
     // how long a picked ringtone plays
     const PREVIEW_MS = 3000;
@@ -80,6 +88,11 @@
         help={$_("native.you.chats.hideBlockedHelp")}
         on={$hideMessagesFromDirectBlocked}
         onChange={(on) => hideMessagesFromDirectBlocked.set(on)} />
+    <SettingsSwitch
+        label={$_("native.you.chats.askBeforeDeleting")}
+        help={$_("native.you.chats.askBeforeDeletingHelp")}
+        on={$confirmMessageDeletion}
+        onChange={(on) => confirmMessageDeletion.set(on)} />
 </SettingsGroup>
 
 <SettingsGroup label={$_("native.you.chats.calls")}>
@@ -103,7 +116,8 @@
         help={$_("native.you.chats.ringtoneHelp")}
         options={ringtones}
         value={storedRingtoneKey($selectedRingtone)}
-        onChange={pickRingtone} />
+        onChange={pickRingtone}
+        onMenuChange={menuChange} />
 </SettingsGroup>
 
 {#if !disableRestrictedContent}

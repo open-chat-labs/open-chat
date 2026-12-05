@@ -13,6 +13,7 @@
         favouritesStore,
         followedThreadsByChat,
         messagesRead,
+        unrestrictedChats,
         userGroupSummariesStore,
         type OpenChat,
         type ThreadPreview,
@@ -41,9 +42,11 @@
     const scope = $derived(screen.scope);
 
     // the scope's own chats (a community's channels), whatever the route's scope while another tab
-    // shows: their followed threads
+    // shows: their followed threads, none in a restricted chat in a store build
     const threadsByChat = $derived(
-        followedThreadsByChat(chatsInScope(scope, $allChatsStore, $favouritesStore)),
+        followedThreadsByChat(
+            unrestrictedChats(chatsInScope(scope, $allChatsStore, $favouritesStore)),
+        ),
     );
 
     // loaded again as they change (logic/threads/threadPreviews, the web's and the old lists'); a

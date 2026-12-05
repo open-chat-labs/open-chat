@@ -154,11 +154,17 @@ describe("swapping from the wallet", () => {
         ]);
     });
 
-    // 6c invariant 2: the minimum output is never below what the user agreed to: the quote less the
-    // slippage they chose
-    test("6c invariant 2: a chosen slippage sets the minimum output, never below it", async () => {
+    // #10827 invariant 3: every swap allows the old wallet's 2% slippage, never another value, even
+    // one a caller tries to pass
+    test("#10827 invariant 3: a swap's slippage is 2%, whatever a caller passes", async () => {
+        // @ts-expect-error the slippage is fixed: swapTokens takes none
         await client.swapTokens(quote, false, undefined, 0.5);
-        expect(swapsSent()).toEqual([expect.objectContaining({ minAmountOut: 4_975_000_000n })]);
+        await client.swapTokens({ ...quote, amountOut: 999n }, false);
+        expect(swapsSent()).toEqual([
+            expect.objectContaining({ minAmountOut: 4_900_000_000n }),
+            // rounded down: never above what 2% allows
+            expect.objectContaining({ minAmountOut: 979n }),
+        ]);
     });
 
     // Invariant: a quote with a value warning is only swapped once the user has confirmed it

@@ -1,4 +1,4 @@
-import { i18nKey, publish, routeForChatIdentifier } from "@client";
+import { i18nKey, publish, routeForChatIdentifier, type ToastPanel } from "@client";
 import {
     messageAction,
     type MessageActionTarget,
@@ -28,14 +28,17 @@ export async function runMessageAction(
     target: MessageMenuTarget,
 ): Promise<MessageMenuDialog | undefined> {
     const outcome = await messageAction(action, target);
+    // a thread's toasts dock at the right column's foot (shell/Toasts)
+    const panel: ToastPanel | undefined =
+        target.context.threadRootMessageIndex === undefined ? undefined : "right";
     switch (outcome.kind) {
         case "ask":
             return outcome.dialog;
         case "succeeded":
-            toastStore.showSuccessToast(outcome.message);
+            toastStore.showSuccessToast(outcome.message, panel);
             return;
         case "failed":
-            toastStore.showFailureToast(outcome.message);
+            toastStore.showFailureToast(outcome.message, undefined, panel);
             return;
         case "open_chat":
             navigate(routeForChatIdentifier("chats", outcome.chatId));
@@ -50,15 +53,20 @@ export async function runMessageAction(
             target.openThread(outcome.threadRootMessageIndex);
             return;
         case "link_copied":
-            if (outcome.ok) toastStore.showSuccessToast(i18nKey("messageUrlCopiedToClipboard"));
-            else {
+            if (outcome.ok) {
+                toastStore.showSuccessToast(i18nKey("messageUrlCopiedToClipboard"), panel);
+            } else {
                 toastStore.showFailureToast(
                     i18nKey("failedToCopyUrlToClipboard", { url: outcome.url }),
+                    undefined,
+                    panel,
                 );
             }
             return;
         case "shared":
-            if (!outcome.ok) toastStore.showFailureToast(i18nKey("failedToShareMessage"));
+            if (!outcome.ok) {
+                toastStore.showFailureToast(i18nKey("failedToShareMessage"), undefined, panel);
+            }
             return;
         // copying says nothing, and a delete shows at once (and comes back if it fails)
         case "copied":

@@ -12,8 +12,10 @@
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
+    import NativeAlert from "@openchat/ui/src/native/NativeAlert.svelte";
     import TabBar from "@openchat/ui/src/native/TabBar.svelte";
     import { Presence } from "@openchat/ui/src/native/presence.svelte";
+    import { dismissedRoute } from "@src/logic/appEvents/appEvents";
     import { previewingCommunity } from "@src/logic/join/previewBar";
     import { shownAsPreview } from "../features/communities/community.adapter";
     import { disableWalletFeature } from "@src/utils/features";
@@ -23,6 +25,7 @@
         anonUserStore,
         chatsInitialisedStore,
         communitiesStore,
+        communityRestricted,
         currentUserIdStore,
         defaultCommunity,
         eventsStore,
@@ -36,11 +39,14 @@
         sortedCommunitiesStore,
         identityLoadFailedStore,
         unreadDirectAndGroupCountsStore,
+        unrestrictedCommunities,
         chatIdentifierToString,
+        subscribe,
         type ChatIdentifier,
         type CommunityIdentifier,
     } from "@client";
     import { PendingRemovals } from "@src/logic/chats/pendingRemovals.svelte";
+    import { communitySearchState } from "@src/stores/search.svelte";
     import { UNDO_TOAST_MS } from "@openchat/ui/src/native/toastQueue.svelte";
     import { getContext, onDestroy, onMount, untrack } from "svelte";
     import { MediaQuery } from "svelte/reactivity";
@@ -48,6 +54,7 @@
     import { minimizeApp } from "tauri-plugin-oc-api";
     import ScreenHost from "../features/app/ScreenHost.svelte";
     import CallHost from "../features/call/CallHost.svelte";
+    import AchievementToastHost from "../features/chit/AchievementToastHost.svelte";
     import { screenModules, type ScreenContext } from "../features/app/screens";
     import { messagesIn, messagesShown } from "../features/conversation/messagesIn";
     import { StartStack, startEntry, startStepFor } from "../features/start/startStack.svelte";
@@ -76,7 +83,7 @@
     import { listenForSystemBack } from "./systemBack";
     import { openOnWeb, websiteOpener } from "./onWeb";
     import { popOut, pushIn, TAB_BAR_HIDE_MS, underneathMs } from "./motion";
-    import { Overlays } from "./overlays.svelte";
+    import { Overlays, useOverlay } from "./overlays.svelte";
     import { tabBarTabs } from "./tabBar.adapter";
     import { TabBarHides } from "./tabBarHides.svelte";
     import { TabStacks } from "./tabStacks.svelte";
@@ -105,6 +112,17 @@
     // the screens' own toasts (Undo), in place of the app's (Toasts)
     const toasts = new ToastQueue();
     onMount(() => () => toasts.dispose());
+
+    // A store build turns away a link to restricted content (the client's `restrictedContent`):
+    // "Content not available", and closing it goes away from what can't be shown (dismissedRoute,
+    // as v2 and the web do)
+    let restricted = $state(false);
+    onMount(() => subscribe("restrictedContent", () => (restricted = true)));
+    function closeRestricted() {
+        restricted = false;
+        navigate(dismissedRoute(client));
+    }
+    useOverlay(overlays, () => restricted, closeRestricted);
     // the offline strip across the top, while the app is offline (#10564): its height, 0 while
     // it's closed, goes on the root as --offline-strip, so the screens under it (the stage's
     // --safe-top) and the call's overlays outside the shell keep clear of it
@@ -112,17 +130,20 @@
     let offlineStripHeight = $state(0);
 
     // The Communities tab's community when a URL doesn't name one (Explore): the one the tab shows,
-    // else the default (the last selected, else the first), never one only being previewed
+    // else the default (the last selected, else the first), never one only being previewed, nor in
+    // a store build a restricted one
     const defaultCommunityId = $derived(
         defaultCommunity(
             $lastSelectedCommunityIdStore,
             (id) => {
                 const community = $communitiesStore.get(id);
-                return community !== undefined && !previewingCommunity(community)
+                return community !== undefined &&
+                    !previewingCommunity(community) &&
+                    !communityRestricted(community)
                     ? community
                     : undefined;
             },
-            $sortedCommunitiesStore.filter((c) => !previewingCommunity(c)),
+            unrestrictedCommunities($sortedCommunitiesStore).filter((c) => !previewingCommunity(c)),
         )?.id,
     );
     // a community being previewed, or on its way to be, is pushed over Explore (locations:
@@ -165,6 +186,7 @@
             // what the tab shows is the stacks' own state, not something to recompute on
             community: untrack(communityShown) ?? defaultCommunityId,
             previewing,
+            exploreText: communitySearchState.term,
             // an app store build has no wallet to go to
             wallet: !disableWalletFeature,
         }),
@@ -757,6 +779,10 @@
             />
         </div>
 
+        <AchievementToastHost
+            above={toastsAbove(stacks.steps, barHidden)}
+            floor={toastFloor}
+            onOpen={() => void push({ kind: "achievements" })} />
         <Toasts above={toastsAbove(stacks.steps, barHidden)} floor={toastFloor} queue={toasts} />
     </div>
 {:else if location.area === "signed_out"}
@@ -804,6 +830,13 @@
 <!-- the call, over every tab and screen, for the shell's lifetime: a route that leaves the tabs
      (a marketing page opening in the browser) mustn't end it (N14) -->
 <CallHost {overlays} barShown={location.area === "tabs" && barShown} {offlineStrip} />
+
+<NativeAlert
+    open={restricted}
+    title={$_("appStore.notAvailableTitle")}
+    message={$_("appStore.notAvailableOnWeb")}
+    cancelLabel={$_("close")}
+    onClose={closeRestricted} />
 
 <style lang="scss">
     @use "@openchat/ui/src/lib/styles/mixins" as *;

@@ -1,4 +1,15 @@
-import { ROLE_ADMIN, ROLE_MEMBER, ROLE_NONE, ROLE_OWNER, type CommunityPermissions } from "@client";
+import {
+    ROLE_ADMIN,
+    ROLE_MEMBER,
+    ROLE_NONE,
+    ROLE_OWNER,
+    type CommunityPermissions,
+    type CommunitySummary,
+    type MemberRole,
+    type OpenChat,
+} from "@client";
+import { canEditCommunity } from "@client/utils/community";
+import { communityDetailsPermissions } from "@src/logic/groupOrCommunity/detailsPermissions";
 import { defaultCommunityPermissions } from "@src/stores/community";
 import { describe, expect, test } from "vitest";
 import {
@@ -50,9 +61,43 @@ describe("the mute", () => {
 });
 
 describe("who sees what", () => {
-    test("Manage for owners and admins who may edit; the Info rows for the rest", () => {
+    // #10842 invariant 1, for a community: Manage shows exactly when the user's role passes its
+    // "Update community" permission (the client's canEditCommunity, through
+    // communityDetailsPermissions), a member's included where it lets members
+    test("Manage exactly when the role passes the community's update permission", () => {
+        const sections = (role: MemberRole, updateDetails: MemberRole) => {
+            const community = {
+                kind: "community",
+                id: { kind: "community", communityId: "c" },
+                membership: { role },
+                permissions: { updateDetails },
+            } as never as CommunitySummary;
+            const client = {
+                isCommunityFrozen: () => false,
+                canEditCommunity: () => canEditCommunity(community),
+                canDeleteCommunity: () => false,
+                canInviteUsers: () => false,
+                canManageUserGroups: () => false,
+                canManageBots: () => false,
+            } as never as OpenChat;
+            const { canEdit } = communityDetailsPermissions(client, community, false);
+            return detailsSections(role, canEdit, false);
+        };
+        const roles: MemberRole[] = [ROLE_MEMBER, ROLE_ADMIN, ROLE_OWNER];
+        for (const needed of roles) {
+            for (const role of roles) {
+                expect(sections(role, needed).manage, `${role} with ${needed}`).toBe(
+                    role >= needed,
+                );
+            }
+        }
+        expect(sections(ROLE_NONE, ROLE_MEMBER).manage).toBe(false);
+    });
+
+    test("Manage for those who may edit; the Info rows for the rest", () => {
         expect(detailsSections(ROLE_OWNER, true, false)).toEqual({ manage: true, info: false });
         expect(detailsSections(ROLE_ADMIN, true, false)).toEqual({ manage: true, info: false });
+        expect(detailsSections(ROLE_MEMBER, true, false)).toEqual({ manage: true, info: false });
         expect(detailsSections(ROLE_MEMBER, false, false)).toEqual({ manage: false, info: true });
         // an admin whose community's permissions don't let them edit it, or a frozen community
         expect(detailsSections(ROLE_ADMIN, false, false)).toEqual({ manage: false, info: true });

@@ -11,7 +11,7 @@ The same spec runs on both. Where the trees differ (a route, Enter versus the se
 
 ## Running it
 
-The suite has a replica of its own on port 8090, so your replica on 8080 and its data are left alone. It runs in a checkout of its own, `../oc-e2e-replica` beside this one, because dfx keeps a project's replica in that project's `.dfx`. Before each run the suite restores it from a snapshot in `../oc-e2e-snapshots`: OpenChat deployed, with a pool of 100 users already signed up, the first 20 of them lifetime Diamond members. A test signs in as pool users nobody else in the run has (`users.signedIn`), which takes about 3s against about 10s for a sign-up, and creates no user canister. The restore takes about 10s, plus about 20s for the first sign-in while the canisters load.
+The suite has a replica of its own on port 8090, so your replica on 8080 and its data are left alone. It runs in a checkout of its own, `../oc-e2e-replica` beside this one, because dfx keeps a project's replica in that project's `.dfx`. Before each run the suite restores it from a snapshot in `../oc-e2e-snapshots`: OpenChat deployed, with a pool of 150 users already signed up, the first 60 of them lifetime Diamond members (one run of both trees leases about 30). A test signs in as pool users nobody else in the run has (`users.signedIn`), which takes about 3s against about 10s for a sign-up, and creates no user canister. The restore takes about 10s, plus about 20s for the first sign-in while the canisters load.
 
 The snapshots are made in two steps, from `frontend/e2e`:
 

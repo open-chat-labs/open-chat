@@ -4,19 +4,47 @@ import {
     isCompositeGate,
     type EnhancedAccessGate,
     type EnhancedTokenDetails,
+    type GateCheckFailedReason,
     type ReadonlyMap,
     type ResourceKey,
     type RulesToAccept,
 } from "@client";
-import type { EvaluatedLeafGate } from "@src/logic/access/gateEvaluation.svelte";
+import {
+    refusalNamesRequirement,
+    type EvaluatedLeafGate,
+} from "@src/logic/access/gateEvaluation.svelte";
+import type { JoinStart } from "@src/logic/join/joinFlow.svelte";
 import { otherRequirement, type GateChoice } from "@src/logic/join/joinGate";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** What the join sheet opens on: the rules to agree to first, or the requirements to meet. */
+/**
+ * What the join sheet opens on: the rules to agree to first, or the requirements to meet (with
+ * the one the backend refused the join for, `refusal`, not met).
+ */
 export type JoinSheetStart =
     | { kind: "rules"; rules: RulesToAccept }
-    | { kind: "gates"; gates: EnhancedAccessGate[] };
+    | { kind: "gates"; gates: EnhancedAccessGate[]; refusal?: GateCheckFailedReason };
+
+/**
+ * What the sheet shows for a join's next step, if anything: the rules, the requirements, or the
+ * requirements again with the one the backend refused the join for (when it names one shown;
+ * otherwise a toast says why the join didn't go through).
+ */
+export function sheetStart(step: JoinStart): JoinSheetStart | undefined {
+    switch (step.kind) {
+        case "agree_to_rules":
+            return { kind: "rules", rules: step.rules };
+        case "evaluate_gates":
+            return { kind: "gates", gates: step.gates };
+        case "gate_check_failed":
+            return refusalNamesRequirement(step.gates, step.reason)
+                ? { kind: "gates", gates: step.gates, refusal: step.reason }
+                : undefined;
+        default:
+            return undefined;
+    }
+}
 
 // The requirements sheet (N8b PR 2, native plan 12 "Join sheet"): a gate's requirements as a
 // checklist, one level at a time (GateEvaluation's), and what Join pays. What the user chose is
@@ -58,7 +86,7 @@ function tokenRow(
         ? shortfalls.has(leaf.originalIndex)
             ? "short"
             : "pay"
-        : leaf.satisfied
+        : leaf.satisfied && !shortfalls.has(leaf.originalIndex)
           ? "met"
           : "short";
     return {
@@ -83,8 +111,9 @@ function tokenRow(
 
 /**
  * The rows for a gate's leaves (GateEvaluation's), with the user's tokens and their balances. A
- * payment is short when it's in `shortfalls` (GateEvaluation's paymentShortfalls: the payments on
- * a ledger counted together). A store build (`appStoreBuild`) moves no crypto and sells no
+ * payment or balance is short when it's in `shortfalls` (GateEvaluation's: the payments on a
+ * ledger counted together, and a balance after them). A requirement the backend refused the join
+ * for (the leaf's `refused`) isn't met, saying so. A store build (`appStoreBuild`) moves no crypto and sells no
  * Diamond, as v2's store build: a payment can't be met in it, and a Diamond row doesn't offer Get
  * Diamond.
  */
@@ -95,7 +124,7 @@ export function sheetRows(
     neuronConfirmed: boolean,
     store: boolean,
 ): SheetRow[] {
-    return leaves.map((leaf): SheetRow => {
+    const rows = leaves.map((leaf): SheetRow => {
         const base = { id: leaf.originalIndex, confirmable: false, getDiamond: false };
         switch (leaf.kind) {
             case "payment_gate":
@@ -167,6 +196,18 @@ export function sheetRows(
             icon: requirement.icon,
         };
     });
+    return rows.map(
+        (row, i): SheetRow =>
+            leaves[i].refused
+                ? {
+                      ...row,
+                      state: "todo",
+                      detail: i18nKey("access.refusedRequirement"),
+                      confirmable: false,
+                      payment: undefined,
+                  }
+                : row,
+    );
 }
 
 /**

@@ -4,10 +4,10 @@
     import {
         chatIdentifiersEqual,
         communitiesStore,
-        ROLE_OWNER,
         selectedChatSummaryStore,
         type OpenChat,
     } from "@client";
+    import { importTargets } from "@src/logic/communities/importTargets";
     import ImportToCommunityDialog, {
         type ImportCommunity,
     } from "@openchat/ui/src/features/components/ImportToCommunityDialog.svelte";
@@ -30,17 +30,15 @@
 
     // the communities you own
     const communities = $derived(
-        [...$communitiesStore.values()]
-            .filter((c) => c.membership.role === ROLE_OWNER)
-            .map(
-                (c): ImportCommunity => ({
-                    id: c.id.communityId,
-                    name: c.name,
-                    avatarUrl: c.avatar.blobUrl,
-                    members: c.memberCount,
-                    channels: c.channels.length,
-                }),
-            ),
+        importTargets($communitiesStore.values()).map(
+            (c): ImportCommunity => ({
+                id: c.id.communityId,
+                name: c.name,
+                avatarUrl: c.avatar.blobUrl,
+                members: c.memberCount,
+                channels: c.channels.length,
+            }),
+        ),
     );
 
     onMount(() => {

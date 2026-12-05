@@ -2,6 +2,7 @@ import {
     chatIdentifiersEqual,
     type CommunitySummary,
     type EnhancedAccessGate,
+    type GateCheckFailedReason,
     type GateCheckSucceeded,
     type JoinCommunity,
     type JoinGroup,
@@ -37,8 +38,9 @@ export type JoinStep =
     | { kind: "not_sent" }
     // there are gates the user must meet first: show them, then `continueJoin` with what they gave
     | { kind: "evaluate_gates"; gates: EnhancedAccessGate[] }
-    // the backend found a gate the user doesn't meet
-    | { kind: "gate_check_failed"; gates: EnhancedAccessGate[] }
+    // the backend found a gate the user doesn't meet: `reason` names the requirement (the gates'
+    // evaluation marks it unmet), and the join is kept, as for `evaluate_gates`, to send again
+    | { kind: "gate_check_failed"; gates: EnhancedAccessGate[]; reason: GateCheckFailedReason }
     | { kind: "failed"; message: ResourceKey }
     // the user dismissed the PIN prompt for a payment: nothing joined, nothing to say
     | { kind: "cancelled" };
@@ -56,7 +58,7 @@ export function joinStep(outcome: JoinOutcome): JoinStep {
         case "needs_gate_evaluation":
             return { kind: "evaluate_gates", gates: outcome.gates };
         case "gate_check_failed":
-            return { kind: "gate_check_failed", gates: outcome.gates };
+            return { kind: "gate_check_failed", gates: outcome.gates, reason: outcome.reason };
         case "failed":
             return { kind: "failed", message: outcome.message };
         default:
@@ -64,11 +66,13 @@ export function joinStep(outcome: JoinOutcome): JoinStep {
     }
 }
 
-/** Why a join didn't go through, as the views say it. */
+/**
+ * Why a join didn't go through, as a toast says it: for a gate the backend found unmet, when
+ * there's no requirement shown to mark (the new trees mark the one it names in the gates' dialog).
+ */
 export function joinFailure(
     step: Extract<JoinStep, { kind: "failed" | "gate_check_failed" }>,
 ): ResourceKey {
-    // TODO(design): which gates weren't met (the old AccessGateCheckFailed); #10815
     return step.kind === "failed" ? step.message : i18nKey("access.gateCheckFailed");
 }
 
@@ -201,6 +205,8 @@ export class JoinFlow<T> {
             this.#evaluating = target;
             this.#gatesToEvaluate = step.gates;
         } else if (step.kind === "gate_check_failed") {
+            // kept to send again once the user has met what was refused (submitGates)
+            this.#evaluating = target;
             this.#gateCheckFailed = step.gates;
         }
         return step;

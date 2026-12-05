@@ -13,6 +13,12 @@ import { TokenState } from "./walletState.svelte";
 type Stage = "quote" | "confirm" | "swapping" | "done";
 
 /**
+ * The least a swap may be, in the input token's fees, as the old wallet had it (`TokenState.minAmount`):
+ * anything under it is refused before a quote is asked for (#10827 invariant 2).
+ */
+export const SWAP_MIN_FEES = 10;
+
+/**
  * Whether a token can be paid with: held, swappable from the wallet, and not the token being bought
  * (compared by ledger: two tokens can share a symbol). Both trees' "from" lists ask this.
  */
@@ -77,6 +83,7 @@ export class SwapForm {
             Object.keys(this.#swaps).length > 0 &&
             this.#outToken !== undefined &&
             this.validAmount &&
+            this.#inToken.draftAmount >= this.#inToken.transferFee * BigInt(SWAP_MIN_FEES) &&
             !this.#quoting &&
             this.#stage !== "swapping",
     );
@@ -209,10 +216,10 @@ export class SwapForm {
     }
 
     /**
-     * Swaps at the quote, accepting `slippagePct` below it (2% when not given: the swap pays out at
-     * least the quote less that). `onStep` hears each step as `step` does.
+     * Swaps at the quote, paying out at least 98% of it (the slippage is fixed: #10827 invariant 3).
+     * `onStep` hears each step as `step` does.
      */
-    async swap(slippagePct?: number, onStep?: (step: SwapFromWalletStep) => void) {
+    async swap(onStep?: (step: SwapFromWalletStep) => void) {
         if (!this.#canSwap) return;
 
         this.#stage = "swapping";
@@ -226,7 +233,6 @@ export class SwapForm {
                 this.#step = step;
                 onStep?.(step);
             },
-            slippagePct,
         );
 
         if (outcome.kind === "cancelled") {

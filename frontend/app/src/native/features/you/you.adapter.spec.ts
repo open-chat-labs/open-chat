@@ -3,9 +3,11 @@ import {
     type DiamondMembershipStatus,
     type LinkedAuthenticationPrincipal,
 } from "@client";
-import { describe, expect, test } from "vitest";
+import en from "@src/i18n/en.json";
+import { describe, expect, test, vi } from "vitest";
 import {
     diamondAction,
+    diamondLinkLabel,
     displayNameNote,
     isDiamond,
     profileUsernameNote,
@@ -114,6 +116,33 @@ describe("the Diamond screen's button", () => {
     test("isn't there for a lifetime member, or where Diamond can't be paid for", () => {
         expect(diamondAction({ kind: "lifetime" }, false)).toBeUndefined();
         expect(diamondAction({ kind: "inactive" }, true)).toBeUndefined();
+    });
+});
+
+describe("a link to the Diamond screen", () => {
+    test("says Get Diamond outside an app store build", () => {
+        expect(diamondLinkLabel("native.groupSettings.gates.getDiamond")).toBe(
+            "native.groupSettings.gates.getDiamond",
+        );
+    });
+
+    /** #10846 invariant 1: a store build never shows a link that offers to buy Diamond */
+    test("in an app store build, says Explore Diamond, never Get Diamond", async () => {
+        vi.stubEnv("OC_APP_STORE", "true");
+        vi.resetModules();
+        try {
+            const store = await import("./you.adapter");
+            for (const get of [
+                "native.groupSettings.gates.getDiamond",
+                "native.conversation.message.getDiamond",
+            ]) {
+                expect(store.diamondLinkLabel(get)).toBe("native.you.diamond.explore");
+            }
+            expect(en.native.you.diamond.explore).toBe("Explore Diamond");
+        } finally {
+            vi.unstubAllEnvs();
+            vi.resetModules();
+        }
     });
 });
 

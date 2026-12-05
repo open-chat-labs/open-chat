@@ -84,6 +84,8 @@
         threadsFollowedByMeStore,
         throttleDeadline,
         TimelineGrouper,
+        filteredProposalsStore,
+        groupProposals,
         tipRecipient,
         toLongDatetimeString,
         translationsStore,
@@ -109,6 +111,7 @@
         type P2PSwapContent,
         type PollContent,
         type ProposalContent,
+        type ToastPanel,
         proposalTopicsStore,
         proposalVotesStore,
         dailyPuzzleStore,
@@ -119,6 +122,8 @@
     import DailyResultBoard from "@src/core/dailyPuzzle/DailyResultBoard.svelte";
     import ModerationReportCard from "../moderation/ModerationReportCard.svelte";
     import ReportedMessageCard from "../moderation/ReportedMessageCard.svelte";
+    import PriceChartCard from "../cashtag/PriceChartCard.svelte";
+    import MiniAppCard from "../miniApp/MiniAppCard.svelte";
     import { cardOffersPlayWith } from "@src/logic/dailyPuzzle/dailyResultCard";
     import { DailyResultVerifier } from "@src/logic/dailyPuzzle/dailyResultVerifier.svelte";
     import { openLinked } from "../app/linkedDialogs.svelte";
@@ -159,7 +164,7 @@
     import { customEmojiPacks } from "@src/logic/composer/customEmoji";
     import PremiumItemDialog from "../profile/PremiumItemDialog.svelte";
     import InviteQrCode from "../profile/InviteQrCode.svelte";
-    import { EmojiPickerEmoji, pickedReaction } from "./emojiPicker.svelte";
+    import { EmojiPickerEmoji, pickedReaction } from "@src/logic/composer/emojiPicker.svelte";
     import { reactedWith } from "@src/utils/emojis";
     import { CommandPicker } from "@src/logic/bots/commandPicker.svelte";
     import { commandKey, composerCommand } from "@src/logic/bots/composerCommand";
@@ -176,6 +181,7 @@
         entryNoticeText,
         entryPermitted,
         entryPlaceholder,
+        entryTakesText,
         focusEntryOnOpen,
         MemberFinder,
         mentionsFor,
@@ -223,7 +229,6 @@
         enterSend,
         lowBandwidth,
     } from "@src/stores/settings";
-    import { messageToForwardStore } from "@src/stores/messageToForward";
     import { quickReactions } from "@src/stores/quickReactions";
     import { composerBuildersOff, disableTipsFeature } from "@src/utils/features";
     import {
@@ -234,6 +239,9 @@
     } from "../builders/builders.adapter";
     import { webMessageSwipeLeft } from "@src/utils/messageSwipe";
     import { messageDoubleClickAction } from "@src/logic/conversation/messageDoubleClick";
+    import {
+        firstUnreadMention as findFirstUnreadMention,
+    } from "@src/logic/conversation/firstUnreadMention";
     import { getProxyAdjustedBlobUrl, microphoneDenied, saveFile } from "@src/utils/media";
     import { now500 } from "@src/stores/time";
     import { toastStore } from "@src/stores/toast";
@@ -260,15 +268,16 @@
         mediaHeld,
         messageStatus,
         queuedMessage,
-        PROPOSAL_CLOCK_MS,
         senderColor,
         showsSenderName,
+        sentByBot,
         untilNextDay,
         withFields,
         type ConversationContext,
-        type MediaContent,
         type MessageRow,
     } from "@src/logic/conversation/messageRow";
+    import type { GalleryActions } from "@src/logic/conversation/mediaGallery";
+    import { ConversationClock } from "@src/logic/conversation/conversationClock.svelte";
     import {
         bodyMarkdown,
         linkedFor,
@@ -297,7 +306,10 @@
     import { askToSignIn, signInFirst } from "@src/logic/auth/guestPass";
     import { observeRead } from "@src/core/observeRead";
     import { stickyDateTop } from "@src/core/stickyDateTop";
-    import { votePoll } from "@src/logic/conversation/pollVote";
+    import { pollVotesList, votePoll } from "@src/logic/conversation/pollVote";
+    import { swapProgress, swapTimeline, withoutLinks } from "@src/logic/conversation/swapProgress";
+    import PollVotesDialog from "./PollVotesDialog.svelte";
+    import SwapDetailsDialog from "./SwapDetailsDialog.svelte";
     import {
         FirstUnread,
         firstUnreadOnOpen,
@@ -327,6 +339,10 @@
     import { SwapAcceptCheck } from "@src/logic/conversation/swapAccept.svelte";
     import { RowCache } from "@src/logic/conversation/rowCache";
     import {
+        EphemeralReply,
+        ephemeralReplyView,
+    } from "@src/logic/conversation/ephemeralReply.svelte";
+    import {
         externalContentHost,
         externalContentView,
     } from "@src/logic/conversation/externalContent";
@@ -354,6 +370,9 @@
     };
 
     let { chat, thread, screen, frame }: Props = $props();
+
+    // a thread's toasts dock at the right column's foot (shell/Toasts)
+    const toastPanel = $derived<ToastPanel | undefined>(thread === undefined ? undefined : "right");
 
     const client = getContext<OpenChat>("client");
 
@@ -389,14 +408,10 @@
         return () => clearTimeout(timer);
     });
 
-    // a proposals chat's cards count down to their deadlines, and stop offering a vote at them:
-    // its rows' context is made again every minute, and the rows key on what voting has left
-    let clock = $state(0);
-    $effect(() => {
-        if (!hasProposals(chat)) return;
-        const timer = setInterval(() => (clock += 1), PROPOSAL_CLOCK_MS);
-        return () => clearInterval(timer);
-    });
+    // a proposals chat's cards count down to their deadlines, and stop offering a vote at them; a
+    // prize's counts down to its end, and stops offering Claim then: its rows' context is made
+    // again on the clock's ticks, and the rows key on the time left
+    const clock = new ConversationClock(() => ({ chat, events }));
 
     // what a prize's requirements ask of the reader; rows are made again when it changes (joining
     // a previewed chat offers its prizes' Claim)
@@ -414,7 +429,7 @@
 
     const ctx = $derived.by((): ConversationContext => {
         void day;
-        void clock;
+        void clock.tick;
         // a revealed image redoes its row (the cache is cleared with it), as do the token registry
         // and the exchange rates arriving: rows are made again from this, so it has to change too
         void rowsVersion;
@@ -456,6 +471,9 @@
             }),
             proposalTopics: $proposalTopicsStore,
             proposalVotes: $proposalVotesStore,
+            // read here, so collapsing or expanding a proposal (the same filters, changed) redoes
+            // the rows it concerns (RowCache keys on it)
+            proposalFilters: $filteredProposalsStore,
             bridgedUsers: $bridgedUsersStore,
             dailyResult: (content) => ({
                 verification: resultVerifier.verification(content),
@@ -476,7 +494,7 @@
     // what the reader asked to see full size in low bandwidth (5a invariant 1), and what's open
     // in the viewer
     const revealed = new Set<bigint>();
-    let viewing = $state<MediaContent>();
+    let viewing = $state<EventWrapper<Message>>();
 
     function openMedia(msg: Message) {
         if (!isMedia(msg.content)) return;
@@ -486,8 +504,30 @@
             rows.clear();
             rowsVersion += 1;
         } else {
-            viewing = msg.content;
+            // the list's message, or the thread's root (its card is above the replies)
+            viewing =
+                events.find(
+                    (e): e is EventWrapper<Message> =>
+                        isMessage(e) && e.event.messageId === msg.messageId,
+                ) ?? (thread?.event.messageId === msg.messageId ? thread : undefined);
         }
+    }
+
+    // what the viewer offers on a message's media, as its menu does (messageOffer)
+    function viewerActions(evt: EventWrapper<Message>): GalleryActions {
+        const where = rowContext(evt);
+        const id = evt.event.messageId;
+        const failed = localUpdates.isFailed(where, id);
+        const offered = offeredFor(chat, evt, failed, !localUpdates.isUnconfirmed(where, id));
+        return {
+            reply: offered.actions.has("reply")
+                ? () => void run(where, "reply", evt, failed)
+                : undefined,
+            forward: offered.actions.has("forward")
+                ? () => void run(where, "forward", evt, failed)
+                : undefined,
+            react: offered.react ? (emoji) => react(where, evt, emoji) : undefined,
+        };
     }
 
     const level = $derived(chat.kind === "channel" ? "channel" : "group");
@@ -780,10 +820,22 @@
     const rootAuthor = $derived(
         thread === undefined ? undefined : ctx.userName(thread.event.sender).split(" ")[0],
     );
+    // a chat that takes no text keeps its composer for what it does take (the + menu, the mic),
+    // without its text box, unless there's an attachment to caption or an edit
+    const textDisabled = $derived(
+        !entryTakesText({
+            textPermitted: permitted.has("text"),
+            editing: draft?.editingEvent !== undefined,
+            attached: staged !== null,
+        }),
+    );
     const placeholder = $derived(
-        rootAuthor !== undefined
+        rootAuthor !== undefined && !textDisabled
             ? $_("ui.threadPanel.replyTo", { values: { name: rootAuthor } })
-            : interpolateNewUi($_, entryPlaceholder({ canEnterText: true, attached: false, directBot })),
+            : interpolateNewUi(
+                  $_,
+                  entryPlaceholder({ canEnterText: !textDisabled, attached: false, directBot }),
+              ),
     );
 
     // a voice message is recorded in a format every device plays (no mic where the browser can't),
@@ -883,7 +935,7 @@
     // a command that failed says so, as the old trees' toasts do
     async function reportCommand(result: Promise<BotCommandResult>) {
         const failure = botCommandFailure(await result);
-        if (failure !== undefined) toastStore.showFailureToast(failure);
+        if (failure !== undefined) toastStore.showFailureToast(failure, undefined, toastPanel);
     }
 
     // the built-in commands' own screens, for one run from this composer (the client publishes
@@ -907,6 +959,22 @@
                 screen.dialogs.open({ kind: "webhook", chatId: group.id });
             }
         }),
+    );
+    // a bot's ephemeral reply to a command run here, in the composer's banner; it goes with the
+    // chat or thread
+    const ephemeral = new EphemeralReply();
+    $effect(() => {
+        void contextKey;
+        return untrack(() => ephemeral.listen(context));
+    });
+    const ephemeralView = $derived(
+        ephemeral.event === undefined
+            ? undefined
+            : ephemeralReplyView(
+                  ephemeral.event,
+                  botState.externalBots.get(ephemeral.event.botId)?.name,
+                  (content) => client.getContentAsText($_, content),
+              ),
     );
 
     // the @mention picker: for the "@word" being typed, who in this chat can be mentioned (never
@@ -938,7 +1006,7 @@
         const step = fileAttachStep(client, context, file.type, draftAttachment(draft));
         switch (step.kind) {
             case "refused":
-                toastStore.showFailureToast(attachRefusal(step.refusal, $_));
+                toastStore.showFailureToast(attachRefusal(step.refusal, $_), undefined, toastPanel);
                 break;
             case "confirm": {
                 const agreed = draftAttachment(draft);
@@ -971,7 +1039,7 @@
     ) {
         const prepared = await client.prepareAttachment(file, context);
         if (prepared.kind !== "prepared") {
-            toastStore.showFailureToast(attachRefusal(prepared, $_));
+            toastStore.showFailureToast(attachRefusal(prepared, $_), undefined, toastPanel);
             return;
         }
         const content = prepared.content;
@@ -1013,7 +1081,7 @@
     // the client puts the draft back as the edit goes out, and undoes the edit if it fails
     async function saveEdit(context: MessageContext, text: string) {
         if (!(await submitEdit(client, context, draft, text))) {
-            toastStore.showFailureToast(i18nKey("errorEditingMessage"));
+            toastStore.showFailureToast(i18nKey("errorEditingMessage"), undefined, toastPanel);
         }
     }
 
@@ -1036,6 +1104,7 @@
                 context,
                 text,
                 { content: draftAttachment(draft), shown: staged !== null },
+                permitted,
                 mentionedUsers(text, $allUsersStore),
             ),
         );
@@ -1070,13 +1139,20 @@
     const events = $derived(
         thread === undefined ? $eventsStore : threadReplyEvents(thread, $threadEventsStore),
     );
+    // a proposals chat's collapsed proposals run together, and each open one stands alone
+    // (groupProposals); made again as its filters change (the same object, changed), so the
+    // grouper regroups
+    const groupInner = $derived.by(() => {
+        const filters = $filteredProposalsStore;
+        return thread === undefined && hasProposals(chat) ? groupProposals(filters) : undefined;
+    });
     const items = $derived.by((): FlatChatItem[] => {
         const timeline = grouper.group(
             events,
             me,
             chat.kind === "channel" && chat.public,
             $selectedChatExpandedDeletedMessageStore,
-            undefined,
+            groupInner,
             true,
         );
         return flattener.flatten(timeline);
@@ -1303,13 +1379,11 @@
     let stickyTop = $state<number>();
     let stickyDate = $state<bigint>();
 
-    // the chat's first mention of the reader they haven't read, which the list goes to, as the old
-    // CurrentChat works it out: again as messages are read, so it goes once that one is. None in
-    // a thread or where the chat is read only, as in the old trees
+    // the chat's first mention of the reader they haven't read, which the list goes to: again as
+    // messages are read, so it goes once that one is
     const firstUnreadMention = $derived.by(() => {
-        if (thread !== undefined || readonly) return undefined;
         void $messagesRead;
-        return client.getFirstUnreadMention(chat);
+        return findFirstUnreadMention(client, chat, { inThread: thread !== undefined, readonly });
     });
 
     function messagesFor(
@@ -1566,20 +1640,6 @@
         }
     }
 
-    // a message forwarded here (ForwardDialogScreen) goes out as the chat opens, as in the old
-    // trees, so the client can ask for its rules first
-    $effect(() => {
-        if (thread !== undefined) return;
-        const current = chat;
-        void contextKey;
-        untrack(() => {
-            const forwarding = $messageToForwardStore;
-            if (forwarding === undefined) return;
-            messageToForwardStore.set(undefined);
-            client.forwardMessage({ chatId: current.id }, forwarding, "prompt");
-        });
-    });
-
     // the composer starts again from the draft's text when something outside it writes the text
     // (a share taken in below): it reads the draft's text only as it mounts
     let composerGeneration = $state(0);
@@ -1630,7 +1690,8 @@
         const { context, evt } = menu;
         const picked = pickedReaction(item, customEmojis);
         if (picked.kind === "react") {
-            pickerEmoji.picked(item);
+            // Recent keeps it; toggleReaction counts it towards the favourites
+            pickerEmoji.sections.picked(picked.reaction);
             react(context, evt, picked.reaction);
         } else if (picked.kind === "buy") {
             buyingReaction = { item: picked.item, reaction: picked.reaction, context, evt };
@@ -1705,7 +1766,7 @@
             removing.evt,
             removing.url,
         );
-        if (failure !== undefined) toastStore.showFailureToast(failure);
+        if (failure !== undefined) toastStore.showFailureToast(failure, undefined, toastPanel);
     }
 
     // a rich kind's controls (withHandlers), acting where its message is (a swap's accept or
@@ -1716,11 +1777,14 @@
             openMedia,
             openUrl: (url) => window.open(url, "_blank", "noopener"),
             swap: (m, content, action) => startSwap(where, m, content, action),
+            swapDetails: (m, content) => (swapDetails = { sender: m.sender, content }),
             claim,
             claiming: (messageId) => $claimsStore.has(messageId),
             vote: (m, content, next) => vote(where, m, content, next),
+            viewVotes: (m, content) => viewVotes(m, content),
             voteOnProposal: (m, content, adopt) => voteProposal(m, content, adopt),
             openProposal: (content) => window.open(proposalPage(client, content), "_blank", "noopener"),
+            expandProposal: (m) => client.toggleProposalFilterMessageExpansion(m.messageId, true),
             // a result card's Play: today's puzzle of its game (?chit=puzzle:<gameId>)
             playPuzzle: (gameId) => openLinked({ kind: "puzzle", gameId }),
             download,
@@ -1747,8 +1811,52 @@
     ) {
         const rootIndex = context.threadRootMessageIndex;
         if ((await votePoll(client, chat, me, msg, content, next, rootIndex)) === "failed") {
-            toastStore.showFailureToast(i18nKey("poll.voteFailed"));
+            toastStore.showFailureToast(i18nKey("poll.voteFailed"), undefined, toastPanel);
         }
+    }
+
+    // a public poll's who-voted list (never an anonymous poll's: pollVoters), its voters' users
+    // loaded as it opens
+    let votesOf = $state<{ sender: string; content: PollContent }>();
+    const pollVotes = $derived(
+        votesOf === undefined
+            ? undefined
+            : pollVotesList(votesOf.content, { me, sender: votesOf.sender }, $allUsersStore),
+    );
+
+    function viewVotes(msg: Message, content: PollContent) {
+        votesOf = { sender: msg.sender, content };
+        const missing = pollVotesList(content, { me, sender: msg.sender }, $allUsersStore).missing;
+        if (missing.length > 0) void client.getMissingUsers(missing);
+    }
+
+    // a swap offer's details (who took it, its escrow transfers), as the old trees' P2PSwapProgress,
+    // its words without the links they have there
+    let swapDetails = $state<{ sender: string; content: P2PSwapContent }>();
+
+    function swapDetailsText(sender: string, content: P2PSwapContent) {
+        const progress = swapProgress(content);
+        const name = (userId: string) => client.displayName($allUsersStore.get(userId));
+        const values = {
+            token0: content.token0.symbol,
+            token1: content.token1.symbol,
+            amount0: client.formatTokens(content.token0Amount, content.token0.decimals),
+            amount1: client.formatTokens(content.token1Amount, content.token1.decimals),
+            user0: name(sender),
+            user1: progress.takenBy === undefined ? "" : name(progress.takenBy),
+            // the links' targets, dropped with the links
+            token0TxnIn: "",
+            token0TxnOut: "",
+            token1TxnIn: "",
+            token1TxnOut: "",
+        };
+        return {
+            title: $_("p2pSwap.swapTokenTo", { values }),
+            steps: swapTimeline(progress).map((step) => ({
+                ...step,
+                label: withoutLinks($_(step.label, { values })),
+            })),
+        };
     }
 
     // a vote on a proposal (it shows at once); why it didn't go through, in a dialog or a toast, as
@@ -1758,14 +1866,16 @@
     async function voteProposal(msg: Message, content: ProposalContent, adopt: boolean) {
         const result = await voteOnProposal(client, chat.id, msg, content, adopt);
         if (result.kind === "problem") proposalProblem = result.problem;
-        if (result.kind === "failed") toastStore.showFailureToast(result.message);
+        if (result.kind === "failed") {
+            toastStore.showFailureToast(result.message, undefined, toastPanel);
+        }
     }
 
     // a prize claim, from the reader's own click (claimPrize refuses any other)
     async function claim(msg: Message, e: MouseEvent) {
         if (chat.kind === "direct_chat") return;
         const failure = await claimPrizeFromClick(client, chat.id, msg.messageId, e);
-        if (failure !== undefined) toastStore.showFailureToast(failure);
+        if (failure !== undefined) toastStore.showFailureToast(failure, undefined, toastPanel);
     }
 
     // accepting someone's swap offer (Diamond only: anyone else is offered the upgrade, as in the
@@ -1831,9 +1941,13 @@
                 action === "accept" ? content.token1.ledger : content.token0.ledger,
             );
         } else if ($pinNumberErrorMessageStore !== undefined) {
-            toastStore.showFailureToast($pinNumberErrorMessageStore);
+            toastStore.showFailureToast($pinNumberErrorMessageStore, undefined, toastPanel);
         } else {
-            toastStore.showFailureToast(swapFailureMessage(action === "accept"));
+            toastStore.showFailureToast(
+                swapFailureMessage(action === "accept"),
+                undefined,
+                toastPanel,
+            );
         }
     }
 
@@ -2066,13 +2180,25 @@
                     <DailyResultBoard {content} />
                 {/if}
             {/snippet}
-            <!-- the moderation channel's report cards, which the library leaves to the app
-                 (MessageGroup's customContent; L6c) -->
-            {#snippet reportCard(_: number)}
+            <!-- the moderation channel's report cards, a bot's price chart and its game, which the
+                 library leaves to the app (MessageGroup's customContent; L6c, #10806) -->
+            {#snippet customCard(_: number)}
                 {#if content.kind === "moderation_report_content"}
                     <ModerationReportCard {content} onOpenDialog={(d) => screen.dialogs.open(d)} />
                 {:else if content.kind === "reported_message_content"}
                     <ReportedMessageCard {content} />
+                {:else if content.kind === "price_chart_content"}
+                    <PriceChartCard {content} />
+                {:else if content.kind === "mini_app_content"}
+                    <!-- its game is fixed for the card's life -->
+                    {#key msg.messageId}
+                        <MiniAppCard
+                            {content}
+                            messageContext={where}
+                            messageId={msg.messageId}
+                            senderId={msg.sender}
+                            blockLevelMarkdown={msg.blockLevelMarkdown} />
+                    {/key}
                 {/if}
             {/snippet}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -2103,6 +2229,7 @@
                     avatarBadge={row.avatarBadge}
                     showAvatar={item.first}
                     showName={showsSenderName(item.first, chat.kind === "direct_chat")}
+                    botBadge={sentByBot(msg) ? $_("bots.badge") : undefined}
                     avatarSpace
                     endsRun={item.last}
                     onSenderClick={(el) =>
@@ -2140,8 +2267,10 @@
                     messages={messagesFor(row, body, markdown !== undefined, evt, offers, preview)}
                     customContent={row.message.kind === "custom"
                         ? {
-                              moderation_report_content: reportCard,
-                              reported_message_content: reportCard,
+                              moderation_report_content: customCard,
+                              reported_message_content: customCard,
+                              price_chart_content: customCard,
+                              mini_app_content: customCard,
                           }
                         : undefined}
                 />
@@ -2202,9 +2331,11 @@
 
 {#snippet messageComposer()}
     {#if composerShown}
-        <!-- the chat's own composer is what the toasts and the achievement toast play above
-             (bottomAnchors); a thread's isn't -->
-        <div class="composer" {@attach thread === undefined && bottomAnchorFor("composer")}>
+        <!-- the chat's own composer, or a thread's in the right column: what the toasts and the
+             achievement toast play above (bottomAnchors) -->
+        <div
+            class="composer"
+            {@attach bottomAnchorFor(thread === undefined ? "composer" : "rightComposer")}>
             <!-- one composer per chat or thread: it starts from that one's draft (again once
                  a share writes its text: composerGeneration) -->
             {#key `${contextKey}#${composerGeneration}`}
@@ -2226,7 +2357,10 @@
                     draft={composerStartText(draft)}
                     typingNames={typingAt === "strip" ? typingNames : []}
                     {notice}
+                    ephemeral={ephemeralView}
+                    onCloseEphemeral={() => ephemeral.close()}
                     {placeholder}
+                    {textDisabled}
                     enterSends={$enterSend}
                     convertEmoticons={$convertEmoticons}
                     autofocus={focusEntryOnOpen($screenWidth, isTouchOnlyDevice)}
@@ -2384,7 +2518,23 @@
     {/if}
 {/if}
 {#if viewing !== undefined}
-    <MediaViewer content={viewing} onClose={() => (viewing = undefined)} />
+    <MediaViewer
+        {events}
+        {ctx}
+        opened={viewing}
+        actions={viewerActions}
+        onClose={() => (viewing = undefined)}
+    />
+{/if}
+{#if pollVotes !== undefined}
+    <PollVotesDialog votes={pollVotes} onClose={() => (votesOf = undefined)} />
+{/if}
+{#if swapDetails !== undefined}
+    {@const details = swapDetailsText(swapDetails.sender, swapDetails.content)}
+    <SwapDetailsDialog
+        title={details.title}
+        steps={details.steps}
+        onClose={() => (swapDetails = undefined)} />
 {/if}
 
 <style lang="scss">
