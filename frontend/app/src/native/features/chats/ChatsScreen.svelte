@@ -97,6 +97,7 @@
         GETTING_STARTED_STEPS,
         gettingStarted,
         gettingStartedClosed,
+        hasOwnPhoto,
         type GettingStarted,
     } from "./gettingStarted.adapter";
 
@@ -208,7 +209,7 @@
             user: $currentUserStore,
             now: Date.now(),
             closed: closedBy === me || gettingStartedClosed(closedStorage, me),
-            hasPhoto: () => $allUsersStore.get(me)?.blobUrl !== undefined,
+            hasPhoto: () => hasOwnPhoto($allUsersStore.get(me)),
             chats: () => $allChatsStore.values(),
             chit: $chitStateStore,
         });

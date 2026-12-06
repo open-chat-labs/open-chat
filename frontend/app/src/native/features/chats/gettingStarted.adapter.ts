@@ -1,4 +1,4 @@
-import type { ChatSummary, ChitState, CreatedUser, Metrics } from "@client";
+import type { ChatSummary, ChitState, CreatedUser, DataContent, Metrics } from "@client";
 import { configKeys } from "@shared";
 import type { LocalScreen } from "../../router/locations";
 
@@ -73,6 +73,16 @@ export function gettingStarted(inputs: GettingStartedInputs): GettingStarted {
 /** Created less than 14 days ago (an anonymous user's dateCreated is 0: never new). */
 export function isNewAccount(dateCreated: bigint, now: number): boolean {
     return dateCreated > 0n && now - Number(dateCreated) < NEW_ACCOUNT_MS;
+}
+
+/**
+ * The user has a photo of their own: one saved (blobReference) or one just uploaded on this device
+ * (blobData). Not blobUrl: without a photo it's the user's identicon.
+ */
+export function hasOwnPhoto(
+    user: Pick<DataContent, "blobReference" | "blobData"> | undefined,
+): boolean {
+    return user?.blobReference !== undefined || user?.blobData !== undefined;
 }
 
 /**

@@ -4,6 +4,7 @@ import {
     closeGettingStarted,
     gettingStarted,
     gettingStartedClosed,
+    hasOwnPhoto,
     NEW_ACCOUNT_MS,
     type ClosedStorage,
     type GettingStartedInputs,
@@ -88,5 +89,12 @@ describe("getting started card", () => {
                 inputs({ hasPhoto: () => true, chats: () => [chat("me")], chit: { maxStreak: 1 } }),
             ),
         ).toMatchObject({ done: 3, allDone: true });
+
+        // a new account's blobUrl is its identicon: only a saved or just-uploaded photo counts
+        expect(hasOwnPhoto({ blobUrl: "/identicon/me" } as Parameters<typeof hasOwnPhoto>[0])).toBe(
+            false,
+        );
+        expect(hasOwnPhoto({ blobReference: { blobId: 1n, canisterId: "c" } })).toBe(true);
+        expect(hasOwnPhoto({ blobData: new Uint8Array([1]) })).toBe(true);
     });
 });
