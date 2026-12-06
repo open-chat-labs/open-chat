@@ -23,7 +23,7 @@
     import { closeRightColumn } from "../app/rightPanel";
     import type { RightRegion, ScreenProps } from "../app/screens";
     import { dmChatProps, dmLoadingProps, dmPanelProps } from "./dm.adapter";
-    import { profileAvatarUrl } from "../profile/profile.adapter";
+    import { profileAvatarUrl } from "@src/logic/profile/profileAvatar";
     import { favouriteDm, muteDm, setDmDisappearing } from "@src/logic/chats/dmSettings";
     import { OFFERED_MUTE_SPANS } from "@src/logic/chats/muteChat";
 

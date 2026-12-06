@@ -60,7 +60,7 @@
         <audio autoplay playsinline src={ringtoneUrl}></audio>
     {/if}
     <div class="ring" data-mode="dark" role="alertdialog" aria-label={ring.line}>
-        <Avatar url={ring.avatarUrl} size={48} />
+        <Avatar url={ring.avatarUrl} initial={ring.initial} color={ring.color} size={48} />
         <span class="text">
             <span class="name">{ring.name}</span>
             <span class="line">{ring.line}</span>

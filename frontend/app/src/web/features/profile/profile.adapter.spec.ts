@@ -1,7 +1,5 @@
 import {
     AuthProvider,
-    OPENCHAT_BOT_AVATAR_URL,
-    OPENCHAT_BOT_USER_ID,
     type CommunitySummary,
     type LinkedAuthenticationPrincipal,
     type Metrics,
@@ -16,7 +14,6 @@ import {
     signinMethodsProps,
     storageProps,
     chatSettingsProps,
-    profileAvatarUrl,
     profileProps,
     ringtoneKeyOf,
     statsProps,
@@ -233,25 +230,5 @@ describe("the profile dialog's props", () => {
             code: "ABC123",
             expiresAt: 1_700_000_000_000,
         });
-    });
-});
-
-describe("someone's own picture from their profile", () => {
-    const pattern = "https://{canisterId}.raw.icp0.io/{blobType}";
-
-    test("is their avatar", () => {
-        expect(profileAvatarUrl(pattern, "rturd-qaaaa-aaaaf-aabaq-cai", 7n)).toBe(
-            "https://rturd-qaaaa-aaaaf-aabaq-cai.raw.icp0.io/avatar/7",
-        );
-    });
-
-    test("is none without one (their swatch), not a generated identicon", () => {
-        expect(profileAvatarUrl(pattern, "rturd-qaaaa-aaaaf-aabaq-cai", undefined)).toBeUndefined();
-    });
-
-    test("is a system user's fixed picture", () => {
-        expect(profileAvatarUrl(pattern, OPENCHAT_BOT_USER_ID, undefined)).toBe(
-            OPENCHAT_BOT_AVATAR_URL,
-        );
     });
 });

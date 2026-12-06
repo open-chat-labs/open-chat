@@ -16,6 +16,7 @@
         platformModeratorStore,
         toMonthYearString,
         userBadges,
+        ownUserAvatarUrl,
         type BlockContext,
         type OpenChat,
     } from "@client";
@@ -82,6 +83,8 @@
     const block = $derived(cardBlock?.current);
 
     const user = $derived(shownId === undefined ? undefined : $allUsersStore.get(shownId));
+    // their own picture, else their swatch (no identicon), as the web's
+    const photoUrl = $derived(ownUserAvatarUrl(user));
     const isBot = $derived(user?.kind === "bot");
 
     // suspend or unsuspend, for a platform moderator only, as the web's user card: as the users
@@ -117,8 +120,8 @@
     {#if shown !== undefined && shownId !== undefined}
         <div class="profile">
             <div class="identity">
-                {#if user?.blobUrl !== undefined}
-                    <img class="photo" src={user.blobUrl} alt="" />
+                {#if photoUrl !== undefined}
+                    <img class="photo" src={photoUrl} alt="" />
                 {:else}
                     <Avatar size={72} color={senderColor(shownId)} />
                 {/if}

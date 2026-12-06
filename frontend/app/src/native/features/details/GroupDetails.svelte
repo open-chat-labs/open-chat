@@ -30,6 +30,7 @@
         selectedChatRulesStore,
         selectedCommunityRulesStore,
         selectedCommunitySummaryStore,
+        ownUserAvatarUrl,
         type GroupCreation,
         type MultiUserChat,
         type OpenChat,
@@ -150,7 +151,7 @@
     );
     const faces = $derived(
         members.slice(0, 4).map((m) => ({
-            src: m.blobUrl,
+            src: ownUserAvatarUrl(m),
             grad: AVATAR_GRADIENTS[senderColor(m.userId)],
         })),
     );

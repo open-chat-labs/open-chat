@@ -1,4 +1,4 @@
-import { buildUserAvatarUrl, type UserSummary } from "@client";
+import { type UserSummary } from "@client";
 import { languageFlag } from "@openchat/ui/src/lib/languages";
 import type { UsernameStatus } from "@src/logic/profile/usernameCheck.svelte";
 import type { FormReferrer } from "@src/logic/auth/signUpForm.svelte";
@@ -59,14 +59,6 @@ export function linkButton(
 /** A person's name as the start shows it: their display name, else their username. */
 export function personName(user: Pick<UserSummary, "displayName" | "username">): string {
     return user.displayName ?? user.username;
-}
-
-/** A person's photo: theirs, else their identicon (blobUrlPattern is the build's). */
-export function personAvatarUrl(
-    user: Pick<UserSummary, "userId" | "blobUrl">,
-    blobUrlPattern: string,
-): string {
-    return user.blobUrl ?? buildUserAvatarUrl(blobUrlPattern, user.userId);
 }
 
 /** The first word of a person's name ("Lucy" for "Lucy Park"). */

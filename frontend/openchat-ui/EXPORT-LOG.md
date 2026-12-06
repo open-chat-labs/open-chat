@@ -1712,3 +1712,8 @@
 - `meta.json`: the new component.
 - Used by the app: the native Chats screen, for an account under 14 days old, with three steps (the recovery phrase step waits on a backend).
 - Not in the design export: to take back to it.
+
+## 2026-12-06 — Avatar: `initial` (#10913), by hand
+- `Avatar`: new `initial` (optional, none by default): a letter on the gradient where there is no image, or the image fails to load, at 40% of the size, 700 weight, in AvatarStack's ink on the gradients. `meta.json` updated.
+- Used by the app: the incoming call card in both new trees, which shows the chat's picture, else the initial of the person's or group's name, where it used to show an identicon or the default group picture.
+- Not in the design export: to take back to it.

@@ -6,6 +6,7 @@ import {
     type UserSummary,
     type VideoCallType,
 } from "@client";
+import { chatHeaderAvatar, type Swatch } from "@src/logic/chats/chatRow";
 import type { IncomingVideoCall } from "@src/stores/video";
 import { videoCallChat } from "./callChat";
 
@@ -46,6 +47,21 @@ export function ringActions(call: RingingCall, handlers: RingHandlers) {
     };
 }
 
+/** A ringing call's card: what `ringCard` gives it. */
+export type RingCard = {
+    name: string;
+    /**
+     * The chat's own picture, as its header has it (`chatHeaderAvatar`): a DM's user's photo, a
+     * group's avatar, a channel's own else its community's. None without one: `initial` on `color`.
+     */
+    avatarUrl: string | undefined;
+    /** The first letter of the person's name in a DM, else of the group's or channel's. */
+    initial: string;
+    color: Swatch;
+    line: string;
+    caller: string;
+};
+
 /**
  * What a ringing call's card says: the chat's name and picture, and who is calling, with the line
  * for its kind (an app string key, `{name}` the caller). Undefined until the chat and the caller
@@ -55,21 +71,35 @@ export function ringActions(call: RingingCall, handlers: RingHandlers) {
 export function ringCard(
     client: Pick<
         OpenChat,
-        "lookupChatSummary" | "displayName" | "userAvatarUrl" | "groupAvatarUrl"
+        | "lookupChatSummary"
+        | "displayName"
+        | "userAvatarUrl"
+        | "groupAvatarUrl"
+        | "tryGetNervousSystem"
+        | "getCommunityForChannel"
     >,
     call: IncomingVideoCall,
     users: ReadonlyMap<string, UserSummary>,
     communities: {
         get(id: { kind: "community"; communityId: string }): CommunitySummary | undefined;
     },
-): { name: string; avatarUrl: string; line: string; caller: string } | undefined {
+): RingCard | undefined {
     const chat = client.lookupChatSummary(call.chatId);
     const initiator = users.get(call.userId);
     if (chat === undefined || chatRestricted(chat) || initiator === undefined) return undefined;
-    const { name, avatarUrl } = videoCallChat(client, chat, users, communities);
+    const { name } = videoCallChat(client, chat, users, communities);
+    const community =
+        chat.kind === "channel"
+            ? communities.get({ kind: "community", communityId: chat.id.communityId })
+            : undefined;
+    const avatar = chatHeaderAvatar(client, chat, users, community);
+    // a channel's card is named "Community > Channel": its initial is the channel's
+    const own = chat.kind === "direct_chat" ? name : chat.name;
     return {
         name,
-        avatarUrl,
+        avatarUrl: avatar.url,
+        initial: (Array.from(own)[0] ?? "").toUpperCase(),
+        color: avatar.color,
         line: call.callType === "audio" ? "videoCall.audioRemoteStart" : "videoCall.remoteStart",
         caller: client.displayName(initiator),
     };

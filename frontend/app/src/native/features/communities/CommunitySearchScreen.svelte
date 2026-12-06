@@ -14,6 +14,7 @@
         type ChannelMatch,
         type OpenChat,
     } from "@client";
+    import { groupAvatarLookups } from "@src/logic/chats/chatRow";
     import { searchTerm } from "@src/logic/chats/chatSearch";
     import { TermSearch } from "@src/logic/chats/termSearch.svelte";
     import { navigate } from "@src/utils/navigation";
@@ -73,13 +74,16 @@
         return results.kind === "found" && results.term === term ? results.found : [];
     });
 
+    // a channel's picture is its own, else the community's, as the chat list's rows
+    const groups = $derived(groupAvatarLookups(client, community));
     const rows = $derived({
-        joined: joinedChannelRows(joined, term, members),
+        joined: joinedChannelRows(joined, term, members, groups),
         others: otherChannelRows(
             foundChannels,
             { has: (id) => joinedKeys.has(channelKey(id)) },
             term,
             members,
+            groups,
         ),
     });
 

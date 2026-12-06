@@ -1,8 +1,6 @@
 import {
     AuthProvider,
-    buildUserAvatarUrl,
     ONE_MB,
-    ownUserAvatarUrl,
     type AccountLinkingCode,
     type BotClientConfigData,
     type LinkedAuthenticationPrincipal,
@@ -27,19 +25,6 @@ import { storedRingtoneKey, type RingtoneKey } from "@src/stores/ringtone.svelte
 /** An image as the dialog draws its avatar and cover: a CSS background. */
 export function cssImage(url: string): string {
     return `url("${url}") center / cover no-repeat`;
-}
-
-/**
- * Someone's own picture from their profile (`ownUserAvatarUrl`): their avatar, a system user's
- * fixed picture, or none, where the new web UI shows their swatch (the user's decision,
- * 2026-11-10) and the old trees a generated identicon.
- */
-export function profileAvatarUrl(
-    blobUrlPattern: string,
-    userId: string,
-    avatarId: bigint | undefined,
-): string | undefined {
-    return ownUserAvatarUrl({ blobUrl: buildUserAvatarUrl(blobUrlPattern, userId, avatarId) });
 }
 
 export type ProfileImages = {

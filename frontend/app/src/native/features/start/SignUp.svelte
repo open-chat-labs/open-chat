@@ -10,13 +10,20 @@
      them. Going back gives up a sign-up in flight and signs
      out an identity it left without an account (abandonSignIn). -->
 <script lang="ts">
+    import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import AnchoredMenu from "@openchat/ui/src/native/AnchoredMenu.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import { abandonSignIn } from "@src/logic/auth/signUp";
     import { SignUpForm } from "@src/logic/auth/signUpForm.svelte";
     import { navigate } from "@src/utils/navigation";
-    import { i18nKey, routeForChatIdentifier, type OpenChat, type UserSummary } from "@client";
+    import {
+        i18nKey,
+        ownUserAvatarUrl,
+        routeForChatIdentifier,
+        type OpenChat,
+        type UserSummary,
+    } from "@client";
     import { toastStore } from "@src/stores/toast";
     import { AVATAR_SIZE, cropImage, readImageFile, type CropArea } from "@src/utils/imageCrop";
     import { keyboard } from "@stores/keyboard.svelte";
@@ -26,11 +33,10 @@
     import { useOverlay, type Overlays } from "../../shell/overlays.svelte";
     import AvatarCropSheet from "./AvatarCropSheet.svelte";
     import ReferrerSheet from "./ReferrerSheet.svelte";
-    import { blobUrlPattern } from "@src/utils/openchatClient";
+    import { swatchFor } from "@src/logic/swatch";
     import type { ReferrerSource } from "@src/logic/auth/signUpForm.svelte";
     import {
         emailNote,
-        personAvatarUrl,
         referrerCard,
         usernameNote,
         type FieldNote,
@@ -250,7 +256,11 @@
     {/if}
     {#if card !== undefined && form.referrer !== undefined}
         <div class="referrer">
-            <img class="photo" src={personAvatarUrl(form.referrer.user, blobUrlPattern)} alt="" />
+            <Avatar
+                size={40}
+                color={swatchFor(form.referrer.user.userId)}
+                url={ownUserAvatarUrl(form.referrer.user)}
+            />
             <span class="who">
                 <span class="title">{text(card.title)}</span>
                 <span class="sub">{text(card.sub)}</span>
@@ -505,14 +515,6 @@
         border-radius: var(--radius-xl);
         background: var(--surface-1);
         box-shadow: inset 0 0 0 1px var(--line-1);
-    }
-
-    .photo {
-        flex: none;
-        width: 40px;
-        height: 40px;
-        border-radius: var(--radius-circle);
-        object-fit: cover;
     }
 
     .who {

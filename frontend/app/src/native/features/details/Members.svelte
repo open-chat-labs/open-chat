@@ -36,6 +36,7 @@
         ROLE_OWNER,
         selectedCommunitySummaryStore,
         usersFromIds,
+        ownUserAvatarUrl,
         type BlockContext,
         type MemberRole,
         type MemberTab,
@@ -188,7 +189,7 @@
                 role: m.role,
                 name: m.displayName ?? m.username,
                 username: m.username,
-                photoUrl: m.blobUrl,
+                photoUrl: ownUserAvatarUrl(m),
                 isMe: m.userId === me,
             }));
     });
@@ -473,7 +474,7 @@
                 <MemberListRow
                     {name}
                     username={user.username}
-                    photoUrl={user.blobUrl}
+                    photoUrl={ownUserAvatarUrl(user)}
                     color={senderColor(user.userId)}
                     {isMe}
                     onOpen={() => (profile = { userId: user.userId, name, isMe })}

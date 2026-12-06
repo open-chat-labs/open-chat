@@ -1,4 +1,9 @@
-import type { ChannelIdentifier, ChannelMatch } from "@client";
+import {
+    ownGroupAvatarUrl,
+    type ChannelIdentifier,
+    type ChannelMatch,
+    type GroupAvatarLookups,
+} from "@client";
 import { resultSection, splitAtMatch, type ResultSection } from "@src/logic/chats/chatSearch";
 import { canReadChannel, otherChannels } from "@src/logic/communities/otherChannels";
 import { swatchFor } from "@src/logic/swatch";
@@ -9,14 +14,23 @@ import type { ResultRow } from "../chats/chats.adapter";
 // explore_channels, the old desktop's Browse channels), in the Chats tab's search's rows and
 // sections. The app has no search of a community's messages (a chat's search is one chat's).
 
-type Channel = { id: ChannelIdentifier; name: string; memberCount: number };
+type Channel = { id: ChannelIdentifier; name: string; memberCount: number; blobUrl?: string };
 
 /** A channel's key: its row's id. */
 export function channelKey(id: ChannelIdentifier): string {
     return `${id.communityId}/${id.channelId}`;
 }
 
-function channelRow(channel: Channel, term: string, members: (count: number) => string): ResultRow {
+/**
+ * A channel's row. Its picture is its own, else its community's (`ownGroupAvatarUrl` with the
+ * screen's `groups`), as the chat list's rows have it.
+ */
+function channelRow(
+    channel: Channel,
+    term: string,
+    members: (count: number) => string,
+    groups: GroupAvatarLookups,
+): ResultRow {
     const key = channelKey(channel.id);
     return {
         id: key,
@@ -25,6 +39,7 @@ function channelRow(channel: Channel, term: string, members: (count: number) => 
         subMarkdown: false,
         kind: "channel",
         color: swatchFor(key),
+        avatarUrl: ownGroupAvatarUrl(channel, groups),
     };
 }
 
@@ -33,11 +48,12 @@ export function joinedChannelRows(
     channels: readonly Channel[],
     term: string,
     members: (count: number) => string,
+    groups: GroupAvatarLookups,
 ): ResultRow[] {
     return channels
         .filter((c) => term !== "" && c.name.toLowerCase().includes(term))
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map((c) => channelRow(c, term, members));
+        .map((c) => channelRow(c, term, members, groups));
 }
 
 /**
@@ -49,10 +65,11 @@ export function otherChannelRows(
     joined: { has: (id: ChannelIdentifier) => boolean },
     term: string,
     members: (count: number) => string,
+    groups: GroupAvatarLookups,
 ): ResultRow[] {
     return otherChannels(found, joined)
         .filter(canReadChannel)
-        .map((c) => channelRow(c, term, members));
+        .map((c) => channelRow({ ...c, blobUrl: c.avatar.blobUrl }, term, members, groups));
 }
 
 export const COMMUNITY_SEARCH_SECTIONS = ["joined", "others"] as const;

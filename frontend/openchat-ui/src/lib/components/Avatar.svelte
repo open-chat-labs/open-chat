@@ -1,7 +1,8 @@
 <!-- Gradient avatar placeholder with an optional online dot. shape: circle | squircle (radius = a third of the size).
      url: an image (an uploaded avatar) over the gradient, which shows while it loads and if it fails to.
      suspended: the face dimmed, with a red ban mark where the online dot sits (and no online dot).
-     loading: whose face it is isn't known yet: Skeleton's shimmer in its place (no colour, image, dot or mark). -->
+     loading: whose face it is isn't known yet: Skeleton's shimmer in its place (no colour, image, dot or mark).
+     initial: a letter on the gradient where there's no image (none by default). -->
 <script lang="ts" module>
   import { AVATAR_GRADIENTS as GRADIENTS } from '../avatarGradients';
   /** The avatar swatches' gradients, for a host drawing a face the same colour elsewhere (a picker's tile). */
@@ -20,9 +21,11 @@
     suspended?: boolean;
     /** Whose face it is isn't known yet (a user still loading): Skeleton's shimmer, without colour, image, dot or mark. */
     loading?: boolean;
+    /** A letter (a name's initial) on the gradient where there's no image, or it fails to load. None by default. */
+    initial?: string;
   }
 
-  let { size = 42, shape = 'circle', color = 'violet', online = false, url, suspended = false, loading = false }: Props = $props();
+  let { size = 42, shape = 'circle', color = 'violet', online = false, url, suspended = false, loading = false, initial = '' }: Props = $props();
 
   const big = $derived(size >= 60);
   // the image that failed to load: a new url is tried
@@ -42,6 +45,8 @@
       <!-- nothing on the shimmer -->
     {:else if image}
       <img class="image" src={image} alt="" loading="lazy" draggable="false" onerror={() => (failed = image)} />
+    {:else if initial}
+      <span class="initial" style:font-size="{Math.round(size * 0.4)}px" aria-hidden="true">{initial}</span>
     {/if}
     {#if online && !suspended && !loading}
       <span class="dot" class:big></span>
@@ -77,6 +82,14 @@
     height: 100%;
     border-radius: inherit;
     object-fit: cover;
+  }
+
+  // on the gradient, as AvatarStack's initials
+  .initial {
+    font-weight: 700;
+    line-height: 1;
+    font-family: var(--font-sans);
+    color: #0e0e12;
   }
 
   // Skeleton's shimmer (a still tint under reduced motion)

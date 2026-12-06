@@ -53,6 +53,8 @@ describe("an incoming call's card", () => {
         displayName: () => "Caller",
         userAvatarUrl: () => "",
         groupAvatarUrl: () => "",
+        tryGetNervousSystem: () => undefined,
+        getCommunityForChannel: () => undefined,
     };
     const users = new Map([["caller", { kind: "user", userId: "caller" } as UserSummary]]);
     const ringFrom = (groupId: string) => ({
@@ -60,6 +62,26 @@ describe("an incoming call's card", () => {
         userId: "caller",
         messageId: 1n,
         callType: "default" as const,
+    });
+
+    /**
+     * Invariant: the incoming call card shows the caller's photo, else their initial (never an
+     * identicon or the default group picture).
+     */
+    test("shows the chat's own picture, else the initial of its name", () => {
+        const pictured = { ...group("pictured", 0), blobUrl: "pictured.png" };
+        chats.push(pictured);
+        try {
+            expect(ringCard(client, ringFrom("pictured"), users, new Map())).toMatchObject({
+                avatarUrl: "pictured.png",
+            });
+            expect(ringCard(client, ringFrom("fine"), users, new Map())).toMatchObject({
+                avatarUrl: undefined,
+                initial: "F",
+            });
+        } finally {
+            chats.pop();
+        }
     });
 
     test("names the group outside an app store build, restricted or not", () => {
