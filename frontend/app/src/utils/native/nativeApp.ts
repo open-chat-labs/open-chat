@@ -18,8 +18,8 @@ import {
     expectPushNotifications,
 } from "./notification_channels";
 import { expectPushDeviceRefresh, registerPushDevice, unregisterPushDevice } from "./push_device";
-import { releaseNotificationsReadElsewhere } from "./read_elsewhere";
-import { expectShareTarget, handleShareTarget, type PickShareChat } from "./share_target";
+import { releaseNotificationsOnOpen, releaseNotificationsReadElsewhere } from "./read_elsewhere";
+import { expectShareTarget, handleShareTarget } from "./share_target";
 import { detectShellFileSharing } from "./shellShare.svelte";
 
 // The native apps' (Tauri) setup, shared by the App trees that run in them (components_mobile
@@ -35,14 +35,9 @@ let nativeSetupDone = false;
 /**
  * Sets up push notifications and the native event listeners, then tells the shell the app is
  * ready. Call on every login in a native app (it does nothing elsewhere). `videoBridgeUrl` is the
- * build's (utils/openchatClient), if it has one. `pickShareChat` is where a share from another app
- * goes when it's for no chat in particular: components_mobile's picker by default.
+ * build's (utils/openchatClient), if it has one.
  */
-export function setupNativeApp(
-    client: OpenChat,
-    videoBridgeUrl: string | undefined,
-    pickShareChat?: PickShareChat,
-): void {
+export function setupNativeApp(client: OpenChat, videoBridgeUrl: string | undefined): void {
     if (!client.isNativeApp()) {
         return;
     }
@@ -78,7 +73,7 @@ export function setupNativeApp(
         // Listen for content shared into OpenChat from the system share sheet
         // (or via a Direct Share chat shortcut). Cold-start shares are queued
         // by the native side and delivered once svelteReady fires below.
-        expectShareTarget((share) => handleShareTarget(client, share, pickShareChat)),
+        expectShareTarget((share) => handleShareTarget(client, share)),
 
         // Listen for deep links (e.g. https://oc.app/group/xyz tapped from another app).
         // Cold-start deep links are queued by MainActivity and delivered once svelteReady fires.
@@ -128,6 +123,8 @@ export function setupNativeApp(
     // Chats read on another device lose their notifications once the chats catch up after the
     // app starts or comes back to the foreground
     releaseNotificationsReadElsewhere();
+    // and a chat's, or a thread's, as it's opened
+    releaseNotificationsOnOpen();
     // Whether the message menu can offer Share for media, which an older shell can't
     detectShellFileSharing();
 

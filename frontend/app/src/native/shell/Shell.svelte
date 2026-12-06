@@ -55,6 +55,8 @@
     import ScreenHost from "../features/app/ScreenHost.svelte";
     import CallHost from "../features/call/CallHost.svelte";
     import AchievementToastHost from "../features/chit/AchievementToastHost.svelte";
+    import FullScreenRingAlert from "../features/call/FullScreenRingAlert.svelte";
+    import AppShareSheet from "../features/share/AppShareSheet.svelte";
     import { screenModules, type ScreenContext } from "../features/app/screens";
     import { messagesIn, messagesShown } from "../features/conversation/messagesIn";
     import { StartStack, startEntry, startStepFor } from "../features/start/startStack.svelte";
@@ -784,6 +786,10 @@
             floor={toastFloor}
             onOpen={() => void push({ kind: "achievements" })} />
         <Toasts above={toastsAbove(stacks.steps, barHidden)} floor={toastFloor} queue={toasts} />
+
+        <!-- a share from another app, for the chat the user picks -->
+        <AppShareSheet {overlays} />
+        <FullScreenRingAlert {overlays} />
     </div>
 {:else if location.area === "signed_out"}
     <div class="outside">

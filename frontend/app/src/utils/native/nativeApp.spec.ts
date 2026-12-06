@@ -32,13 +32,19 @@ vi.mock("./share_target", () => ({
     expectShareTarget: vi.fn(async () => undefined),
     handleShareTarget: vi.fn(),
 }));
-vi.mock("./read_elsewhere", () => ({ releaseNotificationsReadElsewhere: vi.fn() }));
+vi.mock("./read_elsewhere", () => ({
+    releaseNotificationsReadElsewhere: vi.fn(),
+    releaseNotificationsOnOpen: vi.fn(),
+}));
 vi.mock("@stores/chatShortcuts", () => ({
     clearChatShortcuts: vi.fn(),
     startChatShortcutPusher: vi.fn(),
 }));
 vi.mock("@stores/video", () => ({ activeVideoCall: { applyNativeControl: vi.fn() } }));
-vi.mock("./read_elsewhere", () => ({ releaseNotificationsReadElsewhere: vi.fn() }));
+vi.mock("./read_elsewhere", () => ({
+    releaseNotificationsReadElsewhere: vi.fn(),
+    releaseNotificationsOnOpen: vi.fn(),
+}));
 const language = vi.hoisted(() => ({ followLanguageInShell: vi.fn() }));
 vi.mock("./appLanguage", () => language);
 // The real module, so a new import in nativeApp doesn't break this spec

@@ -9150,8 +9150,12 @@ export class OpenChat {
         return querystringReferralCodeStore.value ?? undefined;
     }
 
-    captureReferralCode(): boolean {
-        const code = this.#extractReferralCodeFromPath();
+    /**
+     * Keeps the referral code in the URL's `ref`, or `code` when given (the `ref` of an invite link
+     * a native app was opened with, before the URL has it), for a sign-up to send. Whether it kept
+     * a new one.
+     */
+    captureReferralCode(code: string | undefined = this.#extractReferralCodeFromPath()): boolean {
         let captured = false;
         // A referral code is the referrer's user id; anything else (a username typed into the
         // link) would fail Principal.fromText the moment we looked the referrer up

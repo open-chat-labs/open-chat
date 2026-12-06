@@ -263,6 +263,7 @@ export function locationFor(
             return tabs("communities", url, [
                 ...communitySteps(route.communityId, context),
                 ...threadsStep({ kind: "community", id: route.communityId }, query),
+                ...(query.has("usergroup") ? [communityMembersStep(route.communityId)] : []),
             ]);
         case "communities_route":
         case "welcome_route":
@@ -515,7 +516,42 @@ function chatSteps(route: ChatRoute, query: URLSearchParams): StackStep[] {
         return [...listed, { ...thread, url: `${thread.url}&threads` }];
     }
     const conversation = step(`conversation:${chat}`, { kind: "conversation", route }, base);
-    return [...listed, conversation, ...(thread === undefined ? [] : [thread])];
+    return [
+        ...listed,
+        conversation,
+        ...(thread === undefined ? [] : [thread]),
+        ...mentionMembersSteps(route.chatId, base, query),
+    ];
+}
+
+// What a mention's link opens over its chat (the web's members in the right column): `?everyone`
+// the chat's members, `?usergroup=` its community's (a user group is a community's)
+function mentionMembersSteps(
+    chatId: ChatIdentifier,
+    base: string,
+    query: URLSearchParams,
+): StackStep[] {
+    if (query.has("everyone") && chatId.kind !== "direct_chat") {
+        return [
+            step(
+                `members:${chatKey(chatId)}`,
+                { kind: "chat_members", chatId },
+                `${base}?everyone`,
+            ),
+        ];
+    }
+    if (query.has("usergroup") && chatId.kind === "channel") {
+        return [communityMembersStep({ kind: "community", communityId: chatId.communityId })];
+    }
+    return [];
+}
+
+function communityMembersStep(communityId: CommunityIdentifier): StackStep {
+    return step(
+        `community_members:${communityId.communityId}`,
+        { kind: "community_members", communityId },
+        `${communityUrl(communityId)}?usergroup`,
+    );
 }
 
 // The wallet's pages: a token's, and Send / Receive / Swap over the token they started from

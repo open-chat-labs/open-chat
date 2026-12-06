@@ -124,6 +124,9 @@ native/
     threads/         the followed threads of a scope (`?threads`, ThreadsScreen); a thread itself
                      is the conversation's screen for it (`thread`: ThreadPanel around its list
                      and composer)
+    share/           Share to chat's sheet (ShareToChatSheet), for a puzzle's result and for what
+                     another app shared for no chat in particular (AppShareSheet, from
+                     pendingShareStore: the chat picked gets it in its draft)
     start/           the signed-out start (sign in and onboarding, N4): Welcome, Welcome back,
                      Link to your account, Pick a username (its photo's crop sheet, the referrer
                      sheet), on a stack of their own (startStack.svelte.ts), loaded when

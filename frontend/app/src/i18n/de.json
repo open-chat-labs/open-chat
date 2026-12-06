@@ -2127,7 +2127,6 @@
             },
             "latestCall": "Zur neuesten Nachricht. Ein Anruf läuft"
         },
-        "shareUnavailable": "Das Teilen aus anderen Apps in OpenChat ist in dieser Version noch nicht verfügbar.",
         "start": {
             "welcome": {
                 "controls": "Darstellung und Sprache",

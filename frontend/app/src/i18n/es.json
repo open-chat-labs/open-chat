@@ -2127,7 +2127,6 @@
             },
             "latestCall": "Ir al último mensaje. Hay una llamada en curso"
         },
-        "shareUnavailable": "Compartir en OpenChat desde otras aplicaciones aún no está disponible en esta versión.",
         "start": {
             "welcome": {
                 "controls": "Apariencia e idioma",

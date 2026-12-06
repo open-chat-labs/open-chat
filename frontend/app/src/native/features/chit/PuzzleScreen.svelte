@@ -4,7 +4,7 @@
      puzzle; "How to play" otherwise)
      over a play session (PuzzlePlay). It waits for today's puzzles to load (a
      link can land before the first fetch), says so when there's none, and makes a new session for
-     another game. Share to chat opens the chat sheet (PuzzleShareSheet) over it: the chat picked
+     another game. Share to chat opens the chat sheet (ShareToChatSheet) over it: the chat picked
      takes the result card into its draft (sharedToChatStore, as the web's share; the conversation
      takes it) and opens, asking first in place of a staged payment (shareStep); nothing is sent
      until the user sends it. The design's PuzzleDialog (layout="screen") plays Bridges only, so
@@ -40,7 +40,7 @@
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenProps } from "../app/screens";
     import PuzzlePlay, { type PuzzleSessionInfo } from "./PuzzlePlay.svelte";
-    import PuzzleShareSheet from "./PuzzleShareSheet.svelte";
+    import ShareToChatSheet from "../share/ShareToChatSheet.svelte";
 
     let { screen, context }: ScreenProps<Extract<NativeScreen, { kind: "daily_puzzle" }>> =
         $props();
@@ -163,9 +163,9 @@
     {/if}
 </div>
 
-<PuzzleShareSheet
+<ShareToChatSheet
     open={sharing !== undefined}
-    item={sharing === undefined ? undefined : shareItem(sharing.card, tr)}
+    item={sharing === undefined ? undefined : { ...shareItem(sharing.card, tr), icon: "trophy" }}
     onClose={() => (sharing = undefined)}
     onPick={pick} />
 
