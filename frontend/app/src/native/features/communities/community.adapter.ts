@@ -161,13 +161,17 @@ export type NotJoinedRow = {
     locked: boolean;
 };
 
-export function notJoinedRow(channel: ChannelMatch): NotJoinedRow {
+/** Its picture is its own, else its community's (`communityAvatarUrl`), as a joined channel's row. */
+export function notJoinedRow(
+    channel: ChannelMatch,
+    communityAvatarUrl: string | undefined,
+): NotJoinedRow {
     const key = `${channel.id.communityId}/${channel.id.channelId}`;
     return {
         key,
         title: channel.name,
         color: swatchFor(key),
-        avatarUrl: channel.avatar.blobUrl,
+        avatarUrl: channel.avatar.blobUrl ?? communityAvatarUrl,
         locked: !channel.public,
     };
 }

@@ -150,11 +150,18 @@ describe("the channels not joined", () => {
     });
 
     test("show a lock when private", () => {
-        expect(notJoinedRow(match(4, { public: false, invited: true }))).toMatchObject({
+        expect(notJoinedRow(match(4, { public: false, invited: true }), undefined)).toMatchObject({
             key: "c/4",
             title: "channel 4",
             locked: true,
         });
+    });
+
+    test("show their own picture, else their community's", () => {
+        const own = match(2, { avatar: { blobUrl: "/channel.png" } } as Partial<ChannelMatch>);
+        expect(notJoinedRow(own, "/community.png").avatarUrl).toBe("/channel.png");
+        expect(notJoinedRow(match(3), "/community.png").avatarUrl).toBe("/community.png");
+        expect(notJoinedRow(match(3), undefined).avatarUrl).toBeUndefined();
     });
 });
 
