@@ -23,6 +23,7 @@
         isPreviewingOrLapsed,
         localUpdates,
         messageReadByThem,
+        ownUserAvatarUrl,
         selectedChatSummaryStore,
         selectedChatWebhooksStore,
         revealedDeletionsStore,
@@ -263,7 +264,11 @@
                 <SettingsGroup label={$_("native.conversation.info.reactions")}>
                     {#each reactions as reaction (`${reaction.userId}:${reaction.emoji}`)}
                         <div class="settings-row line person">
-                            <Avatar size={32} color={senderColor(reaction.userId)} />
+                            <Avatar
+                                size={32}
+                                color={senderColor(reaction.userId)}
+                                url={ownUserAvatarUrl($allUsersStore.get(reaction.userId))}
+                            />
                             <span class="label">{reaction.name}</span>
                             <span class="emoji">{reaction.emoji}</span>
                         </div>

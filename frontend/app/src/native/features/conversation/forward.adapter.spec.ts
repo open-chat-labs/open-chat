@@ -33,7 +33,12 @@ const sections = { favourites: "Favourites", directChats: "Direct chats", groupC
 
 describe("the forward sheet's rows", () => {
     test("in every picker's sections, a favourite in its own section too", () => {
-        const rows = forwardRows(targets, sections, () => "a group");
+        const rows = forwardRows(
+            targets,
+            sections,
+            () => "a group",
+            () => undefined,
+        );
         expect(rows.map((r) => [r.section, r.name, r.sub, r.round])).toEqual([
             ["Favourites", "Rust fans", "a group", false],
             ["Direct chats", "Zoe", "@zoe", true],
@@ -43,8 +48,14 @@ describe("the forward sheet's rows", () => {
     });
 
     test("a chat listed twice is picked as one: the same id in both sections", () => {
-        const rows = forwardRows(targets, sections, () => "");
+        const rows = forwardRows(
+            targets,
+            sections,
+            () => "",
+            () => "g1.png",
+        );
         expect(rows[0].id).toBe(rows[2].id);
+        expect(rows[0].avatarUrl).toBe("g1.png");
         expect(rows[0].chatId).toEqual({ kind: "group_chat", groupId: "g1" });
     });
 });

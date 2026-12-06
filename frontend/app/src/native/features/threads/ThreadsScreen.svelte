@@ -22,6 +22,7 @@
     import { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
+    import { chatAvatarUrl, groupAvatarLookups } from "@src/logic/chats/chatRow";
     import { typedMentions } from "@src/logic/conversation/typedMentions";
     import { ThreadPreviews } from "@src/logic/threads/threadPreviews.svelte";
     import { threadUnreadCount } from "@src/logic/threads/threadRead";
@@ -81,6 +82,11 @@
         void $messagesRead;
         const users = $allUsersStore;
         const chats = $allChatsStore;
+        // the chats' own pictures, as the chat list's rows show them
+        const avatars = groupAvatarLookups(
+            client,
+            scope.kind === "community" ? $communitiesStore.get(scope.id) : undefined,
+        );
         return threadListGroups(previews.previews.threads, {
             gradient: (swatch) => AVATAR_GRADIENTS[swatch],
             userName: (userId) => client.displayName(findUser(userId, users)),
@@ -107,6 +113,7 @@
             // the open thread is the one pushed over this list: none is marked here
             selected: () => false,
             open,
+            chatAvatar: (chat) => chatAvatarUrl(chat, users, avatars),
         });
     });
 

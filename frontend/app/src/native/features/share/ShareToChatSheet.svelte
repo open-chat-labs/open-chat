@@ -15,6 +15,7 @@
         type OpenChat,
     } from "@client";
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
+    import { chatAvatarUrl, groupAvatarLookups } from "@src/logic/chats/chatRow";
     import Field from "@openchat/ui/src/lib/components/Field.svelte";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
@@ -65,6 +66,7 @@
                       chat.kind === "direct_chat"
                           ? ""
                           : chat.description || interpolateNewUi($_, groupMembersLine(chat)),
+                  (chat) => chatAvatarUrl(chat, $allUsersStore, groupAvatarLookups(client)),
               )
             : [],
     );
@@ -104,7 +106,12 @@
                 role="option"
                 aria-selected="false"
                 onclick={() => onPick(row.chatId)}>
-                <Avatar size={40} color={row.color} shape={row.round ? "circle" : "squircle"} />
+                <Avatar
+                    size={40}
+                    color={row.color}
+                    url={row.avatarUrl}
+                    shape={row.round ? "circle" : "squircle"}
+                />
                 <span class="text">
                     <span class="name">{row.name}</span>
                     {#if row.sub}<span class="sub">{row.sub}</span>{/if}

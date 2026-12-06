@@ -31,9 +31,9 @@
     import type { MiddleRegion, ScreenProps } from "../app/screens";
     import { chatMenuState, runChatMenuItem } from "./chatMenu";
     import { LastOnline } from "@src/logic/conversation/lastOnline.svelte";
-    import { hasProposals, senderColor } from "@src/logic/conversation/messageRow";
+    import { hasProposals } from "@src/logic/conversation/messageRow";
     import { now } from "@src/stores/time";
-    import { chatAvatarUrl, groupAvatarLookups, userLoading } from "@src/logic/chats/chatRow";
+    import { chatHeaderAvatar, userLoading } from "@src/logic/chats/chatRow";
     import {
         headerMenuItems,
         moderationMenuItems,
@@ -74,14 +74,10 @@
     );
     const favourite = $derived(chat !== undefined && $favouritesStore.has(chat.id));
     // the chat's own picture, as its chat list row has it: its swatch without one (2026-11-10)
-    const avatarUrl = $derived(
+    const avatar = $derived(
         chat === undefined
             ? undefined
-            : chatAvatarUrl(
-                  chat,
-                  $allUsersStore,
-                  groupAvatarLookups(client, $selectedCommunitySummaryStore),
-              ),
+            : chatHeaderAvatar(client, chat, $allUsersStore, $selectedCommunitySummaryStore),
     );
 
     // a DM's line under the name: when the other person was last online, following the app clock
@@ -233,10 +229,8 @@
                 {title}
                 {titleLoading}
                 kind={headerKind}
-                {avatarUrl}
-                color={senderColor(
-                    chat.kind === "direct_chat" ? chat.them.userId : chatIdentifierToString(chat.id),
-                )}
+                avatarUrl={avatar?.url}
+                color={avatar?.color}
                 verified={chat.kind === "group_chat" && chat.verified}
                 visibility={chat.kind === "direct_chat"
                     ? undefined

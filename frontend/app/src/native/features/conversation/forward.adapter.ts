@@ -21,6 +21,8 @@ export type ForwardRow = {
     /** The header of its section, which starts where the one before it is another. */
     section: string;
     color: Swatch;
+    /** Its own picture, over `color`, as its chat list row has it (`chatAvatarUrl`). */
+    avatarUrl: string | undefined;
     /** A DM's face is round; a group's or channel's a rounded square. */
     round: boolean;
 };
@@ -30,6 +32,8 @@ export function forwardRows<C extends ShareableChat, M extends ShareableCommunit
     sections: ShareSectionNames,
     /** A group's or channel's line under its name. */
     groupLine: (chat: C) => string,
+    /** A chat's own picture, if it has one (`chatAvatarUrl`). */
+    avatar: (chat: C) => string | undefined,
 ): ForwardRow[] {
     return shareTargetsInSections(targets, sections).map(({ target, section }) => {
         const chat = target.chat;
@@ -46,6 +50,7 @@ export function forwardRows<C extends ShareableChat, M extends ShareableCommunit
                 : groupLine(chat),
             section,
             color: swatchFor(id),
+            avatarUrl: avatar(chat),
             round: direct,
         };
     });

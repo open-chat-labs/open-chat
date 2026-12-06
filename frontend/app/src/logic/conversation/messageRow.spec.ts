@@ -168,10 +168,28 @@ describe("a message row", () => {
         });
     });
 
+    /**
+     * Invariant: a received message's avatar in a group or channel is its sender's photo when they
+     * have one; a relayed message's is its author's, with their platform's logo.
+     */
     test("has its sender's own picture, none without one", () => {
         const pictured = { ...ctx, avatar: (id: string) => `https://blobs/${id}` };
         expect(messageRow(message(), "sent", pictured).avatarUrl).toBe("https://blobs/alice");
         expect(messageRow(message(), "sent", ctx).avatarUrl).toBeUndefined();
+        const relayed = {
+            ...pictured,
+            relayed: () => ({
+                userId: undefined,
+                name: "Tom",
+                avatarUrl: "https://bridge/tom",
+                colorId: "tg:1",
+                platform: "telegram" as const,
+            }),
+        };
+        expect(messageRow(message(), "sent", relayed)).toMatchObject({
+            avatarUrl: "https://bridge/tom",
+            avatarBadge: { label: "Telegram" },
+        });
     });
 
     test("is the reader's own as sent, under their own name", () => {
@@ -1577,6 +1595,7 @@ describe("a conversation's context", () => {
         );
     });
 
+    /** Invariant: a message's avatar is its sender's photo; bots' and webhooks' as on desktop. */
     test("gives a sender's own picture: an avatar, a bot's, a webhook's; none for a generated one", () => {
         const user = (userId: string, blobUrl?: string) =>
             ({ kind: "user", userId, username: userId, blobUrl }) as UserSummary;
