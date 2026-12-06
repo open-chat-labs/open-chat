@@ -11,6 +11,7 @@
         allChatsStore,
         allUsersStore,
         bridgedUsersStore,
+        byContext as typersByContext,
         canRemoveFromList,
         chatIdentifierToString,
         chatListOrder,
@@ -45,7 +46,7 @@
     import { longPress } from "@openchat/ui/src/native/longPress";
     import Markdown from "@src/core/Markdown.svelte";
     import { chatRowActionLabel, chatRowMenu, type ChatRowAction } from "@src/logic/chats/chatMenu";
-    import { chatRow, rowContext, type ChatListRow } from "@src/logic/chats/chatRow";
+    import { chatRow, rowContext, typingIn, type ChatListRow } from "@src/logic/chats/chatRow";
     import {
         latestUnsentByChat,
         orderWithUnsent,
@@ -116,6 +117,7 @@
             bridgedUsers: { get: (key) => $bridgedUsersStore.get(key) },
             pinned,
             community,
+            withMentionsAndAvatars: true,
             usersLoading: $usersLoadingStore,
         });
     });
@@ -133,8 +135,12 @@
     );
 
     function rowProps({ chat, row }: Listed) {
-        // TODO: who's typing, unread mentions and pictures, as the Chats tab's (#10835 left them)
-        return nativeChatRow(row, $favouritesStore.has(chat.id), undefined);
+        // who's typing goes over the built row (typingIn), as the Chats tab's
+        return nativeChatRow(
+            row,
+            $favouritesStore.has(chat.id),
+            typingIn(chat, { formatter: $_, users: $allUsersStore, typers: $typersByContext }),
+        );
     }
 
     function open(chat: ChatSummary) {
@@ -160,8 +166,14 @@
             current = false;
         };
     });
-    const notJoined = $derived(channelsNotJoined(found, $allChatsStore).map(notJoinedRow));
-    const foundById = $derived(new Map(found.map((c) => [notJoinedRow(c).key, c])));
+    const notJoined = $derived(
+        channelsNotJoined(found, $allChatsStore).map((c) =>
+            notJoinedRow(c, community.avatar.blobUrl),
+        ),
+    );
+    const foundById = $derived(
+        new Map(found.map((c) => [notJoinedRow(c, community.avatar.blobUrl).key, c])),
+    );
 
     function openNotJoined(key: string) {
         const channel = foundById.get(key);
