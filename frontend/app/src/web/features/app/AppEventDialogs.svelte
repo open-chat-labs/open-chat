@@ -15,11 +15,11 @@
 
     let { dialog, onClose }: Props = $props();
 
-    // the old UI's words; the not-found one was never translated
+    // the old UI's words
     const copy = $derived.by(() => {
         switch (dialog.kind) {
             case "not_found":
-                return { title: "Page not found", text: undefined };
+                return { title: $_("pageNotFound"), text: undefined };
             case "no_access":
                 return { title: $_("noAccess"), text: $_("noAccessText") };
             case "restricted_content":

@@ -1700,4 +1700,8 @@
 - `MessageLongPressMenu`: the message's copy eases in from 0.95 (150ms ease-out, none under reduced motion), the way back from the hold.
 - `ToastQueue.show` takes a `ToastAction` (`{ label, run }`) in place of an Undo: the toast shows `actionLabel` (`NativeToast`) with the check icon (`Toasts`), stays 5s, and goes as the action runs. `meta.json` updated (`Toasts`).
 - Used by the app: the native conversation's long-press (the old mobile tree's press feedback), and the native reminder toast's View, which opens the OpenChat Bot's DM.
+
+## 2026-12-03 — BotDialog: the install button's label (#10796), by hand
+- `BotDialog`: new `installLabel` (optional, `ui.botDialog.installIntoGroup` by default), the install step's button, for a place that isn't a group. `meta.json` updated.
+- Used by the app: a bot opened from a direct chat with it says "Install bot", with "this chat" as its `groupName`, where it said "Install into group" and "this group".
 - Not in the design export: to take back to it.

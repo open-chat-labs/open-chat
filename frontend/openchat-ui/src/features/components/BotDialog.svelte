@@ -95,6 +95,8 @@
     bot: BotDefinition;
     /** Group name (data); defaults to "this group". */
     groupName?: string;
+    /** The install step's button (text or a ui.* key); defaults to "Install into group". */
+    installLabel?: string;
     installed?: boolean;
     /** The viewer has bot rights here: can install, change permissions and remove. Without it: details only. */
     canManage?: boolean;
@@ -108,7 +110,7 @@
     onCancel?: () => void;
   }
 
-  let { bot, groupName = 'ui.botDialog.thisGroup', installed = false, canManage = false, initialStep = 'details', onRemove, onInstall, permissions, onCancel }: Props = $props();
+  let { bot, groupName = 'ui.botDialog.thisGroup', installLabel = 'ui.botDialog.installIntoGroup', installed = false, canManage = false, initialStep = 'details', onRemove, onInstall, permissions, onCancel }: Props = $props();
 
   const t = useT();
   // "a", "a and b", "a, b and c" — separator and final conjunction are translatable
@@ -209,7 +211,7 @@
   const headerTitle = $derived(t(isRemove ? 'ui.botDialog.removeBot' : isConfigure ? (installed ? 'ui.botDialog.botPermissions' : 'ui.botDialog.installBot') : 'ui.botDialog.botDetails'));
   const headerSub = $derived(t(isConfigure && !installed ? 'ui.botDialog.stepSub' : 'ui.botDialog.sub', { name, group }));
   const primaryLabel = $derived(
-    t(isRemove ? 'ui.botDialog.removeBot' : isConfigure ? (installed ? 'ui.botDialog.savePermissions' : 'ui.botDialog.installIntoGroup') : installed ? 'ui.botDialog.editPermissions' : 'ui.botDialog.choosePermissions'),
+    t(isRemove ? 'ui.botDialog.removeBot' : isConfigure ? (installed ? 'ui.botDialog.savePermissions' : installLabel) : installed ? 'ui.botDialog.editPermissions' : 'ui.botDialog.choosePermissions'),
   );
   const primaryIcon = $derived(isRemove ? 'trash' : isConfigure ? (installed ? 'check' : 'receive') : 'arrow');
   const detailsFootnote = $derived(

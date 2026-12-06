@@ -447,7 +447,9 @@
         "direct": {
             "placeholder": "Nhập \"/\" để chọn lệnh ...",
             "warning": "Bạn chỉ có thể gửi lệnh slash đến bot. \n\nVui lòng nhập \"/\" để xem những lệnh nào khả dụng.",
-            "warningTitle": "Trò chuyện trực tiếp với bot"
+            "warningTitle": "Trò chuyện trực tiếp với bot",
+            "installBot": "Cài đặt bot",
+            "thisChat": "cuộc trò chuyện này"
         },
         "edit": {
             "failure": "Xin lỗi, chúng tôi không thể cập nhật quyền của bot",
@@ -554,6 +556,9 @@
         },
         "register_bot": {
             "desc": "Đăng ký bot mới với OpenChat"
+        },
+        "register_webhook": {
+            "desc": "Đăng ký webhook trong cuộc trò chuyện này"
         },
         "search": {
             "desc": "Bắt đầu tìm kiếm trong cuộc trò chuyện hiện tại",
@@ -1659,10 +1664,257 @@
         "community": "Cộng đồng",
         "group": "Nhóm"
     },
-    "levelNoun": {
-        "channel": "kênh",
-        "community": "cộng đồng",
-        "group": "nhóm"
+    "levelText": {
+        "joinGroup": {
+            "group": "Tham gia nhóm",
+            "channel": "Tham gia kênh",
+            "community": "Tham gia cộng đồng"
+        },
+        "access": {
+            "lockedGateInfo": {
+                "group": "Nhóm này đã bị khóa và không thể tham gia",
+                "channel": "Kênh này đã bị khóa và không thể tham gia",
+                "community": "Cộng đồng này đã bị khóa và không thể tham gia"
+            },
+            "lapsed": {
+                "rejoin": {
+                    "group": "Tham gia lại nhóm",
+                    "channel": "Tham gia lại kênh",
+                    "community": "Tham gia lại cộng đồng"
+                }
+            },
+            "paymentDistributionMessage": {
+                "group": "Trong số này, 98% thuộc về (các) chủ sở hữu nhóm và 2% vào kho bạc OpenChat SNS.",
+                "channel": "Trong số này, 98% thuộc về (các) chủ sở hữu kênh và 2% vào kho bạc OpenChat SNS.",
+                "community": "Trong số này, 98% thuộc về (các) chủ sở hữu cộng đồng và 2% vào kho bạc OpenChat SNS."
+            }
+        },
+        "group": {
+            "membersOnlyInfo": {
+                "group": "Chỉ thành viên mới xem được tin nhắn trong nhóm này.",
+                "channel": "Chỉ thành viên mới xem được tin nhắn trong kênh này.",
+                "community": "Chỉ thành viên mới xem được tin nhắn trong cộng đồng này."
+            },
+            "privateGroup": {
+                "group": "Nhóm riêng tư",
+                "channel": "Kênh riêng tư",
+                "community": "Cộng đồng riêng tư"
+            },
+            "privateGroupInfo": {
+                "group": "Người dùng không thể tự do tham gia nhóm này. Họ phải được một thành viên có quyền thêm vào hoặc mời.",
+                "channel": "Người dùng không thể tự do tham gia kênh này. Họ phải được một thành viên có quyền thêm vào hoặc mời.",
+                "community": "Người dùng không thể tự do tham gia cộng đồng này. Họ phải được một thành viên có quyền thêm vào hoặc mời."
+            },
+            "inviteUsers": {
+                "group": "Mời thành viên vào nhóm",
+                "channel": "Mời thành viên vào kênh",
+                "community": "Mời thành viên vào cộng đồng"
+            }
+        },
+        "native": {
+            "invite": {
+                "notAllowed": {
+                    "owner": {
+                        "group": "Chỉ chủ sở hữu mới có thể mời vào nhóm này",
+                        "channel": "Chỉ chủ sở hữu mới có thể mời vào kênh này",
+                        "community": "Chỉ chủ sở hữu mới có thể mời vào cộng đồng này"
+                    },
+                    "admin": {
+                        "group": "Chỉ quản trị viên mới có thể mời vào nhóm này",
+                        "channel": "Chỉ quản trị viên mới có thể mời vào kênh này",
+                        "community": "Chỉ quản trị viên mới có thể mời vào cộng đồng này"
+                    },
+                    "moderator": {
+                        "group": "Chỉ người kiểm duyệt mới có thể mời vào nhóm này",
+                        "channel": "Chỉ người kiểm duyệt mới có thể mời vào kênh này",
+                        "community": "Chỉ người kiểm duyệt mới có thể mời vào cộng đồng này"
+                    },
+                    "member": {
+                        "group": "Chỉ thành viên mới có thể mời vào nhóm này",
+                        "channel": "Chỉ thành viên mới có thể mời vào kênh này",
+                        "community": "Chỉ thành viên mới có thể mời vào cộng đồng này"
+                    }
+                },
+                "alwaysOnHelp": {
+                    "group": "Nhóm này công khai: ai cũng có thể tìm và tham gia, nên liên kết của nhóm luôn bật.",
+                    "channel": "Kênh này công khai: ai cũng có thể tìm và tham gia, nên liên kết của kênh luôn bật.",
+                    "community": "Cộng đồng này công khai: ai cũng có thể tìm và tham gia, nên liên kết của cộng đồng luôn bật."
+                },
+                "shareViaLinkHelp": {
+                    "group": "Bất kỳ ai có liên kết đều có thể tham gia nhóm này.",
+                    "channel": "Bất kỳ ai có liên kết đều có thể tham gia kênh này.",
+                    "community": "Bất kỳ ai có liên kết đều có thể tham gia cộng đồng này."
+                }
+            },
+            "details": {
+                "members": {
+                    "lapsedNote": {
+                        "group": "Thành viên không còn đáp ứng điều kiện truy cập của nhóm này. Điều kiện được kiểm tra lại theo lịch đặt trong Điều kiện truy cập.",
+                        "channel": "Thành viên không còn đáp ứng điều kiện truy cập của kênh này. Điều kiện được kiểm tra lại theo lịch đặt trong Điều kiện truy cập.",
+                        "community": "Thành viên không còn đáp ứng điều kiện truy cập của cộng đồng này. Điều kiện được kiểm tra lại theo lịch đặt trong Điều kiện truy cập."
+                    },
+                    "blockedNote": {
+                        "group": "Những người bị chặn khỏi nhóm này. Bỏ chặn để họ có thể tham gia lại.",
+                        "channel": "Những người bị chặn khỏi kênh này. Bỏ chặn để họ có thể tham gia lại.",
+                        "community": "Những người bị chặn khỏi cộng đồng này. Bỏ chặn để họ có thể tham gia lại."
+                    },
+                    "removeFrom": {
+                        "group": "Xóa khỏi nhóm",
+                        "channel": "Xóa khỏi kênh",
+                        "community": "Xóa khỏi cộng đồng"
+                    }
+                }
+            }
+        },
+        "verified": {
+            "nameChangeWarning": {
+                "group": "Nếu bạn thay đổi tên nhóm này, bạn sẽ mất trạng thái đã xác minh!",
+                "channel": "Nếu bạn thay đổi tên kênh này, bạn sẽ mất trạng thái đã xác minh!",
+                "community": "Nếu bạn thay đổi tên cộng đồng này, bạn sẽ mất trạng thái đã xác minh!"
+            }
+        },
+        "confirmMakeGroupPublic": {
+            "group": "Bạn có chắc chắn muốn đặt nhóm này thành công khai không?\n\nTin nhắn hiện có sẽ vẫn riêng tư, mọi tin nhắn mới sẽ công khai.",
+            "channel": "Bạn có chắc chắn muốn đặt kênh này thành công khai không?\n\nTin nhắn hiện có sẽ vẫn riêng tư, mọi tin nhắn mới sẽ công khai.",
+            "community": "Bạn có chắc chắn muốn đặt cộng đồng này thành công khai không?\n\nTin nhắn hiện có sẽ vẫn riêng tư, mọi tin nhắn mới sẽ công khai."
+        },
+        "confirmMakeGroupPrivate": {
+            "group": "Bạn có chắc chắn muốn đặt nhóm này thành riêng tư không?",
+            "channel": "Bạn có chắc chắn muốn đặt kênh này thành riêng tư không?",
+            "community": "Bạn có chắc chắn muốn đặt cộng đồng này thành riêng tư không?"
+        },
+        "invite": {
+            "confirmReset": {
+                "group": "Bạn có chắc chắn muốn đặt lại liên kết của nhóm không? Mọi người sẽ không thể tham gia nhóm bằng liên kết hiện tại nữa.",
+                "channel": "Bạn có chắc chắn muốn đặt lại liên kết của kênh không? Mọi người sẽ không thể tham gia kênh bằng liên kết hiện tại nữa.",
+                "community": "Bạn có chắc chắn muốn đặt lại liên kết của cộng đồng không? Mọi người sẽ không thể tham gia cộng đồng bằng liên kết hiện tại nữa."
+            }
+        },
+        "leaveGroup": {
+            "group": "Rời khỏi nhóm",
+            "channel": "Rời khỏi kênh",
+            "community": "Rời khỏi cộng đồng"
+        },
+        "joinGroupFailed": {
+            "group": "Không thể tham gia nhóm",
+            "channel": "Không thể tham gia kênh",
+            "community": "Không thể tham gia cộng đồng"
+        },
+        "deleteGroupSuccess": {
+            "group": "Đã xóa nhóm thành công",
+            "channel": "Đã xóa kênh thành công",
+            "community": "Đã xóa cộng đồng thành công"
+        },
+        "ownerCantLeave": {
+            "group": "Bạn phải thêm chủ sở hữu khác trước khi có thể rời khỏi nhóm",
+            "channel": "Bạn phải thêm chủ sở hữu khác trước khi có thể rời khỏi kênh",
+            "community": "Bạn phải thêm chủ sở hữu khác trước khi có thể rời khỏi cộng đồng"
+        },
+        "failedToLeaveGroup": {
+            "group": "Đã xảy ra lỗi khi cố xóa bạn khỏi nhóm",
+            "channel": "Đã xảy ra lỗi khi cố xóa bạn khỏi kênh",
+            "community": "Đã xảy ra lỗi khi cố xóa bạn khỏi cộng đồng"
+        },
+        "deleteGroupFailure": {
+            "group": "Không thể xóa nhóm",
+            "channel": "Không thể xóa kênh",
+            "community": "Không thể xóa cộng đồng"
+        },
+        "publicGroupWithN": {
+            "group": "Nhóm công khai với {number} thành viên",
+            "channel": "Kênh công khai với {number} thành viên",
+            "community": "Cộng đồng công khai với {number} thành viên"
+        },
+        "privateGroupWithN": {
+            "group": "Nhóm riêng tư với {number} thành viên",
+            "channel": "Kênh riêng tư với {number} thành viên",
+            "community": "Cộng đồng riêng tư với {number} thành viên"
+        },
+        "groupDescTooLong": {
+            "group": "Mô tả nhóm quá dài",
+            "channel": "Mô tả kênh quá dài",
+            "community": "Mô tả cộng đồng quá dài"
+        },
+        "groupNameReserved": {
+            "group": "Tên nhóm này đã được đặt trước",
+            "channel": "Tên kênh này đã được đặt trước",
+            "community": "Tên cộng đồng này đã được đặt trước"
+        },
+        "groupNameTooLong": {
+            "group": "Tên nhóm quá dài",
+            "channel": "Tên kênh quá dài",
+            "community": "Tên cộng đồng quá dài"
+        },
+        "groupNameTooShort": {
+            "group": "Tên nhóm quá ngắn",
+            "channel": "Tên kênh quá ngắn",
+            "community": "Tên cộng đồng quá ngắn"
+        },
+        "groupAlreadyExists": {
+            "group": "Đã có một nhóm công khai với tên đó",
+            "channel": "Đã có một kênh công khai với tên đó",
+            "community": "Đã có một cộng đồng công khai với tên đó"
+        },
+        "maxGroupsCreated": {
+            "group": "Bạn đã tạo số lượng nhóm tối đa",
+            "channel": "Bạn đã tạo số lượng kênh tối đa",
+            "community": "Bạn đã tạo số lượng cộng đồng tối đa"
+        },
+        "groupCreatedBy": {
+            "group": "{username} đã tạo nhóm",
+            "channel": "{username} đã tạo kênh",
+            "community": "{username} đã tạo cộng đồng"
+        },
+        "addedBy": {
+            "group": "{changedBy} đã thêm {changed} vào nhóm",
+            "channel": "{changedBy} đã thêm {changed} vào kênh",
+            "community": "{changedBy} đã thêm {changed} vào cộng đồng"
+        },
+        "invitedBy": {
+            "group": "{changedBy} đã mời {changed} vào nhóm",
+            "channel": "{changedBy} đã mời {changed} vào kênh",
+            "community": "{changedBy} đã mời {changed} vào cộng đồng"
+        },
+        "removedBy": {
+            "group": "{changedBy} đã xóa {changed} khỏi nhóm",
+            "channel": "{changedBy} đã xóa {changed} khỏi kênh",
+            "community": "{changedBy} đã xóa {changed} khỏi cộng đồng"
+        },
+        "groupNameChangedBy": {
+            "group": "{changedBy} đã đổi tên nhóm",
+            "channel": "{changedBy} đã đổi tên kênh",
+            "community": "{changedBy} đã đổi tên cộng đồng"
+        },
+        "groupDescChangedBy": {
+            "group": "{changedBy} đã thay đổi mô tả nhóm",
+            "channel": "{changedBy} đã thay đổi mô tả kênh",
+            "community": "{changedBy} đã thay đổi mô tả cộng đồng"
+        },
+        "groupAvatarChangedBy": {
+            "group": "{changedBy} đã thay đổi ảnh đại diện nhóm",
+            "channel": "{changedBy} đã thay đổi ảnh đại diện kênh",
+            "community": "{changedBy} đã thay đổi ảnh đại diện cộng đồng"
+        },
+        "groupVisibilityChangedBy": {
+            "group": "{changedBy} đã thay đổi chế độ hiển thị của nhóm",
+            "channel": "{changedBy} đã thay đổi chế độ hiển thị của kênh",
+            "community": "{changedBy} đã thay đổi chế độ hiển thị của cộng đồng"
+        },
+        "permissionsChangedBy": {
+            "group": "{changedBy} đã thay đổi quyền của nhóm",
+            "channel": "{changedBy} đã thay đổi quyền của kênh",
+            "community": "{changedBy} đã thay đổi quyền của cộng đồng"
+        },
+        "nUsersJoined": {
+            "group": "{number} người dùng đã tham gia nhóm",
+            "channel": "{number} người dùng đã tham gia kênh",
+            "community": "{number} người dùng đã tham gia cộng đồng"
+        },
+        "userJoined": {
+            "group": "{username} đã tham gia nhóm",
+            "channel": "{username} đã tham gia kênh",
+            "community": "{username} đã tham gia cộng đồng"
+        }
     },
     "light": "Sáng",
     "linkCopiedToClipboard": "Liên kết được sao chép vào khay nhớ tạm",
@@ -3100,6 +3352,7 @@
     "no": "Không",
     "noAccess": "Không truy cập",
     "noAccessText": "Rất tiếc, nhưng bạn không có quyền truy cập vào cộng đồng, nhóm hoặc kênh mà bạn đang cố truy cập.",
+    "pageNotFound": "Không tìm thấy trang",
     "noAudio": "Trình duyệt của bạn không hỗ trợ nhúng âm thanh (embedded audio)",
     "noChangeToStorage": "Chọn giới hạn bộ nhớ mới bằng cách sử dụng thanh trượt ở trên để chúng tôi có thể tính giá nâng cấp cho bạn.",
     "noChannelSelected": "Hiện không có kênh nào được chọn",

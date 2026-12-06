@@ -9706,6 +9706,17 @@
         "doc": ""
       },
       {
+        "name": "installLabel",
+        "type": "string",
+        "default": null,
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "'Install into group'",
+        "doc": "The install step's button (text or a ui.* key), for a place that isn't a group, such as a direct chat."
+      },
+      {
         "name": "installed",
         "type": "boolean",
         "default": false,
