@@ -2211,6 +2211,20 @@
                 "noOne": "没有匹配的人。试试对方的 @用户名。",
                 "noContacts": "还没有联系人",
                 "noContactsBody": "你最常聊天的人会显示在这里。按名字或 @用户名搜索即可开始对话。"
+            },
+            "gettingStarted": {
+                "label": "入门",
+                "welcome": "欢迎，@{username}",
+                "progress": "已完成 {done}/{total}。先做这几件事吧。",
+                "allSet": "一切就绪",
+                "allSetSub": "就这些了。你的聊天会显示在下方。",
+                "done": "已完成",
+                "photo": "添加头像",
+                "photoSub": "让朋友认出你",
+                "firstChat": "开始你的第一个聊天",
+                "firstChatSub": "按名字或 @用户名 查找",
+                "chit": "领取你的第一个 CHIT",
+                "chitSub": "每天来都有积分"
             }
         },
         "composer": {

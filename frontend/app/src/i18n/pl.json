@@ -2211,6 +2211,20 @@
                 "noOne": "Nikt nie pasuje. Spróbuj @nazwy użytkownika.",
                 "noContacts": "Brak kontaktów",
                 "noContactsBody": "Tutaj pojawią się osoby, z którymi rozmawiasz najczęściej. Wyszukaj imię lub @nazwę użytkownika, aby zacząć rozmowę."
+            },
+            "gettingStarted": {
+                "label": "Pierwsze kroki",
+                "welcome": "Witaj, @{username}",
+                "progress": "Zrobione: {done} z {total}. Kilka rzeczy na start.",
+                "allSet": "Wszystko gotowe",
+                "allSetSub": "To wszystko. Twoje czaty pojawiają się poniżej.",
+                "done": "Zrobione",
+                "photo": "Dodaj zdjęcie profilowe",
+                "photoSub": "Żeby znajomi Cię rozpoznali",
+                "firstChat": "Rozpocznij pierwszy czat",
+                "firstChatSub": "Znajdź kogoś po imieniu lub @nazwie użytkownika",
+                "chit": "Odbierz swój pierwszy CHIT",
+                "chitSub": "Punkty za codzienne wizyty"
             }
         },
         "composer": {

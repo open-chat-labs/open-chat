@@ -43,3 +43,15 @@ export type NativeMenuItem = {
   /** Picking it replaces the menu's rows with these, under a back row titled `title`. */
   submenu?: { title: string; items: NativeMenuItem[] };
 };
+
+/** A step of the Getting started card. */
+export type GettingStartedCardStep = {
+  id: string;
+  /** An icons.js name, shown while the step is to do (a done one shows a tick). */
+  icon: string;
+  /** Resource key (or literal text). */
+  label: string;
+  /** Resource key (or literal text): the line under the label. */
+  sub: string;
+  done: boolean;
+};

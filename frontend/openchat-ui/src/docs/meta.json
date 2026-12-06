@@ -25951,6 +25951,107 @@
     "group": "native"
   },
   {
+    "name": "GettingStartedCard",
+    "source": "native/Native Prototype.dc.html (the `ob` card), by hand (#10835, 2026-12-06)",
+    "hash": "",
+    "description": "A new account's Getting started card, at the top of Chats: a title and a line under it, a 4px progress bar in the accent, and the steps. A step to do is a button with its icon in the accent and a chevron; a done one is a tick in the online colour. The close shows only when the host passes onClose (the design: once every step is done).",
+    "preview": {
+      "width": 370,
+      "height": 320
+    },
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "Resource key (or literal text): the card's accessible name (\"Getting started\")."
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "Resource key (or literal text): \"Welcome, @lucy\", or \"You're all set\"."
+      },
+      {
+        "name": "sub",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "Resource key (or literal text): the line under the title (\"1 of 3 done. …\")."
+      },
+      {
+        "name": "steps",
+        "type": "GettingStartedCardStep[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "The steps, in order: id, icon (an icons.js name), label, sub and done."
+      },
+      {
+        "name": "doneLabel",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "Resource key (or literal text): a done step's tick, for a screen reader."
+      },
+      {
+        "name": "closeLabel",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Resource key (or literal text): the close button's accessible name."
+      },
+      {
+        "name": "onStep",
+        "type": "(id: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "A step to do was pressed."
+      },
+      {
+        "name": "onClose",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Given, the card shows a close button."
+      }
+    ],
+    "group": "native"
+  },
+  {
     "name": "LongPressMenu",
     "source": "native/NativeApp.svelte (source hash db4b562b), by hand (N2, 2026-11-05)",
     "hash": "",

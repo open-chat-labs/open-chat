@@ -2211,6 +2211,20 @@
                 "noOne": "一致する人がいません。@ユーザー名 で試してください。",
                 "noContacts": "まだ連絡先がありません",
                 "noContactsBody": "よくチャットする相手がここに表示されます。名前または @ユーザー名 で検索して会話を始めましょう。"
+            },
+            "gettingStarted": {
+                "label": "はじめに",
+                "welcome": "ようこそ、@{username}さん",
+                "progress": "{total}件中{done}件完了。まずはここから始めましょう。",
+                "allSet": "準備完了です",
+                "allSetSub": "以上です。チャットは下に表示されます。",
+                "done": "完了",
+                "photo": "プロフィール写真を追加",
+                "photoSub": "友だちに気づいてもらえます",
+                "firstChat": "最初のチャットを始める",
+                "firstChatSub": "名前または@ユーザー名で検索",
+                "chit": "最初のCHITを受け取る",
+                "chitSub": "毎日のアクセスでポイント"
             }
         },
         "composer": {
