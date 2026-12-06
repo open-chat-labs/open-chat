@@ -64,6 +64,7 @@ declare global {
                     context: { chatId: GroupId },
                     content: Record<string, unknown>,
                 ): Promise<{ kind: string }>;
+                setUserAvatar(data: Uint8Array, url: string): Promise<bigint | undefined>;
             };
         };
         /** The app's last call to `setSelectedChat`, where a spec records it */

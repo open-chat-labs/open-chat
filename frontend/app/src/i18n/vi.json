@@ -2211,6 +2211,20 @@
                 "noOne": "Không ai phù hợp. Hãy thử @tên người dùng của họ.",
                 "noContacts": "Chưa có liên hệ",
                 "noContactsBody": "Những người bạn trò chuyện nhiều nhất sẽ hiện ở đây. Tìm theo tên hoặc @tên người dùng để bắt đầu trò chuyện."
+            },
+            "gettingStarted": {
+                "label": "Bắt đầu",
+                "welcome": "Chào mừng, @{username}",
+                "progress": "Đã xong {done}/{total}. Vài việc để bạn bắt đầu.",
+                "allSet": "Bạn đã sẵn sàng",
+                "allSetSub": "Vậy là xong. Các cuộc trò chuyện của bạn hiển thị bên dưới.",
+                "done": "Đã xong",
+                "photo": "Thêm ảnh đại diện",
+                "photoSub": "Để bạn bè nhận ra bạn",
+                "firstChat": "Bắt đầu cuộc trò chuyện đầu tiên",
+                "firstChatSub": "Tìm ai đó theo tên hoặc @tên người dùng",
+                "chit": "Nhận CHIT đầu tiên",
+                "chitSub": "Điểm cho mỗi ngày bạn ghé thăm"
             }
         },
         "composer": {

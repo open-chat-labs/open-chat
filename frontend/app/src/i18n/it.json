@@ -2211,6 +2211,20 @@
                 "noOne": "Nessuno corrisponde. Prova con il suo @nomeutente.",
                 "noContacts": "Ancora nessun contatto",
                 "noContactsBody": "Le persone con cui chatti di più appariranno qui. Cerca per nome o @nomeutente per iniziare una conversazione."
+            },
+            "gettingStarted": {
+                "label": "Primi passi",
+                "welcome": "Ti diamo il benvenuto, @{username}",
+                "progress": "{done} di {total} completati. Qualche cosa per iniziare.",
+                "allSet": "Tutto pronto",
+                "allSetSub": "È tutto. Le tue chat appaiono qui sotto.",
+                "done": "Fatto",
+                "photo": "Aggiungi una foto profilo",
+                "photoSub": "Così gli amici ti riconoscono",
+                "firstChat": "Inizia la tua prima chat",
+                "firstChatSub": "Trova qualcuno per nome o @nomeutente",
+                "chit": "Riscatta il tuo primo CHIT",
+                "chitSub": "Punti per ogni giorno in cui passi"
             }
         },
         "composer": {

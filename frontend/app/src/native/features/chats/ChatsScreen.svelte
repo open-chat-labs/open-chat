@@ -5,7 +5,7 @@
      with Undo). The search has the whole window: the tab bar slides down while it's open
      (context.hideTabBar). The FAB opens New chat, and fades out while the list scrolls down. It lists the
      scope it's the root of (Chats, or Favourites), whatever the route's scope is while another tab
-     shows. -->
+     shows. A new account has the Getting started card above the chats (gettingStarted.adapter). -->
 <script lang="ts">
     import {
         allChatsStore,
@@ -26,6 +26,7 @@
         chitStateStore,
         communitiesStore,
         currentUserIdStore,
+        currentUserStore,
         favouritesStore,
         latestSuccessfulUpdatesLoop,
         messagesRead,
@@ -44,6 +45,7 @@
     import { interpolateNewUi } from "@i18n/i18n";
     import ChatRow from "@openchat/ui/src/lib/components/ChatRow.svelte";
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
+    import GettingStartedCard from "@openchat/ui/src/native/GettingStartedCard.svelte";
     import SegmentedTabs from "@openchat/ui/src/lib/components/SegmentedTabs.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import VirtualList from "@openchat/ui/src/lib/virtual/VirtualList.svelte";
@@ -90,6 +92,13 @@
         type FoundResults,
         type SearchSectionId,
     } from "./chats.adapter";
+    import {
+        closeGettingStarted,
+        GETTING_STARTED_STEPS,
+        gettingStarted,
+        gettingStartedClosed,
+        type GettingStarted,
+    } from "./gettingStarted.adapter";
 
     let { screen, context }: ScreenProps<Extract<NativeScreen, { kind: "chats" }>> = $props();
 
@@ -185,6 +194,61 @@
     function open(chat: ChatSummary) {
         navigate(routeForChatIdentifier(scope.kind, chat.id));
     }
+
+    // ---- the Getting started card: a new account's, until it's closed on this device
+
+    const closedStorage = () => localStorage;
+    // closed just now, by this user (storage that throws can't remember it)
+    let closedBy = $state<string | undefined>(undefined);
+
+    const start = $derived.by((): GettingStarted => {
+        const me = $currentUserIdStore;
+        return gettingStarted({
+            // an anonymous user's dateCreated is 0: never a new account
+            user: $currentUserStore,
+            now: Date.now(),
+            closed: closedBy === me || gettingStartedClosed(closedStorage, me),
+            hasPhoto: () => $allUsersStore.get(me)?.blobUrl !== undefined,
+            chats: () => $allChatsStore.values(),
+            chit: $chitStateStore,
+        });
+    });
+
+    const startText = $derived.by(() => {
+        if (start.kind === "hidden") return undefined;
+        const key = "native.chats.gettingStarted";
+        return {
+            title: start.allDone
+                ? $_(`${key}.allSet`)
+                : $_(`${key}.welcome`, { values: { username: $currentUserStore.username } }),
+            sub: start.allDone
+                ? $_(`${key}.allSetSub`)
+                : $_(`${key}.progress`, {
+                      values: { done: start.done, total: start.steps.length },
+                  }),
+            steps: start.steps.map(({ id, done }) => {
+                const step = GETTING_STARTED_STEPS[id];
+                return { id, done, icon: step.icon, label: $_(step.label), sub: $_(step.sub) };
+            }),
+        };
+    });
+
+    function startStep(id: string) {
+        const step = start.kind === "shown" ? start.steps.find((s) => s.id === id) : undefined;
+        if (step !== undefined) context.push(GETTING_STARTED_STEPS[step.id].screen);
+    }
+
+    function closeStart() {
+        const me = $currentUserIdStore;
+        closeGettingStarted(closedStorage, me);
+        closedBy = me;
+    }
+
+    // the chats, under the card while it shows
+    type ListItem = Listed | { key: "getting_started" };
+    const listItems = $derived<ListItem[]>(
+        startText !== undefined ? [{ key: "getting_started" }, ...shown] : shown,
+    );
 
     // ---- the header: CHIT, and the kebab's menu
 
@@ -442,6 +506,21 @@
     const fabShown = $derived(!fabHidden && !fieldHidden);
 </script>
 
+{#snippet startCard()}
+    {#if startText !== undefined}
+        <GettingStartedCard
+            label={$_("native.chats.gettingStarted.label")}
+            title={startText.title}
+            sub={startText.sub}
+            steps={startText.steps}
+            doneLabel={$_("native.chats.gettingStarted.done")}
+            closeLabel={$_("close")}
+            onStep={startStep}
+            onClose={start.kind === "shown" && start.allDone ? closeStart : undefined}
+        />
+    {/if}
+{/snippet}
+
 <!-- the latest message's markdown, on one line, as the old trees' rows render it -->
 {#snippet previewText(text: string)}
     <Markdown {text} oneLine suppressLinks />
@@ -487,6 +566,11 @@
     <div class="list" onscrollcapture={onListScroll}>
         {#if !$chatsInitialisedStore}
             <div class="state"><Spinner /></div>
+        {:else if listed.length === 0 && startText !== undefined}
+            <div class="start-only">
+                {@render startCard()}
+                <p class="start-empty">{$_("native.chats.empty")}</p>
+            </div>
         {:else if listed.length === 0}
             <div class="state">
                 <EmptyState
@@ -506,15 +590,19 @@
                 />
             </div>
         {:else}
-            <VirtualList items={shown} keyFn={(item) => item.key}>
+            <VirtualList items={listItems} keyFn={(item) => item.key}>
                 {#snippet children(item)}
-                    <div class="row" use:longPress={(el) => pressRow(item, el)}>
-                        <ChatRow
-                            {...rowProps(item)}
-                            {previewText}
-                            onClick={() => open(item.chat)}
-                        />
-                    </div>
+                    {#if "chat" in item}
+                        <div class="row" use:longPress={(el) => pressRow(item, el)}>
+                            <ChatRow
+                                {...rowProps(item)}
+                                {previewText}
+                                onClick={() => open(item.chat)}
+                            />
+                        </div>
+                    {:else}
+                        {@render startCard()}
+                    {/if}
                 {/snippet}
             </VirtualList>
         {/if}
@@ -679,6 +767,23 @@
             padding: 0 var(--space-6) 104px;
             scrollbar-width: none;
         }
+    }
+
+    // no chats yet: the card, and where they'll show
+    .start-only {
+        position: absolute;
+        inset: 0;
+        overflow-y: auto;
+        padding: 0 var(--space-6) 104px;
+        scrollbar-width: none;
+    }
+
+    .start-empty {
+        margin: 0;
+        padding: var(--space-12) var(--space-24);
+        text-align: center;
+        font: var(--weight-medium) text-size(13px) / 1.45 var(--font-sans);
+        color: var(--ink-4);
     }
 
     .state {

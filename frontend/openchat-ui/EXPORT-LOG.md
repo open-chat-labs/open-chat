@@ -1705,3 +1705,10 @@
 - `BotDialog`: new `installLabel` (optional, `ui.botDialog.installIntoGroup` by default), the install step's button, for a place that isn't a group. `meta.json` updated.
 - Used by the app: a bot opened from a direct chat with it says "Install bot", with "this chat" as its `groupName`, where it said "Install into group" and "this group".
 - Not in the design export: to take back to it.
+
+## 2026-12-06 — native: GettingStartedCard, for a new account's Chats (#10835), by hand
+- **GettingStartedCard** (`src/native`), from the prototype's card on Chats (`v.ob`, notes §3.1): 20px radius, 18px 16px 10px padding, a 150° gradient from the accent mixed 22% into `--surface-1` down to `--surface-1`, ringed 1px in the accent at 26%. The title 20px/800 and the line under it 13.5px `--ink-3`; a 4px progress bar in the accent (easing 0.4s, none with reduced motion); the steps, each at least 56px: a 32px dot with the step's icon in the accent and a chevron (mirrored in RTL), or, once done, a tick in `--status-online` on its 16% tint, the label in `--ink-3`, and no press. The close (32px, a 14px `--ink-3` cross) shows only when the host passes `onClose`. All text is the host's (`label`, `title`, `sub`, the steps', `doneLabel`, `closeLabel`). `GettingStartedCardStep` in `types.ts`.
+- The prototype's black-alpha track and dots (`rgba(0,0,0,.25)`, `.28`) are `--overlay-2` here, so they work in light mode too.
+- `meta.json`: the new component.
+- Used by the app: the native Chats screen, for an account under 14 days old, with three steps (the recovery phrase step waits on a backend).
+- Not in the design export: to take back to it.

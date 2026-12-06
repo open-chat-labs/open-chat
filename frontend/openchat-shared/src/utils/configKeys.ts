@@ -49,6 +49,8 @@ export const configKeys = {
     dclickReply: "openchat_dclickreply",
     shownAirdropPrompt: "openchat_shown_airdrop_prompt",
     exploreGroupsDismissed: "openchat_discover_hot_groups_dismissed",
+    // the native Chats screen's Getting started card, closed: one key per user (`_<userId>`)
+    gettingStartedClosed: "openchat_getting_started_closed",
     communityVisibilitySection: "openchat_community_visibility_section",
     communityRulesSection: "openchat_community_rules_section",
     communityPermissionSection: "openchat_community_permission_section",

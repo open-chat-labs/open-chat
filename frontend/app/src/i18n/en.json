@@ -2119,6 +2119,20 @@
                 "noOne": "No one matches. Try their @username.",
                 "noContacts": "No contacts yet",
                 "noContactsBody": "People you chat with most will show up here. Search by name or @username to start a conversation."
+            },
+            "gettingStarted": {
+                "label": "Getting started",
+                "welcome": "Welcome, @{username}",
+                "progress": "{done} of {total} done. A few things to get you started.",
+                "allSet": "You're all set",
+                "allSetSub": "That's everything. Your chats show up below.",
+                "done": "Done",
+                "photo": "Add a profile photo",
+                "photoSub": "So friends recognise you",
+                "firstChat": "Start your first chat",
+                "firstChatSub": "Find someone by name or @username",
+                "chit": "Claim your first CHIT",
+                "chitSub": "Points for showing up every day"
             }
         },
         "composer": {

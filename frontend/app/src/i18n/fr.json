@@ -2211,6 +2211,20 @@
                 "noOne": "Personne ne correspond. Essayez son @nom d'utilisateur.",
                 "noContacts": "Pas encore de contacts",
                 "noContactsBody": "Les personnes avec qui vous discutez le plus apparaîtront ici. Recherchez un nom ou un @nom d'utilisateur pour commencer une conversation."
+            },
+            "gettingStarted": {
+                "label": "Bien démarrer",
+                "welcome": "Bienvenue, @{username}",
+                "progress": "{done} sur {total} terminé. Quelques étapes pour bien démarrer.",
+                "allSet": "Tout est prêt",
+                "allSetSub": "C'est tout. Vos discussions s'affichent ci-dessous.",
+                "done": "Terminé",
+                "photo": "Ajoutez une photo de profil",
+                "photoSub": "Pour que vos amis vous reconnaissent",
+                "firstChat": "Lancez votre première discussion",
+                "firstChatSub": "Trouvez quelqu'un par son nom ou son @nom d'utilisateur",
+                "chit": "Récupérez votre premier CHIT",
+                "chitSub": "Des points pour chaque jour de présence"
             }
         },
         "composer": {
