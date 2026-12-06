@@ -2655,10 +2655,12 @@
             "previewingGroup": "Vous prévisualisez {group}. Rejoignez pour envoyer des messages.",
             "review": "Vérifier et rejoindre",
             "signIn": "Connectez-vous pour rejoindre",
+            "decline": "Refuser",
             "sheet": {
                 "title": "Rejoindre {name}",
                 "introAll": "Remplissez toutes les conditions ci-dessous pour rejoindre.",
                 "introAny": "Remplissez l'une des conditions ci-dessous pour rejoindre.",
+                "introPick": "Remplissez l'une des conditions ci-dessous pour rejoindre. Choisissez celle que vous utiliserez.",
                 "pay": "Payer {amount} {symbol}",
                 "hold": "Détenir {amount} {symbol}",
                 "charged": "Débité lorsque vous rejoignez",

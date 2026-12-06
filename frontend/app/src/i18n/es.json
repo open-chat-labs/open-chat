@@ -2655,10 +2655,12 @@
             "previewingGroup": "Estás viendo una vista previa de {group}. Únete para enviar mensajes.",
             "review": "Revisar y unirse",
             "signIn": "Inicia sesión para unirte",
+            "decline": "Rechazar",
             "sheet": {
                 "title": "Unirse a {name}",
                 "introAll": "Cumple todos los requisitos siguientes para unirte.",
                 "introAny": "Cumple cualquiera de los requisitos siguientes para unirte.",
+                "introPick": "Cumple cualquiera de los requisitos siguientes para unirte. Elige el que vas a usar.",
                 "pay": "Pagar {amount} {symbol}",
                 "hold": "Tener {amount} {symbol}",
                 "charged": "Se cobra al unirte",

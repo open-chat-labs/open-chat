@@ -2655,10 +2655,12 @@
             "previewingGroup": "Bạn đang xem trước {group}. Tham gia để gửi tin nhắn.",
             "review": "Xem và tham gia",
             "signIn": "Đăng nhập để tham gia",
+            "decline": "Từ chối",
             "sheet": {
                 "title": "Tham gia {name}",
                 "introAll": "Đáp ứng tất cả yêu cầu bên dưới để tham gia.",
                 "introAny": "Đáp ứng một trong các yêu cầu bên dưới để tham gia.",
+                "introPick": "Đáp ứng một trong các yêu cầu bên dưới để tham gia. Chọn yêu cầu bạn sẽ dùng.",
                 "pay": "Trả {amount} {symbol}",
                 "hold": "Giữ {amount} {symbol}",
                 "charged": "Bị trừ khi bạn tham gia",

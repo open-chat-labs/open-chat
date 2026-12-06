@@ -2655,10 +2655,12 @@
             "previewingGroup": "{group} をプレビュー中です。メッセージを送るには参加してください。",
             "review": "確認して参加",
             "signIn": "サインインして参加",
+            "decline": "辞退",
             "sheet": {
                 "title": "{name} に参加",
                 "introAll": "以下のすべての条件を満たすと参加できます。",
                 "introAny": "以下のいずれかの条件を満たすと参加できます。",
+                "introPick": "以下のいずれかの条件を満たすと参加できます。使用する条件を選んでください。",
                 "pay": "{amount} {symbol} を支払う",
                 "hold": "{amount} {symbol} を保有",
                 "charged": "参加時に請求されます",

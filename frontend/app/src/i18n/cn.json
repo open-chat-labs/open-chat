@@ -2655,10 +2655,12 @@
             "previewingGroup": "你正在预览 {group}。加入后即可发送消息。",
             "review": "查看并加入",
             "signIn": "登录以加入",
+            "decline": "拒绝",
             "sheet": {
                 "title": "加入 {name}",
                 "introAll": "满足以下所有要求即可加入。",
                 "introAny": "满足以下任一要求即可加入。",
+                "introPick": "满足以下任一要求即可加入。请选择你要使用的一项。",
                 "pay": "支付 {amount} {symbol}",
                 "hold": "持有 {amount} {symbol}",
                 "charged": "加入时扣款",

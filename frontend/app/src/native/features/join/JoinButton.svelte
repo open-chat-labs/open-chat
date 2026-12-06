@@ -14,7 +14,7 @@
     import { _ } from "svelte-i18n";
     import type { Overlays } from "../../shell/overlays.svelte";
     import { joinStepToast, type JoinButtonView } from "./joinBar.adapter";
-    import { sheetStart, type JoinSheetStart } from "./joinSheet.adapter";
+    import { joinsTogether, sheetStart, type JoinSheetStart } from "./joinSheet.adapter";
     import JoinSheet from "./JoinSheet.svelte";
 
     interface Props {
@@ -34,6 +34,7 @@
         target: JoinTarget;
         start: JoinSheetStart;
         name: string;
+        together: boolean;
     }>();
 
     let mounted = true;
@@ -45,7 +46,13 @@
         const step = await beginJoin(client, target, () => mounted);
         const start = sheetStart(step);
         if (start !== undefined) {
-            sheet = { id: (sheet?.id ?? 0) + 1, target, start, name };
+            sheet = {
+                id: (sheet?.id ?? 0) + 1,
+                target,
+                start,
+                name,
+                together: joinsTogether(bar),
+            };
             return;
         }
         if (step.kind === "agree_to_rules") return;

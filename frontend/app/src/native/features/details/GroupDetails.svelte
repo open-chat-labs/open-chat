@@ -4,10 +4,11 @@
      / Search / Invite; About (the description, when it was created, whether new members see the
      history); Members (MembersRow: "Members" over "N members", a few faces) to the Members screen; This chat (the
      disappearing messages, the library's TimedToggle for those its settings let change them
-     (DisappearingRow), read only for the rest, then muting @everyone); the rules, read only; Manage for those whose role meets "Update group" (Access gates, Rules,
-     Permissions, Bots and webhooks, Stats: N7's group_settings; Convert to community and Import
-     into community for a group's owner: MoveGroup), and for the rest Permissions alone, read only;
-     Leave and Delete, each with Undo, Delete once the name is typed (DeleteByNameSheet). What
+     (DisappearingRow), read only for the rest, then muting @everyone); the rules, read only; its Access gates, read
+     only, for those Manage isn't for (as a community's Info card: RequirementsCard); Manage for those whose role
+     meets "Update group" (Access gates, Rules, Permissions, Bots and webhooks, Stats: N7's group_settings; Convert
+     to community and Import into community for a group's owner: MoveGroup), and for the rest Permissions alone,
+     read only; Leave and Delete, each with Undo, Delete once the name is typed (DeleteByNameSheet). What
      the viewer may do is the web panel's (logic/groupOrCommunity/detailsPermissions). -->
 <script lang="ts">
     import {
@@ -18,6 +19,7 @@
         communitiesStore,
         compareMembers,
         currentUserIdStore,
+        enhancedCryptoLookup,
         favouritesStore,
         groupDescription,
         knownMembers,
@@ -51,6 +53,7 @@
     import { interpolateNewUi } from "@i18n/i18n";
     import { navigate } from "@src/utils/navigation";
     import { isEmbeddedChannel } from "@src/utils/externalContent";
+    import { appStoreBuild } from "@src/utils/features";
     import { getContext, onMount, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import { afterChatRemoved } from "../../router/locations";
@@ -58,6 +61,8 @@
     import type { ScreenContext } from "../app/screens";
     import { favouriteWithToast, muteWithToast } from "../chats/chatToasts";
     import { removeWithUndo } from "../chats/removeWithUndo";
+    import { requirementCard } from "../communities/communityPreview.adapter";
+    import RequirementsCard from "../communities/RequirementsCard.svelte";
     import { requestSearch } from "../conversation/searchRequests";
     import DeleteByNameSheet from "./DeleteByNameSheet.svelte";
     import DetailsHead from "./DetailsHead.svelte";
@@ -151,6 +156,23 @@
     const rules = $derived(
         chatRulesText(client, chat, $selectedChatRulesStore, $selectedCommunityRulesStore),
     );
+
+    const manages = $derived(
+        showsManage(chatManageAccess(client, chat, community, $anonUserStore)),
+    );
+
+    // its own gates, read only, for those who can't open Manage's Access gates
+    const gates = $derived.by(() => {
+        const { gate, expiry } = chat.gateConfig;
+        if (manages || gate.kind === "no_gate") return undefined;
+        const card = requirementCard(
+            { ...gate, level: chat.level, expiry, collectionName: chat.name },
+            (g) => client.doesUserMeetAccessGate(g),
+            $enhancedCryptoLookup,
+            appStoreBuild,
+        );
+        return card.rows.length > 0 ? card : undefined;
+    });
 
     // ---- leaving and deleting: each with Undo, as the conversation's menu
 
@@ -328,7 +350,11 @@
             </SettingsGroup>
         {/if}
 
-        {#if showsManage(chatManageAccess(client, chat, community, $anonUserStore))}
+        {#if gates !== undefined}
+            <RequirementsCard label={$_("native.details.manage.gates")} card={gates} status={false} />
+        {/if}
+
+        {#if manages}
             <SettingsGroup label={$_("native.details.manage.title")}>
                 {#each manageRows(t, embedded) as row (row.page)}
                     <SettingsLink

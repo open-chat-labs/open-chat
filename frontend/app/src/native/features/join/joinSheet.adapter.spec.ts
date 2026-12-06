@@ -1,14 +1,19 @@
 import {
     cryptoBalanceStore,
+    ROLE_MEMBER,
+    ROLE_NONE,
     type AccessGate,
+    type CommunitySummary,
     type EnhancedAccessGate,
     type EnhancedTokenDetails,
     type LeafGate,
+    type MultiUserChat,
 } from "@client";
 import { GateEvaluation } from "@src/logic/access/gateEvaluation.svelte";
 import { recordGateChoice } from "@src/logic/join/joinGate";
+import { previewBar } from "@src/logic/join/previewBar";
 import { afterEach, describe, expect, test } from "vitest";
-import { sheetChoice, sheetRows } from "./joinSheet.adapter";
+import { joinsTogether, sheetChoice, sheetRows, type SheetRow } from "./joinSheet.adapter";
 
 const icp = "ryjl3-tyaaa-aaaaa-aaaba-cai";
 const chat = "2ouva-viaaa-aaaaq-aaamq-cai";
@@ -39,6 +44,7 @@ function sheet(
     balances: { icp?: bigint; chat?: bigint },
     diamondMember = false,
     store = false,
+    pick?: { together: boolean; picked: (rows: SheetRow[]) => number | undefined },
 ) {
     // the wallet's balances, as the client keeps them (the tokens' and the evaluation's)
     cryptoBalanceStore.setBalance(icp, balances.icp ?? 0n);
@@ -51,8 +57,19 @@ function sheet(
     const rows = sheetRows(evaluation.leaves, tokens, evaluation.shortfalls, false, store);
     const gateNow = evaluation.gate;
     if (gateNow === undefined) throw new Error("no gate");
-    return { evaluation, rows, ...sheetChoice(gateNow, rows, false) };
+    const how = pick === undefined ? undefined : { ...pick, picked: pick.picked(rows) };
+    return { evaluation, rows, ...sheetChoice(gateNow, rows, false, how) };
 }
+
+// an "any" gate with two payments, both affordable, and Diamond (not held)
+const either: AccessGate = {
+    kind: "composite_gate",
+    operator: "or",
+    gates: [pay(300_000_000n), pay(500_000_000n, chat), diamond],
+};
+const rich = { icp: 10n ** 12n, chat: 10n ** 12n };
+const byLedger = (symbol: string) => (rows: SheetRow[]) =>
+    rows.find((r) => r.payment?.symbol === symbol)?.id;
 
 describe("the requirements sheet (#10375)", () => {
     afterEach(() => {
@@ -93,6 +110,81 @@ describe("the requirements sheet (#10375)", () => {
         const paying = sheet(either, { chat: 10n ** 12n });
         expect(paying.ready).toBe(true);
         expect(paying.payments).toEqual([{ amount: "5.00", symbol: "CHAT" }]);
+    });
+
+    // #10844 invariant 3 (#8980): on a single-level join, with two payments the user can afford,
+    // Join waits for a pick, then approves that branch's payment and no other
+    test("#10844 invariant 3: on a single-level join's 'any' gate, the payment made is the one the user picked", () => {
+        const unpicked = sheet(either, rich, false, false, {
+            together: false,
+            picked: () => undefined,
+        });
+        expect(unpicked).toMatchObject({ ready: false, payments: [], chosen: undefined });
+        expect(unpicked.pickable).toHaveLength(2);
+
+        for (const [symbol, ledger, amount, index] of [
+            ["CHAT", chat, 500_000_000n, 1],
+            ["ICP", icp, 300_000_000n, 0],
+        ] as const) {
+            const picked = sheet(either, rich, false, false, {
+                together: false,
+                picked: byLedger(symbol),
+            });
+            expect(picked.ready).toBe(true);
+            const result = recordGateChoice(picked.evaluation, picked.choice, () => 10_000n);
+            expect(result).toMatchObject({ kind: "ready" });
+            if (result.kind !== "ready") return;
+            expect([...result.gateCheck.paymentApprovals]).toEqual([
+                [ledger, { amount, approvalFee: 10_000n }],
+            ]);
+            expect(result.gateCheck.compositeGateIndex).toBe(index);
+        }
+    });
+
+    // #10844 invariant 4: joining a community with its channel, the community canister ignores
+    // compositeGateIndex and pulls each "any" gate's first payment with an allowance
+    // (c2c_join_channel), so the sheet offers no pick there and approves that payment
+    test("#10844 invariant 4: on a community and channel joined together, the payment approved is the first affordable branch, the one the backend pulls", () => {
+        const channel = {
+            kind: "channel",
+            id: { kind: "channel", communityId: "c", channelId: 1 },
+            name: "general",
+            level: "channel",
+            public: true,
+        } as MultiUserChat;
+        const community = (role: number) =>
+            ({
+                kind: "community",
+                id: { kind: "community", communityId: "c" },
+                name: "DAO Builders",
+                membership: { role, lapsed: false },
+                gateConfig: { gate: { kind: "no_gate" }, expiry: undefined },
+            }) as CommunitySummary;
+        const bar = (c: CommunitySummary) =>
+            previewBar({
+                chat: channel,
+                community: c,
+                lapsed: false,
+                gates: [],
+                guest: false,
+                origin: undefined,
+                meets: () => false,
+            });
+        const together = joinsTogether(bar(community(ROLE_NONE)));
+        expect(together).toBe(true);
+        expect(joinsTogether(bar(community(ROLE_MEMBER)))).toBe(false);
+
+        // the user's tap on CHAT changes nothing: ICP, the first branch they can afford, is paid
+        const joint = sheet(either, rich, false, false, { together, picked: byLedger("CHAT") });
+        expect(joint.pickable).toEqual([]);
+        expect(joint.ready).toBe(true);
+        const result = recordGateChoice(joint.evaluation, joint.choice, () => 10_000n);
+        expect(result).toMatchObject({ kind: "ready" });
+        if (result.kind !== "ready") return;
+        expect([...result.gateCheck.paymentApprovals]).toEqual([
+            [icp, { amount: 300_000_000n, approvalFee: 10_000n }],
+        ]);
+        expect(result.gateCheck.compositeGateIndex).toBe(0);
     });
 
     test("invariant 2: Join can't be pressed while a requirement isn't met or a payment can't be covered", () => {
