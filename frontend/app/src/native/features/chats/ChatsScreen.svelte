@@ -30,6 +30,7 @@
         favouritesStore,
         latestSuccessfulUpdatesLoop,
         messagesRead,
+        ownGroupAvatarUrl,
         pinnedChatsStore,
         routeForChatIdentifier,
         translationsStore,
@@ -62,7 +63,13 @@
         chatListFilterFrom,
         passesChatListFilter,
     } from "@src/logic/chats/chatListFilter";
-    import { chatRow, rowContext, typingIn, type ChatListRow } from "@src/logic/chats/chatRow";
+    import {
+        chatRow,
+        groupAvatarLookups,
+        rowContext,
+        typingIn,
+        type ChatListRow,
+    } from "@src/logic/chats/chatRow";
     import {
         latestUnsentByChat,
         orderWithUnsent,
@@ -425,6 +432,12 @@
             term,
             userName: (user) => client.displayName(user),
             members: (count) => $_("native.explore.members", { values: { count } }),
+            // their own pictures, else the rows' swatches, as the web's search
+            groupAvatar: (group) =>
+                ownGroupAvatarUrl(
+                    { id: group.chatId, blobUrl: group.blobUrl, subtype: group.subtype },
+                    groupAvatarLookups(client),
+                ),
         });
     });
 

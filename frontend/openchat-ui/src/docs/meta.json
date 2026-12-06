@@ -400,6 +400,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": "Whose face it is isn't known yet (a user still loading): Skeleton's shimmer, without colour, image, dot or mark."
+      },
+      {
+        "name": "initial",
+        "type": "string",
+        "default": "",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "A letter (a name's initial) on the gradient where there's no image, or it fails to load. None by default."
       }
     ],
     "group": "library"

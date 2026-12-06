@@ -5,6 +5,7 @@ import {
     type ProposalContent,
     OPENCHAT_BOT_USER_ID,
     type ResourceKey,
+    type BridgedUserSummary,
     type ChatSummary,
     type DeletedContent,
     type EventWrapper,
@@ -168,10 +169,28 @@ describe("a message row", () => {
         });
     });
 
+    /**
+     * Invariant: a received message's avatar in a group or channel is its sender's photo when they
+     * have one; a relayed message's is its author's, with their platform's logo.
+     */
     test("has its sender's own picture, none without one", () => {
         const pictured = { ...ctx, avatar: (id: string) => `https://blobs/${id}` };
         expect(messageRow(message(), "sent", pictured).avatarUrl).toBe("https://blobs/alice");
         expect(messageRow(message(), "sent", ctx).avatarUrl).toBeUndefined();
+        const relayed = {
+            ...pictured,
+            relayed: () => ({
+                userId: undefined,
+                name: "Tom",
+                avatarUrl: "https://bridge/tom",
+                colorId: "tg:1",
+                platform: "telegram" as const,
+            }),
+        };
+        expect(messageRow(message(), "sent", relayed)).toMatchObject({
+            avatarUrl: "https://bridge/tom",
+            avatarBadge: { label: "Telegram" },
+        });
     });
 
     test("is the reader's own as sent, under their own name", () => {
@@ -1482,7 +1501,6 @@ describe("a conversation's context", () => {
                     return latest - 4;
                 },
                 canonicalOrigin: () => "https://oc.app",
-                bridgedAvatarUrl: () => "",
             },
             chat,
             me: "me",
@@ -1513,6 +1531,7 @@ describe("a conversation's context", () => {
             proposalTopics: new Map(),
             proposalVotes: new Map(),
             bridgedUsers: new Map(),
+            bridgeAvatarsUrl: "",
             dailyResult: () => ({
                 verification: { kind: "pending" },
                 drawable: true,
@@ -1535,7 +1554,6 @@ describe("a conversation's context", () => {
                 isChatReadOnly: () => false,
                 unreadThreadMessageCount: () => 0,
                 canonicalOrigin: () => "https://oc.app",
-                bridgedAvatarUrl: () => "",
             },
             chat: undefined,
             me: "me",
@@ -1566,6 +1584,7 @@ describe("a conversation's context", () => {
             proposalTopics: new Map(),
             proposalVotes: new Map(),
             bridgedUsers: new Map(),
+            bridgeAvatarsUrl: "",
             dailyResult: () => ({
                 verification: { kind: "pending" },
                 drawable: true,
@@ -1577,7 +1596,11 @@ describe("a conversation's context", () => {
         );
     });
 
-    test("gives a sender's own picture: an avatar, a bot's, a webhook's; none for a generated one", () => {
+    /**
+     * Invariants: a message's avatar is its sender's photo; bots' and webhooks' as on desktop. No
+     * one without a picture gets an identicon anywhere in v3, a relayed author included.
+     */
+    test("gives a sender's own picture: an avatar, a bot's, a webhook's, a relayed author's; none for a generated one", () => {
         const user = (userId: string, blobUrl?: string) =>
             ({ kind: "user", userId, username: userId, blobUrl }) as UserSummary;
         const users = new Map([
@@ -1585,6 +1608,10 @@ describe("a conversation's context", () => {
             ["bob", user("bob", "data:image/svg+xml;base64,PHN2Zz4=")],
             ["bot", { ...user("bot", OPENCHAT_BOT_AVATAR_URL), kind: "bot" } as UserSummary],
         ]);
+        const telegram = (id: string, photoId?: string): BridgedUserSummary => ({
+            user: { kind: "telegram", profile: { id, displayName: `T${id}`, photoId } },
+            updated: 0n,
+        });
         const webhooks = new Map([
             [
                 "hook",
@@ -1600,7 +1627,6 @@ describe("a conversation's context", () => {
                 isChatReadOnly: () => false,
                 unreadThreadMessageCount: () => 0,
                 canonicalOrigin: () => "https://oc.app",
-                bridgedAvatarUrl: () => "",
             },
             chat: undefined,
             me: "me",
@@ -1630,13 +1656,25 @@ describe("a conversation's context", () => {
             twitchParent: undefined,
             proposalTopics: new Map(),
             proposalVotes: new Map(),
-            bridgedUsers: new Map(),
+            // a Telegram account with a photo, and one without
+            bridgedUsers: new Map([
+                ["telegram:1", telegram("1", "p1")],
+                ["telegram:2", telegram("2")],
+            ]),
+            bridgeAvatarsUrl: "https://avatars",
             dailyResult: () => ({
                 verification: { kind: "pending" },
                 drawable: true,
                 offersPlay: false,
             }),
         });
+        const relayedFrom = (id: string) =>
+            ctx.relayed({ kind: "bot", finalised: true, bridgedFrom: { kind: "telegram", id } });
+        expect(relayedFrom("1")?.avatarUrl).toBe("https://avatars/telegram/1/p1.jpg");
+        // without a photo, and while the profile loads: their swatch, not an identicon or the
+        // unknown user's picture
+        expect(relayedFrom("2")?.avatarUrl).toBeUndefined();
+        expect(relayedFrom("3")?.avatarUrl).toBeUndefined();
         expect(ctx.avatar("alice")).toBe("https://blobs/alice");
         expect(ctx.avatar("bob")).toBeUndefined();
         expect(ctx.avatar("bot")).toBe(OPENCHAT_BOT_AVATAR_URL);

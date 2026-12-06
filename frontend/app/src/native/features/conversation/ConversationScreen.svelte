@@ -96,10 +96,11 @@
         localUpdates,
         sharedToChatStore,
     } from "@client";
+    import { bridgeAvatarsUrl } from "@src/utils/openchatClient";
     import DailyResultBoard from "@src/core/dailyPuzzle/DailyResultBoard.svelte";
     import { dailyPuzzleGame, drawsResultGrid } from "@src/core/dailyPuzzle/registry";
     import { DailyResultVerifier } from "@src/logic/dailyPuzzle/dailyResultVerifier.svelte";
-    import { userLoading } from "@src/logic/chats/chatRow";
+    import { chatHeaderAvatar, userLoading } from "@src/logic/chats/chatRow";
     import Avatar, { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
     import CallEvent from "@openchat/ui/src/lib/components/CallEvent.svelte";
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
@@ -418,6 +419,7 @@
             proposalTopics: $proposalTopicsStore,
             proposalVotes: $proposalVotesStore,
             bridgedUsers: $bridgedUsersStore,
+            bridgeAvatarsUrl,
             // a daily puzzle result's card, with Play for today's puzzle of its game while the
             // reader hasn't solved it and CHIT is on (N11, as the web's)
             dailyResult: (content) => ({
@@ -485,12 +487,11 @@
         return dmLine.text;
     });
 
-    const avatarColor = $derived(
+    // the chat's own picture over its swatch, as its chat list row has it
+    const headerAvatar = $derived(
         chat === undefined
-            ? "violet"
-            : senderColor(
-                  chat.kind === "direct_chat" ? chat.them.userId : chatIdentifierToString(chat.id),
-              ),
+            ? undefined
+            : chatHeaderAvatar(client, chat, $allUsersStore, $selectedCommunitySummaryStore),
     );
 
     // ---- calls (N14): the header's buttons, the live call's Join or Leave, an ended call's Call
@@ -1718,7 +1719,8 @@
             {#snippet avatar()}
                 <Avatar
                     size={36}
-                    color={avatarColor}
+                    color={headerAvatar?.color}
+                    url={headerAvatar?.url}
                     online={dmLine.online}
                     loading={titleLoading}
                 />
@@ -1974,6 +1976,8 @@
                                             side={row.side}
                                             senderName={row.senderName}
                                             color={row.color}
+                                            avatarUrl={row.avatarUrl}
+                                            avatarBadge={row.avatarBadge}
                                             showAvatar={!direct && received && item.first}
                                             showName={!direct && received && item.first}
                                             botBadge={sentByBot(msg) ? $_("bots.badge") : undefined}

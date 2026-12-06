@@ -1,5 +1,6 @@
 import {
     chatIdentifierToString,
+    ownUserAvatarUrl,
     type BotMatch,
     type ChatListSearchResults,
     type ChatSummary,
@@ -10,6 +11,7 @@ import type { NativeMenuItem } from "@openchat/ui/src/native/types";
 import type { ChatRowAction } from "@src/logic/chats/chatMenu";
 import { swatchFor, type ChatListRow, type Swatch } from "@src/logic/chats/chatRow";
 import {
+    botAvatarUrl,
     outsideList,
     resultSection,
     splitAtMatch,
@@ -113,6 +115,8 @@ export type ResultRow = {
     subMarkdown: boolean;
     kind: "user" | "group" | "channel";
     color: Swatch;
+    /** Its own picture over `color`, as the web's search rows have it; none shows the swatch. */
+    avatarUrl?: string;
 };
 
 /** A chat that matched the search, from its list row (`chatRow`). */
@@ -131,6 +135,7 @@ export function chatResult(
         subMarkdown: handle === undefined,
         kind: row.kind,
         color: row.color,
+        avatarUrl: row.avatarUrl,
     };
 }
 
@@ -143,6 +148,7 @@ export function personResult(user: UserSummary, name: string, term: string): Res
         subMarkdown: false,
         kind: "user",
         color: swatchFor(chatIdentifierToString({ kind: "direct_chat", userId: user.userId })),
+        avatarUrl: ownUserAvatarUrl(user),
     };
 }
 
@@ -156,11 +162,20 @@ export function botResult(bot: BotMatch, term: string): ResultRow {
         kind: "user",
         // its DM's swatch, as a person's
         color: swatchFor(chatIdentifierToString({ kind: "direct_chat", userId: bot.id })),
+        avatarUrl: botAvatarUrl(bot),
     };
 }
 
-/** A public group found (one the user isn't in): its name over its member count (`members`). */
-export function groupResult(group: GroupMatch, members: string, term: string): ResultRow {
+/**
+ * A public group found (one the user isn't in): its name over its member count (`members`), with
+ * its own picture (`avatarUrl`).
+ */
+export function groupResult(
+    group: GroupMatch,
+    members: string,
+    term: string,
+    avatarUrl: string | undefined,
+): ResultRow {
     return {
         id: group.chatId.groupId,
         title: splitAtMatch(group.name, term),
@@ -168,6 +183,7 @@ export function groupResult(group: GroupMatch, members: string, term: string): R
         subMarkdown: false,
         kind: "group",
         color: swatchFor(chatIdentifierToString(group.chatId)),
+        avatarUrl,
     };
 }
 
@@ -185,6 +201,8 @@ export type FoundResultsInput = {
     userName: (user: UserSummary) => string;
     /** A group's member count, in the app's words. */
     members: (count: number) => string;
+    /** A group's own picture (`ownGroupAvatarUrl`), as the web's search has it. */
+    groupAvatar: (group: GroupMatch) => string | undefined;
 };
 
 export type FoundResults = { people: ResultRow[]; groups: ResultRow[] };
@@ -204,7 +222,7 @@ export function foundResults(input: FoundResultsInput): FoundResults {
             ...outside.bots.map((bot) => botResult(bot, term)),
         ],
         groups: outside.groups.map((group) =>
-            groupResult(group, input.members(group.memberCount), term),
+            groupResult(group, input.members(group.memberCount), term, input.groupAvatar(group)),
         ),
     };
 }

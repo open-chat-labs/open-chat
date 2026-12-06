@@ -23,12 +23,14 @@
         favouritesStore,
         groupDescription,
         knownMembers,
+        ownGroupAvatarUrl,
         ROLE_NONE,
         querystringStore,
         selectedChatMembersStore,
         selectedChatRulesStore,
         selectedCommunityRulesStore,
         selectedCommunitySummaryStore,
+        ownUserAvatarUrl,
         type GroupCreation,
         type MultiUserChat,
         type OpenChat,
@@ -39,6 +41,7 @@
     import SettingsLink from "@openchat/ui/src/native/SettingsLink.svelte";
     import SettingsSwitch from "@openchat/ui/src/native/SettingsSwitch.svelte";
     import { chatMenuActions } from "@src/logic/chats/chatMenu";
+    import { groupAvatarLookups } from "@src/logic/chats/chatRow";
     import { muteChat } from "@src/logic/chats/muteChat";
     import { senderColor } from "@src/logic/conversation/messageRow";
     import { importTargets } from "@src/logic/communities/importTargets";
@@ -148,7 +151,7 @@
     );
     const faces = $derived(
         members.slice(0, 4).map((m) => ({
-            src: m.blobUrl,
+            src: ownUserAvatarUrl(m),
             grad: AVATAR_GRADIENTS[senderColor(m.userId)],
         })),
     );
@@ -291,7 +294,7 @@
         {sub}
         locked={!chat.public}
         coverUrl={community?.banner.blobUrl}
-        photoUrl={chat.blobUrl}
+        photoUrl={ownGroupAvatarUrl(chat, groupAvatarLookups(client, community))}
         color={senderColor(chatIdentifierToString(chat.id))}
         square
         {favourite}

@@ -6,7 +6,6 @@
 <script lang="ts">
     import {
         allUsersStore,
-        buildUserAvatarUrl,
         buildUserBackgroundUrl,
         chitStateStore,
         currentStreak,
@@ -21,6 +20,7 @@
         type OpenChat,
     } from "@client";
     import { copyText } from "@openchat/ui/src/lib/clipboard";
+    import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
     import Confetti from "@openchat/ui/src/lib/components/Confetti.svelte";
     import Pill from "@openchat/ui/src/lib/components/Pill.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
@@ -30,8 +30,10 @@
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
     import SettingsLink from "@openchat/ui/src/native/SettingsLink.svelte";
     import { dailyClaim } from "@src/logic/chit/dailyClaim";
+    import { senderColor } from "@src/logic/conversation/messageRow";
     import { themePrefOf } from "@src/logic/profile/appearance";
     import { notificationSwitch } from "@src/logic/profile/notifications";
+    import { profileAvatarUrl } from "@src/logic/profile/profileAvatar";
     import { disableChit } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
     import { blobUrlPattern } from "@src/utils/openchatClient";
@@ -67,7 +69,8 @@
     const user = $derived($allUsersStore.get(userId));
     const profile = $derived($currentUserProfileStore);
     const name = $derived(profile.displayName ?? user?.displayName ?? profile.username);
-    const avatarUrl = $derived(buildUserAvatarUrl(blobUrlPattern, userId, profile.avatarId));
+    // their own picture, else their swatch (no identicon), as the web's profile
+    const avatarUrl = $derived(profileAvatarUrl(blobUrlPattern, userId, profile.avatarId));
     const coverUrl = $derived(
         buildUserBackgroundUrl(blobUrlPattern, userId, profile.backgroundId),
     );
@@ -214,7 +217,11 @@
 
         <div class="content">
             <div class="identity">
-                <img class="avatar" src={avatarUrl} alt="" />
+                {#if avatarUrl !== undefined}
+                    <img class="avatar" src={avatarUrl} alt="" />
+                {:else}
+                    <span class="avatar"><Avatar size={88} color={senderColor(userId)} /></span>
+                {/if}
                 <div class="names">
                     <span class="name">
                         <span class="name-text">{name}</span>

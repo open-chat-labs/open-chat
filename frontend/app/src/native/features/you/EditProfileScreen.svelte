@@ -6,7 +6,6 @@
 <script lang="ts">
     import {
         anonUserStore,
-        buildUserAvatarUrl,
         buildUserBackgroundUrl,
         currentUserIdStore,
         currentUserProfileStore,
@@ -16,10 +15,13 @@
         suspendedUserStore,
         type OpenChat,
     } from "@client";
+    import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import ListSectionLabel from "@openchat/ui/src/lib/components/ListSectionLabel.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
+    import { senderColor } from "@src/logic/conversation/messageRow";
+    import { profileAvatarUrl } from "@src/logic/profile/profileAvatar";
     import { ProfileForm } from "@src/logic/profile/profileForm.svelte";
     import {
         PROFILE_IMAGE_SIZES,
@@ -60,7 +62,7 @@
 
     const images = new ProfileImages(client);
     const avatarUrl = $derived(
-        images.preview.avatar ?? buildUserAvatarUrl(blobUrlPattern, userId, profile.avatarId),
+        images.preview.avatar ?? profileAvatarUrl(blobUrlPattern, userId, profile.avatarId),
     );
     const coverUrl = $derived(
         images.preview.cover ??
@@ -188,7 +190,11 @@
                 disabled={readOnly}
                 aria-label={$_("native.you.editProfile.changePhoto")}
                 onclick={() => pick("avatar")}>
-                <img src={avatarUrl} alt="" />
+                {#if avatarUrl !== undefined}
+                    <img src={avatarUrl} alt="" />
+                {:else}
+                    <Avatar size={96} color={senderColor(userId)} />
+                {/if}
                 {#if !readOnly}<span class="badge"><span class="badge-icon"></span></span>{/if}
             </button>
         </div>

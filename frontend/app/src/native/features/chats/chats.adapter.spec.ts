@@ -123,7 +123,7 @@ describe("search results", () => {
             name: "N6 Book Club",
             memberCount: 12,
         } as GroupMatch;
-        expect(groupResult(group, "12 members", "book")).toMatchObject({
+        expect(groupResult(group, "12 members", "book", undefined)).toMatchObject({
             id: "g9",
             title: { before: "N6 ", match: "Book", after: " Club" },
             sub: "12 members",
@@ -160,6 +160,7 @@ describe("what the search found on OpenChat", () => {
             term: "n6",
             userName: (u) => u.username,
             members: (count) => `${count} members`,
+            groupAvatar: (g) => `${g.chatId.groupId}.png`,
         });
 
     test("people are the people found, then the bots; groups the public groups", () => {
@@ -168,6 +169,21 @@ describe("what the search found on OpenChat", () => {
         expect(people[2]).toMatchObject({ sub: "Quizzer helps", kind: "user" });
         expect(groups.map((r) => r.id)).toEqual(["g1", "g2"]);
         expect(groups[0]).toMatchObject({ sub: "3 members", kind: "group" });
+    });
+
+    test("have their own pictures: a person's photo, a bot's, a group's", () => {
+        const { people, groups } = results([]);
+        // a person without a photo has none (the client's identicon isn't theirs): their swatch
+        expect(people.map((r) => r.avatarUrl)).toEqual([
+            undefined,
+            undefined,
+            "/assets/bot_avatar.svg",
+        ]);
+        expect(groups[0].avatarUrl).toBe("g1.png");
+        const pictured = { userId: "u3", username: "kim", blobUrl: "https://blobs/kim" };
+        expect(personResult(pictured as UserSummary, "Kim", "k").avatarUrl).toBe(
+            "https://blobs/kim",
+        );
     });
 
     test("leave out the user, anyone already a DM, and the groups the user is in", () => {

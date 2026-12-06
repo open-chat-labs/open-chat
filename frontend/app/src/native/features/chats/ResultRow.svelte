@@ -10,7 +10,12 @@
 </script>
 
 <button type="button" class="row" onclick={onSelect}>
-    <Avatar size={40} shape={row.kind === "group" ? "squircle" : "circle"} color={row.color} />
+    <Avatar
+        size={40}
+        shape={row.kind === "group" ? "squircle" : "circle"}
+        color={row.color}
+        url={row.avatarUrl}
+    />
     <span class="text">
         <span class="title"
             >{row.kind === "channel" ? "#" : ""}{row.title.before}<span class="match"

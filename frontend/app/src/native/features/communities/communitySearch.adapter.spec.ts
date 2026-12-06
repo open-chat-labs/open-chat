@@ -13,6 +13,8 @@ const id = (channelId: number): ChannelIdentifier => ({
     channelId,
 });
 const members = (count: number) => `${count} members`;
+// the community has a picture
+const groups = { snsLogo: () => undefined, communityAvatar: () => "c1.png" };
 
 const match = (channelId: number, name: string, over: Partial<ChannelMatch> = {}): ChannelMatch =>
     ({
@@ -21,6 +23,7 @@ const match = (channelId: number, name: string, over: Partial<ChannelMatch> = {}
         memberCount: 2,
         public: true,
         invited: false,
+        avatar: {},
         ...over,
     }) as ChannelMatch;
 
@@ -34,6 +37,7 @@ describe("a community's search", () => {
             ],
             "t",
             members,
+            groups,
         );
         expect(rows.map((r) => r.id)).toEqual(["c1/1"]);
         expect(rows[0]).toMatchObject({
@@ -41,9 +45,9 @@ describe("a community's search", () => {
             sub: "4 members",
             title: { before: "Play", match: "t", after: "ests" },
         });
-        expect(joinedChannelRows([{ id: id(1), name: "a", memberCount: 1 }], "", members)).toEqual(
-            [],
-        );
+        expect(
+            joinedChannelRows([{ id: id(1), name: "a", memberCount: 1 }], "", members, groups),
+        ).toEqual([]);
     });
 
     test("others found: not the user's, and only those they can read", () => {
@@ -58,8 +62,28 @@ describe("a community's search", () => {
             { has: (c) => joined.has(channelKey(c)) },
             "",
             members,
+            groups,
         );
         expect(rows.map((r) => r.id)).toEqual(["c1/2", "c1/4"]);
+    });
+
+    test("a channel's picture is its own, else its community's, as the chat list's rows", () => {
+        const [own, inherited] = otherChannelRows(
+            [match(2, "art", { avatar: { blobUrl: "art.png" } }), match(4, "general")],
+            { has: () => false },
+            "",
+            members,
+            groups,
+        );
+        expect(own.avatarUrl).toBe("art.png");
+        expect(inherited.avatarUrl).toBe("c1.png");
+        const [joined] = joinedChannelRows(
+            [{ id: id(1), name: "general", memberCount: 1 }],
+            "g",
+            members,
+            groups,
+        );
+        expect(joined.avatarUrl).toBe("c1.png");
     });
 
     test("sections with something in them, the first five until Show all", () => {

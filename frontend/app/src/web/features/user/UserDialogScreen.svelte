@@ -51,7 +51,7 @@
     import { favouriteDm, muteDm, setDmDisappearing } from "@src/logic/chats/dmSettings";
     import { OFFERED_MUTE_SPANS } from "@src/logic/chats/muteChat";
     import { userDialogLoadingProps, userDialogProps } from "./user.adapter";
-    import { profileAvatarUrl } from "../profile/profile.adapter";
+    import { profileAvatarUrl } from "@src/logic/profile/profileAvatar";
 
     let { dialog, onClose, dialogs }: DialogProps<Extract<LocalDialog, { kind: "user" }>> =
         $props();

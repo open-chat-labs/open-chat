@@ -261,6 +261,23 @@ export function chatAvatarUrl(
 }
 
 /**
+ * A conversation header's picture: the chat's row's in a chat list, its own picture
+ * (`chatAvatarUrl`) over its swatch. `community`: the selected one, for a channel whose community
+ * the client doesn't know (a preview).
+ */
+export function chatHeaderAvatar(
+    client: Pick<OpenChat, "tryGetNervousSystem" | "getCommunityForChannel">,
+    chat: ChatSummary,
+    users: UserLookup,
+    community?: CommunitySummary,
+): { url: string | undefined; color: Swatch } {
+    return {
+        url: chatAvatarUrl(chat, users, groupAvatarLookups(client, community)),
+        color: swatchFor(chatIdentifierToString(chat.id)),
+    };
+}
+
+/**
  * Whether a user is still loading: being fetched (`usersLoading`) and not in the user store yet. A
  * user who has arrived, or whose fetch has finished without them, isn't.
  */

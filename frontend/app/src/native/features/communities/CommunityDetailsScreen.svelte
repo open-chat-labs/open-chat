@@ -35,6 +35,7 @@
         selectedCommunityMembersStore,
         selectedCommunityRulesStore,
         sortedCommunitiesStore,
+        ownUserAvatarUrl,
         type OpenChat,
     } from "@client";
     import { supportedLanguagesByCode } from "@i18n/i18n";
@@ -222,7 +223,7 @@
     );
     const faces = $derived(
         members.slice(0, 4).map((m) => ({
-            src: m.blobUrl,
+            src: ownUserAvatarUrl(m),
             grad: AVATAR_GRADIENTS[senderColor(m.userId)],
         })),
     );

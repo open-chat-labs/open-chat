@@ -1,5 +1,6 @@
 import {
     buildUserAvatarUrl,
+    chatIdentifierToString,
     MessageContextMap,
     type ChannelIdentifier,
     type ChatSummary,
@@ -11,6 +12,7 @@ import {
 } from "@client";
 import {
     chatAvatarUrl,
+    chatHeaderAvatar,
     chatRow,
     groupAvatarLookups,
     listed,
@@ -396,6 +398,47 @@ describe("a chat's own picture", () => {
     test("for a channel whose community the client doesn't know is the list's community's", () => {
         expect(chatAvatarUrl(channel("c3", 1), users, groups)).toBe("scope.png");
         expect(chatAvatarUrl(channel("c3", 1), users, groupAvatarLookups(client))).toBeUndefined();
+    });
+
+    /** Invariant: a chat's header shows the same picture as its chat-list row. */
+    test("in a conversation's header is the one its chat list row shows", () => {
+        const scope = community("scope", "scope.png");
+        const rows = rowContext(
+            {
+                ...client,
+                displayName: () => "",
+                getContentAsText: () => "",
+                formatMessageDate: () => "",
+                unreadMessageCount: () => 0,
+                isMessageRead: () => false,
+                isChatReadOnly: () => false,
+            },
+            {
+                formatter: (key) => key,
+                me: "me",
+                users,
+                userGroups: new Map<number, { name: string }>(),
+                translations: new Map<bigint, string>(),
+                bridgedUsers: { get: () => undefined },
+                pinned: [],
+                community: scope,
+                withMentionsAndAvatars: true,
+            },
+        );
+        const cases: [ChatSummary, string][] = [
+            [dm("alice"), users.get("alice")!.blobUrl!],
+            [groupWith("g1.png"), "g1.png"],
+            [channel("c1", 1, "ch.png"), "ch.png"],
+            [channel("c1", 1), "c1.png"],
+            [channel("c3", 1), "scope.png"],
+        ];
+        for (const [chat, url] of cases) {
+            const header = chatHeaderAvatar(client, chat, users, scope);
+            expect(header.url).toBe(url);
+            expect(header.url).toBe(rows.avatar!(chat));
+            // the row's swatch (chatRow's `color`)
+            expect(header.color).toBe(swatchFor(chatIdentifierToString(chat.id)));
+        }
     });
 });
 

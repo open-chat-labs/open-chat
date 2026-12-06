@@ -16,11 +16,11 @@
     import QRScanner from "@src/core/QRScanner.svelte";
     import { ReferrerPicker } from "@src/logic/auth/referrerPicker.svelte";
     import type { ReferrerSource } from "@src/logic/auth/signUpForm.svelte";
-    import { blobUrlPattern } from "@src/utils/openchatClient";
-    import type { OpenChat, UserSummary } from "@client";
+    import { swatchFor } from "@src/logic/swatch";
+    import { ownUserAvatarUrl, type OpenChat, type UserSummary } from "@client";
     import { getContext, onDestroy } from "svelte";
     import { _ } from "svelte-i18n";
-    import { personAvatarUrl, personName } from "./start.adapter";
+    import { personName } from "./start.adapter";
 
     type Props = {
         open: boolean;
@@ -147,7 +147,8 @@
                     <MemberRow
                         title={personName(user)}
                         subtitle={`@${user.username}`}
-                        image={personAvatarUrl(user, blobUrlPattern)}
+                        image={ownUserAvatarUrl(user)}
+                        color={swatchFor(user.userId)}
                         actionLabel={$_("native.start.referrer.select")}
                         onAction={() => picker.pick(user)}
                         onClick={() => picker.pick(user)}
@@ -175,7 +176,11 @@
         <div class="confirm">
             <div class="who">
                 <span class="big">
-                    <img src={personAvatarUrl(user, blobUrlPattern)} alt="" />
+                    <Avatar
+                        size={112}
+                        color={swatchFor(user.userId)}
+                        url={ownUserAvatarUrl(user)}
+                    />
                     <span class="badge"><span></span></span>
                 </span>
                 <span class="names">
@@ -440,13 +445,6 @@
     .big {
         position: relative;
         display: flex;
-
-        img {
-            width: 112px;
-            height: 112px;
-            border-radius: var(--radius-circle);
-            object-fit: cover;
-        }
     }
 
     .badge {

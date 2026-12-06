@@ -20,6 +20,7 @@
         querystringStore,
         toMonthYearString,
         userBadges,
+        ownUserAvatarUrl,
         type DirectChatSummary,
         type OpenChat,
     } from "@client";
@@ -210,7 +211,7 @@
         {title}
         sub={them?.username ? `@${them.username}` : ""}
         {coverUrl}
-        photoUrl={them?.blobUrl}
+        photoUrl={ownUserAvatarUrl(them)}
         color={senderColor(userId)}
         square={false}
         {favourite}

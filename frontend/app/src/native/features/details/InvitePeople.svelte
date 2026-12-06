@@ -29,6 +29,7 @@
         serverDirectChatsStore,
         directChatUsers,
         usersFromIds,
+        ownUserAvatarUrl,
         type CommunitySummary,
         type MultiUserChat,
         type OpenChat,
@@ -344,7 +345,7 @@
             {#each picks as user (user.userId)}
                 <UserChip
                     label={chipName(displayName(user), user.username)}
-                    photoUrl={user.blobUrl}
+                    photoUrl={ownUserAvatarUrl(user)}
                     color={senderColor(user.userId)}
                     onRemove={() => management?.togglePicked(user)} />
             {:else}
@@ -363,7 +364,7 @@
                         <InviteRow
                             name={displayName(user)}
                             sub={$_("native.invite.pendingSub")}
-                            photoUrl={user.blobUrl}
+                            photoUrl={ownUserAvatarUrl(user)}
                             color={senderColor(user.userId)}
                             end={management?.canUninvite()
                                 ? {
@@ -391,7 +392,7 @@
                         <InviteRow
                             name={displayName(user)}
                             sub={`@${user.username}`}
-                            photoUrl={user.blobUrl}
+                            photoUrl={ownUserAvatarUrl(user)}
                             color={senderColor(user.userId)}
                             end={{
                                 kind: "check",
@@ -409,7 +410,7 @@
                     <InviteRow
                         name={displayName(user)}
                         sub={`@${user.username}`}
-                        photoUrl={user.blobUrl}
+                        photoUrl={ownUserAvatarUrl(user)}
                         color={senderColor(user.userId)}
                         end={pickable(user.way)
                             ? {

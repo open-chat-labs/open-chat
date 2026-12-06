@@ -34,6 +34,8 @@
         return {
             name: card.name,
             avatarUrl: card.avatarUrl,
+            initial: card.initial,
+            color: card.color,
             line: $_(card.line, { values: { name: card.caller } }),
             actions: ringActions(call, {
                 clear: () => incomingVideoCall.set(undefined),
@@ -58,7 +60,7 @@
         <audio autoplay playsinline src={ringtoneUrl}></audio>
     {/if}
     <div class="ring" role="alertdialog" aria-label={ring.line}>
-        <Avatar url={ring.avatarUrl} size={48} />
+        <Avatar url={ring.avatarUrl} initial={ring.initial} color={ring.color} size={48} />
         <div class="text">
             <span class="name">{ring.name}</span>
             <span class="line">{ring.line}</span>

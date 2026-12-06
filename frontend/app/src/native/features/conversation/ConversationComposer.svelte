@@ -38,6 +38,7 @@
         threadPermissionsForSelectedChatStore,
         throttleDeadline,
         videoProcessingProgress,
+        ownUserAvatarUrl,
         type AttachmentContent,
         type ChatSummary,
         type GiphyContent,
@@ -375,9 +376,7 @@
         return mentionsFor(client, mentionQuery, me);
     });
     const mentions = $derived(
-        mentionCandidates.map((candidate) =>
-            composerMention(candidate, (user) => client.userAvatarUrl(user)),
-        ),
+        mentionCandidates.map((candidate) => composerMention(candidate, ownUserAvatarUrl)),
     );
 
     // the rich-text editor in the composer's text box, once its chunk is here (warmed by App)

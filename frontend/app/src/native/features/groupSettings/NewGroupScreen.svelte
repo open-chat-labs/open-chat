@@ -18,6 +18,7 @@
         isDiamondStore,
         routeForChatIdentifier,
         serverDirectChatsStore,
+        ownUserAvatarUrl,
         type OpenChat,
         type UserSummary,
     } from "@client";
@@ -209,7 +210,7 @@
             {#each picks as user (user.userId)}
                 <UserChip
                     label={chipName(displayName(user), user.username)}
-                    photoUrl={user.blobUrl}
+                    photoUrl={ownUserAvatarUrl(user)}
                     color={senderColor(user.userId)}
                     onRemove={() => toggle(user)} />
             {:else}
@@ -229,7 +230,7 @@
                 <InviteRow
                     name={displayName(user)}
                     sub={`@${user.username}`}
-                    photoUrl={user.blobUrl}
+                    photoUrl={ownUserAvatarUrl(user)}
                     color={senderColor(user.userId)}
                     end={{ kind: "check", on: picked(user.userId), onToggle: () => toggle(user) }} />
             {:else}

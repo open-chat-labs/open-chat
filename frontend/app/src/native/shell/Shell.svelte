@@ -42,6 +42,7 @@
         unrestrictedCommunities,
         chatIdentifierToString,
         subscribe,
+        ownUserAvatarUrl,
         type ChatIdentifier,
         type CommunityIdentifier,
     } from "@client";
@@ -341,7 +342,7 @@
             labels,
             chatsUnread: $unreadDirectAndGroupCountsStore.chats.unmuted,
             activityUnread: $messageActivitySummaryStore.unreadCount > 0,
-            photoUrl: user?.blobUrl,
+            photoUrl: ownUserAvatarUrl(user),
             wallet: !disableWalletFeature,
         }),
     );

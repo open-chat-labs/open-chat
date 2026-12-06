@@ -2,6 +2,7 @@ import {
     BRIDGE_PLATFORM_NAMES,
     OPENCHAT_BOT_USER_ID,
     allowsVoteChange,
+    bridgedAuthorAvatarUrl,
     bridgedAuthorName,
     bridgedFrom,
     bridgedUserKey,
@@ -1434,7 +1435,6 @@ export type ConversationContextInput = {
         | "isChatReadOnly"
         | "unreadThreadMessageCount"
         | "canonicalOrigin"
-        | "bridgedAvatarUrl"
     >;
     chat: ChatSummary | undefined;
     me: string;
@@ -1481,6 +1481,8 @@ export type ConversationContextInput = {
     dailyResult: ConversationContext["dailyResult"];
     /** The profiles of the accounts bridge bots relay messages from (`bridgedUsersStore`), by key. */
     bridgedUsers: ReadonlyMap<string, BridgedUserSummary>;
+    /** Where the bridges serve Telegram users' photos (the build's `bridgeAvatarsUrl`). */
+    bridgeAvatarsUrl: string;
 };
 
 /** How many reactors a reaction chip's popover names before "and N more" (the old trees named 99,
@@ -1538,7 +1540,9 @@ export function conversationContext(input: ConversationContextInput): Conversati
                     formatter("bridgedUserUnknown", {
                         values: { platform: BRIDGE_PLATFORM_NAMES[from.kind] },
                     }),
-                avatarUrl: client.bridgedAvatarUrl(from, summary),
+                // their own picture, else their swatch: no generated identicon, and none while
+                // their profile loads (the old trees' client.bridgedAvatarUrl shows both)
+                avatarUrl: bridgedAuthorAvatarUrl(from, summary, input.bridgeAvatarsUrl),
                 colorId: key,
                 platform: from.kind,
             };

@@ -91,12 +91,12 @@
         type AppChatSettings,
         botConfigProps,
         communitiesProps,
-        profileAvatarUrl,
         linkCodeProps,
         signinMethodsProps,
         storageProps,
     } from "./profile.adapter";
     import { saveCommunityName } from "@src/logic/profile/communityName";
+    import { profileAvatarUrl } from "@src/logic/profile/profileAvatar";
     import { notificationSwitch, setNotifications } from "@src/logic/profile/notifications";
     import { achievementsCount } from "@src/logic/chit/achievements";
     import { loadExternalAchievements, type Loaded } from "@src/logic/chit/externalAchievements";
