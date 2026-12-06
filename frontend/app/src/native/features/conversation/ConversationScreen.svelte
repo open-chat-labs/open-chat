@@ -96,6 +96,7 @@
         localUpdates,
         sharedToChatStore,
     } from "@client";
+    import { bridgeAvatarsUrl } from "@src/utils/openchatClient";
     import DailyResultBoard from "@src/core/dailyPuzzle/DailyResultBoard.svelte";
     import { dailyPuzzleGame, drawsResultGrid } from "@src/core/dailyPuzzle/registry";
     import { DailyResultVerifier } from "@src/logic/dailyPuzzle/dailyResultVerifier.svelte";
@@ -418,6 +419,7 @@
             proposalTopics: $proposalTopicsStore,
             proposalVotes: $proposalVotesStore,
             bridgedUsers: $bridgedUsersStore,
+            bridgeAvatarsUrl,
             // a daily puzzle result's card, with Play for today's puzzle of its game while the
             // reader hasn't solved it and CHIT is on (N11, as the web's)
             dailyResult: (content) => ({

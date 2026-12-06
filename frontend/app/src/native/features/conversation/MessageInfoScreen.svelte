@@ -42,6 +42,7 @@
         proposalVotesStore,
         bridgedUsersStore,
     } from "@client";
+    import { bridgeAvatarsUrl } from "@src/utils/openchatClient";
     import { dailyPuzzleGame } from "@src/core/dailyPuzzle/registry";
     import { DailyResultVerifier } from "@src/logic/dailyPuzzle/dailyResultVerifier.svelte";
     import Avatar, { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
@@ -147,6 +148,7 @@
             proposalTopics: $proposalTopicsStore,
             proposalVotes: $proposalVotesStore,
             bridgedUsers: $bridgedUsersStore,
+            bridgeAvatarsUrl,
             // a daily puzzle result's card, its numbers checked as the conversation's are; no Play
             dailyResult: (content) => ({
                 verification: resultVerifier.verification(content),

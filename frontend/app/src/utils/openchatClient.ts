@@ -3,6 +3,9 @@ import { OpenChat, type OpenChatConfig } from "@client";
 /** Where uploaded blobs (avatars, profile backgrounds …) are served from. */
 export const blobUrlPattern: string = import.meta.env.OC_BLOB_URL_PATTERN!;
 
+/** Where the bridges serve Telegram users' photos; empty without (a test environment). */
+export const bridgeAvatarsUrl: string = import.meta.env.OC_BRIDGE_AVATARS_URL ?? "";
+
 /** This build of the website. */
 export const websiteVersion: string = import.meta.env.OC_WEBSITE_VERSION!;
 
@@ -55,7 +58,7 @@ export function createOpenChatClient(
         previewProxyUrl: import.meta.env.OC_PREVIEW_PROXY_URL,
         meteredApiKey: import.meta.env.OC_METERED_APIKEY!,
         blobUrlPattern,
-        bridgeAvatarsUrl: import.meta.env.OC_BRIDGE_AVATARS_URL ?? "",
+        bridgeAvatarsUrl,
         priceServiceUrl: import.meta.env.OC_PRICE_SERVICE_URL ?? "",
         miniAppServiceUrl: import.meta.env.OC_MINI_APP_SERVICE_URL ?? "",
         canisterUrlPath: import.meta.env.OC_CANISTER_URL_PATH!,

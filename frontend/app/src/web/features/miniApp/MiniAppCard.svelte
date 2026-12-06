@@ -14,6 +14,7 @@
         miniAppGame,
         miniAppGameKey,
         miniAppImageUrl,
+        ownUserAvatarUrl,
         type MessageContext,
         type MiniAppAction,
         type MiniAppContent,
@@ -23,6 +24,7 @@
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import Markdown from "@src/core/Markdown.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
+    import { senderColor } from "@src/logic/conversation/messageRow";
     import { MiniAppActions } from "@src/logic/miniApp/miniAppActions.svelte";
     import { MiniAppFullScreen, MiniAppPresence } from "@src/logic/miniApp/miniAppFrame.svelte";
     import type { HostedMiniApp } from "@src/logic/miniApp/miniAppHost.svelte";
@@ -140,7 +142,11 @@
             {/if}
             {#each view.players as player (player)}
                 <span class="player" class:to-move={view.waitingFor.includes(player)}>
-                    <Avatar size={20} url={client.userAvatarUrl($allUsersStore.get(player))} />
+                    <Avatar
+                        size={20}
+                        color={senderColor(player)}
+                        url={ownUserAvatarUrl($allUsersStore.get(player))}
+                    />
                     <span>{name(player)}</span>
                 </span>
             {/each}

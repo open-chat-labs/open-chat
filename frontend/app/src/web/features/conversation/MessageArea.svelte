@@ -117,6 +117,7 @@
         dailyPuzzleStore,
         sharedToChatStore,
     } from "@client";
+    import { bridgeAvatarsUrl } from "@src/utils/openchatClient";
     import { applyShared, sharedHere } from "@src/logic/dailyPuzzle/shareResult";
     import { dailyPuzzleGame, drawsResultGrid } from "@src/core/dailyPuzzle/registry";
     import DailyResultBoard from "@src/core/dailyPuzzle/DailyResultBoard.svelte";
@@ -475,6 +476,7 @@
             // the rows it concerns (RowCache keys on it)
             proposalFilters: $filteredProposalsStore,
             bridgedUsers: $bridgedUsersStore,
+            bridgeAvatarsUrl,
             dailyResult: (content) => ({
                 verification: resultVerifier.verification(content),
                 drawable: dailyPuzzleGame(content.gameId) !== undefined,
