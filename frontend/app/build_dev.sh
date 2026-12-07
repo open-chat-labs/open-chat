@@ -22,8 +22,11 @@ export OC_BLOB_URL_PATTERN=http://{canisterId}.raw.localhost:$OC_REPLICA_PORT/{b
 export OC_BUILD_ENV=$NODE_ENV
 export OC_WEBAUTHN_ORIGIN=localhost
 export OC_DFX_NETWORK=local
-# Internet Identity: where `dfx nns install` puts it, or rdmx6-jaaaa-aaaaa-aaadq-cai on a replica
-# started with --system-canisters (see the README's "Running on another port")
+# Internet Identity: where `dfx nns install` puts it, or on a port other than 8080, wherever the replica has it
+# (rdmx6-jaaaa-aaaaa-aaadq-cai if it was started with --system-canisters; see the README's "Running on another port")
+if [ -z "$OC_INTERNET_IDENTITY_CANISTER_ID" ] && [ "$OC_REPLICA_PORT" != "8080" ]; then
+    OC_INTERNET_IDENTITY_CANISTER_ID=$("$SCRIPT_DIR/../../scripts/local-ii-canister-id.sh" "$OC_REPLICA_PORT")
+fi
 export OC_INTERNET_IDENTITY_CANISTER_ID=${OC_INTERNET_IDENTITY_CANISTER_ID:-qhbym-qaaaa-aaaaa-aaafq-cai}
 export OC_INTERNET_IDENTITY_URL=http://$OC_INTERNET_IDENTITY_CANISTER_ID.localhost:$OC_REPLICA_PORT
 export OC_NFID_URL=http://$OC_INTERNET_IDENTITY_CANISTER_ID.localhost:$OC_REPLICA_PORT

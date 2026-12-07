@@ -35,8 +35,11 @@ export OC_DEV_PORT=${OC_DEV_PORT:-5001}
 # 8080 again.
 export OC_IC_URL=http://$(ipconfig getifaddr en0):8081
 export OC_DFX_NETWORK=local
-# Internet Identity: where `dfx nns install` puts it, or rdmx6-jaaaa-aaaaa-aaadq-cai on a replica
-# started with --system-canisters (see the README's "Running on another port")
+# Internet Identity: where `dfx nns install` puts it, or on a port other than 8080, wherever the replica has it
+# (rdmx6-jaaaa-aaaaa-aaadq-cai if it was started with --system-canisters; see the README's "Running on another port")
+if [ -z "$OC_INTERNET_IDENTITY_CANISTER_ID" ] && [ "$OC_REPLICA_PORT" != "8080" ]; then
+    OC_INTERNET_IDENTITY_CANISTER_ID=$("$SCRIPT_DIR/../../scripts/local-ii-canister-id.sh" "$OC_REPLICA_PORT")
+fi
 export OC_INTERNET_IDENTITY_CANISTER_ID=${OC_INTERNET_IDENTITY_CANISTER_ID:-qhbym-qaaaa-aaaaa-aaafq-cai}
 export OC_INTERNET_IDENTITY_URL=http://$OC_INTERNET_IDENTITY_CANISTER_ID.localhost:$OC_REPLICA_PORT
 export OC_NFID_URL=http://$OC_INTERNET_IDENTITY_CANISTER_ID.localhost:$OC_REPLICA_PORT

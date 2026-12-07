@@ -45,12 +45,12 @@ RUN dfx start --clean > /dev/null 2>&1 & \
 # Build UI
 WORKDIR /oc/frontend
 
+RUN npm ci
+
 # The port the browser reaches the replica on, which the UI's canister urls use: 8080 unless built
 # with --build-arg OC_REPLICA_PORT=<port>, for `docker run -p <port>:8080`. Inside the container the
 # replica stays on 8080, the only port `dfx nns install` installs on, so it's declared only here
 ARG OC_REPLICA_PORT=8080
-
-RUN npm ci
 RUN npm run build:docker
 
 

@@ -20,15 +20,22 @@ COPY . .
 # Build UI
 WORKDIR /oc/frontend
 
-# The local replica's port, 8080 unless built with --build-arg OC_REPLICA_PORT=<port>
-ARG OC_REPLICA_PORT=8080
 RUN npm ci
+
+# The port the browser reaches the replica on, which the UI's canister urls use: 8080 unless built with
+# --build-arg OC_REPLICA_PORT=<port>. Internet Identity's id can be set the same way, for a replica
+# started with --system-canisters: --build-arg OC_INTERNET_IDENTITY_CANISTER_ID=rdmx6-jaaaa-aaaaa-aaadq-cai
+ARG OC_REPLICA_PORT=8080
+ARG OC_INTERNET_IDENTITY_CANISTER_ID
 RUN npm run build:docker
 
 # SECOND PART
 FROM ubuntu:latest
 
+# The port nginx proxies /api to: OC_REPLICA_PROXY_PORT if set, otherwise OC_REPLICA_PORT, otherwise 8080.
+# Set it when the replica's own port differs from the one the browser reaches it on
 ARG OC_REPLICA_PORT=8080
+ARG OC_REPLICA_PROXY_PORT
 
 # Install new set of deps, there's some overlap.
 RUN apt-get update
@@ -53,7 +60,7 @@ RUN echo 'server {\n\
             return 204;\n\
         }\n\
 \n\
-        proxy_pass http://0.0.0.0:'"$OC_REPLICA_PORT"';\n\
+        proxy_pass http://0.0.0.0:'"${OC_REPLICA_PROXY_PORT:-${OC_REPLICA_PORT:-8080}}"';\n\
         proxy_set_header Host $host;\n\
         proxy_set_header X-Real-IP $remote_addr;\n\
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n\

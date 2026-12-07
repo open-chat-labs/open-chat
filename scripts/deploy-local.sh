@@ -49,16 +49,22 @@ then
   dfx --identity anonymous canister stop sgymv-uiaaa-aaaaa-aaaia-cai &
 fi
 
-# A replica started with --system-canisters has the ICP index canister where `dfx nns install` puts Internet
-# Identity, Internet Identity at its mainnet id, and all its test ICP with the anonymous identity
-if dfx canister metadata $NNS_INDEX_CANISTER_ID candid:service 2> /dev/null | grep -q "ledger_id"
+# A replica started with --system-canisters (see the README's "Running on another port") has Internet Identity
+# at its mainnet id, the ICP index canister where `dfx nns install` puts Internet Identity, and all its test ICP
+# with the anonymous identity
+NNS_INTERNET_IDENTITY_CANISTER_ID=$(./scripts/local-ii-canister-id.sh $REPLICA_PORT)
+SYSTEM_CANISTERS=false
+if [ "$NNS_INTERNET_IDENTITY_CANISTER_ID" != "qhbym-qaaaa-aaaaa-aaafq-cai" ]
 then
-  NNS_INTERNET_IDENTITY_CANISTER_ID=rdmx6-jaaaa-aaaaa-aaadq-cai
+  SYSTEM_CANISTERS=true
   TEST_ICP_ACCOUNT=$(dfx --identity $IDENTITY ledger account-id)
-  if [ "$(dfx --identity $IDENTITY ledger balance)" = "0.00000000 ICP" ]
+  # Top the identity up to 1,000,000 ICP when it has less than 1,000
+  ICP_BALANCE=$(dfx --identity $IDENTITY ledger balance | cut -d' ' -f1 | cut -d. -f1)
+  if [ -z "$ICP_BALANCE" ] || [ "$ICP_BALANCE" -lt 1000 ]
   then
-    dfx --identity anonymous ledger transfer --amount 1000000 --memo 0 $TEST_ICP_ACCOUNT
+    dfx --identity anonymous ledger transfer --amount 1000000 --memo 0 $TEST_ICP_ACCOUNT || exit 1
   fi
+
   # Its CMC creates canisters on no subnet until governance names one: the system subnet, which dfx.json
   # puts OpenChat's canisters on
   if ! command -v jq > /dev/null
@@ -66,12 +72,16 @@ then
     echo "deploy-local.sh needs jq on a replica started with --system-canisters (eg. brew install jq)"
     exit 1
   fi
-  # dfx's PocketIC server runs a single instance: the one that's "Available" in its list of instances
+  # dfx's PocketIC server runs one instance, 0, which local_canister_creator reads too
   POCKET_IC_URL=http://127.0.0.1:$(dfx info pocketic-config-port)
-  POCKET_IC_INSTANCE=$(curl -sf $POCKET_IC_URL/instances | jq -r 'to_entries | map(select(.value == "Available")) | first | .key // empty')
-  SYSTEM_SUBNET=$(curl -sf $POCKET_IC_URL/instances/$POCKET_IC_INSTANCE/read/topology \
-    | jq -r '.subnet_configs | to_entries[] | select(.value.subnet_kind == "System") | .key')
-  if [ -z "$POCKET_IC_INSTANCE" ] || [ -z "$SYSTEM_SUBNET" ]
+  if [ "$(curl -sf $POCKET_IC_URL/instances | jq -r '.[0]')" != "Available" ]
+  then
+    echo "PocketIC's instance 0 isn't running at $POCKET_IC_URL"
+    exit 1
+  fi
+  SYSTEM_SUBNET=$(curl -sf $POCKET_IC_URL/instances/0/read/topology \
+    | jq -r '.subnet_configs | to_entries[] | select(.value.subnet_kind == "System") | .key' | head -n1)
+  if [ -z "$SYSTEM_SUBNET" ]
   then
     echo "Couldn't find the replica's system subnet in PocketIC's topology at $POCKET_IC_URL"
     exit 1
@@ -79,7 +89,8 @@ then
   dfx canister call $NNS_CMC_CANISTER_ID set_authorized_subnetwork_list \
     "(record { who = null; subnets = vec { principal \"$SYSTEM_SUBNET\" } })" \
     --impersonate $NNS_GOVERNANCE_CANISTER_ID > /dev/null || exit 1
-  echo "Internet Identity is $NNS_INTERNET_IDENTITY_CANISTER_ID: build the website with OC_INTERNET_IDENTITY_CANISTER_ID=$NNS_INTERNET_IDENTITY_CANISTER_ID"
+  # It has no SNS aggregator, which the NNS install's path stops above
+  echo "Internet Identity is $NNS_INTERNET_IDENTITY_CANISTER_ID"
 fi
 
 echo "Building local_canister_creator"
@@ -134,6 +145,14 @@ echo "Canisters created"
 dfx --identity $IDENTITY canister call storage_index add_bucket_canister '(record { })'
 
 ./scripts/deploy-test-chat-ledger.sh $IDENTITY
-# The first user canister gets the next id on the app subnet after the 21 canisters created above
-./scripts/get-test-icp.sh "x3gbg-37777-77774-qaakq-cai" $IDENTITY
-./scripts/get-test-chat-tokens.sh "x3gbg-37777-77774-qaakq-cai" $IDENTITY
+if [ "$SYSTEM_CANISTERS" = true ]
+then
+  # Here x3gbg-… below is the storage bucket: the CMC creates it on the system subnet, after the 21 canisters
+  # created above. A new user's wallet belongs to the principal they sign in with, which isn't known yet
+  echo "Once you've signed up, give your user test ICP and CHAT with the principal you signed in with:"
+  echo "  ./scripts/get-test-icp.sh <principal> $IDENTITY && ./scripts/get-test-chat-tokens.sh <principal> $IDENTITY"
+else
+  # The first user canister gets the next id on the app subnet after the 21 canisters created above
+  ./scripts/get-test-icp.sh "x3gbg-37777-77774-qaakq-cai" $IDENTITY
+  ./scripts/get-test-chat-tokens.sh "x3gbg-37777-77774-qaakq-cai" $IDENTITY
+fi

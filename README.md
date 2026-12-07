@@ -32,7 +32,7 @@ To upgrade a canister run `./scripts/upgrade-canister-local.sh <DFX_IDENTITY_NAM
 
 To start again with a fresh install, stop DFX, then run `rm -rf .dfx`, then start from the top of these instructions again.
 
-To run more than one checkout at once, give each its own ports: start DFX with `dfx start --clean --host 127.0.0.1:<port>` and set `OC_REPLICA_PORT=<port>` (default 8080) and `OC_DEV_PORT` (default 5001) when running the scripts above.
+To run more than one checkout at once, give each its own ports: run each replica on its own port as in "Running on another port" below, and set `OC_DEV_PORT` (default 5001) for each website.
 
 ### Running on another port
 
@@ -42,12 +42,15 @@ The local replica runs on 8080 unless you set `OC_REPLICA_PORT`. To use another 
 export OC_REPLICA_PORT=8090
 dfx start --clean --background --system-canisters --host 127.0.0.1:$OC_REPLICA_PORT
 ./scripts/deploy-local.sh
-OC_INTERNET_IDENTITY_CANISTER_ID=rdmx6-jaaaa-aaaaa-aaadq-cai npm --prefix frontend run dev
+npm --prefix frontend run dev
 ```
 
 - `dfx` itself follows the running replica: `dfx deploy`, `dfx canister call` and `dfx info webserver-port` use the port it was started on, not the `bind` in `dfx.json`.
-- `dfx nns install` only installs on 8080, so on another port `--system-canisters` starts the replica with the NNS canisters already in it. `deploy-local.sh` sees that: it hands the identity test ICP from the anonymous identity, which holds it there, lets the CMC create canisters on the system subnet, and passes Internet Identity's id there, `rdmx6-jaaaa-aaaaa-aaadq-cai`, which the website then needs too.
-- `deploy-local.sh`, `upgrade-canister-local.sh`, the website's dev and mobile builds, the MiniApp service and the Android dev build (as an env var or gradle property) all read `OC_REPLICA_PORT`. The Docker images take it as a build arg.
+- `dfx nns install` only installs on 8080, so on another port `--system-canisters` starts the replica with the NNS canisters already in it. `deploy-local.sh` sees that: it gives the identity test ICP from the anonymous identity, which holds it there, and lets the CMC create canisters on the system subnet.
+- That replica has Internet Identity at `rdmx6-jaaaa-aaaaa-aaadq-cai`. `deploy-local.sh` and the website's builds ask the replica for it (`scripts/local-ii-canister-id.sh`); set `OC_INTERNET_IDENTITY_CANISTER_ID` to override it.
+- `deploy-local.sh` can't fund your user there, as a new user's wallet belongs to the principal they sign in with. Once you've signed up, run `./scripts/get-test-icp.sh <principal>` and `./scripts/get-test-chat-tokens.sh <principal>`.
+- `deploy-local.sh`, `upgrade-canister-local.sh`, the website's dev, mobile and Docker builds, the MiniApp service and the Android dev build (as an env var or gradle property) all read `OC_REPLICA_PORT`. The Docker images take it as a build arg.
+- The mobile dev build (`npm run dev:mobile`) reaches the replica through your nginx proxy on 8081, which isn't in this repo. Point that proxy's upstream at the new port too.
 - The e2e suite's own replica (`frontend/e2e`) runs on 8090 by default; set `OC_E2E_REPLICA_PORT` to move it if yours is there.
 
 ## Deterministic builds

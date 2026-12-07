@@ -20,9 +20,14 @@ export OC_DFX_NETWORK=local
 # when querying the local deployment. Once that's fixed we'll revert to port
 # 8080 again.
 export OC_IC_URL=http://localhost:8081
-export OC_INTERNET_IDENTITY_CANISTER_ID=qhbym-qaaaa-aaaaa-aaafq-cai
-export OC_INTERNET_IDENTITY_URL=http://qhbym-qaaaa-aaaaa-aaafq-cai.localhost:$OC_REPLICA_PORT
-export OC_NFID_URL=http://qhbym-qaaaa-aaaaa-aaafq-cai.localhost:$OC_REPLICA_PORT
+# Internet Identity: where `dfx nns install` puts it, or on a port other than 8080, wherever the replica has it
+# (rdmx6-jaaaa-aaaaa-aaadq-cai if it was started with --system-canisters; see the README's "Running on another port")
+if [ -z "$OC_INTERNET_IDENTITY_CANISTER_ID" ] && [ "$OC_REPLICA_PORT" != "8080" ]; then
+    OC_INTERNET_IDENTITY_CANISTER_ID=$("$(dirname "$0")/../../scripts/local-ii-canister-id.sh" "$OC_REPLICA_PORT")
+fi
+export OC_INTERNET_IDENTITY_CANISTER_ID=${OC_INTERNET_IDENTITY_CANISTER_ID:-qhbym-qaaaa-aaaaa-aaafq-cai}
+export OC_INTERNET_IDENTITY_URL=http://$OC_INTERNET_IDENTITY_CANISTER_ID.localhost:$OC_REPLICA_PORT
+export OC_NFID_URL=http://$OC_INTERNET_IDENTITY_CANISTER_ID.localhost:$OC_REPLICA_PORT
 export OC_NODE_ENV=$NODE_ENV
 export OC_PREVIEW_PROXY_URL=https://dy7sqxe9if6te.cloudfront.net
 export OC_TRANSLATE_PROXY_URL=https://5rabdwftr36yvlgf5xmr34swb40nxsgs.lambda-url.eu-west-2.on.aws
