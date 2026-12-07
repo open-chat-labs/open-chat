@@ -2,6 +2,7 @@
 
 # Pass in network name, IC url, identity name, canister name, and version
 # eg './upgrade-canister.sh local http://127.0.0.1:8080/ openchat user_index 1.0.0'
+# (locally, upgrade-canister-local.sh passes the replica on OC_REPLICA_PORT, 8080 if not set)
 
 NETWORK=$1
 IC_URL=$2

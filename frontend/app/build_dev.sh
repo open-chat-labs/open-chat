@@ -22,9 +22,11 @@ export OC_BLOB_URL_PATTERN=http://{canisterId}.raw.localhost:$OC_REPLICA_PORT/{b
 export OC_BUILD_ENV=$NODE_ENV
 export OC_WEBAUTHN_ORIGIN=localhost
 export OC_DFX_NETWORK=local
-export OC_INTERNET_IDENTITY_CANISTER_ID=qhbym-qaaaa-aaaaa-aaafq-cai
-export OC_INTERNET_IDENTITY_URL=http://qhbym-qaaaa-aaaaa-aaafq-cai.localhost:$OC_REPLICA_PORT
-export OC_NFID_URL=http://qhbym-qaaaa-aaaaa-aaafq-cai.localhost:$OC_REPLICA_PORT
+# Internet Identity: where `dfx nns install` puts it, or rdmx6-jaaaa-aaaaa-aaadq-cai on a replica
+# started with --system-canisters (see the README's "Running on another port")
+export OC_INTERNET_IDENTITY_CANISTER_ID=${OC_INTERNET_IDENTITY_CANISTER_ID:-qhbym-qaaaa-aaaaa-aaafq-cai}
+export OC_INTERNET_IDENTITY_URL=http://$OC_INTERNET_IDENTITY_CANISTER_ID.localhost:$OC_REPLICA_PORT
+export OC_NFID_URL=http://$OC_INTERNET_IDENTITY_CANISTER_ID.localhost:$OC_REPLICA_PORT
 export OC_NODE_ENV=$NODE_ENV
 export OC_PREVIEW_PROXY_URL=${OC_PREVIEW_PROXY_URL:-https://dy7sqxe9if6te.cloudfront.net}
 export OC_TRANSLATE_PROXY_URL=${OC_TRANSLATE_PROXY_URL:-https://5rabdwftr36yvlgf5xmr34swb40nxsgs.lambda-url.eu-west-2.on.aws}

@@ -27,6 +27,8 @@ describe("signing in again accepts a linked principal and refuses any other", ()
 });
 
 const { EMAIL, PASSKEY, II, ETH, SOL, NFID } = AuthProvider;
+// The local replica's port, as the dev build has it
+const REPLICA_PORT = process.env.OC_REPLICA_PORT || "8080";
 const browser = { webAuthn: true, native: false };
 
 describe("a linked principal's provider", () => {
@@ -294,9 +296,11 @@ describe("the NFID window's URL", () => {
     test("is a valid URL from a bare base, as local builds have", () => {
         const url = authProviderUrl(
             AuthProvider.NFID,
-            urls("http://qhbym-qaaaa-aaaaa-aaafq-cai.localhost:8080"),
+            urls(`http://qhbym-qaaaa-aaaaa-aaafq-cai.localhost:${REPLICA_PORT}`),
         );
-        expect(url).toBe(`http://qhbym-qaaaa-aaaaa-aaafq-cai.localhost:8080/?${logo}#authorize`);
+        expect(url).toBe(
+            `http://qhbym-qaaaa-aaaaa-aaafq-cai.localhost:${REPLICA_PORT}/?${logo}#authorize`,
+        );
         expect(() => new URL(url!)).not.toThrow();
     });
 

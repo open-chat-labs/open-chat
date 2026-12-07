@@ -1,6 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { isMainnet } from "./network";
 
+// The local replica's port, as the dev build has it
+const REPLICA_PORT = process.env.OC_REPLICA_PORT || "8080";
+
 describe("isMainnet", () => {
     test.each([
         "https://icp-api.io",
@@ -19,7 +22,7 @@ describe("isMainnet", () => {
     // one direction only - a test network read as mainnet fails every certificate check, while a
     // mainnet URL read as a test network still works, just without the built-in root key
     test.each([
-        "http://localhost:8080",
+        `http://localhost:${REPLICA_PORT}`,
         "https://icp-api.test",
         "",
         "not a url",

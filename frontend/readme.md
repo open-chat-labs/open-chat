@@ -34,7 +34,7 @@ Pure UI components with no business logic. The mobile layout is built from them;
 
 ## Running locally
 
-Run `npm i` in this folder, then `npm run dev`. That starts Vite on port 5001 (set `OC_DEV_PORT` to change it), reading settings from `frontend/.env`. The app talks to a local replica on port 8080.
+Run `npm i` in this folder, then `npm run dev`. That starts Vite on port 5001 (set `OC_DEV_PORT` to change it), reading settings from `frontend/.env`. The app talks to a local replica on port 8080, or on `OC_REPLICA_PORT` if set (see "Running on another port" in the top-level README).
 
 ## Checks
 

@@ -24,8 +24,12 @@ android {
         debug {
             // From a device, localhost is the device. A dev build can point avatars at the
             // Mac's nginx media proxy instead, e.g. OC_DEV_AVATAR_BASE_URL=http://192.168.1.5:8081/media-proxy/%s
+            // Otherwise the local replica, on OC_REPLICA_PORT (a gradle property or env var, 8080 if not set)
+            val replicaPort = (findProperty("OC_REPLICA_PORT") as String?)?.takeIf { it.isNotBlank() }
+                ?: System.getenv("OC_REPLICA_PORT")?.takeIf { it.isNotBlank() }
+                ?: "8080"
             val avatarBase = System.getenv("OC_DEV_AVATAR_BASE_URL")?.takeIf { it.isNotBlank() }
-                ?: "http://%s.raw.localhost:8080"
+                ?: "http://%s.raw.localhost:$replicaPort"
             buildConfigField("String", "AVATAR_BASE_URL", "\"$avatarBase\"")
         }
         release {

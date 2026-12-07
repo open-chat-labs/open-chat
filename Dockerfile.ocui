@@ -19,11 +19,16 @@ COPY . .
 
 # Build UI
 WORKDIR /oc/frontend
+
+# The local replica's port, 8080 unless built with --build-arg OC_REPLICA_PORT=<port>
+ARG OC_REPLICA_PORT=8080
 RUN npm ci
 RUN npm run build:docker
 
 # SECOND PART
 FROM ubuntu:latest
+
+ARG OC_REPLICA_PORT=8080
 
 # Install new set of deps, there's some overlap.
 RUN apt-get update
@@ -48,7 +53,7 @@ RUN echo 'server {\n\
             return 204;\n\
         }\n\
 \n\
-        proxy_pass http://0.0.0.0:8080;\n\
+        proxy_pass http://0.0.0.0:'"$OC_REPLICA_PORT"';\n\
         proxy_set_header Host $host;\n\
         proxy_set_header X-Real-IP $remote_addr;\n\
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n\

@@ -25,9 +25,17 @@ NNS_CMC_CANISTER_ID=rkp4c-7iaaa-aaaaa-aaaca-cai
 NNS_SNS_WASM_CANISTER_ID=qaa6y-5yaaa-aaaaa-aaafa-cai
 NNS_INDEX_CANISTER_ID=qhbym-qaaaa-aaaaa-aaafq-cai
 
-# Create and install the NNS canisters, unless the replica already has them (eg. restored from a saved state)
+# Create and install the NNS canisters, unless the replica already has them (eg. restored from a saved state,
+# or started with --system-canisters)
 if ! dfx canister info $NNS_LEDGER_CANISTER_ID >& /dev/null
 then
+  if [ "$REPLICA_PORT" != "8080" ]
+  then
+    echo "dfx nns install only installs on port 8080. On port $REPLICA_PORT, start the replica with the"
+    echo "NNS canisters already in it instead:"
+    echo "  dfx start --clean --background --system-canisters --host 127.0.0.1:$REPLICA_PORT"
+    exit 1
+  fi
   if ! dfx extension install nns --version 0.8.0 >& /dev/null
   then
     echo "Updating the DFX NNS extension to version 0.8.0"
@@ -39,6 +47,26 @@ then
   dfx --identity $IDENTITY nns install --ledger-accounts $TEST_ICP_ACCOUNT
   # Stop the SNS aggregator so that it doesn't spam the logs
   dfx --identity anonymous canister stop sgymv-uiaaa-aaaaa-aaaia-cai &
+fi
+
+# A replica started with --system-canisters has the ICP index canister where `dfx nns install` puts Internet
+# Identity, Internet Identity at its mainnet id, and all its test ICP with the anonymous identity
+if dfx canister metadata $NNS_INDEX_CANISTER_ID candid:service 2> /dev/null | grep -q "ledger_id"
+then
+  NNS_INTERNET_IDENTITY_CANISTER_ID=rdmx6-jaaaa-aaaaa-aaadq-cai
+  TEST_ICP_ACCOUNT=$(dfx --identity $IDENTITY ledger account-id)
+  if [ "$(dfx --identity $IDENTITY ledger balance)" = "0.00000000 ICP" ]
+  then
+    dfx --identity anonymous ledger transfer --amount 1000000 --memo 0 $TEST_ICP_ACCOUNT
+  fi
+  # Its CMC creates canisters on no subnet until governance names one: the system subnet, which dfx.json
+  # puts OpenChat's canisters on
+  SYSTEM_SUBNET=$(curl -sf http://127.0.0.1:$(dfx info pocketic-config-port)/instances/0/read/topology \
+    | jq -r '.subnet_configs | to_entries[] | select(.value.subnet_kind == "System") | .key')
+  dfx canister call $NNS_CMC_CANISTER_ID set_authorized_subnetwork_list \
+    "(record { who = null; subnets = vec { principal \"$SYSTEM_SUBNET\" } })" \
+    --impersonate $NNS_GOVERNANCE_CANISTER_ID > /dev/null || exit 1
+  echo "Internet Identity is $NNS_INTERNET_IDENTITY_CANISTER_ID: build the website with OC_INTERNET_IDENTITY_CANISTER_ID=$NNS_INTERNET_IDENTITY_CANISTER_ID"
 fi
 
 echo "Building local_canister_creator"

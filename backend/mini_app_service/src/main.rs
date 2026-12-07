@@ -32,7 +32,7 @@ async fn main() -> Result<(), Error> {
     }
 
     let agent = Agent::builder()
-        .with_url(config.ic_url.clone())
+        .with_url(config.ic_url())
         .with_boxed_identity(identity(&config.ic_identity_pem)?)
         .build()?;
     if !config.is_production {

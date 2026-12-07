@@ -34,6 +34,22 @@ To start again with a fresh install, stop DFX, then run `rm -rf .dfx`, then star
 
 To run more than one checkout at once, give each its own ports: start DFX with `dfx start --clean --host 127.0.0.1:<port>` and set `OC_REPLICA_PORT=<port>` (default 8080) and `OC_DEV_PORT` (default 5001) when running the scripts above.
 
+### Running on another port
+
+The local replica runs on 8080 unless you set `OC_REPLICA_PORT`. To use another port, eg. when something else holds 8080, leave `dfx.json` as it is and export the port in each shell you use:
+
+```bash
+export OC_REPLICA_PORT=8090
+dfx start --clean --background --system-canisters --host 127.0.0.1:$OC_REPLICA_PORT
+./scripts/deploy-local.sh
+OC_INTERNET_IDENTITY_CANISTER_ID=rdmx6-jaaaa-aaaaa-aaadq-cai npm --prefix frontend run dev
+```
+
+- `dfx` itself follows the running replica: `dfx deploy`, `dfx canister call` and `dfx info webserver-port` use the port it was started on, not the `bind` in `dfx.json`.
+- `dfx nns install` only installs on 8080, so on another port `--system-canisters` starts the replica with the NNS canisters already in it. `deploy-local.sh` sees that: it hands the identity test ICP from the anonymous identity, which holds it there, lets the CMC create canisters on the system subnet, and passes Internet Identity's id there, `rdmx6-jaaaa-aaaaa-aaadq-cai`, which the website then needs too.
+- `deploy-local.sh`, `upgrade-canister-local.sh`, the website's dev and mobile builds, the MiniApp service and the Android dev build (as an env var or gradle property) all read `OC_REPLICA_PORT`. The Docker images take it as a build arg.
+- The e2e suite's own replica (`frontend/e2e`) runs on 8090 by default; set `OC_E2E_REPLICA_PORT` to move it if yours is there.
+
 ## Deterministic builds
 
 We need builds to be deterministic so that code running inside a canister can be verified by comparing the

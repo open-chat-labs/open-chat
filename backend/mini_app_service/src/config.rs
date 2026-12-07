@@ -2,8 +2,12 @@ use envconfig::Envconfig;
 
 #[derive(Envconfig)]
 pub struct Config {
-    #[envconfig(from = "IC_URL", default = "http://127.0.0.1:8080")]
-    pub ic_url: String,
+    // The IC. Without one, the local replica on OC_REPLICA_PORT (8080 if not set)
+    #[envconfig(from = "IC_URL")]
+    ic_url: Option<String>,
+
+    #[envconfig(from = "OC_REPLICA_PORT")]
+    replica_port: Option<String>,
 
     // The service's identity on the IC, whose principal a platform operator sets through the UserIndex's
     // `set_mini_app_service_principal`, so the LocalUserIndexes take its card writes
@@ -27,4 +31,42 @@ pub struct Config {
 
     #[envconfig(from = "IS_PRODUCTION", default = "false")]
     pub is_production: bool,
+}
+
+impl Config {
+    pub fn ic_url(&self) -> String {
+        ic_url(self.ic_url.as_deref(), self.replica_port.as_deref())
+    }
+}
+
+fn ic_url(ic_url: Option<&str>, replica_port: Option<&str>) -> String {
+    match ic_url {
+        Some(url) if !url.is_empty() => url.to_string(),
+        _ => {
+            let port = replica_port.filter(|p| !p.is_empty()).unwrap_or("8080");
+            format!("http://127.0.0.1:{port}")
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ic_url;
+
+    #[test]
+    fn ic_url_defaults_to_the_local_replica_on_8080() {
+        assert_eq!(ic_url(None, None), "http://127.0.0.1:8080");
+        assert_eq!(ic_url(None, Some("")), "http://127.0.0.1:8080");
+    }
+
+    #[test]
+    fn ic_url_follows_the_replica_port() {
+        assert_eq!(ic_url(None, Some("8090")), "http://127.0.0.1:8090");
+        assert_eq!(ic_url(Some(""), Some("8090")), "http://127.0.0.1:8090");
+    }
+
+    #[test]
+    fn ic_url_wins_over_the_replica_port() {
+        assert_eq!(ic_url(Some("https://icp-api.io"), Some("8090")), "https://icp-api.io");
+    }
 }

@@ -27,7 +27,9 @@ import { SLOW_QUERY_MS } from "./connectionHealth";
 const CANISTER_ID = Principal.fromText("rrkah-fqaaa-aaaaa-aaaaq-cai");
 const QUERY_URL = new URL("https://icp-api.io/api/v3/canister/rrkah-fqaaa-aaaaa-aaaaq-cai/query");
 const CALL_URL = new URL("https://icp-api.io/api/v4/canister/rrkah-fqaaa-aaaaa-aaaaq-cai/call");
-const STATUS_URL = new URL("http://localhost:8080/api/v2/status");
+// The local replica's port, as the dev build has it
+const REPLICA_PORT = process.env.OC_REPLICA_PORT || "8080";
+const STATUS_URL = new URL(`http://localhost:${REPLICA_PORT}/api/v2/status`);
 
 // A fetch which never answers until its signal is aborted, like one stuck on a dead connection
 function hangingFetch() {
@@ -646,7 +648,7 @@ describe("ResyncingHttpAgent", () => {
 });
 
 describe("createHttpAgent", () => {
-    const LOCAL_URL = "http://localhost:8080";
+    const LOCAL_URL = `http://localhost:${REPLICA_PORT}`;
 
     let replica: ReturnType<typeof fakeReplica>;
     let warn: ReturnType<typeof vi.spyOn>;
