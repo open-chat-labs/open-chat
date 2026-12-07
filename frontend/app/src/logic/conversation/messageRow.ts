@@ -32,6 +32,7 @@ import {
     reactionCustomEmoji,
     swapActions,
     swapLabels,
+    swapTokens,
     toLongDatetimeString,
     twitchLiveThumbnailUrl,
     twitchPlayerUrl,
@@ -71,10 +72,10 @@ import {
     type ReadonlyMap,
     type ResourceKey,
     type SenderContext,
+    type SwapTokens,
     type TokenExchangeRates,
     type ThreadSummary,
     type TipsReceived,
-    type TokenInfo,
     type TwitchPlayerPreview,
     type UserLookup,
     type VideoContent,
@@ -153,6 +154,8 @@ export type ConversationContext = {
     text: (key: ResourceKey) => string;
     /** A ledger's token as transfers show it; undefined for one the registry doesn't carry. */
     token: (ledger: string) => TransferToken | undefined;
+    /** A swap offer's tokens as the registry has them, and whether it can be accepted (`swapTokens`). */
+    swapTokens: (content: P2PSwapContent) => SwapTokens;
     /** The root (message index) of the thread open beside the conversation (the route's); none in a thread. */
     openThread: number | undefined;
     /** A user's face as the conversation shows it (their avatar's colour, a CSS background). */
@@ -1275,7 +1278,9 @@ export function sendingPrize(content: PrizeContentInitial): PrizeContent {
  * A swap offer's card, read from the reader's side: what they'd pay on top (the sender pays token0,
  * anyone else token1), what they'd get below. Cancel for its sender and Accept for anyone else only
  * while it's open and the chat isn't read-only (`swapActions`); once taken it says how far it got
- * (`swapLabels`). One with a token the registry doesn't carry shows as text.
+ * (`swapLabels`). One with a token the registry doesn't carry shows as text. Its amounts and
+ * symbols are the registry's for the offer's ledgers, never the message's own, and one whose tokens
+ * aren't the registry's (`swapTokens`) has no Accept.
  */
 function swapMessage(
     sender: string,
@@ -1289,21 +1294,20 @@ function swapMessage(
     if (token0 === undefined || token1 === undefined) return undefined;
     const mine = sender === ctx.me;
     const labels = swapLabels(content, { me: ctx.me, mine });
-    const { canAccept, canCancel } = swapActions(content, {
-        mine,
-        now: ctx.now,
-        readonly: ctx.readonly,
-    });
-    // amounts in the message's own token info, which is what the swap settles in
-    const leg = (token: TransferToken, info: TokenInfo, amount: bigint) => ({
-        amount: formatTokens(amount, info.decimals),
-        symbol: info.symbol,
+    const { canAccept, canCancel } = swapActions(
+        content,
+        { mine, now: ctx.now, readonly: ctx.readonly },
+        ctx.swapTokens(content),
+    );
+    const leg = (token: TransferToken, amount: bigint) => ({
+        amount: token.amount(amount),
+        symbol: token.symbol,
         mark: "",
         gradient: `url("${token.logo}") center / cover`,
         usd: token.usd(amount),
     });
-    const zero = leg(token0, content.token0, content.token0Amount);
-    const one = leg(token1, content.token1, content.token1Amount);
+    const zero = leg(token0, content.token0Amount);
+    const one = leg(token1, content.token1Amount);
     const status = content.status.kind;
     const state =
         status === "p2p_swap_open"
@@ -1598,6 +1602,7 @@ export function conversationContext(input: ConversationContextInput): Conversati
             threadUnreadCount(chat, root, (latest) =>
                 chat === undefined ? 0 : client.unreadThreadMessageCount(chat.id, root, latest),
             ),
+        swapTokens: (content) => swapTokens(content, input.tokens),
         token: (ledger) => {
             const token = input.tokens.get(ledger);
             if (token === undefined) return undefined;

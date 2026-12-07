@@ -1,5 +1,12 @@
 import type { P2PSwapContent, P2PSwapStatus } from "@shared";
-import { swapAcceptCost, swapActions, swapStatusWithLocal } from "./swaps";
+import {
+    swapAcceptCost,
+    swapActions,
+    swapLeg,
+    swapPayment,
+    swapStatusWithLocal,
+    swapTokens,
+} from "./swaps";
 
 const token = (symbol: string, fee: bigint) => ({
     symbol,
@@ -22,30 +29,94 @@ function swap(status: P2PSwapContent["status"] = { kind: "p2p_swap_open" }): P2P
     } as P2PSwapContent;
 }
 
+// the token registry, by ledger
+const registry = new Map([
+    ["chat", { symbol: "CHAT", decimals: 8, transferFee: 100_000n, enabled: true }],
+    ["icp", { symbol: "ICP", decimals: 8, transferFee: 10_000n, enabled: true }],
+    ["old", { symbol: "OLD", decimals: 8, transferFee: 1n, enabled: false }],
+]);
+
 describe("a swap offer", () => {
     test("can be cancelled by its sender and accepted by anyone else, only while open and not read-only", () => {
-        expect(swapActions(swap(), { mine: true, now: 0, readonly: false })).toEqual({
+        const ok = { acceptable: true };
+        expect(swapActions(swap(), { mine: true, now: 0, readonly: false }, ok)).toEqual({
             canAccept: false,
             canCancel: true,
         });
-        expect(swapActions(swap(), { mine: false, now: 0, readonly: false })).toEqual({
+        expect(swapActions(swap(), { mine: false, now: 0, readonly: false }, ok)).toEqual({
             canAccept: true,
             canCancel: false,
         });
-        expect(swapActions(swap(), { mine: false, now: 1000, readonly: false }).canAccept).toBe(
+        expect(swapActions(swap(), { mine: false, now: 1000, readonly: false }, ok).canAccept).toBe(
             false,
         );
-        expect(swapActions(swap(), { mine: true, now: 1000, readonly: false }).canCancel).toBe(
+        expect(swapActions(swap(), { mine: true, now: 1000, readonly: false }, ok).canCancel).toBe(
             false,
         );
-        expect(swapActions(swap(), { mine: false, now: 0, readonly: true }).canAccept).toBe(false);
+        expect(swapActions(swap(), { mine: false, now: 0, readonly: true }, ok).canAccept).toBe(
+            false,
+        );
         expect(
-            swapActions(swap({ kind: "p2p_swap_reserved", reservedBy: "bob" }), {
-                mine: false,
-                now: 0,
-                readonly: false,
-            }).canAccept,
+            swapActions(
+                swap({ kind: "p2p_swap_reserved", reservedBy: "bob" }),
+                { mine: false, now: 0, readonly: false },
+                ok,
+            ).canAccept,
         ).toBe(false);
+    });
+
+    // invariant: the amount and symbol a swap shows, and the fee accepting it costs, are the
+    // registry's for the offer's ledgers, never the message's own; an offer naming a ledger the
+    // registry doesn't carry or has disabled, or giving a token another symbol or other decimals
+    // than the registry's, can't be accepted
+    test("shows and costs what the registry says of its ledgers, and can be accepted only when its own token info agrees", () => {
+        const reader = { mine: false, now: 0, readonly: false };
+        const offer = (token1: P2PSwapContent["token1"]): P2PSwapContent => ({ ...swap(), token1 });
+
+        const agreed = swapTokens(swap(), registry);
+        expect(agreed.acceptable).toBe(true);
+        expect(swapActions(swap(), reader, agreed).canAccept).toBe(true);
+
+        // the ICP ledger in other decimals, with another fee
+        const differs = offer({ ledger: "icp", symbol: "ICP", decimals: 12, fee: 1n });
+        const tokens = swapTokens(differs, registry);
+        expect(tokens.token1).toEqual({ ledger: "icp", symbol: "ICP", decimals: 8, fee: 10_000n });
+        expect(swapLeg(tokens.token1, differs.token1Amount, "?")).toEqual({
+            amount: "1.00",
+            symbol: "ICP",
+        });
+        expect(swapActions(differs, reader, tokens).canAccept).toBe(false);
+        // its sender can still take it back
+        expect(swapActions(differs, { ...reader, mine: true }, tokens).canCancel).toBe(true);
+
+        const unknown = offer({ ledger: "nowhere", symbol: "ICP", decimals: 8, fee: 10_000n });
+        const none = swapTokens(unknown, registry);
+        expect(none.token1).toBeUndefined();
+        expect(swapLeg(none.token1, unknown.token1Amount, "?")).toEqual({
+            amount: "",
+            symbol: "?",
+        });
+        expect(swapActions(unknown, reader, none).canAccept).toBe(false);
+
+        // the ICP ledger, called something else
+        const renamed = offer({ ledger: "icp", symbol: "ckBTC", decimals: 8, fee: 10_000n });
+        expect(swapTokens(renamed, registry).token1?.symbol).toBe("ICP");
+        expect(swapTokens(renamed, registry).acceptable).toBe(false);
+
+        const disabled = offer({ ledger: "old", symbol: "OLD", decimals: 8, fee: 1n });
+        expect(swapTokens(disabled, registry).acceptable).toBe(false);
+
+        // accepting pays in the registry's token, and pays nothing for an offer that can't be accepted
+        expect(swapPayment(swap(), registry)).toEqual({
+            token1: { ledger: "icp", symbol: "ICP", decimals: 8, fee: 10_000n },
+            token1Amount: 100_000_000n,
+        });
+        // the registry's fee, whatever fee the offer gives
+        const otherFee = offer({ ledger: "icp", symbol: "ICP", decimals: 8, fee: 1n });
+        expect(swapPayment(otherFee, registry)?.token1.fee).toBe(10_000n);
+        for (const refused of [differs, unknown, renamed, disabled]) {
+            expect(swapPayment(refused, registry)).toBeUndefined();
+        }
     });
 
     test("costs its amount plus the two deposit fees and the approval fee to accept", () => {

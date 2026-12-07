@@ -42,6 +42,7 @@ const ctx: ConversationContext = {
     proposalCollapsed: () => false,
     dailyResult: () => ({ verification: { kind: "pending" }, drawable: true, offersPlay: false }),
     token: () => undefined,
+    swapTokens: () => ({ token0: undefined, token1: undefined, acceptable: false }),
 };
 
 function message(

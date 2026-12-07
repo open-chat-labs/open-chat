@@ -4,6 +4,7 @@ import {
     ProposalDecisionStatus,
     type ProposalContent,
     OPENCHAT_BOT_USER_ID,
+    swapTokens,
     type ResourceKey,
     type BridgedUserSummary,
     type ChatSummary,
@@ -87,6 +88,11 @@ const ctx: ConversationContext = {
                   usd: () => "$1",
               }
             : undefined,
+    swapTokens: (content) =>
+        swapTokens(
+            content,
+            new Map([["icp", { symbol: "ICP", decimals: 8, transferFee: 10_000n, enabled: true }]]),
+        ),
 };
 
 function message(fields: Partial<Message> = {}): EventWrapper<Message> {
@@ -686,13 +692,13 @@ describe("prizes", () => {
 });
 
 describe("swap offers", () => {
-    const swap = (sender: string, ledger1 = "icp") =>
+    const swap = (sender: string, ledger1 = "icp", symbol1 = "ICP", decimals1 = 8) =>
         message({
             sender,
             content: {
                 kind: "p2p_swap_content",
                 token0: { symbol: "ICP", ledger: "icp", decimals: 8, fee: 10_000n },
-                token1: { symbol: "ICP", ledger: ledger1, decimals: 8, fee: 10_000n },
+                token1: { symbol: symbol1, ledger: ledger1, decimals: decimals1, fee: 10_000n },
                 token0Amount: 100_000_000n,
                 token1Amount: 300_000_000n,
                 expiresAt: 1000n,
@@ -706,13 +712,26 @@ describe("swap offers", () => {
     test("read from the reader's side", () => {
         expect(messageRow(swap("me"), "sent", ctx).message).toMatchObject({
             kind: "swap",
-            give: { amount: "1.00" },
-            get: { amount: "3.00" },
+            give: { amount: "1" },
+            get: { amount: "3" },
             state: "open",
         });
         expect(messageRow(swap("bob"), "sent", ctx).message).toMatchObject({
-            give: { amount: "3.00" },
-            get: { amount: "1.00" },
+            give: { amount: "3" },
+            get: { amount: "1" },
+            canAct: true,
+        });
+    });
+
+    // invariant: a swap's amounts and symbols are the registry's for its ledgers, never the
+    // message's own, and an offer whose symbol or decimals differ from the registry's has no Accept
+    test("show the registry's amount and symbol whatever the message's own say, with no Accept", () => {
+        expect(messageRow(swap("bob", "icp", "ckBTC", 12), "sent", ctx).message).toMatchObject({
+            kind: "swap",
+            give: { amount: "3", symbol: "ICP" },
+            get: { amount: "1", symbol: "ICP" },
+            state: "open",
+            canAct: false,
         });
     });
 
@@ -751,8 +770,8 @@ describe("swap offers", () => {
             sending: true,
             canAct: false,
             state: "open",
-            give: { amount: "1.00" },
-            get: { amount: "3.00" },
+            give: { amount: "1" },
+            get: { amount: "3" },
             caption: "Anyone?",
         });
     });

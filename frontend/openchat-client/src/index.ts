@@ -318,7 +318,11 @@ export {
     swapActions,
     swapFailureMessage,
     swapLabels,
+    swapLeg,
+    swapPayment,
     swapTakenBy,
+    swapTokens,
+    type SwapTokens,
 } from "./utils/swaps";
 export { externalWalletPayment, type ExternalWalletPayment } from "./utils/draftPayment";
 export {

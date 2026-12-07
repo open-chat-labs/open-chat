@@ -23,6 +23,8 @@
         publish,
         swapFailureMessage,
         swapLabels,
+        swapLeg,
+        swapTokens,
     } from "@client";
     import { type Snippet, getContext } from "svelte";
     import { _ } from "svelte-i18n";
@@ -96,15 +98,26 @@
     );
     let recipientId = $derived(labels?.takenBy);
     let acceptedByYou = $derived(labels?.takenByYou ?? false);
-    let fromAmount = $derived(client.formatTokens(content.token0Amount, content.token0.decimals));
-    let toAmount = $derived(client.formatTokens(content.token1Amount, content.token1.decimals));
+    // the offer's tokens as the registry has them: what it shows and what accepting it costs come
+    // from these, and an offer whose tokens aren't the registry's can't be accepted
+    let tokens = $derived(swapTokens(content, $cryptoLookup));
+    let from = $derived(swapLeg(tokens.token0, content.token0Amount, $_("unknown")));
+    let to = $derived(swapLeg(tokens.token1, content.token1Amount, $_("unknown")));
+    let fromAmount = $derived(from.amount);
+    let toAmount = $derived(to.amount);
+    let unavailable = $derived(!me && !tokens.acceptable);
     let buttonDisabled = $derived(
         (content.kind === "p2p_swap_content" && content.status.kind !== "p2p_swap_open") ||
             reply ||
-            pinned,
+            pinned ||
+            unavailable,
     );
 
-    let buttonLabelKey = $derived(labels?.buttonLabelKey);
+    let buttonLabelKey = $derived(
+        unavailable && labels?.buttonLabelKey === "p2pSwap.accept"
+            ? "p2pSwap.notAvailable"
+            : labels?.buttonLabelKey,
+    );
     let headerLabelKey = $derived(
         labels === undefined ? undefined : (labels.headerLabelKey ?? timeRemaining),
     );
@@ -146,14 +159,13 @@
         if (!messageContext || !messageId) return;
         confirming = false;
 
-        if (!me) {
+        if (!me && tokens.acceptable && tokens.token1 !== undefined) {
             client
                 .acceptP2PSwap(
                     messageContext.chatId,
                     messageContext.threadRootMessageIndex,
                     messageId,
-                    content.token1,
-                    content.token1Amount,
+                    content,
                     fromAccount,
                 )
                 .then((resp) => {
@@ -187,13 +199,13 @@
         <AreYouSure
             message={i18nKey("p2pSwap.confirmCancel", {
                 amount: fromAmount,
-                token: content.token0.symbol,
+                token: from.symbol,
             })}
             action={cancel} />
-    {:else}
+    {:else if tokens.acceptable && tokens.token0 !== undefined && tokens.token1 !== undefined}
         <AcceptP2PSwapModal
-            token0={content.token0}
-            token1={content.token1}
+            token0={tokens.token0}
+            token1={tokens.token1}
             amount0={content.token0Amount}
             amount1={content.token1Amount}
             onAccept={accept}
@@ -219,8 +231,8 @@
                         resourceKey={i18nKey("p2pSwap.summaryShort", {
                             fromAmount,
                             toAmount,
-                            fromToken: content.token0.symbol,
-                            toToken: content.token1.symbol,
+                            fromToken: from.symbol,
+                            toToken: to.symbol,
                         })} />
                 </ChatCaption>
             </Row>

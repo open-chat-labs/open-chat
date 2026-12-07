@@ -77,6 +77,8 @@
         ownGroupAvatarUrl,
         ownUserAvatarUrl,
         swapFailureMessage,
+        swapLeg,
+        swapTokens,
         swapOfferStep,
         threadEventsStore,
         threadOpenStore,
@@ -112,6 +114,7 @@
         type PollContent,
         type ProposalContent,
         type ToastPanel,
+        type TokenInfo,
         proposalTopicsStore,
         proposalVotesStore,
         dailyPuzzleStore,
@@ -1868,11 +1871,14 @@
     function swapDetailsText(sender: string, content: P2PSwapContent) {
         const progress = swapProgress(content);
         const name = (userId: string) => client.displayName($allUsersStore.get(userId));
+        const tokens = swapTokens(content, $cryptoLookup);
+        const leg0 = swapLeg(tokens.token0, content.token0Amount, $_("unknown"));
+        const leg1 = swapLeg(tokens.token1, content.token1Amount, $_("unknown"));
         const values = {
-            token0: content.token0.symbol,
-            token1: content.token1.symbol,
-            amount0: client.formatTokens(content.token0Amount, content.token0.decimals),
-            amount1: client.formatTokens(content.token1Amount, content.token1.decimals),
+            token0: leg0.symbol,
+            token1: leg1.symbol,
+            amount0: leg0.amount,
+            amount1: leg1.amount,
             user0: name(sender),
             user1: progress.takenBy === undefined ? "" : name(progress.takenBy),
             // the links' targets, dropped with the links
@@ -1912,13 +1918,17 @@
     // accepting someone's swap offer (Diamond only: anyone else is offered the upgrade, as in the
     // old trees) or cancelling your own, once confirmed; only while it's open (swapActions). The
     // accept pays from the OpenChat wallet, checked against its balance fetched as the accept
-    // opens (SwapAcceptCheck); the client asks for the PIN
+    // opens (SwapAcceptCheck); the client asks for the PIN. What a dialog says and what the accept
+    // pays are in the offer's tokens as the registry has them (`swapTokens`), not the message's own
     let swapping = $state<
         {
             context: MessageContext;
             msg: Message;
             content: P2PSwapContent;
-        } & ({ action: "accept"; check: SwapAcceptCheck } | { action: "cancel" })
+        } & (
+            | { action: "accept"; check: SwapAcceptCheck; token0: TokenInfo; token1: TokenInfo }
+            | { action: "cancel"; token0: TokenInfo }
+        )
     >();
 
     function startSwap(
@@ -1927,23 +1937,35 @@
         content: P2PSwapContent,
         action: "accept" | "cancel",
     ) {
-        const { canAccept, canCancel } = swapActions(content, {
-            mine: msg.sender === me,
-            now: Date.now(),
-            readonly: client.isChatReadOnly(chat.id),
-        });
+        const tokens = swapTokens(content, $cryptoLookup);
+        const { canAccept, canCancel } = swapActions(
+            content,
+            {
+                mine: msg.sender === me,
+                now: Date.now(),
+                readonly: client.isChatReadOnly(chat.id),
+            },
+            tokens,
+        );
         if (action === "accept" ? !canAccept : !canCancel) return;
+        const { token0, token1 } = tokens;
+        // the card is only drawn for an offer whose two ledgers the registry carries
+        if (token0 === undefined || token1 === undefined) return;
         if (action === "accept" && !$isDiamondStore) {
             publish("upgrade");
             return;
         }
         if (action === "accept") {
-            const { ledger, fee } = content.token1;
-            const check = new SwapAcceptCheck(client, ledger, content.token1Amount, fee);
+            const check = new SwapAcceptCheck(
+                client,
+                token1.ledger,
+                content.token1Amount,
+                token1.fee,
+            );
             void check.fetch();
-            swapping = { context, msg, content, action, check };
+            swapping = { context, msg, content, action, check, token0, token1 };
         } else {
-            swapping = { context, msg, content, action };
+            swapping = { context, msg, content, action, token0 };
         }
     }
 
@@ -1951,15 +1973,15 @@
         const swap = swapping;
         swapping = undefined;
         if (swap === undefined) return;
-        const { context, msg, content, action } = swap;
+        const { context, msg, content } = swap;
+        const action = swap.action;
         const resp =
-            action === "accept"
+            swap.action === "accept"
                 ? await client.acceptP2PSwap(
                       context.chatId,
                       context.threadRootMessageIndex,
                       msg.messageId,
-                      content.token1,
-                      content.token1Amount,
+                      content,
                   )
                 : await client.cancelP2PSwap(
                       context.chatId,
@@ -2513,24 +2535,25 @@
         {@const check = swapping.check}
         {@const cost = check.cost}
         {@const short = check.funds === "short"}
-        {@const amount = client.formatTokens(cost.total, content.token1.decimals)}
-        {@const fees = client.formatTokens(cost.fees, content.token1.decimals)}
+        {@const token1 = swapping.token1}
+        {@const amount = client.formatTokens(cost.total, token1.decimals)}
+        {@const fees = client.formatTokens(cost.fees, token1.decimals)}
         <ConfirmDialog
             title={$_("p2pSwap.accept")}
             message={short
                 ? $_("p2pSwap.insufficientBalanceMessage", {
-                      values: { amount, token: content.token1.symbol, fees },
+                      values: { amount, token: token1.symbol, fees },
                   })
                 : $_("p2pSwap.confirmAccept", {
                       values: {
                           amount,
-                          token: content.token1.symbol,
+                          token: token1.symbol,
                           fees,
                           amountOther: client.formatTokens(
                               content.token0Amount,
-                              content.token0.decimals,
+                              swapping.token0.decimals,
                           ),
-                          tokenOther: content.token0.symbol,
+                          tokenOther: swapping.token0.symbol,
                       },
                   })}
             confirmLabel={$_("p2pSwap.accept")}
@@ -2543,8 +2566,8 @@
             title={$_("p2pSwap.cancelOfferQuestion")}
             message={$_("p2pSwap.confirmCancel", {
                 values: {
-                    amount: client.formatTokens(content.token0Amount, content.token0.decimals),
-                    token: content.token0.symbol,
+                    amount: client.formatTokens(content.token0Amount, swapping.token0.decimals),
+                    token: swapping.token0.symbol,
                 },
             })}
             confirmLabel={$_("p2pSwap.cancelOffer")}

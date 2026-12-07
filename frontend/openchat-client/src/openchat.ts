@@ -284,6 +284,7 @@ import {
     type OneSecForwardingStatus,
     type OneSecTransferFees,
     type OptionUpdate,
+    type P2PSwapContent,
     type PartitionedUserIds,
     type PayForDiamondMembershipResponse,
     type PayForPremiumItemResponse,
@@ -365,7 +366,6 @@ import {
     type ThreadSyncDetails,
     type TipMessageResponse,
     type TipOutcome,
-    type TokenInfo,
     type TransferSuccess,
     type GroupChangeConfirmation,
     type UpdateCommunityOutcome,
@@ -444,6 +444,7 @@ import {
     type RulesRefusal,
 } from "./utils/rulesRefusal";
 import { isCsamReport } from "./utils/report";
+import { swapPayment } from "./utils/swaps";
 import {
     failedCopy,
     keepsLaterMessagesBelow,
@@ -11863,15 +11864,21 @@ export class OpenChat {
         }
     }
 
-    // `token1` and `token1Amount` are what accepting the swap costs, as the swap's message has them
+    // Accepting pays the amount in the swap's message, in the token as the registry has it, and
+    // only when the offer is one that can be accepted (`swapPayment`)
     async acceptP2PSwap(
         chatId: ChatIdentifier,
         threadRootMessageIndex: number | undefined,
         messageId: bigint,
-        token1: TokenInfo,
-        token1Amount: bigint,
+        content: Pick<P2PSwapContent, "token0" | "token1" | "token1Amount">,
         fromAccount?: string,
     ): Promise<AcceptP2PSwapResponse> {
+        const payment = swapPayment(content, cryptoLookup.value);
+        if (payment === undefined) {
+            return { kind: "internal_error", text: "Swap offer can't be accepted" };
+        }
+        const { token1, token1Amount } = payment;
+
         let pin: string | undefined = undefined;
 
         if (pinNumberRequiredStore.value) {
