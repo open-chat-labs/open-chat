@@ -1,5 +1,5 @@
 <!-- Swap (native design notes §3.9 Flows; the plan's 13): You pay (the amount, the token pill: the
-     held tokens an exchange swaps, its sheet opening by itself when Swap starts from the wallet;
+     held tokens an exchange swaps, its sheet opened from the pill, which says "Choose" till then;
      the balance and quick picks) over You get (the quoted amount, the token pill: what an exchange
      has a pool for with it, searched), Max slippage, then Get quote: every supported exchange is
      asked and the best shown, named, with how many were checked, the rate and the least that will
@@ -31,7 +31,7 @@
     import { amountUnits } from "@src/logic/wallet/walletSend";
     import { TokenState } from "@src/logic/wallet/walletState.svelte";
     import { navigate } from "@src/utils/navigation";
-    import { getContext, onDestroy, onMount, untrack } from "svelte";
+    import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { aboveKeyboard } from "../../aboveKeyboard.svelte";
     import { useOverlay } from "../../shell/overlays.svelte";
@@ -143,11 +143,6 @@
         () => sheet !== undefined,
         () => (sheet = undefined),
     );
-    let asking: ReturnType<typeof setTimeout> | undefined;
-    onMount(() => {
-        if (form === undefined) asking = setTimeout(() => (sheet = "pay"), 380);
-    });
-    onDestroy(() => clearTimeout(asking));
 
     function pickPay(id: string) {
         sheet = undefined;

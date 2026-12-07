@@ -130,6 +130,52 @@ export type SendCta =
     | { kind: "waiting_fee" }
     | { kind: "send"; amount: bigint };
 
+/** A line of a flow's text: its i18n key and the values it takes, already formatted. */
+export type FlowLabel = { key: string; values?: Record<string, string> };
+
+/**
+ * What Send's pinned button says (the prototype's, but with no token yet it says "Choose a token
+ * first", as the amount's note under the field does): the send itself names who it goes to, or
+ * "an address" for one with no name.
+ */
+export function sendCtaLabel(
+    cta: SendCta,
+    ctx: {
+        symbol: string;
+        toName: string;
+        unnamedAddress: boolean;
+        amountOf: (units: bigint) => string;
+    },
+): FlowLabel {
+    switch (cta.kind) {
+        case "choose_token":
+            return { key: "native.walletFlows.chooseTokenFirst" };
+        case "choose_recipient":
+            return { key: "native.walletFlows.chooseRecipient" };
+        case "enter_amount":
+            return { key: "native.walletFlows.enterAmount" };
+        case "over_balance":
+            return { key: "native.walletFlows.notEnough", values: { symbol: ctx.symbol } };
+        case "too_small":
+            return {
+                key: "native.walletFlows.atLeast",
+                values: { amount: ctx.amountOf(cta.minimum) },
+            };
+        case "waiting_fee":
+            return { key: "native.walletFlows.gettingFee" };
+        case "send":
+            return ctx.unnamedAddress
+                ? {
+                      key: "native.walletFlows.sendToAnAddress",
+                      values: { amount: ctx.amountOf(cta.amount) },
+                  }
+                : {
+                      key: "native.walletFlows.sendToName",
+                      values: { amount: ctx.amountOf(cta.amount), name: ctx.toName },
+                  };
+    }
+}
+
 /**
  * Send's form as it stands: the button, and the fee and total its rows show (once there's a token
  * and a recipient; the fee is the route's, from the ledger, never the form's: 6b invariant 2). Max

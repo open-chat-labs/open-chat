@@ -1,5 +1,5 @@
 <!-- Receive (native design notes §3.9 Flows; the plan's 13): the token (its sheet, the whole
-     catalogue, opening by itself when Receive starts from the wallet), then the QR card with the
+     catalogue, opened from its field, which says "Choose a token" until one is chosen), then the QR card with the
      address (its middle dimmed) and the network chip, the warning naming exactly what to send, the
      @username card, and Copy / Share pinned at the bottom. The networks, the address on each and
      what depositing costs are ReceiveAccount's and walletFlows' receiveNetworks (the web's
@@ -26,7 +26,7 @@
     import { ReceiveAccount, type ReceiveToken } from "@src/logic/wallet/receiveAccount.svelte";
     import { receiveNetworks } from "@src/logic/wallet/walletFlows";
     import { shareText } from "@src/utils/share";
-    import { getContext, onDestroy, onMount, untrack } from "svelte";
+    import { getContext, onDestroy, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenContext } from "../app/screens";
@@ -42,7 +42,7 @@
     const client = getContext<OpenChat>("client");
     const overlays = untrack(() => context.overlays);
 
-    // ---- the token: the one it opened on, else asked for as it opens
+    // ---- the token: the one it opened on, else chosen from its field
 
     let chosen = $state(untrack(() => ledger));
     let picking = $state(false);
@@ -51,12 +51,6 @@
         () => picking,
         () => (picking = false),
     );
-    let asking: ReturnType<typeof setTimeout> | undefined;
-    onMount(() => {
-        // once the push has landed (the prototype's 380ms)
-        if (chosen === undefined) asking = setTimeout(() => (picking = true), 380);
-    });
-    onDestroy(() => clearTimeout(asking));
 
     const face = $derived(tokenFace(figures, chosen));
     const details = $derived(chosen === undefined ? undefined : $cryptoLookup.get(chosen));
@@ -143,6 +137,7 @@
         <FlowPicker
             placeholder={$_("native.walletFlows.chooseToken")}
             icon="wallet"
+            chosen={face !== undefined}
             onClick={() => (picking = true)}>
             {#if face !== undefined}
                 <TokenAvatar size={40} symbol={face.symbol} mark={face.mark} gradient={face.grad} logo={face.logo} />

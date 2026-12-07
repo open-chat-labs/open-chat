@@ -1,6 +1,6 @@
 <!-- Send (native design notes §3.9 Flows; the plan's 13), in two steps. 1: the token (its sheet:
-     the tokens held, opening by itself when Send starts from the wallet), who it goes to (the
-     recipient sheet), the amount with its value and quick picks, a message for a person's chat,
+     the tokens held, opened from its field, which says "Choose a token" until one is chosen), who
+     it goes to (the recipient sheet), the amount with its value and quick picks, a message for a person's chat,
      and the fee and total; the pinned button says exactly what it sends, or what's missing. 2: the
      PIN (the client asks, through the shell's PIN sheet, with the chip saying what it confirms),
      then the receipt, "Sending…" then sent, with View in chat for a person and Done, which lands
@@ -39,7 +39,7 @@
     import { sendFromWallet, walletAddressCheck } from "@src/logic/wallet/walletSendFlow";
     import { pinNumberErrorMessage } from "@src/stores/pinNumber";
     import { navigate } from "@src/utils/navigation";
-    import { getContext, onDestroy, onMount, untrack } from "svelte";
+    import { getContext, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { aboveKeyboard } from "../../aboveKeyboard.svelte";
     import { useOverlay } from "../../shell/overlays.svelte";
@@ -53,6 +53,7 @@
         quickAmount,
         sendAvailable,
         sendCheck,
+        sendCtaLabel,
         sendNetwork,
         sendRoute,
         shortAddress,
@@ -143,26 +144,13 @@
     );
 
     const cta = $derived.by((): string => {
-        switch (check.cta.kind) {
-            case "choose_token":
-                return $_("native.walletFlows.chooseToken");
-            case "choose_recipient":
-                return $_("native.walletFlows.chooseRecipient");
-            case "enter_amount":
-                return $_("native.walletFlows.enterAmount");
-            case "over_balance":
-                return $_("native.walletFlows.notEnough", { values: { symbol: token?.symbol ?? "" } });
-            case "too_small":
-                return $_("native.walletFlows.atLeast", { values: { amount: amountOf(check.cta.minimum) } });
-            case "waiting_fee":
-                return $_("native.walletFlows.gettingFee");
-            case "send":
-                return to?.kind === "address" && to.name === undefined
-                    ? $_("native.walletFlows.sendToAnAddress", { values: { amount: amountOf(check.cta.amount) } })
-                    : $_("native.walletFlows.sendToName", {
-                          values: { amount: amountOf(check.cta.amount), name: toName },
-                      });
-        }
+        const label = sendCtaLabel(check.cta, {
+            symbol: token?.symbol ?? "",
+            toName,
+            unnamedAddress: to?.kind === "address" && to.name === undefined,
+            amountOf,
+        });
+        return $_(label.key, { values: label.values });
     });
 
     const rows = $derived.by((): SummaryRow[] => [
@@ -191,7 +179,7 @@
         max = pick === 100;
     }
 
-    // ---- the sheets: the token (opening by itself from the wallet) and who it goes to
+    // ---- the sheets: the token and who it goes to, each opened from its field
 
     let sheet = $state<"token" | "recipient" | undefined>();
     useOverlay(
@@ -199,11 +187,6 @@
         () => sheet !== undefined,
         () => (sheet = undefined),
     );
-    let asking: ReturnType<typeof setTimeout> | undefined;
-    onMount(() => {
-        if (chosen === undefined) asking = setTimeout(() => (sheet = "token"), 380);
-    });
-    onDestroy(() => clearTimeout(asking));
 
     const checkAddress = $derived(
         walletAddressCheck(
@@ -387,6 +370,7 @@
                 <FlowPicker
                     placeholder={$_("native.walletFlows.chooseToken")}
                     icon="wallet"
+                    chosen={face !== undefined}
                     onClick={() => (sheet = "token")}>
                     {#if face !== undefined}
                         <TokenAvatar size={40} symbol={face.symbol} mark={face.mark} gradient={face.grad} logo={face.logo} />
@@ -407,6 +391,7 @@
                 <FlowPicker
                     placeholder={$_("native.walletFlows.chooseRecipient")}
                     icon="user"
+                    chosen={to !== undefined}
                     onClick={() => (sheet = "recipient")}>
                     {#if to !== undefined}
                         {#if to.kind === "person"}

@@ -8,6 +8,7 @@ import {
     recipientSheet,
     sendAvailable,
     sendCheck,
+    sendCtaLabel,
     sendNetwork,
     sendRoute,
     swapCheck,
@@ -96,6 +97,54 @@ describe("the recipient sheet", () => {
         expect(typed.address).toBe("aaaaa-aa");
         expect(typed.people).toEqual([]);
         expect(recipientSheet("not-an-address", people, saved, takes).address).toBeUndefined();
+    });
+});
+
+describe("Send's button label", () => {
+    const ctx = {
+        symbol: "ICP",
+        toName: "Julian",
+        unnamedAddress: false,
+        amountOf: (u: bigint) => `${u} ICP`,
+    };
+
+    test("with no token it says to choose one first", () => {
+        expect(sendCtaLabel({ kind: "choose_token" }, ctx)).toEqual({
+            key: "native.walletFlows.chooseTokenFirst",
+        });
+    });
+
+    test("then asks for who to pay, and an amount", () => {
+        expect(sendCtaLabel({ kind: "choose_recipient" }, ctx).key).toBe(
+            "native.walletFlows.chooseRecipient",
+        );
+        expect(sendCtaLabel({ kind: "enter_amount" }, ctx).key).toBe(
+            "native.walletFlows.enterAmount",
+        );
+    });
+
+    test("too much or too little says so, with the symbol or the minimum", () => {
+        expect(sendCtaLabel({ kind: "over_balance" }, ctx)).toEqual({
+            key: "native.walletFlows.notEnough",
+            values: { symbol: "ICP" },
+        });
+        expect(sendCtaLabel({ kind: "too_small", minimum: 5n }, ctx)).toEqual({
+            key: "native.walletFlows.atLeast",
+            values: { amount: "5 ICP" },
+        });
+    });
+
+    test("the send names who it goes to, or an address with no name", () => {
+        expect(sendCtaLabel({ kind: "send", amount: 7n }, ctx)).toEqual({
+            key: "native.walletFlows.sendToName",
+            values: { amount: "7 ICP", name: "Julian" },
+        });
+        expect(
+            sendCtaLabel({ kind: "send", amount: 7n }, { ...ctx, unnamedAddress: true }),
+        ).toEqual({
+            key: "native.walletFlows.sendToAnAddress",
+            values: { amount: "7 ICP" },
+        });
     });
 });
 

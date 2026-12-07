@@ -8,16 +8,18 @@
         placeholder: string;
         /** An icons.js name. */
         icon: string;
+        /** Whether something is chosen: `children` shows it; otherwise the placeholder shows. */
+        chosen: boolean;
         onClick: () => void;
-        /** What's chosen; the placeholder without it. */
+        /** What's chosen. */
         children?: Snippet;
     };
 
-    let { placeholder, icon, onClick, children }: Props = $props();
+    let { placeholder, icon, chosen, onClick, children }: Props = $props();
 </script>
 
 <button type="button" class="picker" onclick={onClick}>
-    {#if children}
+    {#if chosen && children}
         {@render children()}
     {:else}
         <span class="empty-icon" aria-hidden="true"><span class="icon" style:--icon="var(--icon-{icon})"></span></span>
@@ -74,6 +76,7 @@
         min-width: 0;
         font: var(--weight-semibold) text-size(15px) / 1.2 var(--font-sans);
         color: var(--ink-2);
+        @include truncate;
     }
 
     .chevron {
