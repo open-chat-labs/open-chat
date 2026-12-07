@@ -1755,3 +1755,11 @@
 - Used by the app: the web tree's chat list and a community's channels (the user's request, polish of #10897), and its skeleton.
 - Not in the design export, whose tabs stay above the list: to take back to it.
 - Also, after review: the list's gutter and the tab plate's room use logical sides (`margin-inline-end`, `padding-inline-start` …), so in a right-to-left page the bar and its space are on the left, the rows still line up with the search field and no thumb sits over the avatars. `scrollbarGutter`'s width doesn't depend on the side.
+
+## 2026-12-03 — BotDialog and AuthDialog: class names that clashed (#10783), by hand
+- `BotDialog`: a blocked command chip has `class:blocked`, and the "N commands will stop working" box had the class `blocked`. The box's rule matched the chip too, so a blocked chip was a column flex box with the box's 14/16 padding and large radius. The box's class is `blocked-note` now; a blocked chip is the struck-through chip the design draws, the same size as the others.
+- `AuthDialog`: the referrer field's icon, in paste-a-link mode, had `class:link`, and took the resend button's `.link` rule (`margin-top: 6px`, its font). The icon's class is `link-glyph` now, so it sits where the search icon does.
+- `classClash.spec.ts` (new, `src/lib/styles`): fails when a `class:x` directive in a library component meets a rule `.x` written for another element whose own class is `x`. Known and left: `ProfileDialog`'s `step-primary` `class:locked` (harmless: the later `.step-primary` rules override all of `.locked` but `flex: none`) and `CallPanel`'s `class:sharing` (#10782 renames the pill's class).
+- No props changed, so `meta.json` is as it was.
+- Used by the app: the web bot dialog's permissions step (a blocked command's chip) and the web sign-up's referrer field in paste-a-link mode (v3 web UI polish, #10783).
+- Not in the design export: to take back to it.
