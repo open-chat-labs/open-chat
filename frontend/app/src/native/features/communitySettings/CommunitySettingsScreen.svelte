@@ -47,7 +47,10 @@
     // the default rules, and saving would put those in place of the community's
     const ready = $derived(communitySettingsReady(screen.page, community, rules));
     // a member who may not change the community sees its channels, rules and gates read only
-    // (the details' Info card)
+    // (the details' Info card). That holds for one whose role the permissions let create channels
+    // too: they reach no Add channel here. The native plan (12, "Community details") gives members
+    // read-only Channels and puts adding channels in owners' and admins' Manage, and says nothing of
+    // other roles allowed to create them, so this stays as the plan draws it.
     const readOnly = $derived(
         community !== undefined &&
             communityManageAccess(client, community, $anonUserStore).kind === "about",
