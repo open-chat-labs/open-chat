@@ -340,9 +340,11 @@
 
     function viewChat() {
         if (to?.kind !== "person") return;
-        // the send is over: the Wallet tab opens under it, not on it, once the chat shows
+        // the send is over: the Wallet tab opens under it, not on it, once the chat shows; and the
+        // DM takes the send's place in the history ("auto": a replace), so a browser's Back from
+        // it goes to where Send was opened (the wallet or the token's page), never to a new Send
         context.finished();
-        navigate(routeForChatIdentifier("chats", { kind: "direct_chat", userId: to.userId }));
+        navigate(routeForChatIdentifier("chats", { kind: "direct_chat", userId: to.userId }), "auto");
     }
 
     const receiptRows = $derived.by((): SummaryRow[] => {
