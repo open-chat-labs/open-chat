@@ -11,9 +11,27 @@ export type TextSpan = { start: number; end: number };
 
 type CharClass = "word" | "unspaced" | "separator";
 
-// the backend's is_unspaced
-const UNSPACED =
-    /[฀-๿຀-໿က-႟ក-៿々-〇぀-ゟ゠-ヿㇰ-ㇿ㐀-䶿一-鿿豈-﫿ｦ-ﾟ\u{20000}-\u{323AF}]/u;
+// The backend's is_unspaced, range by range. Code points, not characters in the source: a tool
+// that normalises text to NFC would turn U+F900 into U+8C48, and the range with it.
+const UNSPACED_RANGES: [number, number][] = [
+    [0x0e00, 0x0e7f], // Thai
+    [0x0e80, 0x0eff], // Lao
+    [0x1000, 0x109f], // Myanmar
+    [0x1780, 0x17ff], // Khmer
+    [0x3005, 0x3007], // ideographic iteration mark, closing mark, number zero
+    [0x3040, 0x309f], // Hiragana
+    [0x30a0, 0x30ff], // Katakana
+    [0x31f0, 0x31ff], // Katakana phonetic extensions
+    [0x3400, 0x4dbf], // CJK unified ideographs extension A
+    [0x4e00, 0x9fff], // CJK unified ideographs
+    [0xf900, 0xfaff], // CJK compatibility ideographs
+    [0xff66, 0xff9f], // Halfwidth katakana
+    [0x20000, 0x323af], // CJK unified ideographs extensions B to H
+];
+const UNSPACED = new RegExp(
+    `[${UNSPACED_RANGES.map(([from, to]) => `\\u{${from.toString(16)}}-\\u{${to.toString(16)}}`).join("")}]`,
+    "u",
+);
 // Rust's char::is_alphanumeric
 const WORD = /[\p{Alphabetic}\p{N}]/u;
 
@@ -51,9 +69,14 @@ function searchedRuns(term: string): Searched[] {
 /**
  * The text lower case, and for each of its UTF-16 units where the character it came from starts
  * and ends in the text (lower-casing can lengthen a character: "İ" is "i̇").
+ *
+ * The whole text is lower-cased at once, as the term is and as the index does (Rust's
+ * to_lowercase): a character's lower case can depend on what's around it (a Greek capital sigma
+ * ending a word is "ς", else "σ"). That never changes its length, so each character's own lower
+ * case still says how many units it takes.
  */
 function lowerCased(text: string): { lower: string; starts: number[]; ends: number[] } {
-    let lower = "";
+    let byChar = "";
     const starts: number[] = [];
     const ends: number[] = [];
     let at = 0;
@@ -63,10 +86,12 @@ function lowerCased(text: string): { lower: string; starts: number[]; ends: numb
             starts.push(at);
             ends.push(at + char.length);
         }
-        lower += l;
+        byChar += l;
         at += char.length;
     }
-    return { lower, starts, ends };
+    const whole = text.toLowerCase();
+    // (should a future Unicode's context change a length, the offsets hold for the per-character one)
+    return { lower: whole.length === byChar.length ? whole : byChar, starts, ends };
 }
 
 /** The character before UTF-16 offset `at`, if any. */

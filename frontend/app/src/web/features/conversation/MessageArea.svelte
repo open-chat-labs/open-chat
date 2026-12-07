@@ -306,7 +306,6 @@
     import { toggleReaction } from "@src/logic/conversation/reaction";
     import { askToSignIn, signInFirst } from "@src/logic/auth/guestPass";
     import { observeRead } from "@src/core/observeRead";
-    import { searchHighlight } from "@src/actions/searchHighlight";
     import { stickyDateTop } from "@src/core/stickyDateTop";
     import { pollVotesList, votePoll } from "@src/logic/conversation/pollVote";
     import { swapProgress, swapTimeline, withoutLinks } from "@src/logic/conversation/swapProgress";
@@ -2214,18 +2213,14 @@
             {#snippet body()}
                 {#if markdown !== undefined}
                     <!-- the header search's words highlighted in the match shown (its text only,
-                         not a quoted reply's, nor the sender's name) -->
-                    <span
-                        class="searched"
-                        use:searchHighlight={failed
+                         not a quoted reply's, nor the sender's name); the Markdown stays the
+                         body's first child, which ChatBubble places the time stamp by -->
+                    <Markdown
+                        text={markdown}
+                        inline={content.kind === "text_content" ? !msg.blockLevelMarkdown : false}
+                        highlight={failed
                             ? undefined
-                            : searchTermIn(where, msg.messageIndex, args.focusIndex)}>
-                        <Markdown
-                            text={markdown}
-                            inline={content.kind === "text_content"
-                                ? !msg.blockLevelMarkdown
-                                : false} />
-                    </span>
+                            : searchTermIn(where, msg.messageIndex, args.focusIndex)} />
                 {/if}
                 {#if content.kind === "user_referral_card"}
                     <!-- the referral card's link to copy, and its QR code, as the profile's
@@ -2730,11 +2725,6 @@
             width: 100%;
             height: 100%;
         }
-    }
-
-    /* only something to highlight in: no box of its own */
-    .searched {
-        display: contents;
     }
 
     /* the old UI's markdown, inside the bubble's own text: no outer spacing */

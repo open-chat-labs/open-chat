@@ -49,9 +49,20 @@ describe("searchMatchSpans", () => {
         expect(marked("안녕하세요 세계", "세계")).toEqual(["세계"]);
     });
 
+    test("a word ending in a capital sigma, lower case as the search has it", () => {
+        // "ΟΔΟΣ" lower-cases to "οδος", with a final sigma, as a whole; "οδοσ" a letter at a time
+        expect(marked("ΟΔΟΣ ΚΑΙ ΟΔΟΣΗΜΑΝΣΗ", "οδος")).toEqual(["ΟΔΟΣ"]);
+        expect(marked("ΟΔΟΣΗΜΑΝΣΗ", "οδοσ")).toEqual(["ΟΔΟΣ"]);
+        expect(searchMatchSpans("ΟΔΟΣ", "ΟΔΟΣ")).toEqual([{ start: 0, end: 4 }]);
+    });
+
     test("an unspaced script matches anywhere", () => {
         expect(marked("東京都に行く", "京都")).toEqual(["京都"]);
         expect(marked("iPhoneを買った", "買")).toEqual(["買"]);
+        // the ranges' ends: compatibility ideographs and Thai are unspaced, Hangul between isn't
+        expect(marked("x\u{F900}y", "\u{F900}")).toEqual(["\u{F900}"]);
+        expect(marked("x\u{0E01}y", "\u{0E01}")).toEqual(["\u{0E01}"]);
+        expect(marked("가나다", "나다")).toEqual([]);
     });
 
     test("offsets are in the original text when lower-casing changes its length", () => {
