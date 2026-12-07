@@ -47,7 +47,8 @@
     function complete(pin: string) {
         const r = request;
         if (r === undefined) return;
-        // the last dot fills before the sheet goes
+        clearTimeout(entering);
+        // the last dot fills before the sheet goes; the pad takes nothing more till then
         entering = setTimeout(() => {
             answerFor(r).enter(pin);
             pinAction.answered();
@@ -88,6 +89,7 @@
                 length={PIN_LENGTH}
                 label={$_("native.walletFlows.pin")}
                 deleteLabel={$_("native.walletFlows.deleteDigit")}
+                disabled={digits.length >= PIN_LENGTH}
                 onInput={(v) => (digits = v)}
                 onComplete={complete} />
         {/if}
