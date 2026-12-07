@@ -3065,6 +3065,7 @@
                 "namePlaceholder": "tên",
                 "nameHint": "Thành viên nhắc đến nhóm bằng tên của nhóm.",
                 "mention": "Được nhắc đến là {mention}",
+                "nameReserved": "{mention} đã có ý nghĩa khi được nhắc đến. Hãy chọn tên khác.",
                 "nameTaken": "Đã có nhóm người dùng khác dùng tên này.",
                 "noMembers": "Chưa có ai",
                 "search": "Tìm thành viên trong cộng đồng",

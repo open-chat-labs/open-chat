@@ -3065,6 +3065,7 @@
                 "namePlaceholder": "名前",
                 "nameHint": "メンバーは名前でグループをメンションします。",
                 "mention": "{mention} でメンション",
+                "nameReserved": "{mention} はメンションですでに使われています。別の名前を選んでください。",
                 "nameTaken": "同じ名前のユーザーグループがあります。",
                 "noMembers": "まだ誰もいません",
                 "search": "コミュニティのメンバーを検索",

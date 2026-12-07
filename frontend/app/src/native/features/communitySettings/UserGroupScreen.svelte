@@ -20,6 +20,7 @@
         selectedCommunityIdStore,
         selectedCommunityMembersStore,
         selectedCommunityUserGroupsStore,
+        selectedServerCommunityStore,
         type OpenChat,
         type UserSummary,
     } from "@client";
@@ -52,7 +53,7 @@
     import type { ScreenProps } from "../app/screens";
     import { chipName } from "../details/invite.adapter";
     import InviteRow from "../details/InviteRow.svelte";
-    import { userGroupPeople } from "./communitySettings.adapter";
+    import { heldUserGroups, userGroupPeople } from "./communitySettings.adapter";
 
     let { screen, context }: ScreenProps<Extract<NativeScreen, { kind: "user_group" }>> =
         $props();
@@ -83,10 +84,20 @@
         else if (original !== undefined) void client.loadUserGroupMembers(communityId, original.id);
     });
 
+    // the other groups' names, once the community's details are in: until then whether a name is
+    // taken can't be told, and nothing saves (userGroupProblem's groups_loading)
+    const held = $derived(
+        heldUserGroups(
+            communityId.communityId,
+            $selectedCommunityIdStore?.communityId,
+            $selectedServerCommunityStore?.communityId.communityId,
+            $selectedCommunityUserGroupsStore.values(),
+        ),
+    );
     const taken = $derived(
-        [...(selected ? $selectedCommunityUserGroupsStore.values() : [])]
-            .filter((g) => g.id !== original?.id)
-            .map((g) => g.name),
+        held.kind === "held"
+            ? [...held.groups].filter((g) => g.id !== original?.id).map((g) => g.name)
+            : undefined,
     );
     const problem = $derived(userGroupProblem(name, picked.size, taken));
     const changed = $derived(userGroupChanged(original, name, picked));

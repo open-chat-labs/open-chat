@@ -151,45 +151,81 @@ export function userGroupRows(groups: readonly ListedUserGroup[], t: Translate):
 }
 
 /**
- * What a community's User groups page shows. The client holds a community's user groups in full
- * (who's in each), and its members to pick from, only while it's selected (`selectedGroups`); a
- * community opened from the switcher's long-press may not be. Then its groups are listed from the
- * community itself (names and sizes), and none can be opened or made: a group's page would be
- * another community's. Making them is for those who may manage them (`canManage`).
+ * The selected community's user groups as the client holds them: in full (`held`, who's in each)
+ * once its details are in, or not yet (`loading`: they're cleared as a community is selected,
+ * until its details come); or none, for a community that isn't selected (`not_selected`).
  */
-export type UserGroupsView = {
-    groups: ListedUserGroup[];
-    /** Whether a group opens its page. */
-    open: boolean;
-    /** Whether New user group shows. */
-    create: boolean;
-};
+export type HeldUserGroups =
+    | {
+          kind: "held";
+          groups: Iterable<{ id: number; name: string; members: ReadonlySet<string> }>;
+      }
+    | { kind: "loading" }
+    | { kind: "not_selected" };
+
+/** The selected community's user groups, if `community` is it, once its details are in. */
+export function heldUserGroups(
+    community: string,
+    selected: string | undefined,
+    detailsFor: string | undefined,
+    groups: Iterable<{ id: number; name: string; members: ReadonlySet<string> }>,
+): HeldUserGroups {
+    if (selected !== community) return { kind: "not_selected" };
+    if (detailsFor !== community) return { kind: "loading" };
+    return { kind: "held", groups };
+}
+
+/**
+ * What a community's User groups page shows. The client holds a community's user groups in full
+ * (who's in each), and its members to pick from, only while it's selected; a community opened
+ * from the switcher's long-press may not be. Then its groups are listed from the community itself
+ * (names and sizes), and none can be opened or made: a group's page would be another community's.
+ * While the selected one's are loading, the page says so, with nothing to open or make (an empty
+ * list would read as "No user groups yet"). Making them is for those who may manage them
+ * (`canManage`).
+ */
+export type UserGroupsView =
+    | { kind: "loading" }
+    | {
+          kind: "groups";
+          groups: ListedUserGroup[];
+          /** Whether a group opens its page. */
+          open: boolean;
+          /** Whether New user group shows. */
+          create: boolean;
+      };
 
 export function userGroupsView(
     community: Pick<CommunitySummary, "userGroups">,
-    selectedGroups: Iterable<{ id: number; name: string; members: ReadonlySet<string> }> | undefined,
+    held: HeldUserGroups,
     canManage: boolean,
 ): UserGroupsView {
-    if (selectedGroups === undefined) {
-        return {
-            groups: [...community.userGroups.values()].map((g) => ({
-                id: g.id,
-                name: g.name,
-                count: g.memberCount,
-            })),
-            open: false,
-            create: false,
-        };
+    switch (held.kind) {
+        case "loading":
+            return { kind: "loading" };
+        case "not_selected":
+            return {
+                kind: "groups",
+                groups: [...community.userGroups.values()].map((g) => ({
+                    id: g.id,
+                    name: g.name,
+                    count: g.memberCount,
+                })),
+                open: false,
+                create: false,
+            };
+        case "held":
+            return {
+                kind: "groups",
+                groups: [...held.groups].map((g) => ({
+                    id: g.id,
+                    name: g.name,
+                    count: g.members.size,
+                })),
+                open: true,
+                create: canManage,
+            };
     }
-    return {
-        groups: [...selectedGroups].map((g) => ({
-            id: g.id,
-            name: g.name,
-            count: g.members.size,
-        })),
-        open: true,
-        create: canManage,
-    };
 }
 
 /**

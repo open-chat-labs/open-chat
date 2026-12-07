@@ -3065,6 +3065,7 @@
                 "namePlaceholder": "名称",
                 "nameHint": "成员通过名称提及该组。",
                 "mention": "提及方式：{mention}",
+                "nameReserved": "{mention} 在提及中已有特定含义，请换一个名称。",
                 "nameTaken": "已有其他用户组使用此名称。",
                 "noMembers": "还没有成员",
                 "search": "搜索社区成员",

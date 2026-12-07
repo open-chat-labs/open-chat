@@ -3065,6 +3065,7 @@
                 "namePlaceholder": "nome",
                 "nameHint": "I membri menzionano il gruppo con il suo nome.",
                 "mention": "Menzionato come {mention}",
+                "nameReserved": "{mention} ha già un significato come menzione. Scegli un altro nome.",
                 "nameTaken": "Un altro gruppo di utenti ha questo nome.",
                 "noMembers": "Ancora nessuno",
                 "search": "Cerca tra i membri della comunità",

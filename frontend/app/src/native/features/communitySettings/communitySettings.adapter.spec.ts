@@ -19,6 +19,7 @@ import {
     communityRoleOptions,
     communitySettingsReady,
     userGroupPeople,
+    heldUserGroups,
     userGroupRows,
     userGroupsView,
 } from "./communitySettings.adapter";
@@ -62,7 +63,10 @@ describe("Edit community's checks", () => {
         expect(communityDraftSavable(community(), false)).toBe(false);
         expect(communityDraftSavable(community({ name: " ab " }), true)).toBe(false);
         expect(
-            communityDraftSavable(community({ description: "a".repeat(MAX_DESC_LENGTH + 1) }), true),
+            communityDraftSavable(
+                community({ description: "a".repeat(MAX_DESC_LENGTH + 1) }),
+                true,
+            ),
         ).toBe(false);
     });
 });
@@ -130,10 +134,22 @@ describe("user groups", () => {
     const summaries = new Map([
         [1, { kind: "user_group" as const, id: 1, name: "devs", memberCount: 4 }],
     ]);
-    const held = [{ id: 1, name: "devs", members: new Set(["a", "b", "c"]) }];
+    const groups = [{ id: 1, name: "devs", members: new Set(["a", "b", "c"]) }];
+    const held = { kind: "held" as const, groups };
+
+    test("the selected community's, once its details are in", () => {
+        expect(heldUserGroups("c1", "c1", "c1", groups)).toEqual(held);
+        expect(heldUserGroups("c1", "c1", undefined, groups)).toEqual({ kind: "loading" });
+        expect(heldUserGroups("c1", "c1", "c2", groups)).toEqual({ kind: "loading" });
+        expect(heldUserGroups("c1", "c2", "c2", groups)).toEqual({ kind: "not_selected" });
+        expect(heldUserGroups("c1", undefined, undefined, groups)).toEqual({
+            kind: "not_selected",
+        });
+    });
 
     test("the selected community's, held in full, open, and may be made by those who may", () => {
         expect(userGroupsView({ userGroups: summaries }, held, true)).toEqual({
+            kind: "groups",
             groups: [{ id: 1, name: "devs", count: 3 }],
             open: true,
             create: true,
@@ -147,10 +163,18 @@ describe("user groups", () => {
     // Invariant: a group's page is never opened for a community that isn't selected: the client
     // holds the selected one's groups, so it would be another community's group
     test("a community not selected: its own groups, listed only", () => {
-        expect(userGroupsView({ userGroups: summaries }, undefined, true)).toEqual({
+        expect(userGroupsView({ userGroups: summaries }, { kind: "not_selected" }, true)).toEqual({
+            kind: "groups",
             groups: [{ id: 1, name: "devs", count: 4 }],
             open: false,
             create: false,
+        });
+    });
+
+    // not "No user groups yet", nor New user group, before the groups are known
+    test("loading while the selected community's details aren't in", () => {
+        expect(userGroupsView({ userGroups: summaries }, { kind: "loading" }, true)).toEqual({
+            kind: "loading",
         });
     });
 

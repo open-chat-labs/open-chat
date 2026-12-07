@@ -3,22 +3,25 @@
      on an accent @ tile, with their size under the name, each opening its page (`user_group`), and
      the pinned New user group for someone who may manage them. The client holds the groups in full
      only for the selected community; one opened without being selected (the switcher's
-     long-press → Manage) lists its own groups, which don't open, and says to open the community
-     (userGroupsView). -->
+     long-press → Manage) lists its own groups, which don't open, and says to open the community;
+     while the selected one's details load, a spinner shows in place of the list, with no New user
+     group (userGroupsView). -->
 <script lang="ts">
     import {
         selectedCommunityIdStore,
         selectedCommunityUserGroupsStore,
+        selectedServerCommunityStore,
         type CommunitySummary,
         type OpenChat,
     } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
+    import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import type { ScreenContext } from "../app/screens";
-    import { userGroupRows, userGroupsView } from "./communitySettings.adapter";
+    import { heldUserGroups, userGroupRows, userGroupsView } from "./communitySettings.adapter";
 
     type Props = { community: CommunitySummary; context: ScreenContext };
 
@@ -26,17 +29,21 @@
 
     const client = getContext<OpenChat>("client");
     const t = (key: string, values?: Record<string, string | number>) => $_(key, { values });
-    const selected = $derived(
-        $selectedCommunityIdStore?.communityId === community.id.communityId,
-    );
     const view = $derived(
         userGroupsView(
             community,
-            selected ? $selectedCommunityUserGroupsStore.values() : undefined,
+            heldUserGroups(
+                community.id.communityId,
+                $selectedCommunityIdStore?.communityId,
+                $selectedServerCommunityStore?.communityId.communityId,
+                $selectedCommunityUserGroupsStore.values(),
+            ),
             client.canManageUserGroups(community.id),
         ),
     );
-    const rows = $derived(userGroupRows(view.groups, t));
+    const rows = $derived(view.kind === "groups" ? userGroupRows(view.groups, t) : []);
+    const opens = $derived(view.kind === "groups" && view.open);
+    const creates = $derived(view.kind === "groups" && view.create);
 
     function open(userGroupId: number | undefined) {
         context.push({ kind: "user_group", communityId: community.id, userGroupId });
@@ -46,42 +53,49 @@
 <div class="page">
     <NativePageHeader title={$_("native.community.manage.userGroups")} onBack={context.back} />
 
-    <div class="body" class:bare={!view.create}>
+    <div class="body" class:bare={!creates}>
         <p class="intro">
             {$_(
-                view.open
+                view.kind === "loading" || opens
                     ? "native.communitySettings.userGroups.intro"
                     : "native.communitySettings.userGroups.notSelected",
             )}
         </p>
 
-        <SettingsGroup>
-            {#each rows as row (row.id)}
-                {#if view.open}
-                    <button type="button" class="settings-row row" onclick={() => open(row.id)}>
-                        <span class="tile" aria-hidden="true">@</span>
-                        <span class="text">
-                            <span class="name">{row.mention}</span>
-                            <span class="members">{row.members}</span>
-                        </span>
-                        <span class="chevron" aria-hidden="true"></span>
-                    </button>
+        {#if view.kind === "loading"}
+            <div class="loading"><Spinner /></div>
+        {:else}
+            <SettingsGroup>
+                {#each rows as row (row.id)}
+                    {#if opens}
+                        <button
+                            type="button"
+                            class="settings-row row"
+                            onclick={() => open(row.id)}>
+                            <span class="tile" aria-hidden="true">@</span>
+                            <span class="text">
+                                <span class="name">{row.mention}</span>
+                                <span class="members">{row.members}</span>
+                            </span>
+                            <span class="chevron" aria-hidden="true"></span>
+                        </button>
+                    {:else}
+                        <div class="settings-row row still">
+                            <span class="tile" aria-hidden="true">@</span>
+                            <span class="text">
+                                <span class="name">{row.mention}</span>
+                                <span class="members">{row.members}</span>
+                            </span>
+                        </div>
+                    {/if}
                 {:else}
-                    <div class="settings-row row still">
-                        <span class="tile" aria-hidden="true">@</span>
-                        <span class="text">
-                            <span class="name">{row.mention}</span>
-                            <span class="members">{row.members}</span>
-                        </span>
-                    </div>
-                {/if}
-            {:else}
-                <p class="none">{$_("native.communitySettings.userGroups.none")}</p>
-            {/each}
-        </SettingsGroup>
+                    <p class="none">{$_("native.communitySettings.userGroups.none")}</p>
+                {/each}
+            </SettingsGroup>
+        {/if}
     </div>
 
-    {#if view.create}
+    {#if creates}
         <div class="footer">
             <Button
                 label={$_("native.communitySettings.userGroups.new")}
@@ -186,6 +200,12 @@
         &:dir(rtl) {
             transform: scaleX(-1);
         }
+    }
+
+    .loading {
+        display: flex;
+        justify-content: center;
+        padding: 28px 0;
     }
 
     .none {

@@ -2973,6 +2973,7 @@
                 "namePlaceholder": "name",
                 "nameHint": "Members mention the group by its name.",
                 "mention": "Mentioned as {mention}",
+                "nameReserved": "{mention} already means something when mentioned. Choose another name.",
                 "nameTaken": "Another user group has this name.",
                 "noMembers": "No one in it yet",
                 "search": "Search the community's members",
