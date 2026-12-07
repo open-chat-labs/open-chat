@@ -200,18 +200,15 @@ fn check_chit_earned_gate(gate: &ChitEarnedGate, total_chit_earned: i32) -> Chec
     }
 }
 
+// Credentials aren't verified at present (see below), so no one passes the gate
 fn check_verified_credential_gate(
     _gate: &VerifiedCredentialGate,
-    args: Option<CheckVerifiedCredentialGateArgs>,
+    _args: Option<CheckVerifiedCredentialGateArgs>,
     _now: TimestampMillis,
 ) -> CheckIfPassesGateResult {
-    let Some(_args) = args else {
-        return CheckIfPassesGateResult::Failed(GateCheckFailedReason::FailedVerifiedCredentialCheck(
-            "Verified credential gate args not provided".to_string(),
-        ));
-    };
-
-    CheckIfPassesGateResult::Success(Vec::new())
+    CheckIfPassesGateResult::Failed(GateCheckFailedReason::FailedVerifiedCredentialCheck(
+        "Verified credential gates are not supported".to_string(),
+    ))
 
     // let vc_flow_signers = VcFlowSigners {
     //     ii_canister_id: args.ii_canister_id,
@@ -523,6 +520,43 @@ fn calculate_gate_payment_split(
 mod tests {
     use super::*;
     use test_case::test_case;
+
+    // Invariant: a verified credential gate isn't passed while credential verification is switched off
+    #[test]
+    fn verified_credential_gate_is_not_passed_while_verification_is_off() {
+        let user_id: UserId = Principal::from_slice(&[1]).into();
+        let principal = Principal::from_slice(&[2]);
+        let gate = AccessGate::VerifiedCredential(VerifiedCredentialGate {
+            issuer_canister_id: Principal::from_slice(&[3]),
+            issuer_origin: "https://issuer".to_string(),
+            credential_type: "Type".to_string(),
+            credential_name: "Name".to_string(),
+            credential_arguments: Default::default(),
+        });
+        let args = CheckGateArgs {
+            user: UserIdAndPrincipal { user_id, principal },
+            previous_user_ids: Vec::new(),
+            diamond_membership_expires_at: None,
+            this_canister: Principal::from_slice(&[4]),
+            is_unique_person: false,
+            verified_credential_args: Some(CheckVerifiedCredentialGateArgs {
+                user_ii_principal: principal,
+                credential_jwts: vec!["not.a.credential".to_string()],
+                ic_root_key: Vec::new(),
+                ii_canister_id: Principal::from_slice(&[5]),
+                ii_origin: "https://identity.ic0.app".to_string(),
+            }),
+            referred_by_member: false,
+            total_chit_earned: 0,
+            composite_gate_index: None,
+            now: 0,
+            take_payment: false,
+        };
+
+        let result = check_if_passes_gate_synchronously(gate, args).unwrap();
+
+        assert!(!result.success());
+    }
 
     #[test_case(0, 10_000, 1, false, 0, 0)]
     #[test_case(0, 10_000, 1, true, 0, 0)]
