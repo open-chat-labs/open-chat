@@ -18,6 +18,11 @@ concurrency:
 # are independent and each takes minutes, so running them one after another (or concurrently on
 # one 4-core runner, where they contend for CPU) roughly doubles the wall-clock time.
 # `install-and-test` at the bottom is the required status check; it gates on both.
+# The token these jobs get. `pull-requests: read` is for the `changes` job, which lists a PR's files
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
   # Backend-only PRs have nothing here to check. `install-and-test` is a required status check,
   # so it must still run on every PR (a workflow-level `paths:` filter would leave the check

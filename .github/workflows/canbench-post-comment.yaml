@@ -6,30 +6,51 @@ on:
 
 name: Post Canbench results
 
+# This runs with the base repository's token on results built by a pull request, which may come from
+# a fork. So the artifacts are only ever read as data, from outside the checkout, and each job gets
+# no more of the token than it uses.
+permissions:
+  contents: read
+
 jobs:
   download-results:
     # Merge queue runs of the benchmarks have no PR to comment on
     if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # To download the artifacts of the Benchmarks run
+      actions: read
+      # To check the PR the results name is the one the run was for
+      pull-requests: read
     outputs:
       matrix: ${{ steps.set-benchmarks.outputs.matrix }}
       pr_number: ${{ steps.set-benchmarks.outputs.pr_number }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       # A frontend-only PR skips the benchmarks job, so there is nothing to download
       - uses: dawidd6/action-download-artifact@v7
         with:
           run_id: ${{ github.event.workflow_run.id }}
+          path: ${{ runner.temp }}/canbench-artifacts
           if_no_artifact_found: ignore
 
       - id: set-benchmarks
-        run: bash ./scripts/ci-download-canbench-artifacts.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACTS_DIR: ${{ runner.temp }}/canbench-artifacts
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: bash ./scripts/ci-download-canbench-artifacts.sh "$ARTIFACTS_DIR"
 
   post-comment:
     runs-on: ubuntu-latest
     needs: [download-results]
     if: needs.download-results.outputs.pr_number != ''
+    permissions:
+      pull-requests: write
     strategy:
       matrix: ${{fromJSON(needs.download-results.outputs.matrix)}}
     steps:
@@ -40,4 +61,3 @@ jobs:
             ${{ matrix.benchmark.result }}
           comment-tag: ${{ matrix.benchmark.title }}
           pr-number: ${{ needs.download-results.outputs.pr_number }}
-

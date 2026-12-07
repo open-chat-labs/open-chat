@@ -17,6 +17,10 @@ on:
 
 name: Build caches
 
+# The token these jobs get. Nothing here writes to the repository
+permissions:
+  contents: read
+
 jobs:
   # Warms the cache the PR checks restore (backend.yaml, candid.yaml, benchmarks.yaml). Each step
   # below matches the command a PR job runs, because cargo only reuses an artifact when the

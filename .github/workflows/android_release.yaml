@@ -8,6 +8,10 @@ on:
     release:
         types: [published]
 
+# The token this job gets. `contents: write` is for attaching the APK to the release and editing its notes
+permissions:
+    contents: write
+
 jobs:
     build-android:
         # Releases are tagged per platform (vX.Y.Z-android, vX.Y.Z-ios), and a

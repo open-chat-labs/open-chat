@@ -14,6 +14,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# The token these jobs get. `pull-requests: read` is for the `changes` job, which lists a PR's files
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
   # Frontend-only PRs have nothing here to check. The jobs below are required status checks, so
   # they must still run on every PR (a workflow-level `paths:` filter would leave the checks

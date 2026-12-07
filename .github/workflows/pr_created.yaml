@@ -6,6 +6,10 @@ on:
     branches:
       - master
 
+# The token these jobs get. Nothing here writes to the repository
+permissions:
+  contents: read
+
 jobs:
   post-pr-data:
     runs-on: ubuntu-latest
