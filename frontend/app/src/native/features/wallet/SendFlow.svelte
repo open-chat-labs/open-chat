@@ -50,6 +50,7 @@
     import FlowResult from "./FlowResult.svelte";
     import {
         cleanAmount,
+        decimalPoint,
         displayValue,
         quickAmount,
         sendAvailable,
@@ -168,7 +169,7 @@
     ]);
 
     function typed(e: Event & { currentTarget: HTMLInputElement }) {
-        const clean = cleanAmount(e.currentTarget.value, token?.decimals ?? 8);
+        const clean = cleanAmount(e.currentTarget.value, token?.decimals ?? 8, decimalPoint(figures.locale));
         if (e.currentTarget.value !== clean) e.currentTarget.value = clean;
         amountText = clean;
         max = false;

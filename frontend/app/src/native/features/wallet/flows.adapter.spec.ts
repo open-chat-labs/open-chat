@@ -15,6 +15,7 @@ import {
     amountChangeDropsQuote,
     cleanAmount,
     currentQuote,
+    decimalPoint,
     plainUnits,
     quickAmount,
     recipientSheet,
@@ -65,6 +66,43 @@ describe("amounts in ledger units", () => {
         expect(cleanAmount("a1b2", 8)).toBe("12");
         expect(cleanAmount("0.123456789", 8)).toBe("0.12345678");
         expect(cleanAmount(".", 8)).toBe(".");
+    });
+
+    test("pasted with thousands separators: they're dropped, the other mark the decimal point", () => {
+        expect(cleanAmount("1,234.5", 8)).toBe("1234.5");
+        expect(cleanAmount("1.234,5", 8)).toBe("1234.5");
+        expect(cleanAmount("1,000,000", 8)).toBe("1000000");
+        expect(cleanAmount("1.000.000", 8, ",")).toBe("1000000");
+        expect(cleanAmount("12,345,678.9", 8)).toBe("12345678.9");
+        expect(cleanAmount("1 234,50 ICP", 8)).toBe("1234.50");
+    });
+
+    test("one group with no decimal point: a comma groups only where it isn't the point", () => {
+        // English: "," groups
+        expect(cleanAmount("1,000", 8, ".")).toBe("1000");
+        expect(cleanAmount("1.000", 8, ".")).toBe("1.000");
+        // German: "," is the point
+        expect(cleanAmount("1,000", 8, ",")).toBe("1.000");
+        // a point never groups alone: the field writes 1 as "1.000" while it's typed
+        expect(cleanAmount("1.000", 8, ",")).toBe("1.000");
+        expect(cleanAmount("1.0001", 8, ",")).toBe("1.0001");
+    });
+
+    test("anything else keeps the first mark as the point, so a slip never multiplies it", () => {
+        expect(cleanAmount("0,500", 8)).toBe("0.500");
+        expect(cleanAmount("0,5", 8)).toBe("0.5");
+        expect(cleanAmount("1.5,", 8)).toBe("1.5");
+        expect(cleanAmount("1.5.", 8)).toBe("1.5");
+        expect(cleanAmount("1,000,", 8)).toBe("1.000");
+        expect(cleanAmount("1,0000", 8)).toBe("1.0000");
+        // the field already reads 1.000, and a comma typed after it
+        expect(cleanAmount("1.000,", 8)).toBe("1.000");
+    });
+
+    test("a locale's decimal point", () => {
+        expect(decimalPoint("en")).toBe(".");
+        expect(decimalPoint("de")).toBe(",");
+        expect(decimalPoint(undefined)).toMatch(/^[.,]$/);
     });
 
     test("quick picks round down to a unit; Max is all of it", () => {

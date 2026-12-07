@@ -40,6 +40,7 @@
         amountChangeDropsQuote,
         cleanAmount,
         currentQuote,
+        decimalPoint,
         displayValue,
         quickAmount,
         showsSwapSteps,
@@ -127,7 +128,7 @@
 
     // a changed amount drops the quote, and one still on its way
     function typed(e: Event & { currentTarget: HTMLInputElement }) {
-        const clean = cleanAmount(e.currentTarget.value, pay?.decimals ?? 8);
+        const clean = cleanAmount(e.currentTarget.value, pay?.decimals ?? 8, decimalPoint(figures.locale));
         if (e.currentTarget.value !== clean) e.currentTarget.value = clean;
         setAmount(clean);
     }

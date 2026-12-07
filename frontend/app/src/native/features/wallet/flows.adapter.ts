@@ -52,12 +52,28 @@ export function plainUnits(units: bigint, decimals: number): string {
     return `${negative ? "-" : ""}${whole}${fraction === "" ? "" : `.${fraction}`}`;
 }
 
+/** A locale's decimal point, "." or ",": "," for German, "." for English. */
+export function decimalPoint(locale: string | undefined): "." | "," {
+    try {
+        const part = new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === "decimal");
+        return part?.value === "," ? "," : ".";
+    } catch {
+        return ".";
+    }
+}
+
 /**
- * An amount as it's typed: digits and one decimal point (a comma taken as one), at most `decimals`
- * after it.
+ * An amount as it's typed or pasted: digits and one decimal point, at most `decimals` after it.
+ * A number written with thousands separators, exactly ("1,000", "1,234.5", "1.234,5",
+ * "1,000,000"), has them dropped, the other mark being its decimal point. A single group with no
+ * decimal point is a decimal ("1.000", the field's own way of writing 1), but for a comma where
+ * the locale's decimal point (`point`) is a full stop ("1,000" pasted in English). Anything else, as when typing, takes
+ * either mark as the decimal point and drops later ones, so a slip ("1.5,") never multiplies
+ * the amount; the field is rewritten, so the user sees how it was read.
  */
-export function cleanAmount(text: string, decimals: number): string {
-    const plain = text.replace(/,/g, ".").replace(/[^0-9.]/g, "");
+export function cleanAmount(text: string, decimals: number, point: "." | "," = "."): string {
+    const marks = text.replace(/[^0-9.,]/g, "");
+    const plain = ungrouped(marks, point) ?? marks.replace(/,/g, ".");
     const dot = plain.indexOf(".");
     if (dot < 0) return plain;
     const fraction = plain
@@ -65,6 +81,25 @@ export function cleanAmount(text: string, decimals: number): string {
         .replace(/\./g, "")
         .slice(0, decimals);
     return `${plain.slice(0, dot)}.${fraction}`;
+}
+
+// A number written with thousands separators, exactly, as digits with one "." at most; none for
+// anything else. The first group never starts with 0, so "0,500" stays half, and a decimal point
+// needs digits after it, so one typed after a group ("1.000," as the field reads 1.000) is a slip,
+// not a regrouping.
+function ungrouped(text: string, point: "." | ","): string | undefined {
+    const match = text.match(/^([1-9]\d{0,2})([.,])(\d{3}(?:\2\d{3})*)(?:([.,])(\d+))?$/);
+    if (match === null) return undefined;
+    const [, head, group, groups, mark, fraction] = match;
+    if (mark !== undefined && mark === group) return undefined;
+    // one group, no decimal point: grouped only by a comma where the locale's point isn't one. Never
+    // by a point: the field itself reads "1.000" for 1 (a comma typed becomes one), so that has to
+    // stay a decimal as more is typed
+    if (mark === undefined && groups.length === 3 && (group === "." || group === point)) {
+        return undefined;
+    }
+    const whole = head + groups.split(group).join("");
+    return mark === undefined ? whole : `${whole}.${fraction}`;
 }
 
 /** The quick picks under an amount: a quarter, a half, three quarters, and all of it. */
