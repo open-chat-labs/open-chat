@@ -4,10 +4,20 @@ import {
     defaultChatPermissions,
     defaultChatRules,
     nullMembership,
+    ROLE_ADMIN,
+    ROLE_MEMBER,
     ROLE_OWNER,
     type CandidateGroupChat,
+    type ChatMembership,
+    type CommunitySummary,
+    type CommunityPermissionRole,
 } from "@client";
-import { holdNewGroup, newChannelCandidate, newGroupDraft } from "./newGroupDraft";
+import {
+    holdNewGroup,
+    newChannelCandidate,
+    newChannelVisibility,
+    newGroupDraft,
+} from "./newGroupDraft";
 
 describe("Create group's draft", () => {
     test("held while its screen is open, and let go as it goes", () => {
@@ -70,14 +80,55 @@ describe("a new channel's blank", () => {
     // Invariant: a channel made from a community's Channels page is made in that community, not
     // the one the chat list shows (the client's blank channel's)
     test("the client's blank group, as a channel in the community", () => {
-        const channel = newChannelCandidate(group, community);
+        const channel = newChannelCandidate(group, community, false);
         expect(channel?.id).toEqual({ kind: "channel", communityId: "c1", channelId: 0 });
         expect(channel?.level).toBe("channel");
         expect(channel?.rules).toEqual({ ...defaultChatRules("channel"), newVersion: false });
         expect(channel?.name).toBe("");
+        expect(channel?.public).toBe(false);
+        expect(newChannelCandidate(group, community, true)?.public).toBe(true);
     });
 
     test("none without a blank", () => {
-        expect(newChannelCandidate(undefined, community)).toBeUndefined();
+        expect(newChannelCandidate(undefined, community, false)).toBeUndefined();
+    });
+});
+
+describe("a new channel's visibility", () => {
+    const summary = (
+        role: ChatMembership["role"],
+        pub: CommunityPermissionRole,
+        priv: CommunityPermissionRole,
+    ) =>
+        ({
+            membership: { role },
+            permissions: { createPublicChannel: pub, createPrivateChannel: priv },
+        }) as CommunitySummary;
+
+    test("private and switchable when both kinds may be made", () => {
+        expect(newChannelVisibility(summary(ROLE_ADMIN, ROLE_ADMIN, ROLE_ADMIN))).toEqual({
+            isPublic: false,
+            fixed: false,
+        });
+    });
+
+    // Invariant: a new channel never starts as, nor can be switched to, a kind the user may not
+    // make (the backend would refuse it with only a generic failure)
+    test("fixed to the only kind the user may make", () => {
+        expect(newChannelVisibility(summary(ROLE_MEMBER, ROLE_MEMBER, ROLE_ADMIN))).toEqual({
+            isPublic: true,
+            fixed: true,
+        });
+        expect(newChannelVisibility(summary(ROLE_MEMBER, ROLE_ADMIN, ROLE_MEMBER))).toEqual({
+            isPublic: false,
+            fixed: true,
+        });
+    });
+
+    test("private and left to the create's check when neither may be made", () => {
+        expect(newChannelVisibility(summary(ROLE_MEMBER, ROLE_ADMIN, ROLE_ADMIN))).toEqual({
+            isPublic: false,
+            fixed: false,
+        });
     });
 });

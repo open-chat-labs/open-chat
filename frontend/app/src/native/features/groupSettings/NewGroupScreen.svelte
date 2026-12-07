@@ -12,11 +12,14 @@
      with something entered asks first (TODO(design): the plan doesn't say).
      With `channel` (a community's Channels page's New channel, N7), a new channel in that
      community: the Details step alone (the plan's Channels page has "add" and no more; people are
-     added afterwards, from its Invite people), the client's blank channel, created and opened in
-     the community. -->
+     added afterwards, from its Invite people), the client's blank group made a channel there,
+     created and opened in the community. It starts as a kind of channel the community lets the
+     user make, and Public channel is read only when they may make only one (newChannelVisibility);
+     creating one they may not make says why (the web's channelVisibilityProblem). -->
 <script lang="ts">
     import {
         allUsersStore,
+        channelVisibilityProblem,
         communitiesStore,
         currentUserIdStore,
         directChatUsers,
@@ -50,7 +53,7 @@
     import { chipName } from "../details/invite.adapter";
     import InviteRow from "../details/InviteRow.svelte";
     import GeneralPage from "./GeneralPage.svelte";
-    import { holdNewGroup, newChannelCandidate } from "./newGroupDraft";
+    import { holdNewGroup, newChannelCandidate, newChannelVisibility } from "./newGroupDraft";
     import {
         draftSavable,
         newGroupEntered,
@@ -78,8 +81,16 @@
 
     // the draft: the client's blank group or channel, held for the pages pushed over this screen
     const editor = new UpdateGroupState();
+    // a channel starts as a kind the user may make, fixed if they may make only one
+    const visibility = untrack(() =>
+        community === undefined ? undefined : newChannelVisibility(community),
+    );
     const blank = channel
-        ? newChannelCandidate(client.createCandidateGroup("group", false), channelOf)
+        ? newChannelCandidate(
+              client.createCandidateGroup("group", false),
+              channelOf,
+              visibility?.isPublic ?? false,
+          )
         : client.createCandidateGroup("group", false);
     editor.initialise(blank ?? client.createCandidateGroup("group", false));
     onMount(() => {
@@ -150,6 +161,16 @@
     }
 
     async function create() {
+        // a channel of a kind the community doesn't let the user make says so (the backend would
+        // refuse it with only a generic failure), as the web's Create channel does
+        const visibilityProblem =
+            community === undefined
+                ? undefined
+                : channelVisibilityProblem(community, editor.candidateGroup.public);
+        if (channel && visibilityProblem !== undefined) {
+            context.toast(interpolateNewUi($_, visibilityProblem));
+            return;
+        }
         // the name as it's checked (draftSavable): trimmed
         const name = editor.candidateGroup.name.trim();
         if (name !== editor.candidateGroup.name) editor.candidateGroup.name = name;
@@ -274,7 +295,7 @@
                 {editor}
                 creating
                 publicNeedsDiamond={!channel && !$isDiamondStore}
-                readOnly={[]}
+                readOnly={visibility?.fixed ? ["visibility"] : []}
                 color="violet"
                 {context}>
                 {#snippet settings()}
