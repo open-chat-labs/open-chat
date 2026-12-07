@@ -310,6 +310,9 @@ opt-level = "z"
 codegen-units = 1
 debug = false
 
+[profile.release.package.escrow_canister_impl]
+overflow-checks = true
+
 # The puzzle generators and solvers are search-heavy, and their tests generate hundreds of puzzles
 # each: unoptimised they take minutes, optimised seconds. This applies to `cargo test` too, since
 # the test profile inherits from dev.
