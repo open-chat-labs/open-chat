@@ -48,9 +48,8 @@ export type NativeScreen =
     | { kind: "wallet_flow"; view: WalletFlow["view"]; ledger?: string }
     | { kind: "recipients" }
     | { kind: "admin" }
-    // Diamond membership (the web's ?diamond dialog), over the You tab
-    | { kind: "diamond" }
-    // pushed without a URL of their own (LocalScreen), but for CHIT's settings (?profile=chit)
+    // pushed without a URL of their own (LocalScreen), but for CHIT's settings (?profile=chit) and
+    // Diamond (?diamond) over the You tab
     | LocalScreen;
 
 /** The You tab's settings pages (native design notes §3.11). */
@@ -103,6 +102,9 @@ export type LocalScreen =
     // Create group, or with `channel`, a new channel in that community (N7, its Channels page)
     | { kind: "new_group"; channel?: CommunityIdentifier }
     | { kind: "chit" }
+    // Diamond membership: the You tab's at its URL (the web's ?diamond dialog, DIAMOND_URL), and
+    // pushed over the screen showing from anywhere else (DIAMOND_SCREEN)
+    | { kind: "diamond" }
     // CHIT's Streak insurance, from its hero (N11); never in an app store build
     | { kind: "streak_insurance" }
     // the achievements (ways to earn CHIT), from CHIT's View all (N11)
@@ -483,8 +485,17 @@ function youRoot(): StackStep {
     return step("you", { kind: "you" }, "/profile_summary");
 }
 
-/** Diamond membership, over the You tab's root. */
+/** Diamond membership, over the You tab's root: the You tab's own way there. */
 export const DIAMOND_URL = "/profile_summary?diamond";
+
+/**
+ * Diamond membership, pushed over the screen showing, on its tab: how every screen but the You
+ * tab's opens it (Access gates' Get Diamond, a join's Diamond requirement, a translation's upsell).
+ * It's a step of the flow it was opened from, so Back comes back to where the user was, and the
+ * You tab keeps its own stack, as each tab does (native plan 01 "Push stacks"). Its URL
+ * (DIAMOND_URL) would switch to the You tab instead, where Back goes to the You tab's root.
+ */
+export const DIAMOND_SCREEN: LocalScreen = { kind: "diamond" };
 
 /** CHIT's settings, over the You tab's root. */
 export const CHIT_SETTINGS_URL = "/profile_summary?profile=chit";

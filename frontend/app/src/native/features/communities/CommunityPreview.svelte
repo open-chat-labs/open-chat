@@ -23,6 +23,7 @@
     import { shareLink } from "@src/utils/share";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
+    import { DIAMOND_SCREEN } from "../../router/locations";
     import type { ScreenContext } from "../app/screens";
     import DetailsHead from "../details/DetailsHead.svelte";
     import { joinButton } from "../join/joinBar.adapter";
@@ -134,7 +135,8 @@
         </div>
     </div>
     <div class="foot" bind:this={footer}>
-        <JoinButton {bar} view={join} overlays={context.overlays} toast={(m) => context.toast(m)} />
+        <JoinButton {bar} view={join} overlays={context.overlays} toast={(m) => context.toast(m)}
+            onDiamond={() => context.push(DIAMOND_SCREEN)} />
     </div>
 </div>
 

@@ -147,7 +147,9 @@ native/
     you/             the You tab (N12): its root, Edit profile, Diamond, and the settings pages
                      (SettingsScreen and settings/: Appearance, Notifications, Chats, Communities,
                      Storage, Bots, Account, CHIT's) and Delete account's steps, pushed locally
-                     but for Diamond (?diamond) and CHIT's (?profile=chit), the web's URLs
+                     but for Diamond (?diamond) and CHIT's (?profile=chit), the web's URLs;
+                     Diamond opened from another tab (Access gates, a join, a translation) is
+                     pushed locally over that screen (DIAMOND_SCREEN), so Back returns there
 ```
 
 Shared with the web tree rather than copied: the route table (`utils/routeTable.ts`), the route

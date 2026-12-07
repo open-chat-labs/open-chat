@@ -39,10 +39,8 @@
     } from "@src/logic/join/joinFlow.svelte";
     import { recordGateChoice } from "@src/logic/join/joinGate";
     import { appStoreBuild } from "@src/utils/features";
-    import { navigate } from "@src/utils/navigation";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
-    import { DIAMOND_URL } from "../../router/locations";
     import { useOverlay, type Overlays } from "../../shell/overlays.svelte";
     import { joinStepToast } from "./joinBar.adapter";
     import {
@@ -63,10 +61,12 @@
         join: { target: JoinTarget; start: JoinSheetStart; name: string; together: boolean };
         overlays: Overlays;
         toast: (message: string) => void;
+        /** Opens Diamond over the screen showing (DIAMOND_SCREEN), for a Diamond requirement. */
+        onDiamond: () => void;
     }
 
     // closed, it stays to slide away; another Review and join mounts a new one
-    let { join, overlays, toast }: Props = $props();
+    let { join, overlays, toast, onDiamond }: Props = $props();
 
     const client = getContext<OpenChat>("client");
     const text = (key: ResourceKey) => interpolateNewUi($_, key);
@@ -218,9 +218,12 @@
         }
     }
 
+    // not while a join is on its way: the sheet can't close then (its overlay holds Android's back),
+    // and its toast and close would land under Diamond
     function getDiamond() {
+        if (joining) return;
         close();
-        navigate(DIAMOND_URL);
+        onDiamond();
     }
 
     function confirmNeuron() {
@@ -246,7 +249,7 @@
         {/if}
     </span>
     {#if row.getDiamond}
-        <button class="action" onclick={getDiamond}>{$_("native.join.sheet.getDiamond")}</button>
+        <button class="action" disabled={joining} onclick={getDiamond}>{$_("native.join.sheet.getDiamond")}</button>
     {/if}
 {/snippet}
 
@@ -453,6 +456,11 @@
         font: 700 13px/1 var(--font-sans);
         color: var(--accent-bright);
         cursor: pointer;
+
+        &:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
     }
 
     .foot {
