@@ -19,6 +19,10 @@ concurrency:
 
 name: Build the canister map
 
+# The token these jobs get. Nothing here writes to the repository
+permissions:
+  contents: read
+
 jobs:
   build:
     name: generate the page

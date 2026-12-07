@@ -9,6 +9,10 @@ on:
     release:
         types: [published]
 
+# The token this job gets. The build is uploaded to App Store Connect, nothing is written to the repository
+permissions:
+    contents: read
+
 jobs:
     build-ios:
         # Releases are tagged per platform (vX.Y.Z-ios, vX.Y.Z-android), and a

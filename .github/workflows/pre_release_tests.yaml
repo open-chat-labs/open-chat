@@ -8,6 +8,11 @@ on:
 
 name: Run pre-release tests
 
+# The token these jobs get. `checks: read` is for waiting on the Push canister wasms check
+permissions:
+  contents: read
+  checks: read
+
 jobs:
   wait_for_wasms:
     name: Wait for wasms to be built

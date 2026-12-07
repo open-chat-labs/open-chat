@@ -5,6 +5,10 @@ on:
     - cron: '0 22 * * *'  # Runs every day at 22:00 UTC
   workflow_dispatch:      # Allows manual triggering
 
+# The token these jobs get. Nothing here writes to the repository
+permissions:
+  contents: read
+
 jobs:
   check-merges:
     runs-on: ubuntu-latest

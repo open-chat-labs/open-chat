@@ -37,6 +37,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.run_id || github.ref }}
   cancel-in-progress: true
 
+# The token these jobs get. Nothing here writes to the repository
+permissions:
+  contents: read
+
 jobs:
   # The Push canister wasms workflow builds the wasms at every commit to master and uploads them to
   # S3, so the master runs test those (the wasms which would be released) rather than building
