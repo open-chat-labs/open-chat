@@ -148,9 +148,9 @@ dfx --identity $IDENTITY canister call storage_index add_bucket_canister '(recor
 if [ "$SYSTEM_CANISTERS" = true ]
 then
   # Here x3gbg-… below is the storage bucket: the CMC creates it on the system subnet, after the 21 canisters
-  # created above. A new user's wallet belongs to the principal they sign in with, which isn't known yet
-  echo "Once you've signed up, give your user test ICP and CHAT with the principal you signed in with:"
-  echo "  ./scripts/get-test-icp.sh <principal> $IDENTITY && ./scripts/get-test-chat-tokens.sh <principal> $IDENTITY"
+  # created above, so the first user's id isn't known until they sign up
+  echo "Once you've signed up, give your user test ICP and CHAT:"
+  echo "  ./scripts/get-test-tokens.sh <username> $IDENTITY"
 else
   # The first user canister gets the next id on the app subnet after the 21 canisters created above
   ./scripts/get-test-icp.sh "x3gbg-37777-77774-qaakq-cai" $IDENTITY
