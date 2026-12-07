@@ -10820,6 +10820,17 @@
         "doc": "The Thread replies row scrolls away with the chats (the first thing in the list) instead of staying above them."
       },
       {
+        "name": "scrollTabs",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The filter tabs (and a search's tabs) scroll away with the chats instead of staying above them: only the header and the search stay put, a little further above the list. The Thread replies row then scrolls too, whatever `scrollThreads` says."
+      },
+      {
         "name": "showTabs",
         "type": "boolean",
         "default": true,

@@ -372,8 +372,10 @@
         overflow: hidden;
     }
 
-    /* the left column's edge: no width of its own, a 6px hit area across the column's border, and
-       a 2px accent line over that border while it's hovered, focused or dragged (no motion) */
+    /* the left column's edge: no width of its own, a 6px hit area from the column's border into the
+       middle column (not over the column's edge, where the chat list's scrollbar is: grabbing the
+       thumb mustn't start a resize), and a 2px accent line over that border while it's hovered,
+       focused or dragged (no motion) */
     .left-edge {
         position: relative;
         z-index: var(--z-base);
@@ -391,7 +393,7 @@
         }
 
         &::before {
-            inset-inline-start: -3px;
+            inset-inline-start: -1px;
             width: 6px;
         }
 
