@@ -30,9 +30,11 @@
         chat: MultiUserChat;
         overlays: Overlays;
         toast: (message: string) => void;
+        /** Opens Diamond over the screen showing, for a Diamond requirement (JoinSheet). */
+        onDiamond: () => void;
     }
 
-    let { chat, overlays, toast }: Props = $props();
+    let { chat, overlays, toast, onDiamond }: Props = $props();
 
     const client = getContext<OpenChat>("client");
 
@@ -68,7 +70,7 @@
                 fullWidth
                 onClick={() => decline(id)} />
         {/if}
-        <JoinButton {bar} {view} {overlays} {toast} />
+        <JoinButton {bar} {view} {overlays} {toast} {onDiamond} />
     </div>
 </div>
 

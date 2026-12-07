@@ -229,7 +229,7 @@
     import { getContext, onDestroy, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import { reactedWith } from "@src/utils/emojis";
-    import type { NativeScreen } from "../../router/locations";
+    import { DIAMOND_SCREEN, type NativeScreen } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenProps } from "../app/screens";
     import { blockWithToast, favouriteWithToast, muteWithToast } from "../chats/chatToasts";
@@ -1774,6 +1774,7 @@
                             gallery={isTauriApp()}
                             toast={(message) => context.toast(message)}
                             {overlays}
+                            onDiamond={() => context.push(DIAMOND_SCREEN)}
                             onBuild={build}
                             onJump={jumpTo}
                             onToastFloor={(px) => (toastFloor = px)}

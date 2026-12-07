@@ -145,7 +145,8 @@ export const screens: Screens = {
     // today's daily puzzle, from CHIT's puzzle row and a result card's Play (N11)
     daily_puzzle: () => import("../chit/PuzzleScreen.svelte"),
 
-    // Diamond, from the You tab (N12; buying it waits for N10b's PIN sheet)
+    // Diamond, from the You tab (N12; buying it waits for N10b's PIN sheet), and pushed over a flow
+    // on another tab (Access gates, a join, a translation: DIAMOND_SCREEN)
     diamond: () => import("../you/DiamondScreen.svelte"),
 
     // Edit profile, from the You tab (N12)

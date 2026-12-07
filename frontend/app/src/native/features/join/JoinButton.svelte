@@ -22,9 +22,11 @@
         view: JoinButtonView;
         overlays: Overlays;
         toast: (message: string) => void;
+        /** Opens Diamond over the screen showing, for a Diamond requirement (JoinSheet). */
+        onDiamond: () => void;
     }
 
-    let { bar, view, overlays, toast }: Props = $props();
+    let { bar, view, overlays, toast, onDiamond }: Props = $props();
 
     const client = getContext<OpenChat>("client");
 
@@ -72,6 +74,6 @@
 
 {#if sheet !== undefined}
     {#key sheet.id}
-        <JoinSheet join={sheet} {overlays} {toast} />
+        <JoinSheet join={sheet} {overlays} {toast} openDiamond={onDiamond} />
     {/key}
 {/if}

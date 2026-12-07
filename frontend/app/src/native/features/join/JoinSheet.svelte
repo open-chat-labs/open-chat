@@ -39,10 +39,8 @@
     } from "@src/logic/join/joinFlow.svelte";
     import { recordGateChoice } from "@src/logic/join/joinGate";
     import { appStoreBuild } from "@src/utils/features";
-    import { navigate } from "@src/utils/navigation";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
-    import { DIAMOND_URL } from "../../router/locations";
     import { useOverlay, type Overlays } from "../../shell/overlays.svelte";
     import { joinStepToast } from "./joinBar.adapter";
     import {
@@ -63,10 +61,12 @@
         join: { target: JoinTarget; start: JoinSheetStart; name: string; together: boolean };
         overlays: Overlays;
         toast: (message: string) => void;
+        /** Opens Diamond over the screen showing (DIAMOND_SCREEN), for a Diamond requirement. */
+        openDiamond: () => void;
     }
 
     // closed, it stays to slide away; another Review and join mounts a new one
-    let { join, overlays, toast }: Props = $props();
+    let { join, overlays, toast, openDiamond }: Props = $props();
 
     const client = getContext<OpenChat>("client");
     const text = (key: ResourceKey) => interpolateNewUi($_, key);
@@ -220,7 +220,7 @@
 
     function getDiamond() {
         close();
-        navigate(DIAMOND_URL);
+        openDiamond();
     }
 
     function confirmNeuron() {

@@ -65,7 +65,7 @@
     import { getContext, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import { softKeyboard } from "../../aboveKeyboard.svelte";
-    import { DIAMOND_URL } from "../../router/locations";
+    import { DIAMOND_SCREEN } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenContext } from "../app/screens";
     import { diamondLinkLabel } from "../you/you.adapter";
@@ -660,7 +660,7 @@
     onConfirm={() => {
         upgrading = false;
         settle();
-        leave(() => navigate(DIAMOND_URL));
+        leave(() => context.push(DIAMOND_SCREEN));
     }}
     onClose={() => {
         upgrading = false;
