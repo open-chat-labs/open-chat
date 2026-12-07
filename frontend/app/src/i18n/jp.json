@@ -3472,6 +3472,52 @@
             "pinSend": "{name} に {amount} を送る",
             "pinSendAddress": "アドレスに {amount} を送る",
             "pinSwap": "{amount} を {symbol} にスワップ"
+        },
+        "builders": {
+            "poll": {
+                "title": "新しいアンケート",
+                "question": "質問",
+                "questionLabel": "アンケートの質問",
+                "questionPlaceholder": "質問を入力",
+                "answers": "回答",
+                "answer": "回答",
+                "endsAfter": "終了まで",
+                "durationLabel": "アンケートの期間",
+                "durations": {
+                    "hour1": "1時間",
+                    "hours6": "6時間",
+                    "day1": "1日",
+                    "days3": "3日",
+                    "week1": "1週間",
+                    "month1": "1か月"
+                },
+                "settings": "設定",
+                "done": "完了",
+                "summary": {
+                    "publicVotes": "公開投票",
+                    "anonymous": "匿名",
+                    "multiple": "複数回答",
+                    "single": "単一回答",
+                    "canChange": "投票の変更可",
+                    "locked": "投票ロック",
+                    "resultsHidden": "終了まで結果を非表示",
+                    "resultsVisible": "結果を表示"
+                },
+                "publicVotes": "公開投票",
+                "publicVotesHelp": "誰が何に投票したか全員に見えます。オフ：投票は匿名です。",
+                "multiple": "複数回答を許可",
+                "multipleHelp": "2つ以上の回答を選べます。",
+                "lockVotes": "投票をロック",
+                "lockVotesHelp": "一度投票すると変更できません。",
+                "hideResults": "終了まで結果を非表示",
+                "hideResultsHelp": "アンケートが終わるまで誰も結果を見られません。",
+                "publish": "アンケートを公開",
+                "addQuestion": "質問を追加してください",
+                "addTwoAnswers": "回答を2つ以上追加してください",
+                "answersDifferent": "回答は重複できません",
+                "answerTooLong": "長すぎる回答があります",
+                "failed": "アンケートを公開できませんでした。もう一度お試しください。"
+            }
         }
     },
     "new": "new",

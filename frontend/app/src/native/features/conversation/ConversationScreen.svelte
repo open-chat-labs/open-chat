@@ -1090,7 +1090,7 @@
 
     // a builder (N9's screens) is pushed over the chat
     function build(builder: ComposerBuilder) {
-        if (chat !== undefined) context.push({ kind: "builder", builder, chatId: chat.id });
+        if (chat !== undefined) context.push({ kind: "builder", builder, messageContext: where });
     }
 
     // ---- the timeline

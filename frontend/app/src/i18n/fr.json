@@ -3472,6 +3472,52 @@
             "pinSend": "Envoyer {amount} à {name}",
             "pinSendAddress": "Envoyer {amount} à une adresse",
             "pinSwap": "Échanger {amount} contre {symbol}"
+        },
+        "builders": {
+            "poll": {
+                "title": "Nouveau sondage",
+                "question": "Question",
+                "questionLabel": "Question du sondage",
+                "questionPlaceholder": "Posez une question",
+                "answers": "Réponses",
+                "answer": "Réponse",
+                "endsAfter": "Se termine dans",
+                "durationLabel": "Durée du sondage",
+                "durations": {
+                    "hour1": "1 heure",
+                    "hours6": "6 heures",
+                    "day1": "1 jour",
+                    "days3": "3 jours",
+                    "week1": "1 semaine",
+                    "month1": "1 mois"
+                },
+                "settings": "Paramètres",
+                "done": "Terminé",
+                "summary": {
+                    "publicVotes": "Votes publics",
+                    "anonymous": "Anonyme",
+                    "multiple": "Plusieurs réponses",
+                    "single": "Une seule réponse",
+                    "canChange": "Vote modifiable",
+                    "locked": "Votes verrouillés",
+                    "resultsHidden": "Résultats masqués jusqu'à la fin",
+                    "resultsVisible": "Résultats visibles"
+                },
+                "publicVotes": "Votes publics",
+                "publicVotesHelp": "Tout le monde voit qui a voté pour quoi. Désactivé : les votes sont anonymes.",
+                "multiple": "Autoriser plusieurs réponses",
+                "multipleHelp": "On peut choisir plus d'une réponse.",
+                "lockVotes": "Verrouiller les votes",
+                "lockVotesHelp": "Une fois qu'on a voté, on ne peut plus changer.",
+                "hideResults": "Masquer les résultats jusqu'à la fin",
+                "hideResultsHelp": "Personne ne voit les résultats avant la clôture du sondage.",
+                "publish": "Publier le sondage",
+                "addQuestion": "Ajoutez une question",
+                "addTwoAnswers": "Ajoutez au moins deux réponses",
+                "answersDifferent": "Les réponses doivent être différentes",
+                "answerTooLong": "Une réponse est trop longue",
+                "failed": "Impossible de publier le sondage. Réessayez."
+            }
         }
     },
     "new": "Nouveau",

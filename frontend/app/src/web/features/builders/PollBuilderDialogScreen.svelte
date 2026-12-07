@@ -9,7 +9,7 @@
     } from "@openchat/ui/src/features/components/PollBuilderDialog.svelte";
     import { getContext } from "svelte";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
-    import { newPoll, pollLimits } from "./builders.adapter";
+    import { newPoll, pollLimits } from "@src/logic/builders/poll";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "poll_builder" }>> = $props();
 

@@ -5,25 +5,58 @@ import { openGroup } from "../fixtures/routes";
 import type { User } from "../fixtures/users";
 
 // Polls (#10550 phase 3): a poll one person makes, and the votes on it, are what the other sees.
-// v3 mobile has no poll builder yet (N9, #10376), so making one is desktop only.
+// The builder is a dialog in v3 desktop and a pushed screen in v3 mobile (N9, #10376).
 
 const unique = (label: string) =>
     `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
 function builder(user: User) {
-    return user.page.getByRole("dialog", { name: "Create a poll" });
+    return user.tree === "mobile"
+        ? user.page.getByRole("region", { name: "New poll" })
+        : user.page.getByRole("dialog", { name: "Create a poll" });
 }
 
 async function openBuilder(user: User) {
     await user.page.getByRole("button", { name: "Add to message" }).click();
+    if (user.tree === "mobile") {
+        await user.page
+            .getByRole("group", { name: "Attach" })
+            .getByRole("button", { name: "Poll" })
+            .click();
+        await expect(builder(user).getByRole("textbox", { name: "Poll question" })).toBeVisible();
+        return;
+    }
     await user.page.getByRole("menuitem", { name: "Poll" }).click();
     // it focuses the question once it's open, which would take keys typed into an answer before then
     await expect(builder(user).getByRole("textbox", { name: "Poll question" })).toBeFocused();
 }
 
-const publish = (user: User) => builder(user).getByRole("button", { name: "Publish" });
+// v3 mobile's button says what's missing until the poll can go
+const publish = (user: User) =>
+    builder(user).getByRole("button", {
+        name:
+            user.tree === "mobile"
+                ? /^(Publish poll|Add a question|Add at least two answers|Answers must be different|An answer is too long)$/
+                : "Publish",
+    });
 
-test("a poll made in the builder reaches the group with its question, answers and rules @desktop-only", async ({
+// the settings expand in place in v3 desktop, and open in a sheet in v3 mobile
+async function allowMultipleAnswers(user: User) {
+    await builder(user)
+        .getByRole("button", { name: /Settings/ })
+        .click();
+    const settings =
+        user.tree === "mobile"
+            ? user.page.getByRole("dialog", { name: "Settings" })
+            : builder(user);
+    await settings.getByRole("switch", { name: "Allow multiple answers" }).click();
+    if (user.tree === "mobile") {
+        await settings.getByRole("button", { name: "Done" }).click();
+        await expect(settings).toBeHidden();
+    }
+}
+
+test("a poll made in the builder reaches the group with its question, answers and rules", async ({
     pair,
 }) => {
     const { a, b, idB } = pair;
@@ -36,10 +69,7 @@ test("a poll made in the builder reaches the group with its question, answers an
     await builder(a).getByRole("textbox", { name: "Answer 1" }).fill("Red");
     await builder(a).getByRole("textbox", { name: "Answer 2" }).fill("Blue");
     await builder(a).getByRole("radio", { name: "1 week" }).click();
-    await builder(a)
-        .getByRole("button", { name: /Settings/ })
-        .click();
-    await builder(a).getByRole("switch", { name: "Allow multiple answers" }).click();
+    await allowMultipleAnswers(a);
     await publish(a).click();
     await expect(builder(a)).toBeHidden();
 
@@ -66,7 +96,7 @@ test("a vote reaches the poll's author, and so does changing it", async ({ pair 
     await expect(pollAnswer(a, question, "Friday")).toHaveAccessibleName(/\b0%/);
 });
 
-test("the builder holds a poll back until it has a question and two different answers @desktop-only", async ({
+test("the builder holds a poll back until it has a question and two different answers", async ({
     pair,
 }) => {
     const { a, b, idB } = pair;

@@ -1736,3 +1736,9 @@
 - `native/PinPad.svelte` (new) and `native/pinPad.ts` (new, specced): the PIN sheet's dots and keypad (native design notes §3.9 PIN sheet; the prototype's PIN sheet): six dots filled in the accent as digits go in, over a 3 × 4 keypad (1–9, then 0 with delete beside it); the keyboard's digits and Backspace work too. The digits are the host's (`value`, `onInput`, `onComplete`); `label`, `deleteLabel` (new keys `ui.native.pinPad.label` / `.delete`) and `disabled`. Exported from `native/index.ts`; `meta.json` (`PinPad`).
 - Used by the app: the native shell's PIN sheet, which answers the client's PIN prompt for every transfer (the wallet's Send and Swap now, the builders later).
 - Not in the design export: the prototype draws the PIN sheet inline in `NativeApp.svelte`. Its delete key uses the `back` icon, as the prototype's does.
+
+## 2026-12-07 — lib/pollDraft: the poll builder's rules, for native N9 (#10376), by hand
+- `lib/pollDraft.ts` (new, specced): what `PollBuilderDialog` held inside, so the app's native Poll screen holds a poll back for the same reasons. `PollDraft` and `PollLimits` (moved here; the dialog's module script re-exports them), `POLL_DURATIONS` (the six lengths, as the dialog's resource keys and milliseconds) and `POLL_DEFAULT_DURATION`, `pollAnswers`, `repeatsAnswer`, `pollBlock` (why it can't be published yet: no question, fewer than two answers, a repeated answer ignoring case, an answer too long), `pollCanChange` and `pollDraft` (the poll as published, its end stamped then).
+- `PollBuilderDialog` uses them. Nothing it shows or does changes.
+- Used by the app: the web's Poll dialog, and the native Poll screen (N9).
+- Not in the design export: to take back to it.

@@ -4,6 +4,7 @@ import {
     type ChatIdentifier,
     type ChatListScope,
     type CommunityIdentifier,
+    type MessageContext,
     type MultiUserChatIdentifier,
     type RouteParams,
     type WalletRoute,
@@ -130,8 +131,8 @@ export type LocalScreen =
     | { kind: "gate_entries"; gate: GateWithEntries; step: GateEntriesStep }
     // You → Account's Delete account, its steps before it deletes
     | { kind: "delete_account" }
-    // a builder from a conversation's attach panel (a poll, a prize …), for that chat
-    | { kind: "builder"; builder: ComposerBuilder; chatId: ChatIdentifier }
+    // a builder from a conversation's attach panel (a poll, a prize …), for that chat or thread
+    | { kind: "builder"; builder: ComposerBuilder; messageContext: MessageContext }
     // an Explore shelf's View all (N8b)
     | { kind: "explore_list"; shelf: ExploreShelfKey }
     // a community's details, from its page's header and Manage (N8a)
@@ -159,6 +160,8 @@ export function localKey(screen: LocalScreen): string {
             return `${screen.kind}:${screen.gate}:${screen.step}`;
         case "user_group":
             return `user_group:${screen.userGroupId ?? "new"}`;
+        case "builder":
+            return `builder:${screen.builder}`;
         default:
             return screen.kind;
     }

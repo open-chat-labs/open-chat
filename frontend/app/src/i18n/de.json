@@ -3472,6 +3472,52 @@
             "pinSend": "{amount} an {name} senden",
             "pinSendAddress": "{amount} an eine Adresse senden",
             "pinSwap": "{amount} gegen {symbol} tauschen"
+        },
+        "builders": {
+            "poll": {
+                "title": "Neue Umfrage",
+                "question": "Frage",
+                "questionLabel": "Umfragefrage",
+                "questionPlaceholder": "Frag etwas",
+                "answers": "Antworten",
+                "answer": "Antwort",
+                "endsAfter": "Endet nach",
+                "durationLabel": "Umfragedauer",
+                "durations": {
+                    "hour1": "1 Stunde",
+                    "hours6": "6 Stunden",
+                    "day1": "1 Tag",
+                    "days3": "3 Tage",
+                    "week1": "1 Woche",
+                    "month1": "1 Monat"
+                },
+                "settings": "Einstellungen",
+                "done": "Fertig",
+                "summary": {
+                    "publicVotes": "Öffentliche Stimmen",
+                    "anonymous": "Anonym",
+                    "multiple": "Mehrere Antworten",
+                    "single": "Eine Antwort",
+                    "canChange": "Stimme änderbar",
+                    "locked": "Stimmen gesperrt",
+                    "resultsHidden": "Ergebnisse bis zum Ende verborgen",
+                    "resultsVisible": "Ergebnisse sichtbar"
+                },
+                "publicVotes": "Öffentliche Stimmen",
+                "publicVotesHelp": "Alle sehen, wer wofür gestimmt hat. Aus: Die Stimmen sind anonym.",
+                "multiple": "Mehrere Antworten erlauben",
+                "multipleHelp": "Man kann mehr als eine Antwort wählen.",
+                "lockVotes": "Stimmen sperren",
+                "lockVotesHelp": "Wer abgestimmt hat, kann die Stimme nicht mehr ändern.",
+                "hideResults": "Ergebnisse bis zum Ende verbergen",
+                "hideResultsHelp": "Niemand sieht die Ergebnisse, bis die Umfrage endet.",
+                "publish": "Umfrage veröffentlichen",
+                "addQuestion": "Füge eine Frage hinzu",
+                "addTwoAnswers": "Füge mindestens zwei Antworten hinzu",
+                "answersDifferent": "Die Antworten müssen sich unterscheiden",
+                "answerTooLong": "Eine Antwort ist zu lang",
+                "failed": "Die Umfrage konnte nicht veröffentlicht werden. Versuche es erneut."
+            }
         }
     },
     "new": "Neu",

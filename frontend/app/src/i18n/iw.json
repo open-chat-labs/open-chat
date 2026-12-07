@@ -3472,6 +3472,52 @@
             "pinSend": "שליחת {amount} אל {name}",
             "pinSendAddress": "שליחת {amount} לכתובת",
             "pinSwap": "החלפת {amount} ב-{symbol}"
+        },
+        "builders": {
+            "poll": {
+                "title": "סקר חדש",
+                "question": "שאלה",
+                "questionLabel": "שאלת הסקר",
+                "questionPlaceholder": "שאלו משהו",
+                "answers": "תשובות",
+                "answer": "תשובה",
+                "endsAfter": "מסתיים בעוד",
+                "durationLabel": "משך הסקר",
+                "durations": {
+                    "hour1": "שעה",
+                    "hours6": "6 שעות",
+                    "day1": "יום",
+                    "days3": "3 ימים",
+                    "week1": "שבוע",
+                    "month1": "חודש"
+                },
+                "settings": "הגדרות",
+                "done": "סיום",
+                "summary": {
+                    "publicVotes": "הצבעה גלויה",
+                    "anonymous": "אנונימי",
+                    "multiple": "כמה תשובות",
+                    "single": "תשובה אחת",
+                    "canChange": "אפשר לשנות הצבעה",
+                    "locked": "ההצבעות נעולות",
+                    "resultsHidden": "התוצאות מוסתרות עד הסוף",
+                    "resultsVisible": "התוצאות גלויות"
+                },
+                "publicVotes": "הצבעה גלויה",
+                "publicVotesHelp": "כולם רואים מי הצביע למה. כבוי: ההצבעות אנונימיות.",
+                "multiple": "לאפשר כמה תשובות",
+                "multipleHelp": "אפשר לבחור יותר מתשובה אחת.",
+                "lockVotes": "נעילת הצבעות",
+                "lockVotesHelp": "מי שהצביע לא יכול לשנות את ההצבעה.",
+                "hideResults": "הסתרת התוצאות עד הסוף",
+                "hideResultsHelp": "אף אחד לא רואה את התוצאות עד שהסקר נסגר.",
+                "publish": "פרסום הסקר",
+                "addQuestion": "הוסיפו שאלה",
+                "addTwoAnswers": "הוסיפו לפחות שתי תשובות",
+                "answersDifferent": "התשובות צריכות להיות שונות",
+                "answerTooLong": "אחת התשובות ארוכה מדי",
+                "failed": "לא ניתן היה לפרסם את הסקר. נסו שוב."
+            }
         }
     },
     "new": "חָדָשׁ",

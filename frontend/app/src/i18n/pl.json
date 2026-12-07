@@ -3472,6 +3472,52 @@
             "pinSend": "Wyślij {amount} do {name}",
             "pinSendAddress": "Wyślij {amount} na adres",
             "pinSwap": "Wymień {amount} na {symbol}"
+        },
+        "builders": {
+            "poll": {
+                "title": "Nowa ankieta",
+                "question": "Pytanie",
+                "questionLabel": "Pytanie ankiety",
+                "questionPlaceholder": "Zapytaj o coś",
+                "answers": "Odpowiedzi",
+                "answer": "Odpowiedź",
+                "endsAfter": "Kończy się po",
+                "durationLabel": "Czas trwania ankiety",
+                "durations": {
+                    "hour1": "1 godzina",
+                    "hours6": "6 godzin",
+                    "day1": "1 dzień",
+                    "days3": "3 dni",
+                    "week1": "1 tydzień",
+                    "month1": "1 miesiąc"
+                },
+                "settings": "Ustawienia",
+                "done": "Gotowe",
+                "summary": {
+                    "publicVotes": "Głosy publiczne",
+                    "anonymous": "Anonimowa",
+                    "multiple": "Wiele odpowiedzi",
+                    "single": "Jedna odpowiedź",
+                    "canChange": "Można zmienić głos",
+                    "locked": "Głosy zablokowane",
+                    "resultsHidden": "Wyniki ukryte do końca",
+                    "resultsVisible": "Wyniki widoczne"
+                },
+                "publicVotes": "Głosy publiczne",
+                "publicVotesHelp": "Wszyscy widzą, kto na co głosował. Wyłączone: głosy są anonimowe.",
+                "multiple": "Zezwól na wiele odpowiedzi",
+                "multipleHelp": "Można wybrać więcej niż jedną odpowiedź.",
+                "lockVotes": "Zablokuj głosy",
+                "lockVotesHelp": "Po oddaniu głosu nie można go zmienić.",
+                "hideResults": "Ukryj wyniki do końca",
+                "hideResultsHelp": "Nikt nie widzi wyników, dopóki ankieta się nie zakończy.",
+                "publish": "Opublikuj ankietę",
+                "addQuestion": "Dodaj pytanie",
+                "addTwoAnswers": "Dodaj co najmniej dwie odpowiedzi",
+                "answersDifferent": "Odpowiedzi muszą się różnić",
+                "answerTooLong": "Odpowiedź jest za długa",
+                "failed": "Nie udało się opublikować ankiety. Spróbuj ponownie."
+            }
         }
     },
     "new": "nowy",
