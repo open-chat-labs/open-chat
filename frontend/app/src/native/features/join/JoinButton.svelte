@@ -74,6 +74,6 @@
 
 {#if sheet !== undefined}
     {#key sheet.id}
-        <JoinSheet join={sheet} {overlays} {toast} openDiamond={onDiamond} />
+        <JoinSheet join={sheet} {overlays} {toast} {onDiamond} />
     {/key}
 {/if}

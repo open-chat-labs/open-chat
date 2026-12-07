@@ -62,11 +62,11 @@
         overlays: Overlays;
         toast: (message: string) => void;
         /** Opens Diamond over the screen showing (DIAMOND_SCREEN), for a Diamond requirement. */
-        openDiamond: () => void;
+        onDiamond: () => void;
     }
 
     // closed, it stays to slide away; another Review and join mounts a new one
-    let { join, overlays, toast, openDiamond }: Props = $props();
+    let { join, overlays, toast, onDiamond }: Props = $props();
 
     const client = getContext<OpenChat>("client");
     const text = (key: ResourceKey) => interpolateNewUi($_, key);
@@ -220,7 +220,7 @@
 
     function getDiamond() {
         close();
-        openDiamond();
+        onDiamond();
     }
 
     function confirmNeuron() {
