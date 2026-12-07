@@ -28,6 +28,8 @@ test("Add members is offered only for a channel in a private community", () => {
 const channel = {
     kind: "channel",
     id: { kind: "channel", communityId: "c", channelId: 1 },
+    frozen: false,
+    membership: { role: ROLE_MEMBER },
 } as MultiUserChat;
 const community = {
     kind: "community",
@@ -95,6 +97,28 @@ describe("details permissions", () => {
             none,
         );
         expect(communityDetailsPermissions(client({}), community, true)).toEqual(none);
+    });
+
+    // a channel outside the chat list's scope (a community opened from the native switcher's
+    // long-press): the client's chat lookups don't find it, so its own frozen flag and role count
+    test("a channel the client's scoped lookups don't find: frozen and deletable by its own", () => {
+        const notFound = {
+            ...client({}),
+            isChatFrozen: () => false,
+            canDeleteGroup: () => false,
+        } as never as OpenChat;
+        expect(
+            chatDetailsPermissions(notFound, { ...channel, frozen: true }, community, false),
+        ).toEqual(none);
+        expect(
+            chatDetailsPermissions(
+                notFound,
+                { ...channel, membership: { ...channel.membership, role: ROLE_OWNER } },
+                community,
+                false,
+            ).canDelete,
+        ).toBe(true);
+        expect(chatDetailsPermissions(notFound, channel, community, false).canDelete).toBe(false);
     });
 
     test("a private channel's members are added, not invited", () => {
