@@ -13,7 +13,6 @@
         dexName,
         enhancedCryptoLookup,
         formatTokens,
-        pinNumberResolverStore,
         swapMinimumOut,
         SWAP_SLIPPAGE_PCT,
         swappableTokensStore,
@@ -43,10 +42,12 @@
         currentQuote,
         displayValue,
         quickAmount,
+        showsSwapSteps,
         swapCheck,
         swapRate,
         tokenFace,
         type QuickPick,
+        type SwapProgress,
     } from "./flows.adapter";
     import QuickPicks from "./QuickPicks.svelte";
     import SummaryRows, { type SummaryRow } from "./SummaryRows.svelte";
@@ -153,6 +154,7 @@
 
     function pickPay(id: string) {
         sheet = undefined;
+        if (progress.kind !== "form") return;
         const token = $enhancedCryptoLookup.get(id);
         if (token === undefined || id === payId) return;
         if (form === undefined) form = formFor(token);
@@ -162,6 +164,7 @@
 
     function pickGet(id: string) {
         sheet = undefined;
+        if (progress.kind !== "form") return;
         const token = $enhancedCryptoLookup.get(id);
         if (token === undefined || form === undefined || id === getId) return;
         form.selectOut(token);
@@ -219,15 +222,14 @@
 
     // ---- the swap
 
-    type Progress = { kind: "form" } | { kind: "swapping"; step: number } | { kind: "swapped"; out: string };
-    let progress = $state<Progress>({ kind: "form" });
+    let progress = $state<SwapProgress>({ kind: "form" });
     // what the steps name, as the swap started
     let swapping = $state<{ pay: string; get: string; payToken: string; getToken: string; dex: string; out: string; outLedger: string }>();
 
     async function swap() {
         const f = form;
         const q = quote;
-        if (f === undefined || q === undefined || pay === undefined || get === undefined || payFace === undefined) return;
+        if (progress.kind !== "form" || f === undefined || q === undefined || pay === undefined || get === undefined || payFace === undefined) return;
         const payAmount = amountOf(f.inToken.draftAmount, pay);
         swapping = {
             pay: payAmount,
@@ -239,7 +241,7 @@
             outLedger: get.ledger,
         };
         const decimalsOut = get.decimals;
-        progress = { kind: "swapping", step: 0 };
+        progress = { kind: "starting" };
         const chip = {
             text: $_("native.walletFlows.pinSwap", { values: { amount: payAmount, symbol: get.symbol } }),
             amount: payAmount,
@@ -278,10 +280,8 @@
         }
     }
 
-    // the steps show once the PIN's in (while the PIN sheet is up, the form stays under it)
-    const showProgress = $derived(
-        progress.kind === "swapped" || (progress.kind === "swapping" && $pinNumberResolverStore === undefined),
-    );
+    // the steps show once the swap has started, after the PIN (showsSwapSteps)
+    const showProgress = $derived(showsSwapSteps(progress));
     const doneSteps = $derived(progress.kind === "swapped" ? 3 : progress.kind === "swapping" ? progress.step : 0);
     const steps = $derived(
         swapping === undefined
@@ -394,11 +394,11 @@
                             autocomplete="off"
                             placeholder="0"
                             aria-label={$_("native.walletFlows.amountToPay")}
-                            disabled={pay === undefined} />
+                            disabled={pay === undefined || progress.kind !== "form"} />
                         {@render pill(payFace, $_("native.walletFlows.choose"), () => (sheet = "pay"), $_("native.walletFlows.youPay"))}
                     </div>
                     <span class="note" class:warn={payNote.warn}>{payNote.text}</span>
-                    <QuickPicks onPick={quick} disabled={pay === undefined} />
+                    <QuickPicks onPick={quick} disabled={pay === undefined || progress.kind !== "form"} />
                 </div>
                 <div class="arrow" aria-hidden="true"><span class="arrow-icon"></span></div>
                 <div class="card">
@@ -437,7 +437,7 @@
                 icon={check.kind === "swap" || check.kind === "confirm_warning" ? "swap" : "refresh"}
                 size="lg"
                 fullWidth
-                busy={check.kind === "getting_quote" || progress.kind === "swapping"}
+                busy={check.kind === "getting_quote" || progress.kind !== "form"}
                 disabled={!(check.kind === "get_quote" || check.kind === "swap")}
                 onClick={() => (check.kind === "swap" ? swap() : getQuote())} />
         </div>

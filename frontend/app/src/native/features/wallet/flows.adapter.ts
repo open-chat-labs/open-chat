@@ -319,6 +319,27 @@ export function amountChangeDropsQuote(
     return stage === "confirm" || stage === "done" || (stage === "quote" && quoting);
 }
 
+/**
+ * Where a swap Swap has started is: `starting` until its first step, then the step it's on
+ * (Deposit, Swap, Withdraw: 0 to 2), then swapped, with what arrived.
+ */
+export type SwapProgress =
+    | { kind: "form" }
+    | { kind: "starting" }
+    | { kind: "swapping"; step: number }
+    | { kind: "swapped"; out: string };
+
+/**
+ * Whether Swap shows its steps rather than the form: only once the swap has started, its first
+ * step in, and once it's done. The client refreshes both balances, then asks for the PIN, before
+ * the first step, so until then the form stays (under the PIN sheet), its button busy: the steps
+ * never show before the user has authorised the swap, and a refusal in that window (the balance
+ * short) leaves the form as it was.
+ */
+export function showsSwapSteps(progress: SwapProgress): boolean {
+    return progress.kind === "swapping" || progress.kind === "swapped";
+}
+
 /** How many of `out` one whole `in` buys at the quote (for its Rate row). */
 export function swapRate(
     amountIn: bigint,

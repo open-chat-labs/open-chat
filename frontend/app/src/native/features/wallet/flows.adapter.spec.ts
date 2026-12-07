@@ -24,6 +24,7 @@ import {
     sendFlowNetworks,
     sendNetwork,
     sendRoute,
+    showsSwapSteps,
     swapCheck,
     swapRate,
     type FlowToken,
@@ -332,5 +333,15 @@ describe("the quote Swap goes by", () => {
         expect(amountChangeDropsQuote("done", false)).toBe(true);
         expect(amountChangeDropsQuote("quote", false)).toBe(false);
         expect(amountChangeDropsQuote("swapping", true)).toBe(false);
+    });
+});
+
+describe("Swap's steps", () => {
+    test("show only once the swap has started, after the PIN, and once it's done", () => {
+        expect(showsSwapSteps({ kind: "form" })).toBe(false);
+        // the client checking the balances, then asking for the PIN: the form stays
+        expect(showsSwapSteps({ kind: "starting" })).toBe(false);
+        expect(showsSwapSteps({ kind: "swapping", step: 0 })).toBe(true);
+        expect(showsSwapSteps({ kind: "swapped", out: "5 CHAT" })).toBe(true);
     });
 });

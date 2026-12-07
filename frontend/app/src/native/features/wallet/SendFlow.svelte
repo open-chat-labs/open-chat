@@ -22,7 +22,7 @@
         LEDGER_CANISTER_ICP,
         namedAccountsStore,
         pinNumberFailureStore,
-        pinNumberResolverStore,
+        pinNumberRequiredStore,
         routeForChatIdentifier,
         serverDirectChatsStore,
         type OpenChat,
@@ -291,6 +291,7 @@
                 },
                 { btc: details.symbol === BTC_SYMBOL ? btcFees.current : undefined },
             ),
+            pinNumberRequiredStore.value !== false,
         );
         busy = false;
         switch (outcome.kind) {
@@ -328,8 +329,9 @@
         }
     }
 
-    // the receipt shows once the PIN's in (while the PIN sheet is up, the form stays under it)
-    const showReceipt = $derived(step === "sent" || (step === "sending" && $pinNumberResolverStore === undefined));
+    // the receipt shows once the PIN's in: until then the form stays (under the PIN sheet, and
+    // while the client gets ready to ask, as a send to a person loads the chat first), its button busy
+    const showReceipt = $derived(step === "sent" || (step === "sending" && pinAction.pastPin));
 
     function done() {
         if (chosen !== undefined) navigate(tokenUrl(chosen));

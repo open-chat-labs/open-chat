@@ -48,7 +48,10 @@
         const r = request;
         if (r === undefined) return;
         // the last dot fills before the sheet goes
-        entering = setTimeout(() => answerFor(r).enter(pin), 180);
+        entering = setTimeout(() => {
+            answerFor(r).enter(pin);
+            pinAction.answered();
+        }, 180);
     }
 
     function close() {

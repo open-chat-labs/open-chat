@@ -58,7 +58,8 @@ native/
     toastFloors.svelte.ts  where toasts sit over a footer that grows: the top screen's say
     PinSheet.svelte  the client's PIN prompt (pinNumberResolverStore) as a sheet over any screen,
                      on the kit's PinPad; its chip ("Send 25 ICP to Julian") is what the screen
-                     starting the transfer says (pinAction.svelte.ts)
+                     starting the transfer says (pinAction.svelte.ts, which also says when that
+                     transfer is past its PIN)
   features/      one folder per screen/feature, as in src/web:
     app/screens.ts   which screen shows for each kind; a new screen sets its entry there
     app/screenModules.ts   the screens' chunks, loaded once and kept, preloaded while idle
