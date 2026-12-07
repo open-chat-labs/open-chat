@@ -1731,3 +1731,8 @@
 - `global.css`: `::highlight(oc-search)`, the look of a chat search's words in the match shown (a CSS custom highlight the app registers as `oc-search`). Behind the words, `--accent-dim`; in a sent bubble (`[data-bubble-sent]`), whose colour is the accent already, `--bubble-text` at 25% instead. The text keeps its own colour.
 - Used by the app: the web conversation's search in the chat, which highlights its words in the match shown as well as marking the message.
 - Not in the design export: to take back to it.
+
+## 2026-11-24 — the native kit's PinPad, for the native PIN sheet (native N10b #10378), by hand
+- `native/PinPad.svelte` (new) and `native/pinPad.ts` (new, specced): the PIN sheet's dots and keypad (native design notes §3.9 PIN sheet; the prototype's PIN sheet): six dots filled in the accent as digits go in, over a 3 × 4 keypad (1–9, then 0 with delete beside it); the keyboard's digits and Backspace work too. The digits are the host's (`value`, `onInput`, `onComplete`); `label`, `deleteLabel` (new keys `ui.native.pinPad.label` / `.delete`) and `disabled`. Exported from `native/index.ts`; `meta.json` (`PinPad`).
+- Used by the app: the native shell's PIN sheet, which answers the client's PIN prompt for every transfer (the wallet's Send and Swap now, the builders later).
+- Not in the design export: the prototype draws the PIN sheet inline in `NativeApp.svelte`. Its delete key uses the `back` icon, as the prototype's does.

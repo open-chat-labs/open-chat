@@ -137,6 +137,20 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   no tab, and its URLs open Chats. Send, Receive and Swap go to their flows' URLs, N10b's. What it
   left is in #10841, #10378 and GAPS.md ("Native wallet: All activity and wallet settings",
   "Native wallet: daily change").
+- **Built:** N10b the wallet's flows and the PIN sheet
+  ([#10378](https://github.com/open-chat-labs/open-chat/issues/10378)), to the plan's 13: Receive
+  (the token, the QR card with the address's middle dimmed and the network chip, the warning, the
+  @username card, Copy / Share), Send (the token, the recipient sheet with saved addresses and the
+  people already DM'd, the amount and quick picks, a message to a person, the fee and total, the
+  PIN, the receipt with View in chat and Done) and Swap (You pay / You get, the fixed slippage, the best
+  quote of every exchange, named, the PIN, Deposit → Swap → Withdraw); from the wallet each asks
+  for its token first, from a token's page it's filled, and Done lands on the token's page. The
+  PIN sheet is the shell's, answering the client's prompt for any transfer (the kit's PinPad, the
+  chip from `shell/pinAction`). On the web wallet's logic, moved to `logic/wallet` (`walletFlows`,
+  `swapQuote`, `walletSendFlow`, `btcWithdrawalFees`). None in an app store build. What it left is
+  in GAPS.md ("Native wallet: Recipients and Scan QR", "Native Swap's value warning",
+  "Native PIN sheet: forgotten PIN, and setting one"); Send doesn't reach Solana or EVM chains
+  yet (the web's Send does since #10825).
 - **Built:** N13 the Activity tab
   ([#10381](https://github.com/open-chat-labs/open-chat/issues/10381)), to the plan's 16: the title
   with Mark all read (fading, never moving the layout), All / Mentions / Payments with badges only
@@ -163,8 +177,7 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   `logic/chit` and `logic/dailyPuzzle`. What it left: no Undo (the shared game has none), PuzzleDialog's
   screen layout not ported (#10379), buying with a PIN (#10378), and GAPS.md ("Achievement icons",
   "Native daily puzzle leaderboard", "Daily puzzle opt-in and reminder").
-- **Next:** the screens. N10b needs N10a; N9 (the builders) needs N10b
-  too; N8b's Create community and N7's community pages can start now that N8a is in.
+- **Next:** the screens. N9 (the builders) can start now that N10b is in; N8b's Create community and N7's community pages can start now that N8a is in.
 
 ## Workstreams
 

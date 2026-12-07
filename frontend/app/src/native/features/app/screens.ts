@@ -57,6 +57,14 @@ export type ScreenContext = {
      */
     hideTabBar: (hidden: boolean) => void;
     /**
+     * This screen's task is done (a send's receipt left by View in chat): if the navigation that
+     * follows leaves its tab for another, it comes off its tab's stack, with anything over it, so
+     * the tab opens on the screen under it rather than on the finished one (TabStacks.finish). Call
+     * it right before navigating away from the tab: any other change to the tab's stack first (a
+     * push, a pop, another screen on the tab) drops the mark. Its own, as its step's.
+     */
+    finished: () => void;
+    /**
      * Leaves and deletes waiting out their Undo (the shell's, one for the app): opening the chat
      * by any way (search, New chat, a link) takes its wait back, and it lasts across tabs.
      */
@@ -106,8 +114,10 @@ export const screens: Screens = {
     // a token's page (N10a); none in an app store build, as the root
     token: disableWalletFeature ? undefined : () => import("../wallet/TokenScreen.svelte"),
 
-    // Send, Receive and Swap (N10b)
-    wallet_flow: undefined,
+    // Send, Receive and Swap (N10b); none in an app store build, as the wallet's root
+    wallet_flow: disableWalletFeature
+        ? undefined
+        : () => import("../wallet/WalletFlowScreen.svelte"),
 
     // the saved recipients (N10b)
     recipients: undefined,

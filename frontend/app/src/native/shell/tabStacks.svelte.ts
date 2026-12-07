@@ -84,6 +84,15 @@ function topUrl(steps: StackStep[]): string | undefined {
     return steps[steps.length - 1]?.url;
 }
 
+/**
+ * A stack without a finished screen (ScreenContext.finished) and anything over it: the screens
+ * under it. The same stack when the screen isn't in it, or is its root (a tab keeps its root).
+ */
+export function withoutStep(steps: StackStep[], key: string): StackStep[] {
+    const at = steps.findIndex((s) => s.key === key);
+    return at > 0 ? steps.slice(0, at) : steps;
+}
+
 function sameSteps(a: StackStep[], b: StackStep[]): boolean {
     return a.length === b.length && a.every((s, i) => s.key === b[i].key && s.url === b[i].url);
 }
@@ -104,6 +113,8 @@ export class TabStacks {
     #stacks = $state.raw<Partial<Record<NativeTabId, StackStep[]>>>({});
     #tab = $state<NativeTabId>("chats");
     #change = $state<StackChange>("switch");
+    // a screen whose task is done, taken off its tab's stack once that tab is left (`finish`)
+    #finished: { tab: NativeTabId; key: string } | undefined;
 
     /** The tab showing. */
     get tab(): NativeTabId {
@@ -133,8 +144,9 @@ export class TabStacks {
      * Explore, becomes the tab's root, with the tab bar; it stayed pushed, with no tab bar).
      */
     arrive(location: TabsLocation): void {
-        const current = this.#stacks[location.tab];
         const switched = location.tab !== this.#tab;
+        if (switched) this.#dropFinished();
+        const current = this.#stacks[location.tab];
         if (
             current !== undefined &&
             topUrl(current) === topUrl(location.steps) &&
@@ -157,7 +169,31 @@ export class TabStacks {
             current !== undefined &&
             sameShowing(current[current.length - 1], steps[steps.length - 1]);
         this.#change = switched ? "switch" : unmoved ? "same" : change;
+        // the tab showing moved on without being left: a mark on it was for a leave that didn't follow
+        if (!switched) this.#finished = undefined;
         this.#tab = location.tab;
+    }
+
+    /**
+     * Marks a screen of the tab showing, by its key, finished (ScreenContext.finished), for the
+     * navigation that comes next: if it leaves the tab for another, the screen comes off, with
+     * anything over it, so the tab opens on the screen under it. If the tab's stack changes first
+     * without leaving it (a push, a pop, another screen on the same tab), the mark is dropped, so a
+     * leave much later doesn't take off what's been pushed since.
+     */
+    finish(key: string): void {
+        if (!this.steps.some((s) => s.key === key)) return;
+        this.#finished = { tab: this.#tab, key };
+    }
+
+    // the tab being left: its finished screen comes off
+    #dropFinished(): void {
+        const finished = this.#finished;
+        if (finished === undefined || finished.tab !== this.#tab) return;
+        this.#finished = undefined;
+        const steps = this.#stacks[finished.tab];
+        if (steps === undefined) return;
+        this.#stacks = { ...this.#stacks, [finished.tab]: withoutStep(steps, finished.key) };
     }
 
     /**
@@ -201,6 +237,8 @@ export class TabStacks {
     #set(steps: StackStep[], change: StackChange): void {
         this.#stacks = { ...this.#stacks, [this.#tab]: steps };
         this.#change = change;
+        // the tab showing moved on without being left: the mark doesn't last
+        this.#finished = undefined;
     }
 
     /** Where Back goes: the screen under the top, or none at a tab's root. */
