@@ -61,8 +61,21 @@ then
   fi
   # Its CMC creates canisters on no subnet until governance names one: the system subnet, which dfx.json
   # puts OpenChat's canisters on
-  SYSTEM_SUBNET=$(curl -sf http://127.0.0.1:$(dfx info pocketic-config-port)/instances/0/read/topology \
+  if ! command -v jq > /dev/null
+  then
+    echo "deploy-local.sh needs jq on a replica started with --system-canisters (eg. brew install jq)"
+    exit 1
+  fi
+  # dfx's PocketIC server runs a single instance: the one that's "Available" in its list of instances
+  POCKET_IC_URL=http://127.0.0.1:$(dfx info pocketic-config-port)
+  POCKET_IC_INSTANCE=$(curl -sf $POCKET_IC_URL/instances | jq -r 'to_entries | map(select(.value == "Available")) | first | .key // empty')
+  SYSTEM_SUBNET=$(curl -sf $POCKET_IC_URL/instances/$POCKET_IC_INSTANCE/read/topology \
     | jq -r '.subnet_configs | to_entries[] | select(.value.subnet_kind == "System") | .key')
+  if [ -z "$POCKET_IC_INSTANCE" ] || [ -z "$SYSTEM_SUBNET" ]
+  then
+    echo "Couldn't find the replica's system subnet in PocketIC's topology at $POCKET_IC_URL"
+    exit 1
+  fi
   dfx canister call $NNS_CMC_CANISTER_ID set_authorized_subnetwork_list \
     "(record { who = null; subnets = vec { principal \"$SYSTEM_SUBNET\" } })" \
     --impersonate $NNS_GOVERNANCE_CANISTER_ID > /dev/null || exit 1

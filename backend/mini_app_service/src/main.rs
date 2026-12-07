@@ -31,8 +31,10 @@ async fn main() -> Result<(), Error> {
         return Ok(());
     }
 
+    // Checked before the service starts, so a production box without IC_URL fails at startup
+    let ic_url = config.ic_url()?;
     let agent = Agent::builder()
-        .with_url(config.ic_url())
+        .with_url(ic_url)
         .with_boxed_identity(identity(&config.ic_identity_pem)?)
         .build()?;
     if !config.is_production {

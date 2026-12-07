@@ -34,17 +34,19 @@ pub struct Config {
 }
 
 impl Config {
-    pub fn ic_url(&self) -> String {
-        ic_url(self.ic_url.as_deref(), self.replica_port.as_deref())
+    pub fn ic_url(&self) -> Result<String, String> {
+        ic_url(self.ic_url.as_deref(), self.replica_port.as_deref(), self.is_production)
     }
 }
 
-fn ic_url(ic_url: Option<&str>, replica_port: Option<&str>) -> String {
+// Only a local service falls back to the local replica: in production a missing IC_URL is an error
+fn ic_url(ic_url: Option<&str>, replica_port: Option<&str>, is_production: bool) -> Result<String, String> {
     match ic_url {
-        Some(url) if !url.is_empty() => url.to_string(),
+        Some(url) if !url.is_empty() => Ok(url.to_string()),
+        _ if is_production => Err("IC_URL must be set when IS_PRODUCTION is true".to_string()),
         _ => {
             let port = replica_port.filter(|p| !p.is_empty()).unwrap_or("8080");
-            format!("http://127.0.0.1:{port}")
+            Ok(format!("http://127.0.0.1:{port}"))
         }
     }
 }
@@ -55,18 +57,28 @@ mod tests {
 
     #[test]
     fn ic_url_defaults_to_the_local_replica_on_8080() {
-        assert_eq!(ic_url(None, None), "http://127.0.0.1:8080");
-        assert_eq!(ic_url(None, Some("")), "http://127.0.0.1:8080");
+        assert_eq!(ic_url(None, None, false).unwrap(), "http://127.0.0.1:8080");
+        assert_eq!(ic_url(None, Some(""), false).unwrap(), "http://127.0.0.1:8080");
     }
 
     #[test]
     fn ic_url_follows_the_replica_port() {
-        assert_eq!(ic_url(None, Some("8090")), "http://127.0.0.1:8090");
-        assert_eq!(ic_url(Some(""), Some("8090")), "http://127.0.0.1:8090");
+        assert_eq!(ic_url(None, Some("8090"), false).unwrap(), "http://127.0.0.1:8090");
+        assert_eq!(ic_url(Some(""), Some("8090"), false).unwrap(), "http://127.0.0.1:8090");
     }
 
     #[test]
     fn ic_url_wins_over_the_replica_port() {
-        assert_eq!(ic_url(Some("https://icp-api.io"), Some("8090")), "https://icp-api.io");
+        assert_eq!(
+            ic_url(Some("https://icp-api.io"), Some("8090"), false).unwrap(),
+            "https://icp-api.io"
+        );
+        assert_eq!(ic_url(Some("https://icp-api.io"), None, true).unwrap(), "https://icp-api.io");
+    }
+
+    #[test]
+    fn production_needs_an_ic_url() {
+        assert!(ic_url(None, None, true).is_err());
+        assert!(ic_url(Some(""), Some("8090"), true).is_err());
     }
 }
