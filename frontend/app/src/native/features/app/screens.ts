@@ -57,6 +57,12 @@ export type ScreenContext = {
      */
     hideTabBar: (hidden: boolean) => void;
     /**
+     * This screen's task is done (a send's receipt left by View in chat): once its tab is left for
+     * another, it comes off its tab's stack, with anything over it, so the tab opens on the screen
+     * under it rather than on the finished one (TabStacks.finish). Its own, as its step's.
+     */
+    finished: () => void;
+    /**
      * Leaves and deletes waiting out their Undo (the shell's, one for the app): opening the chat
      * by any way (search, New chat, a link) takes its wait back, and it lasts across tabs.
      */

@@ -630,7 +630,7 @@
         pendingToast: showPendingToast,
         removals,
     };
-    type HostContext = Omit<ScreenContext, "toastFloor" | "onTop" | "hideTabBar">;
+    type HostContext = Omit<ScreenContext, "toastFloor" | "onTop" | "hideTabBar" | "finished">;
     const rootContext: HostContext = { back: undefined, ...shared };
     const pushedContext: HostContext = { back, ...shared };
     // the current tab's top screen, which each screen is told whether it is (ScreenContext.onTop)
@@ -739,6 +739,7 @@
                                 {topKey}
                                 {floors}
                                 {hides}
+                                finish={(key) => stacks.finish(key)}
                             />
                         {/if}
                     </section>
@@ -764,6 +765,7 @@
                             {floors}
                             {hides}
                             {topKey}
+                            finish={(key) => stacks.finish(key)}
                         />
                     </section>
                 {/each}

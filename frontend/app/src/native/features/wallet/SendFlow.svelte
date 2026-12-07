@@ -335,6 +335,8 @@
 
     function viewChat() {
         if (to?.kind !== "person") return;
+        // the send is over: the Wallet tab opens under it, not on it, once the chat shows
+        context.finished();
         navigate(routeForChatIdentifier("chats", { kind: "direct_chat", userId: to.userId }));
     }
 

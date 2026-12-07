@@ -21,15 +21,20 @@
         step: StackStep;
         /** A tab's root, with its translated title. */
         root: { title: string } | undefined;
-        /** The shell's, but for the screen's own toast floor (`floors`), tab bar (`hides`) and whether it's on top. */
-        context: Omit<ScreenContext, "toastFloor" | "onTop" | "hideTabBar">;
+        /**
+         * The shell's, but for the screen's own toast floor (`floors`), tab bar (`hides`), whether
+         * it's on top, and its finishing (`finish`).
+         */
+        context: Omit<ScreenContext, "toastFloor" | "onTop" | "hideTabBar" | "finished">;
         floors: ToastFloors;
         hides: TabBarHides;
         /** The key of the current tab's top screen. */
         topKey: () => string | undefined;
+        /** Marks a screen, by its step's key, finished (ScreenContext.finished). */
+        finish: (key: string) => void;
     };
 
-    let { step, root, context, floors, hides, topKey }: Props = $props();
+    let { step, root, context, floors, hides, topKey, finish }: Props = $props();
 
     // the screen's own context: its toast floor and its hiding the tab bar are its step's, and
     // it's on top while its step is
@@ -39,6 +44,7 @@
         toastFloor: floors.for(key),
         onTop: () => topKey() === key,
         hideTabBar: hides.for(key),
+        finished: () => finish(key),
     });
 
     const built = $derived(screenModules.has(step.screen.kind));

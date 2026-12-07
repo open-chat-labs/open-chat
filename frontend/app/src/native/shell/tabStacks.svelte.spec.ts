@@ -1,7 +1,7 @@
 import type { CommunityIdentifier } from "@client";
 import { resolve } from "@src/utils/routeTable.testing";
 import { locationFor, showsTabBar, type StackStep, type TabsLocation } from "../router/locations";
-import { mergeStack, TabStacks } from "./tabStacks.svelte";
+import { mergeStack, TabStacks, withoutStep } from "./tabStacks.svelte";
 
 const community = (communityId: string): CommunityIdentifier => ({
     kind: "community",
@@ -126,6 +126,71 @@ describe("a tab's stack arriving somewhere", () => {
         const { steps, change } = mergeStack(walk("/community/c1"), at("/communities").steps);
         expect(urls(steps)).toEqual(["/community/c1", "/communities"]);
         expect(change).toBe("push");
+    });
+});
+
+describe("a stack without a finished screen", () => {
+    test("is the screens under it", () => {
+        const steps = walk("/wallet", "/wallet/ledger1", "/wallet/send?token=ledger1");
+        expect(urls(withoutStep(steps, "wallet_flow:send"))).toEqual(["/wallet", "/wallet/ledger1"]);
+    });
+
+    test("is the same stack when the screen isn't in it, or is its root", () => {
+        const steps = walk("/wallet", "/wallet/ledger1");
+        expect(withoutStep(steps, "wallet_flow:send")).toBe(steps);
+        expect(withoutStep(steps, steps[0].key)).toBe(steps);
+    });
+});
+
+describe("a finished screen", () => {
+    test("comes off its tab once the tab is left, so the tab opens under it", () => {
+        const stacks = new TabStacks();
+        stacks.arrive(at("/chats"));
+        stacks.arrive(at("/wallet"));
+        stacks.arrive(at("/wallet/send"));
+        // sent, then View in chat
+        stacks.finish("wallet_flow:send");
+        stacks.arrive(at("/chats/group/g1"));
+        expect(urls(stacks.stackOf("wallet"))).toEqual(["/wallet"]);
+        expect(stacks.topUrl("wallet")).toBe("/wallet");
+    });
+
+    test("stays while its tab shows", () => {
+        const stacks = new TabStacks();
+        stacks.arrive(at("/wallet"));
+        stacks.arrive(at("/wallet/send"));
+        stacks.finish("wallet_flow:send");
+        expect(urls(stacks.steps)).toEqual(["/wallet", "/wallet/send"]);
+    });
+
+    test("a flow left unfinished is kept, as a tab keeps its stack", () => {
+        const stacks = new TabStacks();
+        stacks.arrive(at("/wallet"));
+        stacks.arrive(at("/wallet/send"));
+        stacks.arrive(at("/chats"));
+        expect(stacks.topUrl("wallet")).toBe("/wallet/send");
+    });
+
+    test("isn't marked any more once it's come off another way", () => {
+        const stacks = new TabStacks();
+        stacks.arrive(at("/wallet"));
+        stacks.arrive(at("/wallet/send"));
+        stacks.finish("wallet_flow:send");
+        // Done: the token's page in its place
+        stacks.arrive(at("/wallet/ledger1"));
+        // a later Send, left unfinished, is kept
+        stacks.arrive(at("/wallet/send"));
+        stacks.arrive(at("/chats"));
+        expect(stacks.topUrl("wallet")).toBe("/wallet/send");
+    });
+
+    test("only a screen in the stack showing can be finished", () => {
+        const stacks = new TabStacks();
+        stacks.arrive(at("/wallet"));
+        stacks.finish("wallet_flow:send");
+        stacks.arrive(at("/wallet/send"));
+        stacks.arrive(at("/chats"));
+        expect(stacks.topUrl("wallet")).toBe("/wallet/send");
     });
 });
 
