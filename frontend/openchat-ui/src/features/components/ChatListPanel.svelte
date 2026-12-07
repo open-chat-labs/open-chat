@@ -99,6 +99,10 @@
     threadsAction?: () => void;
     /** The Thread replies row scrolls away with the chats (the first thing in the list) instead of staying above them. */
     scrollThreads?: boolean;
+    /** The filter tabs (and a search's tabs) scroll away with the chats instead of staying above them: only the header
+        and the search stay put, a little further above the list. The Thread replies row then scrolls too, whatever
+        `scrollThreads` says. */
+    scrollTabs?: boolean;
     /** The filter tabs. Without them the rows aren't filtered, whatever `selectedFilter` says. */
     showTabs?: boolean;
     selectedFilter?: number;
@@ -144,6 +148,7 @@
     threadsMuted = false,
     threadsAction,
     scrollThreads = false,
+    scrollTabs = false,
     showTabs = true,
     selectedFilter = 0,
     onFilter,
@@ -163,11 +168,24 @@
     onFilter?.(i);
   };
   const search = (q: string) => {
+    const was = searching;
     query = q;
     // a search cleared: the next one starts on All again
     if (q.trim() === '') startTab = 0;
+    // the results, or the chats again, from their top (with scrollTabs the tabs come back into view)
+    if (searching !== was) toTop();
     onSearch?.(q);
   };
+  const pickSearchTab = (i: number) => {
+    searchTab = i;
+    toTop();
+  };
+
+  // with scrollTabs, the one scroller that holds the tabs and the list (without, each list scrolls itself, and a
+  // search's is a new one)
+  let scroller = $state<HTMLDivElement>();
+  const toTop = () => scroller?.scrollTo({ top: 0 });
+  const threadsInList = $derived(scrollThreads || scrollTabs);
 
   // a search pushes the filter tabs out for its own, and the filter they hide doesn't narrow the results
   const searching = $derived(searchable && query.trim() !== '');
@@ -274,7 +292,81 @@
 {/snippet}
 
 {#snippet searchBar()}
-  <SegmentedTabs labels={SEARCH_TAB_KEYS} counts={badges} selectedIndex={searchTab} dotIndexes={[]} onSelect={(i) => (searchTab = i)} />
+  <SegmentedTabs labels={SEARCH_TAB_KEYS} counts={badges} selectedIndex={searchTab} dotIndexes={[]} onSelect={pickSearchTab} />
+{/snippet}
+
+{#snippet tabs()}
+  {#if showTabs}
+    <!-- a search pushes the filter tabs up and away as its own tabs come up after them, and clearing it pushes them
+         back (web/04); the row out of view is out of reach (inert, hidden) -->
+    <div class="tab-rows">
+      <div class="tab-track" class:searching>
+        <div class="cell tab-row" inert={searching} aria-hidden={searching}>
+          <SegmentedTabs labels={filterLabels.map((l) => FILTER_KEYS[l] ?? l)} selectedIndex={filter} dotIndexes={hasUnread && filterLabels.includes('Unread') ? [filterLabels.indexOf('Unread')] : []} onSelect={pickFilter} />
+        </div>
+        <div class="cell tab-row" inert={!searching} aria-hidden={!searching}>
+          {@render searchBar()}
+        </div>
+      </div>
+    </div>
+  {:else if searching}
+    <div class="cell">{@render searchBar()}</div>
+  {/if}
+{/snippet}
+
+<!-- a search's results, the chats (the skeleton while they load) or the empty state -->
+{#snippet body()}
+  {#if searching}
+    <!-- a search's tab: its results fade in as the search starts and as another tab is picked -->
+    {#key searchTab}
+      {#if resultSections.length > 0}
+        <div class="list searching" {@attach !scrollTabs && scrollbarGutter}>
+          {#each resultSections as section, i (section.tab)}
+            <div class="section" class:first={i === 0}>
+              {#if section.labelled}
+                <div class="section-label">{t(SEARCH_TAB_KEYS[SEARCH_TABS.indexOf(section.tab)]).toUpperCase()} <span class="section-count">{section.total}</span></div>
+              {/if}
+              {#each section.rows as row (row.id)}
+                {@render chatRow(row, section.tab === 'chats')}
+              {/each}
+              {#if section.more > 0}
+                <button type="button" class="more" onclick={() => pickSearchTab(SEARCH_TABS.indexOf(section.tab))}>{t(MORE_KEYS[section.tab], { count: section.more })}</button>
+              {/if}
+            </div>
+          {/each}
+        </div>
+      {:else}
+        <div class="empty searching">
+          <div class="empty-inner"><EmptyState preset="no-results" /></div>
+        </div>
+      {/if}
+    {/key}
+  {:else if loading || shown.length > 0}
+    <!-- loading: the skeleton, even with no rows yet (not the empty state: a first load has none) -->
+    <div class="list" {@attach !scrollTabs && scrollbarGutter}>
+      {#if showThreads && threadsInList}
+        {@render threads()}
+      {/if}
+      {#if loading}
+        <Skeleton variant="chat" count={7} delay={SKELETON_DELAY_MS} />
+      {:else}
+        {#each listSections as section, i}
+          <div class="section" class:first={i === 0}>
+            {#if section.label}
+              <div class="section-label">{t(SECTION_KEYS[section.label] ?? section.label).toUpperCase()} <span class="section-count">{section.rows.length}</span></div>
+            {/if}
+            {#each section.rows as row (row.id)}
+              {@render chatRow(row, true)}
+            {/each}
+          </div>
+        {/each}
+      {/if}
+    </div>
+  {:else}
+    <div class="empty">
+      <div class="empty-inner"><EmptyState preset={all.length > 0 ? 'no-results' : emptyPreset} actionHandler={all.length === 0 && emptyPreset === 'no-conversations' ? newMessage : undefined} /></div>
+    </div>
+  {/if}
 {/snippet}
 
 <div class="panel">
@@ -301,76 +393,21 @@
   <div class="cell" bind:this={searchCell}>
     <Field placeholder={t(searchPlaceholder)} value={query} onInput={searchable ? (e) => search(e.currentTarget.value) : undefined} onClear={() => search('')} />
   </div>
-  {#if showTabs}
-    <!-- a search pushes the filter tabs up and away as its own tabs come up after them, and clearing it pushes them
-         back (web/04); the row out of view is out of reach (inert, hidden) -->
-    <div class="tab-rows">
-      <div class="tab-track" class:searching>
-        <div class="cell tab-row" inert={searching} aria-hidden={searching}>
-          <SegmentedTabs labels={filterLabels.map((l) => FILTER_KEYS[l] ?? l)} selectedIndex={filter} dotIndexes={hasUnread && filterLabels.includes('Unread') ? [filterLabels.indexOf('Unread')] : []} onSelect={pickFilter} />
-        </div>
-        <div class="cell tab-row" inert={!searching} aria-hidden={!searching}>
-          {@render searchBar()}
-        </div>
-      </div>
-    </div>
-  {:else if searching}
-    <div class="cell">{@render searchBar()}</div>
+  {#if !scrollTabs}
+    {@render tabs()}
   {/if}
   <!-- the Thread replies row isn't a search result: it hides while a search is on (web plan 04) -->
-  {#if showThreads && shown.length > 0 && !searching && !scrollThreads}
+  {#if showThreads && shown.length > 0 && !searching && !threadsInList}
     {@render threads()}
   {/if}
-  {#if searching}
-    <!-- a search's tab: its results fade in as the search starts and as another tab is picked -->
-    {#key searchTab}
-      {#if resultSections.length > 0}
-        <div class="list searching" {@attach scrollbarGutter}>
-          {#each resultSections as section, i (section.tab)}
-            <div class="section" class:first={i === 0}>
-              {#if section.labelled}
-                <div class="section-label">{t(SEARCH_TAB_KEYS[SEARCH_TABS.indexOf(section.tab)]).toUpperCase()} <span class="section-count">{section.total}</span></div>
-              {/if}
-              {#each section.rows as row (row.id)}
-                {@render chatRow(row, section.tab === 'chats')}
-              {/each}
-              {#if section.more > 0}
-                <button type="button" class="more" onclick={() => (searchTab = SEARCH_TABS.indexOf(section.tab))}>{t(MORE_KEYS[section.tab], { count: section.more })}</button>
-              {/if}
-            </div>
-          {/each}
-        </div>
-      {:else}
-        <div class="empty searching">
-          <div class="empty-inner"><EmptyState preset="no-results" /></div>
-        </div>
-      {/if}
-    {/key}
-  {:else if loading || shown.length > 0}
-    <!-- loading: the skeleton, even with no rows yet (not the empty state: a first load has none) -->
-    <div class="list" {@attach scrollbarGutter}>
-      {#if showThreads && scrollThreads}
-        {@render threads()}
-      {/if}
-      {#if loading}
-        <Skeleton variant="chat" count={7} delay={SKELETON_DELAY_MS} />
-      {:else}
-        {#each listSections as section, i}
-          <div class="section" class:first={i === 0}>
-            {#if section.label}
-              <div class="section-label">{t(SECTION_KEYS[section.label] ?? section.label).toUpperCase()} <span class="section-count">{section.rows.length}</span></div>
-            {/if}
-            {#each section.rows as row (row.id)}
-              {@render chatRow(row, true)}
-            {/each}
-          </div>
-        {/each}
-      {/if}
+  {#if scrollTabs}
+    <!-- the tabs and the list scroll as one -->
+    <div class="scroller" bind:this={scroller} {@attach scrollbarGutter}>
+      {@render tabs()}
+      {@render body()}
     </div>
   {:else}
-    <div class="empty">
-      <div class="empty-inner"><EmptyState preset={all.length > 0 ? 'no-results' : emptyPreset} actionHandler={all.length === 0 && emptyPreset === 'no-conversations' ? newMessage : undefined} /></div>
-    </div>
+    {@render body()}
   {/if}
 </div>
 
@@ -523,22 +560,56 @@
     grid-template-columns: max-content;
   }
 
-  // the list scrolls, its bar in the panel's right padding beside the rows rather than in their width: the rows end
-  // where the search field does, and a bar showing, hiding or taking no room (overlay bars) moves nothing. The
-  // gutter is kept whether or not the rows overflow, and `--scrollbar-gutter` is its width (scrollbarGutter): the
-  // list reaches into the padding by at least that much and pads the rest, so a bar wider than the padding (Chrome's
-  // thin one is 11px) still leaves the rows their width
-  .list {
+  // the list scrolls (or, with scrollTabs, the scroller holding the tabs and the list), its bar in the panel's right
+  // padding beside the rows rather than in their width: the rows end where the search field does, and a bar
+  // showing, hiding or taking no room (overlay bars) moves nothing. The gutter is kept whether or not the rows
+  // overflow, and `--scrollbar-gutter` is its width (scrollbarGutter): the scroller reaches into the padding by at
+  // least that much and pads the rest, so a bar wider than the padding (Chrome's thin one is 11px) still leaves the
+  // rows their width
+  .list,
+  .scroller {
     --gutter: var(--scrollbar-gutter, 0px);
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
     overflow-y: auto;
     scrollbar-gutter: stable;
     margin-right: calc(-1 * max(var(--panel-pad), var(--gutter)));
     padding-right: calc(max(var(--panel-pad), var(--gutter)) - var(--gutter));
+  }
+
+  .list {
+    gap: var(--space-4);
+  }
+
+  // scrollTabs: the tabs and the list in one scroller, as far apart as in the panel. It starts a little further
+  // below the search (--space-4 more), so the rows don't go out of sight right under the field, and the tabs sit
+  // --space-8 further down: the --space-4 inside, and on the left, is room for their plate's shadow (.tab-rows),
+  // which the scroller would otherwise clip. On the right the room is the padding's, none when the bar fills it, so
+  // the shadow's edge there mustn't make the scroller scroll sideways
+  .scroller {
+    overflow-x: hidden;
+    gap: var(--space-10);
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    margin-left: calc(-1 * var(--space-4));
+    padding-left: var(--space-4);
+
+    > * {
+      flex: none;
+    }
+
+    > .list {
+      overflow: visible;
+      scrollbar-gutter: auto;
+      margin-right: 0;
+      padding-right: 0;
+    }
+
+    > .empty {
+      flex: 1 0 auto;
+    }
   }
 
   .section {

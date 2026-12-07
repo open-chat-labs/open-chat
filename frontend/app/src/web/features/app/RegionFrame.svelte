@@ -12,7 +12,7 @@
 </script>
 
 {#if skeleton.kind === "chats"}
-    <div class="column list-column" aria-busy="true">
+    <div class="column list-column chats" aria-busy="true">
         <div class="head"><span class="bar title oc-loading-part"></span></div>
         <div class="field"></div>
         {#if skeleton.scope.kind !== "community"}<div class="field"></div>{/if}
@@ -81,6 +81,12 @@
     .list-column {
         gap: var(--space-10);
         padding: var(--space-10);
+    }
+
+    // the chat list's tabs and rows scroll together, a little further below the search
+    // (ChatListPanel's scrollTabs)
+    .chats > :global(:nth-child(3)) {
+        margin-top: var(--space-8);
     }
 
     .head {
