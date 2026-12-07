@@ -169,14 +169,17 @@ export class TabStacks {
             current !== undefined &&
             sameShowing(current[current.length - 1], steps[steps.length - 1]);
         this.#change = switched ? "switch" : unmoved ? "same" : change;
+        // the tab showing moved on without being left: a mark on it was for a leave that didn't follow
+        if (!switched) this.#finished = undefined;
         this.#tab = location.tab;
-        this.#keepFinished();
     }
 
     /**
-     * Marks a screen of the tab showing, by its key, finished (ScreenContext.finished): when the
-     * tab is next left for another, it comes off, with anything over it, so the tab opens on the
-     * screen under it. A screen that comes off the stack before then isn't marked any more.
+     * Marks a screen of the tab showing, by its key, finished (ScreenContext.finished), for the
+     * navigation that comes next: if it leaves the tab for another, the screen comes off, with
+     * anything over it, so the tab opens on the screen under it. If the tab's stack changes first
+     * without leaving it (a push, a pop, another screen on the same tab), the mark is dropped, so a
+     * leave much later doesn't take off what's been pushed since.
      */
     finish(key: string): void {
         if (!this.steps.some((s) => s.key === key)) return;
@@ -191,16 +194,6 @@ export class TabStacks {
         const steps = this.#stacks[finished.tab];
         if (steps === undefined) return;
         this.#stacks = { ...this.#stacks, [finished.tab]: withoutStep(steps, finished.key) };
-    }
-
-    // a finished screen that's come off its stack another way (Done, Back) isn't marked any more,
-    // so a later one with the same key (another Send) isn't taken for it
-    #keepFinished(): void {
-        const finished = this.#finished;
-        if (finished === undefined) return;
-        if (!(this.#stacks[finished.tab] ?? []).some((s) => s.key === finished.key)) {
-            this.#finished = undefined;
-        }
     }
 
     /**
@@ -244,7 +237,8 @@ export class TabStacks {
     #set(steps: StackStep[], change: StackChange): void {
         this.#stacks = { ...this.#stacks, [this.#tab]: steps };
         this.#change = change;
-        this.#keepFinished();
+        // the tab showing moved on without being left: the mark doesn't last
+        this.#finished = undefined;
     }
 
     /** Where Back goes: the screen under the top, or none at a tab's root. */

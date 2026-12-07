@@ -57,9 +57,11 @@ export type ScreenContext = {
      */
     hideTabBar: (hidden: boolean) => void;
     /**
-     * This screen's task is done (a send's receipt left by View in chat): once its tab is left for
-     * another, it comes off its tab's stack, with anything over it, so the tab opens on the screen
-     * under it rather than on the finished one (TabStacks.finish). Its own, as its step's.
+     * This screen's task is done (a send's receipt left by View in chat): if the navigation that
+     * follows leaves its tab for another, it comes off its tab's stack, with anything over it, so
+     * the tab opens on the screen under it rather than on the finished one (TabStacks.finish). Call
+     * it right before navigating away from the tab: any other change to the tab's stack first (a
+     * push, a pop, another screen on the tab) drops the mark. Its own, as its step's.
      */
     finished: () => void;
     /**

@@ -135,6 +135,11 @@ describe("a stack without a finished screen", () => {
         expect(urls(withoutStep(steps, "wallet_flow:send"))).toEqual(["/wallet", "/wallet/ledger1"]);
     });
 
+    test("is the screens under it when another is over it", () => {
+        const steps = walk("/wallet", "/wallet/ledger1", "/wallet/send?token=ledger1");
+        expect(urls(withoutStep(steps, steps[1].key))).toEqual(["/wallet"]);
+    });
+
     test("is the same stack when the screen isn't in it, or is its root", () => {
         const steps = walk("/wallet", "/wallet/ledger1");
         expect(withoutStep(steps, "wallet_flow:send")).toBe(steps);
@@ -182,6 +187,41 @@ describe("a finished screen", () => {
         stacks.arrive(at("/wallet/send"));
         stacks.arrive(at("/chats"));
         expect(stacks.topUrl("wallet")).toBe("/wallet/send");
+    });
+
+    test("comes off with the screens over it", () => {
+        const stacks = new TabStacks();
+        stacks.arrive(at("/wallet"));
+        stacks.arrive(at("/wallet/ledger1"));
+        stacks.arrive(at("/wallet/send?token=ledger1"));
+        // the token's page is finished, with Send over it
+        stacks.finish(stacks.steps[1].key);
+        stacks.arrive(at("/chats"));
+        expect(urls(stacks.stackOf("wallet"))).toEqual(["/wallet"]);
+    });
+
+    test("is marked only for the navigation that follows: one staying on the tab drops it", () => {
+        const stacks = new TabStacks();
+        stacks.arrive(at("/wallet"));
+        stacks.arrive(at("/wallet/send"));
+        stacks.finish("wallet_flow:send");
+        // a screen pushed over it on the same tab, rather than leaving
+        stacks.push({ kind: "new_chat" });
+        stacks.arrive(at("/chats"));
+        expect(stacks.topUrl("wallet")).toBe("/wallet/send");
+        expect(stacks.stackOf("wallet")).toHaveLength(3);
+    });
+
+    test("a mark dropped by another screen on the same tab doesn't come back", () => {
+        const stacks = new TabStacks();
+        stacks.arrive(at("/wallet"));
+        stacks.arrive(at("/wallet/ledger1"));
+        stacks.finish(stacks.steps[1].key);
+        // the wallet's root again, then the token's page and on: no leave followed the mark
+        stacks.arrive(at("/wallet"));
+        stacks.arrive(at("/wallet/ledger1"));
+        stacks.arrive(at("/chats"));
+        expect(stacks.topUrl("wallet")).toBe("/wallet/ledger1");
     });
 
     test("only a screen in the stack showing can be finished", () => {
