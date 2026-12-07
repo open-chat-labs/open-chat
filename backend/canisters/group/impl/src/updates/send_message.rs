@@ -1,5 +1,5 @@
 use crate::activity_notifications::handle_activity_notification;
-use crate::guards::caller_is_local_user_index;
+use crate::guards::{caller_is_local_user_index, caller_is_proposals_bot};
 use crate::linked_users::on_linked_user_found;
 use crate::timer_job_types::{
     CancelP2PSwapInEscrowCanisterJob, DeleteFileReferencesJob, EndPollJob, FinalPrizePaymentsJob, MakeTransferJob,
@@ -43,7 +43,8 @@ async fn send_message_v2(args: Args) -> Response {
     }
 }
 
-#[update(msgpack = true)]
+// Only the ProposalsBot calls this
+#[update(guard = "caller_is_proposals_bot", msgpack = true)]
 #[trace]
 fn c2c_send_message(args: C2CArgs) -> C2CResponse {
     match execute_update(|state| c2c_send_message_impl(args, state)) {
