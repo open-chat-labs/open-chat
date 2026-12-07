@@ -19,6 +19,7 @@
   import Skeleton from '../../lib/components/Skeleton.svelte';
   import { SKELETON_DELAY_MS } from '../../lib/components/skeleton';
   import { SEARCH_TABS, searchSections, searchTabBadges, type SearchKind } from '../../lib/searchTabs';
+  import { scrollbarGutter } from '../../lib/behaviours/scrollbarGutter';
 
   const SECTION_ORDER = ['', 'Pinned', 'Chats'];
   // sections and filters are identified by their English names (rows and logic use them); these keys are for display
@@ -324,7 +325,7 @@
     <!-- a search's tab: its results fade in as the search starts and as another tab is picked -->
     {#key searchTab}
       {#if resultSections.length > 0}
-        <div class="list searching">
+        <div class="list searching" {@attach scrollbarGutter}>
           {#each resultSections as section, i (section.tab)}
             <div class="section" class:first={i === 0}>
               {#if section.labelled}
@@ -347,7 +348,7 @@
     {/key}
   {:else if loading || shown.length > 0}
     <!-- loading: the skeleton, even with no rows yet (not the empty state: a first load has none) -->
-    <div class="list">
+    <div class="list" {@attach scrollbarGutter}>
       {#if showThreads && scrollThreads}
         {@render threads()}
       {/if}
@@ -377,13 +378,14 @@
   @use '../../lib/styles/mixins' as *;
 
   .panel {
+    --panel-pad: var(--space-10);
     width: 100%;
     height: 100%;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: var(--space-10);
-    padding: var(--space-10);
+    padding: var(--panel-pad);
     background: var(--surface-1);
   }
 
@@ -521,13 +523,22 @@
     grid-template-columns: max-content;
   }
 
+  // the list scrolls, its bar in the panel's right padding beside the rows rather than in their width: the rows end
+  // where the search field does, and a bar showing, hiding or taking no room (overlay bars) moves nothing. The
+  // gutter is kept whether or not the rows overflow, and `--scrollbar-gutter` is its width (scrollbarGutter): the
+  // list reaches into the padding by at least that much and pads the rest, so a bar wider than the padding (Chrome's
+  // thin one is 11px) still leaves the rows their width
   .list {
+    --gutter: var(--scrollbar-gutter, 0px);
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
     overflow-y: auto;
+    scrollbar-gutter: stable;
+    margin-right: calc(-1 * max(var(--panel-pad), var(--gutter)));
+    padding-right: calc(max(var(--panel-pad), var(--gutter)) - var(--gutter));
   }
 
   .section {
