@@ -1,4 +1,4 @@
-import type { CandidateGroupChat, CommunityIdentifier } from "@client";
+import { defaultChatRules, type CandidateGroupChat, type CommunityIdentifier } from "@client";
 import type { UpdateGroupState } from "@src/logic/groupOrCommunity/group.svelte";
 
 // Create group's draft, held while its screen is open, for the pages it pushes over itself (its
@@ -23,15 +23,21 @@ export function newGroupDraft(): UpdateGroupState | undefined {
 }
 
 /**
- * A new channel's blank (the client's, for the community showing), if it's in `community`: New
- * channel is pushed from that community's Channels page, so it is, but a channel the client would
- * make elsewhere is never created there.
+ * A new channel's blank in `community`, made from the client's blank group (`blank`). The client's
+ * own blank channel is in the community the chat list shows, but New channel can be pushed from
+ * the Channels page of another (a community opened from the switcher's long-press), so the channel
+ * is put in `community` here: its id, its level, and a channel's default rules in place of a
+ * group's. Undefined if there's no blank to start from.
  */
 export function newChannelCandidate(
     blank: CandidateGroupChat | undefined,
     community: CommunityIdentifier,
 ): CandidateGroupChat | undefined {
-    return blank?.id.kind === "channel" && blank.id.communityId === community.communityId
-        ? blank
-        : undefined;
+    if (blank === undefined) return undefined;
+    return {
+        ...blank,
+        id: { kind: "channel", communityId: community.communityId, channelId: 0 },
+        level: "channel",
+        rules: { ...defaultChatRules("channel"), newVersion: false },
+    };
 }

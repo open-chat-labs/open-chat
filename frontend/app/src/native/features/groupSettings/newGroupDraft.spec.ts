@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { UpdateGroupState } from "@src/logic/groupOrCommunity/group.svelte";
-import type { CandidateGroupChat } from "@client";
+import {
+    defaultChatPermissions,
+    defaultChatRules,
+    nullMembership,
+    ROLE_OWNER,
+    type CandidateGroupChat,
+} from "@client";
 import { holdNewGroup, newChannelCandidate, newGroupDraft } from "./newGroupDraft";
 
 describe("Create group's draft", () => {
@@ -42,21 +48,36 @@ describe("Create group's draft", () => {
 });
 
 describe("a new channel's blank", () => {
-    const blank = (id: CandidateGroupChat["id"]) => ({ id }) as CandidateGroupChat;
     const community = { kind: "community" as const, communityId: "c1" };
+    const group: CandidateGroupChat = {
+        kind: "candidate_group_chat",
+        id: { kind: "group_chat", groupId: "" },
+        level: "group",
+        name: "",
+        description: "",
+        historyVisible: true,
+        public: false,
+        frozen: false,
+        members: [],
+        permissions: defaultChatPermissions(),
+        rules: { ...defaultChatRules("group"), newVersion: false },
+        gateConfig: { gate: { kind: "no_gate" }, expiry: undefined },
+        membership: { ...nullMembership(), role: ROLE_OWNER },
+        messagesVisibleToNonMembers: false,
+        verified: false,
+    };
 
-    test("the client's, where it's a channel in the community", () => {
-        const channel = blank({ kind: "channel", communityId: "c1", channelId: 0 });
-        expect(newChannelCandidate(channel, community)).toBe(channel);
+    // Invariant: a channel made from a community's Channels page is made in that community, not
+    // the one the chat list shows (the client's blank channel's)
+    test("the client's blank group, as a channel in the community", () => {
+        const channel = newChannelCandidate(group, community);
+        expect(channel?.id).toEqual({ kind: "channel", communityId: "c1", channelId: 0 });
+        expect(channel?.level).toBe("channel");
+        expect(channel?.rules).toEqual({ ...defaultChatRules("channel"), newVersion: false });
+        expect(channel?.name).toBe("");
     });
 
-    test("none for another community's, a group, or none at all", () => {
-        expect(
-            newChannelCandidate(blank({ kind: "channel", communityId: "c2", channelId: 0 }), community),
-        ).toBeUndefined();
-        expect(
-            newChannelCandidate(blank({ kind: "group_chat", groupId: "" }), community),
-        ).toBeUndefined();
+    test("none without a blank", () => {
         expect(newChannelCandidate(undefined, community)).toBeUndefined();
     });
 });

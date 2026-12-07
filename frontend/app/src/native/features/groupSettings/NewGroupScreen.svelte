@@ -69,7 +69,7 @@
     const t = (key: string, values?: Record<string, string | number>) => $_(key, { values });
     const overlays = untrack(() => context.overlays);
 
-    // a new channel, in this community (the one showing, the client's blank channel's)
+    // a new channel, in this community (whether or not it's the one the chat list shows)
     const channelOf = untrack(() => screen.channel);
     const channel = channelOf !== undefined;
     const community = $derived(
@@ -79,9 +79,8 @@
     // the draft: the client's blank group or channel, held for the pages pushed over this screen
     const editor = new UpdateGroupState();
     const blank = channel
-        ? newChannelCandidate(client.createCandidateGroup("channel", false), channelOf)
+        ? newChannelCandidate(client.createCandidateGroup("group", false), channelOf)
         : client.createCandidateGroup("group", false);
-    // a channel's needs its community showing (it always is, from its Channels page)
     editor.initialise(blank ?? client.createCandidateGroup("group", false));
     onMount(() => {
         if (blank === undefined) context.back?.();
