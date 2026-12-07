@@ -2,9 +2,9 @@
      user's channels in it, a # (public) or a lock (private) with Public or Private under the name,
      each opening its Edit channel (the group settings page, `group_settings`), and the pinned Add
      channel for someone who may make one (Create group for a channel, `new_group` with `channel`).
-     TODO(design): the prototype's drag grip on each row and its intro's "Drag to change the order
-     members see." come back when ordering exists: a community's channels have no order the backend
-     keeps (GAPS.md, "Native community settings"). Until then each row ends in a chevron. -->
+     No drag grip and no "Drag to change the order members see." (the prototype's): the backend keeps
+     no order for a community's channels, so reordering is skipped (decided 2026-12-07). Each row ends
+     in a chevron. -->
 <script lang="ts">
     import { anonUserStore, type CommunitySummary, type OpenChat } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
