@@ -26,7 +26,8 @@ The script:
 
 | Variable | |
 |---|---|
-| `IC_URL` | The IC, `http://127.0.0.1:8080` if not set. |
+| `IC_URL` | The IC, the local replica `http://127.0.0.1:$OC_REPLICA_PORT` if not set. |
+| `OC_REPLICA_PORT` | The local replica's port when `IC_URL` isn't set, 8080 if not set. |
 | `IC_IDENTITY_PEM` | The service's identity on the IC, an Ed25519 or secp256k1 key. A platform operator must set its principal on the UserIndex with `set_mini_app_service_principal`, from the website's admin page; `mini_app_service principal` prints it. |
 | `USER_INDEX_CANISTER_ID` | Where OpenChat's public key is fetched from. The tokens the service takes are signed with it. |
 | `MINI_APP_SERVICE_KEY_PEM` | The key the service signs its own tokens with: a P-256 key in PKCS#8 PEM. Bots fetch its public key from `GET /public_key`. |
