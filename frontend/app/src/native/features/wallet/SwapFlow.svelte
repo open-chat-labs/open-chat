@@ -38,7 +38,9 @@
     import type { ScreenContext } from "../app/screens";
     import FlowResult from "./FlowResult.svelte";
     import {
+        amountChangeDropsQuote,
         cleanAmount,
+        currentQuote,
         displayValue,
         quickAmount,
         swapCheck,
@@ -88,7 +90,16 @@
         return new Set(Object.keys(form.swaps).filter((l) => l !== inLedger));
     });
 
-    const quote = $derived(form?.stage === "confirm" ? form.quote : undefined);
+    // only a quote for what the form asks now (one for an amount changed while it was on its way
+    // is stale)
+    const quote = $derived(
+        currentQuote(form?.stage === "confirm" ? form.quote : undefined, {
+            payLedger: payId,
+            getLedger: getId,
+            amountText,
+            decimals: pay?.decimals ?? 8,
+        }),
+    );
     const check = $derived(
         swapCheck({
             from:
@@ -113,7 +124,7 @@
     const amountOf = (units: bigint, token: EnhancedTokenDetails | undefined) =>
         token === undefined ? "" : `${formatTokens(units, token.decimals)} ${token.symbol}`;
 
-    // a changed amount drops the quote
+    // a changed amount drops the quote, and one still on its way
     function typed(e: Event & { currentTarget: HTMLInputElement }) {
         const clean = cleanAmount(e.currentTarget.value, pay?.decimals ?? 8);
         if (e.currentTarget.value !== clean) e.currentTarget.value = clean;
@@ -122,7 +133,7 @@
 
     function setAmount(text: string) {
         amountText = text;
-        if (form !== undefined && form.stage !== "quote") form.backToQuote();
+        if (form !== undefined && amountChangeDropsQuote(form.stage, form.busy)) form.backToQuote();
     }
 
     // Max is the whole balance: the swap's fees come out of it

@@ -2,7 +2,7 @@
 // them: what each pinned button says and whether it can go, the amount's quick picks, the address
 // as Receive splits it. The rules are the web wallet's (logic/wallet: walletSend's routes, costs
 // and minimums; the swap's fees), worked out in ledger units, exactly (6b invariant 1).
-import { BTC_SYMBOL } from "@client";
+import { BTC_SYMBOL, type SwapQuote } from "@client";
 import {
     amountUnits,
     minimumSend,
@@ -280,6 +280,43 @@ export function swapCheck(input: {
     if (!input.quoted) return { kind: "get_quote" };
     if (input.warning && !input.warningConfirmed) return { kind: "confirm_warning" };
     return { kind: "swap" };
+}
+
+/** The Swap form as a quote is asked for it: the tokens chosen (by ledger) and the amount typed. */
+export type SwapAsk = {
+    payLedger: string | undefined;
+    getLedger: string | undefined;
+    amountText: string;
+    decimals: number;
+};
+
+/**
+ * The quote Swap shows and swaps at: only one for exactly what the form asks now, the tokens
+ * chosen and the amount typed. A quote for anything else (an amount typed, or a quick pick, while
+ * it was on its way) is stale, so there's none: the button asks for a quote again rather than
+ * swapping an amount the user no longer sees.
+ */
+export function currentQuote<Q extends Pick<SwapQuote, "ledgerIn" | "ledgerOut" | "amountIn">>(
+    quote: Q | undefined,
+    ask: SwapAsk,
+): Q | undefined {
+    if (quote === undefined) return undefined;
+    const fits =
+        quote.ledgerIn === ask.payLedger &&
+        quote.ledgerOut === ask.getLedger &&
+        quote.amountIn === amountUnits(ask.amountText, ask.decimals);
+    return fits ? quote : undefined;
+}
+
+/**
+ * Whether a change of the amount drops the form's quote (SwapForm's `backToQuote`): one shown, and
+ * one still on its way, so its late answer is dropped too. Not while the swap runs.
+ */
+export function amountChangeDropsQuote(
+    stage: "quote" | "confirm" | "swapping" | "done",
+    quoting: boolean,
+): boolean {
+    return stage === "confirm" || stage === "done" || (stage === "quote" && quoting);
 }
 
 /** How many of `out` one whole `in` buys at the quote (for its Rate row). */

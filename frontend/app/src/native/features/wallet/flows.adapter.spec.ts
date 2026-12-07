@@ -12,7 +12,9 @@ import type { AddressToken } from "@src/logic/wallet/walletSendFlow";
 import { describe, expect, test } from "vitest";
 import {
     addressParts,
+    amountChangeDropsQuote,
     cleanAmount,
+    currentQuote,
     plainUnits,
     quickAmount,
     recipientSheet,
@@ -301,5 +303,34 @@ describe("Swap's button", () => {
     test("the rate is per whole token in", () => {
         expect(swapRate(100_000_000n, 8, 5_000_000_000n, 8)).toBe(50);
         expect(swapRate(0n, 8, 1n, 8)).toBe(0);
+    });
+});
+
+describe("the quote Swap goes by", () => {
+    const quote = { ledgerIn: "icp", ledgerOut: "chat", amountIn: 1_000_000_000n, amountOut: 5n };
+    const ask = { payLedger: "icp", getLedger: "chat", amountText: "10", decimals: 8 };
+
+    test("is the one for the tokens and the amount the form asks now", () => {
+        expect(currentQuote(quote, ask)).toBe(quote);
+        expect(currentQuote(quote, { ...ask, amountText: "10.0" })).toBe(quote);
+        expect(currentQuote(undefined, ask)).toBeUndefined();
+    });
+
+    test("an amount changed while the quote was on its way leaves no quote", () => {
+        // 10 asked for, then 100 typed (or Max) before the exchanges answered
+        expect(currentQuote(quote, { ...ask, amountText: "100" })).toBeUndefined();
+    });
+
+    test("a quote for other tokens isn't one either", () => {
+        expect(currentQuote(quote, { ...ask, getLedger: "ckbtc" })).toBeUndefined();
+        expect(currentQuote(quote, { ...ask, payLedger: "ckbtc" })).toBeUndefined();
+    });
+
+    test("a changed amount drops the quote shown and one still coming, never a swap running", () => {
+        expect(amountChangeDropsQuote("confirm", false)).toBe(true);
+        expect(amountChangeDropsQuote("quote", true)).toBe(true);
+        expect(amountChangeDropsQuote("done", false)).toBe(true);
+        expect(amountChangeDropsQuote("quote", false)).toBe(false);
+        expect(amountChangeDropsQuote("swapping", true)).toBe(false);
     });
 });
