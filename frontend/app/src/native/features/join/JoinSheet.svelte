@@ -218,7 +218,10 @@
         }
     }
 
+    // not while a join is on its way: the sheet can't close then (its overlay holds Android's back),
+    // and its toast and close would land under Diamond
     function getDiamond() {
+        if (joining) return;
         close();
         onDiamond();
     }
@@ -246,7 +249,7 @@
         {/if}
     </span>
     {#if row.getDiamond}
-        <button class="action" onclick={getDiamond}>{$_("native.join.sheet.getDiamond")}</button>
+        <button class="action" disabled={joining} onclick={getDiamond}>{$_("native.join.sheet.getDiamond")}</button>
     {/if}
 {/snippet}
 
@@ -453,6 +456,11 @@
         font: 700 13px/1 var(--font-sans);
         color: var(--accent-bright);
         cursor: pointer;
+
+        &:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
     }
 
     .foot {
