@@ -1,17 +1,24 @@
 <!-- A community's User groups (native plan 12's Manage → User groups: "members picked from the
      community"; the prototype's User groups page): its groups as they're mentioned ("@moderators")
      on an accent @ tile, with their size under the name, each opening its page (`user_group`), and
-     the pinned New user group for someone who may manage them. The community is the selected one,
-     whose user groups the client holds. -->
+     the pinned New user group for someone who may manage them. The client holds the groups in full
+     only for the selected community; one opened without being selected (the switcher's
+     long-press → Manage) lists its own groups, which don't open, and says to open the community
+     (userGroupsView). -->
 <script lang="ts">
-    import { selectedCommunityUserGroupsStore, type CommunitySummary, type OpenChat } from "@client";
+    import {
+        selectedCommunityIdStore,
+        selectedCommunityUserGroupsStore,
+        type CommunitySummary,
+        type OpenChat,
+    } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import type { ScreenContext } from "../app/screens";
-    import { userGroupRows } from "./communitySettings.adapter";
+    import { userGroupRows, userGroupsView } from "./communitySettings.adapter";
 
     type Props = { community: CommunitySummary; context: ScreenContext };
 
@@ -19,8 +26,17 @@
 
     const client = getContext<OpenChat>("client");
     const t = (key: string, values?: Record<string, string | number>) => $_(key, { values });
-    const rows = $derived(userGroupRows($selectedCommunityUserGroupsStore.values(), t));
-    const canManage = $derived(client.canManageUserGroups(community.id));
+    const selected = $derived(
+        $selectedCommunityIdStore?.communityId === community.id.communityId,
+    );
+    const view = $derived(
+        userGroupsView(
+            community,
+            selected ? $selectedCommunityUserGroupsStore.values() : undefined,
+            client.canManageUserGroups(community.id),
+        ),
+    );
+    const rows = $derived(userGroupRows(view.groups, t));
 
     function open(userGroupId: number | undefined) {
         context.push({ kind: "user_group", communityId: community.id, userGroupId });
@@ -30,26 +46,42 @@
 <div class="page">
     <NativePageHeader title={$_("native.community.manage.userGroups")} onBack={context.back} />
 
-    <div class="body" class:bare={!canManage}>
-        <p class="intro">{$_("native.communitySettings.userGroups.intro")}</p>
+    <div class="body" class:bare={!view.create}>
+        <p class="intro">
+            {$_(
+                view.open
+                    ? "native.communitySettings.userGroups.intro"
+                    : "native.communitySettings.userGroups.notSelected",
+            )}
+        </p>
 
         <SettingsGroup>
             {#each rows as row (row.id)}
-                <button type="button" class="settings-row row" onclick={() => open(row.id)}>
-                    <span class="tile" aria-hidden="true">@</span>
-                    <span class="text">
-                        <span class="name">{row.mention}</span>
-                        <span class="members">{row.members}</span>
-                    </span>
-                    <span class="chevron" aria-hidden="true"></span>
-                </button>
+                {#if view.open}
+                    <button type="button" class="settings-row row" onclick={() => open(row.id)}>
+                        <span class="tile" aria-hidden="true">@</span>
+                        <span class="text">
+                            <span class="name">{row.mention}</span>
+                            <span class="members">{row.members}</span>
+                        </span>
+                        <span class="chevron" aria-hidden="true"></span>
+                    </button>
+                {:else}
+                    <div class="settings-row row still">
+                        <span class="tile" aria-hidden="true">@</span>
+                        <span class="text">
+                            <span class="name">{row.mention}</span>
+                            <span class="members">{row.members}</span>
+                        </span>
+                    </div>
+                {/if}
             {:else}
                 <p class="none">{$_("native.communitySettings.userGroups.none")}</p>
             {/each}
         </SettingsGroup>
     </div>
 
-    {#if canManage}
+    {#if view.create}
         <div class="footer">
             <Button
                 label={$_("native.communitySettings.userGroups.new")}
@@ -110,8 +142,12 @@
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
 
-        &:active {
+        &:active:not(.still) {
             background: var(--overlay-1);
+        }
+
+        &.still {
+            cursor: default;
         }
     }
 

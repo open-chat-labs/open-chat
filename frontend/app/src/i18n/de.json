@@ -3057,6 +3057,7 @@
             },
             "userGroups": {
                 "intro": "Mitglieder können eine ganze Gruppe auf einmal erwähnen, z. B. @builders.",
+                "notSelected": "Öffne die Community, um zu sehen, wer in ihren Gruppen ist, oder um sie zu ändern.",
                 "none": "Noch keine Benutzergruppen.",
                 "new": "Neue Benutzergruppe",
                 "edit": "Benutzergruppe bearbeiten",

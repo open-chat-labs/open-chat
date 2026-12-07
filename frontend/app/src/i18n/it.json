@@ -3057,6 +3057,7 @@
             },
             "userGroups": {
                 "intro": "I membri possono menzionare un intero gruppo in una volta, come @builders.",
+                "notSelected": "Apri la community per vedere chi è nei suoi gruppi o per modificarli.",
                 "none": "Ancora nessun gruppo di utenti.",
                 "new": "Nuovo gruppo di utenti",
                 "edit": "Modifica gruppo di utenti",

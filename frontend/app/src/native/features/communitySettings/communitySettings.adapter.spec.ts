@@ -20,6 +20,7 @@ import {
     communitySettingsReady,
     userGroupPeople,
     userGroupRows,
+    userGroupsView,
 } from "./communitySettings.adapter";
 
 const t = (key: string, values?: Record<string, string | number>) =>
@@ -126,11 +127,38 @@ describe("a community's permissions", () => {
 });
 
 describe("user groups", () => {
+    const summaries = new Map([
+        [1, { kind: "user_group" as const, id: 1, name: "devs", memberCount: 4 }],
+    ]);
+    const held = [{ id: 1, name: "devs", members: new Set(["a", "b", "c"]) }];
+
+    test("the selected community's, held in full, open, and may be made by those who may", () => {
+        expect(userGroupsView({ userGroups: summaries }, held, true)).toEqual({
+            groups: [{ id: 1, name: "devs", count: 3 }],
+            open: true,
+            create: true,
+        });
+        expect(userGroupsView({ userGroups: summaries }, held, false)).toMatchObject({
+            open: true,
+            create: false,
+        });
+    });
+
+    // Invariant: a group's page is never opened for a community that isn't selected: the client
+    // holds the selected one's groups, so it would be another community's group
+    test("a community not selected: its own groups, listed only", () => {
+        expect(userGroupsView({ userGroups: summaries }, undefined, true)).toEqual({
+            groups: [{ id: 1, name: "devs", count: 4 }],
+            open: false,
+            create: false,
+        });
+    });
+
     test("the page's rows: as they're mentioned, with their size, by name", () => {
         const rows = userGroupRows(
             [
-                { id: 2, name: "mods", members: new Set(["a", "b"]) },
-                { id: 1, name: "devs", members: new Set(["a"]) },
+                { id: 2, name: "mods", count: 2 },
+                { id: 1, name: "devs", count: 1 },
             ],
             t,
         );

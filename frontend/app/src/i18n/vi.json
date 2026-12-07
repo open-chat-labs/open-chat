@@ -3057,6 +3057,7 @@
             },
             "userGroups": {
                 "intro": "Thành viên có thể nhắc đến cả một nhóm cùng lúc, như @builders.",
+                "notSelected": "Mở cộng đồng để xem ai trong các nhóm của nó hoặc để thay đổi chúng.",
                 "none": "Chưa có nhóm người dùng nào.",
                 "new": "Nhóm người dùng mới",
                 "edit": "Chỉnh sửa nhóm người dùng",

@@ -136,18 +136,60 @@ export function communityPermissionRows(
 
 export type UserGroupRow = { id: number; mention: string; members: string };
 
+/** A user group as its page's list shows it: its name and how many are in it. */
+export type ListedUserGroup = { id: number; name: string; count: number };
+
 /** The User groups page's rows: each group as it's mentioned, with its size, by name. */
-export function userGroupRows(
-    groups: Iterable<{ id: number; name: string; members: ReadonlySet<string> }>,
-    t: Translate,
-): UserGroupRow[] {
+export function userGroupRows(groups: readonly ListedUserGroup[], t: Translate): UserGroupRow[] {
     return [...groups]
         .sort((a, b) => a.name.localeCompare(b.name))
         .map((g) => ({
             id: g.id,
             mention: `@${g.name}`,
-            members: t("native.communitySettings.userGroups.members", { count: g.members.size }),
+            members: t("native.communitySettings.userGroups.members", { count: g.count }),
         }));
+}
+
+/**
+ * What a community's User groups page shows. The client holds a community's user groups in full
+ * (who's in each), and its members to pick from, only while it's selected (`selectedGroups`); a
+ * community opened from the switcher's long-press may not be. Then its groups are listed from the
+ * community itself (names and sizes), and none can be opened or made: a group's page would be
+ * another community's. Making them is for those who may manage them (`canManage`).
+ */
+export type UserGroupsView = {
+    groups: ListedUserGroup[];
+    /** Whether a group opens its page. */
+    open: boolean;
+    /** Whether New user group shows. */
+    create: boolean;
+};
+
+export function userGroupsView(
+    community: Pick<CommunitySummary, "userGroups">,
+    selectedGroups: Iterable<{ id: number; name: string; members: ReadonlySet<string> }> | undefined,
+    canManage: boolean,
+): UserGroupsView {
+    if (selectedGroups === undefined) {
+        return {
+            groups: [...community.userGroups.values()].map((g) => ({
+                id: g.id,
+                name: g.name,
+                count: g.memberCount,
+            })),
+            open: false,
+            create: false,
+        };
+    }
+    return {
+        groups: [...selectedGroups].map((g) => ({
+            id: g.id,
+            name: g.name,
+            count: g.members.size,
+        })),
+        open: true,
+        create: canManage,
+    };
 }
 
 /**

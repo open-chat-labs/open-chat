@@ -1,5 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { userGroupChanged, userGroupName, userGroupProblem } from "./userGroups";
+import {
+    USER_GROUP_NAME_MAX,
+    USER_GROUP_NAME_MIN,
+    userGroupChanged,
+    userGroupName,
+    userGroupNameNote,
+    userGroupProblem,
+} from "./userGroups";
 
 describe("a user group's name", () => {
     test("is trimmed, with its spaces underscores", () => {
@@ -39,5 +46,37 @@ describe("whether a user group has changed", () => {
         expect(userGroupChanged(original, "admins", new Set(["a", "b"]))).toBe(true);
         expect(userGroupChanged(original, "mods", new Set(["a", "c"]))).toBe(true);
         expect(userGroupChanged(original, "mods", new Set(["a"]))).toBe(true);
+    });
+});
+
+describe("the note under a user group's name", () => {
+    test("the hint while it has no name", () => {
+        expect(userGroupNameNote("  ", userGroupProblem("  ", 1, []))).toEqual({
+            key: "native.communitySettings.userGroups.nameHint",
+            warn: "none",
+        });
+    });
+
+    test("the length rule once something too short or long is typed, outlining the field", () => {
+        expect(userGroupNameNote("ab", userGroupProblem("ab", 1, []))).toEqual({
+            key: "native.groupSettings.nameRules",
+            values: { min: USER_GROUP_NAME_MIN, max: USER_GROUP_NAME_MAX },
+            warn: "field",
+        });
+    });
+
+    test("another group's name, warning in the note as well", () => {
+        expect(userGroupNameNote("Mods", userGroupProblem("Mods", 1, ["mods"]))).toEqual({
+            key: "native.communitySettings.userGroups.nameTaken",
+            warn: "both",
+        });
+    });
+
+    test("how it's mentioned, as it's saved, once it has a name", () => {
+        expect(userGroupNameNote(" dev team", userGroupProblem(" dev team", 0, []))).toEqual({
+            key: "native.communitySettings.userGroups.mention",
+            values: { mention: "@dev_team" },
+            warn: "none",
+        });
     });
 });

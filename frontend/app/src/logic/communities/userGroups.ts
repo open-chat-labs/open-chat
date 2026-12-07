@@ -44,3 +44,39 @@ export function userGroupChanged(
     if (members.size !== original.members.size) return true;
     return [...members].some((m) => !original.members.has(m));
 }
+
+/**
+ * The note under a user group's name, as a key and its values, and whether it warns: the length
+ * rule once something's typed (`length`, outlining the field), another group's name (`taken`,
+ * outlining the field and in the warning colour itself), how it will be mentioned once it has a
+ * name ("Mentioned as @x"), or the hint while it has none.
+ */
+export type UserGroupNameNote = {
+    key: string;
+    values?: Record<string, string | number>;
+    warn: "none" | "field" | "both";
+};
+
+export function userGroupNameNote(
+    name: string,
+    problem: UserGroupProblem | undefined,
+): UserGroupNameNote {
+    if (problem === "name_length" && name.trim() !== "") {
+        return {
+            key: "native.groupSettings.nameRules",
+            values: { min: USER_GROUP_NAME_MIN, max: USER_GROUP_NAME_MAX },
+            warn: "field",
+        };
+    }
+    if (problem === "name_taken") {
+        return { key: "native.communitySettings.userGroups.nameTaken", warn: "both" };
+    }
+    const saved = userGroupName(name);
+    return saved !== ""
+        ? {
+              key: "native.communitySettings.userGroups.mention",
+              values: { mention: `@${saved}` },
+              warn: "none",
+          }
+        : { key: "native.communitySettings.userGroups.nameHint", warn: "none" };
+}

@@ -6,14 +6,18 @@
      the rest, client.findMembers, as the old editors did) and its members as checkbox rows, then
      the pinned Save (the client's saveUserGroup, which sends an edit's members added and removed)
      and, for one that's there, Delete, asked first in a small alert over the page (the client's
-     deleteUserGroup). Leaving with changes asks first, as the settings pages do. Someone who may
-     not manage user groups sees it read only. TODO(design): the plan has no layout for it. -->
+     deleteUserGroup). Leaving with changes asks first, as the settings pages do; while a save or
+     delete is under way, nothing leaves (its end does). Someone who may not manage user groups
+     sees it read only. The community is the selected one, whose user groups and members the client
+     holds (its User groups page opens a group only then); should it stop being selected, the page
+     is read only. The page's design is #10919. -->
 <script lang="ts">
     import {
         allUsersStore,
         communitiesStore,
         knownMembers,
         memberMatchesSearch,
+        selectedCommunityIdStore,
         selectedCommunityMembersStore,
         selectedCommunityUserGroupsStore,
         type OpenChat,
@@ -33,9 +37,9 @@
     import { TermSearch } from "@src/logic/chats/termSearch.svelte";
     import {
         USER_GROUP_NAME_MAX,
-        USER_GROUP_NAME_MIN,
         userGroupChanged,
         userGroupName,
+        userGroupNameNote,
         userGroupProblem,
     } from "@src/logic/communities/userGroups";
     import { senderColor } from "@src/logic/conversation/messageRow";
@@ -57,12 +61,16 @@
     const overlays = untrack(() => context.overlays);
     const communityId = untrack(() => screen.communityId);
     const community = $derived($communitiesStore.get(communityId));
-    const editable = $derived(client.canManageUserGroups(communityId));
+    // the client holds the user groups and members of the selected community only
+    const selected = $derived($selectedCommunityIdStore?.communityId === communityId.communityId);
+    const editable = $derived(selected && client.canManageUserGroups(communityId));
 
     // the group as it was opened: the page edits its own copy, and the save is worked out against
-    // it (the store's member set is never changed here)
+    // it (the store's member set is never changed here). Opened for a community that isn't
+    // selected, it would be another community's group, or a new one in place of the one asked for.
+    const openedSelected = untrack(() => selected);
     const original = untrack(() =>
-        screen.userGroupId === undefined
+        screen.userGroupId === undefined || !openedSelected
             ? undefined
             : $selectedCommunityUserGroupsStore.get(screen.userGroupId),
     );
@@ -71,11 +79,12 @@
 
     // a community that holds only some of its members may not hold the group's
     onMount(() => {
-        if (original !== undefined) void client.loadUserGroupMembers(communityId, original.id);
+        if (!openedSelected) context.back?.();
+        else if (original !== undefined) void client.loadUserGroupMembers(communityId, original.id);
     });
 
     const taken = $derived(
-        [...$selectedCommunityUserGroupsStore.values()]
+        [...(selected ? $selectedCommunityUserGroupsStore.values() : [])]
             .filter((g) => g.id !== original?.id)
             .map((g) => g.name),
     );
@@ -100,7 +109,9 @@
         finder.set(searchTerm(next));
     }
 
-    const members = $derived(knownMembers($allUsersStore, $selectedCommunityMembersStore.values()));
+    const members = $derived(
+        selected ? knownMembers($allUsersStore, $selectedCommunityMembersStore.values()) : [],
+    );
     const shown = $derived(
         userGroupPeople(members, (m) => memberMatchesSearch(term.toLowerCase(), m)),
     );
@@ -148,6 +159,7 @@
         overlays,
         () => deleting,
         () => (deleting = false),
+        () => busy,
     );
 
     async function remove() {
@@ -171,13 +183,16 @@
         }
     }
 
-    // ---- leaving with changes asks first, from the header's Back and Android's
+    // ---- leaving with changes asks first, from the header's Back and Android's; while a save or
+    // delete is under way nothing leaves: its end goes back (Shell's back pops whatever is on top,
+    // so leaving first would take the User groups page with it)
 
     let discarding = $state(false);
     useOverlay(
         overlays,
-        () => editable && changed && !discarding && !deleting && !busy,
+        () => (editable && changed && !discarding && !deleting) || busy,
         () => (discarding = true),
+        () => busy,
     );
     useOverlay(
         overlays,
@@ -186,23 +201,12 @@
     );
 
     function back() {
-        if (editable && changed && !busy) discarding = true;
+        if (busy) return;
+        if (editable && changed) discarding = true;
         else context.back?.();
     }
 
-    const note = $derived(
-        problem === "name_length" && name.trim() !== ""
-            ? $_("native.groupSettings.nameRules", {
-                  values: { min: USER_GROUP_NAME_MIN, max: USER_GROUP_NAME_MAX },
-              })
-            : problem === "name_taken"
-              ? $_("native.communitySettings.userGroups.nameTaken")
-              : userGroupName(name) !== ""
-                ? $_("native.communitySettings.userGroups.mention", {
-                      values: { mention: `@${userGroupName(name)}` },
-                  })
-                : $_("native.communitySettings.userGroups.nameHint"),
-    );
+    const note = $derived(userGroupNameNote(name, problem));
 </script>
 
 <div class="user-group">
@@ -217,7 +221,7 @@
 
     <div class="top">
         <div class="label"><ListSectionLabel label={$_("native.groupSettings.name")} /></div>
-        <label class="name" class:warn={problem === "name_taken" || (problem === "name_length" && name.trim() !== "")}>
+        <label class="name" class:warn={note.warn !== "none"}>
             <span class="at" aria-hidden="true">@</span>
             <input
                 value={name}
@@ -230,7 +234,7 @@
                 autocapitalize="off"
                 enterkeyhint="next" />
         </label>
-        <span class="note" class:warn={problem === "name_taken"}>{note}</span>
+        <span class="note" class:warn={note.warn === "both"}>{$_(note.key, { values: note.values })}</span>
     </div>
 
     <div class="chips">
