@@ -58,8 +58,15 @@ export class ChatSearch {
     #matches = $state<MessageMatch[]>([]);
     #current = $state(0);
     #searching = $state(false);
+    // the last search went to the chat and came back (a term too short, or a failure, doesn't)
+    #answered = $state(false);
     // what was last searched for: typing the same again doesn't search again
     #searched = "";
+    // its words, mentions taken out
+    #term = "";
+    // which search is the latest: a response to an earlier one (even for the same text, from
+    // before the search ended and was opened again, in another chat say) is dropped
+    #generation = 0;
     #timer: ReturnType<typeof setTimeout> | undefined;
     #options: ChatSearchOptions;
 
@@ -80,6 +87,19 @@ export class ChatSearch {
         return this.#searching;
     }
 
+    /** The chat was searched for what's typed and nothing matched (not: too short to search, failed). */
+    get noMatches(): boolean {
+        return this.#answered && this.#matches.length === 0;
+    }
+
+    /**
+     * The words of the search under way or done, mentions taken out ("" while there's none):
+     * what a match shown has in it, to highlight.
+     */
+    get term(): string {
+        return this.#term;
+    }
+
     /** Whether `text` is what was last searched for. */
     searched(text: string): boolean {
         return this.#searched === text;
@@ -98,22 +118,26 @@ export class ChatSearch {
         clearTimeout(this.#timer);
         if (this.#searched === text) return;
         this.#clear();
+        const generation = ++this.#generation;
         // (the old headers kept the last search's text over a term too short to search, so typing
         // that search again after it found nothing)
         this.#searched = text;
         const { term, mentions } = searchTerms(text, this.#options.group, this.#options.lookup);
         if (term.length < MIN_TERM && mentions.length === 0) return;
+        this.#term = term;
         this.#searching = true;
         try {
             const found = await this.#options.search(term.toLowerCase(), mentions);
-            // a later search has started since: its results are the ones to show
-            if (this.#searched !== text || found === undefined) return;
+            // a later search has started since, or the search has ended: its results are the
+            // ones to show
+            if (generation !== this.#generation || found === undefined) return;
             this.#matches = rankedMatches(found);
+            this.#answered = true;
             if (this.#matches.length > 0) this.#show(0);
         } catch {
             // a failed search shows no matches
         } finally {
-            if (this.#searched === text) this.#searching = false;
+            if (generation === this.#generation) this.#searching = false;
         }
     }
 
@@ -143,6 +167,7 @@ export class ChatSearch {
     dispose(): void {
         clearTimeout(this.#timer);
         this.#searched = "";
+        this.#generation++;
         this.#clear();
     }
 
@@ -160,7 +185,9 @@ export class ChatSearch {
     }
 
     #clear() {
+        this.#term = "";
         this.#matches = [];
+        this.#answered = false;
         this.#current = 0;
         this.#searching = false;
         this.#options.onGoTo(-1);

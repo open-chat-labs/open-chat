@@ -1090,6 +1090,57 @@
     // the message replied to or edited, if it's here (a private reply quotes another chat's)
     const composingIndex = $derived(composingMessageIndex(draft, context));
 
+    // where the header's search last marked a match, which, and the words searched for in it
+    type SearchMarked = { context: MessageContext; index: number; term: string };
+    let searchMarked = $state.raw<SearchMarked | undefined>();
+
+    /**
+     * Shows a match of the header's search, kept marked, with the search's words (`term`,
+     * mentions taken out) highlighted in it; -1 unmarks it (a new search, the search ended).
+     * Unmarking isn't a navigation, so it doesn't cancel one under way (a reply quote's or a
+     * pin's jump still loading as the search moves on).
+     */
+    export function showSearchMatch(messageIndex: number, term: string): void {
+        if (messageIndex < 0) {
+            clearSearchMatch();
+            return;
+        }
+        const marked = { context, index: messageIndex, term };
+        searchMarked = marked;
+        void markSearchMatch(marked);
+    }
+
+    /**
+     * The search's words to highlight in a row's text: only in the match shown, while it's still
+     * marked (another navigation, a reply quote's jump say, unmarks it).
+     */
+    function searchTermIn(where: MessageContext, index: number, focusIndex: number | undefined) {
+        const marked = searchMarked;
+        return marked !== undefined &&
+            marked.index === index &&
+            focusIndex === index &&
+            messageContextsEqual(marked.context, where)
+            ? marked.term
+            : undefined;
+    }
+
+    async function markSearchMatch(marked: SearchMarked) {
+        await list?.scrollToMessageIndex(marked.context, marked.index, true);
+        // the search moved on (or ended) while this match was still loading: not marked after all
+        const now = searchMarked;
+        const still =
+            now !== undefined &&
+            now.index === marked.index &&
+            messageContextsEqual(now.context, marked.context);
+        if (!still) list?.clearFocusIn(marked.context, marked.index);
+    }
+
+    /** Unmarks the search's match, in whichever chat it was marked (the chat may have changed). */
+    export function clearSearchMatch(): void {
+        if (searchMarked !== undefined) list?.clearFocusIn(searchMarked.context, searchMarked.index);
+        searchMarked = undefined;
+    }
+
     function jumpToComposing(context: MessageContext, index: number) {
         list?.scrollToMessageIndex(context, index, false);
     }
@@ -2161,9 +2212,15 @@
                  own, its words (a reminder's notes, the referral card's link) -->
             {#snippet body()}
                 {#if markdown !== undefined}
+                    <!-- the header search's words highlighted in the match shown (its text only,
+                         not a quoted reply's, nor the sender's name); the Markdown stays the
+                         body's first child, which ChatBubble places the time stamp by -->
                     <Markdown
                         text={markdown}
-                        inline={content.kind === "text_content" ? !msg.blockLevelMarkdown : false} />
+                        inline={content.kind === "text_content" ? !msg.blockLevelMarkdown : false}
+                        highlight={failed
+                            ? undefined
+                            : searchTermIn(where, msg.messageIndex, args.focusIndex)} />
                 {/if}
                 {#if content.kind === "user_referral_card"}
                     <!-- the referral card's link to copy, and its QR code, as the profile's

@@ -13,6 +13,7 @@
     import { _ } from "svelte-i18n";
     import { getContext } from "svelte";
     import { isSingleEmoji } from "@src/utils/emojis";
+    import { searchHighlight } from "@src/actions/searchHighlight";
     import {
         extractCashtagSymbols,
         extractMentionedUserGroupIds,
@@ -36,6 +37,8 @@
         twoLine?: boolean;
         threeLine?: boolean;
         suppressLinks?: boolean;
+        /** A chat search's words to highlight in the text (searchHighlight); none if undefined. */
+        highlight?: string;
     }
 
     let {
@@ -45,6 +48,7 @@
         twoLine = false,
         threeLine = false,
         suppressLinks = false,
+        highlight,
     }: Props = $props();
 
     const noUsers: MentionedUser[] = [];
@@ -136,7 +140,8 @@
     class:twoLine
     class:threeLine
     class:suppressLinks
-    class:singleEmoji>
+    class:singleEmoji
+    use:searchHighlight={highlight}>
     {@html sanitized}
 </p>
 

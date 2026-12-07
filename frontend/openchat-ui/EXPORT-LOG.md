@@ -1717,3 +1717,17 @@
 - `Avatar`: new `initial` (optional, none by default): a letter on the gradient where there is no image, or the image fails to load, at 40% of the size, 700 weight, in AvatarStack's ink on the gradients. `meta.json` updated.
 - Used by the app: the incoming call card in both new trees, which shows the chat's picture, else the initial of the person's or group's name, where it used to show an identicon or the default group picture.
 - Not in the design export: to take back to it.
+
+## 2026-12-03 — ConversationHeader: search in the chat, by hand
+- `ConversationHeader`: `search` (optional), `HeaderSearch` (`open`, `query`, `status`, `onInput`, `onOlder`, `onNewer`, `onClose`; `status` a `HeaderSearchStatus`: idle, searching, the match shown of how many, or none). While `open`, search takes the buttons' place, as the canvas's option 3a (2026-12-03): the header on `--surface-2`; the avatar, name and line under it where they were (the name area giving up room, at most 44%); the call, action and ⋯ buttons fading out to the right while a 38px field on `--field` grows out of where they were (width over 260ms), with the search icon, the query and the count at its end (mono, tabular figures, a steady 7ch, "No matches" in `--status-warning`); Previous (older), Next (newer) and Close fading in a beat later; the side panel toggle staying last. The field shows the accent ring while focused (the input draws none of its own); the caret goes into it as it opens. Enter is the previous (older) match, Shift+Enter the next, Escape closes. Only fades under reduced motion. Strings under `ui.conversationHeader.search`.
+- `meta.json` updated. `HeaderSearch` and `HeaderSearchStatus` exported from the component's module script.
+- Used by the app: the web conversation's search in the chat (the search icon after the call buttons).
+- In the design: the canvas's ConversationHeader and the OpenChat App prototype (2026-12-03).
+- Also, by hand after review: the field grows from a header button's 38px (`--control-header`), not 34px; in a narrow header it keeps at least 300px for itself and its buttons (less only if the header can't give it), the name giving way, and below a 480px header the avatar stands alone (the header's width, bound: a container query's layout containment would trap the ⋯ menu's z-index).
+- Also, after review: as the search closes, focus goes back to what opened it (the search action), not to the page. Escape closes it from the field or any of its buttons; Enter steps only from the field; neither acts while an IME is composing.
+- Also, after a second review: focus goes back to the search action only when the user closed the search (Close, Escape), not when the host closed it (going to another chat, where focus stays where the user clicked). Without `onTogglePanel` the header no longer ends in an empty item (12px more at its right edge than before the search).
+
+## 2026-12-07 — global.css: the search highlight, by hand
+- `global.css`: `::highlight(oc-search)`, the look of a chat search's words in the match shown (a CSS custom highlight the app registers as `oc-search`). Behind the words, `--accent-dim`; in a sent bubble (`[data-bubble-sent]`), whose colour is the accent already, `--bubble-text` at 25% instead. The text keeps its own colour.
+- Used by the app: the web conversation's search in the chat, which highlights its words in the match shown as well as marking the message.
+- Not in the design export: to take back to it.
