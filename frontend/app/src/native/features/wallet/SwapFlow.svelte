@@ -1,12 +1,12 @@
 <!-- Swap (native design notes §3.9 Flows; the plan's 13): You pay (the amount, the token pill: the
      held tokens an exchange swaps, its sheet opened from the pill, which says "Choose" till then;
      the balance and quick picks) over You get (the quoted amount, the token pill: what an exchange
-     has a pool for with it, searched), Max slippage, then Get quote: every supported exchange is
-     asked and the best shown, named, with how many were checked, the rate and the least that will
-     arrive. Swap asks for the PIN (the client's prompt, the shell's PIN sheet), then shows the
+     has a pool for with it, searched), then Get quote: every supported exchange is asked and the
+     best shown, named, with how many were checked, the rate, the slippage (fixed at 2%, #10827) and
+     the least that will arrive. Swap asks for the PIN (the client's prompt, the shell's PIN sheet), then shows the
      three steps, Deposit → Swap → Withdraw, and Done lands on the bought token's page. It's the web's
      swap: SwapForm (shared with both old trees) drives it, with the web's rules (6c: no quote where
-     swapping is restricted, the minimum output from the slippage chosen, a value warning confirmed
+     swapping is restricted, the minimum output at the fixed slippage, a value warning confirmed
      first, exact amounts). A dismissed PIN goes back to the quote; a failure says why. -->
 <script lang="ts">
     import {
@@ -15,13 +15,12 @@
         formatTokens,
         pinNumberResolverStore,
         swapMinimumOut,
+        SWAP_SLIPPAGE_PCT,
         swappableTokensStore,
         type EnhancedTokenDetails,
         type OpenChat,
     } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
-    import ListSectionLabel from "@openchat/ui/src/lib/components/ListSectionLabel.svelte";
-    import SegmentedTabs from "@openchat/ui/src/lib/components/SegmentedTabs.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import TokenAvatar from "@openchat/ui/src/lib/components/TokenAvatar.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
@@ -40,10 +39,8 @@
     import FlowResult from "./FlowResult.svelte";
     import {
         cleanAmount,
-        DEFAULT_SLIPPAGE_INDEX,
         displayValue,
         quickAmount,
-        SLIPPAGES,
         swapCheck,
         swapRate,
         tokenFace,
@@ -69,7 +66,6 @@
     const first = untrack(() => (ledger === undefined ? undefined : $enhancedCryptoLookup.get(ledger)));
     let form = $state<SwapForm | undefined>(first === undefined ? undefined : formFor(first));
     let amountText = $state("");
-    let slippage = $state<number>(DEFAULT_SLIPPAGE_INDEX);
 
     const payId = $derived(form?.inToken.ledger);
     const getId = $derived(form?.outToken?.ledger);
@@ -191,8 +187,12 @@
                 value: checked > 1 ? $_("native.walletFlows.bestOf", { values: { dex, count: checked } }) : dex,
             },
             {
+                label: $_("native.walletFlows.maxSlippage"),
+                value: `${SWAP_SLIPPAGE_PCT.toLocaleString(figures.locale)}%`,
+            },
+            {
                 label: $_("native.walletFlows.minimumReceived"),
-                value: amountOf(swapMinimumOut(quote.amountOut, SLIPPAGES[slippage]), get),
+                value: amountOf(swapMinimumOut(quote.amountOut), get),
             },
         ];
     });
@@ -235,7 +235,7 @@
             token: { symbol: payFace.symbol, mark: payFace.mark, grad: payFace.grad, logo: payFace.logo },
         };
         await pinAction.during(chip, () =>
-            f.swap(SLIPPAGES[slippage], (step) => {
+            f.swap((step) => {
                 progress = { kind: "swapping", step: swapStepIndex(step) };
             }),
         );
@@ -402,16 +402,6 @@
                     <span class="note">{getNote}</span>
                 </div>
             </div>
-
-            <section>
-                <div class="label"><ListSectionLabel label={$_("native.walletFlows.maxSlippage")} /></div>
-                <SegmentedTabs
-                    size="sm"
-                    labels={SLIPPAGES.map((s) => `${s.toLocaleString(figures.locale)}%`)}
-                    selectedIndex={slippage}
-                    dotOnLast={false}
-                    onSelect={(i) => (slippage = i)} />
-            </section>
 
             {#if quote !== undefined}
                 <SummaryRows rows={quoteRows} />
@@ -665,17 +655,6 @@
             background: var(--ink-3);
             mask: var(--icon-arrow-down) center / contain no-repeat;
         }
-    }
-
-    section {
-        flex: none;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-8);
-    }
-
-    .label {
-        padding-inline-start: var(--space-4);
     }
 
     .warning {

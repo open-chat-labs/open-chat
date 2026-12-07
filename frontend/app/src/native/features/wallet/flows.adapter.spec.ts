@@ -1,4 +1,14 @@
-import { BTC_SYMBOL, walletApprovalFee } from "@client";
+import {
+    BTC_SYMBOL,
+    ETHEREUM_NETWORK,
+    LEDGER_CANISTER_CKBTC,
+    LEDGER_CANISTER_CKSOL,
+    LEDGER_CANISTER_ICP,
+    USDC_SYMBOL,
+    walletApprovalFee,
+} from "@client";
+import { sendNetworks } from "@src/logic/wallet/walletSend";
+import type { AddressToken } from "@src/logic/wallet/walletSendFlow";
 import { describe, expect, test } from "vitest";
 import {
     addressParts,
@@ -9,6 +19,7 @@ import {
     sendAvailable,
     sendCheck,
     sendCtaLabel,
+    sendFlowNetworks,
     sendNetwork,
     sendRoute,
     swapCheck,
@@ -148,6 +159,26 @@ describe("Send's button label", () => {
     });
 });
 
+describe("the networks the native Send reaches", () => {
+    test("the ledger's, ICP's and Bitcoin's, but not yet Solana's or an EVM chain's", () => {
+        const token = (ledger: string, symbol: string, oneSec = false): AddressToken => ({
+            ledger,
+            symbol,
+            oneSecEnabled: oneSec,
+            evmContractAddresses: oneSec
+                ? [{ token: symbol, chain: ETHEREUM_NETWORK, address: "0x1" }]
+                : [],
+        });
+        expect(sendFlowNetworks(token(LEDGER_CANISTER_ICP, "ICP"))).toEqual(["icrc", "icp"]);
+        expect(sendFlowNetworks(token(LEDGER_CANISTER_CKBTC, "BTC"))).toEqual(["icrc", "btc"]);
+        expect(sendFlowNetworks(token(LEDGER_CANISTER_CKSOL, "SOL"))).toEqual(["icrc"]);
+        // the web's Send reaches them
+        expect(sendNetworks(token(LEDGER_CANISTER_CKSOL, "SOL"))).toContain("sol");
+        expect(sendNetworks(token("usdc-ledger", USDC_SYMBOL, true))).toContain("eth");
+        expect(sendFlowNetworks(token("usdc-ledger", USDC_SYMBOL, true))).toEqual(["icrc"]);
+    });
+});
+
 describe("Send's button", () => {
     const check = (over: Partial<Parameters<typeof sendCheck>[0]>) =>
         sendCheck({ token: icp, to: julian, amountText: "", max: false, btc: undefined, ...over });
@@ -192,18 +223,32 @@ describe("Send's button", () => {
         expect(check({ to: principal, amountText: "0.0009" }).cta.kind).toBe("send");
     });
 
-    test("BTC to a Bitcoin address waits for the minter, then pays its fee and keeps its minimum", () => {
+    test("BTC to a Bitcoin address waits for the minter, whose fee comes out of what arrives", () => {
         const minter = { fee: 1_000n, minimum: 50_000n };
         expect(check({ token: btc, to: bitcoin, amountText: "0.001" }).cta).toEqual({
             kind: "waiting_fee",
         });
+        const cost = 10n + walletApprovalFee(10n);
         const ok = check({ token: btc, to: bitcoin, amountText: "0.001", btc: minter });
         expect(ok.cta).toEqual({ kind: "send", amount: 100_000n });
-        expect(ok.fee).toBe(10n + walletApprovalFee(10n) + 1_000n);
-        expect(check({ token: btc, to: bitcoin, amountText: "0.0001", btc: minter }).cta).toEqual({
-            kind: "too_small",
-            minimum: 49_000n,
+        // the network's whole take is shown, but only the cost on top leaves the wallet with it
+        expect(ok.fee).toBe(cost + 1_000n);
+        expect(ok.total).toBe(100_000n + cost);
+        expect(check({ token: btc, to: bitcoin, max: true, btc: minter }).cta).toEqual({
+            kind: "send",
+            amount: 1_000_000n - cost,
         });
+    });
+
+    test("BTC under the minter's minimum can't go (the amount typed, as sendPlan has it)", () => {
+        const minter = { fee: 1_000n, minimum: 50_000n };
+        expect(check({ token: btc, to: bitcoin, amountText: "0.00049", btc: minter }).cta).toEqual({
+            kind: "too_small",
+            minimum: 50_000n,
+        });
+        expect(check({ token: btc, to: bitcoin, amountText: "0.0005", btc: minter }).cta.kind).toBe(
+            "send",
+        );
     });
 });
 
@@ -236,9 +281,12 @@ describe("Swap's button", () => {
         expect(check({ amountText: "1.00000001" })).toEqual({ kind: "over_balance" });
     });
 
-    test("three fees or less is too little to swap", () => {
-        expect(check({ amountText: "0.0003" })).toEqual({ kind: "too_small", minimum: 30_000n });
-        expect(check({ amountText: "0.00030001" })).toEqual({ kind: "get_quote" });
+    test("under ten fees is too little to swap (SwapForm's minimum)", () => {
+        expect(check({ amountText: "0.00099999" })).toEqual({
+            kind: "too_small",
+            minimum: 100_000n,
+        });
+        expect(check({ amountText: "0.001", quoted: false }).kind).toBe("get_quote");
     });
 
     test("quote, then swap; a value warning waits to be confirmed", () => {

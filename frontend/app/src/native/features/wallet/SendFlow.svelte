@@ -6,8 +6,9 @@
      then the receipt, "Sending…" then sent, with View in chat for a person and Done, which lands
      on the token's page. The send is the web's (logic/wallet/walletSendFlow: to a person a
      transfer in their DM, to an address a withdrawal, over Bitcoin's own network for BTC to a
-     Bitcoin address, with the ckBTC minter's fee on top); its amounts are exact ledger units (6b
-     invariants). A dismissed PIN goes back to the form; a failure says why in a toast. -->
+     Bitcoin address, the ckBTC minter taking its fee from what arrives); its amounts are exact
+     ledger units (6b invariants). Not yet to a Solana or EVM address (the web's Send since #10825):
+     the recipient sheet doesn't take one (sendFlowNetworks). A dismissed PIN goes back to the form; a failure says why in a toast. -->
 <script lang="ts">
     import {
         allUsersStore,
@@ -54,6 +55,7 @@
         sendAvailable,
         sendCheck,
         sendCtaLabel,
+        sendFlowNetworks,
         sendNetwork,
         sendRoute,
         shortAddress,
@@ -175,7 +177,7 @@
     function quick(pick: QuickPick) {
         if (token === undefined || route === undefined) return;
         if (route === "btc" && btcFees.current === undefined) return;
-        amountText = quickAmount(sendAvailable(token, route, btcFees.current), pick, token.decimals);
+        amountText = quickAmount(sendAvailable(token, route), pick, token.decimals);
         max = pick === 100;
     }
 
@@ -196,10 +198,10 @@
                 principal: () => client.OcIdentityPrincipal,
             },
             (a) => client.isAccountOfMultiUserCanisterUserId(a),
+            sendFlowNetworks,
         ),
     );
-    const takesAddress = (address: string) =>
-        token !== undefined && checkAddress(address, token.symbol);
+    const takesAddress = (address: string) => details !== undefined && checkAddress(address, details);
 
     const contacts = $derived(sendContacts(directChatUsers($serverDirectChatsStore, $allUsersStore)));
     const btcLedger = $derived(
@@ -223,7 +225,7 @@
         max = false;
         // an address the new token can't reach is dropped
         const details = $enhancedCryptoLookup.get(id);
-        if (to?.kind === "address" && (details === undefined || !checkAddress(to.address, details.symbol))) {
+        if (to?.kind === "address" && (details === undefined || !checkAddress(to.address, details))) {
             to = undefined;
         }
     }
@@ -287,7 +289,7 @@
                     network: sendNetwork(route),
                     memo: person ? memo.trim() : undefined,
                 },
-                details.symbol === BTC_SYMBOL ? btcFees.current : undefined,
+                { btc: details.symbol === BTC_SYMBOL ? btcFees.current : undefined },
             ),
         );
         busy = false;

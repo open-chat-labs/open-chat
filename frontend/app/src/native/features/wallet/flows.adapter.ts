@@ -7,10 +7,13 @@ import {
     amountUnits,
     minimumSend,
     sendCost,
+    sendNetworks,
     type BtcWithdrawal,
 } from "@src/logic/wallet/walletSend";
-import { addressNetwork } from "@src/utils/cryptoAddress";
+import type { AddressToken } from "@src/logic/wallet/walletSendFlow";
+import { addressNetwork, type AddressNetwork } from "@src/utils/cryptoAddress";
 import { searchContacts, type Recipient, type SendContact } from "@src/logic/wallet/walletFlows";
+import { SWAP_MIN_FEES } from "@src/logic/wallet/swapForm.svelte";
 import type { WalletToken } from "@openchat/ui/src/lib/types";
 import { currencyRates, formatMoney, walletTokenId } from "@openchat/ui/src/lib/wallet";
 import type { WalletFigures } from "./wallet.adapter";
@@ -86,6 +89,15 @@ export type SendRoute = "person" | "address" | "btc";
 export function sendRoute(symbol: string, to: SendTo): SendRoute {
     if (to.kind === "person") return "person";
     return symbol === BTC_SYMBOL && addressNetwork(to.address) === "btc" ? "btc" : "address";
+}
+
+/**
+ * The networks the native Send reaches for a token: walletSend's, but not yet a Solana or EVM
+ * address (the web's Send picks the route and shows the minter's fee for those, #10825; this Send
+ * has no step for it yet).
+ */
+export function sendFlowNetworks(token: AddressToken): AddressNetwork[] {
+    return sendNetworks(token).filter((n) => n !== "sol" && n !== "eth");
 }
 
 /** The network Send asks for (walletSend's SendRequest): "btc" for Bitcoin's own, else the ledger's. */
@@ -178,9 +190,12 @@ export function sendCtaLabel(
 
 /**
  * Send's form as it stands: the button, and the fee and total its rows show (once there's a token
- * and a recipient; the fee is the route's, from the ledger, never the form's: 6b invariant 2). Max
- * sends what's left after the fee. Under the least a send may be (ten fees to a person, the ckBTC
- * minter's minimum to a Bitcoin address) can't go, as sendPlan refuses it.
+ * and a recipient; the fee is the route's, from the ledger, never the form's: 6b invariant 2). The
+ * fee row is everything the network takes, as the web's Send shows it: what the route costs on top
+ * and, over Bitcoin's own network, the minter's fee, which comes out of what arrives (#10827
+ * invariant 1); the total is what leaves the wallet, the amount and the cost on top. Max sends what's
+ * left after that cost. Under the least a send may be (ten fees to a person, the ckBTC minter's
+ * minimum to a Bitcoin address) can't go, as sendPlan refuses it.
  */
 export function sendCheck(input: {
     token: FlowToken | undefined;
@@ -198,8 +213,9 @@ export function sendCheck(input: {
     if (route === "btc" && input.btc === undefined) {
         return { cta: { kind: "waiting_fee" }, fee: undefined, total: undefined };
     }
-    const fee = sendCost(token, route, input.btc);
-    const amount = input.max ? token.balance - fee : amountUnits(input.amountText, token.decimals);
+    const cost = sendCost(token, route);
+    const fee = route === "btc" && input.btc !== undefined ? cost + input.btc.fee : cost;
+    const amount = input.max ? token.balance - cost : amountUnits(input.amountText, token.decimals);
     if (amount <= 0n) {
         return {
             cta: input.max ? { kind: "over_balance" } : { kind: "enter_amount" },
@@ -207,24 +223,20 @@ export function sendCheck(input: {
             total: undefined,
         };
     }
-    const total = amount + fee;
+    const total = amount + cost;
     if (total > token.balance) return { cta: { kind: "over_balance" }, fee, total };
     if (route === "person" && amount < minimumSend(token)) {
         return { cta: { kind: "too_small", minimum: minimumSend(token) }, fee, total };
     }
-    if (route === "btc" && input.btc !== undefined && amount + input.btc.fee < input.btc.minimum) {
-        return {
-            cta: { kind: "too_small", minimum: input.btc.minimum - input.btc.fee },
-            fee,
-            total,
-        };
+    if (route === "btc" && input.btc !== undefined && amount < input.btc.minimum) {
+        return { cta: { kind: "too_small", minimum: input.btc.minimum }, fee, total };
     }
     return { cta: { kind: "send", amount }, fee, total };
 }
 
-/** What a send can spend: the balance less the route's fee (the quick picks' whole). */
-export function sendAvailable(token: FlowToken, route: SendRoute, btc?: BtcWithdrawal): bigint {
-    const left = token.balance - sendCost(token, route, btc);
+/** What a send can spend: the balance less what the route costs on top (the quick picks' whole). */
+export function sendAvailable(token: FlowToken, route: SendRoute): bigint {
+    const left = token.balance - sendCost(token, route);
     return left > 0n ? left : 0n;
 }
 
@@ -242,8 +254,8 @@ export type SwapCta =
 
 /**
  * Swap's form as it stands. The amount is everything that leaves the wallet (the approve and pull
- * fees come out of it), so Max is the whole balance and three fees or less is too little to swap,
- * as the web's Swap has it. No quote is asked for where swapping is restricted (6c invariant 1); a
+ * fees come out of it), so Max is the whole balance, and under `SWAP_MIN_FEES` fees is too little
+ * to swap, as SwapForm has it (#10827 invariant 2). No quote is asked for where swapping is restricted (6c invariant 1); a
  * quote with a value warning waits for the user to confirm it (6c's value warning).
  */
 export function swapCheck(input: {
@@ -262,8 +274,8 @@ export function swapCheck(input: {
     const amount = amountUnits(input.amountText, from.decimals);
     if (amount <= 0n) return { kind: "enter_amount" };
     if (amount > from.balance) return { kind: "over_balance" };
-    if (amount <= 3n * from.transferFee)
-        return { kind: "too_small", minimum: 3n * from.transferFee };
+    const minimum = BigInt(SWAP_MIN_FEES) * from.transferFee;
+    if (amount < minimum) return { kind: "too_small", minimum };
     if (input.quoting) return { kind: "getting_quote" };
     if (!input.quoted) return { kind: "get_quote" };
     if (input.warning && !input.warningConfirmed) return { kind: "confirm_warning" };
@@ -280,7 +292,3 @@ export function swapRate(
     if (amountIn <= 0n) return 0;
     return Number(amountOut) / 10 ** decimalsOut / (Number(amountIn) / 10 ** decimalsIn);
 }
-
-/** The max slippages Swap offers, in percent; 1% to start with (the prototype's). */
-export const SLIPPAGES = [0.5, 1, 2, 3] as const;
-export const DEFAULT_SLIPPAGE_INDEX = 1;
