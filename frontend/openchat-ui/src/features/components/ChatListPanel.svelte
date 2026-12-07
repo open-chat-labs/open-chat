@@ -560,7 +560,7 @@
     grid-template-columns: max-content;
   }
 
-  // the list scrolls (or, with scrollTabs, the scroller holding the tabs and the list), its bar in the panel's right
+  // the list scrolls (or, with scrollTabs, the scroller holding the tabs and the list), its bar in the panel's end
   // padding beside the rows rather than in their width: the rows end where the search field does, and a bar
   // showing, hiding or taking no room (overlay bars) moves nothing. The gutter is kept whether or not the rows
   // overflow, and `--scrollbar-gutter` is its width (scrollbarGutter): the scroller reaches into the padding by at
@@ -575,8 +575,8 @@
     flex-direction: column;
     overflow-y: auto;
     scrollbar-gutter: stable;
-    margin-right: calc(-1 * max(var(--panel-pad), var(--gutter)));
-    padding-right: calc(max(var(--panel-pad), var(--gutter)) - var(--gutter));
+    margin-inline-end: calc(-1 * max(var(--panel-pad), var(--gutter)));
+    padding-inline-end: calc(max(var(--panel-pad), var(--gutter)) - var(--gutter));
   }
 
   .list {
@@ -585,16 +585,17 @@
 
   // scrollTabs: the tabs and the list in one scroller, as far apart as in the panel. It starts a little further
   // below the search (--space-4 more), so the rows don't go out of sight right under the field, and the tabs sit
-  // --space-8 further down: the --space-4 inside, and on the left, is room for their plate's shadow (.tab-rows),
-  // which the scroller would otherwise clip. On the right the room is the padding's, none when the bar fills it, so
-  // the shadow's edge there mustn't make the scroller scroll sideways
+  // --space-8 further down: the --space-4 inside, and at the start, is room for their plate's shadow (.tab-rows),
+  // which the scroller would otherwise clip. At the end the room is the padding's, none when the bar fills it, so
+  // the shadow's edge there mustn't make the scroller scroll sideways. Logical sides throughout: in a right-to-left
+  // page the bar and its gutter are on the left
   .scroller {
     overflow-x: hidden;
     gap: var(--space-10);
     margin-top: var(--space-4);
     padding-top: var(--space-4);
-    margin-left: calc(-1 * var(--space-4));
-    padding-left: var(--space-4);
+    margin-inline-start: calc(-1 * var(--space-4));
+    padding-inline-start: var(--space-4);
 
     > * {
       flex: none;
@@ -603,8 +604,8 @@
     > .list {
       overflow: visible;
       scrollbar-gutter: auto;
-      margin-right: 0;
-      padding-right: 0;
+      margin-inline-end: 0;
+      padding-inline-end: 0;
     }
 
     > .empty {

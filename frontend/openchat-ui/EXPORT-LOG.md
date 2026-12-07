@@ -1754,3 +1754,4 @@
 - `meta.json` updated.
 - Used by the app: the web tree's chat list and a community's channels (the user's request, polish of #10897), and its skeleton.
 - Not in the design export, whose tabs stay above the list: to take back to it.
+- Also, after review: the list's gutter and the tab plate's room use logical sides (`margin-inline-end`, `padding-inline-start` …), so in a right-to-left page the bar and its space are on the left, the rows still line up with the search field and no thumb sits over the avatars. `scrollbarGutter`'s width doesn't depend on the side.
