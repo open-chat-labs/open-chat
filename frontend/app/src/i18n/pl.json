@@ -3053,7 +3053,7 @@
                 "note": "Stuknij kanał, aby go edytować."
             },
             "userGroups": {
-                "intro": "Wspomnij całą grupę członków naraz jej @nazwą.",
+                "intro": "Członkowie mogą wspomnieć całą grupę naraz, np. @builders.",
                 "none": "Nie ma jeszcze grup użytkowników.",
                 "new": "Nowa grupa użytkowników",
                 "edit": "Edytuj grupę użytkowników",

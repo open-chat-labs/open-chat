@@ -2961,7 +2961,7 @@
                 "note": "Tap a channel to edit it."
             },
             "userGroups": {
-                "intro": "Mention a whole group of members at once by its @name.",
+                "intro": "Members can mention a whole group at once, like @builders.",
                 "none": "No user groups yet.",
                 "new": "New user group",
                 "edit": "Edit user group",

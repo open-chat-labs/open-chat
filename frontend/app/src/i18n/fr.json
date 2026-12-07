@@ -3053,7 +3053,7 @@
                 "note": "Touchez une chaîne pour la modifier."
             },
             "userGroups": {
-                "intro": "Mentionnez tout un groupe de membres d'un coup avec son @nom.",
+                "intro": "Les membres peuvent mentionner tout un groupe d'un coup, comme @builders.",
                 "none": "Pas encore de groupe d'utilisateurs.",
                 "new": "Nouveau groupe d'utilisateurs",
                 "edit": "Modifier le groupe d'utilisateurs",

@@ -3053,7 +3053,7 @@
                 "note": "Chạm vào một kênh để chỉnh sửa."
             },
             "userGroups": {
-                "intro": "Nhắc đến cả một nhóm thành viên cùng lúc bằng @tên của nhóm.",
+                "intro": "Thành viên có thể nhắc đến cả một nhóm cùng lúc, như @builders.",
                 "none": "Chưa có nhóm người dùng nào.",
                 "new": "Nhóm người dùng mới",
                 "edit": "Chỉnh sửa nhóm người dùng",
