@@ -62,6 +62,8 @@ export class ChatSearch {
     #answered = $state(false);
     // what was last searched for: typing the same again doesn't search again
     #searched = "";
+    // its words, mentions taken out
+    #term = "";
     // which search is the latest: a response to an earlier one (even for the same text, from
     // before the search ended and was opened again, in another chat say) is dropped
     #generation = 0;
@@ -90,6 +92,14 @@ export class ChatSearch {
         return this.#answered && this.#matches.length === 0;
     }
 
+    /**
+     * The words of the search under way or done, mentions taken out ("" while there's none):
+     * what a match shown has in it, to highlight.
+     */
+    get term(): string {
+        return this.#term;
+    }
+
     /** Whether `text` is what was last searched for. */
     searched(text: string): boolean {
         return this.#searched === text;
@@ -114,6 +124,7 @@ export class ChatSearch {
         this.#searched = text;
         const { term, mentions } = searchTerms(text, this.#options.group, this.#options.lookup);
         if (term.length < MIN_TERM && mentions.length === 0) return;
+        this.#term = term;
         this.#searching = true;
         try {
             const found = await this.#options.search(term.toLowerCase(), mentions);
@@ -174,6 +185,7 @@ export class ChatSearch {
     }
 
     #clear() {
+        this.#term = "";
         this.#matches = [];
         this.#answered = false;
         this.#current = 0;

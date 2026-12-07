@@ -145,6 +145,27 @@ describe("a search in a chat", () => {
         expect(options.onGoTo).toHaveBeenLastCalledWith(2);
     });
 
+    test("says the words of what's shown, mentions taken out, as each match is shown", async () => {
+        const terms: string[] = [];
+        const options = {
+            search: vi.fn(async () => [match(1, 4), match(7, 5)]),
+            group: true,
+            lookup: (name: string) => ({ ann: "u1" })[name],
+            onGoTo: vi.fn(() => terms.push(search.term)),
+        } satisfies ChatSearchOptions;
+        const search = new ChatSearch(options);
+        expect(search.term).toBe("");
+        await search.search("@ann Hello");
+        expect(search.term).toBe(" Hello");
+        search.older(false);
+        // a new search unmarks the old match with no words: they're the new search's only after
+        expect(terms).toEqual(["", " Hello", " Hello"]);
+        await search.search("hi");
+        expect(search.term).toBe("");
+        search.dispose();
+        expect(search.term).toBe("");
+    });
+
     test("a failed search shows nothing, and ending it unmarks the match", async () => {
         const { search, options } = setup("failed");
         await search.search("hello");

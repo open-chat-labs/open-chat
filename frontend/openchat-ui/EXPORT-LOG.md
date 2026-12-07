@@ -1726,3 +1726,8 @@
 - Also, by hand after review: the field grows from a header button's 38px (`--control-header`), not 34px; in a narrow header it keeps at least 300px for itself and its buttons (less only if the header can't give it), the name giving way, and below a 480px header the avatar stands alone (the header's width, bound: a container query's layout containment would trap the ⋯ menu's z-index).
 - Also, after review: as the search closes, focus goes back to what opened it (the search action), not to the page. Escape closes it from the field or any of its buttons; Enter steps only from the field; neither acts while an IME is composing.
 - Also, after a second review: focus goes back to the search action only when the user closed the search (Close, Escape), not when the host closed it (going to another chat, where focus stays where the user clicked). Without `onTogglePanel` the header no longer ends in an empty item (12px more at its right edge than before the search).
+
+## 2026-12-07 — global.css: the search highlight, by hand
+- `global.css`: `::highlight(oc-search)`, the look of a chat search's words in the match shown (a CSS custom highlight the app registers as `oc-search`). Behind the words, `--accent-dim`; in a sent bubble (`[data-bubble-sent]`), whose colour is the accent already, `--bubble-text` at 25% instead. The text keeps its own colour.
+- Used by the app: the web conversation's search in the chat, which highlights its words in the match shown as well as marking the message.
+- Not in the design export: to take back to it.

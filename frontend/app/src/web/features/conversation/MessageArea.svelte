@@ -306,6 +306,7 @@
     import { toggleReaction } from "@src/logic/conversation/reaction";
     import { askToSignIn, signInFirst } from "@src/logic/auth/guestPass";
     import { observeRead } from "@src/core/observeRead";
+    import { searchHighlight } from "@src/actions/searchHighlight";
     import { stickyDateTop } from "@src/core/stickyDateTop";
     import { pollVotesList, votePoll } from "@src/logic/conversation/pollVote";
     import { swapProgress, swapTimeline, withoutLinks } from "@src/logic/conversation/swapProgress";
@@ -1090,25 +1091,41 @@
     // the message replied to or edited, if it's here (a private reply quotes another chat's)
     const composingIndex = $derived(composingMessageIndex(draft, context));
 
-    // where the header's search last marked a match, and which
-    let searchMarked: { context: MessageContext; index: number } | undefined;
+    // where the header's search last marked a match, which, and the words searched for in it
+    type SearchMarked = { context: MessageContext; index: number; term: string };
+    let searchMarked = $state.raw<SearchMarked | undefined>();
 
     /**
-     * Shows a match of the header's search, kept marked; -1 unmarks it (a new search, the search
-     * ended). Unmarking isn't a navigation, so it doesn't cancel one under way (a reply quote's
-     * or a pin's jump still loading as the search moves on).
+     * Shows a match of the header's search, kept marked, with the search's words (`term`,
+     * mentions taken out) highlighted in it; -1 unmarks it (a new search, the search ended).
+     * Unmarking isn't a navigation, so it doesn't cancel one under way (a reply quote's or a
+     * pin's jump still loading as the search moves on).
      */
-    export function showSearchMatch(messageIndex: number): void {
+    export function showSearchMatch(messageIndex: number, term: string): void {
         if (messageIndex < 0) {
             clearSearchMatch();
             return;
         }
-        const marked = { context, index: messageIndex };
+        const marked = { context, index: messageIndex, term };
         searchMarked = marked;
         void markSearchMatch(marked);
     }
 
-    async function markSearchMatch(marked: { context: MessageContext; index: number }) {
+    /**
+     * The search's words to highlight in a row's text: only in the match shown, while it's still
+     * marked (another navigation, a reply quote's jump say, unmarks it).
+     */
+    function searchTermIn(where: MessageContext, index: number, focusIndex: number | undefined) {
+        const marked = searchMarked;
+        return marked !== undefined &&
+            marked.index === index &&
+            focusIndex === index &&
+            messageContextsEqual(marked.context, where)
+            ? marked.term
+            : undefined;
+    }
+
+    async function markSearchMatch(marked: SearchMarked) {
         await list?.scrollToMessageIndex(marked.context, marked.index, true);
         // the search moved on (or ended) while this match was still loading: not marked after all
         const now = searchMarked;
@@ -2196,9 +2213,19 @@
                  own, its words (a reminder's notes, the referral card's link) -->
             {#snippet body()}
                 {#if markdown !== undefined}
-                    <Markdown
-                        text={markdown}
-                        inline={content.kind === "text_content" ? !msg.blockLevelMarkdown : false} />
+                    <!-- the header search's words highlighted in the match shown (its text only,
+                         not a quoted reply's, nor the sender's name) -->
+                    <span
+                        class="searched"
+                        use:searchHighlight={failed
+                            ? undefined
+                            : searchTermIn(where, msg.messageIndex, args.focusIndex)}>
+                        <Markdown
+                            text={markdown}
+                            inline={content.kind === "text_content"
+                                ? !msg.blockLevelMarkdown
+                                : false} />
+                    </span>
                 {/if}
                 {#if content.kind === "user_referral_card"}
                     <!-- the referral card's link to copy, and its QR code, as the profile's
@@ -2703,6 +2730,11 @@
             width: 100%;
             height: 100%;
         }
+    }
+
+    /* only something to highlight in: no box of its own */
+    .searched {
+        display: contents;
     }
 
     /* the old UI's markdown, inside the bubble's own text: no outer spacing */

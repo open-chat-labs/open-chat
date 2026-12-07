@@ -219,7 +219,9 @@
             return found === undefined ? undefined : (userOrUserGroupId(found) ?? "");
         },
         onGoTo: (index) => {
-            if (searchFor !== undefined && searchFor === chatKey) area?.showSearchMatch(index);
+            if (searchFor !== undefined && searchFor === chatKey) {
+                area?.showSearchMatch(index, search.term);
+            }
         },
     });
     onDestroy(() => search.dispose());
