@@ -1,3 +1,10 @@
+import {
+    channelVisibilityProblem,
+    defaultChatRules,
+    type CandidateGroupChat,
+    type CommunityIdentifier,
+    type CommunitySummary,
+} from "@client";
 import type { UpdateGroupState } from "@src/logic/groupOrCommunity/group.svelte";
 
 // Create group's draft, held while its screen is open, for the pages it pushes over itself (its
@@ -19,4 +26,42 @@ export function holdNewGroup(draft: UpdateGroupState): () => void {
 /** The draft of the newest Create group open, if one is. */
 export function newGroupDraft(): UpdateGroupState | undefined {
     return held[held.length - 1];
+}
+
+/**
+ * A new channel's blank in `community`, made from the client's blank group (`blank`). The client's
+ * own blank channel is in the community the chat list shows, but New channel can be pushed from
+ * the Channels page of another (a community opened from the switcher's long-press), so the channel
+ * is put in `community` here: its id, its level, a channel's default rules in place of a
+ * group's, and the visibility it starts with (`isPublic`, `newChannelVisibility`). Undefined if
+ * there's no blank to start from.
+ */
+export function newChannelCandidate(
+    blank: CandidateGroupChat | undefined,
+    community: CommunityIdentifier,
+    isPublic: boolean,
+): CandidateGroupChat | undefined {
+    if (blank === undefined) return undefined;
+    return {
+        ...blank,
+        id: { kind: "channel", communityId: community.communityId, channelId: 0 },
+        level: "channel",
+        rules: { ...defaultChatRules("channel"), newVersion: false },
+        public: isPublic,
+    };
+}
+
+/**
+ * Whether a new channel starts public, and whether that's fixed: the community's permissions may
+ * let the user make only public channels, or only private ones (the web's
+ * `channelVisibilityProblem`). Then it starts as the one they may make and can't be switched
+ * (Public channel read only); with both, it starts private, as the client's blank does. With
+ * neither (New channel isn't offered then), it starts private and the create says why it can't.
+ */
+export type NewChannelVisibility = { isPublic: boolean; fixed: boolean };
+
+export function newChannelVisibility(community: CommunitySummary): NewChannelVisibility {
+    const mayPublic = channelVisibilityProblem(community, true) === undefined;
+    const mayPrivate = channelVisibilityProblem(community, false) === undefined;
+    return { isPublic: mayPublic && !mayPrivate, fixed: mayPublic !== mayPrivate };
 }

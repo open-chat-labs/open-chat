@@ -3047,6 +3047,35 @@
                     "createPrivateChannel": "Tạo kênh riêng tư",
                     "manageUserGroups": "Quản lý nhóm người dùng"
                 }
+            },
+            "channels": {
+                "note": "Chạm vào một kênh để chỉnh sửa.",
+                "public": "Công khai",
+                "private": "Riêng tư",
+                "add": "Thêm kênh",
+                "none": "Bạn chưa tham gia kênh nào của cộng đồng này."
+            },
+            "userGroups": {
+                "intro": "Thành viên có thể nhắc đến cả một nhóm cùng lúc, như @builders.",
+                "notSelected": "Mở cộng đồng để xem ai trong các nhóm của nó hoặc để thay đổi chúng.",
+                "none": "Chưa có nhóm người dùng nào.",
+                "new": "Nhóm người dùng mới",
+                "edit": "Chỉnh sửa nhóm người dùng",
+                "members": "{count, plural, other {# thành viên}}",
+                "namePlaceholder": "tên",
+                "nameHint": "Thành viên nhắc đến nhóm bằng tên của nhóm.",
+                "mention": "Được nhắc đến là {mention}",
+                "nameReserved": "{mention} đã có ý nghĩa khi được nhắc đến. Hãy chọn tên khác.",
+                "nameTaken": "Đã có nhóm người dùng khác dùng tên này.",
+                "noMembers": "Chưa có ai",
+                "search": "Tìm thành viên trong cộng đồng",
+                "create": "Tạo nhóm người dùng",
+                "delete": "Xóa nhóm người dùng",
+                "deleteTitle": "Xóa nhóm người dùng này?",
+                "deleteMessage": "{name} sẽ bị xóa và không thể được nhắc đến nữa.",
+                "deleted": "Đã xóa {name}",
+                "confirmDelete": "Xóa",
+                "people": "Thành viên cộng đồng"
             }
         },
         "explore": {
@@ -3293,7 +3322,9 @@
                 "creating": "Đang tạo…",
                 "done": "Xong",
                 "discardTitle": "Bỏ nhóm này?",
-                "discardMessage": "Những gì bạn đã nhập sẽ không được giữ."
+                "discardMessage": "Những gì bạn đã nhập sẽ không được giữ.",
+                "createChannel": "Tạo kênh",
+                "discardChannelTitle": "Bỏ kênh này?"
             }
         },
         "activity": {

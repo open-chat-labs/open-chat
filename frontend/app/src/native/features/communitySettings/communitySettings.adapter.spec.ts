@@ -18,6 +18,10 @@ import {
     communityRoleOf,
     communityRoleOptions,
     communitySettingsReady,
+    userGroupPeople,
+    heldUserGroups,
+    userGroupRows,
+    userGroupsView,
 } from "./communitySettings.adapter";
 
 const t = (key: string, values?: Record<string, string | number>) =>
@@ -59,7 +63,10 @@ describe("Edit community's checks", () => {
         expect(communityDraftSavable(community(), false)).toBe(false);
         expect(communityDraftSavable(community({ name: " ab " }), true)).toBe(false);
         expect(
-            communityDraftSavable(community({ description: "a".repeat(MAX_DESC_LENGTH + 1) }), true),
+            communityDraftSavable(
+                community({ description: "a".repeat(MAX_DESC_LENGTH + 1) }),
+                true,
+            ),
         ).toBe(false);
     });
 });
@@ -120,5 +127,89 @@ describe("a community's permissions", () => {
             changeRoles: ROLE_ADMIN,
         };
         expect(changedCommunityPermissions(permissions)).toBe(2);
+    });
+});
+
+describe("user groups", () => {
+    const summaries = new Map([
+        [1, { kind: "user_group" as const, id: 1, name: "devs", memberCount: 4 }],
+    ]);
+    const groups = [{ id: 1, name: "devs", members: new Set(["a", "b", "c"]) }];
+    const held = { kind: "held" as const, groups };
+
+    test("the selected community's, once its details are in", () => {
+        expect(heldUserGroups("c1", "c1", "c1", groups)).toEqual(held);
+        expect(heldUserGroups("c1", "c1", undefined, groups)).toEqual({ kind: "loading" });
+        expect(heldUserGroups("c1", "c1", "c2", groups)).toEqual({ kind: "loading" });
+        expect(heldUserGroups("c1", "c2", "c2", groups)).toEqual({ kind: "not_selected" });
+        expect(heldUserGroups("c1", undefined, undefined, groups)).toEqual({
+            kind: "not_selected",
+        });
+    });
+
+    test("the selected community's, held in full, open, and may be made by those who may", () => {
+        expect(userGroupsView({ userGroups: summaries }, held, true)).toEqual({
+            kind: "groups",
+            groups: [{ id: 1, name: "devs", count: 3 }],
+            open: true,
+            create: true,
+        });
+        expect(userGroupsView({ userGroups: summaries }, held, false)).toMatchObject({
+            open: true,
+            create: false,
+        });
+    });
+
+    // Invariant: a group's page is never opened for a community that isn't selected: the client
+    // holds the selected one's groups, so it would be another community's group
+    test("a community not selected: its own groups, listed only", () => {
+        expect(userGroupsView({ userGroups: summaries }, { kind: "not_selected" }, true)).toEqual({
+            kind: "groups",
+            groups: [{ id: 1, name: "devs", count: 4 }],
+            open: false,
+            create: false,
+        });
+    });
+
+    // not "No user groups yet", nor New user group, before the groups are known
+    test("loading while the selected community's details aren't in", () => {
+        expect(userGroupsView({ userGroups: summaries }, { kind: "loading" }, true)).toEqual({
+            kind: "loading",
+        });
+    });
+
+    test("the page's rows: as they're mentioned, with their size, by name", () => {
+        const rows = userGroupRows(
+            [
+                { id: 2, name: "mods", count: 2 },
+                { id: 1, name: "devs", count: 1 },
+            ],
+            t,
+        );
+        expect(rows).toEqual([
+            {
+                id: 1,
+                mention: "@devs",
+                members: 'native.communitySettings.userGroups.members {"count":1}',
+            },
+            {
+                id: 2,
+                mention: "@mods",
+                members: 'native.communitySettings.userGroups.members {"count":2}',
+            },
+        ]);
+    });
+
+    test("the people offered: the members matching, by name", () => {
+        const members = [
+            { userId: "b", username: "zed", displayName: "Bea" },
+            { userId: "a", username: "amy" },
+            { userId: "c", username: "cat" },
+        ];
+        expect(userGroupPeople(members, () => true).map((m) => m.userId)).toEqual(["a", "b", "c"]);
+        expect(userGroupPeople(members, (m) => m.username !== "cat").map((m) => m.userId)).toEqual([
+            "a",
+            "b",
+        ]);
     });
 });

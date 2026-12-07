@@ -28,6 +28,7 @@ This file lists only what needs significant design work or a product decision be
 - **Native wallet: Recipients and Scan QR.** The address book (`/wallet/recipients`) has no native screen in the notes or the plan's 13, so its URL shows a placeholder; Send's recipient sheet offers the saved addresses the token can reach. Native Send has no Scan QR (the web's has): an address is typed or pasted.
 - **Native Swap's value warning.** A quote's value warning is confirmed with a checkbox above the button (`TODO(design)` in `SwapFlow`): the 6c invariant needs a confirmation, and the design has no place for one.
 - **Native PIN sheet: forgotten PIN, and setting one.** The sheet's only way out is closing it (the web's prompt offers "I've forgotten my PIN", which signs in again, S3), and there's no native screen to set or change the PIN (wallet settings aren't designed: see above).
+- **Native user group editor.** A community's user group page (name, members picked from the community, Delete, the read-only view) is built without a layout in the plan (`UserGroupScreen`): #10919.
 - **Native daily puzzle leaderboard.** None in the native design, so a fully solved day opens the result instead.
 - **Achievement icons.** Native shows each achievement's group icon (`ACHIEVEMENT_GROUPS`); the prototype draws one per achievement. Needs the icons drawn.
 - **Pinned messages from a chat's details** (native). The plan has no way there; a design brief is owed (2026-11-10).

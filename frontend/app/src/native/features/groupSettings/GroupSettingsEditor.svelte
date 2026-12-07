@@ -10,7 +10,7 @@
         anonUserStore,
         candidateGroupFromChat,
         chatIdentifierToString,
-        selectedCommunitySummaryStore,
+        communitiesStore,
         type MultiUserChat,
         type OpenChat,
         type VersionedRules,
@@ -55,7 +55,12 @@
     const client = getContext<OpenChat>("client");
     const t = (key: string, values?: Record<string, string | number>) => $_(key, { values });
 
-    const community = $derived(chat.kind === "channel" ? $selectedCommunitySummaryStore : undefined);
+    // a channel's own community: one edited from its Channels page may not be the selected one's
+    const community = $derived(
+        chat.kind === "channel"
+            ? $communitiesStore.get({ kind: "community", communityId: chat.id.communityId })
+            : undefined,
+    );
     const access = $derived(chatManageAccess(client, chat, community, $anonUserStore));
     const ALL: ReadOnlySetting[] = ["gates", "rules", "permissions", "disappearing", "visibility"];
     const readOnly = $derived(access.kind === "edit" ? access.readOnly : ALL);

@@ -3047,6 +3047,35 @@
                     "createPrivateChannel": "إنشاء قنوات خاصة",
                     "manageUserGroups": "إدارة مجموعات المستخدمين"
                 }
+            },
+            "channels": {
+                "note": "اضغط على قناة لتعديلها.",
+                "public": "عامة",
+                "private": "خاصة",
+                "add": "إضافة قناة",
+                "none": "لست في أي من قنواتها بعد."
+            },
+            "userGroups": {
+                "intro": "يمكن للأعضاء ذكر مجموعة كاملة دفعة واحدة، مثل ‎@builders.",
+                "notSelected": "افتح المجتمع لترى من في مجموعاته أو لتغييرها.",
+                "none": "لا توجد مجموعات مستخدمين بعد.",
+                "new": "مجموعة مستخدمين جديدة",
+                "edit": "تعديل مجموعة المستخدمين",
+                "members": "{count, plural, one {عضو واحد} other {# أعضاء}}",
+                "namePlaceholder": "الاسم",
+                "nameHint": "يذكر الأعضاء المجموعة باسمها.",
+                "mention": "تُذكر باسم {mention}",
+                "nameReserved": "{mention} له معنى بالفعل عند الإشارة. اختر اسمًا آخر.",
+                "nameTaken": "هناك مجموعة مستخدمين أخرى بهذا الاسم.",
+                "noMembers": "لا أحد فيها بعد",
+                "search": "ابحث في أعضاء المجتمع",
+                "create": "إنشاء مجموعة مستخدمين",
+                "delete": "حذف مجموعة المستخدمين",
+                "deleteTitle": "حذف مجموعة المستخدمين هذه؟",
+                "deleteMessage": "ستُحذف {name} ولن يمكن ذكرها بعد الآن.",
+                "deleted": "تم حذف {name}",
+                "confirmDelete": "حذف",
+                "people": "أعضاء المجتمع"
             }
         },
         "explore": {
@@ -3293,7 +3322,9 @@
                 "creating": "جارٍ الإنشاء…",
                 "done": "تم",
                 "discardTitle": "تجاهل هذه المجموعة؟",
-                "discardMessage": "لن يُحفظ ما أدخلته."
+                "discardMessage": "لن يُحفظ ما أدخلته.",
+                "createChannel": "إنشاء قناة",
+                "discardChannelTitle": "تجاهل هذه القناة؟"
             }
         },
         "activity": {

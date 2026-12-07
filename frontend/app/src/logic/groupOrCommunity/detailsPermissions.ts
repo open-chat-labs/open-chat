@@ -1,5 +1,7 @@
 import {
+    canDeleteGroup,
     hasOwnerRights,
+    isFrozen,
     ROLE_NONE,
     type ChatSummary,
     type CommunitySummary,
@@ -43,7 +45,10 @@ const nothing: DetailsPermissions = {
 
 /**
  * A group's or channel's details: nothing for a guest, nor in a frozen chat or community. A
- * private channel's members are added, not invited.
+ * private channel's members are added, not invited. Whether it's frozen and may be deleted is read
+ * from the chat itself as well as through the client: the client's `isChatFrozen` and
+ * `canDeleteGroup` look the chat up among those the chat list's scope holds, which a channel of a
+ * community opened from the native switcher's long-press (its Channels page's Edit) isn't among.
  */
 export function chatDetailsPermissions(
     client: OpenChat,
@@ -52,13 +57,14 @@ export function chatDetailsPermissions(
     anon: boolean,
 ): DetailsPermissions {
     const frozen =
+        isFrozen(chat) ||
         client.isChatFrozen(chat.id) ||
         (community !== undefined && client.isCommunityFrozen(community.id));
     if (anon || frozen) return nothing;
     const canInviteUsers = client.canInviteUsers(chat.id);
     return {
         canEdit: client.canEditGroupDetails(chat.id),
-        canDelete: client.canDeleteGroup(chat.id),
+        canDelete: client.canDeleteGroup(chat.id) || canDeleteGroup(chat),
         canInvite: canInviteUsers && (chat.kind !== "channel" || !client.isChatPrivate(chat)),
         // as the old header menu offered it (`public || canInviteUsers`), and adding members
         canOpenInvite: chat.public || canInviteUsers || client.canAddMembers(chat.id),

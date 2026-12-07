@@ -3047,6 +3047,35 @@
                     "createPrivateChannel": "Creare canali privati",
                     "manageUserGroups": "Gestire i gruppi di utenti"
                 }
+            },
+            "channels": {
+                "note": "Tocca un canale per modificarlo.",
+                "public": "Pubblico",
+                "private": "Privato",
+                "add": "Aggiungi canale",
+                "none": "Non sei ancora in nessuno dei suoi canali."
+            },
+            "userGroups": {
+                "intro": "I membri possono menzionare un intero gruppo in una volta, come @builders.",
+                "notSelected": "Apri la community per vedere chi è nei suoi gruppi o per modificarli.",
+                "none": "Ancora nessun gruppo di utenti.",
+                "new": "Nuovo gruppo di utenti",
+                "edit": "Modifica gruppo di utenti",
+                "members": "{count, plural, one {# membro} other {# membri}}",
+                "namePlaceholder": "nome",
+                "nameHint": "I membri menzionano il gruppo con il suo nome.",
+                "mention": "Menzionato come {mention}",
+                "nameReserved": "{mention} ha già un significato come menzione. Scegli un altro nome.",
+                "nameTaken": "Un altro gruppo di utenti ha questo nome.",
+                "noMembers": "Ancora nessuno",
+                "search": "Cerca tra i membri della comunità",
+                "create": "Crea gruppo di utenti",
+                "delete": "Elimina gruppo di utenti",
+                "deleteTitle": "Eliminare questo gruppo di utenti?",
+                "deleteMessage": "{name} sparirà e non potrà più essere menzionato.",
+                "deleted": "{name} eliminato",
+                "confirmDelete": "Elimina",
+                "people": "Membri della comunità"
             }
         },
         "explore": {
@@ -3293,7 +3322,9 @@
                 "creating": "Creazione…",
                 "done": "Fatto",
                 "discardTitle": "Annullare questo gruppo?",
-                "discardMessage": "Quello che hai inserito non verrà conservato."
+                "discardMessage": "Quello che hai inserito non verrà conservato.",
+                "createChannel": "Crea canale",
+                "discardChannelTitle": "Scartare questo canale?"
             }
         },
         "activity": {

@@ -3047,6 +3047,35 @@
                     "createPrivateChannel": "Créer des chaînes privées",
                     "manageUserGroups": "Gérer les groupes d'utilisateurs"
                 }
+            },
+            "channels": {
+                "note": "Touchez une chaîne pour la modifier.",
+                "public": "Publique",
+                "private": "Privée",
+                "add": "Ajouter une chaîne",
+                "none": "Vous n'êtes encore dans aucune de ses chaînes."
+            },
+            "userGroups": {
+                "intro": "Les membres peuvent mentionner tout un groupe d'un coup, comme @builders.",
+                "notSelected": "Ouvrez la communauté pour voir qui est dans ses groupes ou pour les modifier.",
+                "none": "Pas encore de groupe d'utilisateurs.",
+                "new": "Nouveau groupe d'utilisateurs",
+                "edit": "Modifier le groupe d'utilisateurs",
+                "members": "{count, plural, one {# membre} other {# membres}}",
+                "namePlaceholder": "nom",
+                "nameHint": "Les membres mentionnent le groupe par son nom.",
+                "mention": "Mentionné comme {mention}",
+                "nameReserved": "{mention} a déjà un sens dans une mention. Choisissez un autre nom.",
+                "nameTaken": "Un autre groupe d'utilisateurs porte ce nom.",
+                "noMembers": "Personne pour l'instant",
+                "search": "Rechercher parmi les membres de la communauté",
+                "create": "Créer le groupe d'utilisateurs",
+                "delete": "Supprimer le groupe d'utilisateurs",
+                "deleteTitle": "Supprimer ce groupe d'utilisateurs ?",
+                "deleteMessage": "{name} disparaîtra et ne pourra plus être mentionné.",
+                "deleted": "{name} supprimé",
+                "confirmDelete": "Supprimer",
+                "people": "Membres de la communauté"
             }
         },
         "explore": {
@@ -3293,7 +3322,9 @@
                 "creating": "Création…",
                 "done": "Terminé",
                 "discardTitle": "Abandonner ce groupe ?",
-                "discardMessage": "Ce que tu as saisi ne sera pas conservé."
+                "discardMessage": "Ce que tu as saisi ne sera pas conservé.",
+                "createChannel": "Créer la chaîne",
+                "discardChannelTitle": "Abandonner cette chaîne ?"
             }
         },
         "activity": {
