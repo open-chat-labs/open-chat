@@ -2957,8 +2957,11 @@
                 }
             },
             "channels": {
-                "yours": "Your channels",
-                "note": "Tap a channel to edit it."
+                "note": "Tap a channel to edit it.",
+                "public": "Public",
+                "private": "Private",
+                "add": "Add channel",
+                "none": "You aren't in any of its channels yet."
             },
             "userGroups": {
                 "intro": "Members can mention a whole group at once, like @builders.",

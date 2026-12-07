@@ -3049,8 +3049,11 @@
                 }
             },
             "channels": {
-                "yours": "Vos chaînes",
-                "note": "Touchez une chaîne pour la modifier."
+                "note": "Touchez une chaîne pour la modifier.",
+                "public": "Publique",
+                "private": "Privée",
+                "add": "Ajouter une chaîne",
+                "none": "Vous n'êtes encore dans aucune de ses chaînes."
             },
             "userGroups": {
                 "intro": "Les membres peuvent mentionner tout un groupe d'un coup, comme @builders.",

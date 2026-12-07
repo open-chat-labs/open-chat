@@ -3049,8 +3049,11 @@
                 }
             },
             "channels": {
-                "yours": "Kênh của bạn",
-                "note": "Chạm vào một kênh để chỉnh sửa."
+                "note": "Chạm vào một kênh để chỉnh sửa.",
+                "public": "Công khai",
+                "private": "Riêng tư",
+                "add": "Thêm kênh",
+                "none": "Bạn chưa tham gia kênh nào của cộng đồng này."
             },
             "userGroups": {
                 "intro": "Thành viên có thể nhắc đến cả một nhóm cùng lúc, như @builders.",

@@ -3049,8 +3049,11 @@
                 }
             },
             "channels": {
-                "yours": "你的频道",
-                "note": "点按频道即可编辑。"
+                "note": "点按频道即可编辑。",
+                "public": "公开",
+                "private": "私密",
+                "add": "添加频道",
+                "none": "你还没有加入它的任何频道。"
             },
             "userGroups": {
                 "intro": "成员可以一次提及整个组，例如 @builders。",

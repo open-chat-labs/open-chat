@@ -3049,8 +3049,11 @@
                 }
             },
             "channels": {
-                "yours": "Tus canales",
-                "note": "Toca un canal para editarlo."
+                "note": "Toca un canal para editarlo.",
+                "public": "Público",
+                "private": "Privado",
+                "add": "Añadir canal",
+                "none": "Aún no estás en ninguno de sus canales."
             },
             "userGroups": {
                 "intro": "Los miembros pueden mencionar a todo un grupo a la vez, como @builders.",
