@@ -243,7 +243,9 @@ fn prepare(args: &Args, state: &mut RuntimeState) -> PrepareResult {
             return PrepareResult::Success(PrepareSuccess {
                 principal,
                 account,
-                balance_required: swap.amount0 + swap.token0.fee,
+                // Saturating, so a swap created before amounts were bounded can't be funded by a
+                // sum which wrapped
+                balance_required: swap.amount0.saturating_add(swap.token0.fee),
                 token_info,
             });
         };
@@ -292,7 +294,7 @@ fn prepare(args: &Args, state: &mut RuntimeState) -> PrepareResult {
             return PrepareResult::Success(PrepareSuccess {
                 principal,
                 account,
-                balance_required: swap.amount1 + token_info.fee,
+                balance_required: swap.amount1.saturating_add(token_info.fee),
                 token_info,
             });
         } else {

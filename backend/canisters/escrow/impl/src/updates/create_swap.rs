@@ -49,6 +49,10 @@ fn validate_swap(args: &Args, now: TimestampMillis, caller: Principal, data: &Da
         Err("Input amount cannot be 0".to_string())
     } else if args.token1_amount == 0 {
         Err("Output amount cannot be 0".to_string())
+    } else if args.token0_amount.checked_add(args.token0.fee).is_none() {
+        Err("Input amount is too large".to_string())
+    } else if args.token1_amount.checked_add(args.token1.fee).is_none() {
+        Err("Output amount is too large".to_string())
     } else if args.expires_at < now {
         Err("Expiry cannot be in the past".to_string())
     } else if args.expires_at > latest_allowed_expiry(now) {
@@ -64,5 +68,48 @@ fn validate_swap(args: &Args, now: TimestampMillis, caller: Principal, data: &Da
         Err("The offerer cannot also be the accepter".to_string())
     } else {
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use types::{CanisterId, Chat, P2PSwapLocation, TokenInfo};
+
+    const FEE: u128 = 10_000;
+
+    fn swap(token0_amount: u128, token1_amount: u128) -> Args {
+        let token = |id: u8| TokenInfo {
+            symbol: format!("T{id}"),
+            ledger: CanisterId::from_slice(&[id]),
+            decimals: 8,
+            fee: FEE,
+        };
+        Args {
+            location: P2PSwapLocation::from_message(Chat::Direct(Principal::from_slice(&[9]).into()), None, 0u64.into()),
+            token0: token(1),
+            token0_amount,
+            token0_principal: None,
+            token1: token(2),
+            token1_amount,
+            token1_principal: None,
+            expires_at: 1000,
+            additional_admins: Vec::new(),
+            canister_to_notify: None,
+            is_public: false,
+        }
+    }
+
+    fn validate(args: &Args) -> Result<(), String> {
+        let data = Data::new(Principal::anonymous(), Principal::anonymous(), true);
+        validate_swap(args, 0, Principal::from_slice(&[8]), &data)
+    }
+
+    // Invariant: a swap's amount plus its ledger fee must be a valid token amount
+    #[test]
+    fn swap_amount_plus_fee_must_be_a_valid_amount() {
+        assert!(validate(&swap(u128::MAX - FEE, 1)).is_ok());
+        assert!(validate(&swap(u128::MAX - FEE + 1, 1)).is_err());
+        assert!(validate(&swap(1, u128::MAX - FEE + 1)).is_err());
     }
 }
