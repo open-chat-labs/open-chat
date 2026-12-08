@@ -1,3 +1,4 @@
+use crate::Channel;
 use crate::User;
 use multi_user_canister::archive_unarchive_chats::{Response::*, *};
 use oc_error_codes::OCErrorCode;
@@ -50,17 +51,25 @@ fn update_chat(user: &mut User, chat: &Chat, archive: bool, now: TimestampMillis
             }
             found
         }
+        // The user's record of a community holds a channel only once something in it has been
+        // marked read, or the user joined it through the local user index. A channel they created
+        // or were joined to by the community isn't there yet, so archiving adds it, as marking it
+        // read would. Unarchiving one that isn't there succeeds without adding it, since it isn't
+        // archived.
         Chat::Channel(community_id, channel_id) => match user.communities.get_mut(community_id) {
-            Some(mut community) => match community.channels.get_mut(channel_id) {
-                Some(channel) => {
-                    channel.archived = Timestamped::new(archive, now);
-                    if archive {
-                        community.unpin(channel_id, now);
-                    }
-                    true
+            Some(mut community) => {
+                if archive {
+                    community
+                        .channels
+                        .entry(*channel_id)
+                        .or_insert_with(|| Channel::new(*channel_id))
+                        .archived = Timestamped::new(true, now);
+                    community.unpin(channel_id, now);
+                } else if let Some(channel) = community.channels.get_mut(channel_id) {
+                    channel.archived = Timestamped::new(false, now);
                 }
-                None => false,
-            },
+                true
+            }
             None => false,
         },
     };
