@@ -14,6 +14,7 @@ import {
   inActivityFilter,
   nextCurrency,
   pickedFlow,
+  recipientSendOpensForm,
   returnPlace,
   tokenMenuFlows,
   tokenPageActions,
@@ -106,6 +107,14 @@ describe("a token page's buttons and menu", () => {
   test("the menu: all three when held, Receive at zero, those offered", () => {
     expect(tokenMenuFlows(true, (f) => f !== 'swap')).toEqual(['send', 'receive']);
     expect(tokenMenuFlows(false, () => true)).toEqual(['receive']);
+  });
+});
+
+describe('Send to a saved recipient', () => {
+  test('opens the form when something is held, else asks which token (never a blank Send)', () => {
+    expect(recipientSendOpensForm([tok('ICP', 0, 5), tok('CHAT', 2, 1)])).toBe(true);
+    expect(recipientSendOpensForm([tok('ICP', 0, 5), tok('CHAT', 0, 1)])).toBe(false);
+    expect(recipientSendOpensForm([])).toBe(false);
   });
 });
 

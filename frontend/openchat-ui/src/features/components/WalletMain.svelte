@@ -58,6 +58,7 @@
     formatShare,
     groupByDay as dayBuckets,
     pickedFlow,
+    recipientSendOpensForm,
     tokenMenuFlows,
     tokenPageActions,
     txIdOf,
@@ -408,6 +409,11 @@
 
   // the host's token for the recipient first; then its own token lock; then the network's native token
   function sendToRecipient(r: Recipient & { network: string | null }) {
+    // an empty wallet has nothing to send: Send would be a blank pane, so it asks which token ("Nothing to pick")
+    if (!recipientSendOpensForm(tokens)) {
+      pick = { view: 'send' };
+      return;
+    }
     const native: Record<string, string> = { BTC: 'BTC', ETH: 'ETH', XRP: 'XRP' };
     sym = r.sendToken ?? idForSymbol(r.token || (r.network ? native[r.network] : undefined) || 'ICP');
     view = 'send';

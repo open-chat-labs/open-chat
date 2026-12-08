@@ -145,6 +145,19 @@
         return [...catalogue, walletToken(extra, price, tokenActions(extra, ctx))];
     });
 
+    // the balances of the tokens the wallet lists, asked for as the page opens (the panel asks for
+    // the same: the client shares the request, or answers from a recent one); the page waits for
+    // them, so it never shows the welcome, an empty list or a balance of 0 while they're coming
+    let balancesKnown = $state(false);
+    $effect(() => {
+        const ledgers = $walletTokensSorted.map((t) => t.ledger);
+        if (balancesKnown || $cryptoLookup.size === 0) return;
+        untrack(async () => {
+            await Promise.all(ledgers.map((l) => client.refreshAccountBalance(l, true)));
+            balancesKnown = true;
+        });
+    });
+
     // WalletMain follows the URL: a request each time it names another page (the panel's asks
     // share the slot); none is left behind for the next wallet page. A page WalletMain moved to
     // itself (and reported) isn't asked for again, which would reopen a flow already open. A flow
@@ -186,19 +199,6 @@
     onDestroy(() => {
         walletRequests.clear();
         closed.abort();
-    });
-
-    // the balances of the tokens the wallet lists, asked for as the page opens (the panel asks for
-    // the same: the client shares the request, or answers from a recent one); the page waits for
-    // them, so it never shows the welcome, an empty list or a balance of 0 while they're coming
-    let balancesKnown = $state(false);
-    $effect(() => {
-        const ledgers = $walletTokensSorted.map((t) => t.ledger);
-        if (balancesKnown || $cryptoLookup.size === 0) return;
-        untrack(async () => {
-            await Promise.all(ledgers.map((l) => client.refreshAccountBalance(l, true)));
-            balancesKnown = true;
-        });
     });
 
     // the wallet's histories (WalletHistories): the shown token's, loaded when its page opens, and

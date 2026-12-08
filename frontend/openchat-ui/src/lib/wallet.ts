@@ -223,6 +223,12 @@ export function tokenMenuFlows(held: boolean, offers: (flow: TokenFlow) => boole
   return flows.filter((f) => offers(f));
 }
 
+/** Send to a saved recipient opens Send on a token, which needs something held: in an empty wallet Send would have
+ *  nothing to show (a blank pane), so it asks which token instead, its "Nothing to pick" (#10904). */
+export function recipientSendOpensForm(tokens: { held: number }[]): boolean {
+  return tokens.some((t) => t.held > 0);
+}
+
 // ---- Activity: day buckets, signs and the filter tabs
 
 const DAY_MS = 86400000;

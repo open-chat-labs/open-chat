@@ -1808,3 +1808,10 @@
 - `AuthDialog`: a button whose host call is under way shows a spinner (Button's busy spinner, in the button's colour) and is `aria-busy`, where before it only went disabled. Continue, while the account is created, keeps its ready look and shows the spinner before "Creating your account…". On sign-in, the passkey button, the method tile or option, the wallet picked, and the email and code send buttons show it in place of their icon. The busy button stays at full strength while the other choices fade (for the send buttons, the rest of their field fades). "Creating your account…" is also said in a visually hidden status, as a disabled button's new label isn't read out. The pointer shows progress over them. No props change.
 - Used by the app: the web's sign-in and sign-up dialog.
 - Not in the design export: to take back to it.
+
+## 2026-12-08 — WalletMain: Send to a saved recipient in an empty wallet (#10904), by hand
+- `WalletMain`: a saved recipient's Send, in a wallet that holds nothing, opened `WalletSend` with no token it could send, which shows only its header: a blank pane. It asks which token instead (Send's picker, "Nothing to pick" in an empty wallet), as Send without a token does. A wallet holding anything opens Send as before.
+- `lib/wallet.ts`: `recipientSendOpensForm` (specced), the decision.
+- No props changed, so `meta.json` is as it was.
+- Used by the app: the web wallet's Recipients (v3 web UI polish, #10904; the app's `/wallet/send?token=` for a token you hold none of gets the same picker).
+- Not in the design export: to take back to it.
