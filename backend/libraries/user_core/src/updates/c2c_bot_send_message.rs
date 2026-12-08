@@ -38,9 +38,11 @@ pub fn prepare(user: &User, args: Args, now: TimestampMillis) -> OCResult<BotMes
     let bot_name = args.bot_name.clone();
     let user_message_id = args.user_message_id;
     let finalised = args.finalised;
+    let my_user_id = args.user_id;
     let args: send_message_v2::Args = args.into();
 
     if !user.is_bot_permitted(
+        my_user_id,
         &bot_caller.bot,
         &bot_caller.initiator,
         BotPermissions::from_message_permission((&args.content).into()),

@@ -6,6 +6,7 @@ use types::{BotPermissions, ChatPermission, ChatSummaryDirect, OCResult};
 // The summary of the user's chat with the bot, provided the bot may read it
 pub fn c2c_bot_chat_summary(user: &User, args: &Args) -> OCResult<ChatSummaryDirect> {
     if !user.is_bot_permitted(
+        args.user_id,
         &args.bot_id,
         &args.initiator,
         BotPermissions::from_chat_permission(ChatPermission::ReadSummary),

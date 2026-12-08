@@ -146,7 +146,19 @@ impl User {
         }
     }
 
-    pub fn is_bot_permitted(&self, bot_id: &UserId, initiator: &BotInitiator, required: BotPermissions) -> bool {
+    // Whether the bot may act for this user, whose id is `my_user_id`. Only the user themselves can
+    // have a bot act by command, since the bot acts within their own chats.
+    pub fn is_bot_permitted(
+        &self,
+        my_user_id: UserId,
+        bot_id: &UserId,
+        initiator: &BotInitiator,
+        required: BotPermissions,
+    ) -> bool {
+        if initiator.user().is_some_and(|initiator| initiator != my_user_id) {
+            return false;
+        }
+
         // Try to get the installed bot
         let Some(bot) = self.bots.get(bot_id) else {
             return false;
@@ -388,6 +400,43 @@ mod tests {
     use multi_user_canister::ManualWallet;
 
     use types::{CanisterId, UserType};
+
+    // Invariant: a bot acts by command for a user only when that user initiated the command
+    #[test]
+    fn bot_commands_are_only_permitted_when_initiated_by_the_user_themselves() {
+        let me: UserId = Principal::from_slice(&[1; 10]).into();
+        let other: UserId = Principal::from_slice(&[2; 10]).into();
+        let bot: UserId = Principal::from_slice(&[3; 10]).into();
+        let permissions = BotPermissions::text_only();
+        let mut user = User::new(Principal::from_slice(&[1]), "user".to_string(), None, 0);
+        user.bots.add(bot, me, permissions.clone(), None, None, 0);
+
+        let command = |initiator| {
+            BotInitiator::Command(types::BotCommand {
+                name: "echo".to_string(),
+                args: Vec::new(),
+                initiator,
+                meta: None,
+            })
+        };
+
+        assert!(user.is_bot_permitted(me, &bot, &command(me), permissions.clone()));
+        assert!(!user.is_bot_permitted(me, &bot, &command(other), permissions.clone()));
+
+        // Nor is an access token issued for the command of anyone else
+        let token_args = |initiator| {
+            types::c2c_can_issue_access_token::AccessTypeArgs::BotActionByCommand(
+                types::c2c_can_issue_access_token::BotActionByCommandArgs {
+                    bot_id: bot,
+                    initiator,
+                    initiator_role: Default::default(),
+                    requested_permissions: permissions.clone(),
+                },
+            )
+        };
+        assert!(crate::queries::c2c_can_issue_access_token(&user, me, &token_args(me)));
+        assert!(!crate::queries::c2c_can_issue_access_token(&user, me, &token_args(other)));
+    }
 
     #[test]
     fn manual_wallet_tokens_are_deduplicated_and_limited() {
