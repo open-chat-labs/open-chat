@@ -34,7 +34,7 @@ const FAKE_MAKER = `<!doctype html><html><body>
 
 async function standInForMaker(context: BrowserContext, meme: string) {
     await context.route(`${MAKER}/**`, (route) =>
-        route.request().url().endsWith("/meme.png")
+        route.request().url().endsWith(".png")
             ? route.fulfill({ contentType: "image/png", body: PNG })
             : route.fulfill({
                   contentType: "text/html",
