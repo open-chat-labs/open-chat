@@ -139,10 +139,12 @@ test("someone who buys Diamond with ICP becomes a Diamond member @desktop-only",
 test("a swap offer made in the builder takes what's offered, with its fees, once it's sent", async ({
     pair,
 }) => {
-    const { a, b, idB } = pair;
+    // a new group doesn't take swap offers by default; a DM does
+    const { a, b, idA, idB } = pair;
     await fundIcp(a, 2);
-    const groupId = await groupOfTwo(a, b, idB, unique("swaps"));
-    await openGroup(a, groupId);
+    await openDirectChat(b, idA);
+    await sendText(b, unique("hello"));
+    await openDirectChat(a, idB);
     const before = await icpBalance(a);
 
     await a.page.getByRole("button", { name: "Add to message" }).click();
