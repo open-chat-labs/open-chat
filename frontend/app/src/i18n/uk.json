@@ -3625,6 +3625,14 @@
                 "attach": "Прикріпити пропозицію",
                 "confirmTitle": "Прикріпити цю пропозицію?",
                 "pinOffer": "Запропонувати {amount} за {symbol}"
+            },
+            "meme": {
+                "title": "Meme Fighter",
+                "maker": "Редактор Meme Fighter",
+                "yourMeme": "Ваш мем",
+                "startAgain": "Почати знову",
+                "send": "Надіслати мем",
+                "failed": "Не вдалося надіслати мем. Спробуйте ще раз."
             }
         }
     },

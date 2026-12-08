@@ -3625,6 +3625,14 @@
                 "attach": "Załącz ofertę",
                 "confirmTitle": "Załączyć tę ofertę?",
                 "pinOffer": "Zaoferuj {amount} za {symbol}"
+            },
+            "meme": {
+                "title": "Meme Fighter",
+                "maker": "Kreator Meme Fighter",
+                "yourMeme": "Twój mem",
+                "startAgain": "Zacznij od nowa",
+                "send": "Wyślij mem",
+                "failed": "Nie udało się wysłać mema. Spróbuj ponownie."
             }
         }
     },

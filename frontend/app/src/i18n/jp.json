@@ -3625,6 +3625,14 @@
                 "attach": "オファーを添付",
                 "confirmTitle": "このオファーを添付しますか？",
                 "pinOffer": "{amount} を {symbol} と交換"
+            },
+            "meme": {
+                "title": "Meme Fighter",
+                "maker": "Meme Fighter メーカー",
+                "yourMeme": "あなたのミーム",
+                "startAgain": "やり直す",
+                "send": "ミームを送信",
+                "failed": "ミームを送信できませんでした。もう一度お試しください。"
             }
         }
     },

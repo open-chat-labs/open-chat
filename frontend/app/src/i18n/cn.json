@@ -3625,6 +3625,14 @@
                 "attach": "附上报价",
                 "confirmTitle": "附上此报价？",
                 "pinOffer": "用 {amount} 换 {symbol}"
+            },
+            "meme": {
+                "title": "Meme Fighter",
+                "maker": "Meme Fighter 制作器",
+                "yourMeme": "你的表情包",
+                "startAgain": "重新开始",
+                "send": "发送表情包",
+                "failed": "表情包发送失败，请重试。"
             }
         }
     },

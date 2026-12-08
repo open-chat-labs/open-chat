@@ -3625,6 +3625,14 @@
                 "attach": "پیوست پیشنهاد",
                 "confirmTitle": "این پیشنهاد پیوست شود؟",
                 "pinOffer": "پیشنهاد {amount} در ازای {symbol}"
+            },
+            "meme": {
+                "title": "Meme Fighter",
+                "maker": "سازنده Meme Fighter",
+                "yourMeme": "میم شما",
+                "startAgain": "شروع دوباره",
+                "send": "ارسال میم",
+                "failed": "میم شما ارسال نشد. دوباره تلاش کنید."
             }
         }
     },

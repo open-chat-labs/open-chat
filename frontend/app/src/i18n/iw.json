@@ -3625,6 +3625,14 @@
                 "attach": "צירוף הצעה",
                 "confirmTitle": "לצרף את ההצעה הזו?",
                 "pinOffer": "הצעת {amount} תמורת {symbol}"
+            },
+            "meme": {
+                "title": "Meme Fighter",
+                "maker": "יוצר Meme Fighter",
+                "yourMeme": "הממ שלך",
+                "startAgain": "להתחיל מחדש",
+                "send": "שליחת הממ",
+                "failed": "לא ניתן היה לשלוח את הממ. נסו שוב."
             }
         }
     },

@@ -3625,6 +3625,14 @@
                 "attach": "Đính kèm đề nghị",
                 "confirmTitle": "Đính kèm đề nghị này?",
                 "pinOffer": "Đưa {amount} để lấy {symbol}"
+            },
+            "meme": {
+                "title": "Meme Fighter",
+                "maker": "Trình tạo Meme Fighter",
+                "yourMeme": "Meme của bạn",
+                "startAgain": "Làm lại",
+                "send": "Gửi meme",
+                "failed": "Không gửi được meme. Hãy thử lại."
             }
         }
     },

@@ -3625,6 +3625,14 @@
                 "attach": "Joindre l'offre",
                 "confirmTitle": "Joindre cette offre ?",
                 "pinOffer": "Offrir {amount} contre {symbol}"
+            },
+            "meme": {
+                "title": "Meme Fighter",
+                "maker": "Éditeur Meme Fighter",
+                "yourMeme": "Votre mème",
+                "startAgain": "Recommencer",
+                "send": "Envoyer le mème",
+                "failed": "Votre mème n'a pas pu être envoyé. Réessayez."
             }
         }
     },

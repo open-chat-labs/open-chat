@@ -3533,6 +3533,14 @@
                 "attach": "Attach offer",
                 "confirmTitle": "Attach this offer?",
                 "pinOffer": "Offer {amount} for {symbol}"
+            },
+            "meme": {
+                "title": "Meme fighter",
+                "maker": "Meme Fighter maker",
+                "yourMeme": "Your meme",
+                "startAgain": "Start again",
+                "send": "Send meme",
+                "failed": "Your meme couldn't be sent. Try again."
             }
         }
     },

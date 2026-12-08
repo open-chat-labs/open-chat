@@ -179,7 +179,21 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   `logic/chit` and `logic/dailyPuzzle`. What it left: no Undo (the shared game has none), PuzzleDialog's
   screen layout not ported (#10379), buying with a PIN (#10378), and GAPS.md ("Achievement icons",
   "Native daily puzzle leaderboard", "Daily puzzle opt-in and reminder").
-- **Next:** the screens. N9 (the builders) can start now that N10b is in; N8b's Create community and N7's community pages can start now that N8a is in.
+- **Built:** N9 the composer's "+" builders
+  ([#10376](https://github.com/open-chat-labs/open-chat/issues/10376)), to the plan's 08, one PR
+  each (#10922, #10932, #10935, #10938 and Meme fighter's): pushed screens whose pinned button says
+  what's missing, then what it does. Poll publishes at once; Send crypto, Prize and Swap offer
+  attach to the draft as the composer's chip (Edit reopens them with every value), Send makes them
+  with the PIN, and the attach panel closes once a builder publishes or attaches (`builderHost`).
+  Prize and Swap offer are the design's layout with the web's choices (its lengths, restrictions,
+  split and exclusions; its price chips); Send crypto and Swap offer ask before attaching, as the
+  web's do. Meme fighter is the web's maker in a frame and sends at once: the app has no templates.
+  Only a Diamond member makes a swap offer. On the web's rules, moved to `logic/builders` (`poll`,
+  `payment`, `transfer`, `prize`, `swap`) and the library's `lib/pollDraft`, `lib/prizeGates` and
+  `lib/swapOffer`; the forms are `CryptoTransferForm`, `PrizeForm` and `SwapOfferForm`. What it
+  left: a new attachment replaces a staged payment without asking (the web asks,
+  `replaceNeedsConfirm`), and the chip's token face is a letter, not the token's logo (both trees).
+- **Next:** the screens. N8b's Create community and N7's community pages can start now that N8a is in.
 
 ## Workstreams
 
