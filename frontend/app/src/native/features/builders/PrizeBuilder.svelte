@@ -147,7 +147,11 @@
     // a share of the most the balance funds with every fee, among these winners
     function quick(pick: QuickPick) {
         if (token === undefined) return;
-        amountText = quickAmount(prizeFundMaximum(balance, winners, token.transferFee), pick, decimals);
+        amountText = quickAmount(
+            prizeFundMaximum(balance, winners, token.transferFee),
+            pick,
+            decimals,
+        );
     }
 
     // the amount's line: its value, or what's wrong with it
@@ -165,9 +169,7 @@
         return { text: `≈ ${displayValue(figures, value)}`, warn: false };
     });
 
-    const fees = $derived(
-        token === undefined ? 0n : prizePricing(token, amount, winners).fees,
-    );
+    const fees = $derived(token === undefined ? 0n : prizePricing(token, amount, winners).fees);
 
     const rows = $derived.by((): SummaryRow[] => [
         { label: $_("native.builders.prize.fees"), value: amountOf(fees) },
@@ -190,7 +192,9 @@
                 return $_("native.builders.prize.atLeast", {
                     values: {
                         amount: amountOf(
-                            token === undefined ? 0n : form.costs(amount, token.transferFee).minAmount,
+                            token === undefined
+                                ? 0n
+                                : form.costs(amount, token.transferFee).minAmount,
                         ),
                     },
                 });
@@ -260,7 +264,9 @@
             key: "streak",
             label:
                 form.minStreak > 0
-                    ? $_("native.builders.prize.gates.streakMin", { values: { count: form.minStreak } })
+                    ? $_("native.builders.prize.gates.streakMin", {
+                          values: { count: form.minStreak },
+                      })
                     : $_("native.builders.prize.gates.streak"),
             on: form.minStreak > 0,
             toggle: () => (picking = "streak"),
@@ -385,11 +391,17 @@
         <div class="scroll" {@attach aboveKeyboard()}>
             <section>
                 <div class="label"><ListSectionLabel label={$_("native.walletFlows.token")} /></div>
-                <TokenField {face} balance={formatTokens(balance, decimals)} onClick={() => (tokenSheet = true)} />
+                <TokenField
+                    {face}
+                    balance={formatTokens(balance, decimals)}
+                    onClick={() => (tokenSheet = true)}
+                />
             </section>
 
             <section>
-                <div class="label"><ListSectionLabel label={$_("native.builders.prize.totalPrize")} /></div>
+                <div class="label">
+                    <ListSectionLabel label={$_("native.builders.prize.totalPrize")} />
+                </div>
                 <AmountCard
                     value={amountText}
                     {symbol}
@@ -397,11 +409,14 @@
                     {note}
                     onInput={typed}
                     onPick={quick}
-                    picksDisabled={winners < 1} />
+                    picksDisabled={winners < 1}
+                />
             </section>
 
             <section>
-                <div class="label"><ListSectionLabel label={$_("native.builders.prize.winners")} /></div>
+                <div class="label">
+                    <ListSectionLabel label={$_("native.builders.prize.winners")} />
+                </div>
                 <div class="winners">
                     <span class="winners-text">
                         <input
@@ -412,7 +427,8 @@
                             onblur={() => setWinners(winners)}
                             inputmode="numeric"
                             autocomplete="off"
-                            aria-label={$_("native.builders.prize.winnersLabel")} />
+                            aria-label={$_("native.builders.prize.winnersLabel")}
+                        />
                         <span class="share">{share}</span>
                     </span>
                     <button
@@ -420,19 +436,27 @@
                         class="step"
                         aria-label={$_("native.builders.prize.fewer")}
                         disabled={winners <= 1}
-                        onclick={() => setWinners(winners - 1)}><span class="minus"></span></button>
+                        onclick={() => setWinners(winners - 1)}><span class="minus"></span></button
+                    >
                     <button
                         type="button"
                         class="step"
                         aria-label={$_("native.builders.prize.more")}
                         disabled={winners >= MAX_PRIZE_WINNERS}
-                        onclick={() => setWinners(winners + 1)}><span class="plus"></span></button>
+                        onclick={() => setWinners(winners + 1)}><span class="plus"></span></button
+                    >
                 </div>
             </section>
 
             <section>
-                <div class="label"><ListSectionLabel label={$_("native.builders.prize.endsAfter")} /></div>
-                <div class="durations" role="radiogroup" aria-label={$_("native.builders.prize.durationLabel")}>
+                <div class="label">
+                    <ListSectionLabel label={$_("native.builders.prize.endsAfter")} />
+                </div>
+                <div
+                    class="durations"
+                    role="radiogroup"
+                    aria-label={$_("native.builders.prize.durationLabel")}
+                >
                     {#each PRIZE_DURATIONS as [ms, key], i}
                         <button
                             type="button"
@@ -440,7 +464,8 @@
                             class:on={i === prizeDurationIndex(form.durationMs)}
                             role="radio"
                             aria-checked={i === prizeDurationIndex(form.durationMs)}
-                            onclick={() => (form.durationMs = ms)}>
+                            onclick={() => (form.durationMs = ms)}
+                        >
                             {$_(`native.builders.prize.durations.${key}`)}
                         </button>
                     {/each}
@@ -448,7 +473,9 @@
             </section>
 
             <section>
-                <div class="label"><ListSectionLabel label={$_("native.builders.prize.whoCanClaim")} /></div>
+                <div class="label">
+                    <ListSectionLabel label={$_("native.builders.prize.whoCanClaim")} />
+                </div>
                 <div class="gates">
                     {#each gates as gate (gate.key)}
                         <button
@@ -457,7 +484,8 @@
                             class:on={gate.on}
                             role="checkbox"
                             aria-checked={gate.on}
-                            onclick={gate.toggle}>{gate.label}</button>
+                            onclick={gate.toggle}>{gate.label}</button
+                        >
                     {/each}
                 </div>
                 <span class="hint">
@@ -473,7 +501,12 @@
         </div>
 
         <div class="foot">
-            <button type="button" class="settings-row" aria-haspopup="dialog" onclick={() => (moreOpen = true)}>
+            <button
+                type="button"
+                class="settings-row"
+                aria-haspopup="dialog"
+                onclick={() => (moreOpen = true)}
+            >
                 <span class="gear"></span>
                 <span class="settings-text">
                     <span class="settings-title">{$_("native.builders.prize.moreOptions")}</span>
@@ -487,7 +520,8 @@
                 size="lg"
                 fullWidth
                 disabled={block !== undefined}
-                onClick={attach} />
+                onClick={attach}
+            />
         </div>
     {/if}
 </div>
@@ -499,15 +533,21 @@
     offered={(id) => held.has(id)}
     selected={ledger}
     onPick={pickToken}
-    onClose={() => (tokenSheet = false)} />
+    onClose={() => (tokenSheet = false)}
+/>
 
 <BottomSheet
     open={picking !== undefined}
     onClose={() => (picking = undefined)}
-    title={picking === undefined ? "" : $_(`native.builders.prize.pick.${picking}`)}>
+    title={picking === undefined ? "" : $_(`native.builders.prize.pick.${picking}`)}
+>
     {#if picking !== undefined}
         {@const pick = picking}
-        <div class="options" role="radiogroup" aria-label={$_(`native.builders.prize.pick.${pick}`)}>
+        <div
+            class="options"
+            role="radiogroup"
+            aria-label={$_(`native.builders.prize.pick.${pick}`)}
+        >
             {#each [0, ...PRIZE_GATE_OPTIONS[pick]] as n (n)}
                 <button
                     type="button"
@@ -515,7 +555,8 @@
                     class:on={n === pickValue(pick)}
                     role="radio"
                     aria-checked={n === pickValue(pick)}
-                    onclick={() => pickGate(pick, n)}>
+                    onclick={() => pickGate(pick, n)}
+                >
                     {n === 0 ? $_("native.builders.prize.pick.none") : optionLabel(pick, n)}
                 </button>
             {/each}
@@ -529,42 +570,54 @@
     title={$_("native.builders.prize.moreOptions")}
     actionLabel={$_("native.builders.prize.done")}
     onAction={() => (moreOpen = false)}
-    keyboard={softKeyboard.covering}>
+    keyboard={softKeyboard.covering}
+>
     <div class="more">
         <SettingsSwitch
             label={$_("native.builders.prize.split")}
             help={$_("native.builders.prize.splitHelp")}
             on={form.distribution === "equal"}
-            onChange={(on) => (form.distribution = on ? "equal" : "random")} />
+            onChange={(on) => (form.distribution = on ? "equal" : "random")}
+        />
 
-        <div class="label"><ListSectionLabel label={$_("native.builders.prize.excluded")} /></div>
-        {#each form.excludedUsers as userId (userId)}
-            <div class="person">
-                <span class="person-name">@{nameOf(userId)}</span>
-                <button
-                    type="button"
-                    class="remove"
-                    aria-label={$_("native.builders.prize.remove", { values: { name: nameOf(userId) } })}
-                    onclick={() => form.unexclude(userId)}><span class="close"></span></button>
+        <div class="excluded">
+            <div class="label">
+                <ListSectionLabel label={$_("native.builders.prize.excluded")} />
             </div>
-        {/each}
-        {#if form.canExcludeMore}
-            <Field
-                placeholder={$_("native.builders.prize.excludeSearch")}
-                value={query}
-                onInput={(e) => void search(e.currentTarget.value)}
-                onClear={() => void search("")}
-                showShortcut={false} />
-            {#each found as user (user.userId)}
-                <button type="button" class="person found" onclick={() => exclude(user)}>
-                    <span class="person-name">@{user.username}</span>
-                </button>
+            {#each form.excludedUsers as userId (userId)}
+                <div class="person">
+                    <span class="person-name">@{nameOf(userId)}</span>
+                    <button
+                        type="button"
+                        class="remove"
+                        aria-label={$_("native.builders.prize.remove", {
+                            values: { name: nameOf(userId) },
+                        })}
+                        onclick={() => form.unexclude(userId)}><span class="close"></span></button
+                    >
+                </div>
             {/each}
-        {:else}
-            <span class="hint">
-                {$_("native.builders.prize.excludeFull", { values: { max: MAX_PRIZE_EXCLUDED_USERS } })}
-            </span>
-        {/if}
+            {#if form.canExcludeMore}
+                <Field
+                    placeholder={$_("native.builders.prize.excludeSearch")}
+                    value={query}
+                    onInput={(e) => void search(e.currentTarget.value)}
+                    onClear={() => void search("")}
+                    showShortcut={false}
+                />
+                {#each found as user (user.userId)}
+                    <button type="button" class="person found" onclick={() => exclude(user)}>
+                        <span class="person-name">@{user.username}</span>
+                    </button>
+                {/each}
+            {:else}
+                <span class="hint">
+                    {$_("native.builders.prize.excludeFull", {
+                        values: { max: MAX_PRIZE_EXCLUDED_USERS },
+                    })}
+                </span>
+            {/if}
+        </div>
     </div>
 </BottomSheet>
 
@@ -811,6 +864,14 @@
         flex-direction: column;
         gap: var(--space-8);
         padding: 0 var(--space-4) 52px;
+    }
+
+    // in line with the switch's text above it
+    .excluded {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-8);
+        padding: var(--space-8) var(--space-12) 0;
     }
 
     .person {

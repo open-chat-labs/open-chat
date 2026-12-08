@@ -20,12 +20,21 @@
     placeholder={$_("native.walletFlows.chooseToken")}
     icon="wallet"
     chosen={face !== undefined}
-    {onClick}>
+    {onClick}
+>
     {#if face !== undefined}
-        <TokenAvatar size={40} symbol={face.symbol} mark={face.mark} gradient={face.grad} logo={face.logo} />
+        <TokenAvatar
+            size={40}
+            symbol={face.symbol}
+            mark={face.mark}
+            gradient={face.grad}
+            logo={face.logo}
+        />
         <span class="names">
             <span class="name">{face.symbol}</span>
-            <span class="meta">{$_("native.walletFlows.balance", { values: { amount: balance } })}</span>
+            <span class="meta"
+                >{$_("native.walletFlows.balance", { values: { amount: balance } })}</span
+            >
         </span>
     {/if}
 </FlowPicker>

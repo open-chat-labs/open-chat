@@ -16,7 +16,8 @@
         label={$_("native.builders.receive")}
         size="lg"
         fullWidth
-        onClick={() => navigate("/wallet/receive")} />
+        onClick={() => navigate("/wallet/receive")}
+    />
 </div>
 
 <style lang="scss">
