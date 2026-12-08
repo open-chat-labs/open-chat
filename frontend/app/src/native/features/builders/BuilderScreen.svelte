@@ -1,11 +1,10 @@
 <!-- A builder from the conversation's attach panel (native plan 08, design notes §3.4), pushed over
-     the chat or thread it's for: each builder is its own component. Those not built yet stand in as
-     a placeholder. -->
+     the chat or thread it's for: each builder is its own component. -->
 <script lang="ts">
     import { untrack } from "svelte";
     import type { NativeScreen } from "../../router/locations";
-    import Placeholder from "../app/Placeholder.svelte";
     import type { ScreenProps } from "../app/screens";
+    import MemeFighterBuilder from "./MemeFighterBuilder.svelte";
     import PollBuilder from "./PollBuilder.svelte";
     import PrizeBuilder from "./PrizeBuilder.svelte";
     import SendCryptoBuilder from "./SendCryptoBuilder.svelte";
@@ -29,5 +28,5 @@
 {:else if builder === "crypto"}
     <SendCryptoBuilder {messageContext} {context} {editing} {defaultReceiver} />
 {:else}
-    <Placeholder title={builder} detail="" root={false} back={context.back} links={[]} />
+    <MemeFighterBuilder {messageContext} {context} />
 {/if}

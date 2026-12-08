@@ -3625,6 +3625,14 @@
                 "attach": "ऑफ़र जोड़ें",
                 "confirmTitle": "यह ऑफ़र जोड़ें?",
                 "pinOffer": "{symbol} के लिए {amount} ऑफ़र करें"
+            },
+            "meme": {
+                "title": "Meme Fighter",
+                "maker": "Meme Fighter मेकर",
+                "yourMeme": "आपका मीम",
+                "startAgain": "फिर से शुरू करें",
+                "send": "मीम भेजें",
+                "failed": "आपका मीम भेजा नहीं जा सका। फिर से कोशिश करें।"
             }
         }
     },

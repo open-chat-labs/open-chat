@@ -3625,6 +3625,14 @@
                 "attach": "Allega offerta",
                 "confirmTitle": "Allegare questa offerta?",
                 "pinOffer": "Offri {amount} per {symbol}"
+            },
+            "meme": {
+                "title": "Meme Fighter",
+                "maker": "Editor di Meme Fighter",
+                "yourMeme": "Il tuo meme",
+                "startAgain": "Ricomincia",
+                "send": "Invia meme",
+                "failed": "Non è stato possibile inviare il tuo meme. Riprova."
             }
         }
     },
