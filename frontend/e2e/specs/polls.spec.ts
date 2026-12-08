@@ -72,6 +72,10 @@ test("a poll made in the builder reaches the group with its question, answers an
     await allowMultipleAnswers(a);
     await publish(a).click();
     await expect(builder(a)).toBeHidden();
+    // v3 mobile: back in the chat, the attach panel has gone too
+    if (a.tree === "mobile") {
+        await expect(a.page.getByRole("group", { name: "Attach" })).toBeHidden();
+    }
 
     await openGroup(b, groupId);
     await expect(pollAnswer(b, question, "Red", "checkbox")).toBeVisible();

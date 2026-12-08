@@ -4,8 +4,8 @@
      Settings row (its sheet: public votes, multiple answers, lock votes, hide results) over the
      button, which says what's missing until the poll can go, then Publish poll. A poll is published
      at once (it doesn't attach), replying to what the draft replies to, and the screen goes back to
-     the chat. What holds a poll back is the web's dialog's too (lib/pollDraft); declined (the
-     chat's rules), it stays; refused, it stays and says so. -->
+     the chat with the attach panel closed. What holds a poll back is the web's dialog's too
+     (lib/pollDraft); declined (the chat's rules), it stays; refused, it stays and says so. -->
 <script lang="ts">
     import { newPollContent, type MessageContext, type OpenChat } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
@@ -30,12 +30,15 @@
     import { aboveKeyboard, softKeyboard } from "../../aboveKeyboard.svelte";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenContext } from "../app/screens";
+    import { builderHost } from "./builderHost";
 
     type Props = { messageContext: MessageContext; context: ScreenContext };
 
     let { messageContext, context }: Props = $props();
 
     const client = getContext<OpenChat>("client");
+    // the composer that opened it, told when the poll's gone (its attach panel goes too)
+    const host = builderHost();
 
     let question = $state("");
     let answers = $state<string[]>(["", ""]);
@@ -98,7 +101,10 @@
             newPollContent(newPoll(poll), Date.now()),
         );
         busy = false;
-        if (outcome.kind === "posted") context.back?.();
+        if (outcome.kind === "posted") {
+            host?.published();
+            context.back?.();
+        }
         else if (outcome.kind !== "rules_declined" && outcome.kind !== "pin_cancelled")
             context.toast($_("native.builders.poll.failed"));
     }
