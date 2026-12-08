@@ -15,7 +15,7 @@
     import ClaimHistoryDialog from "@openchat/ui/src/features/components/ClaimHistoryDialog.svelte";
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
-    import { chitView } from "./chitLoading";
+    import { chitView, claimHistoryBackLabel } from "./chitLoading";
     import { disableChit, utcMode } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
     import { getContext, onMount } from "svelte";
@@ -65,11 +65,7 @@
 
     // opened from another dialog: its back arrow returns to it, named for it
     const back = $derived(canGoBack() ? goBack : undefined);
-    const backLabel = $derived(
-        behindDialog()?.kind === "profile"
-            ? "ui.claimHistoryDialog.backToProfile"
-            : "ui.claimHistoryDialog.backToChit",
-    );
+    const backLabel = $derived(claimHistoryBackLabel(behindDialog()?.kind));
 </script>
 
 {#if view === "offline"}

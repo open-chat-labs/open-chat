@@ -5,7 +5,9 @@
      message }) fires on Send with each ticked chat once (by hand, 2026-12-03).
      itemLoading: what's shared isn't known yet (a puzzle result while today's puzzles load): its card's text as skeleton
      shapes (after SKELETON_DELAY_MS, announced once as "Loading…"), the search, the chats (and in multi, the Next bar)
-     there but inert till it is (by hand, 2026-12-03). -->
+     there but inert till it is (by hand, 2026-12-03).
+     chatsLoading: the chats aren't known yet: "Recent chats" over chat rows as skeleton shapes (the rows' face, name and
+     kind), the search inert, announced once (with itemLoading, by the item's card) (by hand, 2026-12-08). -->
 <script lang="ts">
   import Button from './Button.svelte';
   import DialogShell from './DialogShell.svelte';
@@ -54,6 +56,8 @@
     item?: Item | null;
     /** What's shared isn't known yet: its card loading, nothing to pick till it is. */
     itemLoading?: boolean;
+    /** The chats aren't known yet: their rows as skeleton shapes, the search inert. */
+    chatsLoading?: boolean;
     chats: Chat[];
     onSend?: (v: { chatId: string; chat: string; message: string }) => void;
     /** Several chats are ticked, then sent to at once (onSendMany), in place of one picked (onSend). */
@@ -77,6 +81,7 @@
     previewLabel = 'ui.chatPicker.sharing',
     item = null,
     itemLoading = false,
+    chatsLoading = false,
     chats,
     onSend,
     multi = false,
@@ -175,10 +180,22 @@
             <span class="item-text"><span class="item-title clip">{item.title}</span><span class="item-sub clip">{item.sub ?? ''}</span></span>
           </div>
         {/if}
-        <div class="search" inert={itemLoading}><Field placeholder={t('ui.chatPicker.searchChats')} value={query} onInput={(e) => (query = e.currentTarget.value)} onClear={() => (query = '')} showShortcut={false} /></div>
+        <div class="search" inert={itemLoading || chatsLoading}><Field placeholder={t('ui.chatPicker.searchChats')} value={query} onInput={(e) => (query = e.currentTarget.value)} onClear={() => (query = '')} showShortcut={false} /></div>
       </div>
       <div class="list" inert={itemLoading} role="listbox" aria-label={t('ui.chatPicker.chats')} aria-multiselectable={multi}>
-        {#if !sectioned}<span class="list-label">{t(needle ? 'ui.chatPicker.results' : 'ui.chatPicker.recentChats')}</span>{/if}
+        {#if !sectioned || chatsLoading}<span class="list-label">{t(needle ? 'ui.chatPicker.results' : 'ui.chatPicker.recentChats')}</span>{/if}
+        {#if chatsLoading}
+          <!-- the rows as they'll be, their face, name and kind as shapes -->
+          <div class="rows-loading" style:--skeleton-delay="{SKELETON_DELAY_MS}ms" {@attach pinSkeletonWait} aria-busy="true">
+            {#if !itemLoading}<span class="status" role="status">{t('ui.common.loading')}</span>{/if}
+            {#each [55, 70, 45, 62, 50, 66] as width, i (i)}
+              <div class="chat loading" aria-hidden="true">
+                <span class="sk face-sk"></span>
+                <span class="chat-text"><span class="chat-name"><span class="sk" style:width="{width}%"></span></span><span class="chat-kind"><span class="sk" style:width="30%"></span></span></span>
+              </div>
+            {/each}
+          </div>
+        {:else}
         {#each list as chat, i}
           {#if sectioned && chat.group !== list[i - 1]?.group}<span class="list-label">{chat.group}</span>{/if}
           {@const on = multi && isTicked(chat)}
@@ -194,6 +211,7 @@
         {/each}
         {#if needle && list.length === 0}<span class="empty">{t('ui.chatPicker.noMatches', { query })}</span>
         {:else if list.length === 0}<span class="empty">{t(emptyLabel)}</span>{/if}
+        {/if}
       </div>
       {#if multi}
         <div class="next" inert={itemLoading}>
@@ -241,6 +259,22 @@
     border-radius: 5px;
     vertical-align: middle;
     @include skeleton-shape;
+  }
+
+  .rows-loading {
+    display: contents;
+  }
+
+  .chat.loading {
+    pointer-events: none;
+    cursor: default;
+  }
+
+  .sk.face-sk {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
   }
 
   .status {

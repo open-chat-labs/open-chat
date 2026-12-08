@@ -18,3 +18,6 @@ const FRAMED: ReadonlySet<string> = new Set<DialogFrameKind>([
 export function dialogFrame(kind: AppDialog["kind"]): DialogFrameKind | undefined {
     return FRAMED.has(kind) ? (kind as DialogFrameKind) : undefined;
 }
+
+/** The framed dialogs whose frame is only a shell: their code is loaded right after startup. */
+export const PRELOADED_DIALOGS = ["chit", "claim_history"] as const satisfies DialogFrameKind[];

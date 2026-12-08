@@ -1776,4 +1776,13 @@
 - `lib/pollDraft.ts` (new, specced): what `PollBuilderDialog` held inside, so the app's native Poll screen holds a poll back for the same reasons. `PollDraft` and `PollLimits` (moved here; the dialog's module script re-exports them), `POLL_DURATIONS` (the six lengths, as the dialog's resource keys and milliseconds) and `POLL_DEFAULT_DURATION`, `pollAnswers`, `repeatsAnswer`, `pollBlock` (why it can't be published yet: no question, fewer than two answers, a repeated answer ignoring case, an answer too long), `pollCanChange` and `pollDraft` (the poll as published, its end stamped then).
 - `PollBuilderDialog` uses them. Nothing it shows or does changes.
 - Used by the app: the web's Poll dialog, and the native Poll screen (N9).
+
+## 2026-12-08 — ChatPicker: chats loading (#10705), by hand
+- `ChatPicker`: `chatsLoading` (optional), for chats not known yet: "Recent chats" over six chat rows drawn as the list draws them (56px, a 36px face), their face, name and kind as skeleton shapes after `SKELETON_DELAY_MS` (`pinSkeletonWait`), the search inert; announced once as "Loading…" (by the item's card when `itemLoading` too). `meta.json` updated (`ChatPicker.chatsLoading`).
+- Used by the app: the share picker's first frame while its code loads (the web DialogFrame, with `itemLoading`), so the frame is ChatPicker's own loading state rather than a copy of it.
+- Not in the design export: to take back to it.
+
+## 2026-12-08 — DialogShell: a named back arrow; ChitDialog: a named close (#10705), by hand
+- `DialogShell`: `backLabel` (optional, "Back" by default): the back arrow's name, for a dialog whose Back says where it goes ("Back to CHIT"). `ChitDialog`: its close button is named ("Close", `aria-label` and `title`), as the other dialogs' are. `meta.json` updated (`DialogShell.backLabel`).
+- Used by the app: the claim history's first frame, whose Back is named as the screen's; and the hand-off from a frame to its screen keeps focus on the same control, found by its name.
 - Not in the design export: to take back to it.

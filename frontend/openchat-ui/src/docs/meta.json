@@ -4546,6 +4546,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "backLabel",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "'ui.common.back'",
+        "doc": "Resource key (or literal text): the back arrow's label, named for where it goes (\"Back to CHIT\"). Defaults to \"Back\". By hand, #10705."
       }
     ],
     "group": "library"
@@ -8631,6 +8642,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": "What's shared isn't known yet (a puzzle result while today's puzzles load): its card's text as skeleton shapes after SKELETON_DELAY_MS, announced once as \"Loading…\"; the search and the chats there but inert till it is. By hand, #10705."
+      },
+      {
+        "name": "chatsLoading",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The chats aren't known yet: \"Recent chats\" over chat rows as skeleton shapes (face, name, kind) after SKELETON_DELAY_MS, the search inert, announced once (by the item's card with itemLoading). By hand, #10705."
       }
     ],
     "group": "library"

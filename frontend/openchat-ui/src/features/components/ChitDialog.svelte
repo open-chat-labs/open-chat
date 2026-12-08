@@ -210,7 +210,7 @@
       <span class="icon-button" onclick={() => act('leaderboard')} role="button" tabindex="0" aria-label={boardHint} title={boardHint}
         ><span class="glyph" style:mask="var(--icon-trophy) center/contain no-repeat"></span></span
       >
-      <span class="icon-button" onclick={close} role="button" tabindex="0"><span class="glyph close-glyph"></span></span>
+      <span class="icon-button" onclick={close} role="button" tabindex="0" aria-label={t('ui.common.close')} title={t('ui.common.close')}><span class="glyph close-glyph"></span></span>
     </div>
 
     {#if loading}

@@ -50,12 +50,31 @@
         untrack(() => wanted?.want());
     });
 
-    // the frame in the spinner's place (dialogFrame), its shapes waiting from when the dialog
-    // opened; the screen that takes its place doesn't enter again (from-frame) and carries on that
-    // wait for a moment (its own loading state's shapes show as the frame's were: skeletonWait)
+    // The frame in the spinner's place (dialogFrame), its shapes waiting from when the dialog
+    // opened. The screen that takes its place, for a moment (CARRY_MS: its first render only, not a
+    // dialog that takes its own place later, as the share picker's replace confirm):
+    // - carries on the frame's entrance from where it was (from-frame: a negative animation delay
+    //   of the time the frame has shown; done already, it doesn't enter again), and the skeletons'
+    //   wait (its own loading state's shapes show as the frame's were: skeletonWait);
+    // - keeps focus where it was: on the opener while the frame goes (so a DialogShell's return
+    //   goes there on close), then on the screen's control the frame's had (Back, close);
+    // - and for good, isn't announced again: the frame said "Loading…" (announced).
     const frame = untrack(() => dialogFrame(dialog.kind));
     const opened = performance.now();
-    let framed = $state(false);
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    let screenEl: HTMLDivElement | undefined = $state();
+    type FocusedControl = { name: string | null; index: number };
+    // after the frame's DialogShell returns focus (a task after it unmounts), before the screen's
+    // DialogShell would move it in (60ms)
+    const REFOCUS_MS = 30;
+    const controls = (): HTMLElement[] => [
+        ...(screenEl?.querySelectorAll<HTMLElement>(
+            "a[href], button, input, textarea, select, [tabindex]:not([tabindex='-1'])",
+        ) ?? []),
+    ];
+    let frameShownAt: number | undefined;
+    let handingOver = $state(false);
+    let announced = $state(false);
     let carry = $state("");
     const showFrame = $derived(
         frame !== undefined &&
@@ -67,15 +86,46 @@
     $effect.pre(() => {
         if (!showFrame) return;
         untrack(() => {
-            framed = true;
-            carry = skeletonWaitStyle(performance.now() - opened);
+            frameShownAt = performance.now();
+            carry = skeletonWaitStyle(frameShownAt - opened);
         });
     });
     $effect.pre(() => {
-        if (loader?.module === undefined || !untrack(() => framed)) return;
-        untrack(() => (carry = skeletonWaitStyle(performance.now() - opened)));
-        const timer = setTimeout(() => (carry = ""), CARRY_MS);
-        return () => clearTimeout(timer);
+        if (loader?.module === undefined || frameShownAt === undefined) return;
+        const now = performance.now();
+        // the control the frame had focus on, by its name (Back, named as the screen's; close)
+        // or else its place among the dialog's controls, and the opener meanwhile
+        const focused = untrack((): FocusedControl | undefined => {
+            const active = document.activeElement;
+            if (!(active instanceof HTMLElement) || !screenEl?.contains(active)) return undefined;
+            return { name: active.getAttribute("aria-label"), index: controls().indexOf(active) };
+        });
+        if (opener?.isConnected) opener.focus({ preventScroll: true });
+        untrack(() => {
+            carry = `${skeletonWaitStyle(now - opened)}; --frame-shown-for: ${Math.round(now - (frameShownAt ?? now))}ms`;
+            handingOver = true;
+            announced = true;
+        });
+        // the screen's same control, once it's there and after the frame's DialogShell has sent
+        // focus back to the opener as it went (a task after it unmounts)
+        const refocus =
+            focused === undefined
+                ? undefined
+                : setTimeout(() => {
+                      const all = controls();
+                      const same =
+                          all.find((el) => focused.name !== null && el.getAttribute("aria-label") === focused.name) ??
+                          all[focused.index];
+                      same?.focus({ preventScroll: true });
+                  }, REFOCUS_MS);
+        const timer = setTimeout(() => {
+            carry = "";
+            handingOver = false;
+        }, CARRY_MS);
+        return () => {
+            clearTimeout(timer);
+            clearTimeout(refocus);
+        };
     });
 </script>
 
@@ -83,8 +133,10 @@
     class="screen"
     class:keep-backdrop={keepBackdrop !== undefined}
     class:keep-veil={keepBackdrop === "veil"}
-    class:from-frame={framed && loader?.module !== undefined}
-    style={carry}>
+    class:from-frame={handingOver}
+    class:announced
+    style={carry}
+    bind:this={screenEl}>
     {#if loader !== undefined && loader.module === undefined && !loader.failed && !loader.slow}
         <!-- loading, for a moment: nothing shows yet, but a click outside or Esc still closes it -->
         <div class="pending" onclick={onClose} use:modal={onClose} aria-hidden="true"></div>
@@ -141,11 +193,17 @@
         -webkit-backdrop-filter: var(--oc-veil-blur, blur(4px));
     }
 
-    /* the screen taking its frame's place: the frame's backdrop and card were showing, so the
-       screen's don't enter again (only its own dialog's, not one it opens over itself later) */
+    /* the screen taking its frame's place: its backdrop and card carry on the frame's entrance
+       from where it was (done already: they're there at once), only its own dialog's, not one it
+       opens over itself */
     .from-frame
         > :global(:first-child:not(.closing) > :is(.oc-veil, .scrim, .card, .dialog):not(.closing)) {
-        animation: none;
+        animation-delay: calc(-1 * var(--frame-shown-for, 0ms));
+    }
+
+    /* the frame said "Loading…": the screen's own loading state doesn't say it again */
+    .announced :global(.status[role="status"]) {
+        display: none;
     }
 
     .pending {

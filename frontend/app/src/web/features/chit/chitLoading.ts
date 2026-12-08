@@ -8,3 +8,13 @@ export function chitView(known: boolean, offline: boolean): ChitView {
     if (known) return "ready";
     return offline ? "offline" : "loading";
 }
+
+/**
+ * The claim history's back arrow, named for the dialog it returns to (the profile's CHIT section
+ * or the CHIT dialog): the same for the screen and its first frame (DialogFrame).
+ */
+export function claimHistoryBackLabel(behindKind: string | undefined): string {
+    return behindKind === "profile"
+        ? "ui.claimHistoryDialog.backToProfile"
+        : "ui.claimHistoryDialog.backToChit";
+}
