@@ -50,7 +50,7 @@ use types::{
     BuildVersion, CLAIM_TYPE_DECLINE_VIDEO_CALL, CLAIM_TYPE_DIAMOND_MEMBERSHIP, CallDismissalKind, CanisterId,
     ChannelLatestMessageIndex, Chat, ChatId, ChildCanisterWasms, CommunityCanisterChannelSummary,
     CommunityCanisterCommunitySummary, CommunityId, Cycles, CyclesTopUp, DailyPuzzleResult, DeclineVideoCallClaims,
-    DiamondMembershipDetails, DirectCallDismissedNotification, FcmData, GroupCallDismissedNotification, IdempotentEnvelope,
+    DiamondMembershipProofClaims, DirectCallDismissedNotification, FcmData, GroupCallDismissedNotification, IdempotentEnvelope,
     MediaScanConfig, MessageContentInitial, MessageId, Milliseconds, ModerationReferralConfig, Notification,
     NotificationEnvelope, OCResult, ReferralType, TextContent, TimestampMillis, Timestamped, User, UserId,
     UserNotificationEnvelope, UserNotificationPayload, VerifiedCredentialGateArgs,
@@ -165,12 +165,9 @@ impl RuntimeState {
                     self.data
                         .global_users
                         .insert_unique_person_proof(user_id, unique_person_proof);
-                } else if let Ok(claims) = verify_and_decode::<DiamondMembershipDetails>(
-                    jwt,
-                    self.data.oc_key_pair.public_key_pem(),
-                    CLAIM_TYPE_DIAMOND_MEMBERSHIP,
-                ) {
-                    let expires_at = claims.custom().expires_at;
+                } else if let Some(expires_at) =
+                    diamond_expiry_from_proof(jwt, self.data.oc_key_pair.public_key_pem(), user_id, now)
+                {
                     user_details.diamond_membership_expires_at = Some(expires_at);
                     self.data.global_users.set_diamond_membership_expiry_date(user_id, expires_at);
                 }
@@ -1310,10 +1307,49 @@ fn invitation_message(
     (MessageContentInitial::Text(TextContent { text }), mentioned)
 }
 
+// The expiry of the Diamond membership a proof was issued for, if the proof was issued to this user
+// and is still valid
+fn diamond_expiry_from_proof(
+    jwt: &str,
+    public_key_pem: &str,
+    user_id: UserId,
+    now: TimestampMillis,
+) -> Option<TimestampMillis> {
+    let claims = verify_and_decode::<DiamondMembershipProofClaims>(jwt, public_key_pem, CLAIM_TYPE_DIAMOND_MEMBERSHIP).ok()?;
+
+    (claims.custom().user_id == user_id && claims.exp_ms() > now).then_some(claims.custom().details.expires_at)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use utils::env::test::TestEnv;
+
+    // Invariant: a Diamond membership proof only counts for the user it was issued to, and only
+    // until it expires
+    #[test]
+    fn diamond_proof_only_counts_for_its_own_user_until_it_expires() {
+        let key = P256KeyPair::new(&mut rand::rng());
+        let user_id: UserId = Principal::from_slice(&[1]).into();
+        let other_user_id: UserId = Principal::from_slice(&[2]).into();
+        let claims = Claims::new(
+            10_000,
+            CLAIM_TYPE_DIAMOND_MEMBERSHIP.to_string(),
+            DiamondMembershipProofClaims {
+                user_id,
+                details: types::DiamondMembershipDetails {
+                    expires_at: 50_000,
+                    ..Default::default()
+                },
+            },
+        );
+        let jwt = sign_and_encode_token(key.secret_key_der(), claims, &mut rand::rng()).unwrap();
+        let pem = key.public_key_pem();
+
+        assert_eq!(diamond_expiry_from_proof(&jwt, pem, user_id, 9_000), Some(50_000));
+        assert_eq!(diamond_expiry_from_proof(&jwt, pem, other_user_id, 9_000), None);
+        assert_eq!(diamond_expiry_from_proof(&jwt, pem, user_id, 10_000), None);
+    }
 
     // Eg. for a group or community which has been deleted. Queueing an event for a local group or
     // community starts sending it, which can't be done outside of a canister, so isn't tested here.

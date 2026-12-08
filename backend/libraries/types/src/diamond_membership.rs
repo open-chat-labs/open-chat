@@ -1,4 +1,4 @@
-use crate::{Milliseconds, TimestampMillis};
+use crate::{Milliseconds, TimestampMillis, UserId};
 use candid::CandidType;
 use serde::{Deserialize, Serialize};
 use std::fmt::{Display, Formatter};
@@ -10,6 +10,15 @@ pub struct DiamondMembershipDetails {
     pub expires_at: TimestampMillis,
     pub pay_in_chat: bool,
     pub subscription: DiamondMembershipSubscription,
+}
+
+// The claims of the proof a user is given when they pay for Diamond membership, which names the
+// user it was issued to
+#[derive(Serialize, Deserialize)]
+pub struct DiamondMembershipProofClaims {
+    pub user_id: UserId,
+    #[serde(flatten)]
+    pub details: DiamondMembershipDetails,
 }
 
 #[ts_export]
