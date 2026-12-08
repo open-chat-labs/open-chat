@@ -75,5 +75,6 @@ test("a meme made in Meme Fighter is sent to the group at once", async ({ pair }
     }
 
     await openGroup(b, groupId);
-    await expect(b.page.locator(`img[src$="/${meme}"]`).first()).toBeVisible();
+    // the meme's tile draws it (as an image or its background)
+    await expect(b.page.locator(`img[src$="/${meme}"], [style*="/${meme}"]`).first()).toBeVisible();
 });
