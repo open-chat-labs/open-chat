@@ -3472,6 +3472,52 @@
             "pinSend": "Invia {amount} a {name}",
             "pinSendAddress": "Invia {amount} a un indirizzo",
             "pinSwap": "Scambia {amount} per {symbol}"
+        },
+        "builders": {
+            "poll": {
+                "title": "Nuovo sondaggio",
+                "question": "Domanda",
+                "questionLabel": "Domanda del sondaggio",
+                "questionPlaceholder": "Chiedi qualcosa",
+                "answers": "Risposte",
+                "answer": "Risposta",
+                "endsAfter": "Termina dopo",
+                "durationLabel": "Durata del sondaggio",
+                "durations": {
+                    "hour1": "1 ora",
+                    "hours6": "6 ore",
+                    "day1": "1 giorno",
+                    "days3": "3 giorni",
+                    "week1": "1 settimana",
+                    "month1": "1 mese"
+                },
+                "settings": "Impostazioni",
+                "done": "Fatto",
+                "summary": {
+                    "publicVotes": "Voti pubblici",
+                    "anonymous": "Anonimo",
+                    "multiple": "Più risposte",
+                    "single": "Una risposta",
+                    "canChange": "Voto modificabile",
+                    "locked": "Voti bloccati",
+                    "resultsHidden": "Risultati nascosti fino alla fine",
+                    "resultsVisible": "Risultati visibili"
+                },
+                "publicVotes": "Voti pubblici",
+                "publicVotesHelp": "Tutti vedono chi ha votato cosa. Disattivato: i voti sono anonimi.",
+                "multiple": "Consenti più risposte",
+                "multipleHelp": "Si può scegliere più di una risposta.",
+                "lockVotes": "Blocca i voti",
+                "lockVotesHelp": "Dopo aver votato, non si può cambiare.",
+                "hideResults": "Nascondi i risultati fino alla fine",
+                "hideResultsHelp": "Nessuno vede i risultati finché il sondaggio non si chiude.",
+                "publish": "Pubblica sondaggio",
+                "addQuestion": "Aggiungi una domanda",
+                "addTwoAnswers": "Aggiungi almeno due risposte",
+                "answersDifferent": "Le risposte devono essere diverse",
+                "answerTooLong": "Una risposta è troppo lunga",
+                "failed": "Impossibile pubblicare il sondaggio. Riprova."
+            }
         }
     },
     "new": "nuovo",

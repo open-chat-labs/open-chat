@@ -3472,6 +3472,52 @@
             "pinSend": "Enviar {amount} a {name}",
             "pinSendAddress": "Enviar {amount} a una dirección",
             "pinSwap": "Intercambiar {amount} por {symbol}"
+        },
+        "builders": {
+            "poll": {
+                "title": "Nueva encuesta",
+                "question": "Pregunta",
+                "questionLabel": "Pregunta de la encuesta",
+                "questionPlaceholder": "Pregunta algo",
+                "answers": "Respuestas",
+                "answer": "Respuesta",
+                "endsAfter": "Termina en",
+                "durationLabel": "Duración de la encuesta",
+                "durations": {
+                    "hour1": "1 hora",
+                    "hours6": "6 horas",
+                    "day1": "1 día",
+                    "days3": "3 días",
+                    "week1": "1 semana",
+                    "month1": "1 mes"
+                },
+                "settings": "Ajustes",
+                "done": "Listo",
+                "summary": {
+                    "publicVotes": "Votos públicos",
+                    "anonymous": "Anónima",
+                    "multiple": "Varias respuestas",
+                    "single": "Una respuesta",
+                    "canChange": "Se puede cambiar el voto",
+                    "locked": "Votos bloqueados",
+                    "resultsHidden": "Resultados ocultos hasta el final",
+                    "resultsVisible": "Resultados visibles"
+                },
+                "publicVotes": "Votos públicos",
+                "publicVotesHelp": "Todos pueden ver quién votó qué. Desactivado: los votos son anónimos.",
+                "multiple": "Permitir varias respuestas",
+                "multipleHelp": "Se puede elegir más de una respuesta.",
+                "lockVotes": "Bloquear votos",
+                "lockVotesHelp": "Una vez que alguien vota, no puede cambiarlo.",
+                "hideResults": "Ocultar resultados hasta el final",
+                "hideResultsHelp": "Nadie ve los resultados hasta que se cierra la encuesta.",
+                "publish": "Publicar encuesta",
+                "addQuestion": "Añade una pregunta",
+                "addTwoAnswers": "Añade al menos dos respuestas",
+                "answersDifferent": "Las respuestas deben ser distintas",
+                "answerTooLong": "Una respuesta es demasiado larga",
+                "failed": "No se pudo publicar la encuesta. Inténtalo de nuevo."
+            }
         }
     },
     "new": "nuevo",

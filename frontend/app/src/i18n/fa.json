@@ -3472,6 +3472,52 @@
             "pinSend": "ارسال {amount} به {name}",
             "pinSendAddress": "ارسال {amount} به یک نشانی",
             "pinSwap": "مبادلهٔ {amount} با {symbol}"
+        },
+        "builders": {
+            "poll": {
+                "title": "نظرسنجی جدید",
+                "question": "پرسش",
+                "questionLabel": "پرسش نظرسنجی",
+                "questionPlaceholder": "چیزی بپرسید",
+                "answers": "پاسخ‌ها",
+                "answer": "پاسخ",
+                "endsAfter": "پایان پس از",
+                "durationLabel": "مدت نظرسنجی",
+                "durations": {
+                    "hour1": "۱ ساعت",
+                    "hours6": "۶ ساعت",
+                    "day1": "۱ روز",
+                    "days3": "۳ روز",
+                    "week1": "۱ هفته",
+                    "month1": "۱ ماه"
+                },
+                "settings": "تنظیمات",
+                "done": "انجام شد",
+                "summary": {
+                    "publicVotes": "رأی‌های عمومی",
+                    "anonymous": "ناشناس",
+                    "multiple": "چند پاسخ",
+                    "single": "یک پاسخ",
+                    "canChange": "امکان تغییر رأی",
+                    "locked": "رأی‌ها قفل‌اند",
+                    "resultsHidden": "نتایج تا پایان پنهان",
+                    "resultsVisible": "نتایج نمایان"
+                },
+                "publicVotes": "رأی‌های عمومی",
+                "publicVotesHelp": "همه می‌بینند چه کسی به چه رأی داده است. خاموش: رأی‌ها ناشناس‌اند.",
+                "multiple": "اجازهٔ چند پاسخ",
+                "multipleHelp": "می‌توان بیش از یک پاسخ انتخاب کرد.",
+                "lockVotes": "قفل رأی‌ها",
+                "lockVotesHelp": "پس از رأی دادن، نمی‌توان آن را تغییر داد.",
+                "hideResults": "پنهان کردن نتایج تا پایان",
+                "hideResultsHelp": "تا پایان نظرسنجی هیچ‌کس نتایج را نمی‌بیند.",
+                "publish": "انتشار نظرسنجی",
+                "addQuestion": "یک پرسش اضافه کنید",
+                "addTwoAnswers": "دست‌کم دو پاسخ اضافه کنید",
+                "answersDifferent": "پاسخ‌ها باید متفاوت باشند",
+                "answerTooLong": "یکی از پاسخ‌ها بیش از حد طولانی است",
+                "failed": "انتشار نظرسنجی ممکن نشد. دوباره تلاش کنید."
+            }
         }
     },
     "new": "جدید",

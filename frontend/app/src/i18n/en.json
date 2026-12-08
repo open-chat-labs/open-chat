@@ -3380,6 +3380,52 @@
             "pinSend": "Send {amount} to {name}",
             "pinSendAddress": "Send {amount} to an address",
             "pinSwap": "Swap {amount} for {symbol}"
+        },
+        "builders": {
+            "poll": {
+                "title": "New poll",
+                "question": "Question",
+                "questionLabel": "Poll question",
+                "questionPlaceholder": "Ask something",
+                "answers": "Answers",
+                "answer": "Answer",
+                "endsAfter": "Ends after",
+                "durationLabel": "Poll duration",
+                "durations": {
+                    "hour1": "1 hour",
+                    "hours6": "6 hours",
+                    "day1": "1 day",
+                    "days3": "3 days",
+                    "week1": "1 week",
+                    "month1": "1 month"
+                },
+                "settings": "Settings",
+                "done": "Done",
+                "summary": {
+                    "publicVotes": "Public votes",
+                    "anonymous": "Anonymous",
+                    "multiple": "Multiple answers",
+                    "single": "One answer",
+                    "canChange": "Can change vote",
+                    "locked": "Votes locked",
+                    "resultsHidden": "Results hidden until it ends",
+                    "resultsVisible": "Results visible"
+                },
+                "publicVotes": "Public votes",
+                "publicVotesHelp": "Everyone can see who voted for what. Off: votes are anonymous.",
+                "multiple": "Allow multiple answers",
+                "multipleHelp": "People can pick more than one answer.",
+                "lockVotes": "Lock votes",
+                "lockVotesHelp": "Once someone votes, they can't change it.",
+                "hideResults": "Hide results until it ends",
+                "hideResultsHelp": "Nobody sees the results until the poll closes.",
+                "publish": "Publish poll",
+                "addQuestion": "Add a question",
+                "addTwoAnswers": "Add at least two answers",
+                "answersDifferent": "Answers must be different",
+                "answerTooLong": "An answer is too long",
+                "failed": "Couldn't publish the poll. Try again."
+            }
         }
     },
     "new": "new",
