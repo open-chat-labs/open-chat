@@ -131,7 +131,7 @@ test("ICP sent in a direct chat reaches the other person's wallet", async ({ pai
         // transfer with what it holds
         await expect(a.page.getByRole("group", { name: "Attach" })).toBeHidden();
         await a.page.getByRole("button", { name: "Edit", exact: true }).click();
-        await expect(sendCrypto(a).getByRole("textbox", { name: "Amount" })).toHaveValue("0.2");
+        await expect(sendCrypto(a).getByRole("textbox", { name: "Amount" })).toHaveValue(/^0\.20?$/);
         await sendCrypto(a).getByRole("button", { name: "Back" }).click();
         await expect(sendCrypto(a)).toBeHidden();
     }
@@ -157,7 +157,8 @@ test("ICP sent to a group member from a thread reaches their wallet, in the thre
 
     await messageAction(a, root, "thread");
     await openSendCrypto(a);
-    await sendCrypto(a).getByRole("button", { name: "Choose a member" }).click();
+    // the To row; the pinned button says the same, disabled, until someone's picked
+    await sendCrypto(a).getByRole("button", { name: "Choose a member", disabled: false }).click();
     const members = a.page.getByRole("dialog", { name: "Send to" });
     await members.getByRole("button", { name: /@/ }).click();
     await expect(members).toBeHidden();
