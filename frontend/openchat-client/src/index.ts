@@ -231,6 +231,7 @@ export { isDisplayNameValid, isUsernameValid, usernameFailure } from "./utils/va
 export { rightPanelView, type RightPanelInput } from "./utils/rightPanel";
 export {
     linkIdentitiesResult,
+    passkeyPromptDismissed,
     shortSignInPrincipal,
     signInLastUsed,
     signInOptions,

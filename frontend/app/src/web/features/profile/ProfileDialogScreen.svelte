@@ -27,6 +27,7 @@
         adultEnabledStore,
         underReviewEnabledStore,
         OpenChat,
+        passkeyPromptDismissed,
         setSoftDisabled,
         suspendedUserStore,
         userMetricsStore,
@@ -552,13 +553,15 @@
         return { type, id, title: $_(`ui.profileDialog.signin.${type}`) };
     }
 
-    // the new method's sign-in, undefined when it didn't go through
+    // the new method's sign-in, undefined when it didn't go through; a dismissed passkey prompt
+    // is the user giving the step up (CANCELLED), back to the form with nothing said
     async function newSignIn(type: "passkey" | "ii"): Promise<LinkingIdentity | undefined> {
         if (type === "ii") return signInWithAuthClient(client, AuthProvider.II);
         try {
             const [key, delegation, webAuthnKey] = await client.signUpWithWebAuthn(false);
             return { key, delegation, webAuthnKey, provider: AuthProvider.PASSKEY };
         } catch (err) {
+            if (passkeyPromptDismissed(err)) throw CANCELLED;
             console.warn("Unable to create a passkey to link", err);
         }
     }

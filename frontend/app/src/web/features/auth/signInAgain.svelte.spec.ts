@@ -1,4 +1,5 @@
 import { type OpenChat, type ReAuthMethod, type ReAuthOutcome } from "@client";
+import { CANCELLED } from "@openchat/ui/src/lib/behaviours/optimistic.svelte";
 import { SignInAgain } from "./signInAgain.svelte";
 
 function setup(sessionsOwn?: boolean) {
@@ -27,5 +28,20 @@ describe("signing in again with a passkey", () => {
         const { flow, reAuthenticate } = setup(true);
         await flow.onMethod("passkey", undefined).catch(() => {});
         expect(reAuthenticate.mock.calls[0][0]).toEqual({ kind: "session_passkey" });
+    });
+
+    /** A dismissed prompt is the user giving it up: CANCELLED, so the dialog says nothing. */
+    test("given up, it's cancelled", async () => {
+        const { flow } = setup();
+        await expect(flow.onMethod("passkey", undefined)).rejects.toBe(CANCELLED);
+    });
+
+    test("a failure says why", async () => {
+        const { flow, reAuthenticate } = setup();
+        reAuthenticate.mockResolvedValueOnce({
+            kind: "failed",
+            reason: { kind: "resource_key", key: "nope" },
+        } as never);
+        await expect(flow.onMethod("passkey", undefined)).rejects.toHaveProperty("reason");
     });
 });

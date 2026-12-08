@@ -10,6 +10,7 @@ import type {
     AuthMethod,
     EmailLinkSent,
 } from "@openchat/ui/src/features/components/AuthDialog.svelte";
+import { CANCELLED } from "@openchat/ui/src/lib/behaviours/optimistic.svelte";
 import type { ReAuthSuccess } from "@src/logic/auth/reAuthentication.svelte";
 import { configKeys } from "@shared";
 import { i18nKey } from "@src/i18n/i18n";
@@ -54,15 +55,25 @@ export class SignInAgain {
         this.providers = await this.#client.reAuthProviders();
     };
 
-    /** AuthDialog's onMethod: signs in again; rejects with the reason it didn't. */
+    /**
+     * AuthDialog's onMethod: signs in again; rejects with the reason it didn't, or CANCELLED when
+     * the user gave it up (dismissed the passkey prompt, closed the window), with nothing to say.
+     */
     onMethod = async (method: AuthMethod, _kind: unknown, wallet?: string): Promise<void> => {
         const signal = this.#attempts.signal;
         const how = await signInMethod(this.#client, method, wallet, signal);
         const passkey = how.kind === "passkey" && this.#sessionsOwn;
-        await this.#reAuthenticated(
-            await this.#client.reAuthenticate(passkey ? { kind: "session_passkey" } : how, signal),
-            signal,
-        );
+        try {
+            await this.#reAuthenticated(
+                await this.#client.reAuthenticate(
+                    passkey ? { kind: "session_passkey" } : how,
+                    signal,
+                ),
+                signal,
+            );
+        } catch (err) {
+            throw err instanceof GivenUp ? CANCELLED : err;
+        }
     };
 
     /** AuthDialog's onRequestEmailLink: the link signs in again once it's followed. */

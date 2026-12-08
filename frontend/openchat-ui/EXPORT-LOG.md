@@ -1799,3 +1799,8 @@
 - `SwapOfferDialog` uses them. Nothing it shows or does changes.
 - Used by the app: the web's Swap offer dialog, and the native Swap offer screen (N9).
 - Not in the design export: to take back to it.
+
+## 2026-12-08 — AuthDialog: a host call given up says nothing (#10901), by hand
+- `AuthDialog`: a host call (`onMethod`, `onSignup`, `onRequestEmailLink`, `onLinkCode`) that rejects with `CANCELLED` (`lib/behaviours/optimistic`) ends the waiting with no failure line: the person gave it up (dismissed the passkey prompt), so the choices or the sign-up form come back as they were. Any other rejection shows a failure as before. `onMethod` and `onSignup`'s docs say so; `meta.json` updated.
+- Used by the app: the web tree's sign-in and sign-up, and signing in again (v3 web UI polish, #10901).
+- Not in the design export: to take back to it.

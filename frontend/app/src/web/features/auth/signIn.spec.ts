@@ -6,6 +6,7 @@ import {
     type SignInOutcome,
 } from "@client";
 import { configKeys, type UserSummary } from "@shared";
+import { CANCELLED } from "@openchat/ui/src/lib/behaviours/optimistic.svelte";
 import { createAuth, signInAbandoned } from "./signIn";
 
 const eth = vi.hoisted(() => ({ signals: [] as (AbortSignal | undefined)[] }));
@@ -186,7 +187,7 @@ describe("the sign-in callbacks", () => {
 
     test("a declined passkey goes back to the choices", async () => {
         client.signInWithWebAuthn.mockRejectedValueOnce(new Error("NotAllowedError"));
-        await expect(auth.onMethod("passkey", "login")).rejects.toThrow("given up");
+        await expect(auth.onMethod("passkey", "login")).rejects.toBe(CANCELLED);
     });
 
     test("sign-up makes a passkey, then the account, and hands the user to the client", async () => {
@@ -219,6 +220,33 @@ describe("the sign-in callbacks", () => {
             reason: "translated:register.usernameTaken",
         });
         expect(client.onRegisteredUser).not.toHaveBeenCalled();
+    });
+
+    /** #10901 invariant 1: dismissing the passkey prompt is a cancel (the form comes back with
+     * nothing said), with no account; trying again asks for a passkey again and signs up. */
+    test("a dismissed passkey prompt cancels quietly, and the next try signs up", async () => {
+        client.signUpWithWebAuthn.mockRejectedValueOnce(
+            new DOMException("dismissed", "NotAllowedError"),
+        );
+        await expect(auth.onSignup({ username: "newperson", termsAccepted: true })).rejects.toBe(
+            CANCELLED,
+        );
+        expect(client.registerUser).not.toHaveBeenCalled();
+        await auth.onSignup({ username: "newperson", termsAccepted: true });
+        expect(client.signUpWithWebAuthn).toHaveBeenCalledTimes(2);
+        expect(client.onRegisteredUser).toHaveBeenCalledOnce();
+    });
+
+    /** #10901 invariant 2: a sign-up that failed without a reason of its own (the passkey
+     * couldn't be made …) is a failure, with the dialog's own line rather than "Unexpected Error". */
+    test("a sign-up that failed for no reason of its own fails, without a reason", async () => {
+        client.signUp.mockResolvedValueOnce({
+            kind: "failed",
+            reason: { key: "unexpectedError" },
+        } as never);
+        const failed = auth.onSignup({ username: "newperson", termsAccepted: true });
+        await expect(failed).rejects.toBeInstanceOf(Error);
+        await expect(failed).rejects.not.toHaveProperty("reason");
     });
 
     test("the referrer from a referral link is offered, and removing it drops the code", async () => {
@@ -366,7 +394,7 @@ describe("the sign-in callbacks", () => {
         expect(client.logout).not.toHaveBeenCalled();
         set({ kind: "registering" });
         passkeyMade();
-        await expect(signup).rejects.toThrow("Sign-up cancelled");
+        await expect(signup).rejects.toBe(CANCELLED);
         await flush();
         expect(client.registerUser).not.toHaveBeenCalled();
         // the identity it made, without an account, is signed out
@@ -388,7 +416,7 @@ describe("the sign-in callbacks", () => {
         const waiting = auth.onMethod("ii", "login");
         await flush();
         auth.cancel();
-        await expect(waiting).rejects.toThrow("given up");
+        await expect(waiting).rejects.toBe(CANCELLED);
         // the client's login is given up too, so "/" shows Landing
         expect(client.updateIdentityState).toHaveBeenCalledWith({ kind: "anon" });
         // a new attempt is the person's own: whatever it comes to isn't signed out

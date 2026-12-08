@@ -59,6 +59,18 @@ export function emailLinkFailure(kind: string): ResourceKey {
 }
 
 /**
+ * Whether a browser passkey call failed because the person dismissed its prompt: WebAuthn's
+ * NotAllowedError (dismissed, or let time out) or an AbortError. Any other error is a failure.
+ */
+export function passkeyPromptDismissed(err: unknown): boolean {
+    return (
+        typeof DOMException !== "undefined" &&
+        err instanceof DOMException &&
+        (err.name === "NotAllowedError" || err.name === "AbortError")
+    );
+}
+
+/**
  * How a sign-in with a linking code (`{ kind: "linking_code" }`) that didn't go through ended, from
  * what stopped it: the backend's error for the code (not found, expired, too many linked sign-ins),
  * the native app's passkey error, or the browser's (a dismissed prompt is NotAllowedError).
@@ -69,7 +81,7 @@ export function linkingCodeFailure(
 ): Exclude<SignInOutcome, { kind: "logged_in" | "needs_account" }> {
     const failed = (key: string) => ({ kind: "failed", reason: i18nKey(key) }) as const;
     if (typeof DOMException !== "undefined" && err instanceof DOMException) {
-        return err.name === "NotAllowedError" || err.name === "AbortError"
+        return passkeyPromptDismissed(err)
             ? { kind: "cancelled" }
             : failed("native.auth.errors.createPasskeyFail");
     }

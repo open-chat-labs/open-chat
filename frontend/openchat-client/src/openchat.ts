@@ -757,6 +757,7 @@ import {
     linkedSignInProviders,
     linkingCodeFailure,
     markCurrentSignIn,
+    passkeyPromptDismissed,
     signInOutcome,
     signInProvider,
 } from "./utils/signIn";
@@ -9296,8 +9297,12 @@ export class OpenChat {
                     this.logError("Unable to load the signed-up identity", err);
                     return { kind: "failed", reason: i18nKey("unexpectedError") };
                 }
-                // the passkey prompt dismissed
-                return { kind: "cancelled" };
+                // the passkey prompt dismissed: the person changed their mind. The native app's
+                // passkey errors are all taken as that, as before
+                if (this.isNativeApp() || passkeyPromptDismissed(err)) return { kind: "cancelled" };
+                // the browser couldn't make the passkey (or its sign-in failed before loading)
+                console.warn("Unable to make the sign-up's passkey", err);
+                return { kind: "failed", reason: i18nKey("unexpectedError") };
             }
         }
         if (signal?.aborted) return { kind: "cancelled" };
