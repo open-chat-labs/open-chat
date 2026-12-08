@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
-- Check the initiator of a bot command in a direct chat ([#PRNUM](https://github.com/open-chat-labs/open-chat/pull/PRNUM))
+- Check the initiator of a bot command in a direct chat ([#10928](https://github.com/open-chat-labs/open-chat/pull/10928))
 
 ### Fixed
 
