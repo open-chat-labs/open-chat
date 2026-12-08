@@ -421,8 +421,9 @@
                     <span class="winners-text">
                         <input
                             class="count"
-                            style:width={`${Math.max(1, String(form.winners ?? "").length) + 0.5}ch`}
+                            style:width={`${Math.max(2, String(form.winners ?? "").length) + 0.5}ch`}
                             value={form.winners ?? ""}
+                            onfocus={(e) => e.currentTarget.select()}
                             oninput={winnersTyped}
                             onblur={() => setWinners(winners)}
                             inputmode="numeric"
@@ -673,14 +674,23 @@
     }
 
     // 16px or more, or iOS zooms in on focus
+    // a field, so it reads as one that can be typed into (any count up to the most), not only stepped;
+    // tapped, the count is selected and what's typed takes its place
     .count {
-        min-width: 1ch;
-        padding: 0;
+        align-self: flex-start;
+        min-width: 2ch;
+        padding: 6px 10px;
         border: 0;
         outline: 0;
-        background: transparent;
+        border-radius: 10px;
+        background: var(--field);
+        box-shadow: inset 0 0 0 1px var(--line-1);
         color: var(--ink);
         font: var(--weight-bold) text-size(16px) / 1 var(--font-sans);
+
+        &:focus {
+            box-shadow: inset 0 0 0 1.5px var(--accent);
+        }
     }
 
     .share {
