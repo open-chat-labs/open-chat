@@ -117,6 +117,7 @@
     import { swapAnswer, swapQuoteView, swapStepIndex } from "@src/logic/wallet/swapQuote";
     import QrScanDialog from "./QrScanDialog.svelte";
     import SavedAddressPicker from "./SavedAddressPicker.svelte";
+    import { walletPageRequest, walletUrlToken } from "./walletPageRequest";
     import { walletRequests } from "./walletRequests.svelte";
 
     type WalletMainProps = ComponentProps<typeof WalletMain>;
@@ -146,8 +147,12 @@
 
     // WalletMain follows the URL: a request each time it names another page (the panel's asks
     // share the slot); none is left behind for the next wallet page. A page WalletMain moved to
-    // itself (and reported) isn't asked for again, which would reopen a flow already open
+    // itself (and reported) isn't asked for again, which would reopen a flow already open. A flow
+    // naming a token waits until the wallet knows the token (and Send its balance), and a page is
+    // asked for once, not again as the balances change (walletPageRequest, #10904)
     let reported: { view: string; token: string | null } | undefined;
+    let asked: string | undefined;
+    const urlToken = $derived(walletUrlToken(ledger, $enhancedCryptoLookup, balancesKnown));
     $effect(() => {
         const view =
             region.view === "receive" ||
@@ -159,9 +164,21 @@
                   ? "all"
                   : "token";
         const page = ledger;
+        const ask = walletPageRequest(view, page, urlToken);
         untrack(() => {
-            if (reported?.view === view && reported.token === (page ?? null)) return;
-            walletRequests.send(page === undefined ? { view } : { view, token: page });
+            const key = `${view}:${page ?? ""}`;
+            if (reported?.view === view && reported.token === (page ?? null)) {
+                asked = key;
+                return;
+            }
+            if (ask === undefined) {
+                // waiting on this page: one asked for before is asked for again if it comes back
+                if (asked !== key) asked = undefined;
+                return;
+            }
+            if (asked === key) return;
+            asked = key;
+            walletRequests.send(ask);
         });
     });
     // a send's history, fetched again until it lists the send, stops when the wallet closes
