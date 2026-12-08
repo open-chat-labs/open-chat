@@ -145,6 +145,8 @@ test("a swap offer made in the builder takes what's offered, with its fees, once
     await openDirectChat(b, idA);
     await sendText(b, unique("hello"));
     await openDirectChat(a, idB);
+    // the funds reach the ledger before the balance is read
+    await expect.poll(() => icpBalance(a)).toBeGreaterThan(0n);
     const before = await icpBalance(a);
 
     await a.page.getByRole("button", { name: "Add to message" }).click();
