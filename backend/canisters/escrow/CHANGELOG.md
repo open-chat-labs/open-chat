@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+## [[2.0.2248](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2248-escrow)] - 2026-12-08
+
 ### Removed
 
 - Remove the one-off which moved the pending swap status notifications onto the event queue, now that it has run ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
