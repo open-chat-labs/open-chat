@@ -1810,8 +1810,8 @@
 - Not in the design export: to take back to it.
 
 ## 2026-12-08 — WalletMain: Send to a saved recipient in an empty wallet (#10904), by hand
-- `WalletMain`: a saved recipient's Send, in a wallet that holds nothing, opened `WalletSend` with no token it could send, which shows only its header: a blank pane. It asks which token instead (Send's picker, "Nothing to pick" in an empty wallet), as Send without a token does. A wallet holding anything opens Send as before.
-- `lib/wallet.ts`: `recipientSendOpensForm` (specced), the decision.
+- `WalletMain`: a saved recipient's Send, in a wallet that holds nothing, opened `WalletSend` with no token it could send, which shows only its header: a blank pane. It asks which token instead (Send's picker, "Nothing to pick" in an empty wallet), as Send without a token does, and the token picked opens Send to the recipient's address (so balances still loading lose nothing). A wallet holding anything opens Send as before.
+- `lib/wallet.ts`: `recipientSendOpensForm` (specced), the decision; `pickedFlow` takes the picker's `address` (specced), kept for a Send.
 - No props changed, so `meta.json` is as it was.
 - Used by the app: the web wallet's Recipients (v3 web UI polish, #10904; the app's `/wallet/send?token=` for a token you hold none of gets the same picker).
 - Not in the design export: to take back to it.

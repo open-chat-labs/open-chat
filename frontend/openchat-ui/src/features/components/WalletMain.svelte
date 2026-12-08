@@ -269,7 +269,8 @@
   let flowBusy = $state(0);
   let filter = $state(0);
   let tokFilter = $state(0);
-  let pick = $state<{ view: 'send' | 'receive' | 'browse' } | null>(null);
+  // the token picker; a saved recipient's Send that asked which token carries the recipient's address to the Send
+  let pick = $state<{ view: 'send' | 'receive' | 'browse'; address?: string } | null>(null);
   // sends the host confirmed (with an id) but its activity doesn't list yet
   let sent = $state<Entry[]>([]);
   let tokMenu = $state<{ left: number; right: number; top: number; bottom: number } | null>(null);
@@ -409,9 +410,10 @@
 
   // the host's token for the recipient first; then its own token lock; then the network's native token
   function sendToRecipient(r: Recipient & { network: string | null }) {
-    // an empty wallet has nothing to send: Send would be a blank pane, so it asks which token ("Nothing to pick")
+    // nothing held (an empty wallet, or balances still loading): Send would be a blank pane, so it asks which token
+    // ("Nothing to pick" until something is held); the token picked opens Send to this address
     if (!recipientSendOpensForm(tokens)) {
-      pick = { view: 'send' };
+      pick = { view: 'send', address: r.address };
       return;
     }
     const native: Record<string, string> = { BTC: 'BTC', ETH: 'ETH', XRP: 'XRP' };
@@ -518,9 +520,10 @@
       pick = { view: 'receive' };
     }
     const flow: 'send' | 'receive' = pick?.view === 'receive' ? 'receive' : 'send';
+    const address = pick?.address;
     pick = null;
     // the flow, where it goes back to, the token shown and an extra token (lib/wallet's pickedFlow)
-    ({ view, sym, extTok, fromAll, backToAll, backToRecipients, sendAddr } = pickedFlow(here(), { id: s, inTokens: !!tk, flow }));
+    ({ view, sym, extTok, fromAll, backToAll, backToRecipients, sendAddr } = pickedFlow(here(), { id: s, inTokens: !!tk, flow, address }));
     flowNonce = Date.now();
     report();
   }

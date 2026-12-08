@@ -231,6 +231,13 @@ describe('a token picked for a flow', () => {
     expect(pick({ view: 'swap', fromAll: true }, false)).toMatchObject({ backToAll: true });
   });
 
+  test("a saved recipient's Send that asked which token keeps the recipient's address; anything else starts afresh", () => {
+    const at0 = at({ view: 'recipients' });
+    expect(pickedFlow(at0, { id: 'ckbtc', inTokens: true, flow: 'send', address: 'addr-1' })).toMatchObject({ view: 'send', sym: 'ckbtc', sendAddr: 'addr-1', backToRecipients: true });
+    expect(pickedFlow(at0, { id: 'ckbtc', inTokens: true, flow: 'send' })).toMatchObject({ sendAddr: '' });
+    expect(pickedFlow(at0, { id: 'ckbtc', inTokens: true, flow: 'receive', address: 'addr-1' })).toMatchObject({ sendAddr: '' });
+  });
+
   test('picked on a token page, with or without one shown yet', () => {
     expect(pick({}, true)).toMatchObject({ sym: 'ckbtc', backToAll: false, backToRecipients: false });
     expect(pick({ sym: '' }, true)).toMatchObject({ sym: 'ckbtc', backToAll: false });

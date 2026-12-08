@@ -58,8 +58,8 @@ export interface PickedFlow extends WalletPlace {
   view: 'send' | 'receive';
   /** A receivable token outside the wallet's tokens, received by its symbol; null for one of the wallet's. */
   extTok: string | null;
-  /** The Send's address: always cleared, a picked flow starts afresh. */
-  sendAddr: '';
+  /** The Send's address: a picked flow starts afresh, but for a saved recipient's address that asked which token. */
+  sendAddr: string;
 }
 
 /**
@@ -67,7 +67,10 @@ export interface PickedFlow extends WalletPlace {
  * (flowReturn). One of the wallet's tokens (`inTokens`) becomes the shown token; an extra token is only received, so
  * the page shown stays for Receive to go back to.
  */
-export function pickedFlow(p: WalletPlace, picked: { id: string; inTokens: boolean; flow: 'send' | 'receive' }): PickedFlow {
+export function pickedFlow(
+  p: WalletPlace,
+  picked: { id: string; inTokens: boolean; flow: 'send' | 'receive'; address?: string },
+): PickedFlow {
   const back = flowReturn(p, picked.inTokens);
   return {
     view: picked.flow,
@@ -76,7 +79,7 @@ export function pickedFlow(p: WalletPlace, picked: { id: string; inTokens: boole
     fromAll: false,
     backToAll: back === 'all',
     backToRecipients: back === 'recipients',
-    sendAddr: '',
+    sendAddr: picked.flow === 'send' ? (picked.address ?? '') : '',
   };
 }
 
@@ -223,8 +226,10 @@ export function tokenMenuFlows(held: boolean, offers: (flow: TokenFlow) => boole
   return flows.filter((f) => offers(f));
 }
 
-/** Send to a saved recipient opens Send on a token, which needs something held: in an empty wallet Send would have
- *  nothing to show (a blank pane), so it asks which token instead, its "Nothing to pick" (#10904). */
+/** Send to a saved recipient opens Send on a token, which needs something held: in an empty wallet (or one whose
+ *  balances are still loading) Send would have nothing to show (a blank pane), so it asks which token instead, its
+ *  "Nothing to pick" until something is held; the token picked opens Send to the recipient's address (pickedFlow's
+ *  `address`, #10904). */
 export function recipientSendOpensForm(tokens: { held: number }[]): boolean {
   return tokens.some((t) => t.held > 0);
 }
