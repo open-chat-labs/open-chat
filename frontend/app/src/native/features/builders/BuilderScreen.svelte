@@ -9,6 +9,7 @@
     import PollBuilder from "./PollBuilder.svelte";
     import PrizeBuilder from "./PrizeBuilder.svelte";
     import SendCryptoBuilder from "./SendCryptoBuilder.svelte";
+    import SwapOfferBuilder from "./SwapOfferBuilder.svelte";
 
     let { screen, context }: ScreenProps<Extract<NativeScreen, { kind: "builder" }>> = $props();
 
@@ -23,6 +24,8 @@
     <PollBuilder {messageContext} {context} />
 {:else if builder === "prize"}
     <PrizeBuilder {messageContext} {context} {editing} />
+{:else if builder === "swap"}
+    <SwapOfferBuilder {messageContext} {context} {editing} />
 {:else if builder === "crypto"}
     <SendCryptoBuilder {messageContext} {context} {editing} {defaultReceiver} />
 {:else}

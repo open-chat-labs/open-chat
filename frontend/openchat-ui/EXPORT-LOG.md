@@ -1793,3 +1793,9 @@
 - `PrizeBuilderDialog` uses them. Nothing it shows or does changes.
 - Used by the app: the web's Prize dialog, and the native Prize screen (N9).
 - Not in the design export: to take back to it.
+
+## 2026-12-08 — lib/swapOffer: a swap offer's ask priced from the market, for native N9 (#10376), by hand
+- `lib/swapOffer.ts` (new): `SWAP_PRICES` (the Market / +2% / +5% / +10% chips), `swapAsk` (what to ask at the market rate plus a premium) and `swapVsMarket` (how far an ask is from it), which `SwapOfferDialog` worked out inside, so the app's native Swap offer screen prices an offer the same way.
+- `SwapOfferDialog` uses them. Nothing it shows or does changes.
+- Used by the app: the web's Swap offer dialog, and the native Swap offer screen (N9).
+- Not in the design export: to take back to it.

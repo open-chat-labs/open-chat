@@ -15,7 +15,8 @@
   import IconButton from '../../lib/components/IconButton.svelte';
   import TokenPicker from '../../lib/components/TokenPicker.svelte';
   import { getI18n, useT, durationText } from '../../lib/i18n';
-  import { askText, capAmount, formatUnits, fromUnits, plain, shareUnits, textUnits, unitsInput } from '../../lib/amount';
+  import { SWAP_PRICES, swapAsk, swapVsMarket } from '../../lib/swapOffer';
+  import { capAmount, formatUnits, fromUnits, plain, shareUnits, textUnits, unitsInput } from '../../lib/amount';
   const i18n = getI18n(); // number formatting follows the host locale
 
   // expiry options: the duration id (shown via durationText) and the short form reported as expiresIn
@@ -29,12 +30,7 @@
     { id: '90 days', count: 90, unit: 'd', short: '90d', ms: 90 * D },
   ];
   // price chip labels: resource keys or literal text
-  const PRICES: [string, number][] = [
-    ['ui.swapOfferDialog.market', 0],
-    ['+2%', 0.02],
-    ['+5%', 0.05],
-    ['+10%', 0.1],
-  ];
+  const PRICES = SWAP_PRICES;
   const fmt = (units: bigint, tk: CryptoToken) => formatUnits(units, tk.decimals, tk.dp, i18n.locale ?? 'en');
   const idOf = (x: CryptoToken) => x.id ?? x.symbol;
   const usdFmt = (v: number) => (!v ? '$0.00' : v < 0.01 ? `$${v.toPrecision(2)}` : `$${v.toLocaleString(i18n.locale ?? 'en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
@@ -93,8 +89,6 @@
   const fees = $derived(depositFees ? depositFees(G) : G.fee * 2n);
   const lock = $derived(a + fees);
   const max = $derived(G.bal > fees ? G.bal - fees : 0n);
-  // no market rate without both prices
-  const market = $derived(G.usd > 0 && R.usd > 0 ? (aNum * G.usd) / R.usd : 0);
   // why the offer can't be attached yet: a prompt (quiet) or a problem (warn)
   const problem = $derived<{ text: string; quiet: boolean } | null>(
     !a
@@ -108,7 +102,7 @@
             : null,
   );
   const ok = $derived(!problem);
-  const pct = $derived(market && w ? Math.round((wNum / market - 1) * 100) : 0);
+  const pct = $derived(swapVsMarket(aNum, wNum, { give: G.usd, get: R.usd }) ?? 0);
   const hasMarket = $derived(G.usd > 0 && R.usd > 0);
   const vs = $derived(
     !a || !w || !hasMarket ? '' : Math.abs(pct) < 1 ? t('ui.swapOfferDialog.atMarket') : t(pct > 0 ? 'ui.swapOfferDialog.aboveMarket' : 'ui.swapOfferDialog.belowMarket', { pct: Math.abs(pct) }),
@@ -117,9 +111,9 @@
 
   // amount edits keep the chosen price chip in sync
   function wantFor(v: number, premium: number | null) {
-    if (premium == null || !(G.usd > 0 && R.usd > 0)) return;
+    if (premium == null) return;
     // no more decimals than the token asked for has: what's shown is what's asked
-    want = v ? askText(((v * G.usd) / R.usd) * (1 + premium), R.decimals) : '';
+    want = swapAsk(v, { give: G.usd, get: R.usd }, premium, R.decimals) ?? want;
   }
 
   function attach() {

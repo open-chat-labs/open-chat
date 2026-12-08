@@ -46,6 +46,7 @@
         favouritesStore,
         formatClock,
         isDiamondStore,
+        swapOfferStep,
         isLifetimeDiamondStore,
         isPreviewingOrLapsed,
         messageIndexStore,
@@ -1090,6 +1091,11 @@
 
     // a builder (N9's screens) is pushed over the chat
     function build(builder: ComposerBuilder, start: BuilderStart = {}) {
+        // only a Diamond member makes a swap offer: anyone else gets Diamond
+        if (builder === "swap" && swapOfferStep($isDiamondStore, true) === "upgrade") {
+            context.push(DIAMOND_SCREEN);
+            return;
+        }
         if (chat !== undefined) {
             context.push({ kind: "builder", builder, messageContext: where, ...start });
         }

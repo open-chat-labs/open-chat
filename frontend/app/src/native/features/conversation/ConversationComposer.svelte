@@ -91,6 +91,7 @@
         composerStartText,
     } from "@src/logic/composer/composerProps";
     import { stagedPrize } from "@src/logic/builders/prize";
+    import { stagedSwapOffer } from "@src/logic/builders/swap";
     import { stagedTransfer } from "@src/logic/builders/transfer";
     import { customEmojiPacks } from "@src/logic/composer/customEmoji";
     import { pickedReaction } from "@src/logic/composer/emojiPicker.svelte";
@@ -315,6 +316,9 @@
                       (key, values) => $_(key, { values }),
                   ) ??
                   stagedPrize(first, $cryptoLookup, (key, values) => $_(key, { values })) ??
+                  stagedSwapOffer(first, $cryptoLookup, $exchangeRatesLookupStore, (key, values) =>
+                      $_(key, { values }),
+                  ) ??
                   null),
     );
     let nextFile = 0;
@@ -481,6 +485,17 @@
                 }),
                 amount: staged.amountText,
                 token: { symbol: staged.token.symbol, mark: staged.token.mark, grad: staged.token.gradient },
+            };
+        }
+        if (staged.type === "swap") {
+            const [token] = staged.pair;
+            const amount = `${staged.give.amount} ${token.symbol}`;
+            return {
+                text: $_("native.builders.swap.pinOffer", {
+                    values: { amount, symbol: staged.pair[1].symbol },
+                }),
+                amount,
+                token: { symbol: token.symbol, mark: token.mark, grad: token.gradient },
             };
         }
         if (staged.type === "prize") {
@@ -687,6 +702,7 @@
     function editStaged() {
         if (first?.kind === "crypto_content") build("crypto", { editing: first });
         else if (first?.kind === "prize_content_initial") build("prize", { editing: first });
+        else if (first?.kind === "p2p_swap_content_initial") build("swap", { editing: first });
     }
 
     function picked(e: { currentTarget: HTMLInputElement }) {

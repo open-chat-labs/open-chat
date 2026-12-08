@@ -134,6 +134,51 @@ test("someone who buys Diamond with ICP becomes a Diamond member @desktop-only",
     expect(status).toBe("active");
 });
 
+// N9 (#10376): A is a Diamond member (fixtures/pair), so can make one. Invariant 4: attaching takes
+// nothing; Send locks what's offered and its fees (two deposit fees and the approval's)
+test("a swap offer made in the builder takes what's offered, with its fees, once it's sent", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    await fundIcp(a, 2);
+    const groupId = await groupOfTwo(a, b, idB, unique("swaps"));
+    await openGroup(a, groupId);
+    const before = await icpBalance(a);
+
+    await a.page.getByRole("button", { name: "Add to message" }).click();
+    if (a.tree === "mobile") {
+        await a.page
+            .getByRole("group", { name: "Attach" })
+            .getByRole("button", { name: "Swap" })
+            .click();
+        const builder = a.page.getByRole("region", { name: "Swap offer" });
+        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
+        await builder.getByRole("textbox", { name: "You want" }).fill("10");
+        await builder.getByRole("button", { name: "Attach offer" }).click();
+        // it locks the tokens offered: asked first
+        await a.page.getByRole("button", { name: "Confirm", exact: true }).click();
+        await expect(builder).toBeHidden();
+        // N9 invariant 5: the chip's Edit opens the offer with what it holds
+        await a.page.getByRole("button", { name: "Edit", exact: true }).click();
+        await expect(builder.getByRole("textbox", { name: "You offer" })).toHaveValue(/^0\.50?$/);
+        await expect(builder.getByRole("textbox", { name: "You want" })).toHaveValue(/^10(\.0+)?$/);
+        await builder.getByRole("button", { name: "Back" }).click();
+        await expect(builder).toBeHidden();
+    } else {
+        await a.page.getByRole("menuitem", { name: "Swap crypto" }).click();
+        const builder = a.page.getByRole("dialog", { name: "Create swap offer" });
+        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
+        await builder.getByRole("textbox", { name: "You want" }).fill("10");
+        await builder.getByRole("button", { name: "Attach offer" }).click();
+        // it locks the tokens offered: asked first, in the builder's place
+        await a.page.getByRole("button", { name: "Attach offer" }).click();
+    }
+    expect(await icpBalance(a)).toBe(before);
+    await a.page.getByRole("button", { name: "Send message" }).click();
+
+    await expect.poll(() => icpBalance(a)).toBe(before - 50_000_000n - 30_000n);
+});
+
 test("ICP sent in a direct chat reaches the other person's wallet", async ({ pair }) => {
     const { a, b, idA, idB } = pair;
     await fundIcp(a, 1);

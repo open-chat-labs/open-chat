@@ -43,6 +43,12 @@ export type SwapOfferStage<D> =
           draft: D;
       };
 
+/**
+ * Why an offer can't be attached yet: nothing offered, less than 10 fees, more than the balance less
+ * the deposit's and approval's fees, nothing asked for, or the same token on both sides.
+ */
+export type SwapOfferBlock = "offer" | "minimum" | "balance" | "want" | "same";
+
 export class SwapOfferForm<D> {
     stage = $state<SwapOfferStage<D>>({ kind: "editing", draft: undefined });
 
@@ -56,13 +62,7 @@ export class SwapOfferForm<D> {
     review(offer: TypedSwapOffer, diamond: boolean, draft: D): SwapOfferStep {
         const amount0 = validateTokenInput(offer.amountText, offer.give.decimals).amount;
         const amount1 = validateTokenInput(offer.wantText, offer.get.decimals).amount;
-        const { minAmount } = swapOfferCosts(offer.give.fee);
-        const valid =
-            offer.give.ledger !== offer.get.ledger &&
-            amount0 >= minAmount &&
-            amount0 <= swapOfferMaximum(offer.balance, offer.give.fee) &&
-            amount1 > 0n;
-        const step = swapOfferStep(diamond, valid);
+        const step = swapOfferStep(diamond, this.block(offer) === undefined);
         if (step !== "confirm") return step;
         const content = newSwapOfferContent({
             token0: offer.give,
@@ -79,6 +79,21 @@ export class SwapOfferForm<D> {
             draft,
         };
         return "confirm";
+    }
+
+    /**
+     * What keeps the offer as typed from being attached, the first that applies (what a builder's
+     * button says); none once it can be.
+     */
+    block(offer: TypedSwapOffer): SwapOfferBlock | undefined {
+        const amount0 = validateTokenInput(offer.amountText, offer.give.decimals).amount;
+        const amount1 = validateTokenInput(offer.wantText, offer.get.decimals).amount;
+        if (amount0 <= 0n) return "offer";
+        if (amount0 < swapOfferCosts(offer.give.fee).minAmount) return "minimum";
+        if (amount0 > swapOfferMaximum(offer.balance, offer.give.fee)) return "balance";
+        if (amount1 <= 0n) return "want";
+        if (offer.give.ledger === offer.get.ledger) return "same";
+        return undefined;
     }
 
     /** Back to the offer, as it was filled in. */
