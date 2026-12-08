@@ -131,7 +131,9 @@ test("ICP sent in a direct chat reaches the other person's wallet", async ({ pai
         // transfer with what it holds
         await expect(a.page.getByRole("group", { name: "Attach" })).toBeHidden();
         await a.page.getByRole("button", { name: "Edit", exact: true }).click();
-        await expect(sendCrypto(a).getByRole("textbox", { name: "Amount" })).toHaveValue(/^0\.20?$/);
+        await expect(sendCrypto(a).getByRole("textbox", { name: "Amount" })).toHaveValue(
+            /^0\.20?$/,
+        );
         await sendCrypto(a).getByRole("button", { name: "Back" }).click();
         await expect(sendCrypto(a)).toBeHidden();
     }
