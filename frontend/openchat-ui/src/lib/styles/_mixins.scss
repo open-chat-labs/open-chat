@@ -138,3 +138,20 @@
     animation: none;
   }
 }
+
+/// A skeleton's shape standing in for a piece of data in a component's real chrome (a dialog's loading state):
+/// the shimmer, invisible for the skeletons' wait (`--skeleton-delay`, as Skeleton's `delay`; or a host's carried
+/// `--skeleton-delay-from` / `--skeleton-fade`), then a short fade in, as Skeleton's rows. Under reduced motion,
+/// the still tint after the same wait. The on-shape form of global.css's `.oc-loading-part` (a wrapper's): the same
+/// keyframe (`oc-loading-in`) and wait, `--skeleton-delay-from`, else `--skeleton-delay`, else 300ms
+/// (SKELETON_DELAY_MS, which hosts may set as `--skeleton-delay` to follow the constant).
+@mixin skeleton-shape {
+  @include skeleton-shimmer;
+  animation:
+    oc-loading-in var(--skeleton-fade, 220ms) ease-out var(--skeleton-delay-from, var(--skeleton-delay, 300ms)) both,
+    oc-shimmer 1.4s ease-in-out infinite;
+
+  @include reduced-motion {
+    animation: oc-loading-in 1ms linear var(--skeleton-delay-from, var(--skeleton-delay, 300ms)) both;
+  }
+}

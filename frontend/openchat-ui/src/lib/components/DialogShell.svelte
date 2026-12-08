@@ -25,11 +25,13 @@
     z?: number;
     /** Opened from another dialog: a back arrow before the title, back to it. */
     onBack?: () => void;
+    /** Resource key (or literal text): the back arrow's label, named for where it goes ("Back to CHIT"). */
+    backLabel?: string;
     onClose?: () => void;
     children?: Snippet;
   }
 
-  let { title, width = 440, height = 'min(560px,100%)', flush = false, z = 80, onBack, onClose, children }: Props = $props();
+  let { title, width = 440, height = 'min(560px,100%)', flush = false, z = 80, onBack, backLabel = 'ui.common.back', onClose, children }: Props = $props();
   const t = useT();
 
   let box: HTMLDivElement;
@@ -101,7 +103,7 @@
     aria-label={t(title)}
   >
     <div class="header" class:back={!!onBack}>
-      {#if onBack}<div class="back-button"><IconButton label="ui.common.back" variant="ghost" icon="back" onClick={onBack}></IconButton></div>{/if}
+      {#if onBack}<div class="back-button"><IconButton label={backLabel} variant="ghost" icon="back" onClick={onBack}></IconButton></div>{/if}
       <span class="title">{t(title)}</span>
       <div class="close"><IconButton label="ui.common.close" variant="ghost" icon="close" onClick={onClose}></IconButton></div>
     </div>
