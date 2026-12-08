@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - Arithmetic overflow in release builds now traps instead of silently wrapping ([#10920](https://github.com/open-chat-labs/open-chat/pull/10920))
-- Validate the amount plus ledger fee when a swap is created ([#PRNUM](https://github.com/open-chat-labs/open-chat/pull/PRNUM))
+- Validate the amount plus ledger fee when a swap is created ([#10924](https://github.com/open-chat-labs/open-chat/pull/10924))
 
 ## [[2.0.2180](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2180-escrow)] - 2026-10-22
 

@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- Validate the amount plus ledger fee of a P2P swap offer ([#PRNUM](https://github.com/open-chat-labs/open-chat/pull/PRNUM))
+- Validate the amount plus ledger fee of a P2P swap offer ([#10924](https://github.com/open-chat-labs/open-chat/pull/10924))
 
 ## [[2.0.2246](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2246-community)] - 2026-12-02
 
