@@ -694,7 +694,7 @@
     }
 
     .share {
-        font: var(--weight-medium) text-size(12.5px) / 1 var(--font-sans);
+        font: var(--weight-medium) text-size(12.5px) / 1.3 var(--font-sans);
         color: var(--ink-3);
         @include truncate;
     }
