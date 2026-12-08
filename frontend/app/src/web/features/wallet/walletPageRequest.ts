@@ -54,3 +54,32 @@ export function walletUrlToken(
     if (!balancesKnown) return { kind: "known", balance: "loading" };
     return { kind: "known", balance: token.balance > 0n ? "held" : "none" };
 }
+
+/** What the main screen does with the URL's page this time: `send` it to WalletMain, or not; `asked` is the page it
+ *  has asked for (or WalletMain moved to itself), its key from walletPageKey. */
+export type WalletAskStep = { asked: string | undefined; send?: WalletPageAsk };
+
+/** A page's key: its view and the ledger the URL names. */
+export function walletPageKey(view: WalletPageView, ledger: string | undefined): string {
+    return `${view}:${ledger ?? ""}`;
+}
+
+/**
+ * When the main screen asks WalletMain for the URL's page (`key`, and `ask` from walletPageRequest), given the page
+ * it asked for last (`asked`) and whether WalletMain moved to this page itself and reported it (`reportedHere`).
+ *
+ * A page WalletMain moved to itself counts as asked: asking again would reopen a flow already open. A page is asked
+ * for once, not again as the balances change. While a page waits (`ask` undefined) it isn't asked for, and one asked
+ * for before is forgotten, so it's asked for again when the URL comes back to it.
+ */
+export function walletAskStep(
+    asked: string | undefined,
+    key: string,
+    reportedHere: boolean,
+    ask: WalletPageAsk | undefined,
+): WalletAskStep {
+    if (reportedHere) return { asked: key };
+    if (ask === undefined) return { asked: asked === key ? asked : undefined };
+    if (asked === key) return { asked };
+    return { asked: key, send: ask };
+}

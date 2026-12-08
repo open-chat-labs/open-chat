@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { walletPageRequest, walletUrlToken, type WalletUrlToken } from "./walletPageRequest";
+import {
+    walletAskStep,
+    walletPageKey,
+    walletPageRequest,
+    walletUrlToken,
+    type WalletUrlToken,
+} from "./walletPageRequest";
 
 const loading: WalletUrlToken = { kind: "tokens_loading" };
 const unknown: WalletUrlToken = { kind: "unknown" };
@@ -71,5 +77,40 @@ describe("walletUrlToken", () => {
         expect(walletUrlToken("chat", tokens, false)).toEqual(balanceLoading);
         expect(walletUrlToken("chat", tokens, true)).toEqual(held);
         expect(walletUrlToken("icp", tokens, true)).toEqual(none);
+    });
+});
+
+describe("walletAskStep", () => {
+    const send = { view: "send" as const, token: "l1" };
+    const key = walletPageKey("send", "l1");
+
+    test("a page's key: its view and ledger", () => {
+        expect(walletPageKey("send", "l1")).toBe("send:l1");
+        expect(walletPageKey("all", undefined)).toBe("all:");
+    });
+
+    test("a page not asked for yet is asked for", () => {
+        expect(walletAskStep(undefined, key, false, send)).toEqual({ asked: key, send });
+        expect(walletAskStep("all:", key, false, send)).toEqual({ asked: key, send });
+    });
+
+    test("a page asked for already isn't asked for again (the balances changed)", () => {
+        expect(walletAskStep(key, key, false, send)).toEqual({ asked: key });
+    });
+
+    test("a page WalletMain moved to itself counts as asked, and isn't asked for", () => {
+        expect(walletAskStep(undefined, key, true, send)).toEqual({ asked: key });
+        expect(walletAskStep("all:", key, true, undefined)).toEqual({ asked: key });
+    });
+
+    test("a page that waits isn't asked for; one asked for before is kept while it's still the page", () => {
+        expect(walletAskStep(undefined, key, false, undefined)).toEqual({ asked: undefined });
+        expect(walletAskStep(key, key, false, undefined)).toEqual({ asked: key });
+    });
+
+    test("waiting on another page forgets the last, so it's asked for again when the URL comes back", () => {
+        const waited = walletAskStep(key, walletPageKey("receive", "l2"), false, undefined);
+        expect(waited).toEqual({ asked: undefined });
+        expect(walletAskStep(waited.asked, key, false, send)).toEqual({ asked: key, send });
     });
 });
