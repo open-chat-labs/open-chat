@@ -14,7 +14,7 @@
         type ResourceKey,
     } from "@client";
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
-    import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
+    import PuzzleLoading from "./PuzzleLoading.svelte";
     import { openablePuzzle } from "@src/core/dailyPuzzle/registry";
     import { interpolateNewUi } from "@src/i18n/i18n";
     import { getContext, onMount } from "svelte";
@@ -81,8 +81,8 @@
     {:else if ready}
         <p class="text">{$_("dailyPuzzle.unavailable")}</p>
     {:else}
-        <!-- till today's puzzles are known -->
-        <div class="loading"><Spinner /></div>
+        <!-- till today's puzzles are known (#10705), where a spinner was -->
+        <PuzzleLoading />
     {/if}
 </DialogShell>
 
@@ -92,11 +92,5 @@
         text-align: center;
         font: var(--weight-regular) var(--text-base) / 1.5 var(--font-sans);
         color: var(--ink-2);
-    }
-
-    .loading {
-        display: grid;
-        place-items: center;
-        min-height: 200px;
     }
 </style>

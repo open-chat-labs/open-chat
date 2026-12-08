@@ -1762,12 +1762,30 @@
 - `classClash.spec.ts` (new, `src/lib/styles`): fails when a `class:x` directive in a library component meets a rule `.x` written for another element whose own class is `x`. Known and left: `ProfileDialog`'s `step-primary` `class:locked` (harmless: the later `.step-primary` rules override all of `.locked` but `flex: none`) and `CallPanel`'s `class:sharing` (#10782 renames the pill's class).
 - No props changed, so `meta.json` is as it was.
 - Used by the app: the web bot dialog's permissions step (a blocked command's chip) and the web sign-up's referrer field in paste-a-link mode (v3 web UI polish, #10783).
+
+## 2026-12-03 — loading states for the CHIT dialog, the claim history and the share picker (#10705), by hand
+- `skeleton-shape` (new mixin, `_mixins.scss`): a skeleton's shape in a component's real chrome, the shimmer invisible for the skeletons' wait, then a short fade in, as Skeleton's rows; the still tint after the same wait under reduced motion. It's the on-shape form of `.oc-loading-part` (a wrapper's, global.css): one keyframe, `oc-loading-in` (moved beside `oc-dlg-in`), and one wait for both, `var(--skeleton-delay-from, var(--skeleton-delay, 300ms))` (`.oc-loading-part` read `--skeleton-delay-from` or 300ms; a host may now also set `--skeleton-delay`).
+- `ChitDialog`: `loading` (optional), till the user's CHIT is known. The card (560px), its header (title, Back, settings, leaderboard, close) and the body's chrome are real: the ring's empty track with "Day streak", "Collected", the milestones' box and empty bar, the rows' tiles. The subtitle, streak, balance, all-time line, milestone heading and rate, the claim button, its note and the calendar link, and the rows' text are shapes, after `SKELETON_DELAY_MS` (`pinSkeletonWait` on the loading body), announced once as "Loading…". No claim.
+- `ClaimHistoryDialog`: `loading` (optional): the card (600px) and header real, the streak a shape; the calendar loading, inert; the cover row's tile real, its text shapes. `ClaimCalendar`: `loading` (optional, layout "bar"): the month bar (paging off) and the month's days as they'll be, the month's totals and each day's amount as shapes.
+- `ChatPicker`: `itemLoading` (optional): the item's card with its tile and its text as shapes (announced once), the search and the chats real but inert till it's known.
+- `meta.json` updated (`ChitDialog.loading`, `ClaimHistoryDialog.loading`, `ClaimCalendar.loading`, `ChatPicker.itemLoading`).
+- Used by the app: the web CHIT dialog and claim history till the first sync, sharing a puzzle result till today's puzzles are known (#10705), where a spinner in a smaller dialog shell was. The app keeps one instance and turns `loading` / `itemLoading` off as the data comes, so the dialog doesn't enter again (veil and card) and focus stays where it was.
 - Not in the design export: to take back to it.
 
 ## 2026-12-07 — lib/pollDraft: the poll builder's rules, for native N9 (#10376), by hand
 - `lib/pollDraft.ts` (new, specced): what `PollBuilderDialog` held inside, so the app's native Poll screen holds a poll back for the same reasons. `PollDraft` and `PollLimits` (moved here; the dialog's module script re-exports them), `POLL_DURATIONS` (the six lengths, as the dialog's resource keys and milliseconds) and `POLL_DEFAULT_DURATION`, `pollAnswers`, `repeatsAnswer`, `pollBlock` (why it can't be published yet: no question, fewer than two answers, a repeated answer ignoring case, an answer too long), `pollCanChange` and `pollDraft` (the poll as published, its end stamped then).
 - `PollBuilderDialog` uses them. Nothing it shows or does changes.
 - Used by the app: the web's Poll dialog, and the native Poll screen (N9).
+
+## 2026-12-08 — ChatPicker: chats loading (#10705), by hand
+- `ChatPicker`: `chatsLoading` (optional), for chats not known yet: "Recent chats" over six chat rows drawn as the list draws them (56px, a 36px face), their face, name and kind as skeleton shapes after `SKELETON_DELAY_MS` (`pinSkeletonWait`), the search inert; announced once as "Loading…" (by the item's card when `itemLoading` too). `meta.json` updated (`ChatPicker.chatsLoading`).
+- Used by the app: the share picker's first frame while its code loads (the web DialogFrame, with `itemLoading`), so the frame is ChatPicker's own loading state rather than a copy of it.
+- Not in the design export: to take back to it.
+
+## 2026-12-08 — DialogShell: a named back arrow; ChitDialog: a named close (#10705), by hand
+- `DialogShell`: `backLabel` (optional, "Back" by default): the back arrow's name, for a dialog whose Back says where it goes ("Back to CHIT"). `ChitDialog`: its close button is named ("Close", `aria-label` and `title`), as the other dialogs' are. `meta.json` updated (`DialogShell.backLabel`).
+- `ChitDialog`'s loading state: the streak's shape in the ring is smaller (38 × 22, was 44 × 28), with a gap over "Day streak" at the same line height; the "Ways to earn" row has its chevron, as when loaded.
+- Used by the app: the claim history's first frame, whose Back is named as the screen's; and the hand-off from a frame to its screen keeps focus on the same control, found by its name.
 - Not in the design export: to take back to it.
 
 ## 2026-12-08 — lib/prizeGates: the values a prize's restrictions offer, for native N9 (#10376), by hand

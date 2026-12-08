@@ -12,6 +12,7 @@
         allUsersStore,
         anonUserStore,
         captureRulesAcceptanceStore,
+        chatsInitialisedStore,
         OpenChat,
         pinNumberResolverStore,
         querystringStore,
@@ -37,9 +38,11 @@
     import DialogScreen from "./DialogScreen.svelte";
     import { chitTurnedOff, openLinked, urlChanged } from "./linkedDialogs.svelte";
     import { disableChit } from "@src/stores/settings";
+    import { PRELOADED_DIALOGS, shouldPreloadChitDialogs } from "./dialogFrame";
     import { screenLoader } from "./screens";
     import {
         builtDialogScreens,
+        dialogs,
         linkedDialog,
         linkedDialogNeedsAccount,
         linkedDialogParam,
@@ -127,6 +130,36 @@
 
     // a back arrow to a CHIT dialog is offered only while CHIT is on (linkedDialogs.svelte.ts)
     $effect(() => disableChit.subscribe(chitTurnedOff, undefined));
+
+    // the CHIT dialog's and the claim history's code, ahead of the others (#10705): their screens
+    // are big (the CHIT flows, the puzzles), and opening one then shows its frame's loading state
+    // (DialogFrame) only for the moment it takes to show the data. Once the first route's screens
+    // and data are in, when the browser is idle
+    // (shouldPreloadChitDialogs); not for a guest or with CHIT off
+    const preloadChit = $derived(
+        shouldPreloadChitDialogs({
+            guest: $anonUserStore,
+            chitOff: $disableChit,
+            online: navigator.onLine,
+            firstLoadDone: $chatsInitialisedStore,
+        }),
+    );
+    $effect(() => {
+        if (!preloadChit) return;
+        const preload = () => {
+            // one at a time: each kind's loader takes that kind's dialog
+            const chit = dialogs[PRELOADED_DIALOGS[0]];
+            const claimHistory = dialogs[PRELOADED_DIALOGS[1]];
+            if (chit) screenLoader(chit).prefetch();
+            if (claimHistory) screenLoader(claimHistory).prefetch();
+        };
+        if ("requestIdleCallback" in window) {
+            const id = requestIdleCallback(preload, { timeout: 2000 });
+            return () => cancelIdleCallback(id);
+        }
+        const id = setTimeout(preload, 500);
+        return () => clearTimeout(id);
+    });
 
     // the built dialogs' code, loaded once the app is idle, so a dialog opens at once rather than
     // after a spinner the first time (it's still left out of the app's first download). Not while

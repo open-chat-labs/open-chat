@@ -49,6 +49,8 @@ a:hover{color:var(--accent-bright)}
 [role="button"]:focus{outline:none}
 [role="button"]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @keyframes oc-dlg-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+/* a loading part's fade in, after the skeletons' wait: .oc-loading-part (on a wrapper) and the skeleton-shape mixin (on a shape) */
+@keyframes oc-loading-in{from{opacity:0}to{opacity:1}}
 @keyframes oc-veil-in{from{opacity:0}to{opacity:1}}
 @keyframes oc-dlg-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(8px) scale(.98)}}
 @keyframes oc-veil-out{from{opacity:1}to{opacity:0}}
@@ -89,8 +91,7 @@ input::placeholder{color:var(--ink-4)}
 /* a panel's loading parts (its picture and text shimmering, #10779): invisible for the skeletons' delay, then a short
    fade in, as Skeleton's rows; a host carrying on a wait shortens both (--skeleton-delay-from, --skeleton-fade). Put on
    an element that mounts once per load, with pinSkeletonWait. */
-@keyframes oc-loading-in{from{opacity:0}to{opacity:1}}
-.oc-loading-part{animation:oc-loading-in var(--skeleton-fade,220ms) ease-out var(--skeleton-delay-from,300ms) both}
+.oc-loading-part{animation:oc-loading-in var(--skeleton-fade,220ms) ease-out var(--skeleton-delay-from,var(--skeleton-delay,300ms)) both}
 @media (prefers-reduced-motion:reduce){.oc-loading-part{animation-duration:1ms}}
 /* 2026-12-07 — by hand: a chat search's words in the match shown (the app's CSS custom highlight "oc-search"); in a sent bubble, the bubble's own ink, as the accent is its colour already */
 ::highlight(oc-search){background-color:var(--accent-dim)}
