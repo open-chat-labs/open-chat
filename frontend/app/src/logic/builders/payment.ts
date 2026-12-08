@@ -36,6 +36,23 @@ export function cryptoMember(user: UserSummary): CryptoMember {
     };
 }
 
+/**
+ * Whoever in a chat a transfer can go to, as Send crypto lists them: not the user, nor a bot or
+ * anyone not loaded (`users` has no summary for them).
+ */
+export function payableMembers(
+    memberIds: Iterable<string>,
+    users: { get(userId: string): UserSummary | undefined },
+    me: string,
+): CryptoMember[] {
+    return [...memberIds].flatMap((userId) => {
+        const user = users.get(userId);
+        return user === undefined || user.kind === "bot" || userId === me
+            ? []
+            : [cryptoMember(user)];
+    });
+}
+
 /** What a staged payment's chip needs to know of its token (the registry's). */
 export type TokenFacts = Pick<
     CryptocurrencyDetails,

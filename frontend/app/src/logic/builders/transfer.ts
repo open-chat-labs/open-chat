@@ -1,6 +1,7 @@
 // A transfer from Send crypto, staged in the composer (both trees): as the composer's chip shows it
 // and as the builder edits it again.
 import {
+    LEDGER_CANISTER_ICP,
     walletApprovalFee,
     type AttachmentContent,
     type CryptocurrencyContent,
@@ -85,4 +86,21 @@ export function stagedTransfer(
         users.get(transfer.recipient),
         t,
     );
+}
+
+/**
+ * Where Send crypto starts: a staged transfer being edited (the chip's Edit) keeps its own token,
+ * amount and recipient; a new one starts from the token last sent (else ICP), with nothing typed,
+ * to `defaultReceiver` (the one the draft replies to).
+ */
+export function transferStart(
+    editing: AttachmentContent | undefined,
+    lastSent: string | undefined,
+    defaultReceiver: string | undefined,
+): { ledger: string; amount: bigint; recipient: string | undefined } {
+    if (editing?.kind === "crypto_content" && editing.transfer.kind === "pending") {
+        const { ledger, amountE8s, recipient } = editing.transfer;
+        return { ledger, amount: amountE8s, recipient };
+    }
+    return { ledger: lastSent ?? LEDGER_CANISTER_ICP, amount: 0n, recipient: defaultReceiver };
 }

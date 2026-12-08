@@ -20,7 +20,6 @@
         exchangeRatesLookupStore,
         i18nKey,
         lastCryptoSent,
-        LEDGER_CANISTER_ICP,
         selectedChatMembersStore,
         selectedChatSummaryStore,
         walletTokensSorted,
@@ -36,8 +35,8 @@
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
-    import { cryptoMember } from "@src/logic/builders/payment";
-    import { composerTransfer } from "@src/logic/builders/transfer";
+    import { cryptoMember, payableMembers } from "@src/logic/builders/payment";
+    import { composerTransfer, transferStart } from "@src/logic/builders/transfer";
     import { builderLedger, builderTokens } from "./builders.adapter";
     import NoTokensDialog from "./NoTokensDialog.svelte";
 
@@ -49,7 +48,7 @@
     const editing = untrack(() => dialog.editing);
     const editedLedger =
         editing?.transfer.kind === "pending" ? editing.transfer.ledger : undefined;
-    const first = editedLedger ?? lastCryptoSent.value ?? LEDGER_CANISTER_ICP;
+    const first = transferStart(editing, lastCryptoSent.value, undefined).ledger;
 
     // the chat it was opened in (another chat being opened closes it)
     const chat = untrack(() => $selectedChatSummaryStore);
@@ -81,14 +80,7 @@
     const members = $derived(
         chat?.kind === "direct_chat"
             ? []
-            : [...$selectedChatMembersStore.keys()].flatMap((userId) => {
-                  const user = $allUsersStore.get(userId);
-                  return user === undefined ||
-                      user.kind === "bot" ||
-                      userId === $currentUserIdStore
-                      ? []
-                      : [cryptoMember(user)];
-              }),
+            : payableMembers($selectedChatMembersStore.keys(), $allUsersStore, $currentUserIdStore),
     );
 
     const initial = $derived.by((): Transfer | null => {

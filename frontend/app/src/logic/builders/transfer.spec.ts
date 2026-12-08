@@ -1,4 +1,5 @@
 import {
+    LEDGER_CANISTER_ICP,
     validateTokenInput,
     type CryptocurrencyContent,
     type EnhancedTokenDetails,
@@ -6,7 +7,7 @@ import {
 } from "@client";
 import type { Translate } from "./payment";
 import { typedAmount } from "./payment";
-import { composerTransfer } from "./transfer";
+import { composerTransfer, transferStart } from "./transfer";
 
 const icp = {
     name: "Internet Computer",
@@ -68,5 +69,38 @@ describe("a staged transfer", () => {
         const edited = composerTransfer(big, eth, undefined, bob, t);
         expect(edited?.amount).toBe(amountE8s);
         expect(validateTokenInput(edited?.draft.amt ?? "", 18).amount).toBe(amountE8s);
+    });
+});
+
+// N9 invariant 5 (#10376): the chip's Edit reopens Send crypto with what the transfer holds
+describe("where Send crypto starts", () => {
+    const staged: CryptocurrencyContent = {
+        kind: "crypto_content",
+        transfer: {
+            kind: "pending",
+            ledger: "chat-ledger",
+            token: "CHAT",
+            recipient: "bob",
+            amountE8s: 29_000_000n,
+            feeE8s: 10_000n,
+            createdAtNanos: 0n,
+        },
+    };
+
+    test("Edit keeps the staged recipient, token and amount over the reply's sender and the last token sent", () => {
+        expect(transferStart(staged, "icp-ledger", "carol")).toEqual({
+            ledger: "chat-ledger",
+            amount: 29_000_000n,
+            recipient: "bob",
+        });
+    });
+
+    test("a new one starts from the token last sent, else ICP, to the one replied to", () => {
+        expect(transferStart(undefined, "icp-ledger", "carol")).toEqual({
+            ledger: "icp-ledger",
+            amount: 0n,
+            recipient: "carol",
+        });
+        expect(transferStart(undefined, undefined, undefined).ledger).toBe(LEDGER_CANISTER_ICP);
     });
 });

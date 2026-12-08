@@ -17,7 +17,6 @@
         exchangeRatesLookupStore,
         formatTokens,
         lastCryptoSent,
-        LEDGER_CANISTER_ICP,
         selectedChatMembersStore,
         selectedChatSummaryStore,
         validateTokenInput,
@@ -33,7 +32,8 @@
     import TokenAvatar from "@openchat/ui/src/lib/components/TokenAvatar.svelte";
     import NativeAlert from "@openchat/ui/src/native/NativeAlert.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
-    import { cryptoMember, typedAmount } from "@src/logic/builders/payment";
+    import { payableMembers, typedAmount } from "@src/logic/builders/payment";
+    import { transferStart } from "@src/logic/builders/transfer";
     import { CryptoTransferForm } from "@src/logic/cryptoTransfer/cryptoTransferForm.svelte";
     import { swatchFor } from "@src/logic/swatch";
     import { walletCatalogue } from "@src/logic/wallet/walletCatalogue.svelte";
@@ -77,12 +77,9 @@
     // the composer that opened it, told once the transfer is attached (its attach panel goes too)
     const host = builderHost();
 
-    // the transfer being edited, as it was staged
-    const edited = untrack(() =>
-        editing?.kind === "crypto_content" && editing.transfer.kind === "pending"
-            ? editing.transfer
-            : undefined,
-    );
+    // the transfer being edited keeps what it holds; a new one starts from the token last sent
+    const start = untrack(() => transferStart(editing, lastCryptoSent.value, defaultReceiver));
+    const editedLedger = editing === undefined ? undefined : start.ledger;
 
     // the chat it was opened over; another chat being opened takes it away
     const chat = untrack(() =>
@@ -100,20 +97,14 @@
             ? undefined
             : untrack(
                   () =>
-                      new CryptoTransferForm(
-                          client,
-                          edited?.ledger ?? lastCryptoSent.value ?? LEDGER_CANISTER_ICP,
-                          chat,
-                          edited?.recipient ?? defaultReceiver,
-                          edited?.amountE8s ?? 0n,
-                      ),
+                      new CryptoTransferForm(client, start.ledger, chat, start.recipient, start.amount),
               );
 
     let amountText = $state(
         untrack(() =>
-            edited === undefined || form === undefined
+            start.amount === 0n || form === undefined
                 ? ""
-                : typedAmount(edited.amountE8s, form.tokenState.decimals),
+                : typedAmount(start.amount, form.tokenState.decimals),
         ),
     );
 
@@ -132,7 +123,7 @@
     const held = $derived(
         new Set(
             $walletTokensSorted
-                .filter((t) => t.balance > 0n || t.ledger === edited?.ledger)
+                .filter((t) => t.balance > 0n || t.ledger === editedLedger)
                 .map((t) => t.ledger),
         ),
     );
@@ -231,14 +222,11 @@
     const payable = $derived(
         direct
             ? []
-            : [...$selectedChatMembersStore.keys()].flatMap((userId) => {
-                  const user = $allUsersStore.get(userId);
-                  if (user === undefined || user.kind === "bot" || userId === $currentUserIdStore) {
-                      return [];
-                  }
-                  const m = cryptoMember(user);
-                  return [{ userId: m.id, name: m.name, handle: m.handle }];
-              }),
+            : payableMembers(
+                  $selectedChatMembersStore.keys(),
+                  $allUsersStore,
+                  $currentUserIdStore,
+              ).map((m) => ({ userId: m.id, name: m.name, handle: m.handle })),
     );
 
     function pickToken(id: string) {
