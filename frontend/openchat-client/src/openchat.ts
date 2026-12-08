@@ -746,6 +746,7 @@ import { chatsInScope } from "./utils/chatList";
 import { searchTermToSend } from "./utils/searchTerm";
 import { joinGroupFailureMessage, postLoginJoin } from "./utils/join";
 import { rulesAgreedOnJoining, rulesToAccept } from "./utils/rulesOnJoining";
+import { RulesAcceptedInSession, rulesAcceptedBefore } from "./utils/rulesAccepted";
 import { communityPreviewOriginStore, type CommunityPreviewFrom } from "./stores/previewOrigin";
 import { currentTip, tipResult } from "./utils/tip";
 import { cryptoTransferResult } from "./utils/cryptoTransfer";
@@ -2218,6 +2219,9 @@ export class OpenChat {
     #rulesRefusedFailures = new Map<bigint, { context: MessageContext; mentioned: User[] }>();
     // The chats (chatIdentifierToString) whose messages refused for the rules are being sent again
     #rulesRefusedResends = new Set<string>();
+    // The versions of the rules the user has accepted in this session, which a send carries while
+    // the chat's membership doesn't say they're accepted yet (#rulesAcceptedInSession)
+    #rulesAccepted = new RulesAcceptedInSession();
 
     // Background calls waiting for the app to be online (see `runWhenOnline`). Aborted when logout
     // starts, so that a push registration parked while offline can't run after the pre-logout
@@ -2296,6 +2300,7 @@ export class OpenChat {
         this.#onlineWaits.abort();
         this.#offlineSendQueue?.stop();
         this.#rulesRefusedFailures.clear();
+        this.#rulesAccepted.clear();
         this.#onlineTransportFailures.clear();
         this.#resendsInFlight.clear();
         // Run any registered pre-logout tasks (e.g. push-token cleanup) while
@@ -6991,13 +6996,22 @@ export class OpenChat {
         if (acceptedRules === undefined && this.#rulesNeedAccepting(chatId)) {
             // what was agreed to on joining comes from the device's cache as the session starts
             if (this.#rulesAgreedPending > 0) await this.#rulesAgreedUpdates;
-            // rules the user agreed to as they joined are accepted without asking again
+            // rules the user accepted already in this session (on a send still on its way, whose
+            // acceptance the chat's membership doesn't show yet), or agreed to as they joined, are
+            // accepted without asking again
             acceptedRules =
-                this.#rulesAgreedOnJoining(chatId) ?? (await this.#promptForRuleAcceptance(chatId));
+                this.#rulesAcceptedInSession(chatId) ??
+                this.#rulesAgreedOnJoining(chatId) ??
+                (await this.#promptForRuleAcceptance(chatId));
             if (acceptedRules === undefined) {
                 hooks?.rulesDeclined();
                 return CommonResponses.failure();
             }
+        }
+        // Accepted, they're not asked about again by the chat's next sends, which carry them too,
+        // until its membership says they're accepted (#10899)
+        if (acceptedRules !== undefined) {
+            this.#rulesAccepted.record(chatId, acceptedRules);
         }
 
         let pin: string | undefined = undefined;
@@ -7213,6 +7227,12 @@ export class OpenChat {
                                 this.#markCommunityRulesAcceptedLocally(false);
                             }
 
+                            const refusal = rulesRefusal(resp);
+                            // the version it carried is no longer the one to accept
+                            if (refusal !== undefined) {
+                                this.#rulesAccepted.forget(refusal, chatId, acceptedRules);
+                            }
+
                             this.#onSendMessageFailure(
                                 chatId,
                                 msg.messageId,
@@ -7222,7 +7242,6 @@ export class OpenChat {
                                 resp,
                             );
 
-                            const refusal = rulesRefusal(resp);
                             if (
                                 refusal !== undefined &&
                                 canRetry &&
@@ -7807,6 +7826,27 @@ export class OpenChat {
         return this.#rulesAgreedUpdates;
     }
 
+    // What the selected chat's send accepts because the user accepted its rules (and its
+    // community's) in this session at their current versions, if that covers every set still to
+    // be accepted: a send gone with them that the chat's membership doesn't show yet
+    #rulesAcceptedInSession(chatId: ChatIdentifier): AcceptedRules | undefined {
+        const chat = selectedChatSummaryStore.value;
+        if (chat === undefined || !chatIdentifiersEqual(chat.id, chatId)) return undefined;
+        const community = selectedCommunitySummaryStore.value;
+        return rulesAcceptedBefore(
+            {
+                rules: selectedChatRulesStore.value,
+                accepted: chat.membership?.rulesAccepted ?? false,
+                acceptedVersion: this.#rulesAccepted.chatVersion(chatId),
+            },
+            {
+                rules: selectedCommunityRulesStore.value,
+                accepted: community?.membership?.rulesAccepted ?? false,
+                acceptedVersion: this.#rulesAccepted.communityVersion(chatId),
+            },
+        );
+    }
+
     // What the selected chat's send accepts because the user agreed to its rules (and its
     // community's) as they joined, if that covers every set still to be accepted
     #rulesAgreedOnJoining(chatId: ChatIdentifier): AcceptedRules | undefined {
@@ -8256,7 +8296,8 @@ export class OpenChat {
         }
         // The rules accepted for it, kept on the device with it; without those (it was queued
         // where none were needed, or kept by a version that didn't keep them), rules the user
-        // agreed to as they joined the chat still count (the new UIs' "Agree and join")
+        // accepted in this session, or agreed to as they joined the chat (the new UIs' "Agree and
+        // join"), still count
         let acceptedRules = extras?.acceptedRules;
         if (
             !waitedForRules &&
@@ -8264,7 +8305,9 @@ export class OpenChat {
             this.#rulesNeedAccepting(context.chatId)
         ) {
             if (this.#rulesAgreedPending > 0) await this.#rulesAgreedUpdates;
-            acceptedRules = this.#rulesAgreedOnJoining(context.chatId);
+            acceptedRules =
+                this.#rulesAcceptedInSession(context.chatId) ??
+                this.#rulesAgreedOnJoining(context.chatId);
             // deleted meanwhile
             if (!localUpdates.isQueued(context, messageId)) return "sent";
         }
