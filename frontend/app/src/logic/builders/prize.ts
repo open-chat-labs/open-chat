@@ -13,7 +13,7 @@ import {
     type PrizeDistribution,
 } from "@client";
 import type { Prize, PrizeDraft } from "@openchat/ui/src/lib/types";
-import type { PrizeConfig } from "@src/logic/prize/prizeForm.svelte";
+import type { PrizeConfig, PrizeForm } from "@src/logic/prize/prizeForm.svelte";
 import {
     nearest,
     tokenAmount,
@@ -235,4 +235,16 @@ export function prizeFundMaximum(balance: bigint, winners: number, transferFee: 
     while (max > 0n && !fits(max)) max -= 1n;
     while (fits(max + 1n)) max += 1n;
     return max;
+}
+
+/**
+ * Where the Prize builder starts: a staged prize being edited keeps what it holds (the web's reading
+ * of it); a new one starts from the settings last used. Either way its length is the builder's
+ * nearest and its account age whole days, so the prize attached is the one the builder shows (another
+ * tree may have remembered a length the builders don't offer: v2's minutes, a year).
+ */
+export function prizeStart(form: PrizeForm, staged: Prize | undefined): void {
+    if (staged !== undefined) form.choose(prizeChoices(staged));
+    form.durationMs = PRIZE_DURATIONS[prizeDurationIndex(form.durationMs)][0];
+    form.minAccountAgeMs = form.minAccountAgeMs > 0 ? ageDays(form.minAccountAgeMs) * ONE_DAY : 0;
 }

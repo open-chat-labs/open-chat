@@ -41,10 +41,10 @@
     import {
         ageDays,
         PRIZE_DURATIONS,
-        prizeChoices,
         prizeDurationIndex,
         prizeFundMaximum,
         prizePricing,
+        prizeStart,
         stagedPrize,
     } from "@src/logic/builders/prize";
     import { PrizeForm } from "@src/logic/prize/prizeForm.svelte";
@@ -90,7 +90,7 @@
     // the settings last used; a staged prize being edited keeps its own (the web's reading of it)
     const form = new PrizeForm();
     const staged = untrack(() => stagedPrize(editing, $cryptoLookup, t, form.distribution));
-    if (staged !== undefined) form.choose(prizeChoices(staged));
+    prizeStart(form, staged);
     const editedLedger = untrack(() =>
         editing?.kind === "prize_content_initial" ? editing.transfer.ledger : undefined,
     );

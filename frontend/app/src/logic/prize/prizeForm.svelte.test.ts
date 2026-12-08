@@ -1,6 +1,6 @@
 import { localUpdates, ONE_DAY, type MessageContext } from "@client";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { prizeFundMaximum } from "../builders/prize";
+import { PRIZE_DURATIONS, prizeFundMaximum, prizeStart } from "../builders/prize";
 import {
     DEFAULT_PRIZE_CONFIG,
     parsePrizeConfig,
@@ -109,6 +109,27 @@ describe("a prize from a builder", () => {
         expect(form.attachTyped(context, icp, balance, String(Number(max) / 1e8))).toBe("attached");
         form.winners = 0;
         expect(form.block(icp, balance, max)).toBe("winners");
+    });
+
+    // N9 invariant 6 (#10376): the prize attached runs for the length the builder shows, also when
+    // another tree remembered one the builders don't offer (v2's minutes, a year)
+    test("starts from a remembered length the builder offers, and ends after it", () => {
+        const lengths = PRIZE_DURATIONS.map(([ms]) => ms);
+        for (const [remembered, shown] of [
+            [60_000, 60 * 60 * 1000],
+            [365 * ONE_DAY, 90 * ONE_DAY],
+        ]) {
+            localStorage.setItem(
+                "openchat_prize_config",
+                JSON.stringify({ durationMs: remembered, minAccountAgeMs: 1.4 * ONE_DAY }),
+            );
+            const form = new PrizeForm();
+            prizeStart(form, undefined);
+            expect(form.durationMs).toBe(shown);
+            expect(form.minAccountAgeMs).toBe(ONE_DAY);
+            const content = form.content(context.chatId, icp, 100_000_000n, undefined, 0);
+            expect(lengths).toContain(Number(content?.endDate));
+        }
     });
 
     test("never in a DM", () => {

@@ -137,6 +137,12 @@ const transfer = {
     transfer: { kind: "pending", ledger: "ryjl3-tyaaa-aaaaa-aaaba-cai", amountE8s: 1n },
 } as unknown as AttachmentContent;
 
+// a prize's fund is a transfer too (N9 invariant 3, #10376)
+const prize = {
+    kind: "prize_content_initial",
+    transfer: { kind: "pending", ledger: "ryjl3-tyaaa-aaaaa-aaaba-cai", amountE8s: 1n },
+} as unknown as AttachmentContent;
+
 type Deferred<T> = {
     promise: Promise<T>;
     resolve: (value: T) => void;
@@ -268,9 +274,12 @@ describe("sending from the composer", () => {
     });
 
     /** Invariants 2 and 5: a dismissed PIN prompt is an outcome, not a rejection, and sends nothing. */
-    test("a dismissed PIN prompt sends nothing", async () => {
+    test.each([
+        ["transfer", transfer],
+        ["prize", prize],
+    ])("a dismissed PIN prompt sends nothing: a %s", async (_kind, attachment) => {
         pinNumberRequiredStore.set(true);
-        const result = send(transfer);
+        const result = send(attachment);
         await vi.advanceTimersByTimeAsync(0);
         pinNumberResolverStore.value?.reject();
         expect(await settled(result)).toEqual({ kind: "pin_cancelled" });

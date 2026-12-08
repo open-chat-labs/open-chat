@@ -157,4 +157,33 @@ describe("a prize in the builder", () => {
             excludedUsers: ["u1"],
         });
     });
+
+    // N9 invariant 5 (#10376): Edit keeps every restriction, a standard Diamond and CHIT too
+    test("is edited with its standard Diamond and minimum CHIT", () => {
+        const other = newPrizeContent(
+            {
+                chatId: { kind: "group_chat", groupId: "g" },
+                ledger: "icp-ledger",
+                symbol: "ICP",
+                transferFee: 10_000n,
+                amount: 100_000_000n,
+                winners: 2,
+                distribution: "random",
+                durationMs: 60 * 60 * 1000,
+                diamond: "standard",
+                minStreak: 0,
+                minChitEarned: 50_000,
+                minAccountAgeMs: 0,
+                excludedUsers: [],
+            },
+            1_000,
+        );
+        const prize = other === undefined ? undefined : composerPrize(other, icp, t);
+        expect(prize === undefined ? undefined : prizeChoices(prize)).toMatchObject({
+            diamond: "standard",
+            minChitEarned: 50_000,
+            minStreak: 0,
+            minAccountAgeMs: 0,
+        });
+    });
 });
