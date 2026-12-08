@@ -106,8 +106,8 @@ export class MessageReadTracker {
     #api: MarkReadSender | undefined;
     // What the timer is for: the loop's next turn, or a send soon (`sendSoon`)
     #timerKind: "loop" | "soon" | undefined;
-    // A send to the server is on its way, after which the loop carries on by itself
-    #sending: boolean = false;
+    // The send to the server on its way, if any, after which the loop carries on by itself
+    #inFlight: Promise<void> | undefined;
     // `sendSoon` was asked for while a send was on its way
     #sendSoonPending: boolean = false;
     // Bumped whenever the read state of a chat changes, keyed by chat id string
@@ -197,29 +197,31 @@ export class MessageReadTracker {
             return req;
         }, [] as MarkReadRequest);
 
-        if (req.length > 0) {
-            console.log("Sending messages read to the server: ", JSON.stringify(req));
-            this.#sending = true;
-            return api
-                .sendMarkReadRequest(req)
-                .then(() => undefined)
-                .catch((err) => {
-                    console.log("Error calling markMessagesRead", err);
-                })
-                .finally(() => {
-                    this.#sending = false;
-                    // A reply confirmed while this was on its way goes a second from now
-                    const soon = this.#sendSoonPending;
-                    this.#sendSoonPending = false;
-                    if (soon && !this.#stopped) {
-                        this.#schedule(api, "soon");
-                    } else {
-                        this.#triggerLoop(api);
-                    }
-                });
-        } else {
+        if (req.length === 0) {
             this.#triggerLoop(api);
             return Promise.resolve();
+        }
+        const sent = this.#send(api, req);
+        this.#inFlight = sent;
+        return sent;
+    }
+
+    async #send(api: MarkReadSender, req: MarkReadRequest): Promise<void> {
+        console.log("Sending messages read to the server: ", JSON.stringify(req));
+        try {
+            await api.sendMarkReadRequest(req);
+        } catch (err) {
+            console.log("Error calling markMessagesRead", err);
+        } finally {
+            this.#inFlight = undefined;
+            // A reply confirmed while this was on its way goes a second from now
+            const soon = this.#sendSoonPending;
+            this.#sendSoonPending = false;
+            if (soon && !this.#stopped) {
+                this.#schedule(api, "soon");
+            } else {
+                this.#triggerLoop(api);
+            }
         }
     }
 
@@ -228,13 +230,18 @@ export class MessageReadTracker {
      * settles once the server has it or the send failed. For an operation whose request must
      * reach the server after the read: archiving a channel the user canister doesn't yet record
      * (see `archiveChat`). Nothing is sent while the tracker is stopped (offline or signed out).
+     * A send already on its way is waited for first: two sends at once would each reschedule as
+     * if it were the only one, and the later could replace a `sendSoon` timer with the loop's.
      */
-    sendNow(): Promise<void> {
+    async sendNow(): Promise<void> {
+        while (this.#inFlight !== undefined) {
+            await this.#inFlight;
+        }
         const api = this.#api;
-        if (api === undefined || this.#stopped) return Promise.resolve();
+        if (api === undefined || this.#stopped) return;
         window.clearTimeout(this.#timeout);
         this.#timerKind = undefined;
-        return this.#sendToServer(api);
+        await this.#sendToServer(api);
     }
 
     /**
@@ -247,7 +254,7 @@ export class MessageReadTracker {
     sendSoon(): void {
         const api = this.#api;
         if (api === undefined || this.#stopped) return;
-        if (this.#sending) {
+        if (this.#inFlight !== undefined) {
             // The send on its way may not have this read: the next goes a second after it's back
             this.#sendSoonPending = true;
             return;

@@ -2593,11 +2593,13 @@ export class OpenChat {
             );
         }
         try {
-            // The user canister records a channel only once something in it has been marked read
-            // there, or the user joined it through the local user index: not a channel they
-            // created, or were added to by the community. Archiving one it doesn't record fails,
-            // so the read marked above goes first rather than at the tracker's next turn (#10903).
-            // A channel with no messages has no read to send, so archiving one can still fail.
+            // Until the multi_user canister has #10936, the user's record of a community holds a
+            // channel only once a read in it has reached the server, or the user joined it through
+            // the local user index: not a channel they created, or were added to by the community.
+            // Archiving one it doesn't record fails there, so the read marked above goes first
+            // rather than at the tracker's next turn (#10903); an empty channel has no read to
+            // send. Once #10936 is released archiving succeeds without the read, and this only
+            // orders the read before the archive, at the cost of a round trip (#10937).
             if (chatId.kind === "channel") {
                 await messagesRead.sendNow();
             }
