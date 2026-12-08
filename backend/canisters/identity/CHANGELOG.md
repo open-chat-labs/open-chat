@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+### Changed
+
+- Check the expiry of a verified account linking code when it is used ([#10929](https://github.com/open-chat-labs/open-chat/pull/10929))
+
 ## [[2.0.2240](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2240-identity)] - 2026-11-25
 
 ### Changed

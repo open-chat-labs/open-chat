@@ -29,7 +29,7 @@ fn finalise_account_linking_with_code_impl(args: Args, state: &mut RuntimeState)
     let caller = state.env.caller();
     let now = state.env.now();
 
-    let Some(linking_code) = state.data.account_linking_codes.get_verified_by_temp_key(&caller) else {
+    let Some(linking_code) = state.data.account_linking_codes.get_verified_by_temp_key(&caller, now) else {
         return Err(OCErrorCode::LinkingCodeNotFound.into());
     };
 
