@@ -3472,6 +3472,52 @@
             "pinSend": "向 {name} 发送 {amount}",
             "pinSendAddress": "向一个地址发送 {amount}",
             "pinSwap": "用 {amount} 兑换 {symbol}"
+        },
+        "builders": {
+            "poll": {
+                "title": "新投票",
+                "question": "问题",
+                "questionLabel": "投票问题",
+                "questionPlaceholder": "问点什么",
+                "answers": "选项",
+                "answer": "选项",
+                "endsAfter": "结束时间",
+                "durationLabel": "投票时长",
+                "durations": {
+                    "hour1": "1 小时",
+                    "hours6": "6 小时",
+                    "day1": "1 天",
+                    "days3": "3 天",
+                    "week1": "1 周",
+                    "month1": "1 个月"
+                },
+                "settings": "设置",
+                "done": "完成",
+                "summary": {
+                    "publicVotes": "公开投票",
+                    "anonymous": "匿名",
+                    "multiple": "多选",
+                    "single": "单选",
+                    "canChange": "可更改投票",
+                    "locked": "投票已锁定",
+                    "resultsHidden": "结束前隐藏结果",
+                    "resultsVisible": "结果可见"
+                },
+                "publicVotes": "公开投票",
+                "publicVotesHelp": "所有人都能看到谁投了什么。关闭：投票匿名。",
+                "multiple": "允许多选",
+                "multipleHelp": "可以选择多个选项。",
+                "lockVotes": "锁定投票",
+                "lockVotesHelp": "投票后不能更改。",
+                "hideResults": "结束前隐藏结果",
+                "hideResultsHelp": "投票结束前，任何人都看不到结果。",
+                "publish": "发布投票",
+                "addQuestion": "添加问题",
+                "addTwoAnswers": "至少添加两个选项",
+                "answersDifferent": "选项不能重复",
+                "answerTooLong": "有选项太长",
+                "failed": "无法发布投票，请重试。"
+            }
         }
     },
     "new": "新的",

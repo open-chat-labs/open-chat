@@ -3472,6 +3472,52 @@
             "pinSend": "إرسال {amount} إلى {name}",
             "pinSendAddress": "إرسال {amount} إلى عنوان",
             "pinSwap": "مبادلة {amount} مقابل {symbol}"
+        },
+        "builders": {
+            "poll": {
+                "title": "استطلاع جديد",
+                "question": "السؤال",
+                "questionLabel": "سؤال الاستطلاع",
+                "questionPlaceholder": "اسأل عن شيء",
+                "answers": "الإجابات",
+                "answer": "إجابة",
+                "endsAfter": "ينتهي بعد",
+                "durationLabel": "مدة الاستطلاع",
+                "durations": {
+                    "hour1": "ساعة واحدة",
+                    "hours6": "6 ساعات",
+                    "day1": "يوم واحد",
+                    "days3": "3 أيام",
+                    "week1": "أسبوع واحد",
+                    "month1": "شهر واحد"
+                },
+                "settings": "الإعدادات",
+                "done": "تم",
+                "summary": {
+                    "publicVotes": "تصويت علني",
+                    "anonymous": "مجهول",
+                    "multiple": "إجابات متعددة",
+                    "single": "إجابة واحدة",
+                    "canChange": "يمكن تغيير التصويت",
+                    "locked": "الأصوات مقفلة",
+                    "resultsHidden": "النتائج مخفية حتى النهاية",
+                    "resultsVisible": "النتائج ظاهرة"
+                },
+                "publicVotes": "تصويت علني",
+                "publicVotesHelp": "يرى الجميع من صوّت لماذا. عند الإيقاف: الأصوات مجهولة.",
+                "multiple": "السماح بإجابات متعددة",
+                "multipleHelp": "يمكن اختيار أكثر من إجابة.",
+                "lockVotes": "قفل الأصوات",
+                "lockVotesHelp": "بعد التصويت لا يمكن تغييره.",
+                "hideResults": "إخفاء النتائج حتى النهاية",
+                "hideResultsHelp": "لا يرى أحد النتائج حتى يُغلق الاستطلاع.",
+                "publish": "نشر الاستطلاع",
+                "addQuestion": "أضف سؤالًا",
+                "addTwoAnswers": "أضف إجابتين على الأقل",
+                "answersDifferent": "يجب أن تختلف الإجابات",
+                "answerTooLong": "إحدى الإجابات طويلة جدًا",
+                "failed": "تعذّر نشر الاستطلاع. حاول مرة أخرى."
+            }
         }
     },
     "new": "جديد",

@@ -3472,6 +3472,52 @@
             "pinSend": "{name} को {amount} भेजें",
             "pinSendAddress": "एक पते पर {amount} भेजें",
             "pinSwap": "{amount} को {symbol} से स्वैप करें"
+        },
+        "builders": {
+            "poll": {
+                "title": "नया पोल",
+                "question": "सवाल",
+                "questionLabel": "पोल का सवाल",
+                "questionPlaceholder": "कुछ पूछें",
+                "answers": "जवाब",
+                "answer": "जवाब",
+                "endsAfter": "खत्म होगा",
+                "durationLabel": "पोल की अवधि",
+                "durations": {
+                    "hour1": "1 घंटा",
+                    "hours6": "6 घंटे",
+                    "day1": "1 दिन",
+                    "days3": "3 दिन",
+                    "week1": "1 हफ्ता",
+                    "month1": "1 महीना"
+                },
+                "settings": "सेटिंग्स",
+                "done": "हो गया",
+                "summary": {
+                    "publicVotes": "सार्वजनिक वोट",
+                    "anonymous": "गुमनाम",
+                    "multiple": "कई जवाब",
+                    "single": "एक जवाब",
+                    "canChange": "वोट बदल सकते हैं",
+                    "locked": "वोट लॉक",
+                    "resultsHidden": "खत्म होने तक नतीजे छिपे",
+                    "resultsVisible": "नतीजे दिखते हैं"
+                },
+                "publicVotes": "सार्वजनिक वोट",
+                "publicVotesHelp": "सभी देख सकते हैं कि किसने किसे वोट दिया। बंद: वोट गुमनाम रहते हैं।",
+                "multiple": "कई जवाब चुनने दें",
+                "multipleHelp": "लोग एक से ज़्यादा जवाब चुन सकते हैं।",
+                "lockVotes": "वोट लॉक करें",
+                "lockVotesHelp": "वोट देने के बाद उसे बदला नहीं जा सकता।",
+                "hideResults": "खत्म होने तक नतीजे छिपाएं",
+                "hideResultsHelp": "पोल बंद होने तक कोई नतीजे नहीं देख सकता।",
+                "publish": "पोल प्रकाशित करें",
+                "addQuestion": "एक सवाल जोड़ें",
+                "addTwoAnswers": "कम से कम दो जवाब जोड़ें",
+                "answersDifferent": "जवाब अलग-अलग होने चाहिए",
+                "answerTooLong": "एक जवाब बहुत लंबा है",
+                "failed": "पोल प्रकाशित नहीं हो सका। फिर से कोशिश करें।"
+            }
         }
     },
     "new": "नया",

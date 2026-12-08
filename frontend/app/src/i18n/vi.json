@@ -3472,6 +3472,52 @@
             "pinSend": "Gửi {amount} cho {name}",
             "pinSendAddress": "Gửi {amount} đến một địa chỉ",
             "pinSwap": "Đổi {amount} lấy {symbol}"
+        },
+        "builders": {
+            "poll": {
+                "title": "Cuộc thăm dò mới",
+                "question": "Câu hỏi",
+                "questionLabel": "Câu hỏi thăm dò",
+                "questionPlaceholder": "Hãy hỏi điều gì đó",
+                "answers": "Câu trả lời",
+                "answer": "Câu trả lời",
+                "endsAfter": "Kết thúc sau",
+                "durationLabel": "Thời lượng thăm dò",
+                "durations": {
+                    "hour1": "1 giờ",
+                    "hours6": "6 giờ",
+                    "day1": "1 ngày",
+                    "days3": "3 ngày",
+                    "week1": "1 tuần",
+                    "month1": "1 tháng"
+                },
+                "settings": "Cài đặt",
+                "done": "Xong",
+                "summary": {
+                    "publicVotes": "Bình chọn công khai",
+                    "anonymous": "Ẩn danh",
+                    "multiple": "Nhiều câu trả lời",
+                    "single": "Một câu trả lời",
+                    "canChange": "Có thể đổi bình chọn",
+                    "locked": "Đã khóa bình chọn",
+                    "resultsHidden": "Ẩn kết quả đến khi kết thúc",
+                    "resultsVisible": "Hiện kết quả"
+                },
+                "publicVotes": "Bình chọn công khai",
+                "publicVotesHelp": "Mọi người thấy ai đã chọn gì. Tắt: bình chọn ẩn danh.",
+                "multiple": "Cho phép nhiều câu trả lời",
+                "multipleHelp": "Mọi người có thể chọn nhiều hơn một câu trả lời.",
+                "lockVotes": "Khóa bình chọn",
+                "lockVotesHelp": "Đã bình chọn thì không đổi được nữa.",
+                "hideResults": "Ẩn kết quả đến khi kết thúc",
+                "hideResultsHelp": "Không ai thấy kết quả cho đến khi thăm dò đóng lại.",
+                "publish": "Đăng thăm dò",
+                "addQuestion": "Thêm một câu hỏi",
+                "addTwoAnswers": "Thêm ít nhất hai câu trả lời",
+                "answersDifferent": "Các câu trả lời phải khác nhau",
+                "answerTooLong": "Một câu trả lời quá dài",
+                "failed": "Không đăng được thăm dò. Hãy thử lại."
+            }
         }
     },
     "new": "Mới",

@@ -119,6 +119,7 @@
     import { _ } from "svelte-i18n";
     import type { NativeOs } from "../../platform";
     import { useOverlay, type Overlays } from "../../shell/overlays.svelte";
+    import { holdBuilderHost } from "../builders/builderHost";
     import JoinBar from "../join/JoinBar.svelte";
     import PremiumItemSheet from "../you/PremiumItemSheet.svelte";
     import AttachPanel, { type RecentItem } from "./AttachPanel.svelte";
@@ -622,8 +623,14 @@
         else fileInput?.click();
     }
 
-    // a builder is pushed over the chat; the panel stays as it is under it, for when it's back
+    // a builder is pushed over the chat; the panel stays as it is under it, for when it's back,
+    // unless the builder published (a poll), and then it goes
+    let releaseHost = () => {};
+    $effect(() => () => releaseHost());
+
     function build(builder: ComposerBuilder) {
+        releaseHost();
+        releaseHost = holdBuilderHost({ published: () => slot.close() });
         onBuild(builder);
     }
 

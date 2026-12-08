@@ -5,31 +5,11 @@
      stops taking input until the host closes it. Closing with content asks "Discard this poll?".
      Ctrl/⌘+Enter publishes; Enter in an answer moves to the next one. -->
 <script lang="ts" module>
-  export interface PollDraft {
-    question: string;
-    options: { label: string; votes: number }[];
-    multiple: boolean;
-    publicVotes: boolean;
-    canChange: boolean;
-    hideResults: boolean;
-    /** How long it runs; stamp the end when it is actually sent. */
-    durationMs: number;
-    /** Display label for the duration ("1 day"). */
-    endsIn: string;
-    /** Now + durationMs at the moment Publish was pressed. */
-    endsAt: number;
-  }
+  import type { PollDraft as Draft, PollLimits as Limits } from '../../lib/pollDraft';
 
-  /** What the backend accepts in a poll, from the host. */
-  export interface PollLimits {
-    /** The longest question, in characters. */
-    questionMax: number;
-    /** The most answers. */
-    answersMax: number;
-    /** The longest answer, measured by `answerLength`. */
-    answerMax: number;
-    answerLength: (answer: string) => number;
-  }
+  // the poll's shapes live with its rules (lib/pollDraft); hosts that import them from here still can
+  export type PollDraft = Draft;
+  export type PollLimits = Limits;
 </script>
 
 <script lang="ts">
@@ -41,16 +21,16 @@
   import SortableInputList from '../../lib/components/SortableInputList.svelte';
   import Toggle from '../../lib/components/Toggle.svelte';
   import { getI18n, useT } from '../../lib/i18n';
-
-  // [label resource key, length in ms]
-  const DURATIONS: [string, number][] = [
-    ['ui.pollBuilderDialog.durations.hour1', 3600e3],
-    ['ui.pollBuilderDialog.durations.hours6', 6 * 3600e3],
-    ['ui.pollBuilderDialog.durations.day1', 86400e3],
-    ['ui.pollBuilderDialog.durations.days3', 3 * 86400e3],
-    ['ui.pollBuilderDialog.durations.week1', 7 * 86400e3],
-    ['ui.pollBuilderDialog.durations.month1', 30 * 86400e3],
-  ];
+  import {
+    POLL_DEFAULT_DURATION,
+    POLL_DURATIONS as DURATIONS,
+    pollAnswerRows,
+    pollAnswers,
+    pollBlock,
+    pollCanChange,
+    pollDraft,
+    pollQuestion,
+  } from '../../lib/pollDraft';
 
   interface Props {
     z?: number;
@@ -70,7 +50,7 @@
 
   let question = $state('');
   let answers = $state<string[]>(['', '']);
-  let duration = $state(2);
+  let duration = $state(POLL_DEFAULT_DURATION);
   let publicVotes = $state(false);
   let multiple = $state(false);
   let locked = $state(false);
@@ -99,21 +79,18 @@
   });
 
   const wide = $derived(vw >= 960 && preview);
-  const clean = $derived(answers.map((x) => x.trim()));
-  const filled = $derived(clean.filter(Boolean));
-  const isDup = (x: string, i: number) => !!x && clean.findIndex((y) => y.toLowerCase() === x.toLowerCase()) !== i;
-  const hasDup = $derived(clean.some(isDup));
-  const tooLong = $derived(filled.some((x) => limits.answerLength(x) > limits.answerMax));
-  const ok = $derived(!!question.trim() && filled.length >= 2 && !hasDup && !tooLong);
+  const filled = $derived(pollAnswers(answers));
+  const block = $derived(pollBlock(question, answers, limits));
+  const ok = $derived(block === undefined);
   const end = $derived(new Date(Date.now() + DURATIONS[duration][1]));
   const reason = $derived(
-    !question.trim()
+    block === 'question'
       ? t('ui.pollBuilderDialog.addQuestion')
-      : filled.length < 2
+      : block === 'answers'
         ? t('ui.pollBuilderDialog.addTwoAnswers')
-        : hasDup
+        : block === 'duplicate'
           ? t('ui.pollBuilderDialog.answersDifferent')
-          : tooLong
+          : block === 'tooLong'
             ? t('ui.pollBuilderDialog.answerTooLong')
             : t('ui.pollBuilderDialog.ready', {
                 date: end.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' }),
@@ -122,7 +99,7 @@
   );
 
   // a multiple-choice poll always lets voters change their votes, so Lock votes only counts for single choice
-  const canChange = $derived(multiple || !locked);
+  const canChange = $derived(pollCanChange(multiple, locked));
   const settings = $derived([
     { label: 'ui.pollBuilderDialog.settings.publicVotes', help: 'ui.pollBuilderDialog.settings.publicVotesHelp', on: publicVotes, toggle: () => (publicVotes = !publicVotes) },
     { label: 'ui.pollBuilderDialog.settings.multiple', help: 'ui.pollBuilderDialog.settings.multipleHelp', on: multiple, toggle: () => (multiple = !multiple) },
@@ -149,21 +126,9 @@
 
   async function publish() {
     if (!ok) return;
-    const ms = DURATIONS[duration][1];
-    const result = await flow.run(() =>
-      onPublish?.({
-        question: question.trim(),
-        options: filled.map((label) => ({ label, votes: 0 })),
-        multiple,
-        publicVotes,
-        canChange,
-        hideResults,
-        durationMs: ms,
-        endsIn: t(DURATIONS[duration][0]),
-        // stamped now, not when the duration was picked
-        endsAt: Date.now() + ms,
-      }),
-    );
+    const form = { question, answers, duration, publicVotes, multiple, locked, hideResults };
+    // stamped now, not when the duration was picked
+    const result = await flow.run(() => onPublish?.(pollDraft(form, t(DURATIONS[duration][0]), Date.now())));
     // published: no second publish while the host closes it
     if (result.ok) flow.leave();
   }
@@ -234,7 +199,7 @@
               value={question}
               oninput={(e) => {
                 grow(e.currentTarget);
-                question = e.currentTarget.value.slice(0, limits.questionMax);
+                question = pollQuestion(e.currentTarget.value, limits);
               }}
               placeholder={t('ui.pollBuilderDialog.questionPlaceholder')}
               aria-label={t('ui.pollBuilderDialog.questionLabel')}
@@ -245,7 +210,7 @@
         <div class="section">
           <div class="label-row"><span class="label">{t('ui.pollBuilderDialog.answers')}</span><span class="hint">{filled.length < 2 ? t('ui.pollBuilderDialog.atLeastTwo') : t('ui.pollBuilderDialog.answersCount', { count: filled.length, max: limits.answersMax })}</span></div>
           <div class="answers">
-            <SortableInputList values={answers} onChange={(vals) => (answers = [...vals, ''])} min={2} max={limits.answersMax} maxLength={limits.answerMax} measure={limits.answerLength} itemLabel="ui.pollBuilderDialog.answer" label="ui.pollBuilderDialog.answersLabel" />
+            <SortableInputList values={answers} onChange={(vals) => (answers = pollAnswerRows(vals))} min={2} max={limits.answersMax} maxLength={limits.answerMax} measure={limits.answerLength} itemLabel="ui.pollBuilderDialog.answer" label="ui.pollBuilderDialog.answersLabel" />
           </div>
         </div>
         <div class="section durations-section">

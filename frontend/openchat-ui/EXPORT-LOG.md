@@ -1763,3 +1763,9 @@
 - No props changed, so `meta.json` is as it was.
 - Used by the app: the web bot dialog's permissions step (a blocked command's chip) and the web sign-up's referrer field in paste-a-link mode (v3 web UI polish, #10783).
 - Not in the design export: to take back to it.
+
+## 2026-12-07 — lib/pollDraft: the poll builder's rules, for native N9 (#10376), by hand
+- `lib/pollDraft.ts` (new, specced): what `PollBuilderDialog` held inside, so the app's native Poll screen holds a poll back for the same reasons. `PollDraft` and `PollLimits` (moved here; the dialog's module script re-exports them), `POLL_DURATIONS` (the six lengths, as the dialog's resource keys and milliseconds) and `POLL_DEFAULT_DURATION`, `pollAnswers`, `repeatsAnswer`, `pollBlock` (why it can't be published yet: no question, fewer than two answers, a repeated answer ignoring case, an answer too long), `pollCanChange` and `pollDraft` (the poll as published, its end stamped then).
+- `PollBuilderDialog` uses them. Nothing it shows or does changes.
+- Used by the app: the web's Poll dialog, and the native Poll screen (N9).
+- Not in the design export: to take back to it.

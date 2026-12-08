@@ -3,21 +3,16 @@
 import {
     formatTokens,
     generatePrizes,
-    MAX_POLL_ANSWER_BYTES,
-    MAX_POLL_ANSWERS,
-    MAX_POLL_QUESTION_LENGTH,
     ONE_DAY,
     ONE_HOUR,
     ONE_WEEK,
     ownUserAvatarUrl,
-    pollAnswerBytes,
     prizeCosts,
     swapOfferCosts,
     walletApprovalFee,
     type CryptocurrencyContent,
     type CryptocurrencyDetails,
     type EnhancedTokenDetails,
-    type NewPoll,
     type P2PSwapContentInitial,
     type PrizeContentInitial,
     type PrizeDiamond,
@@ -25,10 +20,6 @@ import {
     type TokenExchangeRates,
     type UserSummary,
 } from "@client";
-import type {
-    PollDraft,
-    PollLimits,
-} from "@openchat/ui/src/features/components/PollBuilderDialog.svelte";
 import type { PrizeToken } from "@openchat/ui/src/features/components/PrizeBuilderDialog.svelte";
 import type {
     CryptoMember,
@@ -43,31 +34,6 @@ import { displayDecimals, wholeTokens } from "@src/logic/wallet/walletTokens";
 
 /** A library resource key (or the app's) with its values, in the app's language. */
 export type Translate = (key: string, values?: Record<string, string | number>) => string;
-
-/** The client's poll limits, as `PollBuilderDialog` takes them: an answer counted in bytes. */
-export const pollLimits: PollLimits = {
-    questionMax: MAX_POLL_QUESTION_LENGTH,
-    answersMax: MAX_POLL_ANSWERS,
-    answerMax: MAX_POLL_ANSWER_BYTES,
-    answerLength: pollAnswerBytes,
-};
-
-/**
- * A poll as `PollBuilderDialog` publishes it, as `newPollContent` takes it: public votes are a poll
- * that isn't anonymous, hidden results one that doesn't show its votes before it ends, and "lock
- * votes" a poll that doesn't let its voters change them (a multiple-choice poll always does).
- */
-export function newPoll(draft: PollDraft): NewPoll {
-    return {
-        question: draft.question,
-        answers: draft.options.map((o) => o.label),
-        anonymous: !draft.publicVotes,
-        showVotesBeforeEndDate: !draft.hideResults,
-        allowMultipleVotesPerUser: draft.multiple,
-        allowUserToChangeVote: draft.canChange,
-        durationMs: draft.durationMs,
-    };
-}
 
 /** A token as a builder lists it (its `id` is its ledger), and the ledger it stands for. */
 export type BuilderToken = { ledger: string; token: CryptoToken };
