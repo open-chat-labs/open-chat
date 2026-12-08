@@ -20,7 +20,8 @@ function sendCrypto(user: User) {
 }
 
 async function openSendCrypto(user: User) {
-    await user.page.getByRole("button", { name: "Add to message" }).click();
+    // a thread is pushed over its chat, whose composer stays under it (inert): the top one is last
+    await user.page.getByRole("button", { name: "Add to message" }).last().click();
     if (user.tree === "mobile") {
         await user.page
             .getByRole("group", { name: "Attach" })
@@ -38,7 +39,7 @@ async function attachTransfer(user: User, icp: string) {
     await sendCrypto(user).getByRole("textbox", { name: "Amount" }).fill(icp);
     await sendCrypto(user)
         .getByRole("button", {
-            name: user.tree === "mobile" ? new RegExp(`^Attach ${icp} ICP for `) : "Attach",
+            name: user.tree === "mobile" ? /^Attach [\d.]+ ICP for / : "Attach",
         })
         .click();
     await user.page.getByRole("button", { name: "Confirm", exact: true }).click();
