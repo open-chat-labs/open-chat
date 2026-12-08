@@ -211,12 +211,12 @@ fn committed_call_relay_wasm_matches_the_wat() {
     assert_wasm_built_from_wat(CALL_RELAY_WASM, CALL_RELAY_WAT, "call_relay.wasm");
 }
 
-fn wasm() -> Vec<u8> {
+pub(crate) fn wasm() -> Vec<u8> {
     CALL_RELAY_WASM.to_vec()
 }
 
 // Returns the callee's reject code (0 if it replied) and its reply or reject message
-fn relay(
+pub(crate) fn relay(
     env: &PocketIc,
     sender: Principal,
     canister_id: CanisterId,

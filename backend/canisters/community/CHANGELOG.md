@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+### Changed
+
+- Add a caller guard to `c2c_send_message` ([#10925](https://github.com/open-chat-labs/open-chat/pull/10925))
+
 ### Fixed
 
 - Validate the amount plus ledger fee of a P2P swap offer ([#10924](https://github.com/open-chat-labs/open-chat/pull/10924))
