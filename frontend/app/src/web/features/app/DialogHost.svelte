@@ -12,6 +12,7 @@
         allUsersStore,
         anonUserStore,
         captureRulesAcceptanceStore,
+        chatsInitialisedStore,
         OpenChat,
         pinNumberResolverStore,
         querystringStore,
@@ -37,7 +38,7 @@
     import DialogScreen from "./DialogScreen.svelte";
     import { chitTurnedOff, openLinked, urlChanged } from "./linkedDialogs.svelte";
     import { disableChit } from "@src/stores/settings";
-    import { PRELOADED_DIALOGS } from "./dialogFrame";
+    import { PRELOADED_DIALOGS, shouldPreloadChitDialogs } from "./dialogFrame";
     import { screenLoader } from "./screens";
     import {
         builtDialogScreens,
@@ -130,16 +131,33 @@
     // a back arrow to a CHIT dialog is offered only while CHIT is on (linkedDialogs.svelte.ts)
     $effect(() => disableChit.subscribe(chitTurnedOff, undefined));
 
-    // the CHIT dialog's and the claim history's code, right after startup (#10705): their first
+    // the CHIT dialog's and the claim history's code, ahead of the others (#10705): their first
     // frame while it loads is only a shell (DialogFrame: their library dialogs are too big for the
-    // eager chunk), so they're loaded ahead of the others, not waiting for the app to be idle
+    // eager chunk). Once the first route's screens and data are in, when the browser is idle
+    // (shouldPreloadChitDialogs); not for a guest or with CHIT off
+    const preloadChit = $derived(
+        shouldPreloadChitDialogs({
+            guest: $anonUserStore,
+            chitOff: $disableChit,
+            online: navigator.onLine,
+            firstLoadDone: $chatsInitialisedStore,
+        }),
+    );
     $effect(() => {
-        if (!navigator.onLine) return;
-        // one at a time: each kind's loader takes that kind's dialog
-        const chit = dialogs[PRELOADED_DIALOGS[0]];
-        const claimHistory = dialogs[PRELOADED_DIALOGS[1]];
-        if (chit) screenLoader(chit).prefetch();
-        if (claimHistory) screenLoader(claimHistory).prefetch();
+        if (!preloadChit) return;
+        const preload = () => {
+            // one at a time: each kind's loader takes that kind's dialog
+            const chit = dialogs[PRELOADED_DIALOGS[0]];
+            const claimHistory = dialogs[PRELOADED_DIALOGS[1]];
+            if (chit) screenLoader(chit).prefetch();
+            if (claimHistory) screenLoader(claimHistory).prefetch();
+        };
+        if ("requestIdleCallback" in window) {
+            const id = requestIdleCallback(preload, { timeout: 2000 });
+            return () => cancelIdleCallback(id);
+        }
+        const id = setTimeout(preload, 500);
+        return () => clearTimeout(id);
     });
 
     // the built dialogs' code, loaded once the app is idle, so a dialog opens at once rather than

@@ -25,6 +25,9 @@
 </script>
 
 {#if kind === "chit" || kind === "claim_history"}
+    <!-- the dialogs' veil, as the CHIT dialog and the claim history draw theirs (not DialogShell's
+         lighter scrim), so the backdrop doesn't change at the hand-off -->
+    <div class="veiled">
     <DialogShell
         title={kind === "chit" ? "ui.chitDialog.title" : "ui.claimHistoryDialog.title"}
         width={kind === "chit" ? 560 : 600}
@@ -34,6 +37,7 @@
         {onClose}>
         <div class="shell-only" aria-busy="true"><SkeletonStatus /></div>
     </DialogShell>
+    </div>
 {:else if kind === "puzzle"}
     <DialogShell title={$_("dailyPuzzle.title")} width={560} height="auto" onBack={back} {onClose}>
         <PuzzleLoading />
@@ -49,6 +53,17 @@
 {/if}
 
 <style lang="scss">
+    // lays nothing out: only gives the shell's scrim the dialogs' veil (DialogScreen's keep-veil)
+    .veiled {
+        display: contents;
+
+        > :global(.layer > .scrim) {
+            background: var(--oc-veil, rgba(3, 3, 6, 0.72));
+            backdrop-filter: var(--oc-veil-blur, blur(4px));
+            -webkit-backdrop-filter: var(--oc-veil-blur, blur(4px));
+        }
+    }
+
     .shell-only {
         min-height: 320px;
     }
