@@ -33,6 +33,7 @@
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import ListSectionLabel from "@openchat/ui/src/lib/components/ListSectionLabel.svelte";
     import TokenAvatar from "@openchat/ui/src/lib/components/TokenAvatar.svelte";
+    import { capAmount } from "@openchat/ui/src/lib/amount";
     import { SWAP_PRICES, swapAsk, swapVsMarket } from "@openchat/ui/src/lib/swapOffer";
     import NativeAlert from "@openchat/ui/src/native/NativeAlert.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
@@ -196,10 +197,17 @@
 
     // the offer turned round, where the token asked for is held
     const canFlip = $derived(held.has(get));
+    // an amount kept across a change of token keeps no more decimals than its new token has, so
+    // what's sent is what's shown
+    const decimalsOf = (ledger: string) => $cryptoLookup.get(ledger)?.decimals ?? 8;
+
     function flip() {
         if (!canFlip) return;
         [give, get] = [get, give];
-        [amountText, wantText] = [wantText, amountText];
+        [amountText, wantText] = [
+            capAmount(wantText, decimalsOf(give)),
+            capAmount(amountText, decimalsOf(get)),
+        ];
         prem = null;
     }
 
@@ -282,8 +290,13 @@
 
     let sheet = $state<"give" | "get" | undefined>();
     function picked(id: string) {
-        if (sheet === "give") give = id;
-        else get = id;
+        if (sheet === "give") {
+            give = id;
+            amountText = capAmount(amountText, decimalsOf(id));
+        } else {
+            get = id;
+            wantText = capAmount(wantText, decimalsOf(id));
+        }
         sheet = undefined;
         if (prem !== null) wantText = "";
         ask();
