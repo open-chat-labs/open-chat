@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { dialogFrame, PRELOADED_DIALOGS, shouldPreloadChitDialogs } from "./dialogFrame";
+import {
+    dialogFrame,
+    PRELOADED_DIALOGS,
+    screenMayLoad,
+    shouldPreloadChitDialogs,
+} from "./dialogFrame";
 
 describe("dialogFrame", () => {
     it("frames the dialogs whose screens have a loading state of their own", () => {
@@ -36,5 +41,16 @@ describe("shouldPreloadChitDialogs", () => {
         expect(shouldPreloadChitDialogs({ ...ready, guest: true })).toBe(false);
         expect(shouldPreloadChitDialogs({ ...ready, chitOff: true })).toBe(false);
         expect(shouldPreloadChitDialogs({ ...ready, online: false })).toBe(false);
+    });
+});
+
+describe("screenMayLoad", () => {
+    it("holds a CHIT dialog's screen back till its frame's library dialog is in", () => {
+        expect(screenMayLoad("loading")).toBe(false);
+        expect(screenMayLoad("ready")).toBe(true);
+    });
+
+    it("loads the other dialogs' screens at once", () => {
+        expect(screenMayLoad("none")).toBe(true);
     });
 });

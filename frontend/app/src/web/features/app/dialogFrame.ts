@@ -19,7 +19,7 @@ export function dialogFrame(kind: AppDialog["kind"]): DialogFrameKind | undefine
     return FRAMED.has(kind) ? (kind as DialogFrameKind) : undefined;
 }
 
-/** The framed dialogs whose frame is only a shell: their code is loaded right after startup. */
+/** The framed dialogs whose screens are big (the CHIT flows, the puzzles): loaded ahead, once idle. */
 export const PRELOADED_DIALOGS = ["chit", "claim_history"] as const satisfies DialogFrameKind[];
 
 /**
@@ -35,4 +35,17 @@ export function shouldPreloadChitDialogs(state: {
     firstLoadDone: boolean;
 }): boolean {
     return state.firstLoadDone && state.online && !state.guest && !state.chitOff;
+}
+
+/** Where a framed dialog's library dialog is (dialogFrameLoaders): none for the other kinds. */
+export type FrameLibrary = "none" | "loading" | "ready";
+
+/**
+ * Whether a dialog's screen may start loading: for the CHIT dialog and the claim history, only once
+ * their frame's library dialog is in (or has failed: "ready"), so its few modules aren't queued
+ * behind the screen's many and the frame shows the dialog's loading state, not an empty shell, for
+ * most of the wait. In a build they share a chunk, so the screen loses next to nothing.
+ */
+export function screenMayLoad(library: FrameLibrary): boolean {
+    return library !== "loading";
 }

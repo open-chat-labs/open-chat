@@ -11,7 +11,8 @@
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import DialogFrame from "./DialogFrame.svelte";
-    import { dialogFrame } from "./dialogFrame";
+    import { dialogFrame, screenMayLoad } from "./dialogFrame";
+    import { frameLibrary, wantFrameLibrary } from "./dialogFrameLoaders";
     import { CARRY_MS, skeletonWaitStyle } from "./skeletonWait";
     import { modal } from "@openchat/ui/src/lib/behaviours/modal";
     import { untrack, type Component } from "svelte";
@@ -36,6 +37,8 @@
     type Loaded = { default: Component<DialogProps<D>> };
     const load = $derived(dialogs[dialog.kind as D["kind"]] as (() => Promise<Loaded>) | undefined);
     const loader = $derived(load && screenLoader(load));
+    // a framed CHIT dialog's library dialog first, ahead of its screen (dialogFrameLoaders)
+    untrack(() => wantFrameLibrary(dialog.kind));
 
     // as it opens: the backdrop's fade only ever plays (or doesn't) then. Only when the dialog
     // shows at once (loaded ahead, or a placeholder): a backdrop kept over a blank, still loading
@@ -45,8 +48,11 @@
         return loader === undefined || loader.module !== undefined ? kept : undefined;
     });
 
+    // a framed CHIT dialog's screen once its frame's library dialog is in (screenMayLoad)
+    const mayLoad = $derived(screenMayLoad(frameLibrary(dialog.kind)));
     $effect(() => {
         const wanted = loader;
+        if (!mayLoad) return;
         untrack(() => wanted?.want());
     });
 
@@ -60,6 +66,7 @@
     //   goes there on close), then on the screen's control the frame's had (Back, close);
     // - and for good, isn't announced again: the frame said "Loading…" (announced).
     const frame = untrack(() => dialogFrame(dialog.kind));
+    const FRAME_AFTER_MS = 250;
     const opened = performance.now();
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     let screenEl: HTMLDivElement | undefined = $state();
@@ -76,12 +83,20 @@
     let handingOver = $state(false);
     let announced = $state(false);
     let carry = $state("");
+    // after the moment a quick load shows nothing (as LazyModule's `slow`; a screen held back for
+    // its frame's library dialog hasn't started loading, so its own `slow` can't tell)
+    let frameDue = $state(false);
+    $effect(() => {
+        if (frame === undefined) return;
+        const timer = setTimeout(() => (frameDue = true), FRAME_AFTER_MS);
+        return () => clearTimeout(timer);
+    });
     const showFrame = $derived(
         frame !== undefined &&
             loader !== undefined &&
             loader.module === undefined &&
             !loader.failed &&
-            loader.slow,
+            (loader.slow || frameDue),
     );
     $effect.pre(() => {
         if (!showFrame) return;
@@ -137,7 +152,7 @@
     class:announced
     style={carry}
     bind:this={screenEl}>
-    {#if loader !== undefined && loader.module === undefined && !loader.failed && !loader.slow}
+    {#if loader !== undefined && loader.module === undefined && !loader.failed && !loader.slow && !showFrame}
         <!-- loading, for a moment: nothing shows yet, but a click outside or Esc still closes it -->
         <div class="pending" onclick={onClose} use:modal={onClose} aria-hidden="true"></div>
     {:else if loader?.module}

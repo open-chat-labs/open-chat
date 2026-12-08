@@ -131,9 +131,10 @@
     // a back arrow to a CHIT dialog is offered only while CHIT is on (linkedDialogs.svelte.ts)
     $effect(() => disableChit.subscribe(chitTurnedOff, undefined));
 
-    // the CHIT dialog's and the claim history's code, ahead of the others (#10705): their first
-    // frame while it loads is only a shell (DialogFrame: their library dialogs are too big for the
-    // eager chunk). Once the first route's screens and data are in, when the browser is idle
+    // the CHIT dialog's and the claim history's code, ahead of the others (#10705): their screens
+    // are big (the CHIT flows, the puzzles), and opening one then shows its frame's loading state
+    // (DialogFrame) only for the moment it takes to show the data. Once the first route's screens
+    // and data are in, when the browser is idle
     // (shouldPreloadChitDialogs); not for a guest or with CHIT off
     const preloadChit = $derived(
         shouldPreloadChitDialogs({
