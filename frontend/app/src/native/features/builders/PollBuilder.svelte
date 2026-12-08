@@ -25,7 +25,7 @@
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import SettingsSwitch from "@openchat/ui/src/native/SettingsSwitch.svelte";
     import { newPoll, pollLimits } from "@src/logic/builders/poll";
-    import { getContext } from "svelte";
+    import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { aboveKeyboard, softKeyboard } from "../../aboveKeyboard.svelte";
     import { useOverlay } from "../../shell/overlays.svelte";
@@ -51,7 +51,7 @@
     let busy = $state(false);
 
     useOverlay(
-        context.overlays,
+        untrack(() => context.overlays),
         () => settingsOpen,
         () => (settingsOpen = false),
     );
