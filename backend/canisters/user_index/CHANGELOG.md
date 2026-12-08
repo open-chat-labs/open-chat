@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
-- Include the user id in the Diamond membership proof ([#PRNUM](https://github.com/open-chat-labs/open-chat/pull/PRNUM))
+- Include the user id in the Diamond membership proof ([#10926](https://github.com/open-chat-labs/open-chat/pull/10926))
 
 ## [[2.0.2242](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2242-user_index)] - 2026-12-02
 
