@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
-- Verified credential gates are unsupported while credential verification is switched off ([#PRNUM](https://github.com/open-chat-labs/open-chat/pull/PRNUM))
+- Verified credential gates are unsupported while credential verification is switched off ([#10927](https://github.com/open-chat-labs/open-chat/pull/10927))
 
 ### Fixed
 
