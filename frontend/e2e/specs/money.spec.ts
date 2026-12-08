@@ -141,11 +141,11 @@ test("a swap offer made in the builder takes what's offered, with its fees, once
 }) => {
     // a new group doesn't take swap offers by default; a DM does
     const { a, b, idA, idB } = pair;
-    await fundIcp(a, 2);
     await openDirectChat(b, idA);
     await sendText(b, unique("hello"));
     await openDirectChat(a, idB);
-    // the funds reach the ledger before the balance is read
+    // funded once its page is up; the funds reach the ledger before the balance is read
+    await fundIcp(a, 2);
     await expect.poll(() => icpBalance(a)).toBeGreaterThan(0n);
     const before = await icpBalance(a);
 
