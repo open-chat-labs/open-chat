@@ -3517,6 +3517,23 @@
                 "answersDifferent": "התשובות צריכות להיות שונות",
                 "answerTooLong": "אחת התשובות ארוכה מדי",
                 "failed": "לא ניתן היה לפרסם את הסקר. נסו שוב."
+            },
+            "crypto": {
+                "title": "שליחת קריפטו",
+                "to": "אל",
+                "chooseMember": "בחירת חבר",
+                "enterAmount": "הזנת סכום",
+                "notEnough": "אין מספיק {symbol}",
+                "atLeast": "לפחות {amount}",
+                "attach": "צירוף {amount} עבור {name}",
+                "confirmTitle": "לצרף {amount} עבור {name}?",
+                "thisChat": "הצ'אט הזה",
+                "memberOf": "חבר ב-{name}",
+                "members": "חברים",
+                "searchMembers": "חיפוש חברים",
+                "noTokens": "אין טוקנים לשליחה",
+                "noTokensSub": "קודם יש לקבל כמה לארנק, ואז לשלוח אותם מכאן.",
+                "receive": "קבלה"
             }
         }
     },

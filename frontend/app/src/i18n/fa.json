@@ -3517,6 +3517,23 @@
                 "answersDifferent": "پاسخ‌ها باید متفاوت باشند",
                 "answerTooLong": "یکی از پاسخ‌ها بیش از حد طولانی است",
                 "failed": "انتشار نظرسنجی ممکن نشد. دوباره تلاش کنید."
+            },
+            "crypto": {
+                "title": "ارسال رمزارز",
+                "to": "به",
+                "chooseMember": "یک عضو انتخاب کنید",
+                "enterAmount": "مبلغ را وارد کنید",
+                "notEnough": "{symbol} کافی نیست",
+                "atLeast": "دست‌کم {amount}",
+                "attach": "پیوست {amount} برای {name}",
+                "confirmTitle": "پیوست {amount} برای {name}؟",
+                "thisChat": "این گفتگو",
+                "memberOf": "عضو {name}",
+                "members": "اعضا",
+                "searchMembers": "جستجوی اعضا",
+                "noTokens": "توکنی برای ارسال ندارید",
+                "noTokensSub": "ابتدا مقداری در کیف پول خود دریافت کنید، سپس از اینجا بفرستید.",
+                "receive": "دریافت"
             }
         }
     },

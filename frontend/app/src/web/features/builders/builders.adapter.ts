@@ -6,34 +6,29 @@ import {
     ONE_DAY,
     ONE_HOUR,
     ONE_WEEK,
-    ownUserAvatarUrl,
     prizeCosts,
     swapOfferCosts,
     walletApprovalFee,
-    type CryptocurrencyContent,
-    type CryptocurrencyDetails,
     type EnhancedTokenDetails,
     type P2PSwapContentInitial,
     type PrizeContentInitial,
     type PrizeDiamond,
     type PrizeDistribution,
     type TokenExchangeRates,
-    type UserSummary,
 } from "@client";
 import type { PrizeToken } from "@openchat/ui/src/features/components/PrizeBuilderDialog.svelte";
-import type {
-    CryptoMember,
-    CryptoToken,
-} from "@openchat/ui/src/features/components/SendCryptoDialog.svelte";
-import { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
-import type { Prize, PrizeDraft, SwapOffer, TokenRef, Transfer } from "@openchat/ui/src/lib/types";
-import { swatchFor } from "@src/logic/chats/chatRow";
+import type { CryptoToken } from "@openchat/ui/src/features/components/SendCryptoDialog.svelte";
+import type { Prize, PrizeDraft, SwapOffer } from "@openchat/ui/src/lib/types";
+import {
+    tokenAmount,
+    tokenRef,
+    typedAmount,
+    type TokenFacts,
+    type Translate,
+} from "@src/logic/builders/payment";
 import type { PrizeConfig } from "@src/logic/prize/prizeForm.svelte";
 import { formatConvertedValue } from "@src/logic/wallet/walletState.svelte";
 import { displayDecimals, wholeTokens } from "@src/logic/wallet/walletTokens";
-
-/** A library resource key (or the app's) with its values, in the app's language. */
-export type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 /** A token as a builder lists it (its `id` is its ledger), and the ledger it stands for. */
 export type BuilderToken = { ledger: string; token: CryptoToken };
@@ -44,15 +39,6 @@ export type BuilderToken = { ledger: string; token: CryptoToken };
  */
 export function builderLedger(tokens: { ledger: string }[], id: string): string | undefined {
     return tokens.find((t) => t.ledger === id)?.ledger;
-}
-
-/** A token's face: its symbol's first letter on the swatch its ledger picks (as the wallet's). */
-export function tokenRef(token: Pick<EnhancedTokenDetails, "symbol" | "ledger">): TokenRef {
-    return {
-        symbol: token.symbol,
-        mark: token.symbol.slice(0, 1),
-        gradient: AVATAR_GRADIENTS[swatchFor(token.ledger)],
-    };
 }
 
 /**
@@ -88,75 +74,6 @@ export function builderTokens(
             },
         };
     });
-}
-
-/** Someone a transfer can go to, as `SendCryptoDialog` lists them, with their own picture. */
-export function cryptoMember(user: UserSummary): CryptoMember {
-    return {
-        id: user.userId,
-        name: user.displayName ?? user.username,
-        handle: `@${user.username}`,
-        avatarUrl: ownUserAvatarUrl(user),
-    };
-}
-
-/** What a staged payment's chip needs to know of its token (the registry's). */
-export type TokenFacts = Pick<
-    CryptocurrencyDetails,
-    "symbol" | "ledger" | "decimals" | "transferFee"
->;
-
-/** An amount in a token, as the composer's chip says it: "1.5 ICP". */
-function tokenAmount(amount: bigint, token: TokenFacts): string {
-    return `${formatTokens(amount, token.decimals)} ${token.symbol}`;
-}
-
-/** An amount as a builder's field holds it: its digits with a "." (no grouping), in full. */
-export function typedAmount(amount: bigint, decimals: number): string {
-    return formatTokens(amount, decimals, ".", true);
-}
-
-/**
- * A transfer staged in the composer, as the composer's chip shows it and as `SendCryptoDialog`
- * edits it again: the amount, who it goes to and its dollar value, and what it costs with the fees
- * (the transfer's and its approval's). None for a transfer that isn't pending.
- */
-export function composerTransfer(
-    content: CryptocurrencyContent,
-    token: TokenFacts,
-    price: number | undefined,
-    recipient: UserSummary | undefined,
-    t: Translate,
-): Transfer | undefined {
-    const transfer = content.transfer;
-    if (transfer.kind !== "pending") return undefined;
-    const fee = (transfer.feeE8s ?? token.transferFee) + walletApprovalFee(token.transferFee);
-    const usd = price === undefined ? 0 : wholeTokens(transfer.amountE8s, token.decimals) * price;
-    const usdText = price === undefined ? "" : formatConvertedValue("usd", usd);
-    const member: CryptoMember =
-        recipient === undefined
-            ? { id: transfer.recipient, name: transfer.recipient, handle: "" }
-            : cryptoMember(recipient);
-    const amountText = tokenAmount(transfer.amountE8s, token);
-    return {
-        type: "transfer",
-        token: tokenRef(token),
-        amount: transfer.amountE8s,
-        amountText,
-        usd,
-        usdText,
-        recipient: { id: member.id, name: member.name, handle: member.handle },
-        fee,
-        feeText: tokenAmount(fee, token),
-        totalText: tokenAmount(transfer.amountE8s + fee, token),
-        title: amountText,
-        summary: t("ui.sendCryptoDialog.summary", { handle: member.handle, usd: usdText }),
-        draft: {
-            tok: token.ledger,
-            amt: typedAmount(transfer.amountE8s, token.decimals),
-            to: transfer.recipient,
-        },
-    };
 }
 
 // SwapOfferDialog's expiries, in its order (its `dur` is an index into them)

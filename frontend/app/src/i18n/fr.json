@@ -3517,6 +3517,23 @@
                 "answersDifferent": "Les réponses doivent être différentes",
                 "answerTooLong": "Une réponse est trop longue",
                 "failed": "Impossible de publier le sondage. Réessayez."
+            },
+            "crypto": {
+                "title": "Envoyer des cryptos",
+                "to": "À",
+                "chooseMember": "Choisissez un membre",
+                "enterAmount": "Saisissez un montant",
+                "notEnough": "Pas assez de {symbol}",
+                "atLeast": "Au moins {amount}",
+                "attach": "Joindre {amount} pour {name}",
+                "confirmTitle": "Joindre {amount} pour {name} ?",
+                "thisChat": "Cette discussion",
+                "memberOf": "Membre de {name}",
+                "members": "Membres",
+                "searchMembers": "Rechercher des membres",
+                "noTokens": "Aucun jeton à envoyer",
+                "noTokensSub": "Recevez-en d'abord dans votre portefeuille, puis envoyez-les ici.",
+                "receive": "Recevoir"
             }
         }
     },

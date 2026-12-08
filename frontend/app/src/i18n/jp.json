@@ -3517,6 +3517,23 @@
                 "answersDifferent": "回答は重複できません",
                 "answerTooLong": "長すぎる回答があります",
                 "failed": "アンケートを公開できませんでした。もう一度お試しください。"
+            },
+            "crypto": {
+                "title": "暗号資産を送る",
+                "to": "宛先",
+                "chooseMember": "メンバーを選択",
+                "enterAmount": "金額を入力",
+                "notEnough": "{symbol} が不足しています",
+                "atLeast": "{amount} 以上",
+                "attach": "{name} に {amount} を添付",
+                "confirmTitle": "{name} に {amount} を添付しますか？",
+                "thisChat": "このチャット",
+                "memberOf": "{name} のメンバー",
+                "members": "メンバー",
+                "searchMembers": "メンバーを検索",
+                "noTokens": "送れるトークンがありません",
+                "noTokensSub": "まずウォレットで受け取ってから、ここで送ってください。",
+                "receive": "受け取る"
             }
         }
     },

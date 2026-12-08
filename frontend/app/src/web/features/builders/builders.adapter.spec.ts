@@ -3,16 +3,13 @@ import {
     newPrizeContent,
     newSwapOfferContent,
     validateTokenInput,
-    type CryptocurrencyContent,
     type EnhancedTokenDetails,
-    type UserSummary,
 } from "@client";
 import {
     builderLedger,
     builderTokens,
     composerPrize,
     composerSwapOffer,
-    composerTransfer,
     prizeChoices,
     prizeDefaults,
     prizeDurationIndex,
@@ -20,9 +17,8 @@ import {
     prizePricing,
     prizeTokens,
     swapDepositFees,
-    typedAmount,
-    type Translate,
 } from "./builders.adapter";
+import type { Translate } from "@src/logic/builders/payment";
 
 const icp = {
     name: "Internet Computer",
@@ -80,57 +76,6 @@ describe("the tokens a payment builder offers", () => {
         const [{ token }] = builderTokens([eth], rates, undefined);
         expect(token.bal).toBe(9_007_199_254_740_995n);
         expect(prizeTokens([eth], rates, undefined)[0].token.bal).toBe(9_007_199_254_740_995n);
-    });
-});
-
-describe("a staged transfer", () => {
-    const bob = { userId: "bob", username: "bob", displayName: "Bob" } as UserSummary;
-    const content: CryptocurrencyContent = {
-        kind: "crypto_content",
-        transfer: {
-            kind: "pending",
-            ledger: "icp-ledger",
-            token: "ICP",
-            recipient: "bob",
-            amountE8s: 29_000_000n,
-            feeE8s: 10_000n,
-            createdAtNanos: 0n,
-        },
-    };
-
-    test("shows its amount, who it's to, its value and what it costs with the fees", () => {
-        expect(composerTransfer(content, icp, 5, bob, t)).toMatchObject({
-            type: "transfer",
-            amountText: "0.29 ICP",
-            recipient: { id: "bob", name: "Bob", handle: "@bob" },
-            usd: 1.45,
-            feeText: "0.0002 ICP",
-            totalText: "0.2902 ICP",
-            summary: 'ui.sendCryptoDialog.summary{"handle":"@bob","usd":"$1.45"}',
-        });
-    });
-
-    // 5d invariant 3: edited again, the amount reads back exactly
-    test("is edited from the amount it holds, in full", () => {
-        const edited = composerTransfer(content, icp, undefined, bob, t);
-        // #10812 invariant 1: by its ledger
-        expect(edited?.draft).toEqual({ tok: "icp-ledger", amt: "0.29", to: "bob" });
-        const amt = edited?.draft.amt ?? "";
-        expect(validateTokenInput(amt, 8).amount).toBe(29_000_000n);
-        expect(typedAmount(123_456_789_123n, 8)).toBe("1234.56789123");
-    });
-
-    // #10812 invariant 2: edited again past 2^53 units, the amount is the one staged, exactly
-    test("keeps an amount past 2^53 units exactly", () => {
-        const eth = { ...icp, symbol: "ckETH", decimals: 18 };
-        const amountE8s = 9_007_199_254_740_995n;
-        const big: CryptocurrencyContent = {
-            kind: "crypto_content",
-            transfer: { ...content.transfer, amountE8s } as typeof content.transfer,
-        };
-        const edited = composerTransfer(big, eth, undefined, bob, t);
-        expect(edited?.amount).toBe(amountE8s);
-        expect(validateTokenInput(edited?.draft.amt ?? "", 18).amount).toBe(amountE8s);
     });
 });
 

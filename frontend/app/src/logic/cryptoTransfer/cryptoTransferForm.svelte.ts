@@ -91,6 +91,12 @@ export type TransferStage =
     | { kind: "editing" }
     | { kind: "confirming"; content: CryptocurrencyContent; symbol: string };
 
+/**
+ * Why a transfer can't be attached yet: no one to pay, no amount, more than the balance less the
+ * fees, less than the least a transfer can be, or the token's balance still being checked.
+ */
+export type TransferBlock = "recipient" | "amount" | "balance" | "minimum" | "loading";
+
 export class CryptoTransferForm extends TransferForm {
     #chat: ChatSummary;
     receiver = $state<UserSummary>();
@@ -130,12 +136,30 @@ export class CryptoTransferForm extends TransferForm {
         );
     }
 
+    /**
+     * What keeps the transfer from being attached, the first that applies (what a builder's button
+     * says); none once it can be. Only the other person in a direct chat can be paid there.
+     */
+    get block(): TransferBlock | undefined {
+        const receiver = this.receiver;
+        if (receiver === undefined || !this.#mayReceive(receiver)) return "recipient";
+        const amount = this.tokenState.draftAmount;
+        if (amount <= 0n) return "amount";
+        const limit = this.spendingLimit;
+        if (limit !== undefined && amount > limit) return "balance";
+        if (amount < this.tokenState.minAmount) return "minimum";
+        if (this.tokenChanging) return "loading";
+        return undefined;
+    }
+
     get valid(): boolean {
+        return this.block === undefined;
+    }
+
+    #mayReceive(user: UserSummary): boolean {
         return (
-            this.validAmount &&
-            this.receiver !== undefined &&
-            canBePaid(this.receiver) &&
-            !this.tokenChanging
+            canBePaid(user) &&
+            (this.#chat.kind !== "direct_chat" || user.userId === this.#chat.them.userId)
         );
     }
 

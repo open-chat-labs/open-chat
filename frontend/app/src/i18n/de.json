@@ -3517,6 +3517,23 @@
                 "answersDifferent": "Die Antworten müssen sich unterscheiden",
                 "answerTooLong": "Eine Antwort ist zu lang",
                 "failed": "Die Umfrage konnte nicht veröffentlicht werden. Versuche es erneut."
+            },
+            "crypto": {
+                "title": "Krypto senden",
+                "to": "An",
+                "chooseMember": "Mitglied auswählen",
+                "enterAmount": "Betrag eingeben",
+                "notEnough": "Nicht genug {symbol}",
+                "atLeast": "Mindestens {amount}",
+                "attach": "{amount} für {name} anhängen",
+                "confirmTitle": "{amount} für {name} anhängen?",
+                "thisChat": "Dieser Chat",
+                "memberOf": "Mitglied von {name}",
+                "members": "Mitglieder",
+                "searchMembers": "Mitglieder suchen",
+                "noTokens": "Keine Token zum Senden",
+                "noTokensSub": "Empfange zuerst welche in deiner Wallet und sende sie dann hier.",
+                "receive": "Empfangen"
             }
         }
     },

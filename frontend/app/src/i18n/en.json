@@ -3425,6 +3425,23 @@
                 "answersDifferent": "Answers must be different",
                 "answerTooLong": "An answer is too long",
                 "failed": "Couldn't publish the poll. Try again."
+            },
+            "crypto": {
+                "title": "Send crypto",
+                "to": "To",
+                "chooseMember": "Choose a member",
+                "enterAmount": "Enter an amount",
+                "notEnough": "Not enough {symbol}",
+                "atLeast": "At least {amount}",
+                "attach": "Attach {amount} for {name}",
+                "confirmTitle": "Attach {amount} for {name}?",
+                "thisChat": "This chat",
+                "memberOf": "Member of {name}",
+                "members": "Members",
+                "searchMembers": "Search members",
+                "noTokens": "No tokens to send",
+                "noTokensSub": "Receive some into your wallet first, then send them here.",
+                "receive": "Receive"
             }
         }
     },

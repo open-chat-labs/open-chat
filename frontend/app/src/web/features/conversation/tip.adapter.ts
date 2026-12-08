@@ -1,7 +1,7 @@
 // The tip dialog's tokens (5b) as TokenPicker lists them (the amount card's pill is `tokenRef`'s).
 import { formatTokens, type EnhancedTokenDetails } from "@client";
 import type { TokenOption } from "@openchat/ui/src/lib/types";
-import { tokenRef } from "../builders/builders.adapter";
+import { tokenRef } from "@src/logic/builders/payment";
 
 /**
  * The tokens a tip can be paid in, as the old tip dialogs' token selector listed them: every

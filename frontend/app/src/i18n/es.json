@@ -3517,6 +3517,23 @@
                 "answersDifferent": "Las respuestas deben ser distintas",
                 "answerTooLong": "Una respuesta es demasiado larga",
                 "failed": "No se pudo publicar la encuesta. Inténtalo de nuevo."
+            },
+            "crypto": {
+                "title": "Enviar cripto",
+                "to": "Para",
+                "chooseMember": "Elige un miembro",
+                "enterAmount": "Introduce un importe",
+                "notEnough": "No tienes suficiente {symbol}",
+                "atLeast": "Al menos {amount}",
+                "attach": "Adjuntar {amount} para {name}",
+                "confirmTitle": "¿Adjuntar {amount} para {name}?",
+                "thisChat": "Este chat",
+                "memberOf": "Miembro de {name}",
+                "members": "Miembros",
+                "searchMembers": "Buscar miembros",
+                "noTokens": "No tienes tokens para enviar",
+                "noTokensSub": "Primero recibe algunos en tu monedero y luego envíalos aquí.",
+                "receive": "Recibir"
             }
         }
     },

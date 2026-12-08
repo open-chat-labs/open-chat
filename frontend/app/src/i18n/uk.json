@@ -3517,6 +3517,23 @@
                 "answersDifferent": "Відповіді мають відрізнятися",
                 "answerTooLong": "Відповідь задовга",
                 "failed": "Не вдалося опублікувати опитування. Спробуйте ще раз."
+            },
+            "crypto": {
+                "title": "Надіслати криптовалюту",
+                "to": "Кому",
+                "chooseMember": "Виберіть учасника",
+                "enterAmount": "Введіть суму",
+                "notEnough": "Недостатньо {symbol}",
+                "atLeast": "Щонайменше {amount}",
+                "attach": "Прикріпити {amount} для {name}",
+                "confirmTitle": "Прикріпити {amount} для {name}?",
+                "thisChat": "Цей чат",
+                "memberOf": "Учасник {name}",
+                "members": "Учасники",
+                "searchMembers": "Пошук учасників",
+                "noTokens": "Немає токенів для надсилання",
+                "noTokensSub": "Спочатку отримайте їх у гаманець, а потім надішліть тут.",
+                "receive": "Отримати"
             }
         }
     },

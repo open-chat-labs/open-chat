@@ -3517,6 +3517,23 @@
                 "answersDifferent": "जवाब अलग-अलग होने चाहिए",
                 "answerTooLong": "एक जवाब बहुत लंबा है",
                 "failed": "पोल प्रकाशित नहीं हो सका। फिर से कोशिश करें।"
+            },
+            "crypto": {
+                "title": "क्रिप्टो भेजें",
+                "to": "किसे",
+                "chooseMember": "सदस्य चुनें",
+                "enterAmount": "राशि दर्ज करें",
+                "notEnough": "पर्याप्त {symbol} नहीं है",
+                "atLeast": "कम से कम {amount}",
+                "attach": "{name} के लिए {amount} जोड़ें",
+                "confirmTitle": "{name} के लिए {amount} जोड़ें?",
+                "thisChat": "यह चैट",
+                "memberOf": "{name} के सदस्य",
+                "members": "सदस्य",
+                "searchMembers": "सदस्य खोजें",
+                "noTokens": "भेजने के लिए कोई टोकन नहीं",
+                "noTokensSub": "पहले अपने वॉलेट में कुछ प्राप्त करें, फिर उन्हें यहाँ भेजें।",
+                "receive": "प्राप्त करें"
             }
         }
     },

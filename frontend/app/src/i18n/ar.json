@@ -3517,6 +3517,23 @@
                 "answersDifferent": "يجب أن تختلف الإجابات",
                 "answerTooLong": "إحدى الإجابات طويلة جدًا",
                 "failed": "تعذّر نشر الاستطلاع. حاول مرة أخرى."
+            },
+            "crypto": {
+                "title": "إرسال عملات مشفرة",
+                "to": "إلى",
+                "chooseMember": "اختر عضوًا",
+                "enterAmount": "أدخل مبلغًا",
+                "notEnough": "لا يوجد ما يكفي من {symbol}",
+                "atLeast": "على الأقل {amount}",
+                "attach": "إرفاق {amount} إلى {name}",
+                "confirmTitle": "إرفاق {amount} إلى {name}؟",
+                "thisChat": "هذه الدردشة",
+                "memberOf": "عضو في {name}",
+                "members": "الأعضاء",
+                "searchMembers": "البحث عن أعضاء",
+                "noTokens": "لا توجد رموز لإرسالها",
+                "noTokensSub": "استلم بعضها في محفظتك أولًا، ثم أرسلها من هنا.",
+                "receive": "استلام"
             }
         }
     },
