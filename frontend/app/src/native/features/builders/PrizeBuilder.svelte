@@ -70,6 +70,7 @@
     import { walletFigures } from "../wallet/wallet.adapter";
     import { builderHost } from "./builderHost";
     import NoTokens from "./NoTokens.svelte";
+    import Chip from "./Chip.svelte";
     import TokenField from "./TokenField.svelte";
 
     type Props = {
@@ -459,16 +460,12 @@
                     aria-label={$_("native.builders.prize.durationLabel")}
                 >
                     {#each PRIZE_DURATIONS as [ms, key], i}
-                        <button
-                            type="button"
-                            class="chip"
-                            class:on={i === prizeDurationIndex(form.durationMs)}
-                            role="radio"
-                            aria-checked={i === prizeDurationIndex(form.durationMs)}
-                            onclick={() => (form.durationMs = ms)}
+                        <Chip
+                            on={i === prizeDurationIndex(form.durationMs)}
+                            onClick={() => (form.durationMs = ms)}
                         >
                             {$_(`native.builders.prize.durations.${key}`)}
-                        </button>
+                        </Chip>
                     {/each}
                 </div>
             </section>
@@ -479,13 +476,8 @@
                 </div>
                 <div class="gates">
                     {#each gates as gate (gate.key)}
-                        <button
-                            type="button"
-                            class="chip gate"
-                            class:on={gate.on}
-                            role="checkbox"
-                            aria-checked={gate.on}
-                            onclick={gate.toggle}>{gate.label}</button
+                        <Chip on={gate.on} role="checkbox" fit onClick={gate.toggle}
+                            >{gate.label}</Chip
                         >
                     {/each}
                 </div>
@@ -741,40 +733,6 @@
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-6);
-    }
-
-    .chip {
-        all: unset;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        height: 40px;
-        padding: 0 var(--space-4);
-        white-space: nowrap;
-        border-radius: var(--radius-pill);
-        background: var(--overlay-1);
-        box-shadow: inset 0 0 0 1px var(--line-1);
-        font: var(--weight-semibold) text-size(13px) / 1 var(--font-sans);
-        letter-spacing: -0.01em;
-        color: var(--ink-2);
-        cursor: pointer;
-        user-select: none;
-
-        &.gate {
-            height: 38px;
-            padding: 0 13px;
-        }
-
-        &.on {
-            background: var(--accent-soft);
-            box-shadow: inset 0 0 0 1.5px var(--accent);
-            color: var(--accent-bright);
-        }
-
-        &:focus-visible {
-            outline: 2px solid var(--accent);
-            outline-offset: 2px;
-        }
     }
 
     .hint {

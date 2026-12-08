@@ -72,4 +72,17 @@ describe("a swap offer from a builder", () => {
         expect(form.review({ ...offer, get: icp }, true, "draft")).toBe("invalid");
         expect(form.review({ ...offer, wantText: "0" }, true, "draft")).toBe("invalid");
     });
+
+    // N9 invariant 2 (#10376): the button a builder pins says why it can't attach, and attaches
+    // nothing past the balance less the deposit's and approval's fees
+    test("says what keeps it from being attached, the first that applies", () => {
+        const form = new SwapOfferForm<string>();
+        const held = { ...offer, balance: 100_000_000n };
+        expect(form.block({ ...held, amountText: "" })).toBe("offer");
+        expect(form.block({ ...held, amountText: "0.00099" })).toBe("minimum");
+        expect(form.block({ ...held, amountText: "0.99971" })).toBe("balance");
+        expect(form.block({ ...held, amountText: "0.9997", wantText: "" })).toBe("want");
+        expect(form.block({ ...held, amountText: "0.9997", get: icp })).toBe("same");
+        expect(form.block({ ...held, amountText: "0.9997" })).toBeUndefined();
+    });
 });

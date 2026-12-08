@@ -16,7 +16,9 @@
 </div>
 
 <style lang="scss">
+    // its own height in a scrolling column, never squeezed (its last row clipped)
     .rows {
+        flex: none;
         display: flex;
         flex-direction: column;
         border-radius: var(--radius-lg);

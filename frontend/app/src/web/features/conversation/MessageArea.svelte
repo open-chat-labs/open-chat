@@ -232,7 +232,7 @@
     } from "@src/stores/settings";
     import { quickReactions } from "@src/stores/quickReactions";
     import { composerBuildersOff, disableTipsFeature } from "@src/utils/features";
-    import { composerSwapOffer } from "../builders/builders.adapter";
+    import { stagedSwapOffer } from "@src/logic/builders/swap";
     import { stagedPrize } from "@src/logic/builders/prize";
     import type { Translate } from "@src/logic/builders/payment";
     import { stagedTransfer } from "@src/logic/builders/transfer";
@@ -700,16 +700,8 @@
                 );
             case "prize_content_initial":
                 return stagedPrize(content, $cryptoLookup, t) ?? null;
-            case "p2p_swap_content_initial": {
-                const give = $cryptoLookup.get(content.token0.ledger);
-                const get = $cryptoLookup.get(content.token1.ledger);
-                if (give === undefined || get === undefined) return null;
-                const prices = {
-                    give: $exchangeRatesLookupStore.get(give.ledger)?.toUSD,
-                    get: $exchangeRatesLookupStore.get(get.ledger)?.toUSD,
-                };
-                return composerSwapOffer(content, give, get, prices, t);
-            }
+            case "p2p_swap_content_initial":
+                return stagedSwapOffer(content, $cryptoLookup, $exchangeRatesLookupStore, t) ?? null;
             default:
                 return null;
         }

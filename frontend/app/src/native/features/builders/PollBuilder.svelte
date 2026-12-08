@@ -31,6 +31,7 @@
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenContext } from "../app/screens";
     import { builderHost } from "./builderHost";
+    import Chip from "./Chip.svelte";
 
     type Props = { messageContext: MessageContext; context: ScreenContext };
 
@@ -145,13 +146,7 @@
             <div class="label"><ListSectionLabel label={$_("native.builders.poll.endsAfter")} /></div>
             <div class="durations" role="radiogroup" aria-label={$_("native.builders.poll.durationLabel")}>
                 {#each POLL_DURATIONS as _length, i}
-                    <button
-                        type="button"
-                        class="duration"
-                        class:on={i === duration}
-                        role="radio"
-                        aria-checked={i === duration}
-                        onclick={() => (duration = i)}>{durationLabel(i)}</button>
+                    <Chip on={i === duration} onClick={() => (duration = i)}>{durationLabel(i)}</Chip>
                 {/each}
             </div>
         </section>
@@ -275,35 +270,6 @@
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--space-6);
-    }
-
-    .duration {
-        all: unset;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        height: 40px;
-        padding: 0 var(--space-4);
-        white-space: nowrap;
-        border-radius: var(--radius-pill);
-        background: var(--overlay-1);
-        box-shadow: inset 0 0 0 1px var(--line-1);
-        font: var(--weight-semibold) text-size(13px) / 1 var(--font-sans);
-        letter-spacing: -0.01em;
-        color: var(--ink-2);
-        cursor: pointer;
-        user-select: none;
-
-        &.on {
-            background: var(--accent-soft);
-            box-shadow: inset 0 0 0 1.5px var(--accent);
-            color: var(--accent-bright);
-        }
-
-        &:focus-visible {
-            outline: 2px solid var(--accent);
-            outline-offset: 2px;
-        }
     }
 
     .foot {

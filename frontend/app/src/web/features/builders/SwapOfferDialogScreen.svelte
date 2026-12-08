@@ -37,12 +37,8 @@
     import { untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
-    import {
-        builderLedger,
-        builderTokens,
-        composerSwapOffer,
-        swapDepositFees,
-    } from "./builders.adapter";
+    import { composerSwapOffer, swapDepositFees } from "@src/logic/builders/swap";
+    import { builderLedger, builderTokens } from "./builders.adapter";
     import NoTokensDialog from "./NoTokensDialog.svelte";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "swap_offer" }>> = $props();

@@ -137,10 +137,15 @@ const transfer = {
     transfer: { kind: "pending", ledger: "ryjl3-tyaaa-aaaaa-aaaba-cai", amountE8s: 1n },
 } as unknown as AttachmentContent;
 
-// a prize's fund is a transfer too (N9 invariant 3, #10376)
+// a prize's fund and a swap offer's deposit are transfers too (N9 invariant 3, #10376)
 const prize = {
     kind: "prize_content_initial",
     transfer: { kind: "pending", ledger: "ryjl3-tyaaa-aaaaa-aaaba-cai", amountE8s: 1n },
+} as unknown as AttachmentContent;
+const swapOffer = {
+    kind: "p2p_swap_content_initial",
+    token0: { ledger: "ryjl3-tyaaa-aaaaa-aaaba-cai" },
+    token0Amount: 1n,
 } as unknown as AttachmentContent;
 
 type Deferred<T> = {
@@ -277,6 +282,7 @@ describe("sending from the composer", () => {
     test.each([
         ["transfer", transfer],
         ["prize", prize],
+        ["swap offer", swapOffer],
     ])("a dismissed PIN prompt sends nothing: a %s", async (_kind, attachment) => {
         pinNumberRequiredStore.set(true);
         const result = send(attachment);
