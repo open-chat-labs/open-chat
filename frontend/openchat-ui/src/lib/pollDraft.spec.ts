@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { POLL_DURATIONS, pollBlock, pollDraft, repeatsAnswer, type PollForm } from './pollDraft';
+import { POLL_DURATIONS, pollBlock, pollDraft, pollQuestion, repeatsAnswer, type PollForm } from './pollDraft';
 
 const limits = {
   questionMax: 250,
@@ -40,6 +40,11 @@ describe('a poll is held back', () => {
 });
 
 describe('a poll as published', () => {
+  test('never has a question longer than the backend takes', () => {
+    expect(pollQuestion('a'.repeat(300), limits)).toHaveLength(250);
+    expect(pollQuestion('Lunch?', limits)).toBe('Lunch?');
+  });
+
   test('keeps the answers typed, trimmed, and is stamped to end its duration from now', () => {
     const poll = pollDraft(form, '1 day', 1000);
     expect(poll.question).toBe('Lunch?');

@@ -24,10 +24,12 @@
   import {
     POLL_DEFAULT_DURATION,
     POLL_DURATIONS as DURATIONS,
+    pollAnswerRows,
     pollAnswers,
     pollBlock,
     pollCanChange,
     pollDraft,
+    pollQuestion,
   } from '../../lib/pollDraft';
 
   interface Props {
@@ -197,7 +199,7 @@
               value={question}
               oninput={(e) => {
                 grow(e.currentTarget);
-                question = e.currentTarget.value.slice(0, limits.questionMax);
+                question = pollQuestion(e.currentTarget.value, limits);
               }}
               placeholder={t('ui.pollBuilderDialog.questionPlaceholder')}
               aria-label={t('ui.pollBuilderDialog.questionLabel')}
@@ -208,7 +210,7 @@
         <div class="section">
           <div class="label-row"><span class="label">{t('ui.pollBuilderDialog.answers')}</span><span class="hint">{filled.length < 2 ? t('ui.pollBuilderDialog.atLeastTwo') : t('ui.pollBuilderDialog.answersCount', { count: filled.length, max: limits.answersMax })}</span></div>
           <div class="answers">
-            <SortableInputList values={answers} onChange={(vals) => (answers = [...vals, ''])} min={2} max={limits.answersMax} maxLength={limits.answerMax} measure={limits.answerLength} itemLabel="ui.pollBuilderDialog.answer" label="ui.pollBuilderDialog.answersLabel" />
+            <SortableInputList values={answers} onChange={(vals) => (answers = pollAnswerRows(vals))} min={2} max={limits.answersMax} maxLength={limits.answerMax} measure={limits.answerLength} itemLabel="ui.pollBuilderDialog.answer" label="ui.pollBuilderDialog.answersLabel" />
           </div>
         </div>
         <div class="section durations-section">

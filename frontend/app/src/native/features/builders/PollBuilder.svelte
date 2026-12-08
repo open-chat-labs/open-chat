@@ -14,9 +14,11 @@
     import {
         POLL_DEFAULT_DURATION,
         POLL_DURATIONS,
+        pollAnswerRows,
         pollBlock,
         pollCanChange,
         pollDraft,
+        pollQuestion,
         type PollBlock,
     } from "@openchat/ui/src/lib/pollDraft";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
@@ -114,7 +116,7 @@
                 value={question}
                 oninput={(e) => {
                     grow(e.currentTarget);
-                    question = e.currentTarget.value.slice(0, pollLimits.questionMax);
+                    question = pollQuestion(e.currentTarget.value, pollLimits);
                 }}
                 placeholder={$_("native.builders.poll.questionPlaceholder")}
                 aria-label={$_("native.builders.poll.questionLabel")}></textarea>
@@ -124,7 +126,7 @@
             <div class="label"><ListSectionLabel label={$_("native.builders.poll.answers")} /></div>
             <SortableInputList
                 values={answers}
-                onChange={(values) => (answers = [...values, ""])}
+                onChange={(values) => (answers = pollAnswerRows(values))}
                 min={2}
                 max={pollLimits.answersMax}
                 maxLength={pollLimits.answerMax}

@@ -47,6 +47,16 @@ export function pollAnswers(answers: readonly string[]): string[] {
   return answers.map((a) => a.trim()).filter(Boolean);
 }
 
+/** The question as typed, cut at the longest the backend takes. */
+export function pollQuestion(text: string, limits: PollLimits): string {
+  return text.slice(0, limits.questionMax);
+}
+
+/** The answer rows after an edit: the answers so far, then one empty row to type the next into. */
+export function pollAnswerRows(values: readonly string[]): string[] {
+  return [...values, ''];
+}
+
 /** Whether answer `i` repeats an earlier one, ignoring case and the spaces around it. */
 export function repeatsAnswer(answers: readonly string[], i: number): boolean {
   const clean = answers.map((a) => a.trim().toLowerCase());
