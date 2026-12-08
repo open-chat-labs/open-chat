@@ -46,7 +46,7 @@ pub async fn deposit_to_accept_p2p_swap(
         owner: escrow_canister_id,
         subaccount: Some(deposit_subaccount(depositor, swap_id)),
     };
-    let amount = (token1_amount + token1.fee).into();
+    let amount = crate::amount_with_fee(token1_amount, token1.fee)?.into();
     let fee = Some(token1.fee.into());
     let created_at_time = Some(now * NANOS_PER_MILLISECOND);
     let memo = Some(MEMO_P2P_SWAP_ACCEPT.to_vec().into());

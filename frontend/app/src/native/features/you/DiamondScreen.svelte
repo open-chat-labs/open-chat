@@ -1,4 +1,5 @@
-<!-- Diamond (native design notes §3.11; the web's ?diamond), pushed over the You tab: the
+<!-- Diamond (native design notes §3.11; the web's ?diamond), pushed over the You tab (at its URL),
+     or over the screen it's opened from on another tab (DIAMOND_SCREEN, so Back returns there): the
      membership in an accent hero (Lifetime, until when, or none yet), what Diamond gives, the
      user's invite link to share, and the pinned Upgrade to Diamond (Extend Diamond while one runs).
      Paying isn't here yet: it's paid from the wallet with the PIN (N10b's sheet), through the

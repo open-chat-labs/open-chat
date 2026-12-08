@@ -26,10 +26,9 @@
     import { canAddGates } from "@src/logic/access/gateRules";
     import type { UpdateGroupOrCommunityState } from "@src/logic/groupOrCommunity/groupOrCommunity.svelte";
     import { gateLabel } from "@src/utils/access";
-    import { navigate } from "@src/utils/navigation";
     import { onDestroy, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
-    import { DIAMOND_URL } from "../../router/locations";
+    import { DIAMOND_SCREEN } from "../../router/locations";
     import { useMenuOverlay, useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenContext } from "../app/screens";
     import { diamondLinkLabel } from "../you/you.adapter";
@@ -159,7 +158,7 @@
             <SettingsAction
                 icon="diamond"
                 label={$_(diamondLinkLabel("native.groupSettings.gates.getDiamond"))}
-                onClick={() => navigate(DIAMOND_URL)} />
+                onClick={() => context.push(DIAMOND_SCREEN)} />
         </SettingsGroup>
     {:else}
         <!-- without Diamond (lapsed), the gates there can be taken off but none added: said

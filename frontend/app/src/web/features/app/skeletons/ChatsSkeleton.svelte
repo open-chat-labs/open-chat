@@ -36,6 +36,8 @@
                 ? undefined
                 : $_(chrome.searchPlaceholderKey)}
             showTabs={chrome.showTabs}
+            scrollTabs
+            showThreads={false}
             {selectedFilter} />
     </div>
 {/if}

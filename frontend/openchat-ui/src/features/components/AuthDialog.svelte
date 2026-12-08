@@ -612,7 +612,7 @@
               </span>
             {:else}
               <span class="field" class:bad={refLink.problem !== null}>
-                <span class="search-icon" class:link={refPaste}></span>
+                <span class="search-icon" class:link-glyph={refPaste}></span>
                 {#if refPaste}
                   <input data-auth-input="" value={refQuery} oninput={(e) => {
                       refQuery = e.currentTarget.value;
@@ -1322,7 +1322,7 @@
     mask: var(--icon-search) center/contain no-repeat;
   }
 
-  .search-icon.link {
+  .search-icon.link-glyph {
     mask: var(--icon-link) center/contain no-repeat;
   }
 

@@ -481,6 +481,7 @@
         onFilter={(i) => rememberListFilter(filterStore, i)}
         showThreads={$numberOfThreadsStore > 0}
         scrollThreads
+        scrollTabs
         threadCount={threadCount.count}
         threadsMuted={threadCount.muted}
         threadsAction={() => navigate(withQueryStringFlag("threads"), "overlay")}

@@ -148,6 +148,8 @@
         toast: (message: string) => void;
         /** The screen's, where a preview's requirements sheet registers for Android's back. */
         overlays: Overlays;
+        /** Opens Diamond over the conversation, for a preview's Diamond requirement. */
+        onDiamond: () => void;
         /** A builder picked from the attach panel (a poll, a prize …). */
         onBuild: (builder: ComposerBuilder) => void;
         /** Goes to a message in the list (the one replied to or edited). */
@@ -173,6 +175,7 @@
         gallery,
         toast,
         overlays,
+        onDiamond,
         onBuild,
         onJump,
         onToastFloor,
@@ -707,7 +710,7 @@
 </script>
 
 {#if block?.kind === "preview" && chat.kind !== "direct_chat"}
-    <JoinBar {chat} {overlays} {toast} />
+    <JoinBar {chat} {overlays} {toast} {onDiamond} />
 {:else if blocked !== undefined}
     <div class="blocked">
         <Banner

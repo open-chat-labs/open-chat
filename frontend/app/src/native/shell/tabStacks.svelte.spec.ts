@@ -1,6 +1,13 @@
 import type { CommunityIdentifier } from "@client";
 import { resolve } from "@src/utils/routeTable.testing";
-import { locationFor, showsTabBar, type StackStep, type TabsLocation } from "../router/locations";
+import {
+    DIAMOND_SCREEN,
+    DIAMOND_URL,
+    locationFor,
+    showsTabBar,
+    type StackStep,
+    type TabsLocation,
+} from "../router/locations";
 import { mergeStack, TabStacks, withoutStep } from "./tabStacks.svelte";
 
 const community = (communityId: string): CommunityIdentifier => ({
@@ -382,6 +389,55 @@ describe("a screen with no URL", () => {
         expect(stacks.popLocals()).toBe(true);
         expect(kinds(stacks)).toEqual(["chats"]);
         expect(stacks.popLocals()).toBe(false);
+    });
+});
+
+// From testing: Get Diamond on a community's Access gates opened Diamond on the You tab, so Back
+// went to the You tab's root, and the Communities tab still had the gates page
+describe("Diamond, opened from a flow on another tab", () => {
+    const kinds = (stacks: TabStacks) => stacks.steps.map((s) => s.screen.kind);
+    const c1 = community("c1");
+
+    function onGates(): TabStacks {
+        const stacks = new TabStacks();
+        stacks.arrive(at("/profile_summary"));
+        stacks.arrive(at("/community/c1"));
+        stacks.push({ kind: "community_details", communityId: c1 });
+        stacks.push({ kind: "community_settings", communityId: c1, page: "gates" });
+        return stacks;
+    }
+
+    test("is pushed over the screen showing, on its tab: Back comes back to it", () => {
+        const stacks = onGates();
+        stacks.push(DIAMOND_SCREEN);
+        expect(stacks.tab).toBe("communities");
+        expect(kinds(stacks)).toEqual([
+            "communities",
+            "community_details",
+            "community_settings",
+            "diamond",
+        ]);
+        expect(stacks.change).toBe("push");
+        expect(stacks.popLocal()).toBe(true);
+        expect(kinds(stacks)).toEqual(["communities", "community_details", "community_settings"]);
+    });
+
+    test("leaves the You tab as it was", () => {
+        const stacks = onGates();
+        stacks.push(DIAMOND_SCREEN);
+        expect(urls(stacks.stackOf("you"))).toEqual(["/profile_summary"]);
+        // and the You tab's own Diamond row opens it there, at its URL, without touching this one
+        stacks.arrive(at(DIAMOND_URL));
+        expect(stacks.tab).toBe("you");
+        expect(kinds(stacks)).toEqual(["you", "diamond"]);
+        expect(stacks.backUrl()).toBe("/profile_summary");
+        stacks.arrive(at(stacks.topUrl("communities") ?? ""));
+        expect(kinds(stacks)).toEqual([
+            "communities",
+            "community_details",
+            "community_settings",
+            "diamond",
+        ]);
     });
 });
 
