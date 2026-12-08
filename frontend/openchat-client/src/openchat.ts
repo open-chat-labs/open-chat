@@ -609,6 +609,7 @@ import { minutesOnlineStore } from "./stores/minutesOnline";
 import { recommendedGroupExclusions } from "./stores/recommendedGroupExclusions";
 import { captureRulesAcceptanceStore } from "./stores/rules";
 import { rulesAgreedOnJoiningStore } from "./stores/rulesAgreedOnJoining";
+import { rulesAcceptedInSessionStore } from "./stores/rulesAcceptedInSession";
 import { groupCreation } from "./utils/groupCreation";
 import { CatchUpGate, eventWindowTarget } from "./utils/eventWindowTarget";
 import {
@@ -746,7 +747,15 @@ import { chatsInScope } from "./utils/chatList";
 import { searchTermToSend } from "./utils/searchTerm";
 import { joinGroupFailureMessage, postLoginJoin } from "./utils/join";
 import { rulesAgreedOnJoining, rulesToAccept } from "./utils/rulesOnJoining";
-import { RulesAcceptedInSession, rulesAcceptedBefore } from "./utils/rulesAccepted";
+import {
+    noRulesAccepted,
+    rulesAcceptedEarlier,
+    rulesAcceptedFor,
+    withoutChat,
+    withoutCommunity,
+    withoutRefusedRules,
+    withRulesAccepted,
+} from "./utils/rulesAccepted";
 import { communityPreviewOriginStore, type CommunityPreviewFrom } from "./stores/previewOrigin";
 import { currentTip, tipResult } from "./utils/tip";
 import { cryptoTransferResult } from "./utils/cryptoTransfer";
@@ -2219,9 +2228,6 @@ export class OpenChat {
     #rulesRefusedFailures = new Map<bigint, { context: MessageContext; mentioned: User[] }>();
     // The chats (chatIdentifierToString) whose messages refused for the rules are being sent again
     #rulesRefusedResends = new Set<string>();
-    // The versions of the rules the user has accepted in this session, which a send carries while
-    // the chat's membership doesn't say they're accepted yet (#rulesAcceptedInSession)
-    #rulesAccepted = new RulesAcceptedInSession();
 
     // Background calls waiting for the app to be online (see `runWhenOnline`). Aborted when logout
     // starts, so that a push registration parked while offline can't run after the pre-logout
@@ -2300,7 +2306,7 @@ export class OpenChat {
         this.#onlineWaits.abort();
         this.#offlineSendQueue?.stop();
         this.#rulesRefusedFailures.clear();
-        this.#rulesAccepted.clear();
+        rulesAcceptedInSessionStore.set(noRulesAccepted());
         this.#onlineTransportFailures.clear();
         this.#resendsInFlight.clear();
         // Run any registered pre-logout tasks (e.g. push-token cleanup) while
@@ -2879,6 +2885,7 @@ export class OpenChat {
                         chatKey: chatIdentifierToString(chatId),
                         communityId: undefined,
                     });
+                    rulesAcceptedInSessionStore.update((s) => withoutChat(s, chatId));
                     return "success";
                 } else {
                     undo();
@@ -3235,6 +3242,8 @@ export class OpenChat {
             case "success":
                 this.#gateApprovalsUsed(this.#gateCanisterId(chat));
                 this.#miniApps?.joinedChat(chat.id);
+                // a new membership (after being removed, say): its rules are asked for afresh
+                rulesAcceptedInSessionStore.update((s) => withoutChat(s, chat.id));
                 if (agreedRules !== undefined) {
                     void this.#updateRulesAgreed({
                         kind: "agreed",
@@ -6992,6 +7001,9 @@ export class OpenChat {
             return CommonResponses.offline();
         }
 
+        // The versions of the rules accepted in this session as it starts: refused for the rules
+        // while carrying none (the membership said they were accepted), these are out of date
+        const acceptedAtStart = rulesAcceptedFor(rulesAcceptedInSessionStore.value, chatId);
         let acceptedRules: AcceptedRules | undefined = rulesAcceptedBefore;
         if (acceptedRules === undefined && this.#rulesNeedAccepting(chatId)) {
             // what was agreed to on joining comes from the device's cache as the session starts
@@ -7011,7 +7023,8 @@ export class OpenChat {
         // Accepted, they're not asked about again by the chat's next sends, which carry them too,
         // until its membership says they're accepted (#10899)
         if (acceptedRules !== undefined) {
-            this.#rulesAccepted.record(chatId, acceptedRules);
+            const accepted = acceptedRules;
+            rulesAcceptedInSessionStore.update((s) => withRulesAccepted(s, chatId, accepted));
         }
 
         let pin: string | undefined = undefined;
@@ -7228,9 +7241,13 @@ export class OpenChat {
                             }
 
                             const refusal = rulesRefusal(resp);
-                            // the version it carried is no longer the one to accept
+                            // the version it carried (or, carrying none, the one recorded as it
+                            // started) is no longer the one to accept
                             if (refusal !== undefined) {
-                                this.#rulesAccepted.forget(refusal, chatId, acceptedRules);
+                                const refused = acceptedRules ?? acceptedAtStart;
+                                rulesAcceptedInSessionStore.update((s) =>
+                                    withoutRefusedRules(s, refusal, chatId, refused),
+                                );
                             }
 
                             this.#onSendMessageFailure(
@@ -7833,16 +7850,17 @@ export class OpenChat {
         const chat = selectedChatSummaryStore.value;
         if (chat === undefined || !chatIdentifiersEqual(chat.id, chatId)) return undefined;
         const community = selectedCommunitySummaryStore.value;
-        return rulesAcceptedBefore(
+        const accepted = rulesAcceptedFor(rulesAcceptedInSessionStore.value, chatId);
+        return rulesAcceptedEarlier(
             {
                 rules: selectedChatRulesStore.value,
                 accepted: chat.membership?.rulesAccepted ?? false,
-                acceptedVersion: this.#rulesAccepted.chatVersion(chatId),
+                acceptedVersion: accepted.chat,
             },
             {
                 rules: selectedCommunityRulesStore.value,
                 accepted: community?.membership?.rulesAccepted ?? false,
-                acceptedVersion: this.#rulesAccepted.communityVersion(chatId),
+                acceptedVersion: accepted.community,
             },
         );
     }
@@ -11592,6 +11610,18 @@ export class OpenChat {
                 return map;
             });
         }
+        // Left elsewhere, or removed or blocked: the rules accepted there are asked for afresh
+        if (groupsRemoved.length > 0 || communitiesRemoved.length > 0) {
+            rulesAcceptedInSessionStore.update((s) => {
+                for (const groupId of groupsRemoved) {
+                    s = withoutChat(s, { kind: "group_chat", groupId });
+                }
+                for (const communityId of communitiesRemoved) {
+                    s = withoutCommunity(s, communityId);
+                }
+                return s;
+            });
+        }
         if (communitiesAddedUpdated.length > 0 || communitiesRemoved.length > 0) {
             serverCommunitiesStore.update((map) => {
                 for (const community of communitiesAddedUpdated) {
@@ -14895,6 +14925,10 @@ export class OpenChat {
         if (resp.kind === "success") {
             this.#gateApprovalsUsed(this.#gateCanisterId(community));
             this.#dropPreviewOrigin(community.id);
+            // a new membership (after being removed, say): its rules are asked for afresh
+            rulesAcceptedInSessionStore.update((s) =>
+                withoutCommunity(s, community.id.communityId),
+            );
             if (agreedRules?.community !== undefined) {
                 void this.#updateRulesAgreed({
                     kind: "agreed",
@@ -14997,6 +15031,7 @@ export class OpenChat {
                         kind: "forget_community",
                         communityId: id.communityId,
                     });
+                    rulesAcceptedInSessionStore.update((s) => withoutCommunity(s, id.communityId));
                 }
                 return resp.kind === "success";
             })

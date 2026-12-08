@@ -62,6 +62,8 @@ import { captureRulesAcceptanceStore } from "./stores/rules";
 import { rulesAgreedOnJoiningStore } from "./stores/rulesAgreedOnJoining";
 import { currentChatVisit, startChatVisit } from "./state/selectedChat";
 import { mostRecentStore } from "./stores/throttling";
+import { rulesAcceptedInSessionStore } from "./stores/rulesAcceptedInSession";
+import { noRulesAccepted } from "./utils/rulesAccepted";
 import { WorkerAgent } from "./workerAgent";
 
 // What the user agreed to as they joined, as the client holds it once read from the cache
@@ -287,6 +289,7 @@ describe("accepting the rules before sending a message", () => {
         currentUserStore.set(anonymousUser());
         captureRulesAcceptanceStore.set(undefined);
         rulesAgreedOnJoiningStore.set({ chats: new Map(), communities: new Map() });
+        rulesAcceptedInSessionStore.set(noRulesAccepted());
         currentChatVisit()?.setDetails(undefined);
         selectedServerCommunityStore.set(undefined);
         serverCommunitiesStore.set(new CommunityMap());
@@ -582,12 +585,14 @@ describe("accepting the rules before sending a message", () => {
         expect((await second).kind).toBe("failure");
     });
 
+    const refused: SendMessageResponse = {
+        kind: "error",
+        code: ErrorCode.ChatRulesNotAccepted,
+        message: undefined,
+    };
+
     test("rules a send was refused for are asked about again", async () => {
-        sendResponse = {
-            kind: "error",
-            code: ErrorCode.ChatRulesNotAccepted,
-            message: undefined,
-        };
+        sendResponse = refused;
         await acceptAndSend();
 
         const second = sendAgain();
@@ -596,6 +601,48 @@ describe("accepting the rules before sending a message", () => {
         rulesPrompt()?.resolve(false);
 
         expect((await second).kind).toBe("failure");
+    });
+
+    test("a send refused for the rules while carrying none forgets the version accepted before", async () => {
+        sendResponse = "hold";
+        // version 1 accepted
+        await acceptAndSend();
+        // the first send went, and the membership says they're accepted
+        localUpdates.updateChatRulesAccepted(otherCommunity, true);
+        // the rules have changed to version 2, which the client hasn't seen: the next send, which
+        // carries none, is refused
+        sendResponse = refused;
+        await sendAgain();
+        expect(sent[1]).toMatchObject({ kind: "sendMessage", acceptedRules: undefined });
+
+        const third = sendAgain();
+        await vi.waitFor(() => expect(rulesPrompt()).toBeDefined());
+        expect(sent).toHaveLength(2);
+        rulesPrompt()?.resolve(false);
+
+        expect((await third).kind).toBe("failure");
+    });
+
+    test("leaving and joining again asks for the rules again", async () => {
+        sendResponse = "hold";
+        await acceptAndSend();
+        const { answer } = answerLeaves();
+
+        const left = client.leaveGroup(otherCommunity);
+        answer("success");
+        expect(await left).toBe("success");
+        // joined again: the channel shows again, its membership not having accepted the rules
+        localUpdates.chats.update((m) => {
+            m.clear();
+            return m;
+        });
+
+        const again = sendAgain();
+        await vi.waitFor(() => expect(rulesPrompt()).toBeDefined());
+        expect(sent).toHaveLength(1);
+        rulesPrompt()?.resolve(false);
+
+        expect((await again).kind).toBe("failure");
     });
 
     test("forwarding to a channel with no rules sends it without asking", async () => {
