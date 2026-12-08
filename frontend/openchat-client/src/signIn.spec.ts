@@ -113,13 +113,34 @@ describe("signing in", () => {
     });
 
     /** Invariant 1: a dismissed passkey prompt (or one OpenChat doesn't know) is cancelled, so the
-     * choices come back; the native credential manager failing outright is a failure to show. */
+     * choices come back; the native credential manager failing outright is a failure to show.
+     * The browser's passkey says whether its prompt was dismissed (#10901): the new web UI shows
+     * anything else as a failure. */
     test("a declined passkey is cancelled; a native auth failure fails", async () => {
-        vi.spyOn(client, "signInWithWebAuthn").mockRejectedValue(new Error("NotAllowedError"));
-        expect(await client.signIn({ kind: "passkey" })).toEqual({ kind: "cancelled" });
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const passkey = vi.spyOn(client, "signInWithWebAuthn");
+        passkey.mockRejectedValueOnce(new DOMException("dismissed", "NotAllowedError"));
+        expect(await client.signIn({ kind: "passkey" })).toEqual({
+            kind: "cancelled",
+            dismissed: true,
+        });
+        passkey.mockRejectedValueOnce(new Error("Failed to lookup WebAuthn PubKey"));
+        expect(await client.signIn({ kind: "passkey" })).toEqual({
+            kind: "cancelled",
+            dismissed: false,
+        });
+        passkey.mockRejectedValueOnce(new DOMException("wrong origin", "SecurityError"));
+        expect(await client.signIn({ kind: "passkey" })).toEqual({
+            kind: "cancelled",
+            dismissed: false,
+        });
+        expect(warn).toHaveBeenCalledTimes(2);
 
         vi.spyOn(client, "isNativeApp").mockReturnValue(true);
-        vi.spyOn(client, "signInWithAndroidWebAuthn").mockRejectedValue("AUTH_FAILED");
+        const android = vi.spyOn(client, "signInWithAndroidWebAuthn");
+        android.mockRejectedValueOnce({ code: "userCancelled" });
+        expect(await client.signIn({ kind: "passkey" })).toEqual({ kind: "cancelled" });
+        android.mockRejectedValue("AUTH_FAILED");
         const outcome = await client.signIn({ kind: "passkey" });
         expect(outcome.kind === "failed" && outcome.reason.key).toBe("native.auth.errors.default");
     });
@@ -417,6 +438,26 @@ describe("signing in", () => {
                     "identity.failure.signInNotLinked",
                 );
                 expect(proof).not.toHaveBeenCalled();
+            });
+
+            /** #10901: a dismissed prompt is still `failed` (`loginApprover`, as the old trees
+             * show it), marked `dismissed` for the new web UI; any other passkey error isn't. */
+            test("a dismissed passkey prompt fails, marked dismissed", async () => {
+                const error = vi.spyOn(console, "error").mockImplementation(() => {});
+                await picksPasskey();
+                const get = vi.spyOn(MultiWebAuthnIdentity.prototype, "sign");
+                get.mockRejectedValueOnce(new DOMException("dismissed", "NotAllowedError"));
+                expect(await client.reAuthenticate({ kind: "passkey" })).toEqual({
+                    kind: "failed",
+                    reason: expect.objectContaining({ key: "identity.failure.loginApprover" }),
+                    dismissed: true,
+                });
+                get.mockRejectedValueOnce(new DOMException("wrong origin", "SecurityError"));
+                expect(await client.reAuthenticate({ kind: "passkey" })).toEqual({
+                    kind: "failed",
+                    reason: expect.objectContaining({ key: "identity.failure.loginApprover" }),
+                });
+                expect(error).toHaveBeenCalledOnce();
             });
 
             test("uses the native app's own passkeys, without taking the identity", async () => {

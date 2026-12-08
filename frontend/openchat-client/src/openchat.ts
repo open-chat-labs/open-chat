@@ -1841,8 +1841,12 @@ export class OpenChat {
                 this.logError("Unable to load the signed-in identity", err);
                 return signInOutcome(identityStateStore.value);
             }
-            // the passkey prompt dismissed, or a passkey OpenChat doesn't know
-            return { kind: "cancelled" };
+            // the passkey prompt dismissed, or a passkey OpenChat doesn't know: a cancel, as the
+            // old trees take it. The browser's says which (the native app's can't tell)
+            if (this.isNativeApp()) return { kind: "cancelled" };
+            const dismissed = passkeyPromptDismissed(err);
+            if (!dismissed) console.warn("Unable to sign in", err);
+            return { kind: "cancelled", dismissed };
         }
         return signInOutcome(identityStateStore.value);
     }
@@ -14374,8 +14378,12 @@ export class OpenChat {
                 signInProofJwt,
             };
         } catch (err) {
+            if (signal?.aborted) return { kind: "cancelled" };
+            // the browser's passkey prompt dismissed: still `failed` (the old trees say so), but
+            // marked, so the new web UI can take it as given up
+            if (passkeyPromptDismissed(err)) return { ...failed, dismissed: true };
             console.error("Unable to sign in again: ", err);
-            return signal?.aborted ? { kind: "cancelled" } : failed;
+            return failed;
         }
     }
 

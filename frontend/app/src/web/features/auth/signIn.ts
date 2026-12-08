@@ -131,8 +131,11 @@ export function createAuth(client: OpenChat, { translate, onEmailSignedIn }: Aut
                 return "logged_in";
             case "needs_account":
                 return "registering";
-            // the prompt dismissed (or the dialog closed): back to the choices, with nothing said
+            // the prompt or window dismissed (or the dialog closed): back to the choices, with
+            // nothing said. A passkey that stopped for any other reason (one OpenChat doesn't
+            // know, a SecurityError …) is a failure: the dialog's "That didn't work"
             case "cancelled":
+                if (outcome.dismissed === false) throw new Error("Passkey sign-in failed");
                 throw CANCELLED;
             case "failed":
                 throw failure(outcome.reason.key);

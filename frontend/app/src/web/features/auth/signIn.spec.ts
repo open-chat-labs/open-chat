@@ -1,5 +1,6 @@
 import {
     identityStateStore,
+    passkeyPromptDismissed,
     type IdentityState,
     type OpenChat,
     type SignInMethod,
@@ -111,8 +112,12 @@ function fakeClient() {
             try {
                 if (method.kind === "passkey") await client.signInWithWebAuthn();
                 if (method.kind === "auth_client") client.login();
-            } catch {
-                return { kind: "cancelled" } as SignInOutcome;
+            } catch (err) {
+                // the browser's passkey says whether its prompt was dismissed
+                return {
+                    kind: "cancelled",
+                    dismissed: passkeyPromptDismissed(err),
+                } as SignInOutcome;
             }
             // a passkey's identity loads without passing "logging_in"; skip the anonymous it starts at
             if (identityStateStore.value.kind === "anon")
@@ -185,9 +190,24 @@ describe("the sign-in callbacks", () => {
         await expect(signedIn).resolves.toBe("logged_in");
     });
 
-    test("a declined passkey goes back to the choices", async () => {
-        client.signInWithWebAuthn.mockRejectedValueOnce(new Error("NotAllowedError"));
+    /** #10901: dismissing the passkey prompt goes back to the choices with nothing said. */
+    test("a declined passkey goes back to the choices quietly", async () => {
+        client.signInWithWebAuthn.mockRejectedValueOnce(
+            new DOMException("dismissed", "NotAllowedError"),
+        );
         await expect(auth.onMethod("passkey", "login")).rejects.toBe(CANCELLED);
+    });
+
+    /** #10901: a passkey that stopped for any other reason is a failure the dialog shows. */
+    test("a passkey OpenChat doesn't know, or a SecurityError, is a failure", async () => {
+        client.signInWithWebAuthn.mockRejectedValueOnce(
+            new Error("Failed to lookup WebAuthn PubKey"),
+        );
+        await expect(auth.onMethod("passkey", "login")).rejects.toBeInstanceOf(Error);
+        client.signInWithWebAuthn.mockRejectedValueOnce(
+            new DOMException("wrong origin", "SecurityError"),
+        );
+        await expect(auth.onMethod("passkey", "login")).rejects.toBeInstanceOf(Error);
     });
 
     test("sign-up makes a passkey, then the account, and hands the user to the client", async () => {

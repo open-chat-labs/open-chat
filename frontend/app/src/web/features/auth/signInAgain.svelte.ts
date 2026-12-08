@@ -57,7 +57,8 @@ export class SignInAgain {
 
     /**
      * AuthDialog's onMethod: signs in again; rejects with the reason it didn't, or CANCELLED when
-     * the user gave it up (dismissed the passkey prompt, closed the window), with nothing to say.
+     * the user gave it up (dismissed the browser's passkey prompt, or closed the dialog), with
+     * nothing to say.
      */
     onMethod = async (method: AuthMethod, _kind: unknown, wallet?: string): Promise<void> => {
         const signal = this.#attempts.signal;
@@ -120,6 +121,8 @@ export class SignInAgain {
             case "cancelled":
                 throw new GivenUp();
             case "failed":
+                // the passkey prompt dismissed: the user gave it up
+                if (outcome.dismissed) throw new GivenUp();
                 throw this.#failure(outcome.reason);
             case "success": {
                 // the way the user last signed in, as the old trees' sign-in again records it

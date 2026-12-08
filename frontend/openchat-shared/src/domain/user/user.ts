@@ -202,11 +202,14 @@ export type SignInMethod =
  * How a sign-in went, once the identity has loaded. `needs_account`: signed in with an identity
  * that has no OpenChat account yet, so sign-up comes next. `cancelled`: the passkey prompt or the
  * window was dismissed (or the passkey isn't one OpenChat knows), or the caller gave it up.
+ * A browser passkey sign-in that stopped with an error says whether that was its prompt being
+ * dismissed (`dismissed`): false for anything else (an unknown passkey, a SecurityError …), which
+ * the new web UI shows as a failure; the old trees take every `cancelled` alike.
  */
 export type SignInOutcome =
     | { kind: "logged_in" }
     | { kind: "needs_account" }
-    | { kind: "cancelled" }
+    | { kind: "cancelled"; dismissed?: boolean }
     | { kind: "failed"; reason: ResourceKey };
 
 /**
@@ -260,7 +263,9 @@ export type ReAuthMethod =
  * signed in with, or one linked to it), with the backend's proof of the sign-in, if it gave one.
  * `failed`: another account (`identity.failure.signInNotLinked`), or the sign-in failed, a dismissed passkey prompt
  * or Internet Identity window included (`identity.failure.loginApprover`, as the old UIs said).
- * `cancelled`: the caller gave it up.
+ * `cancelled`: the caller gave it up. A failure from the browser's passkey prompt being dismissed
+ * says so (`dismissed`), so the new web UI can take it as the user giving it up; the old trees
+ * show it as `loginApprover` as before.
  */
 export type ReAuthOutcome =
     | {
@@ -270,7 +275,7 @@ export type ReAuthOutcome =
           delegation: DelegationChain;
           signInProofJwt: string | undefined;
       }
-    | { kind: "failed"; reason: ResourceKey }
+    | { kind: "failed"; reason: ResourceKey; dismissed?: boolean }
     | { kind: "cancelled" };
 
 /** Asking for an emailed link to sign in again with: as EmailSignInRequest, for ReAuthOutcome. */
