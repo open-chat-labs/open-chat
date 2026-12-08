@@ -221,7 +221,7 @@
         <div class="summary" aria-hidden="true">
           <div class="ring" style:background="var(--overlay-2)">
             <div class="ring-hole">
-              <span class="streak"><span class="sk block" style:width="44px" style:height="28px"></span></span>
+              <span class="streak"><span class="sk block" style:width="38px" style:height="22px" style:margin-block-end="6px"></span></span>
               <span class="caps">{t('ui.chitDialog.dayStreak')}</span>
             </div>
           </div>
@@ -261,6 +261,7 @@
                 {/if}
                 <span class="row-hint"><span class="sk" style:width={['70%', '60%', '40%'][i]}></span></span>
               </div>
+              {#if i === 2}<span class="chevron"></span>{/if}
             </div>
           {/each}
         </div>

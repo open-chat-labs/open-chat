@@ -1784,5 +1784,6 @@
 
 ## 2026-12-08 — DialogShell: a named back arrow; ChitDialog: a named close (#10705), by hand
 - `DialogShell`: `backLabel` (optional, "Back" by default): the back arrow's name, for a dialog whose Back says where it goes ("Back to CHIT"). `ChitDialog`: its close button is named ("Close", `aria-label` and `title`), as the other dialogs' are. `meta.json` updated (`DialogShell.backLabel`).
+- `ChitDialog`'s loading state: the streak's shape in the ring is smaller (38 × 22, was 44 × 28), with a gap over "Day streak" at the same line height; the "Ways to earn" row has its chevron, as when loaded.
 - Used by the app: the claim history's first frame, whose Back is named as the screen's; and the hand-off from a frame to its screen keeps focus on the same control, found by its name.
 - Not in the design export: to take back to it.
