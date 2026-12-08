@@ -7,6 +7,7 @@
     import Placeholder from "../app/Placeholder.svelte";
     import type { ScreenProps } from "../app/screens";
     import PollBuilder from "./PollBuilder.svelte";
+    import PrizeBuilder from "./PrizeBuilder.svelte";
     import SendCryptoBuilder from "./SendCryptoBuilder.svelte";
 
     let { screen, context }: ScreenProps<Extract<NativeScreen, { kind: "builder" }>> = $props();
@@ -20,6 +21,8 @@
 
 {#if builder === "poll"}
     <PollBuilder {messageContext} {context} />
+{:else if builder === "prize"}
+    <PrizeBuilder {messageContext} {context} {editing} />
 {:else if builder === "crypto"}
     <SendCryptoBuilder {messageContext} {context} {editing} {defaultReceiver} />
 {:else}

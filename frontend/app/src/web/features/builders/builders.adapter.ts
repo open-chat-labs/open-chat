@@ -2,31 +2,25 @@
 // over, as the client's builders take it, and what the composer stages, as the library shows it.
 import {
     formatTokens,
-    generatePrizes,
     ONE_DAY,
     ONE_HOUR,
     ONE_WEEK,
-    prizeCosts,
     swapOfferCosts,
     walletApprovalFee,
     type EnhancedTokenDetails,
     type P2PSwapContentInitial,
-    type PrizeContentInitial,
-    type PrizeDiamond,
-    type PrizeDistribution,
     type TokenExchangeRates,
 } from "@client";
 import type { PrizeToken } from "@openchat/ui/src/features/components/PrizeBuilderDialog.svelte";
 import type { CryptoToken } from "@openchat/ui/src/features/components/SendCryptoDialog.svelte";
-import type { Prize, PrizeDraft, SwapOffer } from "@openchat/ui/src/lib/types";
+import type { SwapOffer } from "@openchat/ui/src/lib/types";
 import {
-    tokenAmount,
+    nearest,
     tokenRef,
     typedAmount,
     type TokenFacts,
     type Translate,
 } from "@src/logic/builders/payment";
-import type { PrizeConfig } from "@src/logic/prize/prizeForm.svelte";
 import { formatConvertedValue } from "@src/logic/wallet/walletState.svelte";
 import { displayDecimals, wholeTokens } from "@src/logic/wallet/walletTokens";
 
@@ -85,14 +79,6 @@ const SWAP_EXPIRIES: [ms: number, count: number, unit: "h" | "d"][] = [
     [30 * ONE_DAY, 30, "d"],
     [90 * ONE_DAY, 90, "d"],
 ];
-
-function nearest(list: number[], ms: number): number {
-    let best = 0;
-    list.forEach((d, i) => {
-        if (Math.abs(d - ms) < Math.abs(list[best] - ms)) best = i;
-    });
-    return best;
-}
 
 /**
  * What an offer of a token costs on top of the amount offered, in its ledger's units, as
@@ -165,23 +151,6 @@ export function composerSwapOffer(
 }
 
 // PrizeBuilderDialog's durations, in its order (its `dur` is an index into them), with their labels
-const PRIZE_DURATIONS: [ms: number, key: string][] = [
-    [ONE_HOUR, "oneHour"],
-    [6 * ONE_HOUR, "sixHours"],
-    [ONE_DAY, "oneDay"],
-    [ONE_WEEK, "sevenDays"],
-    [30 * ONE_DAY, "thirtyDays"],
-    [90 * ONE_DAY, "ninetyDays"],
-];
-
-/** The index of the dialog's duration nearest `ms`. */
-export function prizeDurationIndex(ms: number): number {
-    return nearest(
-        PRIZE_DURATIONS.map(([d]) => d),
-        ms,
-    );
-}
-
 /** A token a prize can be paid in, as `PrizeBuilderDialog` lists it (`builderTokens`' order). */
 export function prizeTokens(
     tokens: EnhancedTokenDetails[],
@@ -208,167 +177,4 @@ export function prizeTokens(
             },
         ];
     });
-}
-
-/**
- * What a prize of `amount` (in the ledger's units, exactly as the dialog holds it) among `winners`
- * costs, as the dialog shows it (`prizeCosts`): every fee on top of the fund, and the least the
- * fund can be, in the same units.
- */
-export function prizePricing(
-    token: Pick<TokenFacts, "transferFee">,
-    amount: bigint,
-    winners: number,
-): { fees: bigint; min: bigint } {
-    const costs = prizeCosts(amount > 0n ? amount : 0n, winners, token.transferFee);
-    return { fees: costs.totalFees, min: costs.minAmount };
-}
-
-/** The restrictions a prize has, as the dialog's draft holds them. */
-function prizeGates(
-    diamond: PrizeDiamond,
-    minStreak: number,
-    minChitEarned: number,
-    minAccountAgeMs: number,
-): PrizeDraft["gates"] {
-    return {
-        ...(diamond === "standard" ? { diamond: true } : {}),
-        ...(diamond === "lifetime" ? { lifetime: true } : {}),
-        ...(minStreak > 0 ? { streak: true } : {}),
-        ...(minChitEarned > 0 ? { chit: true } : {}),
-        ...(minAccountAgeMs > 0 ? { age: true } : {}),
-    };
-}
-
-/** A minimum account age as the dialog holds it, in whole days (at least 1). */
-function ageDays(ms: number): number {
-    return Math.max(1, Math.round(ms / ONE_DAY));
-}
-
-/** A new prize's starting point in the dialog: the split, duration and restrictions last used. */
-export function prizeDefaults(config: PrizeConfig): Partial<PrizeDraft> {
-    return {
-        even: config.distribution === "equal",
-        dur: prizeDurationIndex(config.durationMs),
-        gates: prizeGates(
-            config.diamond,
-            config.minStreak,
-            config.minChitEarned,
-            config.minAccountAgeMs,
-        ),
-        ...(config.minStreak > 0 ? { streak: config.minStreak } : {}),
-        ...(config.minChitEarned > 0 ? { chit: config.minChitEarned } : {}),
-        ...(config.minAccountAgeMs > 0 ? { age: ageDays(config.minAccountAgeMs) } : {}),
-        excluded: config.excludedUsers,
-    };
-}
-
-/** What `PrizeBuilderDialog`'s prize asks for, as `PrizeForm` holds it (its amount aside). */
-export function prizeChoices(prize: Prize): PrizeConfig & { winners: number } {
-    const rule = (kind: string) => prize.rules.find((r) => r.kind === kind);
-    const distribution: PrizeDistribution = prize.even ? "equal" : "random";
-    return {
-        winners: prize.winners,
-        distribution,
-        durationMs: prize.durationMs,
-        diamond: rule("lifetime") ? "lifetime" : rule("diamond") ? "standard" : "none",
-        minStreak: rule("streak")?.min ?? 0,
-        minChitEarned: rule("chit")?.min ?? 0,
-        minAccountAgeMs: (rule("age")?.min ?? 0) * ONE_DAY,
-        excludedUsers: prize.draft.excluded ?? [],
-    };
-}
-
-/**
- * How a prize's fund was split, from its prizes: even when they're the equal split of its fund
- * (`generatePrizes`'). A prize of one winner can't tell, and is read as `unknown`.
- */
-export function prizeDistribution(
-    content: PrizeContentInitial,
-    unknown: PrizeDistribution,
-): PrizeDistribution {
-    const winners = content.prizes.length;
-    if (winners < 2) return unknown;
-    const equal = generatePrizes(content.amount, winners, "equal", content.transfer.feeE8s ?? 0n);
-    return content.prizes.every((p, i) => p === equal[i]) ? "equal" : "random";
-}
-
-/**
- * A prize staged in the composer, as the composer's chip shows it and as `PrizeBuilderDialog`
- * edits it again: its fund, winners, how long it runs and how many restrictions it has, and what
- * it costs with the fees. Its split is `prizeDistribution`'s, a prize of one winner's read as
- * `distribution` (the one the builder remembers). None for one whose transfer isn't pending.
- */
-export function composerPrize(
-    content: PrizeContentInitial,
-    token: TokenFacts,
-    t: Translate,
-    distribution: PrizeDistribution = "random",
-): Prize | undefined {
-    const transfer = content.transfer;
-    if (transfer.kind !== "pending") return undefined;
-    const winners = content.prizes.length;
-    const durationMs = Number(content.endDate) - Number(transfer.createdAtNanos / 1_000_000n);
-    const dur = prizeDurationIndex(durationMs);
-    const [ms, key] = PRIZE_DURATIONS[dur];
-    const even = prizeDistribution(content, distribution) === "equal";
-    const diamond: PrizeDiamond = content.lifetimeDiamondOnly
-        ? "lifetime"
-        : content.diamondOnly
-          ? "standard"
-          : "none";
-    const gates = prizeGates(
-        diamond,
-        content.streakOnly,
-        content.minChitEarned,
-        content.minAccountAgeMs,
-    );
-    const rules: Prize["rules"] = [
-        ...(diamond === "standard" ? [{ kind: "diamond" as const }] : []),
-        ...(diamond === "lifetime" ? [{ kind: "lifetime" as const }] : []),
-        ...(content.minChitEarned > 0
-            ? [{ kind: "chit" as const, min: content.minChitEarned }]
-            : []),
-        ...(content.streakOnly > 0 ? [{ kind: "streak" as const, min: content.streakOnly }] : []),
-        ...(content.minAccountAgeMs > 0
-            ? [{ kind: "age" as const, min: ageDays(content.minAccountAgeMs) }]
-            : []),
-    ];
-    const short = t(`ui.prizeBuilderDialog.durations.${key}Short`);
-    const amountText = tokenAmount(content.amount, token);
-    return {
-        token: tokenRef(token),
-        amount: content.amount,
-        amountText,
-        winners,
-        even,
-        endsIn: short,
-        endsInLabel: t(`ui.prizeBuilderDialog.durations.${key}`),
-        endsAt: Number(content.endDate),
-        durationMs: ms,
-        gates: [],
-        rules,
-        fee: content.fees,
-        feeText: tokenAmount(content.fees, token),
-        totalText: tokenAmount(content.amount + content.fees, token),
-        summary: [
-            t("ui.prizeBuilderDialog.summaryWinners", { count: winners }),
-            short,
-            ...(rules.length > 0
-                ? [t("ui.prizeBuilderDialog.summaryRules", { count: rules.length })]
-                : []),
-        ].join(" · "),
-        draft: {
-            tok: token.ledger,
-            amt: typedAmount(content.amount, token.decimals),
-            win: String(winners),
-            dur,
-            even,
-            gates,
-            streak: content.streakOnly > 0 ? content.streakOnly : 7,
-            chit: content.minChitEarned > 0 ? content.minChitEarned : 10000,
-            age: content.minAccountAgeMs > 0 ? ageDays(content.minAccountAgeMs) : 30,
-            excluded: content.excludedUsers,
-        },
-    };
 }

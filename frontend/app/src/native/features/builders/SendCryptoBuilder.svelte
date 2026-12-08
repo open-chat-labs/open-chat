@@ -29,7 +29,6 @@
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import ListSectionLabel from "@openchat/ui/src/lib/components/ListSectionLabel.svelte";
-    import TokenAvatar from "@openchat/ui/src/lib/components/TokenAvatar.svelte";
     import NativeAlert from "@openchat/ui/src/native/NativeAlert.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import { payableMembers, typedAmount } from "@src/logic/builders/payment";
@@ -39,7 +38,6 @@
     import { walletCatalogue } from "@src/logic/wallet/walletCatalogue.svelte";
     import { panelSettings } from "@src/logic/wallet/walletTokens";
     import { walletCurrency } from "@src/stores/settings";
-    import { navigate } from "@src/utils/navigation";
     import { getContext, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import { aboveKeyboard } from "../../aboveKeyboard.svelte";
@@ -60,6 +58,8 @@
     import SupportedTokensSheet from "../wallet/SupportedTokensSheet.svelte";
     import { walletFigures } from "../wallet/wallet.adapter";
     import { builderHost } from "./builderHost";
+    import NoTokens from "./NoTokens.svelte";
+    import TokenField from "./TokenField.svelte";
 
     type Props = {
         messageContext: MessageContext;
@@ -267,24 +267,13 @@
         host?.done();
         context.back?.();
     }
-
-    function receive() {
-        navigate("/wallet/receive");
-    }
 </script>
 
 <div class="builder" role="region" aria-label={$_("native.builders.crypto.title")}>
     <NativePageHeader title={$_("native.builders.crypto.title")} onBack={context.back} />
 
     {#if form !== undefined && held.size === 0}
-        <div class="empty">
-            <span class="empty-icon"></span>
-            <span class="empty-title">{$_("native.builders.crypto.noTokens")}</span>
-            <span class="empty-sub">{$_("native.builders.crypto.noTokensSub")}</span>
-        </div>
-        <div class="foot">
-            <Button label={$_("native.builders.crypto.receive")} size="lg" fullWidth onClick={receive} />
-        </div>
+        <NoTokens />
     {:else if form !== undefined}
         <div class="scroll" {@attach aboveKeyboard()}>
             <section>
@@ -307,30 +296,10 @@
 
             <section>
                 <div class="label"><ListSectionLabel label={$_("native.walletFlows.token")} /></div>
-                <FlowPicker
-                    placeholder={$_("native.walletFlows.chooseToken")}
-                    icon="wallet"
-                    chosen={face !== undefined}
-                    onClick={() => (sheet = "token")}>
-                    {#if face !== undefined}
-                        <TokenAvatar
-                            size={40}
-                            symbol={face.symbol}
-                            mark={face.mark}
-                            gradient={face.grad}
-                            logo={face.logo} />
-                        <span class="names">
-                            <span class="name">{face.symbol}</span>
-                            <span class="meta">
-                                {$_("native.walletFlows.balance", {
-                                    values: {
-                                        amount: formatTokens(form.tokenState.cryptoBalance, decimals),
-                                    },
-                                })}
-                            </span>
-                        </span>
-                    {/if}
-                </FlowPicker>
+                <TokenField
+                    {face}
+                    balance={formatTokens(form.tokenState.cryptoBalance, decimals)}
+                    onClick={() => (sheet = "token")} />
             </section>
 
             <section>
@@ -475,35 +444,6 @@
         font: var(--weight-medium) text-size(12.5px) / 1 var(--font-sans);
         color: var(--ink-3);
         @include truncate;
-    }
-
-    .empty {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: var(--space-8);
-        padding: 0 var(--space-32);
-        text-align: center;
-    }
-
-    .empty-icon {
-        width: 40px;
-        height: 40px;
-        margin-bottom: var(--space-8);
-        background: var(--ink-3);
-        mask: var(--icon-wallet) center / contain no-repeat;
-    }
-
-    .empty-title {
-        font: var(--weight-bold) text-size(17px) / 1.3 var(--font-sans);
-    }
-
-    .empty-sub {
-        font: var(--weight-regular) text-size(14px) / 1.45 var(--font-sans);
-        color: var(--ink-3);
-        text-wrap: pretty;
     }
 
     .foot {

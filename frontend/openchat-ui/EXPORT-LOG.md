@@ -1787,3 +1787,9 @@
 - `ChitDialog`'s loading state: the streak's shape in the ring is smaller (38 × 22, was 44 × 28), with a gap over "Day streak" at the same line height; the "Ways to earn" row has its chevron, as when loaded.
 - Used by the app: the claim history's first frame, whose Back is named as the screen's; and the hand-off from a frame to its screen keeps focus on the same control, found by its name.
 - Not in the design export: to take back to it.
+
+## 2026-12-08 — lib/prizeGates: the values a prize's restrictions offer, for native N9 (#10376), by hand
+- `lib/prizeGates.ts` (new): `PRIZE_GATE_OPTIONS`, the CHIT, streak and account-age values `PrizeBuilderDialog` offered from inside, so the app's native Prize screen offers the same.
+- `PrizeBuilderDialog` uses them. Nothing it shows or does changes.
+- Used by the app: the web's Prize dialog, and the native Prize screen (N9).
+- Not in the design export: to take back to it.

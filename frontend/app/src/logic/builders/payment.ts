@@ -68,3 +68,12 @@ export function tokenAmount(amount: bigint, token: TokenFacts): string {
 export function typedAmount(amount: bigint, decimals: number): string {
     return formatTokens(amount, decimals, ".", true);
 }
+
+/** The index of the entry in `list` nearest `ms` (a builder's durations). */
+export function nearest(list: number[], ms: number): number {
+    let best = 0;
+    list.forEach((d, i) => {
+        if (Math.abs(d - ms) < Math.abs(list[best] - ms)) best = i;
+    });
+    return best;
+}

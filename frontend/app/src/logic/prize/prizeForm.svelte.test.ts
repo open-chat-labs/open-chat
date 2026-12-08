@@ -1,5 +1,6 @@
 import { localUpdates, ONE_DAY, type MessageContext } from "@client";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { PRIZE_DURATIONS, prizeFundMaximum, prizeStart } from "../builders/prize";
 import {
     DEFAULT_PRIZE_CONFIG,
     parsePrizeConfig,
@@ -92,6 +93,43 @@ describe("a prize from a builder", () => {
         expect(form.attachTyped(context, icp, 100_000_000n, "1")).toBe("invalid");
         form.winners = 0;
         expect(form.attachTyped(context, icp, 10_000_000_000n, "1")).toBe("invalid");
+    });
+
+    // N9 invariant 2 (#10376): the button a builder pins says why it can't attach, and Max is the
+    // most the balance funds with every fee, to the unit
+    test("says what keeps it from being attached, and Max is the most the balance funds", () => {
+        const form = new PrizeForm();
+        form.winners = 10;
+        const balance = 100_000_000n;
+        expect(form.block(icp, balance, 0n)).toBe("amount");
+        expect(form.block(icp, balance, 9_999_999n)).toBe("minimum");
+        const max = prizeFundMaximum(balance, 10, icp.transferFee);
+        expect(form.block(icp, balance, max)).toBeUndefined();
+        expect(form.block(icp, balance, max + 1n)).toBe("balance");
+        expect(form.attachTyped(context, icp, balance, String(Number(max) / 1e8))).toBe("attached");
+        form.winners = 0;
+        expect(form.block(icp, balance, max)).toBe("winners");
+    });
+
+    // N9 invariant 6 (#10376): the prize attached runs for the length the builder shows, also when
+    // another tree remembered one the builders don't offer (v2's minutes, a year)
+    test("starts from a remembered length the builder offers, and ends after it", () => {
+        const lengths = PRIZE_DURATIONS.map(([ms]) => ms);
+        for (const [remembered, shown] of [
+            [60_000, 60 * 60 * 1000],
+            [365 * ONE_DAY, 90 * ONE_DAY],
+        ]) {
+            localStorage.setItem(
+                "openchat_prize_config",
+                JSON.stringify({ durationMs: remembered, minAccountAgeMs: 1.4 * ONE_DAY }),
+            );
+            const form = new PrizeForm();
+            prizeStart(form, undefined);
+            expect(form.durationMs).toBe(shown);
+            expect(form.minAccountAgeMs).toBe(ONE_DAY);
+            const content = form.content(context.chatId, icp, 100_000_000n, undefined, 0);
+            expect(lengths).toContain(Number(content?.endDate));
+        }
     });
 
     test("never in a DM", () => {

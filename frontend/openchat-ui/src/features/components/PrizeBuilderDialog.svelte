@@ -36,6 +36,7 @@
   import QuickAmountChips from '../../lib/components/QuickAmountChips.svelte';
   import Toggle from '../../lib/components/Toggle.svelte';
   import TokenAvatar from '../../lib/components/TokenAvatar.svelte';
+  import { PRIZE_GATE_OPTIONS, type PrizeGatePick } from '../../lib/prizeGates';
 
   // [long label key, short label key, ms]; labels are resolved at render time
   const D = 'ui.prizeBuilderDialog.durations.';
@@ -48,7 +49,7 @@
     [D + 'ninetyDays', D + 'ninetyDaysShort', 90 * 86400e3],
   ];
   type GateKey = 'auth' | 'diamond' | 'lifetime' | 'chit' | 'streak' | 'age';
-  type Pick = 'chit' | 'streak' | 'age';
+  type Pick = PrizeGatePick;
   const GATES: { k: GateKey; label: string; icon: string; pick?: Pick }[] = [
     { k: 'auth', label: 'ui.prizeBuilderDialog.gates.auth', icon: 'passkey' },
     { k: 'diamond', label: 'ui.prizeBuilderDialog.gates.diamond', icon: 'diamond-outline' },
@@ -60,14 +61,14 @@
   // title and amount keys; amounts are formatted with t() at render time. CHIT's are the app's bands (10k to 1m);
   // an account age can also be typed, any whole number of days
   const PICKS = {
-    streak: { title: 'ui.prizeBuilderDialog.minStreak', opts: [3, 7, 14, 30, 100, 365], amount: 'ui.prizeBuilderDialog.streakDays', short: (n: number) => n },
+    streak: { title: 'ui.prizeBuilderDialog.minStreak', opts: PRIZE_GATE_OPTIONS.streak, amount: 'ui.prizeBuilderDialog.streakDays', short: (n: number) => n },
     chit: {
       title: 'ui.prizeBuilderDialog.minChit',
-      opts: [10000, 25000, 50000, 100000, 250000, 500000, 1000000],
+      opts: PRIZE_GATE_OPTIONS.chit,
       amount: 'ui.prizeBuilderDialog.chitAmount',
       short: (n: number) => (n >= 1e6 ? n / 1e6 + 'm' : n >= 1000 ? n / 1000 + 'k' : n),
     },
-    age: { title: 'ui.prizeBuilderDialog.minAge', opts: [7, 30, 90, 180, 365], amount: 'ui.prizeBuilderDialog.ageDays', short: (n: number) => n },
+    age: { title: 'ui.prizeBuilderDialog.minAge', opts: PRIZE_GATE_OPTIONS.age, amount: 'ui.prizeBuilderDialog.ageDays', short: (n: number) => n },
   };
   const fmt = (units: bigint, tk: PrizeToken) => formatUnits(units, tk.decimals, tk.dp, i18n.locale ?? 'en');
   const idOf = (x: PrizeToken) => x.id ?? x.symbol;

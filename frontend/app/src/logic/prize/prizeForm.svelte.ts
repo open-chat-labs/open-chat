@@ -106,6 +106,12 @@ export function parsePrizeConfig(text: string): PrizeConfig {
 /** The token a prize is paid in, as the registry has it. */
 export type PrizeToken = { ledger: string; symbol: string; decimals: number; transferFee: bigint };
 
+/**
+ * Why a prize can't be attached yet: no valid number of winners, no fund, a fund below 100 transfer
+ * fees a winner, or more than the balance pays for with every fee.
+ */
+export type PrizeBlock = "winners" | "amount" | "minimum" | "balance";
+
 export class PrizeForm {
     #config = new LocalStorageStore<PrizeConfig>(
         PRIZE_CONFIG_KEY,
@@ -198,6 +204,19 @@ export class PrizeForm {
         );
     }
 
+    /**
+     * What keeps a fund of `amount` (in the token's smallest unit), paid from `balance`, from being
+     * attached, the first that applies (what a builder's button says); none once it can be.
+     */
+    block(token: PrizeToken, balance: bigint, amount: bigint): PrizeBlock | undefined {
+        if (!validPrizeWinners(this.winners)) return "winners";
+        if (amount <= 0n) return "amount";
+        if (amount < this.costs(amount, token.transferFee).minAmount) return "minimum";
+        if (amount > prizeMaximum(balance, amount, this.winners, token.transferFee))
+            return "balance";
+        return undefined;
+    }
+
     /** Remembers the split, the duration and the restrictions for the next prize. */
     remember(): void {
         this.#config.set({
@@ -240,11 +259,8 @@ export class PrizeForm {
         balance: bigint,
         amountText: string,
     ): "attached" | "invalid" {
-        if (!validPrizeWinners(this.winners)) return "invalid";
         const amount = validateTokenInput(amountText, token.decimals).amount;
-        const { minAmount } = this.costs(amount, token.transferFee);
-        const max = prizeMaximum(balance, amount, this.winners, token.transferFee);
-        if (amount <= 0n || amount < minAmount || amount > max) return "invalid";
+        if (this.block(token, balance, amount) !== undefined) return "invalid";
         return this.attach(messageContext, token, amount) ? "attached" : "invalid";
     }
 }

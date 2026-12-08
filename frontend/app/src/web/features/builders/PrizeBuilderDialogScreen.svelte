@@ -33,13 +33,12 @@
     import type { DialogProps, LocalDialog } from "../app/dialogs";
     import NoTokensDialog from "./NoTokensDialog.svelte";
     import {
-        builderLedger,
         composerPrize,
         prizeChoices,
         prizeDefaults,
         prizePricing,
-        prizeTokens,
-    } from "./builders.adapter";
+    } from "@src/logic/builders/prize";
+    import { builderLedger, prizeTokens } from "./builders.adapter";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "prize_builder" }>> =
         $props();
