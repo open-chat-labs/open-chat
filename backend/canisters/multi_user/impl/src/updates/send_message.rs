@@ -335,6 +335,7 @@ async fn offer_p2p_swap(
     recipient: UserId,
     message_id: MessageId,
 ) -> OCResult<(MessageContentInternal, CompletedCryptoTransaction)> {
+    let deposit_amount = ledger_utils::amount_with_fee(content.token0_amount, content.token0.fee)?;
     let (my_principal, escrow_canister_id, now) = read_state(|state| {
         let now = state.env.now();
         let my_principal = state
@@ -388,7 +389,7 @@ async fn offer_p2p_swap(
     let deposit = icrc2::PendingCryptoTransaction {
         ledger: content.token0.ledger,
         token_symbol: content.token0.symbol.clone(),
-        amount: content.token0_amount + content.token0.fee,
+        amount: deposit_amount,
         from: content.from_account.unwrap_or(my_principal.into()),
         to: offer_p2p_swap::deposit_account(escrow_canister_id, my_principal, swap_id),
         fee: content.token0.fee,

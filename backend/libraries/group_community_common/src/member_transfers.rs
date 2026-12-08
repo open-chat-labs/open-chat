@@ -80,6 +80,8 @@ pub struct NewP2PSwap {
     // The owner of the member's wallet, which the swap pays out and refunds to
     offered_by: Principal,
     from: icrc1::Account,
+    // What is pulled from `from`: the amount offered plus the ledger's fee
+    deposit_amount: u128,
     args: escrow_canister::create_swap::Args,
 }
 
@@ -108,6 +110,7 @@ impl NewP2PSwap {
             spender_subaccount,
             offered_by,
             from,
+            deposit_amount: ledger_utils::amount_with_fee(content.token0_amount, content.token0.fee)?,
             args: escrow_canister::create_swap::Args {
                 location,
                 token0: content.token0.clone(),
@@ -158,7 +161,7 @@ impl NewP2PSwap {
         let transfer = icrc2::PendingCryptoTransaction {
             ledger: token0.ledger,
             token_symbol: token0.symbol.clone(),
-            amount: self.args.token0_amount + token0.fee,
+            amount: self.deposit_amount,
             from: self.from,
             to: icrc1::Account {
                 owner: escrow_canister_id,

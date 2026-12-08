@@ -16,6 +16,14 @@ pub mod nns;
 mod user_accounts;
 mod user_transfers;
 
+// What must be transferred for `amount` to arrive after the ledger takes its `fee`. Amounts and fees
+// are supplied by callers, so their sum is checked rather than left to wrap.
+pub fn amount_with_fee(amount: u128, fee: u128) -> Result<u128, OCError> {
+    amount
+        .checked_add(fee)
+        .ok_or_else(|| OCErrorCode::InvalidRequest.with_message("Amount is too large"))
+}
+
 pub fn create_pending_transaction(
     token_symbol: String,
     ledger: CanisterId,
