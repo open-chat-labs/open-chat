@@ -1,5 +1,6 @@
 import { localUpdates, ONE_DAY, type MessageContext } from "@client";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { prizeFundMaximum } from "../builders/prize";
 import {
     DEFAULT_PRIZE_CONFIG,
     parsePrizeConfig,
@@ -92,6 +93,22 @@ describe("a prize from a builder", () => {
         expect(form.attachTyped(context, icp, 100_000_000n, "1")).toBe("invalid");
         form.winners = 0;
         expect(form.attachTyped(context, icp, 10_000_000_000n, "1")).toBe("invalid");
+    });
+
+    // N9 invariant 2 (#10376): the button a builder pins says why it can't attach, and Max is the
+    // most the balance funds with every fee, to the unit
+    test("says what keeps it from being attached, and Max is the most the balance funds", () => {
+        const form = new PrizeForm();
+        form.winners = 10;
+        const balance = 100_000_000n;
+        expect(form.block(icp, balance, 0n)).toBe("amount");
+        expect(form.block(icp, balance, 9_999_999n)).toBe("minimum");
+        const max = prizeFundMaximum(balance, 10, icp.transferFee);
+        expect(form.block(icp, balance, max)).toBeUndefined();
+        expect(form.block(icp, balance, max + 1n)).toBe("balance");
+        expect(form.attachTyped(context, icp, balance, String(Number(max) / 1e8))).toBe("attached");
+        form.winners = 0;
+        expect(form.block(icp, balance, max)).toBe("winners");
     });
 
     test("never in a DM", () => {

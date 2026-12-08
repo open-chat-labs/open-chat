@@ -6,9 +6,9 @@ import { openDirectChat, openGroup } from "../fixtures/routes";
 import type { User } from "../fixtures/users";
 
 // Tips, prizes, Send crypto and Diamond (#10550 phase 3). The money moves on the suite's replica,
-// in its test ICP (fixtures/money.ts). v3 mobile can't tip, build a prize or buy Diamond yet, so
-// those are desktop's; a phone claiming a prize is its own spec. Send crypto is a dialog in v3
-// desktop and a pushed screen in v3 mobile (N9, #10376).
+// in its test ICP (fixtures/money.ts). v3 mobile can't tip or buy Diamond yet, so those are
+// desktop's. Send crypto and Prize are dialogs in v3 desktop and pushed screens in v3 mobile (N9,
+// #10376).
 
 const unique = (label: string) =>
     `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -69,9 +69,7 @@ test("a tip reaches the message's author, shown on the message and in their wall
     await expect.poll(() => icpBalance(b)).toBe(before + 10_000_000n);
 });
 
-test("a prize made in the builder can be claimed by the group's member @desktop-only", async ({
-    pair,
-}) => {
+test("a prize made in the builder can be claimed by the group's member", async ({ pair }) => {
     const { a, b, idB } = pair;
     await fundIcp(a, 2);
     const groupId = await groupOfTwo(a, b, idB, unique("prizes"));
@@ -79,13 +77,33 @@ test("a prize made in the builder can be claimed by the group's member @desktop-
     const before = await icpBalance(b);
 
     await a.page.getByRole("button", { name: "Add to message" }).click();
-    await a.page.getByRole("menuitem", { name: "Prize message" }).click();
-    const builder = a.page.getByRole("dialog", { name: "Create a prize" });
-    await builder.getByRole("textbox", { name: "Total prize amount" }).fill("0.5");
-    // one winner, so the whole prize is B's (it starts at 20, in random amounts)
-    await builder.getByRole("button", { name: /^Winners/ }).click();
-    await builder.getByLabel("Number of winners").fill("1");
-    await builder.getByRole("button", { name: "Attach prize" }).click();
+    if (a.tree === "mobile") {
+        await a.page
+            .getByRole("group", { name: "Attach" })
+            .getByRole("button", { name: "Prize" })
+            .click();
+        const builder = a.page.getByRole("region", { name: "Prize" });
+        await builder.getByRole("textbox", { name: "Total prize" }).fill("0.5");
+        // one winner, so the whole prize is B's (it starts at 20)
+        await builder.getByRole("textbox", { name: "Number of winners" }).fill("1");
+        await builder.getByRole("button", { name: /^Attach 0\.50? ICP prize$/ }).click();
+        await expect(builder).toBeHidden();
+        // N9 invariant 5: the chip's Edit opens the prize with what it holds
+        await a.page.getByRole("button", { name: "Edit", exact: true }).click();
+        await expect(builder.getByRole("textbox", { name: "Total prize" })).toHaveValue(/^0\.50?$/);
+        await expect(builder.getByRole("textbox", { name: "Number of winners" })).toHaveValue("1");
+        await builder.getByRole("button", { name: "Back" }).click();
+        await expect(builder).toBeHidden();
+    } else {
+        await a.page.getByRole("menuitem", { name: "Prize message" }).click();
+        const builder = a.page.getByRole("dialog", { name: "Create a prize" });
+        await builder.getByRole("textbox", { name: "Total prize amount" }).fill("0.5");
+        // one winner, so the whole prize is B's (it starts at 20, in random amounts)
+        await builder.getByRole("button", { name: /^Winners/ }).click();
+        await builder.getByLabel("Number of winners").fill("1");
+        await builder.getByRole("button", { name: "Attach prize" }).click();
+    }
+    // N9 invariant 4: attaching funded nothing; the composer's Send does
     await a.page.getByRole("button", { name: "Send message" }).click();
 
     await openGroup(b, groupId);

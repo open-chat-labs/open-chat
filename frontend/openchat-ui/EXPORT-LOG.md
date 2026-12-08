@@ -1769,3 +1769,9 @@
 - `PollBuilderDialog` uses them. Nothing it shows or does changes.
 - Used by the app: the web's Poll dialog, and the native Poll screen (N9).
 - Not in the design export: to take back to it.
+
+## 2026-12-08 — lib/prizeGates: the values a prize's restrictions offer, for native N9 (#10376), by hand
+- `lib/prizeGates.ts` (new): `PRIZE_GATE_OPTIONS`, the CHIT, streak and account-age values `PrizeBuilderDialog` offered from inside, so the app's native Prize screen offers the same.
+- `PrizeBuilderDialog` uses them. Nothing it shows or does changes.
+- Used by the app: the web's Prize dialog, and the native Prize screen (N9).
+- Not in the design export: to take back to it.

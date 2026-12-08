@@ -90,6 +90,7 @@
         composerMention,
         composerStartText,
     } from "@src/logic/composer/composerProps";
+    import { stagedPrize } from "@src/logic/builders/prize";
     import { stagedTransfer } from "@src/logic/builders/transfer";
     import { customEmojiPacks } from "@src/logic/composer/customEmoji";
     import { pickedReaction } from "@src/logic/composer/emojiPicker.svelte";
@@ -124,7 +125,7 @@
     import type { NativeOs } from "../../platform";
     import type { BuilderStart } from "../../router/locations";
     import { useOverlay, type Overlays } from "../../shell/overlays.svelte";
-    import { pinAction } from "../../shell/pinAction.svelte";
+    import { pinAction, type PinChip } from "../../shell/pinAction.svelte";
     import { holdBuilderHost } from "../builders/builderHost";
     import JoinBar from "../join/JoinBar.svelte";
     import PremiumItemSheet from "../you/PremiumItemSheet.svelte";
@@ -313,6 +314,7 @@
                       $allUsersStore,
                       (key, values) => $_(key, { values }),
                   ) ??
+                  stagedPrize(first, $cryptoLookup, (key, values) => $_(key, { values })) ??
                   null),
     );
     let nextFile = 0;
@@ -460,27 +462,35 @@
                 permitted,
                 mentioned,
             );
-        // a transfer's PIN sheet says what it confirms ("Send 0.5 ICP to Lucy")
-        const transfer = staged?.type === "transfer" ? staged : undefined;
+        const chip = pinChip();
         return composerAnswer(
-            await (transfer === undefined
+            await (chip === undefined
                 ? sending()
-                : pinAction.during(
-                      {
-                          text: $_("native.walletFlows.pinSend", {
-                              values: { amount: transfer.amountText, name: transfer.recipient.name },
-                          }),
-                          amount: transfer.amountText,
-                          token: {
-                              symbol: transfer.token.symbol,
-                              mark: transfer.token.mark,
-                              grad: transfer.token.gradient,
-                          },
-                      },
-                      sending,
-                      pinNumberRequiredStore.value !== false,
-                  )),
+                : pinAction.during(chip, sending, pinNumberRequiredStore.value !== false)),
         );
+    }
+
+    // what a staged payment's PIN sheet says it confirms ("Send 0.5 ICP to Lucy", "Fund a 10.5 ICP
+    // prize": its fund with every fee)
+    function pinChip(): PinChip | undefined {
+        if (staged === null || staged.type === "media" || staged.type === "file") return undefined;
+        if (staged.type === "transfer") {
+            return {
+                text: $_("native.walletFlows.pinSend", {
+                    values: { amount: staged.amountText, name: staged.recipient.name },
+                }),
+                amount: staged.amountText,
+                token: { symbol: staged.token.symbol, mark: staged.token.mark, grad: staged.token.gradient },
+            };
+        }
+        if (staged.type === "prize") {
+            return {
+                text: $_("native.builders.prize.pinFund", { values: { amount: staged.totalText } }),
+                amount: staged.totalText,
+                token: { symbol: staged.token.symbol, mark: staged.token.mark, grad: staged.token.gradient },
+            };
+        }
+        return undefined;
     }
 
     // the photos and videos after the first, a message each; refused, those left are picked again,
@@ -673,9 +683,10 @@
         onBuild(builder, { defaultReceiver: draft?.replyingTo?.sender?.userId, ...start });
     }
 
-    // the chip's Edit opens the staged transfer's builder again, with what it holds
+    // the chip's Edit opens the staged transfer's or prize's builder again, with what it holds
     function editStaged() {
         if (first?.kind === "crypto_content") build("crypto", { editing: first });
+        else if (first?.kind === "prize_content_initial") build("prize", { editing: first });
     }
 
     function picked(e: { currentTarget: HTMLInputElement }) {
