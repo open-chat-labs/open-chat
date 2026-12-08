@@ -4,7 +4,8 @@
      already DM'd, latest first ("Recent": mobile's and the web's rule, sendContacts). An address
      typed or pasted is taken only where the token can be sent (walletAddressCheck: never the user's
      own wallet, nor a MultiUser user id's account). One fixed height, as a sheet whose content
-     changes (notes §1 Sheets). -->
+     changes (notes §1 Sheets). With `members` it's Send crypto's (the prototype's same sheet): the
+     chat's members only, searched, with no address to send to. -->
 <script lang="ts">
     import { allUsersStore } from "@client";
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
@@ -31,13 +32,27 @@
         /** Something to say (translated): a pasted address the token can't reach. */
         onRefused: (message: string) => void;
         onClose: () => void;
+        /** A chat's members (`contacts`) only: no addresses, saved or typed. */
+        members?: boolean;
     };
 
-    let { open, symbol, contacts, saved, takesAddress, selected, onPick, onRefused, onClose }: Props =
-        $props();
+    let {
+        open,
+        symbol,
+        contacts,
+        saved,
+        takesAddress,
+        selected,
+        onPick,
+        onRefused,
+        onClose,
+        members = false,
+    }: Props = $props();
 
     let query = $state("");
-    const sheet = $derived(recipientSheet(query, contacts, saved, takesAddress));
+    const sheet = $derived(
+        recipientSheet(query, contacts, members ? [] : saved, members ? () => false : takesAddress),
+    );
 
     $effect(() => {
         if (!open) query = "";
@@ -77,7 +92,9 @@
 {#snippet search()}
     <div class="search">
         <Field
-            placeholder={$_("native.walletFlows.searchRecipient")}
+            placeholder={$_(
+                members ? "native.builders.crypto.searchMembers" : "native.walletFlows.searchRecipient",
+            )}
             value={query}
             onInput={(e) => (query = e.currentTarget.value)}
             onClear={() => (query = "")}
@@ -93,7 +110,9 @@
     keyboard={softKeyboard.covering}
     header={search}>
     <div class="list">
-        {#if sheet.address !== undefined}
+        {#if members}
+            <!-- no address: a transfer in a chat goes to one of its members -->
+        {:else if sheet.address !== undefined}
             {@const address = sheet.address}
             <button type="button" class="row" onclick={() => onPick({ kind: "address", address })}>
                 <span class="circle"><span class="icon" style:--icon="var(--icon-wallet)"></span></span>
@@ -127,7 +146,10 @@
         {/if}
 
         {#if sheet.people.length > 0}
-            <div class="label"><ListSectionLabel label={$_("native.walletFlows.recent")} /></div>
+            <div class="label">
+                <ListSectionLabel
+                    label={$_(members ? "native.builders.crypto.members" : "native.walletFlows.recent")} />
+            </div>
             {#each sheet.people as p (p.userId)}
                 {@const to = personTo(p)}
                 <button type="button" class="row" class:selected={isSelected(to)} onclick={() => onPick(to)}>

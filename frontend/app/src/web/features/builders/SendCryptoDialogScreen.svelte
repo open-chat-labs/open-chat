@@ -36,12 +36,9 @@
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
-    import {
-        builderLedger,
-        builderTokens,
-        composerTransfer,
-        cryptoMember,
-    } from "./builders.adapter";
+    import { cryptoMember } from "@src/logic/builders/payment";
+    import { composerTransfer } from "@src/logic/builders/transfer";
+    import { builderLedger, builderTokens } from "./builders.adapter";
     import NoTokensDialog from "./NoTokensDialog.svelte";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "send_crypto" }>> =

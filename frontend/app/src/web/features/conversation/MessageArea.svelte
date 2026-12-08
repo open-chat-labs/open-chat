@@ -232,12 +232,9 @@
     } from "@src/stores/settings";
     import { quickReactions } from "@src/stores/quickReactions";
     import { composerBuildersOff, disableTipsFeature } from "@src/utils/features";
-    import {
-        composerPrize,
-        composerSwapOffer,
-        composerTransfer,
-        type Translate,
-    } from "../builders/builders.adapter";
+    import { composerPrize, composerSwapOffer } from "../builders/builders.adapter";
+    import type { Translate } from "@src/logic/builders/payment";
+    import { stagedTransfer } from "@src/logic/builders/transfer";
     import { webMessageSwipeLeft } from "@src/utils/messageSwipe";
     import { messageDoubleClickAction } from "@src/logic/conversation/messageDoubleClick";
     import {
@@ -695,21 +692,11 @@
     function stagedPayment(content: AttachmentContent | undefined): ComposerAttachment | null {
         const t: Translate = (key, values) => $_(key, { values });
         switch (content?.kind) {
-            case "crypto_content": {
-                const transfer = content.transfer;
-                const token =
-                    transfer.kind === "pending" ? $cryptoLookup.get(transfer.ledger) : undefined;
-                if (transfer.kind !== "pending" || token === undefined) return null;
+            case "crypto_content":
                 return (
-                    composerTransfer(
-                        content,
-                        token,
-                        $exchangeRatesLookupStore.get(transfer.ledger)?.toUSD,
-                        $allUsersStore.get(transfer.recipient),
-                        t,
-                    ) ?? null
+                    stagedTransfer(content, $cryptoLookup, $exchangeRatesLookupStore, $allUsersStore, t) ??
+                    null
                 );
-            }
             case "prize_content_initial": {
                 const token = $cryptoLookup.get(content.transfer.ledger);
                 return token === undefined ? null : (composerPrize(content, token, t) ?? null);

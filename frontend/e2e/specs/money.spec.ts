@@ -3,13 +3,47 @@ import { expectMessage, messageAction, messageRow, sendText } from "../fixtures/
 import { fundIcp, icpBalance } from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
 import { openDirectChat, openGroup } from "../fixtures/routes";
+import type { User } from "../fixtures/users";
 
-// Tips, prizes and Diamond (#10550 phase 3). The money moves on the suite's replica, in its test
-// ICP (fixtures/money.ts). v3 mobile can't tip, build a prize or buy Diamond yet, so these are
-// desktop's; a phone claiming a prize is its own spec.
+// Tips, prizes, Send crypto and Diamond (#10550 phase 3). The money moves on the suite's replica,
+// in its test ICP (fixtures/money.ts). v3 mobile can't tip, build a prize or buy Diamond yet, so
+// those are desktop's; a phone claiming a prize is its own spec. Send crypto is a dialog in v3
+// desktop and a pushed screen in v3 mobile (N9, #10376).
 
 const unique = (label: string) =>
     `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
+function sendCrypto(user: User) {
+    return user.tree === "mobile"
+        ? user.page.getByRole("region", { name: "Send crypto" })
+        : user.page.getByRole("dialog", { name: "Send crypto" });
+}
+
+async function openSendCrypto(user: User) {
+    await user.page.getByRole("button", { name: "Add to message" }).click();
+    if (user.tree === "mobile") {
+        await user.page
+            .getByRole("group", { name: "Attach" })
+            .getByRole("button", { name: "Send crypto" })
+            .click();
+    } else {
+        await user.page.getByRole("menuitem", { name: "Send crypto" }).click();
+    }
+    await expect(sendCrypto(user).getByRole("textbox", { name: "Amount" })).toBeVisible();
+}
+
+// Send crypto asks once more before attaching: transfers can't be reversed (#10813). v3 mobile's
+// button says what it attaches
+async function attachTransfer(user: User, icp: string) {
+    await sendCrypto(user).getByRole("textbox", { name: "Amount" }).fill(icp);
+    await sendCrypto(user)
+        .getByRole("button", {
+            name: user.tree === "mobile" ? new RegExp(`^Attach ${icp} ICP for `) : "Attach",
+        })
+        .click();
+    await user.page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(sendCrypto(user)).toBeHidden();
+}
 
 test("a tip reaches the message's author, shown on the message and in their wallet @desktop-only", async ({
     pair,
@@ -81,9 +115,7 @@ test("someone who buys Diamond with ICP becomes a Diamond member @desktop-only",
     expect(status).toBe("active");
 });
 
-test("ICP sent in a direct chat reaches the other person's wallet @desktop-only", async ({
-    pair,
-}) => {
+test("ICP sent in a direct chat reaches the other person's wallet", async ({ pair }) => {
     const { a, b, idA, idB } = pair;
     await fundIcp(a, 1);
     await openDirectChat(b, idA);
@@ -91,16 +123,50 @@ test("ICP sent in a direct chat reaches the other person's wallet @desktop-only"
     await openDirectChat(a, idB);
     const before = await icpBalance(b);
 
-    await a.page.getByRole("button", { name: "Add to message" }).click();
-    await a.page.getByRole("menuitem", { name: "Send crypto" }).click();
-    const dialog = a.page.getByRole("dialog", { name: "Send crypto" });
-    await dialog.getByRole("textbox", { name: "Amount" }).fill("0.2");
-    await dialog.getByRole("button", { name: "Attach" }).click();
-    // Send crypto asks once more before attaching: transfers can't be reversed (#10813)
-    await a.page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await openSendCrypto(a);
+    await attachTransfer(a, "0.2");
+    if (a.tree === "mobile") {
+        // back in the chat, the attach panel has gone; N9 invariant 5: the chip's Edit opens the
+        // transfer with what it holds
+        await expect(a.page.getByRole("group", { name: "Attach" })).toBeHidden();
+        await a.page.getByRole("button", { name: "Edit", exact: true }).click();
+        await expect(sendCrypto(a).getByRole("textbox", { name: "Amount" })).toHaveValue("0.2");
+        await sendCrypto(a).getByRole("button", { name: "Back" }).click();
+        await expect(sendCrypto(a)).toBeHidden();
+    }
+    // N9 invariant 4: attaching sent nothing; the composer's Send does
+    expect(await icpBalance(b)).toBe(before);
     await a.page.getByRole("button", { name: "Send message" }).click();
 
     await expect.poll(() => icpBalance(b)).toBe(before + 20_000_000n);
+});
+
+// N9 (#10376): a group's transfer goes to the member picked, and from a thread it's sent in the thread
+test("ICP sent to a group member from a thread reaches their wallet, in the thread @mobile-only", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const root = unique("pay in thread");
+    await fundIcp(a, 1);
+    const groupId = await groupOfTwo(a, b, idB, unique("money"));
+    await openGroup(a, groupId);
+    await sendText(a, root);
+    await expectMessage(b, root);
+    const before = await icpBalance(b);
+
+    await messageAction(a, root, "thread");
+    await openSendCrypto(a);
+    await sendCrypto(a).getByRole("button", { name: "Choose a member" }).click();
+    const members = a.page.getByRole("dialog", { name: "Send to" });
+    await members.getByRole("button", { name: /@/ }).click();
+    await expect(members).toBeHidden();
+    await attachTransfer(a, "0.2");
+    await a.page.getByRole("button", { name: "Send message" }).click();
+
+    await expect.poll(() => icpBalance(b)).toBe(before + 20_000_000n);
+    await expect(
+        messageRow(b, root).getByRole("button", { name: /^Open thread, 1 repl/ }),
+    ).toBeVisible();
 });
 
 test("ICP sent to someone's wallet shows in it", async ({ users }) => {

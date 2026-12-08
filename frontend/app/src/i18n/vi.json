@@ -3517,6 +3517,23 @@
                 "answersDifferent": "Các câu trả lời phải khác nhau",
                 "answerTooLong": "Một câu trả lời quá dài",
                 "failed": "Không đăng được thăm dò. Hãy thử lại."
+            },
+            "crypto": {
+                "title": "Gửi tiền mã hóa",
+                "to": "Đến",
+                "chooseMember": "Chọn một thành viên",
+                "enterAmount": "Nhập số tiền",
+                "notEnough": "Không đủ {symbol}",
+                "atLeast": "Ít nhất {amount}",
+                "attach": "Đính kèm {amount} cho {name}",
+                "confirmTitle": "Đính kèm {amount} cho {name}?",
+                "thisChat": "Cuộc trò chuyện này",
+                "memberOf": "Thành viên của {name}",
+                "members": "Thành viên",
+                "searchMembers": "Tìm thành viên",
+                "noTokens": "Không có token để gửi",
+                "noTokensSub": "Hãy nhận một ít vào ví trước, rồi gửi ở đây.",
+                "receive": "Nhận"
             }
         }
     },

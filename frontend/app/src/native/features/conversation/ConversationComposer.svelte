@@ -18,13 +18,16 @@
         audioRecordingMimeType,
         blockedUsersStore,
         botState,
+        cryptoLookup,
         currentUserIdStore,
         customEmojis,
+        exchangeRatesLookupStore,
         isDiamondStore,
         localUpdates,
         maxMediaSizes,
         messageContextsEqual,
         messagePermissionsForSelectedChatStore,
+        pinNumberRequiredStore,
         premiumItemsStore,
         selectedChatDraftMessageStore,
         selectedThreadDraftMessageStore,
@@ -87,6 +90,7 @@
         composerMention,
         composerStartText,
     } from "@src/logic/composer/composerProps";
+    import { stagedTransfer } from "@src/logic/builders/transfer";
     import { customEmojiPacks } from "@src/logic/composer/customEmoji";
     import { pickedReaction } from "@src/logic/composer/emojiPicker.svelte";
     import {
@@ -118,7 +122,9 @@
     import { getContext, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { NativeOs } from "../../platform";
+    import type { BuilderStart } from "../../router/locations";
     import { useOverlay, type Overlays } from "../../shell/overlays.svelte";
+    import { pinAction } from "../../shell/pinAction.svelte";
     import { holdBuilderHost } from "../builders/builderHost";
     import JoinBar from "../join/JoinBar.svelte";
     import PremiumItemSheet from "../you/PremiumItemSheet.svelte";
@@ -151,8 +157,8 @@
         overlays: Overlays;
         /** Opens Diamond over the conversation, for a preview's Diamond requirement. */
         onDiamond: () => void;
-        /** A builder picked from the attach panel (a poll, a prize …). */
-        onBuild: (builder: ComposerBuilder) => void;
+        /** A builder picked from the attach panel (a poll, a prize …), or the chip's Edit. */
+        onBuild: (builder: ComposerBuilder, start?: BuilderStart) => void;
         /** Goes to a message in the list (the one replied to or edited). */
         onJump: (index: number) => void;
         /**
@@ -296,7 +302,19 @@
     const picks = new MediaPicks((thumb) => URL.revokeObjectURL(thumb));
     $effect(() => () => picks.dispose());
     const first = $derived(draftAttachment(draft));
-    const staged = $derived(picks.count > 0 ? picksTray(picks.picks) : composerAttachment(first, ctx));
+    const staged = $derived(
+        picks.count > 0
+            ? picksTray(picks.picks)
+            : (composerAttachment(first, ctx) ??
+                  stagedTransfer(
+                      first,
+                      $cryptoLookup,
+                      $exchangeRatesLookupStore,
+                      $allUsersStore,
+                      (key, values) => $_(key, { values }),
+                  ) ??
+                  null),
+    );
     let nextFile = 0;
     const composingIndex = $derived(composingMessageIndex(draft, context));
 
@@ -432,8 +450,8 @@
             }
             if (text.trim() === "") throw new Error("nothing prepared");
         }
-        return composerAnswer(
-            await sendComposed(
+        const sending = () =>
+            sendComposed(
                 client,
                 chat,
                 context,
@@ -441,7 +459,27 @@
                 { content: draftAttachment(draft), shown: staged !== null },
                 permitted,
                 mentioned,
-            ),
+            );
+        // a transfer's PIN sheet says what it confirms ("Send 0.5 ICP to Lucy")
+        const transfer = staged?.type === "transfer" ? staged : undefined;
+        return composerAnswer(
+            await (transfer === undefined
+                ? sending()
+                : pinAction.during(
+                      {
+                          text: $_("native.walletFlows.pinSend", {
+                              values: { amount: transfer.amountText, name: transfer.recipient.name },
+                          }),
+                          amount: transfer.amountText,
+                          token: {
+                              symbol: transfer.token.symbol,
+                              mark: transfer.token.mark,
+                              grad: transfer.token.gradient,
+                          },
+                      },
+                      sending,
+                      pinNumberRequiredStore.value !== false,
+                  )),
         );
     }
 
@@ -624,14 +662,20 @@
     }
 
     // a builder is pushed over the chat; the panel stays as it is under it, for when it's back,
-    // unless the builder published (a poll), and then it goes
+    // unless the builder published (a poll) or attached (a transfer), and then it goes. A transfer
+    // goes to the one the draft replies to unless the user picks someone else.
     let releaseHost = () => {};
     $effect(() => () => releaseHost());
 
-    function build(builder: ComposerBuilder) {
+    function build(builder: ComposerBuilder, start: BuilderStart = {}) {
         releaseHost();
-        releaseHost = holdBuilderHost({ published: () => slot.close() });
-        onBuild(builder);
+        releaseHost = holdBuilderHost({ done: () => slot.close() });
+        onBuild(builder, { defaultReceiver: draft?.replyingTo?.sender?.userId, ...start });
+    }
+
+    // the chip's Edit opens the staged transfer's builder again, with what it holds
+    function editStaged() {
+        if (first?.kind === "crypto_content") build("crypto", { editing: first });
     }
 
     function picked(e: { currentTarget: HTMLInputElement }) {
@@ -775,6 +819,7 @@
             onClearMedia={removeAttachment}
             clearMediaLabel={$_("native.composer.attach.clear")}
             onRemoveAttachment={removeAttachment}
+            onEditAttachment={editStaged}
             onRemoveMediaItem={removeMedia}
             onAddMedia={attachable && picks.count > 0 && picks.room > 0
                 ? () => {

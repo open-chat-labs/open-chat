@@ -229,7 +229,7 @@
     import { getContext, onDestroy, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import { reactedWith } from "@src/utils/emojis";
-    import { DIAMOND_SCREEN, type NativeScreen } from "../../router/locations";
+    import { DIAMOND_SCREEN, type BuilderStart, type NativeScreen } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenProps } from "../app/screens";
     import { blockWithToast, favouriteWithToast, muteWithToast } from "../chats/chatToasts";
@@ -1089,8 +1089,10 @@
     }
 
     // a builder (N9's screens) is pushed over the chat
-    function build(builder: ComposerBuilder) {
-        if (chat !== undefined) context.push({ kind: "builder", builder, messageContext: where });
+    function build(builder: ComposerBuilder, start: BuilderStart = {}) {
+        if (chat !== undefined) {
+            context.push({ kind: "builder", builder, messageContext: where, ...start });
+        }
     }
 
     // ---- the timeline

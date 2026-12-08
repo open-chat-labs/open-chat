@@ -3517,6 +3517,23 @@
                 "answersDifferent": "Odpowiedzi muszą się różnić",
                 "answerTooLong": "Odpowiedź jest za długa",
                 "failed": "Nie udało się opublikować ankiety. Spróbuj ponownie."
+            },
+            "crypto": {
+                "title": "Wyślij krypto",
+                "to": "Do",
+                "chooseMember": "Wybierz członka",
+                "enterAmount": "Wpisz kwotę",
+                "notEnough": "Za mało {symbol}",
+                "atLeast": "Co najmniej {amount}",
+                "attach": "Załącz {amount} dla {name}",
+                "confirmTitle": "Załączyć {amount} dla {name}?",
+                "thisChat": "Ten czat",
+                "memberOf": "Członek {name}",
+                "members": "Członkowie",
+                "searchMembers": "Szukaj członków",
+                "noTokens": "Brak tokenów do wysłania",
+                "noTokensSub": "Najpierw odbierz je do portfela, a potem wyślij tutaj.",
+                "receive": "Odbierz"
             }
         }
     },

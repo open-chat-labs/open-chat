@@ -3517,6 +3517,23 @@
                 "answersDifferent": "选项不能重复",
                 "answerTooLong": "有选项太长",
                 "failed": "无法发布投票，请重试。"
+            },
+            "crypto": {
+                "title": "发送加密货币",
+                "to": "发给",
+                "chooseMember": "选择成员",
+                "enterAmount": "输入金额",
+                "notEnough": "{symbol} 不足",
+                "atLeast": "至少 {amount}",
+                "attach": "附上给 {name} 的 {amount}",
+                "confirmTitle": "附上给 {name} 的 {amount}？",
+                "thisChat": "此聊天",
+                "memberOf": "{name} 的成员",
+                "members": "成员",
+                "searchMembers": "搜索成员",
+                "noTokens": "没有可发送的代币",
+                "noTokensSub": "请先将代币收入你的钱包，再在这里发送。",
+                "receive": "接收"
             }
         }
     },

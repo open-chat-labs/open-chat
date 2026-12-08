@@ -33,7 +33,7 @@
     import { getContext, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
-    import { tokenRef } from "../builders/builders.adapter";
+    import { tokenRef } from "@src/logic/builders/payment";
     import { tipTokenOptions } from "./tip.adapter";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "tip_message" }>> =

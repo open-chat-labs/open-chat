@@ -1,6 +1,7 @@
 import {
     routeForChatIdentifier,
     routeForScope,
+    type AttachmentContent,
     type ChatIdentifier,
     type ChatListScope,
     type CommunityIdentifier,
@@ -134,7 +135,7 @@ export type LocalScreen =
     // You → Account's Delete account, its steps before it deletes
     | { kind: "delete_account" }
     // a builder from a conversation's attach panel (a poll, a prize …), for that chat or thread
-    | { kind: "builder"; builder: ComposerBuilder; messageContext: MessageContext }
+    | ({ kind: "builder"; builder: ComposerBuilder; messageContext: MessageContext } & BuilderStart)
     // an Explore shelf's View all (N8b)
     | { kind: "explore_list"; shelf: ExploreShelfKey }
     // a community's details, from its page's header and Manage (N8a)
@@ -149,6 +150,12 @@ export type LocalScreen =
     | { kind: "user_group"; communityId: CommunityIdentifier; userGroupId: number | undefined }
     // Create community, from the Communities switcher's sheet (N8b)
     | { kind: "new_community" };
+
+/**
+ * How a builder opens: with the payment it edits (the composer chip's Edit), and who a transfer
+ * goes to unless the user picks someone else (the one the draft replies to).
+ */
+export type BuilderStart = { editing?: AttachmentContent; defaultReceiver?: string };
 
 /** A local screen's identity in its stack (StackStep.key, after "local:"). */
 export function localKey(screen: LocalScreen): string {

@@ -102,7 +102,7 @@
         );
         busy = false;
         if (outcome.kind === "posted") {
-            host?.published();
+            host?.done();
             context.back?.();
         }
         else if (outcome.kind !== "rules_declined" && outcome.kind !== "pin_cancelled")

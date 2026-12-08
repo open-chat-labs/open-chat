@@ -3,8 +3,8 @@
 // through here.
 
 export type BuilderHost = {
-    /** The builder published (a poll): the attach panel under it goes. */
-    published: () => void;
+    /** The builder published (a poll) or attached (a transfer): the attach panel under it goes. */
+    done: () => void;
 };
 
 let held: BuilderHost[] = [];

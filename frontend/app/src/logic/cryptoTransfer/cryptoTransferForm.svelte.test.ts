@@ -62,6 +62,7 @@ describe("a transfer from a builder", () => {
             new Map([
                 ["me", user("me")],
                 ["bob", user("bob")],
+                ["carol", user("carol")],
                 ["bot", user("bot", "bot")],
             ]),
         );
@@ -143,6 +144,30 @@ describe("a transfer from a builder", () => {
 
     test("never goes to a bot, which has no wallet", () => {
         expect(attachTyped(form(group), icp.ledger, "0.5", "bot")).toBe("invalid");
+    });
+
+    // N9 invariant 7 (#10376)
+    test("in a direct chat, goes only to the other person", () => {
+        expect(attachTyped(form(dm), icp.ledger, "0.5", "carol")).toBe("invalid");
+        expect(attached()).toBeUndefined();
+        expect(attachTyped(form(dm), icp.ledger, "0.5", "bob")).toBe("attached");
+    });
+
+    // N9 invariant 2 (#10376): the button a builder pins says why it can't attach, and attaches
+    // nothing past the balance less the fees
+    test("says what keeps it from being attached, the first that applies", () => {
+        const f = form(group);
+        expect(f.block).toBe("recipient");
+        f.receiver = user("bob");
+        expect(f.block).toBe("amount");
+        f.tokenState.draftAmount = 99_980_001n;
+        expect(f.block).toBe("balance");
+        f.tokenState.draftAmount = 99_999n;
+        expect(f.block).toBe("minimum");
+        f.tokenState.draftAmount = 99_980_000n;
+        expect(f.block).toBe("loading");
+        f.balanceChecked();
+        expect(f.block).toBeUndefined();
     });
 
     // a token the registry doesn't carry would fall back to ICP

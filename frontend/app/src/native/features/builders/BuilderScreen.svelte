@@ -7,16 +7,21 @@
     import Placeholder from "../app/Placeholder.svelte";
     import type { ScreenProps } from "../app/screens";
     import PollBuilder from "./PollBuilder.svelte";
+    import SendCryptoBuilder from "./SendCryptoBuilder.svelte";
 
     let { screen, context }: ScreenProps<Extract<NativeScreen, { kind: "builder" }>> = $props();
 
     // the builder and where it goes as it opened: it keeps them while it slides out
     const builder = untrack(() => screen.builder);
     const messageContext = untrack(() => screen.messageContext);
+    const editing = untrack(() => screen.editing);
+    const defaultReceiver = untrack(() => screen.defaultReceiver);
 </script>
 
 {#if builder === "poll"}
     <PollBuilder {messageContext} {context} />
+{:else if builder === "crypto"}
+    <SendCryptoBuilder {messageContext} {context} {editing} {defaultReceiver} />
 {:else}
     <Placeholder title={builder} detail="" root={false} back={context.back} links={[]} />
 {/if}

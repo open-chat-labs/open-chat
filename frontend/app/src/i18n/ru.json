@@ -3517,6 +3517,23 @@
                 "answersDifferent": "Ответы должны различаться",
                 "answerTooLong": "Ответ слишком длинный",
                 "failed": "Не удалось опубликовать опрос. Попробуйте ещё раз."
+            },
+            "crypto": {
+                "title": "Отправить криптовалюту",
+                "to": "Кому",
+                "chooseMember": "Выберите участника",
+                "enterAmount": "Введите сумму",
+                "notEnough": "Недостаточно {symbol}",
+                "atLeast": "Не менее {amount}",
+                "attach": "Прикрепить {amount} для {name}",
+                "confirmTitle": "Прикрепить {amount} для {name}?",
+                "thisChat": "Этот чат",
+                "memberOf": "Участник {name}",
+                "members": "Участники",
+                "searchMembers": "Поиск участников",
+                "noTokens": "Нет токенов для отправки",
+                "noTokensSub": "Сначала получите их в кошелёк, затем отправьте здесь.",
+                "receive": "Получить"
             }
         }
     },
