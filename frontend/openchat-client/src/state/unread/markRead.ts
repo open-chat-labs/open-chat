@@ -144,7 +144,7 @@ export class MessageReadTracker {
         this.#timeout = window.setTimeout(
             () => {
                 this.#timerKind = undefined;
-                this.#sendToServer(api);
+                void this.#sendToServer(api);
             },
             kind === "soon" ? SEND_SOON_DELAY : MARK_READ_INTERVAL,
         );
@@ -166,7 +166,10 @@ export class MessageReadTracker {
             this.#triggerLoop(api);
         }
         if (import.meta.env.OC_NODE_ENV !== "test") {
-            window.onbeforeunload = () => this.#sendToServer(api);
+            // Returns nothing: a value returned from `onbeforeunload` asks the user to stay
+            window.onbeforeunload = () => {
+                void this.#sendToServer(api);
+            };
         }
     }
 
@@ -180,7 +183,8 @@ export class MessageReadTracker {
         }
     }
 
-    #sendToServer(api: MarkReadSender): void {
+    // Settles once the send is back, whether it succeeded or not
+    #sendToServer(api: MarkReadSender): Promise<void> {
         const req = this.value.state.reduce<MarkReadRequest>((req, [chatId, data]) => {
             if (!data.empty) {
                 req.push({
@@ -196,7 +200,9 @@ export class MessageReadTracker {
         if (req.length > 0) {
             console.log("Sending messages read to the server: ", JSON.stringify(req));
             this.#sending = true;
-            api.sendMarkReadRequest(req)
+            return api
+                .sendMarkReadRequest(req)
+                .then(() => undefined)
                 .catch((err) => {
                     console.log("Error calling markMessagesRead", err);
                 })
@@ -213,7 +219,22 @@ export class MessageReadTracker {
                 });
         } else {
             this.#triggerLoop(api);
+            return Promise.resolve();
         }
+    }
+
+    /**
+     * Sends what has been read now, rather than at the loop's next turn (up to 10s away), and
+     * settles once the server has it or the send failed. For an operation whose request must
+     * reach the server after the read: archiving a channel the user canister doesn't yet record
+     * (see `archiveChat`). Nothing is sent while the tracker is stopped (offline or signed out).
+     */
+    sendNow(): Promise<void> {
+        const api = this.#api;
+        if (api === undefined || this.#stopped) return Promise.resolve();
+        window.clearTimeout(this.#timeout);
+        this.#timerKind = undefined;
+        return this.#sendToServer(api);
     }
 
     /**

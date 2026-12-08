@@ -2567,7 +2567,7 @@ export class OpenChat {
      * Archives a chat. If it's the open chat, goes off it first: on a wide layout to the scope's
      * next chat, on a narrow one (`narrow`: the view shows one column, as a phone's) to the list.
      */
-    archiveChat(chatId: ChatIdentifier, narrow: boolean): Promise<boolean> {
+    async archiveChat(chatId: ChatIdentifier, narrow: boolean): Promise<boolean> {
         // Read first: archiving a chat with unread messages un-archives it again
         const chat = chatSummariesStore.value.get(chatId);
         if (chat !== undefined) {
@@ -2592,18 +2592,24 @@ export class OpenChat {
                 ),
             );
         }
-        return this.#worker
-            .send({ kind: "archiveChat", chatId })
-            .then((resp) => {
-                if (resp.kind !== "success") {
-                    undo();
-                }
-                return resp.kind === "success";
-            })
-            .catch(() => {
+        try {
+            // The user canister records a channel only once something in it has been marked read
+            // there, or the user joined it through the local user index: not a channel they
+            // created, or were added to by the community. Archiving one it doesn't record fails,
+            // so the read marked above goes first rather than at the tracker's next turn (#10903).
+            // A channel with no messages has no read to send, so archiving one can still fail.
+            if (chatId.kind === "channel") {
+                await messagesRead.sendNow();
+            }
+            const resp = await this.#worker.send({ kind: "archiveChat", chatId });
+            if (resp.kind !== "success") {
                 undo();
-                return false;
-            });
+            }
+            return resp.kind === "success";
+        } catch {
+            undo();
+            return false;
+        }
     }
 
     // One request for all of them, shown unarchived at once and put back together if it fails

@@ -218,6 +218,49 @@ describe("leaving, deleting and archiving", () => {
         expect(order.indexOf("read")).toBeLessThan(order.indexOf("archiveChat"));
     });
 
+    // #10903 invariant 1: the user canister records a channel only once a read in it reaches
+    // the server, and archiving one it doesn't record fails. So a channel's read is on the server
+    // before its archive is sent; other chats don't wait for it.
+    test("archiving a channel sends its read and waits for it before archiving", async () => {
+        const channel = {
+            kind: "channel" as const,
+            communityId: community.communityId,
+            channelId: 7,
+        };
+        const order: string[] = [];
+        let readSent = () => {};
+        vi.spyOn(messagesRead, "sendNow").mockImplementation(() => {
+            order.push("sendNow");
+            return new Promise((resolve) => {
+                readSent = () => {
+                    order.push("read on the server");
+                    resolve();
+                };
+            });
+        });
+        vi.mocked(WorkerAgent.prototype.send).mockImplementation(((req: WorkerRequest) => {
+            order.push(req.kind);
+            return Promise.resolve({ kind: "success" });
+        }) as never);
+
+        const archived = client.archiveChat(channel, false);
+        await Promise.resolve();
+        expect(order).toEqual(["sendNow"]);
+        readSent();
+
+        expect(await archived).toBe(true);
+        expect(order).toEqual(["sendNow", "read on the server", "archiveChat"]);
+    });
+
+    test("archiving a group doesn't wait for the read to be sent", async () => {
+        const sendNow = vi.spyOn(messagesRead, "sendNow");
+
+        await client.archiveChat(toArchive, false);
+
+        expect(sendNow).not.toHaveBeenCalled();
+        expect(sent.map((r) => r.kind)).toContain("archiveChat");
+    });
+
     // L7 invariant 1: the caller says whether the layout is narrow; the client doesn't read the
     // screen width. Each test opens chats of its own, as the tests above leave theirs gone.
     function openChat(open: string, next: string) {
