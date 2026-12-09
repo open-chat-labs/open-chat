@@ -1146,12 +1146,13 @@
 
     // ── what can be shown ──
 
-    // a group or channel whose own settings hide its messages from non-members shows none until
-    // joined, its gates or its community's aside (logic/join); the join bar shows either way
+    // a group or channel whose own settings hide its messages from non-members, or a channel of a
+    // private community being previewed, shows none until joined, its gates or its community's
+    // aside (logic/join); the join bar shows either way
     const hiddenNotice = $derived(
         thread !== undefined || chat.kind === "direct_chat"
             ? undefined
-            : hiddenMessagesNotice(client, chat),
+            : hiddenMessagesNotice(client, chat, $selectedCommunitySummaryStore),
     );
 
     // a channel with an external URL shows that site in place of its messages (not in a thread)

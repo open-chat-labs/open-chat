@@ -249,13 +249,24 @@ export function chatPreviewBar(
 /**
  * What a previewed group or channel shows in place of its messages, when its own settings hide them
  * from non-members (private, or messages not visible to non-members: `maskChatMessages`, the
- * backend's rule). Its gates, and its community's, never hide them; the join bar shows either way.
- * A private chat is joined by invitation; a public one that hides its messages is members only.
+ * backend's rule), or when it's a channel of a private community being previewed, whose channels'
+ * messages the backend gives members only (#10902: the list waited for them forever). Its gates,
+ * and its community's, never hide them; the join bar shows either way. A private chat or community
+ * is joined by invitation; a public chat that hides its messages is members only.
+ *
+ * `community`: the channel's community (the selected one), if it's known.
  */
 export function hiddenMessagesNotice(
     client: Pick<OpenChat, "maskChatMessages">,
     chat: MultiUserChat,
+    community: CommunitySummary | undefined,
 ): { title: ResourceKey; body: ResourceKey } | undefined {
+    if (privateCommunityHidesChannel(chat, community)) {
+        return {
+            title: i18nKey("group.privateGroup", undefined, "community", true),
+            body: i18nKey("group.privateGroupInfo", undefined, "community", true),
+        };
+    }
     if (!client.maskChatMessages(chat)) return undefined;
     const [title, body] = chat.public
         ? ["group.membersOnly", "group.membersOnlyInfo"]
@@ -264,4 +275,21 @@ export function hiddenMessagesNotice(
         title: i18nKey(title, undefined, chat.level, true),
         body: i18nKey(body, undefined, chat.level, true),
     };
+}
+
+// A channel of a private community the user hasn't joined (or whose membership has lapsed): the
+// backend gives its messages to the community's members only, whatever the channel's own settings
+// (`get_caller_for_events`). The private half of `isPrivateCommunityPreview`, which the old message
+// lists use; a public community's gates don't hide its channels here (#10536, invariant 7)
+function privateCommunityHidesChannel(
+    chat: MultiUserChat,
+    community: CommunitySummary | undefined,
+): boolean {
+    return (
+        chat.kind === "channel" &&
+        community !== undefined &&
+        community.id.communityId === chat.id.communityId &&
+        !community.public &&
+        isPreviewingCommunity(community)
+    );
 }
