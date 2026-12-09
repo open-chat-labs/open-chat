@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+## [[2.0.2249](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2249-user_index)] - 2026-12-08
+
 ### Changed
 
 - Include the user id in the Diamond membership proof ([#10926](https://github.com/open-chat-labs/open-chat/pull/10926))
