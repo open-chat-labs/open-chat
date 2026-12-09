@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+## [[2.0.2251](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2251-identity)] - 2026-12-08
+
 ### Changed
 
 - Check the expiry of a verified account linking code when it is used ([#10929](https://github.com/open-chat-labs/open-chat/pull/10929))
