@@ -270,6 +270,22 @@ impl UserPrincipals {
         &self.originating_canisters
     }
 
+    // The number of auth principals from this originating canister which have never been used to
+    // sign in, on accounts which have another way to sign in
+    pub fn count_never_used(&self, originating_canister: CanisterId) -> u32 {
+        self.auth_principals
+            .values()
+            .filter(|a| {
+                a.originating_canister == originating_canister
+                    && a.last_used == 0
+                    && self
+                        .user_principals
+                        .get(a.user_principal_index as usize)
+                        .is_some_and(|u| u.auth_principals.len() > 1)
+            })
+            .count() as u32
+    }
+
     pub fn set_user_id(&mut self, user_principal: Principal, user_id: Option<UserId>) -> bool {
         if let Some(user) = self
             .user_principal_index(&user_principal)
@@ -407,6 +423,23 @@ mod tests {
 
     fn principal(byte: u8) -> Principal {
         Principal::from_slice(&[byte; 10])
+    }
+
+    #[test]
+    fn count_never_used_counts_unused_extra_principals_of_one_originating_canister() {
+        let mut user_principals = UserPrincipals::default();
+        let (email, other) = (principal(100), principal(101));
+        // a second principal which has never been used, one which has, and one from elsewhere
+        user_principals.push(0, principal(1), principal(2), other, None, false, 100);
+        assert!(user_principals.link_auth_principal_with_existing_user(principal(3), email, None, false, 0, 0));
+        assert!(user_principals.link_auth_principal_with_existing_user(principal(4), email, None, false, 0, 100));
+        assert!(user_principals.link_auth_principal_with_existing_user(principal(5), other, None, false, 0, 0));
+        // an account whose only principal has never been used
+        user_principals.push(1, principal(6), principal(7), email, None, false, 0);
+
+        assert_eq!(user_principals.count_never_used(email), 1);
+        user_principals.bump_last_used(&principal(3), 200);
+        assert_eq!(user_principals.count_never_used(email), 0);
     }
 
     #[test]
