@@ -1,6 +1,6 @@
 <!-- A community's language, as CreateGroupDialog and GroupSettingsDialog ask for it: a field showing the language
-     picked (its flag and name) that opens a searchable list below it. A click outside or Esc closes the list (the Esc
-     is handled here, so an enclosing dialog stays open). Codes are what reach the host. -->
+     picked (its flag and name) that opens a searchable list below it, scrolled into view. A click outside or Esc closes
+     the list (the Esc is handled here, so an enclosing dialog stays open). Codes are what reach the host. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import Field from '../../lib/components/Field.svelte';
@@ -30,7 +30,13 @@
   const pickedFlag = $derived(picked ? flagOf(picked) : languageFlag(value));
   let open = $state(false);
   let query = $state('');
+  let dropdown = $state<HTMLDivElement>();
   const shown = $derived(languageList.filter((l) => !query.trim() || l.label.toLowerCase().includes(query.trim().toLowerCase())));
+
+  // the list opens below the field: scrolled into view when the field sits low in a scrolling form
+  $effect(() => {
+    dropdown?.scrollIntoView({ block: 'nearest' });
+  });
 
   onMount(() => {
     // before a dialog's own Esc (use:modal, DialogShell listen on window), which then leaves it alone
@@ -64,7 +70,7 @@
   <span class="hint">{t(hint)}</span>
   {#if open}
     <div class="catcher" onclick={() => (open = false)} role="presentation"></div>
-    <div class="dropdown">
+    <div class="dropdown" bind:this={dropdown}>
       <div class="cell"><Field placeholder={t('ui.createGroupDialog.searchLanguages')} value={query} onInput={(e) => (query = e.currentTarget.value)} onClear={() => (query = '')} showShortcut={false} /></div>
       <div class="dropdown-list">
         {#each shown as l (l.code)}
