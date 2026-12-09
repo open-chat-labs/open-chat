@@ -1540,6 +1540,16 @@
         "linkIdentity": "Tożsamość łącza",
         "linkTwoIdentities": "Jesteśmy teraz gotowi połączyć ze sobą obie tożsamości.",
         "mismatch": "To nie jest zgodne z podmiotem zabezpieczeń, za pomocą którego jesteś aktualnie zalogowany. Czy na pewno korzystałeś z usług tego samego dostawcy uwierzytelniania?",
+        "recoveryEmail": {
+            "add": "Dodaj e-mail odzyskiwania",
+            "confirm": "Potwierdź e-mail odzyskiwania",
+            "confirmWithPasskey": "Potwierdź kluczem dostępu",
+            "explain": "E-mail odzyskiwania pozwala wrócić na konto, jeśli stracisz swój sposób logowania. Zacznie działać dopiero, gdy otworzysz link, który na niego wyślemy.",
+            "followed": "Link otwarty. Teraz potwierdź, że to ty, tak samo jak przy logowaniu.",
+            "linked": "Twój e-mail odzyskiwania jest potwierdzony. Pozwoli ci wrócić na konto.",
+            "oneMethod": "Masz tylko jeden sposób logowania. Jeśli go stracisz, stracisz konto.",
+            "sent": "Wysłaliśmy link na {email}. Otwórz go na dowolnym urządzeniu, aby potwierdzić, że adres należy do ciebie."
+        },
         "proceed": "Przystępować",
         "signIn_approver": "Zaloguj się przy użyciu aktualnie używanego dostawcy tożsamości",
         "signIn_initiator": "Zaloguj się przy użyciu dostawcy tożsamości, którego chcesz połączyć ze swoim kontem OpenChat",
@@ -1955,7 +1965,7 @@
         "enterCode": "Wpisz kod weryfikacyjny",
         "link_expired": "Link jest ważny tylko przez 5 minut i już wygasł",
         "link_invalid": "Link jest nieprawidłowy",
-        "success": "Powodzenie! Jesteś teraz zalogowany",
+        "success": "Link potwierdzony",
         "title": "Zaloguj się za pomocą łącza e-mail"
     },
     "makeGroupPrivate": "Ustaw grupę jako prywatną",
@@ -2224,7 +2234,9 @@
                 "firstChat": "Rozpocznij pierwszy czat",
                 "firstChatSub": "Znajdź kogoś po imieniu lub @nazwie użytkownika",
                 "chit": "Odbierz swój pierwszy CHIT",
-                "chitSub": "Punkty za codzienne wizyty"
+                "chitSub": "Punkty za codzienne wizyty",
+                "recovery": "Dodaj e-mail odzyskiwania",
+                "recoverySub": "Żeby wrócić na konto, jeśli stracisz klucz dostępu"
             }
         },
         "composer": {
@@ -2680,7 +2692,11 @@
                 "sendLink": "Wyślij mi link do logowania",
                 "checkEmail": "Otwórz link, który wysłaliśmy na {email}. Sprawdź, czy kod w e-mailu się zgadza:",
                 "noSignIn": "Żaden z twoich sposobów logowania nie działa na tym telefonie. Usuń konto na stronie internetowej.",
-                "deleting": "Usuwanie konta…"
+                "deleting": "Usuwanie konta…",
+                "recoveryCode": "Wpisz ten kod na stronie, która się otworzy:",
+                "sendAgain": "Wyślij ponownie",
+                "sendRecoveryLink": "Wyślij mi link",
+                "done": "Gotowe"
             },
             "signOut": {
                 "title": "Wylogować się?",

@@ -1,4 +1,5 @@
 import {
+    currentUserIdStore,
     identityStateStore,
     type OpenChat,
     type SignUpAvatar,
@@ -6,6 +7,7 @@ import {
     type UserSummary,
 } from "@client";
 import { afterAbandoned, referralCode, type ReferralLookup } from "./authFlow";
+import { signedUpWithRecoveryEmail } from "./recoveryEmail.svelte";
 
 // Sign-up and the sign-ins around it, for every tree that signs people in: src/web's AuthDialog
 // hosts (features/auth/signIn.ts) and the native tree's signed-out start. The account is the
@@ -81,7 +83,8 @@ async function signOutIfLeftWithoutAccount(
 
 /**
  * Makes the account (client.signUp: the passkey unless the identity has no account already, then
- * the account, and its photo uploaded when there's one). Once the account is asked for it's made
+ * the account, and its photo uploaded when there's one). A recovery email typed isn't a way to sign
+ * in yet: it's remembered for its owner to confirm. Once the account is asked for it's made
  * even if the host goes: a walk-away (abandonSignIn) waits for it.
  */
 export async function signUp(
@@ -95,6 +98,16 @@ export async function signUp(
     resumeSignIn();
     const signingUp = client.signUp(username, email, termsAccepted, signal, avatar);
     registration = signingUp;
+    // a recovery email typed is confirmed after, by its owner (recoveryEmail): never part of the
+    // sign-up, which is done by now
+    void signingUp.then(
+        (outcome) => {
+            if (outcome.kind === "success" && email !== undefined) {
+                signedUpWithRecoveryEmail(currentUserIdStore.value, email);
+            }
+        },
+        () => {},
+    );
     return signingUp.finally(() => {
         if (registration === signingUp) registration = undefined;
     });

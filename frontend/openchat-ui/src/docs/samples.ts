@@ -840,11 +840,11 @@ export const samples: Record<string, Record<string, unknown>> = {
         ? { type, id: 'k3m9q-demo1-lnk1d-cai', title: 'Passkey on this device', short: 'passkey on this device', used: 'Just linked' }
         : { type, id: '7hq2m-demo2-ne9kd-cai', title: 'Internet Identity', short: 'Internet Identity', used: 'Just linked' };
     },
-    onRequestEmailCode: () => wait(600),
-    // the demo code is 123456; anything else is rejected
-    onVerifyEmailCode: async (email: string, code: string) => {
+    // the demo link is "followed" a few seconds after it's sent
+    onLinkEmail: async (email: string, onSent: (code: string) => void) => {
       await wait(600);
-      if (code !== '123456') throw new Error('wrong code');
+      onSent('123');
+      await wait(4000);
       return { type: 'email' as const, id: email, title: email, short: 'email', used: 'Just linked' };
     },
     onUnlinkMethod: () => wait(400),

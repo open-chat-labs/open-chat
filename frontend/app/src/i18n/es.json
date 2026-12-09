@@ -1540,6 +1540,16 @@
         "linkIdentity": "Identidad del enlace",
         "linkTwoIdentities": "Ahora estamos listos para vincular las dos identidades.",
         "mismatch": "Esto no coincide con el principal con el que inició sesión actualmente. ¿Está seguro de que utilizó el mismo proveedor de autenticación?",
+        "recoveryEmail": {
+            "add": "Añade un correo de recuperación",
+            "confirm": "Confirma tu correo de recuperación",
+            "confirmWithPasskey": "Confirma con tu llave de acceso",
+            "explain": "Un correo de recuperación te permite volver a tu cuenta si pierdes tu forma de iniciar sesión. No se usa hasta que abras el enlace que enviamos a esa dirección.",
+            "followed": "Enlace abierto. Ahora confirma que eres tú, de la misma forma en que iniciaste sesión.",
+            "linked": "Tu correo de recuperación está confirmado. Con él puedes volver a tu cuenta.",
+            "oneMethod": "Solo tienes una forma de iniciar sesión. Si la pierdes, pierdes la cuenta.",
+            "sent": "Enviamos un enlace a {email}. Ábrelo en cualquier dispositivo para confirmar que la dirección es tuya."
+        },
         "proceed": "Proceder",
         "signIn_approver": "Inicie sesión con el proveedor de identidad que esté utilizando actualmente",
         "signIn_initiator": "Inicie sesión con el proveedor de identidad que desea vincular a su cuenta de OpenChat",
@@ -1955,7 +1965,7 @@
         "enterCode": "Introduzca el código de verificación",
         "link_expired": "El enlace sólo es válido durante 5 minutos y ya ha caducado.",
         "link_invalid": "El enlace no es válido.",
-        "success": "¡Éxito! Ya has iniciado sesión",
+        "success": "Enlace confirmado",
         "title": "Iniciar sesión con enlace de correo electrónico"
     },
     "makeGroupPrivate": "Hacer que el grupo sea privado",
@@ -2224,7 +2234,9 @@
                 "firstChat": "Empieza tu primer chat",
                 "firstChatSub": "Busca a alguien por nombre o @usuario",
                 "chit": "Reclama tu primer CHIT",
-                "chitSub": "Puntos por pasarte cada día"
+                "chitSub": "Puntos por pasarte cada día",
+                "recovery": "Añade un correo de recuperación",
+                "recoverySub": "Para que puedas volver si pierdes tu llave de acceso"
             }
         },
         "composer": {
@@ -2680,7 +2692,11 @@
                 "sendLink": "Envíame un enlace de inicio de sesión",
                 "checkEmail": "Abre el enlace que enviamos a {email}. Comprueba que el código del correo coincide:",
                 "noSignIn": "Ninguna de tus formas de iniciar sesión funciona en este teléfono. Elimina tu cuenta desde la web.",
-                "deleting": "Eliminando tu cuenta…"
+                "deleting": "Eliminando tu cuenta…",
+                "recoveryCode": "Introduce este código en la página que se abre:",
+                "sendAgain": "Enviar de nuevo",
+                "sendRecoveryLink": "Envíame el enlace",
+                "done": "Listo"
             },
             "signOut": {
                 "title": "¿Cerrar sesión?",

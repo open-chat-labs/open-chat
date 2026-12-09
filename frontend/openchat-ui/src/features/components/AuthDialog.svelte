@@ -739,7 +739,7 @@
       {#if view === 'linked'}
         <div class="sent" role="status">
           <span class="sent-tile"><span class="sent-icon linked"></span></span>
-          <span class="sent-title">{t('ui.authDialog.linkedTitle')}</span>
+          <span class="sent-title">{t(linkResult === 'elsewhere' ? 'ui.authDialog.linkedElsewhereTitle' : 'ui.authDialog.linkedTitle')}</span>
           {#if linkResult === 'elsewhere'}<span class="sent-text">{t('ui.authDialog.linkedElsewhere')}</span>{/if}
         </div>
       {/if}

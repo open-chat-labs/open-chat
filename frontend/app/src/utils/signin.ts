@@ -77,7 +77,7 @@ export class EmailSigninHandler extends EventTarget {
         this.verificationCode = undefined;
 
         return this.client
-            .generateMagicLink(email, sessionKey)
+            .generateMagicLink(email, sessionKey, this.assumeIdentity)
             .then((response) => {
                 if (response.kind === "success") {
                     this.verificationCode = response.code;

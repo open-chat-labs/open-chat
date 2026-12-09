@@ -1540,6 +1540,16 @@
         "linkIdentity": "Collegamento Identità",
         "linkTwoIdentities": "Ora siamo pronti a collegare insieme le due identità.",
         "mismatch": "Questo non corrisponde all'entità con cui hai attualmente effettuato l'accesso. Sei sicuro di aver utilizzato lo stesso provider di autenticazione?",
+        "recoveryEmail": {
+            "add": "Aggiungi un'email di recupero",
+            "confirm": "Conferma la tua email di recupero",
+            "confirmWithPasskey": "Conferma con la tua passkey",
+            "explain": "Un'email di recupero ti fa rientrare nel tuo account se perdi il tuo metodo di accesso. Non è attiva finché non apri il link che le inviamo.",
+            "followed": "Link aperto. Ora conferma che sei tu, con il metodo che hai usato per accedere.",
+            "linked": "La tua email di recupero è confermata. Può farti rientrare nel tuo account.",
+            "oneMethod": "Hai un solo metodo di accesso. Se lo perdi, perdi l'account.",
+            "sent": "Abbiamo inviato un link a {email}. Aprilo, da qualsiasi dispositivo, per confermare che l'indirizzo è tuo."
+        },
         "proceed": "Procedere",
         "signIn_approver": "Accedi con il provider di identità che stai utilizzando attualmente",
         "signIn_initiator": "Accedi con il provider di identità che desideri collegare al tuo account OpenChat",
@@ -1955,7 +1965,7 @@
         "enterCode": "Inserisci il codice di verifica",
         "link_expired": "Il collegamento è valido solo per 5 minuti e ora è scaduto",
         "link_invalid": "Il collegamento non è valido",
-        "success": "Successo! Ora hai effettuato l'accesso",
+        "success": "Link confermato",
         "title": "Accedi con il collegamento e-mail"
     },
     "makeGroupPrivate": "Rendi il gruppo privato",
@@ -2224,7 +2234,9 @@
                 "firstChat": "Inizia la tua prima chat",
                 "firstChatSub": "Trova qualcuno per nome o @nomeutente",
                 "chit": "Riscatta il tuo primo CHIT",
-                "chitSub": "Punti per ogni giorno in cui passi"
+                "chitSub": "Punti per ogni giorno in cui passi",
+                "recovery": "Aggiungi un'email di recupero",
+                "recoverySub": "Così puoi rientrare se perdi la passkey"
             }
         },
         "composer": {
@@ -2680,7 +2692,11 @@
                 "sendLink": "Inviami un link di accesso via email",
                 "checkEmail": "Apri il link che abbiamo inviato a {email}. Controlla che il codice nell'email corrisponda:",
                 "noSignIn": "Nessuno dei tuoi metodi di accesso funziona su questo telefono. Elimina invece l'account dal sito web.",
-                "deleting": "Eliminazione dell'account…"
+                "deleting": "Eliminazione dell'account…",
+                "recoveryCode": "Inserisci questo codice nella pagina che si apre:",
+                "sendAgain": "Invia di nuovo",
+                "sendRecoveryLink": "Inviami il link via email",
+                "done": "Fatto"
             },
             "signOut": {
                 "title": "Disconnettersi?",

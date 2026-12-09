@@ -20214,26 +20214,37 @@
         "doc": "Create a passkey / sign in with II and link it (the host also confirms with the current method). Hidden without it."
       },
       {
-        "name": "onRequestEmailCode",
-        "type": "(email: string) => Promise<unknown>",
+        "name": "onLinkEmail",
+        "type": "(email: string, onSent: (code: string) => void, signal: AbortSignal) => Promise<SigninMethod>",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Email a one-time code to this address."
+        "doc": "Email a link to this address and link it once the link is followed (the host also confirms with the current method). onSent is called once the link is sent, with the code to enter on the page it opens; signal aborts when the user cancels. Hidden without it."
       },
       {
-        "name": "onVerifyEmailCode",
-        "type": "(email: string, code: string) => Promise<SigninMethod>",
+        "name": "emailToLink",
+        "type": "string",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Check the code and link the email."
+        "doc": "The address \"Add an email\" starts with."
+      },
+      {
+        "name": "oneSigninMethod",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The account has a single way to sign in: said under the lead text."
       },
       {
         "name": "onUnlinkMethod",

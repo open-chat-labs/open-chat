@@ -2,6 +2,7 @@
     import type { DelegationChain, ECDSAKeyIdentity } from "@icp-sdk/core/identity";
     import {
         AuthProvider,
+        currentUserIdStore,
         iconSize,
         selectedAuthProviderStore,
         type LinkedAuthenticationPrincipal,
@@ -14,6 +15,7 @@
         linkingPrincipal,
         signInWithAuthClient,
     } from "@src/logic/auth/identityLinking.svelte";
+    import { forgetRecoveryEmail } from "@src/logic/auth/recoveryEmail.svelte";
     import { getContext, onMount } from "svelte";
     import ArrowRightBoldOutline from "svelte-material-icons/ArrowRightBoldOutline.svelte";
     import LinkVariantPlus from "svelte-material-icons/LinkVariantPlus.svelte";
@@ -39,6 +41,8 @@
         explanations: ResourceKey[];
         iiPrincipal: string | undefined;
         linkInternetIdentity?: boolean;
+        // an address to add as a recovery email: the link is emailed to it straight away
+        recoveryEmail?: string;
         onProceed?: () => void;
         onClose?: () => void;
     }
@@ -47,6 +51,7 @@
         explanations,
         iiPrincipal = $bindable(),
         linkInternetIdentity = true,
+        recoveryEmail,
         onProceed,
         onClose,
     }: Props = $props();
@@ -83,6 +88,11 @@
     onMount(() => {
         client.getAuthenticationPrincipals().then((a) => (accounts = a));
         emailSigninHandler.addEventListener("email_signin_event", emailEvent);
+        if (recoveryEmail !== undefined) {
+            email = recoveryEmail;
+            step = "linking";
+            void loginProvider(AuthProvider.EMAIL);
+        }
         return () => {
             emailSigninHandler.removeEventListener("email_signin_event", emailEvent);
             emailSigninHandler.destroy();
@@ -94,7 +104,9 @@
             localError = "identity.failure.pollingError";
         }
 
-        if (ev instanceof EmailPollerSuccess) {
+        // one answer per link: the handler's polls overlap, and a second answer would be taken for
+        // the confirming sign-in and refused
+        if (ev instanceof EmailPollerSuccess && providerStep === "signing_in_with_email") {
             authComplete(AuthProvider.EMAIL, ev.detail);
         }
     }
@@ -180,7 +192,12 @@
     // Link the two identities that we have built together
     async function linkIdentities() {
         const outcome = await flow.link();
-        if (outcome.kind === "linked") onProceed?.();
+        if (outcome.kind !== "linked") return;
+        // an email typed when signing up needs no more confirming once the account has one
+        if (outcome.initiator.provider === AuthProvider.EMAIL) {
+            forgetRecoveryEmail($currentUserIdStore);
+        }
+        onProceed?.();
     }
 
     function reset() {
@@ -190,12 +207,27 @@
         step = "explain";
         flow.reset();
     }
+
+    // "Try again": the account's own sign-in that didn't go through (a dismissed passkey prompt) is
+    // asked for again where it was, keeping the link already followed; anything else starts over
+    function tryAgain() {
+        if (localError !== undefined && flow.error === undefined && substep.kind === "approver") {
+            localError = undefined;
+        } else {
+            reset();
+        }
+    }
 </script>
 
 <div class="header">
     <LinkVariantPlus size={$iconSize} color={"var(--txt)"} />
     <div class="title">
-        <Translatable resourceKey={i18nKey("identity.linkIdentity")} />
+        <Translatable
+            resourceKey={i18nKey(
+                recoveryEmail === undefined
+                    ? "identity.linkIdentity"
+                    : "identity.recoveryEmail.confirm",
+            )} />
     </div>
 </div>
 
@@ -275,6 +307,11 @@
                 {/await}
             </div>
         {:else if providerStep === "signing_in_with_email"}
+            {#if recoveryEmail !== undefined && verificationCode !== undefined}
+                <p class="info">
+                    <Translatable resourceKey={i18nKey("identity.recoveryEmail.sent", { email })} />
+                </p>
+            {/if}
             <EmailSigninFeedback
                 code={verificationCode}
                 polling={$emailSigninHandler}
@@ -291,7 +328,7 @@
         <Button secondary onClick={onClose}
             ><Translatable resourceKey={i18nKey("cancel")} /></Button>
         {#if error !== undefined}
-            <Button secondary onClick={reset}
+            <Button secondary onClick={tryAgain}
                 ><Translatable resourceKey={i18nKey("identity.tryAgain")} /></Button>
         {:else if step === "explain"}
             {#if linkInternetIdentity}

@@ -3,14 +3,14 @@ import { configKeys } from "@shared";
 import type { LocalScreen } from "../../router/locations";
 
 // The Getting started card at the top of the native Chats screen (native design notes §3.1): an
-// account's first 14 days, until the user closes it on this device. Three steps (the recovery
-// phrase step waits on a backend), each done by real state, and "You're all set" with a close
-// once all three are.
+// account's first 14 days, until the user closes it on this device. Four steps (the design's
+// recovery phrase step is a recovery email: a second way to sign in), each done by real state, and
+// "You're all set" with a close once all four are.
 
 /** An account is new for its first 14 days. */
 export const NEW_ACCOUNT_MS = 14 * 24 * 60 * 60 * 1000;
 
-export type GettingStartedStepId = "photo" | "first_chat" | "chit";
+export type GettingStartedStepId = "photo" | "first_chat" | "chit" | "recovery";
 
 export type GettingStartedStep = { id: GettingStartedStepId; done: boolean };
 
@@ -37,6 +37,12 @@ export const GETTING_STARTED_STEPS: Record<
         sub: "native.chats.gettingStarted.chitSub",
         screen: { kind: "chit" },
     },
+    recovery: {
+        icon: "mail",
+        label: "native.chats.gettingStarted.recovery",
+        sub: "native.chats.gettingStarted.recoverySub",
+        screen: { kind: "settings", page: "account" },
+    },
 };
 
 export type GettingStarted =
@@ -54,6 +60,8 @@ export type GettingStartedInputs = {
     /** Every chat the user has. */
     chats: () => Iterable<ChatSummary>;
     chit: Pick<ChitState, "maxStreak">;
+    /** How many ways to sign in the account has; undefined until that's known (not done). */
+    signInMethods: number | undefined;
 };
 
 /** The card: shown to an account under 14 days old that hasn't closed it here, with its steps. */
@@ -65,6 +73,8 @@ export function gettingStarted(inputs: GettingStartedInputs): GettingStarted {
         { id: "first_chat", done: sentInAnyChat(inputs.chats(), user.userId) },
         // a streak of at least a day: today's CHIT was claimed at least once
         { id: "chit", done: inputs.chit.maxStreak > 0 },
+        // a second way to sign in: the recovery email, or another method linked on the website
+        { id: "recovery", done: (inputs.signInMethods ?? 0) > 1 },
     ];
     const done = steps.filter((s) => s.done).length;
     return { kind: "shown", steps, done, allDone: done === steps.length };

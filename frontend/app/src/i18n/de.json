@@ -1540,6 +1540,16 @@
         "linkIdentity": "Link-Identität",
         "linkTwoIdentities": "Jetzt sind wir bereit, die beiden Identitäten miteinander zu verknüpfen.",
         "mismatch": "Dies stimmt nicht mit dem Principal überein, mit dem Sie derzeit angemeldet sind. Sind Sie sicher, dass Sie denselben Authentifizierungsanbieter verwendet haben?",
+        "recoveryEmail": {
+            "add": "Wiederherstellungs-E-Mail hinzufügen",
+            "confirm": "Wiederherstellungs-E-Mail bestätigen",
+            "confirmWithPasskey": "Mit deinem Passkey bestätigen",
+            "explain": "Mit einer Wiederherstellungs-E-Mail kommst du wieder in dein Konto, wenn du deine Anmeldemethode verlierst. Sie gilt erst, wenn du den Link öffnest, den wir dorthin senden.",
+            "followed": "Link geöffnet. Bestätige jetzt, dass du es bist, so wie du dich angemeldet hast.",
+            "linked": "Deine Wiederherstellungs-E-Mail ist bestätigt. Damit kommst du wieder in dein Konto.",
+            "oneMethod": "Du hast nur eine Anmeldemethode. Verlierst du sie, verlierst du das Konto.",
+            "sent": "Wir haben einen Link an {email} gesendet. Öffne ihn auf einem beliebigen Gerät, um zu bestätigen, dass die Adresse dir gehört."
+        },
         "proceed": "Fortfahren",
         "signIn_approver": "Melden Sie sich mit dem Identitätsanbieter an, den Sie aktuell verwenden",
         "signIn_initiator": "Melden Sie sich mit dem Identitätsanbieter an, den Sie mit Ihrem OpenChat-Konto verknüpfen möchten",
@@ -1955,7 +1965,7 @@
         "enterCode": "Geben Sie den Bestätigungscode ein",
         "link_expired": "Der Link ist nur 5 Minuten gültig und ist nun abgelaufen",
         "link_invalid": "Der Link ist ungültig",
-        "success": "Erfolg! Sie sind jetzt angemeldet.",
+        "success": "Link bestätigt",
         "title": "Mit E-Mail-Link anmelden"
     },
     "makeGroupPrivate": "Gruppe privat machen",
@@ -2224,7 +2234,9 @@
                 "firstChat": "Starte deinen ersten Chat",
                 "firstChatSub": "Finde jemanden per Name oder @Benutzername",
                 "chit": "Hol dir dein erstes CHIT",
-                "chitSub": "Punkte dafür, dass du jeden Tag vorbeischaust"
+                "chitSub": "Punkte dafür, dass du jeden Tag vorbeischaust",
+                "recovery": "Wiederherstellungs-E-Mail hinzufügen",
+                "recoverySub": "Damit du wieder reinkommst, wenn du deinen Passkey verlierst"
             }
         },
         "composer": {
@@ -2680,7 +2692,11 @@
                 "sendLink": "Anmeldelink per E-Mail senden",
                 "checkEmail": "Öffne den Link, den wir an {email} gesendet haben. Prüfe, ob der Code in der E-Mail übereinstimmt:",
                 "noSignIn": "Keine deiner Anmeldemethoden funktioniert auf diesem Telefon. Lösche dein Konto stattdessen auf der Website.",
-                "deleting": "Dein Konto wird gelöscht…"
+                "deleting": "Dein Konto wird gelöscht…",
+                "recoveryCode": "Gib diesen Code auf der Seite ein, die sich öffnet:",
+                "sendAgain": "Erneut senden",
+                "sendRecoveryLink": "Link per E-Mail senden",
+                "done": "Fertig"
             },
             "signOut": {
                 "title": "Abmelden?",
