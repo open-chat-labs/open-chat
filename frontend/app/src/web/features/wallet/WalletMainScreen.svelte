@@ -117,6 +117,12 @@
     import { swapAnswer, swapQuoteView, swapStepIndex } from "@src/logic/wallet/swapQuote";
     import QrScanDialog from "./QrScanDialog.svelte";
     import SavedAddressPicker from "./SavedAddressPicker.svelte";
+    import {
+        walletAskStep,
+        walletPageKey,
+        walletPageRequest,
+        walletUrlToken,
+    } from "./walletPageRequest";
     import { walletRequests } from "./walletRequests.svelte";
 
     type WalletMainProps = ComponentProps<typeof WalletMain>;
@@ -144,33 +150,6 @@
         return [...catalogue, walletToken(extra, price, tokenActions(extra, ctx))];
     });
 
-    // WalletMain follows the URL: a request each time it names another page (the panel's asks
-    // share the slot); none is left behind for the next wallet page. A page WalletMain moved to
-    // itself (and reported) isn't asked for again, which would reopen a flow already open
-    let reported: { view: string; token: string | null } | undefined;
-    $effect(() => {
-        const view =
-            region.view === "receive" ||
-            region.view === "send" ||
-            region.view === "swap" ||
-            region.view === "recipients"
-                ? region.view
-                : ledger === undefined
-                  ? "all"
-                  : "token";
-        const page = ledger;
-        untrack(() => {
-            if (reported?.view === view && reported.token === (page ?? null)) return;
-            walletRequests.send(page === undefined ? { view } : { view, token: page });
-        });
-    });
-    // a send's history, fetched again until it lists the send, stops when the wallet closes
-    const closed = new AbortController();
-    onDestroy(() => {
-        walletRequests.clear();
-        closed.abort();
-    });
-
     // the balances of the tokens the wallet lists, asked for as the page opens (the panel asks for
     // the same: the client shares the request, or answers from a recent one); the page waits for
     // them, so it never shows the welcome, an empty list or a balance of 0 while they're coming
@@ -182,6 +161,40 @@
             await Promise.all(ledgers.map((l) => client.refreshAccountBalance(l, true)));
             balancesKnown = true;
         });
+    });
+
+    // WalletMain follows the URL: a request each time it names another page (the panel's asks
+    // share the slot); none is left behind for the next wallet page. A page WalletMain moved to
+    // itself (and reported) isn't asked for again, which would reopen a flow already open. A flow
+    // naming a token waits until the wallet knows the token (and Send its balance), and a page is
+    // asked for once, not again as the balances change (walletPageRequest, walletAskStep, #10904)
+    let reported: { view: string; token: string | null } | undefined;
+    let asked: string | undefined;
+    const urlToken = $derived(walletUrlToken(ledger, $enhancedCryptoLookup, balancesKnown));
+    $effect(() => {
+        const view =
+            region.view === "receive" ||
+            region.view === "send" ||
+            region.view === "swap" ||
+            region.view === "recipients"
+                ? region.view
+                : ledger === undefined
+                  ? "all"
+                  : "token";
+        const page = ledger;
+        const ask = walletPageRequest(view, page, urlToken);
+        untrack(() => {
+            const reportedHere = reported?.view === view && reported.token === (page ?? null);
+            const step = walletAskStep(asked, walletPageKey(view, page), reportedHere, ask);
+            asked = step.asked;
+            if (step.send !== undefined) walletRequests.send(step.send);
+        });
+    });
+    // a send's history, fetched again until it lists the send, stops when the wallet closes
+    const closed = new AbortController();
+    onDestroy(() => {
+        walletRequests.clear();
+        closed.abort();
     });
 
     // the wallet's histories (WalletHistories): the shown token's, loaded when its page opens, and
