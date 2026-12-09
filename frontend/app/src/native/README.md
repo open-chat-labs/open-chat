@@ -106,9 +106,9 @@ native/
                      (GroupSettingsEditor: the shared UpdateGroupState, in SettingsEditorFrame:
                      a pinned Save, the questions a save can need, Discard changes); Bots and
                      webhooks and Stats are still placeholders; Create group (NewGroupScreen,
-                     new_group: Members, then Details), whose gates, rules and permissions are
-                     the same pages on its draft (NewGroupSettingsScreen, new_group_settings,
-                     newGroupDraft)
+                     new_group: Members, the people to invite in PeoplePicker, then Details),
+                     whose gates, rules and permissions are the same pages on its draft
+                     (NewGroupSettingsScreen, new_group_settings, newGroupDraft)
     communities/     the Communities tab's root (N8a, N8b): a community's preview or, for a member,
                      its page (CommunityHome: the header and its menu, the Threads row, the
                      channels and those not joined) with the switcher, strip ↔ sheet
@@ -126,7 +126,11 @@ native/
                      InvitePeople for the community; Channels (ChannelsPage: Edit channel is
                      group_settings, New channel is new_group with `channel`) and User groups
                      (UserGroupsPage, and a group's UserGroupScreen, user_group); Bots and
-                     webhooks and Stats are still placeholders
+                     webhooks and Stats are still placeholders. Create community
+                     (NewCommunityScreen, new_community, N8b: Details, Channels, Settings and
+                     Invite people, or the upsell; newCommunity.adapter), whose gates, rules and
+                     permissions are groupSettings' NewGroupSettingsScreen on its draft
+                     (new_community_settings)
     threads/         the followed threads of a scope (`?threads`, ThreadsScreen); a thread itself
                      is the conversation's screen for it (`thread`: ThreadPanel around its list
                      and composer)

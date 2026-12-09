@@ -3076,6 +3076,30 @@
                 "deleted": "{name} gelöscht",
                 "confirmDelete": "Löschen",
                 "people": "Community-Mitglieder"
+            },
+            "create": {
+                "title": "Neue Community",
+                "channelsTitle": "Kanäle",
+                "settingsTitle": "Einstellungen",
+                "inviteTitle": "Leute einladen",
+                "step": "{step} von {count}",
+                "nameNeeded": "Benenne deine Community",
+                "checkChannels": "Kanalnamen prüfen",
+                "create": "Community erstellen",
+                "createAndInvite": "Erstellen und {count} einladen",
+                "channelsIntro": "Jede Community braucht mindestens einen Kanal. Weitere kannst du später hinzufügen.",
+                "channelName": "Kanalname",
+                "removeChannel": "#{name} entfernen",
+                "channelLength": "Ein Kanalname hat {min} bis {max} Zeichen.",
+                "channelDuplicate": "Zwei Kanäle können nicht denselben Namen haben.",
+                "settingsNote": "Alles optional. Du kannst es später unter Verwalten ändern.",
+                "noneInvited": "Noch niemand eingeladen. Nach dem Erstellen kannst du auch einen Link teilen.",
+                "discardTitle": "Diese Community verwerfen?",
+                "created": "{name} erstellt",
+                "upsellTitle": "Communities brauchen Diamond",
+                "upsellBody": "Diamond-Mitglieder können Communities mit Kanälen, Toren und Benutzergruppen erstellen. Gruppen kannst du weiterhin kostenlos erstellen.",
+                "getDiamond": "Diamond holen",
+                "languageHelp": "In Erkunden wird nach Sprache gefiltert."
             }
         },
         "explore": {

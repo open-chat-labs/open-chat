@@ -3,8 +3,8 @@ import { expectMessage, sendText } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import type { User } from "../fixtures/users";
 
-// Communities and Explore (#10550 phase 3). Making a community needs a Diamond member, and v3
-// mobile can't make one yet, so specs make theirs through a Diamond member's client.
+// Communities and Explore (#10550 phase 3). Making a community needs a Diamond member: specs about
+// something else make theirs through a Diamond member's client.
 
 const unique = (label: string) =>
     `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -119,6 +119,50 @@ test(
         // the server's communities, in the rail once the page loads again
         await owner.page.goto("/");
         await expect(owner.page.getByRole("button", { name, exact: true })).toHaveCount(1);
+    },
+);
+
+// #10375 invariant 12: a community made on a phone has the channels named on its Channels step
+// and invites the people picked on its Invite step
+test(
+    "a community made on a phone has the channels named, and reaches the person invited",
+    { tag: "@mobile-only" },
+    async ({ users, pair }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { b, nameB } = pair;
+        const name = unique("phone made");
+        // the switcher, where Create is, is on a community's page
+        const first = await createCommunity(owner, unique("first"));
+        await owner.page.goto(`/community/${first}`);
+        await owner.page.getByRole("button", { name: "Expand communities" }).click();
+        await owner.page.getByRole("button", { name: "Create", exact: true }).click();
+
+        await owner.page.getByPlaceholder("Community name").fill(name);
+        await owner.page.getByRole("button", { name: "Next" }).click();
+        await owner.page.getByRole("button", { name: "Add channel" }).click();
+        await owner.page.getByPlaceholder("Channel name").nth(1).fill("Book club");
+        await owner.page.getByRole("button", { name: "Next" }).click();
+        await owner.page.getByRole("button", { name: "Next" }).click();
+        await owner.page.getByPlaceholder("Search name or @username").fill(nameB);
+        await owner.page.getByText(nameB).first().click();
+        await owner.page.getByRole("button", { name: "Create and invite 1" }).click();
+
+        // making a community installs its canister, which a busy replica takes its time over
+        await expect(owner.page).toHaveURL(new RegExp(`/community/(?!${first})[^/]+`), {
+            timeout: 90_000,
+        });
+        // the server's channels, once the page loads again
+        await owner.page.reload();
+        await expect(
+            owner.page.getByRole("button", { name: /^#?General\b/ }).first(),
+        ).toBeVisible();
+        await expect(
+            owner.page.getByRole("button", { name: /^#?Book club\b/ }).first(),
+        ).toBeVisible();
+
+        // an invite comes as OpenChatBot's message, naming the community
+        await b.page.goto("/");
+        await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toContainText(name);
     },
 );
 

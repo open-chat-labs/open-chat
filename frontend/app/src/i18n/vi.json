@@ -3076,6 +3076,30 @@
                 "deleted": "Đã xóa {name}",
                 "confirmDelete": "Xóa",
                 "people": "Thành viên cộng đồng"
+            },
+            "create": {
+                "title": "Cộng đồng mới",
+                "channelsTitle": "Kênh",
+                "settingsTitle": "Cài đặt",
+                "inviteTitle": "Mời mọi người",
+                "step": "{step}/{count}",
+                "nameNeeded": "Đặt tên cho cộng đồng",
+                "checkChannels": "Kiểm tra tên kênh",
+                "create": "Tạo cộng đồng",
+                "createAndInvite": "Tạo và mời {count} người",
+                "channelsIntro": "Mỗi cộng đồng cần ít nhất một kênh. Bạn có thể thêm sau.",
+                "channelName": "Tên kênh",
+                "removeChannel": "Xóa #{name}",
+                "channelLength": "Tên kênh dài từ {min} đến {max} ký tự.",
+                "channelDuplicate": "Hai kênh không thể trùng tên.",
+                "settingsNote": "Đều không bắt buộc. Bạn có thể đổi sau trong Quản lý.",
+                "noneInvited": "Chưa mời ai. Bạn cũng có thể chia sẻ liên kết sau khi tạo.",
+                "discardTitle": "Bỏ cộng đồng này?",
+                "created": "Đã tạo {name}",
+                "upsellTitle": "Cộng đồng cần Diamond",
+                "upsellBody": "Thành viên Diamond có thể tạo cộng đồng có kênh, điều kiện tham gia và nhóm người dùng. Bạn vẫn có thể tạo nhóm miễn phí.",
+                "getDiamond": "Nhận Diamond",
+                "languageHelp": "Mọi người lọc Khám phá theo ngôn ngữ."
             }
         },
         "explore": {

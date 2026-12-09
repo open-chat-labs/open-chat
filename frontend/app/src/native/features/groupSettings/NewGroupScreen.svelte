@@ -1,8 +1,6 @@
 <!-- Create group (native plan 11, Design Notes §3.7), pushed from the Chats tab's menu and New
      chat: two steps on one screen, Back (the header's or Android's) going a step back.
-     Members: a search by name or @username (the library's Field), the people picked as wrapping
-     chips in place of "No one invited yet", a divider, then the people the user has DMs with
-     (Suggested) or, searching, everyone found, as checkbox rows (details' InviteRow). Details:
+     Members: the people to invite (PeoplePicker), "No one invited yet" until there are. Details:
      GeneralPage (photo, name, description, and the Settings card: Public group, Message history,
      Disappearing messages as the TimedToggle) with the card's links to Access gates, Rules and
      Permissions, the pages Manage has, pushed over this screen on the same draft
@@ -18,29 +16,18 @@
      creating one they may not make says why (the web's channelVisibilityProblem). -->
 <script lang="ts">
     import {
-        allUsersStore,
         channelVisibilityProblem,
         communitiesStore,
-        currentUserIdStore,
-        directChatUsers,
         isDiamondStore,
         routeForChatIdentifier,
-        serverDirectChatsStore,
-        ownUserAvatarUrl,
         type OpenChat,
         type UserSummary,
     } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
-    import Field from "@openchat/ui/src/lib/components/Field.svelte";
-    import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
-    import UserChip from "@openchat/ui/src/lib/components/UserChip.svelte";
     import NativeAlert from "@openchat/ui/src/native/NativeAlert.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import SettingsLink from "@openchat/ui/src/native/SettingsLink.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
-    import { searchTerm } from "@src/logic/chats/chatSearch";
-    import { TermSearch } from "@src/logic/chats/termSearch.svelte";
-    import { senderColor } from "@src/logic/conversation/messageRow";
     import { UpdateGroupState } from "@src/logic/groupOrCommunity/group.svelte";
     import { navigate } from "@src/utils/navigation";
     import { getContext, onDestroy, onMount, tick, untrack } from "svelte";
@@ -50,17 +37,15 @@
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenProps } from "../app/screens";
     import { manageRows } from "../details/details.adapter";
-    import { chipName } from "../details/invite.adapter";
-    import InviteRow from "../details/InviteRow.svelte";
     import GeneralPage from "./GeneralPage.svelte";
     import { holdNewGroup, newChannelCandidate, newChannelVisibility } from "./newGroupDraft";
+    import PeoplePicker from "./PeoplePicker.svelte";
     import {
         draftSavable,
         newGroupEntered,
         rulesProblem,
         rulesProblemKey,
         gatesSummary,
-        invitable,
         permissionsSummary,
         rulesSummary,
     } from "./settings.adapter";
@@ -102,38 +87,12 @@
 
     // ---- Members
 
-    const me = $derived($currentUserIdStore);
-    let query = $state("");
-    const term = $derived(searchTerm(query));
-    const people = new TermSearch((term) => client.searchUsers(term, 20));
-    onDestroy(() => people.dispose());
-
-    function onInput(next: string) {
-        query = next;
-        people.set(searchTerm(next));
-    }
-
-    const suggested = $derived(
-        directChatUsers($serverDirectChatsStore, $allUsersStore).filter((u) => invitable(u, me)),
-    );
-    const found = $derived.by((): UserSummary[] => {
-        const results = people.results;
-        return results.kind === "found" && results.term === term
-            ? results.found.filter((u) => invitable(u, me))
-            : [];
-    });
-    const searching = $derived(term !== "" && people.results.kind === "searching");
-    const shown = $derived(term === "" ? suggested : found);
-
     const picks = $derived(editor.candidateUsers);
-    const picked = (userId: string) => picks.some((u) => u.userId === userId);
 
     function toggle(user: UserSummary) {
-        if (picked(user.userId)) editor.deleteMember(user);
+        if (picks.some((u) => u.userId === user.userId)) editor.deleteMember(user);
         else editor.addMember(user);
     }
-
-    const displayName = (user: UserSummary) => user.displayName ?? user.username;
 
     // ---- Details: the Settings card's links to the pages Manage has, on this draft
 
@@ -240,55 +199,10 @@
         onBack={back} />
 
     {#if step === "members"}
-        <div class="field">
-            <Field
-                placeholder={$_("native.invite.search")}
-                value={query}
-                onInput={(e) => onInput(e.currentTarget.value)}
-                onClear={() => onInput("")}
-                showShortcut={false} />
-        </div>
-
-        <div class="chips">
-            {#each picks as user (user.userId)}
-                <UserChip
-                    label={chipName(displayName(user), user.username)}
-                    photoUrl={ownUserAvatarUrl(user)}
-                    color={senderColor(user.userId)}
-                    onRemove={() => toggle(user)} />
-            {:else}
-                <span class="placeholder">
-                    <span class="placeholder-icon" aria-hidden="true"></span>
-                    {$_("native.groupSettings.create.noneInvited")}
-                </span>
-            {/each}
-        </div>
-
-        <div class="list" {@attach aboveKeyboard()}>
-            <span class="label">
-                {$_(term === "" ? "native.invite.suggested" : "native.invite.results")}
-                {#if searching}<Spinner size={12} />{/if}
-            </span>
-            {#each shown as user (user.userId)}
-                <InviteRow
-                    name={displayName(user)}
-                    sub={`@${user.username}`}
-                    photoUrl={ownUserAvatarUrl(user)}
-                    color={senderColor(user.userId)}
-                    end={{ kind: "check", on: picked(user.userId), onToggle: () => toggle(user) }} />
-            {:else}
-                {#if !searching}
-                    <span class="hint">
-                        <span class="hint-icon" aria-hidden="true"></span>
-                        {$_(
-                            term === ""
-                                ? "native.invite.searchHint"
-                                : "native.groupSettings.create.noMatches",
-                        )}
-                    </span>
-                {/if}
-            {/each}
-        </div>
+        <PeoplePicker
+            {picks}
+            onToggle={toggle}
+            none={$_("native.groupSettings.create.noneInvited")} />
     {:else}
         <div class="body" {@attach aboveKeyboard()}>
             <GeneralPage
@@ -356,79 +270,11 @@
     onClose={() => (discarding = false)} />
 
 <style lang="scss">
-    @use "@openchat/ui/src/lib/styles/mixins" as *;
-
     .new-group {
         display: flex;
         flex-direction: column;
         height: 100%;
         min-height: 0;
-    }
-
-    .field {
-        flex: none;
-        padding: var(--space-4) var(--space-16) var(--space-10);
-    }
-
-    // the picks, wrapping, or the placeholder in their place; the divider under them
-    .chips {
-        flex: none;
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-6);
-        min-height: 36px;
-        max-height: 30%;
-        overflow-y: auto;
-        padding: 0 var(--space-16) var(--space-12);
-        box-shadow: inset 0 -1px 0 var(--line-1);
-    }
-
-    .placeholder {
-        display: flex;
-        align-items: center;
-        gap: var(--space-8);
-        min-height: 36px;
-        font: var(--weight-medium) text-size(14px) / 1.3 var(--font-sans);
-        color: var(--ink-4);
-    }
-
-    .placeholder-icon {
-        @include icon(users, 16px, var(--ink-4));
-    }
-
-    .list {
-        flex: 1;
-        min-height: 0;
-        overflow-y: auto;
-        scrollbar-width: none;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-6);
-        padding: 14px var(--space-16) var(--space-24);
-    }
-
-    .label {
-        display: flex;
-        align-items: center;
-        gap: var(--space-8);
-        padding: var(--space-8) var(--space-4) var(--space-2);
-        font: var(--weight-semibold) text-size(12px) / 1.2 var(--font-sans);
-        color: var(--ink-4);
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-    }
-
-    .hint {
-        display: flex;
-        align-items: center;
-        gap: var(--space-8);
-        padding: var(--space-16) var(--space-4);
-        font: var(--weight-regular) text-size(14px) / 1.5 var(--font-sans);
-        color: var(--ink-4);
-    }
-
-    .hint-icon {
-        @include icon(search, 16px, var(--ink-4));
     }
 
     .body {

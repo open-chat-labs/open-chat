@@ -3076,6 +3076,30 @@
                 "deleted": "تم حذف {name}",
                 "confirmDelete": "حذف",
                 "people": "أعضاء المجتمع"
+            },
+            "create": {
+                "title": "مجتمع جديد",
+                "channelsTitle": "القنوات",
+                "settingsTitle": "الإعدادات",
+                "inviteTitle": "دعوة أشخاص",
+                "step": "{step} من {count}",
+                "nameNeeded": "سمِّ مجتمعك",
+                "checkChannels": "تحقق من أسماء القنوات",
+                "create": "إنشاء المجتمع",
+                "createAndInvite": "إنشاء ودعوة {count}",
+                "channelsIntro": "يحتاج كل مجتمع إلى قناة واحدة على الأقل. يمكنك إضافة المزيد لاحقًا.",
+                "channelName": "اسم القناة",
+                "removeChannel": "إزالة #{name}",
+                "channelLength": "يتكون اسم القناة من {min} إلى {max} حرفًا.",
+                "channelDuplicate": "لا يمكن أن تحمل قناتان الاسم نفسه.",
+                "settingsNote": "كلها اختيارية. يمكنك تغييرها لاحقًا من الإدارة.",
+                "noneInvited": "لم تتم دعوة أحد بعد. يمكنك أيضًا مشاركة رابط بعد إنشائه.",
+                "discardTitle": "تجاهل هذا المجتمع؟",
+                "created": "تم إنشاء {name}",
+                "upsellTitle": "المجتمعات تتطلب Diamond",
+                "upsellBody": "يمكن لأعضاء Diamond إنشاء مجتمعات بقنوات وبوابات ومجموعات مستخدمين. لا يزال بإمكانك إنشاء مجموعات مجانًا.",
+                "getDiamond": "احصل على Diamond",
+                "languageHelp": "يصفّي الناس الاستكشاف حسب اللغة."
             }
         },
         "explore": {

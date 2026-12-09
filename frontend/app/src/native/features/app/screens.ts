@@ -205,7 +205,11 @@ export const screens: Screens = {
     user_group: () => import("../communitySettings/UserGroupScreen.svelte"),
 
     // Create community, from the Communities switcher's sheet (N8b)
-    new_community: undefined,
+    new_community: () => import("../communitySettings/NewCommunityScreen.svelte"),
+
+    // Create community's gates, rules and permissions, from its Settings step (N8b): Create
+    // group's pages on its draft
+    new_community_settings: () => import("../groupSettings/NewGroupSettingsScreen.svelte"),
 };
 
 /**

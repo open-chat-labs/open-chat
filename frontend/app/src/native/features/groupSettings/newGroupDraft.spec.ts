@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { UpdateCommunityState } from "@src/logic/groupOrCommunity/community.svelte";
 import { UpdateGroupState } from "@src/logic/groupOrCommunity/group.svelte";
 import {
     defaultChatPermissions,
@@ -13,9 +14,11 @@ import {
     type CommunityPermissionRole,
 } from "@client";
 import {
+    holdNewCommunity,
     holdNewGroup,
     newChannelCandidate,
     newChannelVisibility,
+    newCommunityDraft,
     newGroupDraft,
 } from "./newGroupDraft";
 
@@ -54,6 +57,20 @@ describe("Create group's draft", () => {
         expect(newGroupDraft()).toBe(first);
         releaseFirst();
         expect(newGroupDraft()).toBeUndefined();
+    });
+
+    // #10375 invariant 12: Create community's Settings step pages edit the draft it creates, even
+    // with a Create group open on another tab
+    test("invariant 12: Create community's pages get its draft, not an open Create group's", () => {
+        const group = new UpdateGroupState();
+        const community = new UpdateCommunityState();
+        const releaseCommunity = holdNewCommunity(community);
+        const releaseGroup = holdNewGroup(group);
+        expect(newCommunityDraft()).toBe(community);
+        expect(newGroupDraft()).toBe(group);
+        releaseGroup();
+        releaseCommunity();
+        expect(newCommunityDraft()).toBeUndefined();
     });
 });
 

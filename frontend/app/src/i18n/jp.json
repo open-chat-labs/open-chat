@@ -3076,6 +3076,30 @@
                 "deleted": "{name} を削除しました",
                 "confirmDelete": "削除",
                 "people": "コミュニティのメンバー"
+            },
+            "create": {
+                "title": "新しいコミュニティ",
+                "channelsTitle": "チャンネル",
+                "settingsTitle": "設定",
+                "inviteTitle": "メンバーを招待",
+                "step": "{step} / {count}",
+                "nameNeeded": "コミュニティに名前を付けてください",
+                "checkChannels": "チャンネル名を確認してください",
+                "create": "コミュニティを作成",
+                "createAndInvite": "作成して {count} 人を招待",
+                "channelsIntro": "コミュニティには少なくとも1つのチャンネルが必要です。あとから追加できます。",
+                "channelName": "チャンネル名",
+                "removeChannel": "#{name} を削除",
+                "channelLength": "チャンネル名は {min}〜{max} 文字です。",
+                "channelDuplicate": "同じ名前のチャンネルは作れません。",
+                "settingsNote": "すべて任意です。あとから「管理」で変更できます。",
+                "noneInvited": "まだ誰も招待していません。作成後にリンクを共有することもできます。",
+                "discardTitle": "このコミュニティを破棄しますか？",
+                "created": "{name} を作成しました",
+                "upsellTitle": "コミュニティにはダイヤモンドが必要です",
+                "upsellBody": "ダイヤモンド会員は、チャンネル、ゲート、ユーザーグループのあるコミュニティを作成できます。グループは引き続き無料で作成できます。",
+                "getDiamond": "ダイヤモンドを入手",
+                "languageHelp": "「探索」は言語で絞り込まれます。"
             }
         },
         "explore": {

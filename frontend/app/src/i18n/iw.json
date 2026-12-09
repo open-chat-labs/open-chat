@@ -3076,6 +3076,30 @@
                 "deleted": "{name} נמחקה",
                 "confirmDelete": "מחיקה",
                 "people": "חברי הקהילה"
+            },
+            "create": {
+                "title": "קהילה חדשה",
+                "channelsTitle": "ערוצים",
+                "settingsTitle": "הגדרות",
+                "inviteTitle": "הזמנת אנשים",
+                "step": "{step} מתוך {count}",
+                "nameNeeded": "תנו שם לקהילה",
+                "checkChannels": "בדקו את שמות הערוצים",
+                "create": "יצירת קהילה",
+                "createAndInvite": "יצירה והזמנת {count}",
+                "channelsIntro": "כל קהילה צריכה לפחות ערוץ אחד. אפשר להוסיף עוד אחר כך.",
+                "channelName": "שם הערוץ",
+                "removeChannel": "הסרת #{name}",
+                "channelLength": "שם ערוץ הוא בין {min} ל-{max} תווים.",
+                "channelDuplicate": "לשני ערוצים לא יכול להיות אותו שם.",
+                "settingsNote": "הכול אופציונלי. אפשר לשנות אחר כך בניהול.",
+                "noneInvited": "עדיין לא הוזמן אף אחד. אפשר גם לשתף קישור אחרי היצירה.",
+                "discardTitle": "לבטל את הקהילה הזו?",
+                "created": "{name} נוצרה",
+                "upsellTitle": "קהילות דורשות Diamond",
+                "upsellBody": "חברי Diamond יכולים ליצור קהילות עם ערוצים, שערים וקבוצות משתמשים. עדיין אפשר ליצור קבוצות בחינם.",
+                "getDiamond": "קבלת Diamond",
+                "languageHelp": "אנשים מסננים את 'גילוי' לפי שפה."
             }
         },
         "explore": {

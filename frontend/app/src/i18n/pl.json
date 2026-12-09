@@ -3076,6 +3076,30 @@
                 "deleted": "Usunięto {name}",
                 "confirmDelete": "Usuń",
                 "people": "Członkowie społeczności"
+            },
+            "create": {
+                "title": "Nowa społeczność",
+                "channelsTitle": "Kanały",
+                "settingsTitle": "Ustawienia",
+                "inviteTitle": "Zaproś ludzi",
+                "step": "{step} z {count}",
+                "nameNeeded": "Nazwij swoją społeczność",
+                "checkChannels": "Sprawdź nazwy kanałów",
+                "create": "Utwórz społeczność",
+                "createAndInvite": "Utwórz i zaproś {count}",
+                "channelsIntro": "Każda społeczność potrzebuje co najmniej jednego kanału. Więcej możesz dodać później.",
+                "channelName": "Nazwa kanału",
+                "removeChannel": "Usuń #{name}",
+                "channelLength": "Nazwa kanału ma od {min} do {max} znaków.",
+                "channelDuplicate": "Dwa kanały nie mogą mieć tej samej nazwy.",
+                "settingsNote": "Wszystko opcjonalne. Możesz to zmienić później w Zarządzaj.",
+                "noneInvited": "Nikt jeszcze nie został zaproszony. Po utworzeniu możesz też udostępnić link.",
+                "discardTitle": "Odrzucić tę społeczność?",
+                "created": "Utworzono {name}",
+                "upsellTitle": "Społeczności wymagają Diamond",
+                "upsellBody": "Członkowie Diamond mogą tworzyć społeczności z kanałami, bramkami i grupami użytkowników. Grupy nadal możesz tworzyć za darmo.",
+                "getDiamond": "Zdobądź Diamond",
+                "languageHelp": "W Odkrywaj filtruje się według języka."
             }
         },
         "explore": {

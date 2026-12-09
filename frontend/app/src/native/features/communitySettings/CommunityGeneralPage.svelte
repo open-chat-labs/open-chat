@@ -5,7 +5,8 @@
      the language, picked in the language sheet (start's, one language); and the Settings card's
      Public community, the owner's (`readOnly` "visibility", a fact for an admin). A community has no
      history or disappearing messages. All of it edits the draft (`editor`, the shared
-     UpdateCommunityState) until it's saved. -->
+     UpdateCommunityState) until it's saved. Create community's Details step (`creating`) is the
+     same page without Public, which is on its Settings step, as the plan's steps have it. -->
 <script lang="ts">
     import { supportedLanguagesByCode } from "@i18n/i18n";
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
@@ -43,9 +44,11 @@
         /** The swatch behind the photo while it has none. */
         color: Swatch;
         context: ScreenContext;
+        /** Create community's Details: Public is on its Settings step. */
+        creating?: boolean;
     };
 
-    let { editor, readOnly, color, context }: Props = $props();
+    let { editor, readOnly, color, context, creating = false }: Props = $props();
 
     const overlays = untrack(() => context.overlays);
     const community = $derived(editor.candidateCommunity);
@@ -199,10 +202,13 @@
         <SettingsLink
             label={$_("native.community.language")}
             value={language}
+            help={creating ? $_("native.communitySettings.create.languageHelp") : ""}
             onClick={() => {
                 if (!editor.busy) languages = true;
             }} />
-        {#if readOnly.includes("visibility")}
+        {#if creating}
+            <!-- on Create community's Settings step -->
+        {:else if readOnly.includes("visibility")}
             <FactRow
                 label={$_("native.communitySettings.public")}
                 value={$_(community.public ? "access.public" : "access.private")} />

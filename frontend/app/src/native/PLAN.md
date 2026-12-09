@@ -193,7 +193,19 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   `lib/swapOffer`; the forms are `CryptoTransferForm`, `PrizeForm` and `SwapOfferForm`. What it
   left: a new attachment replaces a staged payment without asking (the web asks,
   `replaceNeedsConfirm`), and the chip's token face is a letter, not the token's logo (both trees).
-- **Next:** the screens. N8b's Create community and N7's community pages can start now that N8a is in.
+- **Built:** N8b Explore, preview, join and create community
+  ([#10375](https://github.com/open-chat-labs/open-chat/issues/10375)), to the plan's 12, one PR
+  each: the join bar (#10535), the requirements sheet (#10536), the community preview (#10542),
+  Explore (#10543) and Create community. Create community is the prototype's four steps on one
+  screen (Details, Channels, Settings, Invite people) with desktop's rules: Edit community's page
+  without Public for the Details, the channels the backend accepts (3 to 40 characters, none the
+  same ignoring case, `newCommunity.adapter`), Public and Create group's gates, rules and
+  permissions pages on its draft for the Settings, and Create group's people picker. Only a
+  Diamond member gets the steps: anyone else gets the upsell, without Get Diamond in an app store
+  build. The name isn't checked as it's typed (there's no API for it): a taken one fails the
+  create. What it left: Create is only in the switcher, as the prototype draws it, and someone
+  with no community has no switcher.
+- **Next:** N7's Bots and webhooks and Stats, then the cutover (N15).
 
 ## Workstreams
 
