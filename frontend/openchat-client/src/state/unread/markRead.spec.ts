@@ -626,6 +626,105 @@ describe("mark messages read", () => {
             tracker.stop();
         });
 
+        test("sendNow sends at once, settles when the server answers, and the loop carries on", async () => {
+            let answer = () => {};
+            const send = vi.fn(
+                (_: MarkReadRequest): Promise<MarkReadResponse> =>
+                    send.mock.calls.length === 1
+                        ? new Promise((r) => {
+                              answer = () => r("success");
+                          })
+                        : Promise.resolve("success"),
+            );
+            const tracker = new MessageReadTracker();
+            tracker.start({ sendMarkReadRequest: send }, true);
+            tracker.markReadUpTo({ chatId: abcId }, 3);
+            let settled = false;
+            const sent = tracker.sendNow().then(() => {
+                settled = true;
+            });
+            expect(send).toHaveBeenCalledTimes(1);
+            expect(send.mock.calls[0][0]).toEqual([
+                { chatId: abcId, readUpTo: 3, threads: [], dateReadPinned: undefined },
+            ]);
+            // the answer comes 4s in, so the loop's first timer (due at 10s) would fire before
+            // one rescheduled 10s after the answer
+            await vi.advanceTimersByTimeAsync(4000);
+            expect(settled).toBe(false);
+            expect(send).toHaveBeenCalledTimes(1);
+            answer();
+            await sent;
+            // the loop's timer was replaced, not doubled: its next turn is 10s after the answer
+            await vi.advanceTimersByTimeAsync(9999);
+            expect(send).toHaveBeenCalledTimes(1);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(send).toHaveBeenCalledTimes(2);
+            tracker.stop();
+        });
+
+        test("sendNow waits for a send on its way, and a sendSoon during its own send still goes a second later", async () => {
+            const answers: (() => void)[] = [];
+            const send = vi.fn(
+                (_: MarkReadRequest): Promise<MarkReadResponse> =>
+                    new Promise((r) => {
+                        answers.push(() => r("success"));
+                    }),
+            );
+            const tracker = new MessageReadTracker();
+            tracker.start({ sendMarkReadRequest: send }, true);
+            tracker.markReadUpTo({ chatId: abcId }, 3);
+            // the loop's send is on its way
+            await vi.advanceTimersByTimeAsync(10000);
+            expect(send).toHaveBeenCalledTimes(1);
+            let settled = false;
+            const sent = tracker.sendNow().then(() => {
+                settled = true;
+            });
+            await vi.advanceTimersByTimeAsync(0);
+            // no second send while the first is on its way
+            expect(send).toHaveBeenCalledTimes(1);
+            answers[0]();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(send).toHaveBeenCalledTimes(2);
+            // a reply confirmed while sendNow's send is on its way
+            tracker.sendSoon();
+            answers[1]();
+            await sent;
+            expect(settled).toBe(true);
+            await vi.advanceTimersByTimeAsync(999);
+            expect(send).toHaveBeenCalledTimes(2);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(send).toHaveBeenCalledTimes(3);
+            answers[2]();
+            tracker.stop();
+        });
+
+        test("sendNow settles when the send fails", async () => {
+            const send = vi.fn(
+                (_: MarkReadRequest): Promise<MarkReadResponse> => Promise.reject(new Error("x")),
+            );
+            vi.spyOn(console, "log").mockImplementation(() => {});
+            const tracker = new MessageReadTracker();
+            tracker.start({ sendMarkReadRequest: send }, true);
+            tracker.markReadUpTo({ chatId: abcId }, 3);
+            await expect(tracker.sendNow()).resolves.toBeUndefined();
+            tracker.stop();
+        });
+
+        test("sendNow sends nothing when stopped, or when nothing was read", async () => {
+            const send = vi.fn(
+                (_: MarkReadRequest): Promise<MarkReadResponse> => Promise.resolve("success"),
+            );
+            const tracker = new MessageReadTracker();
+            tracker.start({ sendMarkReadRequest: send }, true);
+            await tracker.sendNow();
+            expect(send).not.toHaveBeenCalled();
+            tracker.markReadUpTo({ chatId: abcId }, 3);
+            tracker.stop();
+            await tracker.sendNow();
+            expect(send).not.toHaveBeenCalled();
+        });
+
         test("started twice, it runs once", async () => {
             const send = vi.fn(
                 (_: MarkReadRequest): Promise<MarkReadResponse> => Promise.resolve("success"),

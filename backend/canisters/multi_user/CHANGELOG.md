@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- Archiving a channel the user hasn't read anything in adds it to their record of the community, rather than failing ([#10936](https://github.com/open-chat-labs/open-chat/pull/10936))
 - Validate the amount plus ledger fee of a P2P swap offer ([#10924](https://github.com/open-chat-labs/open-chat/pull/10924))
 
 ## [[2.0.2244](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2244-multi_user)] - 2026-12-02
