@@ -1815,3 +1815,10 @@
 - No props changed, so `meta.json` is as it was.
 - Used by the app: the web wallet's Recipients (v3 web UI polish, #10904; the app's `/wallet/send?token=` for a token you hold none of gets the same picker).
 - Not in the design export: to take back to it.
+
+## 2026-12-08 — SegmentedTabs: the plate follows the inline direction (#10923), by hand
+- `SegmentedTabs`: the sliding plate was placed by the picked tab's physical `offsetLeft` (`left: 0` and `translateX`). Right only for the direction the bar was measured in: when the page's direction flipped afterwards (the app sets `dir` from the locale, the docs page's Direction picker), nothing resized, so nothing measured it again, and the plate stayed on the old side, over another tab ("All" picked, the plate over "Unread"). The plate's place is now kept from the bar's inline start (`lib/tabPlate.ts`, new, specced: `platePlace`) and set as `inset-inline-start`, so it stays under its tab in either direction. The slide is on `inset-inline-start` in place of `transform` (a flip of direction doesn't slide; checked in Chromium, WebKit and Firefox).
+- No props changed, so `meta.json` is as it was.
+- Checked the other indicator controls: the native `TabBar`, `SettingsSegmented` (SegmentedTabs `sm`, fixed with it), and the profile, wallet and settings choices (`class:on` per item) draw their selection on the item itself, so they follow the direction already.
+- Used by the app: every SegmentedTabs in the web and native trees (the chat list's filters, threads, activity, wallet, members, settings rows); the old UIs don't use it.
+- Not in the design export, whose plate doesn't move: to take back to it.
