@@ -173,6 +173,9 @@
     // not kept once it has played: a transform left on the card (fill forwards) makes it the box its pages' fixed
     // popovers (the role picker) are placed in, so they land offset by the card's position and clipped by it
     animation: oc-dlg-in var(--duration-slow) var(--ease-out) backwards;
+    // its own stacking context, which the kept transform used to give it: its layers (Manage's discard confirm) stay
+    // above its pages' (z 70) without a transform
+    isolation: isolate;
   }
 
   .nav {
