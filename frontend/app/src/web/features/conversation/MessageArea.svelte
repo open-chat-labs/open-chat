@@ -10,6 +10,7 @@
         allServerChatsStore,
         allUsersStore,
         customEmojis,
+        draftRestoredStore,
         selectedServerChatStore,
         webhookUserIdsStore,
         anonUserStore,
@@ -201,6 +202,7 @@
         composerAttachment,
         composerContext,
         composerMention,
+        composerRestore,
         composerStartText,
     } from "@src/logic/composer/composerProps";
     import {
@@ -1690,12 +1692,6 @@
             if (applyShared(localUpdates.draftMessages, context, shared)) composerGeneration++;
         });
     });
-    // a message refused for the rules the user then turned down went back into this draft (#10900)
-    $effect(() =>
-        subscribe("draftRestored", (at) => {
-            if (messageContextsEqual(at, context)) composerGeneration++;
-        }),
-    );
 
     function confirmDelete() {
         const confirmed = deleting;
@@ -2420,6 +2416,7 @@
                                   : undefined,
                           }}
                     draft={composerStartText(draft)}
+                    restore={composerRestore($draftRestoredStore, context)}
                     typingNames={typingAt === "strip" ? typingNames : []}
                     {notice}
                     ephemeral={ephemeralView}

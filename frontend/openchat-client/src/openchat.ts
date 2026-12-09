@@ -611,6 +611,7 @@ import { recommendedGroupExclusions } from "./stores/recommendedGroupExclusions"
 import { captureRulesAcceptanceStore } from "./stores/rules";
 import { rulesAgreedOnJoiningStore } from "./stores/rulesAgreedOnJoining";
 import { rulesAcceptedInSessionStore } from "./stores/rulesAcceptedInSession";
+import { draftRestoredStore } from "./stores/draftRestored";
 import { groupCreation } from "./utils/groupCreation";
 import { CatchUpGate, eventWindowTarget } from "./utils/eventWindowTarget";
 import {
@@ -7835,9 +7836,9 @@ export class OpenChat {
 
     // A message sent from the composer, which the chat refused for the rules and the user then
     // turned down, goes back into the composer, out of the chat, as a send turned down before it
-    // went stays there (#10900): its text and reply (`draftForRulesDeclined`), and the composer
-    // starts again from them (`draftRestored`). Not if the composer has something in it since, or
-    // it isn't text: it stays failed, with its Retry.
+    // went stays there (#10900): its text and reply (`draftForRulesDeclined`), which the composer
+    // open there takes as it is (`draftRestoredStore`). Not if the draft has something in it since,
+    // or it isn't text: it stays failed, with its Retry.
     #rulesDeclinedBackToDraft(context: MessageContext, failed: Message) {
         if (this.#failedCopy(context, failed.messageId) !== "failed") return;
         const draft = draftForRulesDeclined(localUpdates.draftMessages.value.get(context), failed);
@@ -7850,7 +7851,11 @@ export class OpenChat {
         );
         localUpdates.draftMessages.setTextContent(context, draft.textContent);
         localUpdates.draftMessages.setReplyingTo(context, draft.replyingTo);
-        publish("draftRestored", context);
+        draftRestoredStore.update((last) => ({
+            context,
+            text: draft.textContent,
+            key: (last?.key ?? 0) + 1,
+        }));
     }
 
     // The selected chat's (or its community's) details, rules included, brought up to date by the

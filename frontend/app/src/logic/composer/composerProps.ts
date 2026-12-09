@@ -3,11 +3,14 @@ import {
     i18nKey,
     mentionCandidateKey,
     mentionName,
+    messageContextsEqual,
     type AttachmentContent,
+    type DraftRestored,
     type EnhancedReplyContext,
     type EventWrapper,
     type KlipyObject,
     type Message,
+    type MessageContext,
     type UserOrUserGroup,
     type UserSummary,
 } from "@client";
@@ -42,6 +45,23 @@ export function composerStartText(
 ): string {
     if (draft?.editingEvent !== undefined) return "";
     return draft?.textContent ?? "";
+}
+
+/**
+ * The text the composer open in `context` puts back in its box (`MessageComposer`'s `restore`):
+ * a message refused for the rules, which the user then turned down, gone back into this chat's (or
+ * thread's) draft (the client's `draftRestoredStore`, #10900). The composer takes it as it is,
+ * mounted, rather than starting again from the draft, so what it holds outside the draft (photos
+ * and videos picked, a voice take) stays. None if it went back somewhere else.
+ */
+export function composerRestore(
+    restored: DraftRestored | undefined,
+    context: MessageContext,
+): { key: number; text: string } | undefined {
+    if (restored === undefined || !messageContextsEqual(restored.context, context)) {
+        return undefined;
+    }
+    return { key: restored.key, text: restored.text };
 }
 
 /**

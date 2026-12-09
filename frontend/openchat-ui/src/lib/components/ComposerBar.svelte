@@ -70,6 +70,8 @@
     emojiActive?: ComposerProps['emojiActive'];
     onInputFocus?: ComposerProps['onInputFocus'];
     insert?: ComposerProps['insert'];
+    /** Text put back in the box (a send turned down after it went), passed to the composer (see MessageComposer). */
+    restore?: ComposerProps['restore'];
     /** The host's own editor in place of the text box, passed to the composer (see MessageComposer). */
     editor?: ComposerProps['editor'];
     /** The host's emoji for the picker, and what's picked from them, passed to the composer (see MessageComposer). */

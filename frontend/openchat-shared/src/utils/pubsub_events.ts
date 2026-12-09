@@ -116,9 +116,6 @@ export type PubSubEvents = {
     videoCallMessageUpdated: { chatId: ChatIdentifier; messageId: bigint };
     chatUpdated: MessageContext;
     sendingMessage: MessageContext;
-    // A message refused for the rules, which the user then turned down, went back into this chat's
-    // (or thread's) draft: its composer starts again from the draft (#10900)
-    draftRestored: MessageContext;
     sentMessage: {
         context: MessageContext;
         event: EventWrapper<Message>;
