@@ -292,7 +292,7 @@
   .video-meta {
     left: 8px;
     gap: 5px;
-    font: 500 text-size(11px) / 1 var(--font-mono);
+    font: 500 11px/1 var(--font-mono);
   }
 
   .video-icon {
@@ -302,7 +302,7 @@
   .on-media {
     right: 8px;
     gap: 4px;
-    font: 400 text-size(11px) / 1 var(--font-mono);
+    font: 400 11px/1 var(--font-mono);
   }
 
   .gif {

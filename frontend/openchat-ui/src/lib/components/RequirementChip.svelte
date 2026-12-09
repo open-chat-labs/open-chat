@@ -43,7 +43,7 @@
   .sm {
     height: 22px;
     padding: 0 8px;
-    font-size: var(--text-sm);
+    font-size: 11.5px;
   }
 
   .met {

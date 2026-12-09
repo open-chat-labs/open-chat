@@ -237,7 +237,7 @@
     padding: 0 8px;
     border-radius: 11px;
     background: var(--msg-chip);
-    font: 500 var(--text-sm) / 1 var(--font-sans);
+    font: 500 11.5px/1 var(--font-sans);
     color: var(--msg-soft);
   }
 

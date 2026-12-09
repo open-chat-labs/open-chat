@@ -11,8 +11,7 @@ export function installTooltips() {
     tip = document.createElement("div");
     tip.setAttribute("role", "tooltip");
     tip.id = "oc-tooltip";
-    // 12px times --text-scale (the font size setting), as text-size() does
-    tip.style.cssText = "position:fixed;z-index:200;left:0;top:0;max-width:240px;padding:6px 9px;border-radius:7px;font:600 calc(12px * var(--text-scale))/1.3 'Plus Jakarta Sans',system-ui,sans-serif;pointer-events:none;white-space:normal;text-wrap:balance;opacity:0;transform:translateY(2px);transition:opacity 120ms ease,transform 120ms ease;box-shadow:0 6px 20px rgba(0,0,0,.28)";
+    tip.style.cssText = "position:fixed;z-index:200;left:0;top:0;max-width:240px;padding:6px 9px;border-radius:7px;font:600 12px/1.3 'Plus Jakarta Sans',system-ui,sans-serif;pointer-events:none;white-space:normal;text-wrap:balance;opacity:0;transform:translateY(2px);transition:opacity 120ms ease,transform 120ms ease;box-shadow:0 6px 20px rgba(0,0,0,.28)";
     document.body.appendChild(tip);
     return tip;
   }
@@ -40,6 +39,9 @@ export function installTooltips() {
     // theme lives on the app root, not body: borrow the target's resolved tokens (inverted surface)
     d.style.background = cs.getPropertyValue("--ink").trim() || "#ECECF1";
     d.style.color = cs.getPropertyValue("--surface-1").trim() || "#0e0e12";
+    // 12px times --text-scale (the font size setting), as text-size() does; read here, as the colours are, so a host
+    // without tokens.css keeps 12px (a var() fallback on a defined token is barred by tokens.spec)
+    d.style.fontSize = 12 * (parseFloat(cs.getPropertyValue("--text-scale")) || 1) + "px";
     d.style.opacity = "0";
     var r = t.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight;
     var x = r.left + r.width / 2 - w / 2, y = r.top - h - GAP, below = false;
