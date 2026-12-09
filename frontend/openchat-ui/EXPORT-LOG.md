@@ -1833,5 +1833,6 @@
 - `lib/groupPermissions.ts` (new, specced): `changedPermissions`, the count both use.
 - `DialogFlow.run`: a call that rejects with `CANCELLED` (lib/behaviours/optimistic) fails with no error, as Optimistic and Waited already treat it: GroupSettingsDialog's Save keeps the edits with no "couldn't save" when the host's user declines a confirm.
 - `meta.json` updated (the new props, and `LanguageSelect`).
-- Used by the app: Manage's settings pages and the group panel (v3 web UI polish, #10819).
+- Review: `CreateGroupDialog.groupDefaults` (new), the host's default permissions for a group or channel, so a new one starts at what GroupSettingsDialog counts against and resets to (it started at the library's own, which then read as 5 changed); its counts use `changedPermissions` too. `lib/groupPermissions` also holds the general rows (`GENERAL_PERMISSIONS`, moved from GroupSettingsDialog; `generalPermissionRows`) and the starting set (`startingPermissions`), all specced. `GroupPanel.addMembers` (new) counts Add members only where it's offered, with the same rows and defaults as the dialog, so their counts agree.
+- Used by the app: Manage's settings pages, Create, and the group panel (v3 web UI polish, #10819).
 - Not in the design export: to take back to it.

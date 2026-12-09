@@ -67,6 +67,7 @@
         chatDetailsPermissions,
         chatRulesText,
         communityDetailsPermissions,
+        showsAddMembers,
     } from "@src/logic/groupOrCommunity/detailsPermissions";
     import { toastStore } from "@src/stores/toast";
     import { navigate } from "@src/utils/navigation";
@@ -581,6 +582,7 @@
             ? communityPermissionsValue(collection.permissions)
             : permissionsValue(collection.permissions)}
         permissionDefaults={defaultPermissionsValue(collection.level)}
+        addMembers={collection.kind !== "community" && showsAddMembers(collection, community)}
         isFavourite={collection.kind !== "community" && $favouritesStore.has(collection.id)}
         coverUrl={collection.kind === "community" ? collection.banner.blobUrl : undefined}
         onToggleFavourite={collection.kind === "community" ? undefined : toggleFavourite}

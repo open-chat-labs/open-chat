@@ -347,7 +347,8 @@ export function communitySettings(
 /**
  * The community GroupSettingsDialog's save makes from the community as it was (`original`).
  * `avatar` and `banner` are newly picked images, read by the caller. The dialog's empty `avatar`
- * or `coverUrl` without one removes that image.
+ * without one (Remove photo) removes the photo. A cover swatch (`coverUrl` null) leaves the banner
+ * as it is: the swatch's colour isn't saved, and the dialog has no way to remove a banner (GAPS).
  */
 export function candidateCommunityFromSettings(
     all: GroupSettings,
@@ -370,7 +371,7 @@ export function candidateCommunityFromSettings(
             name: all.info.name,
             description: all.info.about,
             avatar: images.avatar ?? (all.info.avatar === "" ? {} : community.avatar),
-            banner: images.banner ?? (all.info.coverUrl === null ? {} : community.banner),
+            banner: images.banner ?? community.banner,
             public: all.settings.isPublic,
             primaryLanguage: all.info.language ?? community.primaryLanguage,
             gateConfig:

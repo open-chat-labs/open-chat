@@ -21,29 +21,6 @@
   export function durationMs(label: string): number | null {
     return idMs(label) || null;
   }
-
-  // only: the rows a community or a group doesn't have (a community has no messages of its own)
-  // communityDef: a community's default where it differs. A community's defaults are all admin, as the backend's
-  // (a community has no moderators)
-  /** The Permissions page's general rows, by the key each has in `GroupSettings['permissions'].general`. */
-  export const GENERAL_PERMISSIONS: { key: string; label: string; group: string; def: GroupRole; communityDef?: GroupRole; only?: 'community' | 'group' }[] = [
-    { key: 'roles', label: 'ui.groupSettingsDialog.perm.roles', group: 'Members', def: 'owner', communityDef: 'admin' },
-    { key: 'edit', label: 'ui.groupSettingsDialog.perm.edit', group: 'Members', def: 'admin' },
-    { key: 'invite', label: 'ui.groupSettingsDialog.perm.invite', group: 'Members', def: 'member', communityDef: 'admin' },
-    // shown only with `addMembers`
-    { key: 'addMembers', label: 'ui.groupSettingsDialog.perm.addMembers', group: 'Members', def: 'admin', only: 'group' },
-    { key: 'remove', label: 'ui.groupSettingsDialog.perm.remove', group: 'Members', def: 'moderator', communityDef: 'admin' },
-    { key: 'delete', label: 'ui.groupSettingsDialog.perm.delete', group: 'Moderation', def: 'moderator', only: 'group' },
-    { key: 'pin', label: 'ui.groupSettingsDialog.perm.pin', group: 'Moderation', def: 'moderator', only: 'group' },
-    { key: 'react', label: 'ui.groupSettingsDialog.perm.react', group: 'Moderation', def: 'member', only: 'group' },
-    { key: 'tip', label: 'ui.groupSettingsDialog.perm.tip', group: 'Moderation', def: 'member', only: 'group' },
-    { key: 'everyone', label: 'ui.groupSettingsDialog.perm.everyone', group: 'Moderation', def: 'admin', only: 'group' },
-    { key: 'calls', label: 'ui.groupSettingsDialog.perm.calls', group: 'Moderation', def: 'member', only: 'group' },
-    // communities only, matching CreateGroupDialog
-    { key: 'pubChannels', label: 'ui.groupSettingsDialog.perm.pubChannels', group: 'Channels', def: 'admin', only: 'community' },
-    { key: 'privChannels', label: 'ui.groupSettingsDialog.perm.privChannels', group: 'Channels', def: 'admin', only: 'community' },
-    { key: 'userGroups', label: 'ui.groupSettingsDialog.perm.userGroups', group: 'Channels', def: 'admin', only: 'community' },
-  ];
 </script>
 
 <script lang="ts">
@@ -55,7 +32,7 @@
   import type { AccessGatesState, GroupSettings } from '../../lib/types';
   import AccessGates, { type GateAsset } from './AccessGates.svelte';
   import LanguageSelect from './LanguageSelect.svelte';
-  import { changedPermissions } from '../../lib/groupPermissions';
+  import { changedPermissions, generalPermissionRows, startingPermissions } from '../../lib/groupPermissions';
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
   import TextArea from '../../lib/components/TextArea.svelte';
   import TimedToggle from '../../lib/components/TimedToggle.svelte';
@@ -122,15 +99,9 @@
   ];
   const INHERIT = 'inherit';
 
-  function defaultPerms(community: boolean): Perms {
-    const o: Perms = { general: {}, messages: { default: 'member' }, threads: { default: 'member' } };
-    GENERAL_PERMISSIONS.filter((p) => !p.only || p.only === (community ? 'community' : 'group')).forEach((p) => (o.general[p.key] = (community && p.communityDef) || p.def));
-    CONTENT.forEach((c) => {
-      o.messages[c.key] = INHERIT;
-      o.threads[c.key] = INHERIT;
-    });
-    return o;
-  }
+  // every general row a community or a group has, with its own default
+  const rowsOf = (community: boolean) => generalPermissionRows(community ? 'community' : 'group', true).map((p) => ({ key: p.key, def: (community && p.communityDef) || p.def }));
+  const defaultPerms = (community: boolean): Perms => startingPermissions(rowsOf(community));
 
   const mask = (icon: string) => `var(--icon-${icon}) center/contain no-repeat`;
 
@@ -195,7 +166,7 @@
     checkName?: (name: string) => Promise<NameCheck>;
     onOpenRules?: () => void;
     /** The permissions a new one gets: what the Permissions page counts changes against and "Reset to defaults"
-     *  sets. Without them, the library's own (`GENERAL_PERMISSIONS`' defaults, every message type following the default). */
+     *  sets. Without them, the library's own (lib/groupPermissions' `GENERAL_PERMISSIONS` defaults, every message type following the default). */
     permissionDefaults?: GroupSettings['permissions'];
     /** A community's languages to pick from (`value.info.language` is the one it's in; without that, no language
      *  field). Each shows a flag (its own, else its code's); without them, the library's list. */
@@ -243,15 +214,7 @@
 
   // --- the draft: everything Save writes (seeded from `value`, see seed())
   // the permissions a new one gets, as the draft holds them (threads always have a set, used once overridden)
-  const base = $derived.by((): Perms => {
-    const own = defaultPerms(noun === 'community');
-    if (!defaults) return own;
-    return {
-      general: { ...own.general, ...defaults.general },
-      messages: { ...own.messages, ...defaults.messages },
-      threads: { ...own.threads, ...(defaults.threads ?? {}) },
-    };
-  });
+  const base = $derived<Perms>(startingPermissions(rowsOf(noun === 'community'), defaults));
   // the same, as the counts compare with it
   const baseline = $derived<GroupSettings['permissions']>({ general: base.general, messages: base.messages, threads: defaults?.threads ?? null });
 
@@ -443,7 +406,7 @@
   // a gate still missing its token or amount can't be saved (the host would get a malformed gate)
   const gatesBad = $derived(gates?.complete === false);
   const ruleLines = $derived(rulesOn ? rulesText.split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).filter(Boolean).length : 0);
-  const generalList = $derived(GENERAL_PERMISSIONS.filter((p) => (!p.only || p.only === (isCommunity ? 'community' : 'group')) && (p.key !== 'addMembers' || addMembers)));
+  const generalList = $derived(generalPermissionRows(isCommunity ? 'community' : 'group', addMembers));
   const permGroups = $derived([...new Set(generalList.map((p) => p.group))]);
   // counted against the defaults a new one gets, so one that has them shows nothing changed
   const changed = $derived(

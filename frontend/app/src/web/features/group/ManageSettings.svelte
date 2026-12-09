@@ -239,7 +239,7 @@
     }
 
     // GroupSettingsDialog's crop step: the picked image cropped where the user chooses, as a file
-    // for the dialog to show; null when they give up or it can't be read
+    // for the dialog to show; null when they give up or it can't be read (said in a toast)
     async function cropPicked(file: File, kind: "avatar" | "cover"): Promise<File | null> {
         const size = kind === "avatar" ? AVATAR_SIZE : BANNER_SIZE;
         try {
@@ -254,7 +254,9 @@
             croppedImages.set(cropped, image);
             return cropped;
         } catch (err) {
+            // as the profile's photo says it (not an image after all, or one the canvas can't encode)
             console.warn("Unable to crop the picked image", err);
+            toastStore.showFailureToast(i18nKey("avatarUpdateFailed"));
             return null;
         }
     }

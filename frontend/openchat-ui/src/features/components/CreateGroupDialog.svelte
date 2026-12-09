@@ -29,7 +29,8 @@
 <script lang="ts">
   import { embedUrlOk } from '../../lib/embedUrl';
   import { onDestroy, untrack } from 'svelte';
-  import type { AccessGatesState, CreateGroupResult, GroupRole, MenuItem } from '../../lib/types';
+  import type { AccessGatesState, CreateGroupResult, GroupRole, GroupSettings, MenuItem } from '../../lib/types';
+  import { changedPermissions, startingPermissions } from '../../lib/groupPermissions';
   import AccessGates, { type GateAsset } from './AccessGates.svelte';
   import Field from '../../lib/components/Field.svelte';
   import Menu from '../../lib/components/Menu.svelte';
@@ -128,14 +129,11 @@
   ];
   const INHERIT = 'inherit';
 
+  // what a new one starts with: the host's defaults for its kind where it gives them (lib/groupPermissions, as
+  // GroupSettingsDialog's "Reset to defaults"), else the built-in ones
   function defaultPerms(community: boolean): Perms {
-    const o: Perms = { general: {}, messages: { default: 'member' }, threads: { default: 'member' } };
-    PERMS.forEach((p) => (o.general[p.key] = (community && communityDefaults?.[p.key]) || permDef(p, community)));
-    CONTENT.forEach((c) => {
-      o.messages[c.key] = INHERIT;
-      o.threads[c.key] = INHERIT;
-    });
-    return o;
+    const rows = PERMS.map((p) => ({ key: p.key, def: permDef(p, community) }));
+    return startingPermissions(rows, community ? { general: communityDefaults } : groupDefaults);
   }
 
   const mask = (icon: string) => `var(--icon-${icon}) center/contain no-repeat`;
@@ -176,6 +174,9 @@
     /** Create it. The dialog closes when this resolves; a rejection keeps it open with an error. */
     /** Communities: the host's default general permissions, in place of the built-in ones (which are all admin). */
     communityDefaults?: Record<string, GroupRole>;
+    /** Groups and channels: the host's default permissions (general, message and thread roles), in place of the
+     *  built-in ones, so a new one starts at what its settings later count changes against. */
+    groupDefaults?: GroupSettings['permissions'];
     onCreate?: (group: CreateGroupResult) => Promise<unknown> | void;
     onCancel?: () => void;
   }
@@ -199,6 +200,7 @@
     languages: languagesProp,
     defaultLanguage = 'en',
     communityDefaults,
+    groupDefaults,
     onCreate,
     onCancel,
   }: Props = $props();
@@ -349,11 +351,18 @@
   const gatesOk = $derived(gates?.complete !== false);
   const gatesBad = $derived(!gatesOk && submitted);
   const permList = $derived(PERMS.filter((x) => (!x.only || x.only === kind) && !(isComm && x.notCommunity)));
-  const generalChanged = $derived(permList.filter((p) => perms.general[p.key] !== ((isComm && communityDefaults?.[p.key]) || permDef(p, isComm))).length);
-  const msgExceptions = $derived(CONTENT.filter((c) => perms.messages[c.key] !== INHERIT).length);
-  const thrExceptions = $derived(CONTENT.filter((c) => perms.threads[c.key] !== INHERIT).length);
-  const msgChanged = $derived(generalChanged + msgExceptions + (perms.messages.default !== 'member' ? 1 : 0));
-  const permsChanged = $derived(msgChanged + (threadsOverride ? 1 + (perms.threads.default !== 'member' ? 1 : 0) + thrExceptions : 0));
+  // counted against what it started with (lib/groupPermissions, as GroupSettingsDialog counts)
+  const startedWith = $derived(defaultPerms(isComm));
+  const changed = $derived(
+    changedPermissions(
+      { general: perms.general, messages: perms.messages, threads: threadsOverride ? perms.threads : null },
+      { general: startedWith.general, messages: startedWith.messages, threads: null },
+      permList.map((p) => p.key),
+    ),
+  );
+  const generalChanged = $derived(changed.general);
+  const msgChanged = $derived(changed.general + changed.messages);
+  const permsChanged = $derived(msgChanged + changed.threads);
 
   // disclosure: Basic is the first tabs. It opens revealed if anything advanced already has a value,
   // and reveals itself when the group is made public — that is exactly when gates stop being exotic
@@ -1191,7 +1200,7 @@
             <div class="cell" class:hidden={isComm}>
               <SegmentedTabs
                 labels={[CG + 'permissions.general', CG + 'permissions.messages', CG + 'permissions.threads']}
-                counts={[generalChanged || null, msgExceptions || null, threadsOverride ? thrExceptions || null : null]}
+                counts={[generalChanged || null, changed.messages || null, changed.threads || null]}
                 selectedIndex={permSub}
                 dotIndexes={[]}
                 onSelect={(i) => {

@@ -12157,6 +12157,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "Communities: the host's default general permissions, in place of the built-in ones (which are all admin)."
+      },
+      {
+        "name": "groupDefaults",
+        "type": "{ general: Record<string, GroupRole>; messages: Record<string, GroupRole | 'inherit'>; threads: Record<string, GroupRole | 'inherit'> | null }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Groups and channels: the host's default permissions (general, message and thread roles), in place of the built-in ones, so a new one starts at what its settings later count changes against."
       }
     ],
     "group": "features"
@@ -14214,7 +14225,18 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "The permissions a new one gets, which the Permissions row counts changes against (a community's are its own). Without them, the library's group defaults."
+        "doc": "The permissions a new one gets, which the Permissions row counts changes against (a community's are its own). Without them, the library's own (lib/groupPermissions)."
+      },
+      {
+        "name": "addMembers",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Counts the Add members permission among the changed ones, as GroupSettingsDialog's `addMembers` shows its row (a channel whose members can be added, not only invited)."
       },
       {
         "name": "gateState",

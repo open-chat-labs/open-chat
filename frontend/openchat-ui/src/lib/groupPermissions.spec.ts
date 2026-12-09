@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { changedPermissions } from './groupPermissions';
+import { changedPermissions, generalPermissionRows, MESSAGE_TYPES, startingPermissions } from './groupPermissions';
 import type { GroupSettings } from './types';
 
 type Permissions = GroupSettings['permissions'];
@@ -48,5 +48,37 @@ describe('changedPermissions', () => {
     const community: Permissions = { general: { roles: 'admin', invite: 'admin', userGroups: 'admin' }, messages: { default: 'member' }, threads: null };
     const perms = { ...community, general: { ...community.general, invite: 'member' as const } };
     expect(changedPermissions(perms, community, Object.keys(community.general))).toEqual({ general: 1, messages: 0, threads: 0 });
+  });
+});
+
+describe('startingPermissions', () => {
+  const rows = [
+    { key: 'roles', def: 'owner' as const },
+    { key: 'invite', def: 'member' as const },
+  ];
+
+  test("without the host's defaults, each row's own and every type following member", () => {
+    const start = startingPermissions(rows);
+    expect(start.general).toEqual({ roles: 'owner', invite: 'member' });
+    expect(start.messages.default).toBe('member');
+    expect(MESSAGE_TYPES.every((key) => start.messages[key] === 'inherit' && start.threads[key] === 'inherit')).toBe(true);
+  });
+
+  // what CreateGroupDialog starts with and GroupSettingsDialog's "Reset to defaults" sets, so a new one shows nothing
+  // changed
+  test("with the host's defaults, exactly those, which count as nothing changed", () => {
+    const start = startingPermissions(rows, defaults);
+    expect(start.general).toEqual({ roles: 'admin', invite: 'admin' });
+    expect(start.messages.p2p).toBe('nobody');
+    expect(changedPermissions({ ...start, threads: null }, defaults, ['roles', 'invite'])).toEqual({ general: 0, messages: 0, threads: 0 });
+  });
+});
+
+describe('generalPermissionRows', () => {
+  // GroupPanel and GroupSettingsDialog count the same rows, so their "changed" agree
+  test('a group has Add members only where it is offered; a community has its own rows', () => {
+    expect(generalPermissionRows('group', false).some((r) => r.key === 'addMembers')).toBe(false);
+    expect(generalPermissionRows('group', true).some((r) => r.key === 'addMembers')).toBe(true);
+    expect(generalPermissionRows('community', true).map((r) => r.key)).toEqual(['roles', 'edit', 'invite', 'remove', 'pubChannels', 'privChannels', 'userGroups']);
   });
 });
