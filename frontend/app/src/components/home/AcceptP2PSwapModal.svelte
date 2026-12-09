@@ -62,10 +62,8 @@
     }
 
     let cryptoBalance = $derived($cryptoBalanceStore.get(ledger1) ?? 0n);
-    // Symbol, decimals and fee come from the swap message itself, not the registry: the
-    // message carries the TokenInfo the canister charges from (it debits token1.fee from the
-    // content), so this cannot drift from the real charge and cannot meet a ledger the registry
-    // has never heard of.
+    // `token0` and `token1` are the offer's tokens as the registry has them (`swapTokens`), not
+    // the swap message's own: their symbol, decimals and fee are the registry's.
     let symbol0 = $derived(token0.symbol);
     let symbol1 = $derived(token1.symbol);
     // Token1 is deposited in the escrow canister along with the fee for paying it out, so the

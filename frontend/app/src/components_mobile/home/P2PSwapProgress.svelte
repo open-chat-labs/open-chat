@@ -1,6 +1,8 @@
 <script lang="ts">
     import { Column, Sheet, Subtitle } from "component-lib";
     import type { OpenChat, P2PSwapContent } from "@client";
+    import { cryptoLookup, swapLeg, swapTokens } from "@client";
+    import { _ } from "svelte-i18n";
     import { getContext } from "svelte";
     import { i18nKey } from "../../i18n/i18n";
     import ProgressSteps from "../ProgressSteps.svelte";
@@ -26,11 +28,14 @@
     function txnUrl(txn: bigint | undefined, ledger: string): string | undefined {
         return txn === undefined ? undefined : client.buildTransactionUrl(txn, ledger);
     }
+    let tokens = $derived(swapTokens(content, $cryptoLookup));
+    let leg0 = $derived(swapLeg(tokens.token0, content.token0Amount, $_("unknown")));
+    let leg1 = $derived(swapLeg(tokens.token1, content.token1Amount, $_("unknown")));
     let labelValues = $derived({
-        token0: content.token0.symbol,
-        token1: content.token1.symbol,
-        amount0: client.formatTokens(content.token0Amount, content.token0.decimals),
-        amount1: client.formatTokens(content.token1Amount, content.token1.decimals),
+        token0: leg0.symbol,
+        token1: leg1.symbol,
+        amount0: leg0.amount,
+        amount1: leg1.amount,
         user0: toUser(senderId),
         user1: progress.takenBy === undefined ? undefined : toUser(progress.takenBy),
         token0TxnIn: client.buildTransactionUrl(content.token0TxnIn, content.token0.ledger),

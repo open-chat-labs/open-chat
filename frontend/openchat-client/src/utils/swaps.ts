@@ -1,10 +1,14 @@
 import {
     i18nKey,
     walletApprovalFee,
+    type CryptocurrencyDetails,
     type P2PSwapContent,
     type P2PSwapStatus,
+    type ReadonlyMap,
     type ResourceKey,
+    type TokenInfo,
 } from "@shared";
+import { formatTokens } from "./cryptoFormatter";
 
 /** Who has taken a swap offer: who reserved it, or who accepted it. */
 export function swapTakenBy(status: P2PSwapStatus): string | undefined {
@@ -114,25 +118,97 @@ export function swapLabels(
 }
 
 /**
+ * A swap offer's two tokens as the token registry has them for the offer's ledgers: their symbol,
+ * decimals and fee are the registry's, never the message's own. One is undefined when the registry
+ * doesn't carry its ledger. The offer is `acceptable` only when both are enabled registry tokens
+ * and the message gives each the registry's symbol and decimals.
+ */
+export type SwapTokens = {
+    token0: TokenInfo | undefined;
+    token1: TokenInfo | undefined;
+    acceptable: boolean;
+};
+
+export function swapTokens(
+    content: { token0: TokenInfo; token1: TokenInfo },
+    registry: ReadonlyMap<
+        string,
+        Pick<CryptocurrencyDetails, "symbol" | "decimals" | "transferFee" | "enabled">
+    >,
+): SwapTokens {
+    const resolve = (info: TokenInfo): { token: TokenInfo | undefined; agrees: boolean } => {
+        const entry = registry.get(info.ledger);
+        if (entry === undefined) return { token: undefined, agrees: false };
+        return {
+            token: {
+                ledger: info.ledger,
+                symbol: entry.symbol,
+                decimals: entry.decimals,
+                fee: entry.transferFee,
+            },
+            agrees:
+                entry.enabled && entry.symbol === info.symbol && entry.decimals === info.decimals,
+        };
+    };
+    const zero = resolve(content.token0);
+    const one = resolve(content.token1);
+    return { token0: zero.token, token1: one.token, acceptable: zero.agrees && one.agrees };
+}
+
+/**
+ * What accepting a swap offer pays: the offer's amount of its second token, as the registry has
+ * that token. Undefined when the offer isn't `acceptable` (`swapTokens`), which is never paid.
+ */
+export function swapPayment(
+    content: Pick<P2PSwapContent, "token0" | "token1" | "token1Amount">,
+    registry: Parameters<typeof swapTokens>[1],
+): { token1: TokenInfo; token1Amount: bigint } | undefined {
+    const { token1, acceptable } = swapTokens(content, registry);
+    return acceptable && token1 !== undefined
+        ? { token1, token1Amount: content.token1Amount }
+        : undefined;
+}
+
+/**
+ * An amount of one of a swap offer's tokens (`swapTokens`) as it shows: in the registry's decimals,
+ * with the registry's symbol. For a ledger the registry doesn't carry, no amount and `unknown` (the
+ * caller's word for it) in the symbol's place.
+ */
+export function swapLeg(
+    token: TokenInfo | undefined,
+    amount: bigint,
+    unknown: string,
+): { amount: string; symbol: string } {
+    return token === undefined
+        ? { amount: "", symbol: unknown }
+        : { amount: formatTokens(amount, token.decimals), symbol: token.symbol };
+}
+
+/**
  * What the reader may do with a swap offer: its sender may cancel it, anyone else may accept it,
  * and only while it's open and hasn't run out (`now` in ms), and not from a chat they can only
- * read (previewing, suspended).
+ * read (previewing, suspended). Only an offer whose tokens are the registry's (`swapTokens`) can be
+ * accepted.
  */
 export function swapActions(
     content: P2PSwapContent,
     reader: { mine: boolean; now: number; readonly: boolean },
+    tokens: Pick<SwapTokens, "acceptable">,
 ): { canAccept: boolean; canCancel: boolean } {
     const open =
         !reader.readonly &&
         content.status.kind === "p2p_swap_open" &&
         reader.now < Number(content.expiresAt);
-    return { canAccept: open && !reader.mine, canCancel: open && reader.mine };
+    return {
+        canAccept: open && !reader.mine && tokens.acceptable,
+        canCancel: open && reader.mine,
+    };
 }
 
 /**
  * What accepting a swap offer takes from the reader's wallet: the amount asked, plus two fees (the
- * deposit into escrow and paying it out) and the approval fee. The amount and fee are the message's
- * own token1's: the canister charges from them.
+ * deposit into escrow and paying it out) and the approval fee. The fee is token1's as the registry
+ * has it (`swapTokens`), which is also what the wallet approves before the deposit.
  */
 export function swapAcceptCost(amount: bigint, fee: bigint): { fees: bigint; total: bigint } {
     const fees = 2n * fee + walletApprovalFee(fee);

@@ -65,6 +65,7 @@ const ctx: ConversationContext = {
                   usd: () => "$1",
               }
             : undefined,
+    swapTokens: () => ({ token0: undefined, token1: undefined, acceptable: false }),
 };
 
 function message(fields: Partial<Message> = {}): EventWrapper<Message> {
