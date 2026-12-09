@@ -198,6 +198,10 @@ impl RuntimeState {
                 cycles_dispenser: self.data.cycles_dispenser_canister_id,
             },
             account_linking_codes_count: self.data.account_linking_codes.len(),
+            email_principals_never_used: self
+                .data
+                .user_principals
+                .count_never_used(self.data.sign_in_with_email_canister_id),
         }
     }
 }
@@ -316,6 +320,7 @@ pub struct Metrics {
     pub oc_public_key: String,
     pub canister_ids: CanisterIds,
     pub account_linking_codes_count: usize,
+    pub email_principals_never_used: u32,
 }
 
 #[derive(Serialize, Debug)]

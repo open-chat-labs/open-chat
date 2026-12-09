@@ -189,8 +189,61 @@ fn auth_principals_returns_all_linked_principals() {
     }
 }
 
-pub(crate) fn sign_in_with_email(env: &mut PocketIc, canister_ids: &CanisterIds) -> (Principal, Vec<u8>, SignedDelegation) {
+// Invariant: an email given when registering isn't a way to sign in to the account. Only its owner
+// can make it one, by signing in with it and linking it
+#[test]
+fn an_email_given_when_registering_is_not_linked_to_the_account() {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv { env, canister_ids, .. } = wrapper.env();
+
     let email = format!("{}@test.com", random_string());
+    let (auth_principal, public_key) = random_internet_identity_principal();
+    let identity = client::identity::happy_path::create_identity(
+        env,
+        auth_principal,
+        canister_ids.identity,
+        public_key,
+        random::<[u8; 32]>().to_vec(),
+        true,
+    );
+    let local_user_index = client::user_index::happy_path::user_registration_canister(env, canister_ids.user_index);
+    let oc_principal = Principal::self_authenticating(&identity.user_key);
+    let response = client::local_user_index::register_user(
+        env,
+        oc_principal,
+        local_user_index,
+        &local_user_index_canister::register_user::Args {
+            username: random_string(),
+            referral_code: None,
+            public_key: identity.user_key,
+            email: Some(email.clone()),
+            multi_user_canister_id: None,
+        },
+    );
+    assert!(matches!(
+        response,
+        local_user_index_canister::register_user::Response::Success(_)
+    ));
+    crate::utils::tick_many(env, 10);
+
+    let (email_principal, ..) = sign_in_with_email_as(env, canister_ids, email);
+
+    let response = client::identity::check_auth_principal_v2(env, email_principal, canister_ids.identity, &Empty {});
+    assert!(matches!(
+        response,
+        identity_canister::check_auth_principal_v2::Response::NotFound
+    ));
+}
+
+pub(crate) fn sign_in_with_email(env: &mut PocketIc, canister_ids: &CanisterIds) -> (Principal, Vec<u8>, SignedDelegation) {
+    sign_in_with_email_as(env, canister_ids, format!("{}@test.com", random_string()))
+}
+
+fn sign_in_with_email_as(
+    env: &mut PocketIc,
+    canister_ids: &CanisterIds,
+    email: String,
+) -> (Principal, Vec<u8>, SignedDelegation) {
     let session_key = random::<[u8; 32]>().to_vec();
 
     let generate_magic_link_response = client::sign_in_with_email::generate_magic_link(
