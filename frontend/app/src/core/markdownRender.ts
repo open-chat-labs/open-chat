@@ -12,7 +12,9 @@ import { marked } from "marked";
 import { DOMPurifyDefault, sanitizeOneLine } from "@src/utils/domPurify";
 // marked's renderer as OpenChat needs it (links to OpenChat itself as in-app paths, raw HTML as
 // text), registered here so every tree that renders markdown gets it
-import "@src/utils/markdown";
+import { escapeHtml } from "@src/utils/markdown";
+
+export { escapeHtml };
 
 export type MentionedUser = { id: string; userId: string; username: string };
 export type MentionedUserGroup = { id: number; groupId: number; name: string };
@@ -37,19 +39,6 @@ export type RenderMarkdownInput = {
     userGroups: MentionedUserGroup[];
     tokens: MentionedToken[];
 };
-
-const htmlEscapes: Record<string, string> = {
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-};
-
-// Escapes for use in both text and double/single-quoted attribute positions.
-export function escapeHtml(text: string): string {
-    return text.replace(/[&<>"']/g, (c) => htmlEscapes[c]);
-}
 
 /**
  * Text to show as it is inside markdown (a name put before a message's text): its ASCII
@@ -229,14 +218,25 @@ export function sameMentionedUserGroups(a: MentionedUserGroup[], b: MentionedUse
     );
 }
 
+// A spoiler starts and ends in text, never within a tag, though it can span whole tags
 export function replaceSpoilers(input: string): string {
-    return input.replace(/\|\|([^|]+?)\|\|/g, "<spoiler-span>$1</spoiler-span>");
+    return input.replace(/<[^>]*>|\|\|((?:[^|<]|<[^>]*>)+?)\|\|/g, (match, spoiler) =>
+        spoiler === undefined ? match : `<spoiler-span>${spoiler}</spoiler-span>`,
+    );
 }
 
-export function replaceCustomEmojis(text: string): string {
-    return text.replace(/!emoji\(([^)]+)\)/g, (_, code) => {
-        return `<custom-emoji data-id="${code}"></custom-emoji>`;
-    });
+// Applies `replace` to the text of rendered html, leaving its tags, and so their attributes, as
+// they are
+function replaceInText(html: string, replace: (text: string) => string): string {
+    return html.replace(/<[^>]*>|[^<]+/g, (part) => (part.startsWith("<") ? part : replace(part)));
+}
+
+export function replaceCustomEmojis(html: string): string {
+    return replaceInText(html, (text) =>
+        text.replace(/!emoji\(([^)"]+)\)/g, (_, code) => {
+            return `<custom-emoji data-id="${code}"></custom-emoji>`;
+        }),
+    );
 }
 
 export function replaceUserIds(
@@ -244,15 +244,17 @@ export function replaceUserIds(
     users: MentionedUser[],
     suppressLinks: boolean,
 ): string {
-    return text.replace(userIdMentionRegex, (match, p1) => {
-        const u = users.find((u) => u.id === p1);
-        if (u !== undefined) {
-            return `<profile-link text="${escapeHtml(u.username)}" user-id="${
-                u.userId
-            }" suppress-links="${suppressLinks}"></profile-link>`;
-        }
-        return match;
-    });
+    return replaceInText(text, (text) =>
+        text.replace(userIdMentionRegex, (match, p1) => {
+            const u = users.find((u) => u.id === p1);
+            if (u !== undefined) {
+                return `<profile-link text="${escapeHtml(u.username)}" user-id="${
+                    u.userId
+                }" suppress-links="${suppressLinks}"></profile-link>`;
+            }
+            return match;
+        }),
+    );
 }
 
 export function replaceUserGroupIds(text: string, userGroups: MentionedUserGroup[]): string {
@@ -260,7 +262,7 @@ export function replaceUserGroupIds(text: string, userGroups: MentionedUserGroup
         const id = Number(p1);
         const u = userGroups.find((g) => g.id === id);
         if (u !== undefined) {
-            return `**[@${escapeHtml(u.name)}](?usergroup=${u.groupId})**`;
+            return `**[@${escapeMarkdown(u.name)}](?usergroup=${u.groupId})**`;
         } else {
             console.warn("Unable to find user group: ", match);
             return `**@unknown_user_group**`;
