@@ -1104,12 +1104,22 @@
     // ---- the timeline
 
     // a group or channel whose own settings hide its messages from non-members, or a channel of a
-    // private community being previewed, shows none until joined, its gates or its community's
-    // aside (logic/join); the join bar shows either way
+    // previewed community that is private or has a payment gate, shows none until joined, other
+    // gates aside (logic/join); the join bar shows either way. The channel's own community, not
+    // the selected one: a chat held while leaving outlives its selection
     const hiddenNotice = $derived(
         chat === undefined || chat.kind === "direct_chat" || inThread
             ? undefined
-            : hiddenMessagesNotice(client, chat, $selectedCommunitySummaryStore),
+            : hiddenMessagesNotice(
+                  client,
+                  chat,
+                  chat.kind === "channel"
+                      ? $communitiesStore.get({
+                            kind: "community",
+                            communityId: chat.id.communityId,
+                        })
+                      : undefined,
+              ),
     );
     const privatePreview = $derived(hiddenNotice !== undefined);
 
