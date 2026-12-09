@@ -437,6 +437,7 @@ import { unarchiveChatsReportingFailure, unarchiveChatsWithUnread } from "./util
 import { blockOutcome, type BlockContext, type BlockOutcome } from "./utils/profileBlock";
 import { claimPrizeFailedMessage, isTrustedClick } from "./utils/prizes";
 import {
+    draftForRulesDeclined,
     nextRulesRefusedResend,
     promptsForRefusedRules,
     resendsOnceRulesAccepted,
@@ -751,10 +752,14 @@ import {
     noRulesAccepted,
     rulesAcceptedEarlier,
     rulesAcceptedFor,
+    rulesAcceptedNow,
+    rulesNeedAccepting,
+    withCommunityRulesAccepted,
     withoutChat,
     withoutCommunity,
     withoutRefusedRules,
     withRulesAccepted,
+    type RulesAcceptedAtSend,
 } from "./utils/rulesAccepted";
 import { communityPreviewOriginStore, type CommunityPreviewFrom } from "./stores/previewOrigin";
 import { currentTip, tipResult } from "./utils/tip";
@@ -6936,6 +6941,7 @@ export class OpenChat {
         msg: Message,
         mentioned: User[],
         rulesRefused: RulesRefusedSend,
+        hooks?: SendHooks,
     ): Promise<SendMessageResponse> {
         const timestamp = Date.now();
         return this.#sendMessageCommon(
@@ -6958,7 +6964,7 @@ export class OpenChat {
             mentioned,
             true,
             msg.ogPreviews.length > 0 ? Promise.resolve(msg.ogPreviews) : undefined,
-            undefined,
+            hooks,
             "clear",
             undefined,
             rulesRefused,
@@ -7273,13 +7279,16 @@ export class OpenChat {
                                 refusal !== undefined &&
                                 promptsForRefusedRules(rulesRefused, refusal, canRetry)
                             ) {
-                                // shown failed meanwhile, which it stays if the user declines
+                                // shown failed meanwhile, which it stays if the user declines,
+                                // unless it's the text of the composer it emptied, which goes
+                                // back into it (#10900)
                                 void this.#promptForRulesAndResend(
                                     chat,
                                     messageContext,
                                     messageEvent.event,
                                     mentioned,
                                     refusal,
+                                    !retrying && draftAfterSend === "clear",
                                 );
                             }
                         }
@@ -7696,28 +7705,44 @@ export class OpenChat {
     #rulesNeedAccepting(chatId: ChatIdentifier): boolean {
         // The chat's rules aren't known until its details load, but its community's may be (when
         // the chat is in the community already selected), so each is checked on its own
-        const chatRules = selectedChatRulesStore.value;
-        const chat = selectedChatSummaryStore.value;
-        // The rules known are the selected chat's, which may no longer be the chat sent to
-        if (chat === undefined || !chatIdentifiersEqual(chat.id, chatId)) {
-            return false;
-        }
-
-        const communityRules = selectedCommunityRulesStore.value;
-        const community = selectedCommunitySummaryStore.value;
+        const atSend = this.#rulesAtSend(chatId);
+        if (atSend === undefined) return false;
 
         console.debug(
             "RULES: rulesNeedAccepting",
-            chatRules?.enabled,
-            chat.membership?.rulesAccepted,
-            communityRules?.enabled,
-            community?.membership?.rulesAccepted,
+            atSend.chat.rules?.enabled,
+            atSend.chat.accepted,
+            atSend.community.rules?.enabled,
+            atSend.community.accepted,
         );
 
-        return (
-            ((chatRules?.enabled ?? false) && !(chat.membership?.rulesAccepted ?? false)) ||
-            ((communityRules?.enabled ?? false) && !(community?.membership?.rulesAccepted ?? false))
-        );
+        // a version accepted in this session older than the current one isn't accepted, whatever
+        // the membership says (#10900)
+        return rulesNeedAccepting(atSend.chat, atSend.community);
+    }
+
+    // The selected chat's rules and its community's as a send to `chatId` finds them: whether its
+    // membership says they're accepted, and the version accepted in this session. None if the
+    // selected chat, whose rules are the ones known, isn't the chat sent to.
+    #rulesAtSend(
+        chatId: ChatIdentifier,
+    ): { chat: RulesAcceptedAtSend; community: RulesAcceptedAtSend } | undefined {
+        const chat = selectedChatSummaryStore.value;
+        if (chat === undefined || !chatIdentifiersEqual(chat.id, chatId)) return undefined;
+        const community = selectedCommunitySummaryStore.value;
+        const accepted = rulesAcceptedFor(rulesAcceptedInSessionStore.value, chatId);
+        return {
+            chat: {
+                rules: selectedChatRulesStore.value,
+                accepted: chat.membership?.rulesAccepted ?? false,
+                acceptedVersion: accepted.chat,
+            },
+            community: {
+                rules: selectedCommunityRulesStore.value,
+                accepted: community?.membership?.rulesAccepted ?? false,
+                acceptedVersion: accepted.community,
+            },
+        };
     }
 
     /**
@@ -7728,7 +7753,8 @@ export class OpenChat {
      * them first as any send that needs them does (one prompt for every send waiting on it).
      * Declined, or the latest rules couldn't be loaded (offline, say), or the user has moved to
      * another chat, or the message was sent again meanwhile (Retry) or queued for the connection
-     * (the offline queue sends it), it's left as it is.
+     * (the offline queue sends it), it's left as it is. Declined, a message sent from the composer
+     * (`fromComposer`, which it emptied) goes back into it if it can (`#rulesDeclinedBackToDraft`).
      */
     #promptForRulesAndResend(
         chat: ChatSummary,
@@ -7736,6 +7762,7 @@ export class OpenChat {
         failed: Message,
         mentioned: User[],
         refusal: RulesRefusal,
+        fromComposer: boolean,
     ): Promise<void> {
         const key = chatIdentifierToString(messageContext.chatId);
         const refusals = this.#rulesRefusals.get(key) ?? new Set<Promise<void>>();
@@ -7746,6 +7773,7 @@ export class OpenChat {
             failed,
             mentioned,
             refusal,
+            fromComposer,
         ).finally(() => {
             refusals.delete(settled);
             if (refusals.size === 0 && this.#rulesRefusals.get(key) === refusals) {
@@ -7773,6 +7801,7 @@ export class OpenChat {
         failed: Message,
         mentioned: User[],
         refusal: RulesRefusal,
+        fromComposer: boolean,
     ): Promise<void> {
         const { chatId } = messageContext;
         // one load for the chat's refusals that arrive together (several photos, the queue's)
@@ -7789,7 +7818,39 @@ export class OpenChat {
         if (!this.#rulesNeedAccepting(chatId)) return;
         if (!resendsRefusedMessage(this.#failedCopy(messageContext, failed.messageId))) return;
         // "asked": asked once; refused again, it stays failed rather than asking again
-        await this.#resendFailed(chat, messageContext, failed, mentioned, "asked");
+        await this.#resendFailed(
+            chat,
+            messageContext,
+            failed,
+            mentioned,
+            "asked",
+            fromComposer
+                ? {
+                      posted: () => {},
+                      rulesDeclined: () => this.#rulesDeclinedBackToDraft(messageContext, failed),
+                  }
+                : undefined,
+        );
+    }
+
+    // A message sent from the composer, which the chat refused for the rules and the user then
+    // turned down, goes back into the composer, out of the chat, as a send turned down before it
+    // went stays there (#10900): its text and reply (`draftForRulesDeclined`), and the composer
+    // starts again from them (`draftRestored`). Not if the composer has something in it since, or
+    // it isn't text: it stays failed, with its Retry.
+    #rulesDeclinedBackToDraft(context: MessageContext, failed: Message) {
+        if (this.#failedCopy(context, failed.messageId) !== "failed") return;
+        const draft = draftForRulesDeclined(localUpdates.draftMessages.value.get(context), failed);
+        if (draft === undefined) return;
+        this.#rulesRefusedFailures.delete(failed.messageId);
+        void this.deleteFailedMessage(
+            context.chatId,
+            failed.messageId,
+            context.threadRootMessageIndex,
+        );
+        localUpdates.draftMessages.setTextContent(context, draft.textContent);
+        localUpdates.draftMessages.setReplyingTo(context, draft.replyingTo);
+        publish("draftRestored", context);
     }
 
     // The selected chat's (or its community's) details, rules included, brought up to date by the
@@ -7847,22 +7908,10 @@ export class OpenChat {
     // community's) in this session at their current versions, if that covers every set still to
     // be accepted: a send gone with them that the chat's membership doesn't show yet
     #rulesAcceptedInSession(chatId: ChatIdentifier): AcceptedRules | undefined {
-        const chat = selectedChatSummaryStore.value;
-        if (chat === undefined || !chatIdentifiersEqual(chat.id, chatId)) return undefined;
-        const community = selectedCommunitySummaryStore.value;
-        const accepted = rulesAcceptedFor(rulesAcceptedInSessionStore.value, chatId);
-        return rulesAcceptedEarlier(
-            {
-                rules: selectedChatRulesStore.value,
-                accepted: chat.membership?.rulesAccepted ?? false,
-                acceptedVersion: accepted.chat,
-            },
-            {
-                rules: selectedCommunityRulesStore.value,
-                accepted: community?.membership?.rulesAccepted ?? false,
-                acceptedVersion: accepted.community,
-            },
-        );
+        const atSend = this.#rulesAtSend(chatId);
+        return atSend === undefined
+            ? undefined
+            : rulesAcceptedEarlier(atSend.chat, atSend.community);
     }
 
     // What the selected chat's send accepts because the user agreed to its rules (and its
@@ -7870,18 +7919,18 @@ export class OpenChat {
     #rulesAgreedOnJoining(chatId: ChatIdentifier): AcceptedRules | undefined {
         const agreed = rulesAgreedOnJoiningStore.value;
         if (agreed.chats.size === 0 && agreed.communities.size === 0) return undefined;
-        const chat = selectedChatSummaryStore.value;
-        if (chat === undefined || !chatIdentifiersEqual(chat.id, chatId)) return undefined;
+        const atSend = this.#rulesAtSend(chatId);
+        if (atSend === undefined) return undefined;
         const community = selectedCommunitySummaryStore.value;
         return rulesAgreedOnJoining(
             {
-                rules: selectedChatRulesStore.value,
-                accepted: chat.membership?.rulesAccepted ?? false,
+                rules: atSend.chat.rules,
+                accepted: rulesAcceptedNow(atSend.chat),
                 agreedOnJoining: agreed.chats.get(chatIdentifierToString(chatId))?.text,
             },
             {
-                rules: selectedCommunityRulesStore.value,
-                accepted: community?.membership?.rulesAccepted ?? false,
+                rules: atSend.community.rules,
+                accepted: rulesAcceptedNow(atSend.community),
                 agreedOnJoining:
                     community !== undefined
                         ? agreed.communities.get(community.id.communityId)?.text
@@ -10856,6 +10905,11 @@ export class OpenChat {
                     enabled: changes.rules.enabled,
                     version: resp.rulesVersion,
                 });
+                // saving them accepts them for the user who did (#10900)
+                const version = resp.rulesVersion;
+                rulesAcceptedInSessionStore.update((s) =>
+                    withRulesAccepted(s, chatId, { chat: version, community: undefined }),
+                );
             }
         } else {
             this.logMessage("Unable to update group", resp);
@@ -15166,6 +15220,11 @@ export class OpenChat {
                     enabled: changes.rules.enabled,
                     version: resp.rulesVersion,
                 });
+                // saving them accepts them for the user who did (#10900)
+                const version = resp.rulesVersion;
+                rulesAcceptedInSessionStore.update((s) =>
+                    withCommunityRulesAccepted(s, community.id.communityId, version),
+                );
             }
         } else {
             this.logMessage("Unable to update community", resp);

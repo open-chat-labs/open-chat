@@ -31,6 +31,8 @@
         byContext as typersByContext,
         chatIdentifiersEqual,
         publish,
+        subscribe,
+        messageContextsEqual,
         chatIdentifierToString,
         chatsInitialisedStore,
         chitStateStore,
@@ -1589,6 +1591,12 @@
             composerGeneration++;
         });
     });
+    // a message refused for the rules the user then turned down went back into this draft (#10900)
+    $effect(() =>
+        subscribe("draftRestored", (at) => {
+            if (messageContextsEqual(at, where)) composerGeneration++;
+        }),
+    );
 
     // ---- the thread's panel (ThreadPanel): its root's card, who's in it, Follow and Jump to
     // message, as the web's thread panel has them (logic/threads/threadRows)
