@@ -25,6 +25,7 @@ vi.mock("@icp-sdk/auth/client", async (importOriginal) => ({
 import {
     applyRulesAgreedChange,
     CommunityMap,
+    ErrorCode,
     ROLE_MEMBER,
     Stream,
     anonymousUser,
@@ -60,6 +61,9 @@ import { CommunityDetailsState } from "./state/community/server";
 import { captureRulesAcceptanceStore } from "./stores/rules";
 import { rulesAgreedOnJoiningStore } from "./stores/rulesAgreedOnJoining";
 import { currentChatVisit, startChatVisit } from "./state/selectedChat";
+import { mostRecentStore } from "./stores/throttling";
+import { rulesAcceptedInSessionStore } from "./stores/rulesAcceptedInSession";
+import { noRulesAccepted } from "./utils/rulesAccepted";
 import { WorkerAgent } from "./workerAgent";
 
 // What the user agreed to as they joined, as the client holds it once read from the cache
@@ -207,6 +211,8 @@ describe("accepting the rules before sending a message", () => {
     // The rules the worker loads for the channel forwarded to, and for its community
     let channelRules: VersionedRules;
     let communityRules: VersionedRules;
+    // What the worker answers a send with, or "hold" for a send still on its way
+    let sendResponse: SendMessageResponse | "hold";
 
     beforeEach(() => {
         vi.stubGlobal("Worker", FakeWorker);
@@ -215,6 +221,9 @@ describe("accepting the rules before sending a message", () => {
         sent = [];
         channelRules = noRules;
         communityRules = noRules;
+        sendResponse = { kind: "failure" };
+        // the sends of the tests before don't throttle these
+        mostRecentStore.set([]);
         vi.spyOn(WorkerAgent.prototype, "stream").mockImplementation(((req: WorkerRequest) => {
             if (req.kind !== "sendMessage") {
                 // The events of the chat being opened
@@ -226,10 +235,12 @@ describe("accepting the rules before sending a message", () => {
                 return new Stream((resolve) => setTimeout(() => resolve(events, true), 0));
             }
             sent.push(req);
-            const response: SendMessageResponse = { kind: "failure" };
+            const response = sendResponse;
             return {
-                subscribe: ({ onResult }: { onResult: (r: unknown) => void }) =>
-                    queueMicrotask(() => onResult([response, req.event.event])),
+                subscribe: ({ onResult }: { onResult: (r: unknown) => void }) => {
+                    if (response === "hold") return;
+                    queueMicrotask(() => onResult([response, req.event.event]));
+                },
             };
         }) as never);
         // The details arrive later, as they would from the network, the community's last as
@@ -278,6 +289,7 @@ describe("accepting the rules before sending a message", () => {
         currentUserStore.set(anonymousUser());
         captureRulesAcceptanceStore.set(undefined);
         rulesAgreedOnJoiningStore.set({ chats: new Map(), communities: new Map() });
+        rulesAcceptedInSessionStore.set(noRulesAccepted());
         currentChatVisit()?.setDetails(undefined);
         selectedServerCommunityStore.set(undefined);
         serverCommunitiesStore.set(new CommunityMap());
@@ -508,6 +520,129 @@ describe("accepting the rules before sending a message", () => {
         expect(send).not.toHaveBeenCalledWith(
             expect.objectContaining({ kind: "updateRulesAgreedOnJoining" }),
         );
+    });
+
+    // Another send to the channel forwarded to
+    function sendAgain() {
+        return client.sendMessageWithContent(
+            { chatId: otherCommunity },
+            { kind: "text_content", text: "and again" },
+            false,
+            [],
+            true,
+        );
+    }
+
+    // Accepts the channel's rules for a first send, which the worker answers with `sendResponse`
+    // (never, held: the first send is left on its way)
+    async function acceptAndSend() {
+        setup(true);
+        channelRules = rules("the rules of the channel forwarded to");
+        void forwardToAnotherCommunity();
+        await vi.waitFor(() => expect(rulesPrompt()).toBeDefined());
+        rulesPrompt()?.resolve(true);
+        await vi.waitFor(() => expect(sent).toHaveLength(1));
+    }
+
+    test("a send while the one that accepted the rules is on its way isn't asked again (#10899)", async () => {
+        sendResponse = "hold";
+        await acceptAndSend();
+
+        // the chat's membership doesn't say they're accepted until the first send is answered
+        void sendAgain();
+        await vi.waitFor(() => expect(sent).toHaveLength(2));
+
+        expect(rulesPrompt()).toBeUndefined();
+        // it carries them too, in case it arrives first
+        expect(sent[1]).toMatchObject({
+            kind: "sendMessage",
+            acceptedRules: { chat: 1, community: undefined },
+        });
+    });
+
+    test("rules accepted for a send that failed for another reason aren't asked again", async () => {
+        await acceptAndSend();
+
+        void sendAgain();
+        await vi.waitFor(() => expect(sent).toHaveLength(2));
+
+        expect(rulesPrompt()).toBeUndefined();
+        expect(sent[1]).toMatchObject({ acceptedRules: { chat: 1, community: undefined } });
+    });
+
+    test("a newer version of the rules than the one accepted is asked about", async () => {
+        sendResponse = "hold";
+        await acceptAndSend();
+        currentChatVisit()?.setDetails(
+            chatDetails(otherCommunity, { text: "changed", enabled: true, version: 2 }),
+        );
+
+        const second = sendAgain();
+        await vi.waitFor(() => expect(rulesPrompt()).toBeDefined());
+        expect(sent).toHaveLength(1);
+        rulesPrompt()?.resolve(false);
+
+        expect((await second).kind).toBe("failure");
+    });
+
+    const refused: SendMessageResponse = {
+        kind: "error",
+        code: ErrorCode.ChatRulesNotAccepted,
+        message: undefined,
+    };
+
+    test("rules a send was refused for are asked about again", async () => {
+        sendResponse = refused;
+        await acceptAndSend();
+
+        const second = sendAgain();
+        await vi.waitFor(() => expect(rulesPrompt()).toBeDefined());
+        expect(sent).toHaveLength(1);
+        rulesPrompt()?.resolve(false);
+
+        expect((await second).kind).toBe("failure");
+    });
+
+    test("a send refused for the rules while carrying none forgets the version accepted before", async () => {
+        sendResponse = "hold";
+        // version 1 accepted
+        await acceptAndSend();
+        // the first send went, and the membership says they're accepted
+        localUpdates.updateChatRulesAccepted(otherCommunity, true);
+        // the rules have changed to version 2, which the client hasn't seen: the next send, which
+        // carries none, is refused
+        sendResponse = refused;
+        await sendAgain();
+        expect(sent[1]).toMatchObject({ kind: "sendMessage", acceptedRules: undefined });
+
+        const third = sendAgain();
+        await vi.waitFor(() => expect(rulesPrompt()).toBeDefined());
+        expect(sent).toHaveLength(2);
+        rulesPrompt()?.resolve(false);
+
+        expect((await third).kind).toBe("failure");
+    });
+
+    test("leaving and joining again asks for the rules again", async () => {
+        sendResponse = "hold";
+        await acceptAndSend();
+        const { answer } = answerLeaves();
+
+        const left = client.leaveGroup(otherCommunity);
+        answer("success");
+        expect(await left).toBe("success");
+        // joined again: the channel shows again, its membership not having accepted the rules
+        localUpdates.chats.update((m) => {
+            m.clear();
+            return m;
+        });
+
+        const again = sendAgain();
+        await vi.waitFor(() => expect(rulesPrompt()).toBeDefined());
+        expect(sent).toHaveLength(1);
+        rulesPrompt()?.resolve(false);
+
+        expect((await again).kind).toBe("failure");
     });
 
     test("forwarding to a channel with no rules sends it without asking", async () => {

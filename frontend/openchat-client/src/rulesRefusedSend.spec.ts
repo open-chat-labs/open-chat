@@ -45,6 +45,8 @@ import { ChatDetailsState } from "./state/chat/serverDetails";
 import { currentChatVisit, startChatVisit } from "./state/selectedChat";
 import { captureRulesAcceptanceStore } from "./stores/rules";
 import { mostRecentStore } from "./stores/throttling";
+import { rulesAcceptedInSessionStore } from "./stores/rulesAcceptedInSession";
+import { noRulesAccepted } from "./utils/rulesAccepted";
 import { OfflineSendQueue } from "./utils/offlineSendQueue";
 import { WorkerAgent } from "./workerAgent";
 
@@ -232,6 +234,7 @@ describe("a send refused for the rules", () => {
         currentUserStore.set(anonymousUser());
         captureRulesAcceptanceStore.set(undefined);
         mostRecentStore.set([]);
+        rulesAcceptedInSessionStore.set(noRulesAccepted());
         // the failed messages, and the rules' acceptance the refusal cleared
         localUpdates.clearAll();
         localUpdates.draftMessages.delete(context);
@@ -724,6 +727,7 @@ describe("the rules prompt", () => {
         currentUserStore.set(anonymousUser());
         captureRulesAcceptanceStore.set(undefined);
         mostRecentStore.set([]);
+        rulesAcceptedInSessionStore.set(noRulesAccepted());
         currentChatVisit()?.setDetails(undefined);
         serverCommunitiesStore.set(new CommunityMap());
         startChatVisit(undefined);
