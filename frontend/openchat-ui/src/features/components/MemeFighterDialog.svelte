@@ -326,6 +326,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .layer {
     position: fixed;
     inset: 0;
@@ -392,7 +394,7 @@
   .title {
     flex: 1;
     padding-left: 0;
-    font: 700 17px/1 var(--font-sans);
+    font: 700 var(--text-xl) / 1 var(--font-sans);
   }
 
   .back .title {
@@ -454,12 +456,12 @@
     border: 0;
     outline: none;
     background: transparent;
-    font: 500 13.5px/1 var(--font-sans);
+    font: 500 var(--text-base) / 1 var(--font-sans);
     color: var(--ink);
   }
 
   .search.narrow input {
-    font-size: 14px;
+    font-size: text-size(14px);
   }
 
   .vibes {
@@ -493,7 +495,7 @@
     background: var(--overlay-1);
     box-shadow: inset 0 0 0 1px transparent;
     color: var(--ink-2);
-    font: 600 12px/1 var(--font-sans);
+    font: 600 text-size(12px) / 1 var(--font-sans);
     cursor: pointer;
   }
 
@@ -502,7 +504,7 @@
     gap: 6px;
     height: 36px;
     padding: 0 12px 0 10px;
-    font-size: 13px;
+    font-size: text-size(13px);
   }
 
   .vibe.on {
@@ -562,12 +564,12 @@
   }
 
   .thumb-name {
-    font: 600 12px/1.2 var(--font-sans);
+    font: 600 text-size(12px) / 1.2 var(--font-sans);
     color: var(--ink-2);
   }
 
   .narrow .thumb-name {
-    font-size: 12.5px;
+    font-size: var(--text-md);
   }
 
   .thumb-name.sel {
@@ -577,7 +579,7 @@
   .none {
     padding: 20px 0;
     text-align: center;
-    font: 400 13px/1.4 var(--font-sans);
+    font: 400 text-size(13px) / 1.4 var(--font-sans);
     color: var(--ink-4);
   }
 
@@ -730,12 +732,12 @@
     border: 0;
     outline: none;
     background: transparent;
-    font: 500 14px/1 var(--font-sans);
+    font: 500 text-size(14px) / 1 var(--font-sans);
     color: var(--ink);
   }
 
   .narrow-scroll .field input {
-    font-size: 15px;
+    font-size: text-size(15px);
   }
 
   .foot {
@@ -755,7 +757,7 @@
   .foot-name {
     flex: 1;
     min-width: 0;
-    font: 600 13px/1.35 var(--font-sans);
+    font: 600 text-size(13px) / 1.35 var(--font-sans);
   }
 
   .grow {

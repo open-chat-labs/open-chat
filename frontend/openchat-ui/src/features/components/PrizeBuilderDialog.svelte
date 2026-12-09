@@ -493,6 +493,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .layer {
     position: fixed;
     inset: 0;
@@ -543,7 +545,7 @@
 
   .title {
     flex: 1;
-    font: 700 17px/1 var(--font-sans);
+    font: 700 var(--text-xl) / 1 var(--font-sans);
     color: var(--ink);
   }
 
@@ -599,12 +601,12 @@
   }
 
   .token-symbol {
-    font: 700 14px/1 var(--font-sans);
+    font: 700 text-size(14px) / 1 var(--font-sans);
     color: var(--ink);
   }
 
   .token-bal {
-    font: 500 12px/1 var(--font-mono);
+    font: 500 text-size(12px) / 1 var(--font-mono);
     color: var(--ink-4);
   }
 
@@ -627,13 +629,13 @@
     outline: none;
     background: transparent;
     text-align: center;
-    font: 700 40px/1.1 var(--font-sans);
+    font: 700 text-size(40px) / 1.1 var(--font-sans);
     letter-spacing: -0.02em;
     color: var(--ink);
   }
 
   .amount-hint {
-    font: 400 12px/1.4 var(--font-sans);
+    font: 400 text-size(12px) / 1.4 var(--font-sans);
     color: var(--ink-4);
     text-align: center;
   }
@@ -689,7 +691,7 @@
 
   .row-label {
     flex: none;
-    font: 600 13.5px/1 var(--font-sans);
+    font: 600 var(--text-base) / 1 var(--font-sans);
     color: var(--ink-2);
   }
 
@@ -697,7 +699,7 @@
     flex: 1;
     min-width: 0;
     text-align: right;
-    font: 500 13px/1.3 var(--font-sans);
+    font: 500 text-size(13px) / 1.3 var(--font-sans);
     color: var(--ink);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -798,19 +800,19 @@
     outline: none;
     background: transparent;
     text-align: center;
-    font: 700 16px/1 var(--font-sans);
+    font: 700 text-size(16px) / 1 var(--font-sans);
     color: var(--ink);
   }
 
   .stepper input.search {
     padding: 0 8px;
     text-align: start;
-    font: 400 15px/1 var(--font-sans);
+    font: 400 text-size(15px) / 1 var(--font-sans);
   }
 
   .range {
     margin-top: -4px;
-    font: 400 12px/1.4 var(--font-sans);
+    font: 400 text-size(12px) / 1.4 var(--font-sans);
     color: var(--ink-4);
   }
 
@@ -822,7 +824,7 @@
     background: transparent;
     box-shadow: inset 0 0 0 1px var(--line-2);
     color: var(--ink-2);
-    font: 600 13px/1 var(--font-sans);
+    font: 600 text-size(13px) / 1 var(--font-sans);
     cursor: pointer;
   }
 
@@ -842,7 +844,7 @@
   .choice.small {
     height: 32px;
     padding: 0 12px;
-    font-size: 12.5px;
+    font-size: var(--text-md);
   }
 
   .gate-icon {
@@ -875,7 +877,7 @@
   }
 
   .picker-title {
-    font: 600 12.5px/1.3 var(--font-sans);
+    font: 600 var(--text-md) / 1.3 var(--font-sans);
     color: var(--ink-2);
   }
 
@@ -889,7 +891,7 @@
   }
 
   .caption {
-    font: 600 11px/1 var(--font-mono);
+    font: 600 text-size(11px) / 1 var(--font-mono);
     letter-spacing: 0.08em;
     color: var(--ink-4);
   }
@@ -920,7 +922,7 @@
 
   .cost-label,
   .cost-value {
-    font: 500 13px/1.3 var(--font-sans);
+    font: 500 text-size(13px) / 1.3 var(--font-sans);
     color: var(--ink-3);
   }
 
@@ -936,7 +938,7 @@
   }
 
   .per-winner {
-    font: 400 12px/1.5 var(--font-sans);
+    font: 400 text-size(12px) / 1.5 var(--font-sans);
     color: var(--ink-4);
     text-wrap: pretty;
   }
@@ -953,7 +955,7 @@
   .foot-text {
     flex: 1;
     min-width: 0;
-    font: 500 12.5px/1.35 var(--font-sans);
+    font: 500 var(--text-md) / 1.35 var(--font-sans);
     color: var(--ink-3);
   }
 
@@ -995,7 +997,7 @@
 
   .sheet-title {
     flex: 1;
-    font: 700 15px/1 var(--font-sans);
+    font: 700 text-size(15px) / 1 var(--font-sans);
     color: var(--ink);
   }
 
@@ -1022,12 +1024,12 @@
 
   .sheet-symbol {
     flex: 1;
-    font: 600 14px/1 var(--font-sans);
+    font: 600 text-size(14px) / 1 var(--font-sans);
     color: var(--ink);
   }
 
   .sheet-bal {
-    font: 500 13px/1 var(--font-mono);
+    font: 500 text-size(13px) / 1 var(--font-mono);
     color: var(--ink-3);
   }
 

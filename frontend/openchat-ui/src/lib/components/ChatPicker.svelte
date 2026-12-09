@@ -346,12 +346,12 @@
   }
 
   .item-title {
-    font: var(--weight-semibold) 13.5px/1.2 var(--font-sans);
+    font: var(--weight-semibold) var(--text-base) / 1.2 var(--font-sans);
     color: var(--ink);
   }
 
   .item-sub {
-    font: var(--weight-regular) 12px/1.2 var(--font-mono);
+    font: var(--weight-regular) text-size(12px) / 1.2 var(--font-mono);
     color: var(--ink-4);
   }
 
@@ -376,7 +376,7 @@
 
   .list-label {
     padding: 10px 8px 8px;
-    font: var(--weight-semibold) 11.5px/1 var(--font-mono);
+    font: var(--weight-semibold) var(--text-sm) / 1 var(--font-mono);
     letter-spacing: 0.08em;
     /* the host's section names (Group chats, a community's name) read as the design's labels */
     text-transform: uppercase;
@@ -412,7 +412,7 @@
 
   .chat-kind,
   .sending-to {
-    font: var(--weight-regular) 12px/1 var(--font-sans);
+    font: var(--weight-regular) text-size(12px) / 1 var(--font-sans);
     color: var(--ink-4);
   }
 
@@ -493,7 +493,7 @@
   }
 
   .preview-label {
-    font: var(--weight-semibold) 11px/1 var(--font-mono);
+    font: var(--weight-semibold) text-size(11px) / 1 var(--font-mono);
     letter-spacing: 0.08em;
     color: var(--ink-4);
   }

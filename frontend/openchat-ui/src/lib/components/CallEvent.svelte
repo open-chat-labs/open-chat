@@ -212,7 +212,7 @@
   }
 
   .title {
-    font: 600 14px/1.1 var(--font-sans);
+    font: 600 text-size(14px) / 1.1 var(--font-sans);
     color: var(--ink);
     @include truncate;
     @include glyph-room;
@@ -223,7 +223,7 @@
   }
 
   .sub {
-    font: 500 12px/1 var(--font-mono);
+    font: 500 text-size(12px) / 1 var(--font-mono);
     color: var(--ink-4);
     @include truncate;
     @include glyph-room;
@@ -248,7 +248,7 @@
     padding: 0 16px 0 13px;
     border-radius: 19px;
     background: var(--overlay-2);
-    font: 600 13px/1 var(--font-sans);
+    font: 600 text-size(13px) / 1 var(--font-sans);
     color: var(--ink);
     cursor: pointer;
     white-space: nowrap;
@@ -329,7 +329,7 @@
   .row-title {
     flex: 1;
     min-width: 0;
-    font: 500 13px/1.2 var(--font-sans);
+    font: 500 text-size(13px) / 1.2 var(--font-sans);
     color: var(--ink);
     @include truncate;
   }
@@ -346,7 +346,7 @@
 
   .row-time {
     flex: none;
-    font: 500 12px/1 var(--font-mono);
+    font: 500 text-size(12px) / 1 var(--font-mono);
     color: var(--ink-4);
   }
 
@@ -364,7 +364,7 @@
     padding: 0 15px 0 12px;
     border-radius: 17px;
     background: var(--overlay-2);
-    font: 600 12.5px/1 var(--font-sans);
+    font: 600 var(--text-md) / 1 var(--font-sans);
     color: var(--ink);
     cursor: pointer;
 

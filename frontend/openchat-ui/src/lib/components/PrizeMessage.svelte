@@ -232,12 +232,12 @@
 
   .kicker {
     margin-top: 6px;
-    font: 600 11.5px/1 var(--font-sans);
+    font: 600 var(--text-sm) / 1 var(--font-sans);
     color: var(--msg-kicker);
   }
 
   .headline {
-    font: 700 26px/1 var(--font-sans);
+    font: 700 text-size(26px) / 1 var(--font-sans);
     letter-spacing: -0.02em;
     color: var(--msg-ink);
   }
@@ -246,7 +246,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font: 500 12.5px/1 var(--font-sans);
+    font: 500 var(--text-md) / 1 var(--font-sans);
     color: var(--msg-soft);
   }
 
@@ -295,7 +295,7 @@
   .tally {
     display: flex;
     justify-content: space-between;
-    font: 500 12px/1 var(--font-sans);
+    font: 500 text-size(12px) / 1 var(--font-sans);
     color: var(--msg-soft);
   }
 
@@ -319,7 +319,7 @@
   }
 
   .gates-title {
-    font: 600 10.5px/1 var(--font-mono);
+    font: 600 text-size(10.5px) / 1 var(--font-mono);
     letter-spacing: 0.06em;
     color: var(--msg-faint);
   }
@@ -354,7 +354,7 @@
 
   .claim {
     background: var(--accent);
-    font: 700 14px/1 var(--font-sans);
+    font: 700 text-size(14px) / 1 var(--font-sans);
     color: var(--on-accent);
     cursor: pointer;
     user-select: none;
@@ -376,12 +376,12 @@
 
   .outcome {
     background: var(--msg-track);
-    font: 600 13px/1 var(--font-sans);
+    font: 600 text-size(13px) / 1 var(--font-sans);
     color: var(--msg-soft);
 
     &.won {
       background: color-mix(in oklch, var(--status-online) 13%, transparent);
-      font-size: 13.5px;
+      font-size: var(--text-base);
       color: var(--status-online);
     }
   }
@@ -403,7 +403,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font: 400 11px/1 var(--font-mono);
+    font: 400 text-size(11px) / 1 var(--font-mono);
     color: var(--msg-faint);
   }
 

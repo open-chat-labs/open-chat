@@ -39,6 +39,9 @@ export function installTooltips() {
     // theme lives on the app root, not body: borrow the target's resolved tokens (inverted surface)
     d.style.background = cs.getPropertyValue("--ink").trim() || "#ECECF1";
     d.style.color = cs.getPropertyValue("--surface-1").trim() || "#0e0e12";
+    // 12px times --text-scale (the font size setting), as text-size() does; read here, as the colours are, so a host
+    // without tokens.css keeps 12px (a var() fallback on a defined token is barred by tokens.spec)
+    d.style.fontSize = 12 * (parseFloat(cs.getPropertyValue("--text-scale")) || 1) + "px";
     d.style.opacity = "0";
     var r = t.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight;
     var x = r.left + r.width / 2 - w / 2, y = r.top - h - GAP, below = false;

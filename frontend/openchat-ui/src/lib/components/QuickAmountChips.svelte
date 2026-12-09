@@ -21,6 +21,8 @@
 </div>
 
 <style lang="scss">
+  @use '../styles/mixins' as *;
+
   .chips {
     display: flex;
     align-items: center;
@@ -35,7 +37,7 @@
     align-items: center;
     border-radius: 8px;
     background: var(--overlay-1);
-    font: 600 12px/1 var(--font-sans);
+    font: 600 text-size(12px) / 1 var(--font-sans);
     color: var(--ink-2);
     cursor: pointer;
     user-select: none;
@@ -49,6 +51,6 @@
     height: 30px;
     padding: 0 12px;
     border-radius: 9px;
-    font-size: 12.5px;
+    font-size: var(--text-md);
   }
 </style>

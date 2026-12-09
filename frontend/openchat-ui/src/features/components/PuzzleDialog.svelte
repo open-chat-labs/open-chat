@@ -613,6 +613,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .layer {
     z-index: 74;
   }
@@ -1158,7 +1160,7 @@
   }
 
   .solved-title {
-    font: var(--weight-bold) 22px/1.1 var(--font-sans);
+    font: var(--weight-bold) text-size(22px) / 1.1 var(--font-sans);
     letter-spacing: -0.01em;
   }
 
@@ -1184,7 +1186,7 @@
   }
 
   .result-value {
-    font: var(--weight-bold) 17px/1 var(--font-mono);
+    font: var(--weight-bold) var(--text-xl) / 1 var(--font-mono);
     color: var(--ink);
   }
 

@@ -209,7 +209,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font: 600 11.5px/1 var(--font-sans);
+    font: 600 var(--text-sm) / 1 var(--font-sans);
     color: var(--msg-soft);
   }
 
@@ -218,7 +218,7 @@
   }
 
   .question {
-    font: 700 16px/1.3 var(--font-sans);
+    font: 700 text-size(16px) / 1.3 var(--font-sans);
     color: var(--msg-ink);
     text-wrap: pretty;
   }
@@ -311,7 +311,7 @@
   .label {
     flex: 1;
     min-width: 0;
-    font: 500 14px/1.3 var(--font-sans);
+    font: 500 text-size(14px) / 1.3 var(--font-sans);
     color: var(--msg-ink);
 
     .on & {
@@ -329,7 +329,7 @@
     flex: none;
     min-width: 4ch;
     text-align: right;
-    font: 700 12.5px/1 var(--font-mono);
+    font: 700 var(--text-md) / 1 var(--font-mono);
     color: var(--msg-ink);
 
     &.hidden {
@@ -368,12 +368,12 @@
   .foot-text {
     flex: 1;
     min-width: 0;
-    font: 500 12px/1.3 var(--font-sans);
+    font: 500 text-size(12px) / 1.3 var(--font-sans);
     color: var(--msg-soft);
   }
 
   .view {
-    font: 600 12.5px/1 var(--font-sans);
+    font: 600 var(--text-md) / 1 var(--font-sans);
     color: var(--msg-link);
     cursor: pointer;
   }
@@ -384,7 +384,7 @@
     justify-content: flex-end;
     gap: 4px;
     padding: 6px 10px 4px;
-    font: 400 11px/1 var(--font-mono);
+    font: 400 text-size(11px) / 1 var(--font-mono);
     color: var(--msg-soft);
   }
 </style>

@@ -198,6 +198,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .pill {
     position: absolute;
     left: 50%;
@@ -309,7 +311,7 @@
     height: 40px;
     display: flex;
     align-items: center;
-    font: var(--weight-bold) 15px/1 var(--font-sans);
+    font: var(--weight-bold) text-size(15px) / 1 var(--font-sans);
     color: var(--ink);
   }
 
@@ -322,14 +324,14 @@
   }
 
   .kicker-small {
-    font: 600 10.5px/1 var(--font-mono);
+    font: 600 text-size(10.5px) / 1 var(--font-mono);
     letter-spacing: 0.1em;
     color: var(--accent-bright);
     text-transform: uppercase;
   }
 
   .title {
-    font: var(--weight-bold) 15px/1.1 var(--font-sans);
+    font: var(--weight-bold) text-size(15px) / 1.1 var(--font-sans);
     color: var(--ink);
   }
 
@@ -342,7 +344,7 @@
     padding: 0 11px;
     border-radius: 999px;
     background: color-mix(in oklch, var(--accent) 18%, transparent);
-    font: 700 13px/1 var(--font-mono);
+    font: 700 text-size(13px) / 1 var(--font-mono);
     color: var(--accent-bright);
     opacity: 0;
   }

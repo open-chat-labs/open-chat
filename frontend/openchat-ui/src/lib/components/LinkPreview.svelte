@@ -103,7 +103,7 @@
     align-items: center;
     gap: 4px;
     padding: 6px 10px 4px;
-    font: 400 11px/1 var(--font-mono);
+    font: 400 text-size(11px) / 1 var(--font-mono);
     color: var(--msg-soft);
   }
 

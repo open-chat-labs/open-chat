@@ -84,7 +84,7 @@
   }
 
   .domain {
-    font: 600 11.5px/1 var(--font-sans);
+    font: 600 var(--text-sm) / 1 var(--font-sans);
     color: var(--accent-bright);
 
     .sent & {
@@ -93,12 +93,12 @@
   }
 
   .title {
-    font: 600 14px/1.3 var(--font-sans);
+    font: 600 text-size(14px) / 1.3 var(--font-sans);
     color: var(--card-ink);
   }
 
   .description {
-    font: 400 12.5px/1.45 var(--font-sans);
+    font: 400 var(--text-md) / 1.45 var(--font-sans);
     color: var(--card-soft);
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -113,7 +113,7 @@
     padding: 10px 12px;
 
     .title {
-      font: 600 13.5px/1.25 var(--font-sans);
+      font: 600 var(--text-base) / 1.25 var(--font-sans);
       @include truncate;
     }
   }

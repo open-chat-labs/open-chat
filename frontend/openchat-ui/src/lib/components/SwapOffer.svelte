@@ -151,7 +151,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font: 500 12px/1 var(--font-sans);
+    font: 500 text-size(12px) / 1 var(--font-sans);
     color: var(--msg-soft);
   }
 
@@ -165,7 +165,7 @@
 
   .when {
     font-family: var(--font-mono);
-    font-size: 11.5px;
+    font-size: var(--text-sm);
   }
 
   .legs {
@@ -198,7 +198,7 @@
   }
 
   .amount {
-    font: 700 18px/1 var(--font-sans);
+    font: 700 text-size(18px) / 1 var(--font-sans);
     letter-spacing: -0.01em;
     color: var(--msg-ink);
 
@@ -208,7 +208,7 @@
   }
 
   .usd {
-    font: 400 12.5px/1 var(--font-sans);
+    font: 400 var(--text-md) / 1 var(--font-sans);
     color: var(--msg-soft);
   }
 
@@ -238,7 +238,7 @@
 
   .action {
     background: var(--accent);
-    font: 600 13.5px/1 var(--font-sans);
+    font: 600 var(--text-base) / 1 var(--font-sans);
     color: var(--on-accent);
     cursor: pointer;
 
@@ -255,7 +255,7 @@
   .done {
     gap: 6px;
     background: var(--msg-seg);
-    font: 600 12.5px/1 var(--font-sans);
+    font: 600 var(--text-md) / 1 var(--font-sans);
     color: var(--status-online);
 
     &.pending {
@@ -282,7 +282,7 @@
     justify-content: flex-end;
     gap: 4px;
     padding: 6px 10px 4px;
-    font: 400 11px/1 var(--font-mono);
+    font: 400 text-size(11px) / 1 var(--font-mono);
     color: var(--msg-soft);
   }
 </style>

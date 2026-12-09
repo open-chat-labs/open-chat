@@ -23,6 +23,8 @@
 </div>
 
 <style lang="scss">
+  @use '../styles/mixins' as *;
+
   .tooltip {
     display: inline-flex;
     flex-direction: column;
@@ -39,7 +41,7 @@
     border-radius: 7px;
     background: var(--ink);
     color: var(--surface-1);
-    font: 600 12px/1.3 var(--font-sans);
+    font: 600 text-size(12px) / 1.3 var(--font-sans);
     text-wrap: balance;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
   }

@@ -297,6 +297,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .receive {
     position: absolute;
     inset: 0;
@@ -375,7 +377,7 @@
 
   .select-time {
     flex: none;
-    font: var(--weight-medium) 12.5px/1 var(--font-mono);
+    font: var(--weight-medium) var(--text-md) / 1 var(--font-mono);
     color: var(--ink-3);
   }
 
@@ -447,7 +449,7 @@
 
   .option-time {
     flex: none;
-    font: var(--weight-semibold) 12.5px/1 var(--font-mono);
+    font: var(--weight-semibold) var(--text-md) / 1 var(--font-mono);
     color: var(--ink-2);
   }
 
@@ -576,7 +578,7 @@
     height: 40px;
     padding: 0 14px;
     border-radius: 10px;
-    font: 600 13px/1 var(--font-sans);
+    font: 600 text-size(13px) / 1 var(--font-sans);
     cursor: pointer;
     user-select: none;
   }
@@ -604,7 +606,7 @@
   }
 
   .address {
-    font: var(--weight-medium) 15px/1.6 var(--font-mono);
+    font: var(--weight-medium) text-size(15px) / 1.6 var(--font-mono);
     color: var(--ink);
     word-break: break-all;
   }
@@ -631,7 +633,7 @@
   }
 
   .warning-text {
-    font: var(--weight-regular) 13px/1.5 var(--font-sans);
+    font: var(--weight-regular) text-size(13px) / 1.5 var(--font-sans);
     color: var(--ink-2);
     text-wrap: pretty;
   }
@@ -667,7 +669,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font: var(--weight-semibold) 15px/1.2 var(--font-mono);
+    font: var(--weight-semibold) text-size(15px) / 1.2 var(--font-mono);
     color: var(--ink);
   }
 
@@ -675,7 +677,7 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    font: var(--weight-semibold) 12px/1 var(--font-sans);
+    font: var(--weight-semibold) text-size(12px) / 1 var(--font-sans);
     color: var(--status-online);
   }
 
@@ -687,7 +689,7 @@
   }
 
   .handle-note {
-    font: var(--weight-regular) 12.5px/1.4 var(--font-sans);
+    font: var(--weight-regular) var(--text-md) / 1.4 var(--font-sans);
     color: var(--ink-4);
     text-wrap: pretty;
   }

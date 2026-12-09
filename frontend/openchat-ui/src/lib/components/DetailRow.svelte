@@ -69,11 +69,11 @@
 
   .label {
     flex: none;
-    font: var(--weight-medium) 13.5px/1 var(--font-sans);
+    font: var(--weight-medium) var(--text-base) / 1 var(--font-sans);
     color: var(--ink-3);
 
     .strong & {
-      font: 700 14.5px/1 var(--font-sans);
+      font: 700 text-size(14.5px) / 1 var(--font-sans);
       color: var(--ink);
     }
   }
@@ -82,12 +82,12 @@
     flex: 1;
     min-width: 0;
     text-align: end;
-    font: 600 13px/1.3 var(--font-mono);
+    font: 600 text-size(13px) / 1.3 var(--font-mono);
     color: var(--ink);
     @include truncate;
 
     .strong & {
-      font: 700 15px/1.3 var(--font-mono);
+      font: 700 text-size(15px) / 1.3 var(--font-mono);
     }
   }
 
