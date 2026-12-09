@@ -1265,7 +1265,7 @@
             {/if}
 
             {#if permSub === 2 && !threadsOverride}
-              <div class="inherited">
+              <div class="threads-follow">
                 <span class="inherited-title">{t(CG + 'permissions.inheritedTitle')}</span>
                 <span class="inherited-hint">{t(CG + 'permissions.inheritedHint')}</span>
               </div>
@@ -1334,7 +1334,9 @@
       inset 0 0 0 1px var(--line-2),
       var(--shadow-modal);
     overflow: hidden;
-    animation: oc-dlg-in var(--duration-slow) var(--ease-out) both;
+    // not kept once it has played: a transform left on the card makes it the box its fixed popovers (the role
+    // picker, the language list) are placed in, offset by the card's position and clipped by it
+    animation: oc-dlg-in var(--duration-slow) var(--ease-out) backwards;
   }
 
   .root.closing {
@@ -1692,8 +1694,9 @@
     cursor: pointer;
   }
 
+  // the overlay over the button's own surface: on its own it's see-through, over the photo
   .photo-pick:hover {
-    background: var(--overlay-2);
+    background: linear-gradient(var(--overlay-2), var(--overlay-2)), var(--surface-2);
   }
 
   .photo-text {
@@ -2546,7 +2549,8 @@
     mask: var(--icon-chevron-down) center/contain no-repeat;
   }
 
-  .inherited {
+  // not `.inherited`: that is also the tone of a permission pill that follows the default
+  .threads-follow {
     display: flex;
     flex-direction: column;
     align-items: center;

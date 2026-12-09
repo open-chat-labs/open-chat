@@ -1107,7 +1107,7 @@
               {/if}
 
               {#if permSub === 2 && !threadsOverride}
-                <div class="inherited">
+                <div class="threads-follow">
                   <span class="inherited-title">{t('ui.groupSettingsDialog.threadsFollow')}</span>
                   <span class="inherited-hint">{t('ui.groupSettingsDialog.threadsFollowHint')}</span>
                 </div>
@@ -1517,8 +1517,9 @@
     cursor: pointer;
   }
 
+  // the overlay over the button's own surface: on its own it's see-through, over the photo
   .photo-pick:hover {
-    background: var(--overlay-2);
+    background: linear-gradient(var(--overlay-2), var(--overlay-2)), var(--surface-2);
   }
 
   .photo-text {
@@ -2138,7 +2139,8 @@
     mask: var(--icon-chevron-down) center/contain no-repeat;
   }
 
-  .inherited {
+  // not `.inherited`: that is also the tone of a permission pill that follows the default
+  .threads-follow {
     display: flex;
     flex-direction: column;
     align-items: center;

@@ -1,8 +1,9 @@
 <!-- A community's language, as CreateGroupDialog and GroupSettingsDialog ask for it: a field showing the language
-     picked (its flag and name) that opens a searchable list below it, scrolled into view. A click outside or Esc closes
-     the list (the Esc is handled here, so an enclosing dialog stays open). Codes are what reach the host. -->
+     picked (its flag and name) that opens a searchable list over the content, below the field or above it when there's
+     no room (it never scrolls the form). A click outside, Esc, a scroll or a resize closes the list (the Esc is handled
+     here, so an enclosing dialog stays open). Codes are what reach the host. -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import Field from '../../lib/components/Field.svelte';
   import { useT } from '../../lib/i18n';
   import { LANGUAGES, languageFlag } from '../../lib/languages';
@@ -30,12 +31,40 @@
   const pickedFlag = $derived(picked ? flagOf(picked) : languageFlag(value));
   let open = $state(false);
   let query = $state('');
+  let box = $state<HTMLDivElement>();
   let dropdown = $state<HTMLDivElement>();
+  // where the list sits (a fixed box), shown once placed
+  let place = $state({ top: 0, left: 0, width: 0, placed: false });
   const shown = $derived(languageList.filter((l) => !query.trim() || l.label.toLowerCase().includes(query.trim().toLowerCase())));
 
-  // the list opens below the field: scrolled into view when the field sits low in a scrolling form
+  const MARGIN = 12;
+  const GAP = 6;
+
+  function toggle() {
+    open = !open;
+    query = '';
+    place = { top: 0, left: 0, width: box?.getBoundingClientRect().width ?? 0, placed: false };
+  }
+
+  // below the field, or above it when it doesn't fit below and does above. Measured against where it actually sits:
+  // a fixed box inside a transformed ancestor is offset by it (as ContextMenu does)
+  function position() {
+    if (!box || !dropdown) return;
+    const a = box.getBoundingClientRect();
+    const r = dropdown.getBoundingClientRect();
+    const offX = r.left - place.left, offY = r.top - place.top;
+    let y = a.bottom + GAP;
+    if (y + r.height > window.innerHeight - MARGIN && a.top - GAP - r.height >= MARGIN) y = a.top - GAP - r.height;
+    place = { top: y - offY, left: a.left - offX, width: a.width, placed: true };
+  }
+
+  // placed when it opens, and again as its height changes (a search narrowing the list)
   $effect(() => {
-    dropdown?.scrollIntoView({ block: 'nearest' });
+    const el = dropdown;
+    if (!el) return;
+    const ro = new ResizeObserver(() => untrack(position));
+    ro.observe(el);
+    return () => ro.disconnect();
   });
 
   onMount(() => {
@@ -46,23 +75,24 @@
       e.stopPropagation();
       open = false;
     };
+    // the field moved from under it: closed, as a menu is
+    const gone = (e: Event) => {
+      if (open && !(e.target instanceof Node && dropdown?.contains(e.target))) open = false;
+    };
     document.addEventListener('keydown', key);
-    return () => document.removeEventListener('keydown', key);
+    document.addEventListener('scroll', gone, true);
+    window.addEventListener('resize', gone);
+    return () => {
+      document.removeEventListener('keydown', key);
+      document.removeEventListener('scroll', gone, true);
+      window.removeEventListener('resize', gone);
+    };
   });
 </script>
 
 <div class="field-block">
   <span class="field-label">{t(label)}</span>
-  <div
-    class="input-box"
-    class:open
-    onclick={() => {
-      open = !open;
-      query = '';
-    }}
-    role="button"
-    tabindex="0"
-  >
+  <div class="input-box" class:open bind:this={box} onclick={toggle} role="button" tabindex="0">
     <span class="flag" aria-hidden="true">{pickedFlag}</span>
     <span class="value">{pickedLabel}</span>
     <span class="chevron" class:open></span>
@@ -70,7 +100,14 @@
   <span class="hint">{t(hint)}</span>
   {#if open}
     <div class="catcher" onclick={() => (open = false)} role="presentation"></div>
-    <div class="dropdown" bind:this={dropdown}>
+    <div
+      class="dropdown"
+      bind:this={dropdown}
+      style:top="{place.top}px"
+      style:left="{place.left}px"
+      style:width="{place.width}px"
+      style:visibility={place.placed ? 'visible' : 'hidden'}
+    >
       <div class="cell"><Field placeholder={t('ui.createGroupDialog.searchLanguages')} value={query} onInput={(e) => (query = e.currentTarget.value)} onClear={() => (query = '')} showShortcut={false} /></div>
       <div class="dropdown-list">
         {#each shown as l (l.code)}
@@ -97,7 +134,6 @@
 
 <style lang="scss">
   .field-block {
-    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-8);
@@ -161,14 +197,12 @@
   .catcher {
     position: fixed;
     inset: 0;
-    z-index: 19;
+    z-index: 89;
   }
 
   .dropdown {
-    position: absolute;
-    inset-inline: 0;
-    top: 84px;
-    z-index: 20;
+    position: fixed;
+    z-index: 90;
     display: flex;
     flex-direction: column;
     gap: var(--space-6);

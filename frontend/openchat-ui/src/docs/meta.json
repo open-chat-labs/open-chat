@@ -12176,7 +12176,7 @@
     "name": "LanguageSelect",
     "source": "CreateGroupDialog's language field, by hand (#10819, 2026-12-09)",
     "hash": "",
-    "description": "A community's language, as CreateGroupDialog and GroupSettingsDialog ask for it: the language picked (flag and name), opening a searchable list below it. A click outside or Esc closes the list (an enclosing dialog stays open).",
+    "description": "A community's language, as CreateGroupDialog and GroupSettingsDialog ask for it: the language picked (flag and name), opening a searchable list over the content (below the field, or above it without room). A click outside, Esc, a scroll or a resize closes the list (an enclosing dialog stays open).",
     "preview": {
       "width": 420,
       "height": 120

@@ -170,7 +170,9 @@
     box-shadow:
       inset 0 0 0 1px var(--line-2),
       var(--shadow-modal);
-    animation: oc-dlg-in var(--duration-slow) var(--ease-out) both;
+    // not kept once it has played: a transform left on the card (fill forwards) makes it the box its pages' fixed
+    // popovers (the role picker) are placed in, so they land offset by the card's position and clipped by it
+    animation: oc-dlg-in var(--duration-slow) var(--ease-out) backwards;
   }
 
   .nav {
