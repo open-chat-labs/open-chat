@@ -1805,6 +1805,6 @@
 - Used by the app: the web tree's sign-in and sign-up, and signing in again (v3 web UI polish, #10901).
 
 ## 2026-12-09 — AuthDialog: busy buttons spin (#10945), by hand
-- `AuthDialog`: a button whose host call is under way shows a spinner (Button's busy spinner, in the button's colour) and is `aria-busy`, where before it only went disabled. Continue, while the account is created, keeps its ready look and shows the spinner before "Creating your account…". On sign-in, the passkey button, the method tile or option, the wallet picked, and the email and code send buttons show it in place of their icon. The pointer shows progress over them. No props change.
+- `AuthDialog`: a button whose host call is under way shows a spinner (Button's busy spinner, in the button's colour) and is `aria-busy`, where before it only went disabled. Continue, while the account is created, keeps its ready look and shows the spinner before "Creating your account…". On sign-in, the passkey button, the method tile or option, the wallet picked, and the email and code send buttons show it in place of their icon. The busy button stays at full strength while the other choices fade (for the send buttons, the rest of their field fades). "Creating your account…" is also said in a visually hidden status, as a disabled button's new label isn't read out. The pointer shows progress over them. No props change.
 - Used by the app: the web's sign-in and sign-up dialog.
 - Not in the design export: to take back to it.

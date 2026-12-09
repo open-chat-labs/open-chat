@@ -519,7 +519,8 @@
             {#if offered('passkey')}<div class="or"><span class="rule"></span>{t('ui.authDialog.or')}<span class="rule"></span></div>{/if}
             <form
               class="email"
-              style:opacity={waiting ? 0.45 : 1}
+              class:sending={waiting === 'email'}
+              style:opacity={waiting && waiting !== 'email' ? 0.45 : 1}
               onsubmit={(e) => {
                 e.preventDefault();
                 requestLink();
@@ -695,6 +696,8 @@
               disabled={!free || recoveryBad || refLink.pending || !!waiting}
               aria-busy={waiting === 'signup'}>{#if waiting === 'signup'}{@render spinner(16)}{/if}{t(waiting === 'signup' ? 'ui.authDialog.creating' : 'ui.common.continue')}</button
             >
+            <!-- the label change on a focused, disabled button isn't read out, so it's said here too -->
+            <span class="announce" role="status">{waiting === 'signup' ? t('ui.authDialog.creating') : ''}</span>
           </div>
         </form>
       {/if}
@@ -703,7 +706,8 @@
         <div class="methods">
           <form
             class="email"
-            style:opacity={waiting ? 0.45 : 1}
+            class:sending={waiting === 'code'}
+            style:opacity={waiting && waiting !== 'code' ? 0.45 : 1}
             onsubmit={(e) => {
               e.preventDefault();
               submitCode();
@@ -1450,6 +1454,20 @@
   .busy,
   .continue.busy {
     cursor: progress;
+  }
+
+  // its own send button is waiting: the rest of the field fades, the button stays at full strength
+  .email.sending > :not(.send) {
+    opacity: 0.45;
+  }
+
+  .announce {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .switch {
