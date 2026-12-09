@@ -166,6 +166,8 @@
   // the code that goes with the sent link
   let sentCode = $state<string | undefined>(undefined);
   let waiting = $state<Method | 'email' | 'signup' | 'code' | null>(null);
+  // the wallet whose sign-in is under way (its option spins)
+  let pickedWallet = $state<string | null>(null);
   // a newer action (or Back / switching mode) makes an older pending one stale
   let run = 0;
   let email = $state(untrack(() => initialEmail));
@@ -379,7 +381,9 @@
 
   function pickWallet(wallet: AuthWallet) {
     const m = walletsFor;
-    if (m && onMethod) attempt(m, () => onMethod(m, signup ? 'signup' : 'login', wallet.id));
+    if (!m || !onMethod || flow.busy) return;
+    pickedWallet = wallet.id;
+    attempt(m, () => onMethod(m, signup ? 'signup' : 'login', wallet.id));
   }
 
   async function requestLink() {
@@ -466,6 +470,14 @@
   });
 </script>
 
+<!-- a host call this button started is under way: Button's busy spinner, in the button's colour, in place of its icon -->
+{#snippet spinner(size: number)}
+  <svg class="spin" width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity="0.25" />
+    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="17.6 62.8" />
+  </svg>
+{/snippet}
+
 <div class="backdrop" class:inline>
   {#if !inline}<div class="scrim" onclick={close} aria-hidden="true"></div>{/if}
   <div class="card {variant}" class:signup role="dialog" aria-modal={inline ? undefined : 'true'} aria-labelledby="oc-auth-title" use:modal={inline ? undefined : close}>
@@ -499,8 +511,8 @@
       {#if view === 'methods'}
         <div class="methods">
           {#if offered('passkey')}
-            <button class="passkey" style:opacity={waiting && waiting !== 'passkey' ? 0.45 : 1} onclick={() => pick('passkey')} disabled={!!waiting}
-              ><span class="method-icon" style:mask="var(--icon-passkey) center/contain no-repeat"></span><span class="method-label">{t(signup ? 'ui.authDialog.createPasskey' : 'ui.authDialog.signInPasskey')}</span></button
+            <button class="passkey" class:busy={waiting === 'passkey'} style:opacity={waiting && waiting !== 'passkey' ? 0.45 : 1} onclick={() => pick('passkey')} disabled={!!waiting} aria-busy={waiting === 'passkey'}
+              >{#if waiting === 'passkey'}{@render spinner(20)}{:else}<span class="method-icon" style:mask="var(--icon-passkey) center/contain no-repeat"></span>{/if}<span class="method-label">{t(signup ? 'ui.authDialog.createPasskey' : 'ui.authDialog.signInPasskey')}</span></button
             >
           {/if}
           {#if !signup && offered('email')}
@@ -515,7 +527,9 @@
             >
               <span class="email-icon"></span>
               <input data-auth-input="" type="email" bind:value={email} placeholder={t('ui.authDialog.emailPlaceholder')} aria-label={t('ui.authDialog.emailAddress')} disabled={!!waiting} />
-              <button class="send" class:ready={emailOk} type="submit" aria-label={t('ui.authDialog.sendLink')} disabled={!emailOk || !!waiting}><span class="send-icon"></span></button>
+              <button class="send" class:ready={emailOk} class:busy={waiting === 'email'} type="submit" aria-label={t('ui.authDialog.sendLink')} disabled={!emailOk || !!waiting} aria-busy={waiting === 'email'}
+                >{#if waiting === 'email'}{@render spinner(17)}{:else}<span class="send-icon"></span>{/if}</button
+              >
             </form>
           {/if}
           {#if variant === 'grid' && others.length}
@@ -524,15 +538,15 @@
             {/if}
             <div class="tiles">
               {#each others as m}
-                <button class="tile" style:opacity={waiting && waiting !== m.key ? 0.45 : 1} onclick={() => pick(m.key)} disabled={!!waiting} title={withMethod(m.name)}
-                  ><span class="tile-icon" style:mask="var(--icon-{m.key}) center/contain no-repeat"></span><span class="tile-label">{t(m.short || m.name)}</span></button
+                <button class="tile" class:busy={waiting === m.key} style:opacity={waiting && waiting !== m.key ? 0.45 : 1} onclick={() => pick(m.key)} disabled={!!waiting} aria-busy={waiting === m.key} title={withMethod(m.name)}
+                  >{#if waiting === m.key}{@render spinner(22)}{:else}<span class="tile-icon" style:mask="var(--icon-{m.key}) center/contain no-repeat"></span>{/if}<span class="tile-label">{t(m.short || m.name)}</span></button
                 >
               {/each}
             </div>
           {:else if variant !== 'grid'}
             {#each others as m}
-              <button class="option" style:opacity={waiting && waiting !== m.key ? 0.45 : 1} onclick={() => pick(m.key)} disabled={!!waiting}
-                ><span class="method-icon" style:mask="var(--icon-{m.key}) center/contain no-repeat"></span><span class="method-label">{withMethod(m.name)}</span></button
+              <button class="option" class:busy={waiting === m.key} style:opacity={waiting && waiting !== m.key ? 0.45 : 1} onclick={() => pick(m.key)} disabled={!!waiting} aria-busy={waiting === m.key}
+                >{#if waiting === m.key}{@render spinner(20)}{:else}<span class="method-icon" style:mask="var(--icon-{m.key}) center/contain no-repeat"></span>{/if}<span class="method-label">{withMethod(m.name)}</span></button
               >
             {/each}
           {/if}
@@ -548,8 +562,9 @@
         <div class="methods">
           <span class="wallets-title">{t('ui.authDialog.chooseWallet', { name: walletsFor === 'sol' ? 'Solana' : 'Ethereum' })}</span>
           {#each walletList as w (w.id)}
-            <button class="option" style:opacity={waiting && waiting !== walletsFor ? 0.45 : 1} onclick={() => pickWallet(w)} disabled={!!waiting}
-              >{#if w.icon}<img class="wallet-icon" src={w.icon} alt="" />{:else}<span class="method-icon" style:mask="var(--icon-{walletsFor}) center/contain no-repeat"></span>{/if}<span
+            {@const busy = !!waiting && waiting === walletsFor && pickedWallet === w.id}
+            <button class="option" class:busy style:opacity={waiting && !busy ? 0.45 : 1} onclick={() => pickWallet(w)} disabled={!!waiting} aria-busy={busy}
+              >{#if busy}{@render spinner(20)}{:else if w.icon}<img class="wallet-icon" src={w.icon} alt="" />{:else}<span class="method-icon" style:mask="var(--icon-{walletsFor}) center/contain no-repeat"></span>{/if}<span
                 class="method-label">{w.name}</span
               ></button
             >
@@ -671,7 +686,15 @@
                 >{#snippet link()}{#if termsUrl}<a href={termsUrl} target="_blank" rel="noopener">{t('ui.authDialog.termsLink')}</a>{:else}{t('ui.authDialog.termsLink')}{/if}{/snippet}</Translate
               >{#if failed === 'signup'}<span class="signup-error" role="alert">{t(failReason ?? 'ui.authDialog.signupFailed')}</span>{/if}</span
             >
-            <button class="continue" class:ready={free && !recoveryBad && !refLink.pending && !waiting} type="submit" disabled={!free || recoveryBad || refLink.pending || !!waiting}>{t(waiting === 'signup' ? 'ui.authDialog.creating' : 'ui.common.continue')}</button>
+            <!-- creating the account keeps Continue's ready look, with a spinner, as a busy Button does -->
+            <button
+              class="continue"
+              class:ready={(free && !recoveryBad && !refLink.pending && !waiting) || waiting === 'signup'}
+              class:busy={waiting === 'signup'}
+              type="submit"
+              disabled={!free || recoveryBad || refLink.pending || !!waiting}
+              aria-busy={waiting === 'signup'}>{#if waiting === 'signup'}{@render spinner(16)}{/if}{t(waiting === 'signup' ? 'ui.authDialog.creating' : 'ui.common.continue')}</button
+            >
           </div>
         </form>
       {/if}
@@ -698,7 +721,9 @@
               aria-label={t('ui.authDialog.code')}
               disabled={!!waiting}
             />
-            <button class="send" class:ready={codeOk} type="submit" aria-label={t('ui.common.continue')} disabled={!codeOk || !!waiting}><span class="send-icon"></span></button>
+            <button class="send" class:ready={codeOk} class:busy={waiting === 'code'} type="submit" aria-label={t('ui.common.continue')} disabled={!codeOk || !!waiting} aria-busy={waiting === 'code'}
+              >{#if waiting === 'code'}{@render spinner(17)}{:else}<span class="send-icon"></span>{/if}</button
+            >
           </form>
           {#if waiting}
             <span class="wait" role="status">{t('ui.authDialog.checkingCode')}…</span>
@@ -1401,6 +1426,7 @@
     flex: none;
     display: flex;
     align-items: center;
+    gap: var(--space-8);
     height: 46px;
     padding: 0 24px;
     border-radius: var(--radius-md);
@@ -1414,6 +1440,16 @@
     background: var(--accent);
     cursor: pointer;
     color: var(--on-accent);
+  }
+
+  .spin {
+    flex: none;
+    animation: oc-spin 0.9s linear infinite;
+  }
+
+  .busy,
+  .continue.busy {
+    cursor: progress;
   }
 
   .switch {
