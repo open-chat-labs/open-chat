@@ -249,19 +249,54 @@ export function chatPreviewBar(
 /**
  * What a previewed group or channel shows in place of its messages, when its own settings hide them
  * from non-members (private, or messages not visible to non-members: `maskChatMessages`, the
- * backend's rule). Its gates, and its community's, never hide them; the join bar shows either way.
- * A private chat is joined by invitation; a public one that hides its messages is members only.
+ * backend's rule), or when it's a channel of a community whose channels the backend gives to
+ * members only (`communityHidesChannels`; #10902: the list waited for them forever). Any other
+ * gate, the chat's or its community's, never hides them; the join bar shows either way. A private
+ * chat or community is joined by invitation; a public one that hides its messages is members only.
+ *
+ * `community`: the channel's community, if it's known.
  */
 export function hiddenMessagesNotice(
     client: Pick<OpenChat, "maskChatMessages">,
     chat: MultiUserChat,
+    community: CommunitySummary | undefined,
 ): { title: ResourceKey; body: ResourceKey } | undefined {
+    const byCommunity = communityHidesChannels(chat, community);
+    if (byCommunity !== undefined) return hiddenNotice(byCommunity === "private", "community");
     if (!client.maskChatMessages(chat)) return undefined;
-    const [title, body] = chat.public
-        ? ["group.membersOnly", "group.membersOnlyInfo"]
-        : ["group.privateGroup", "group.privateGroupInfo"];
+    return hiddenNotice(!chat.public, chat.level);
+}
+
+function hiddenNotice(
+    invitationOnly: boolean,
+    level: Level,
+): { title: ResourceKey; body: ResourceKey } {
+    const [title, body] = invitationOnly
+        ? ["group.privateGroup", "group.privateGroupInfo"]
+        : ["group.membersOnly", "group.membersOnlyInfo"];
     return {
-        title: i18nKey(title, undefined, chat.level, true),
-        body: i18nKey(body, undefined, chat.level, true),
+        title: i18nKey(title, undefined, level, true),
+        body: i18nKey(body, undefined, level, true),
     };
+}
+
+// Why a channel's community hides its messages from the user, if it does: the backend gives a
+// community's channel events to its members only when the community is private or has a payment
+// gate (`get_caller_for_events`: `!is_public || has_payment_gate()`, the top-level gate only),
+// whatever the channel's own settings, and refuses a member whose membership has lapsed. Any other
+// community gate doesn't hide its channels (#10536, invariant 7)
+function communityHidesChannels(
+    chat: MultiUserChat,
+    community: CommunitySummary | undefined,
+): "private" | "paid" | undefined {
+    if (
+        chat.kind !== "channel" ||
+        community === undefined ||
+        community.id.communityId !== chat.id.communityId ||
+        !isPreviewingCommunity(community)
+    ) {
+        return undefined;
+    }
+    if (!community.public) return "private";
+    return community.gateConfig.gate.kind === "payment_gate" ? "paid" : undefined;
 }

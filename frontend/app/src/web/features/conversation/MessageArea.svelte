@@ -1146,12 +1146,23 @@
 
     // ── what can be shown ──
 
-    // a group or channel whose own settings hide its messages from non-members shows none until
-    // joined, its gates or its community's aside (logic/join); the join bar shows either way
+    // a group or channel whose own settings hide its messages from non-members, or a channel of a
+    // previewed community that is private or has a payment gate, shows none until joined, other
+    // gates aside (logic/join); the join bar shows either way. The channel's own community, not
+    // the selected one, so a route change doesn't drop the notice
     const hiddenNotice = $derived(
         thread !== undefined || chat.kind === "direct_chat"
             ? undefined
-            : hiddenMessagesNotice(client, chat),
+            : hiddenMessagesNotice(
+                  client,
+                  chat,
+                  chat.kind === "channel"
+                      ? $communitiesStore.get({
+                            kind: "community",
+                            communityId: chat.id.communityId,
+                        })
+                      : undefined,
+              ),
     );
 
     // a channel with an external URL shows that site in place of its messages (not in a thread)
