@@ -1,11 +1,13 @@
 <script lang="ts">
     import {
+        currentUserIdStore,
         iconSize,
         OpenChat,
         shortSignInPrincipal,
         signInLastUsed,
         type LinkedAuthenticationPrincipal,
     } from "@client";
+    import { hasOneSignInMethod, recoveryEmailToConfirm } from "@src/logic/auth/recoveryEmail.svelte";
     import { getContext, onMount } from "svelte";
     import { locale } from "svelte-i18n";
     import Account from "svelte-material-icons/Account.svelte";
@@ -17,6 +19,7 @@
     import Overlay from "../../Overlay.svelte";
     import Translatable from "@shared_components/Translatable.svelte";
     import TruncatedAccount from "../TruncatedAccount.svelte";
+    import AddRecoveryEmail from "./AddRecoveryEmail.svelte";
     import AuthProviderLogo from "./AuthProviderLogo.svelte";
     import LinkAccounts from "./LinkAccounts.svelte";
     import LinkAccountsModal from "./LinkAccountsModal.svelte";
@@ -26,12 +29,14 @@
 
     let accounts: LinkedAuthenticationPrincipal[] = $state([]);
     let linking = $state(false);
+    let addingRecoveryEmail = $state(false);
     let unlinking: LinkedAuthenticationPrincipal | null = $state(null);
 
     onMount(() => refresh());
 
     async function refresh() {
         linking = false;
+        addingRecoveryEmail = false;
         unlinking = null;
         accounts = await client.getAuthenticationPrincipals();
     }
@@ -48,6 +53,10 @@
                 onClose={refresh} />
         </LinkAccountsModal>
     </Overlay>
+{/if}
+
+{#if addingRecoveryEmail}
+    <AddRecoveryEmail email={recoveryEmailToConfirm($currentUserIdStore)} onClose={refresh} />
 {/if}
 
 {#if unlinking != null}
@@ -105,11 +114,26 @@
     {/each}
 </div>
 
-<Button onClick={() => (linking = true)}>
+{#if hasOneSignInMethod(accounts)}
+    <p class="one-method">
+        <Translatable resourceKey={i18nKey("identity.recoveryEmail.oneMethod")} />
+    </p>
+    <Button onClick={() => (addingRecoveryEmail = true)}>
+        <Translatable resourceKey={i18nKey("identity.recoveryEmail.add")} />
+    </Button>
+{/if}
+
+<Button secondary={hasOneSignInMethod(accounts)} onClick={() => (linking = true)}>
     <Translatable resourceKey={i18nKey("identity.linkedAccounts.linkAnother")} />
 </Button>
 
 <style lang="scss">
+    .one-method {
+        @include font(book, normal, fs-80);
+        color: var(--txt-light);
+        margin-bottom: $sp3;
+    }
+
     // one grid for every row, so each row's details start after the longest principal
     .accounts {
         display: grid;

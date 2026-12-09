@@ -1540,6 +1540,16 @@
         "linkIdentity": "Identité du lien",
         "linkTwoIdentities": "Nous sommes désormais prêts à lier les deux identités.",
         "mismatch": "Cela ne correspond pas au compte principal avec lequel vous êtes actuellement connecté. Êtes-vous sûr d'avoir utilisé le même fournisseur d'authentification ?",
+        "recoveryEmail": {
+            "add": "Ajoutez un e-mail de récupération",
+            "confirm": "Confirmez votre e-mail de récupération",
+            "confirmWithPasskey": "Confirmez avec votre clé d'accès",
+            "explain": "Un e-mail de récupération vous permet de retrouver votre compte si vous perdez votre moyen de connexion. Il n'est pas actif tant que vous n'avez pas ouvert le lien que nous y envoyons.",
+            "followed": "Lien ouvert. Confirmez maintenant votre identité, avec le moyen utilisé pour vous connecter.",
+            "linked": "Votre e-mail de récupération est confirmé. Il vous permet de retrouver votre compte.",
+            "oneMethod": "Vous n'avez qu'un seul moyen de connexion. Si vous le perdez, vous perdez le compte.",
+            "sent": "Nous avons envoyé un lien à {email}. Ouvrez-le, sur n'importe quel appareil, pour confirmer que l'adresse est la vôtre."
+        },
         "proceed": "Procéder",
         "signIn_approver": "Connectez-vous avec le fournisseur d'identité que vous utilisez actuellement",
         "signIn_initiator": "Connectez-vous avec le fournisseur d'identité que vous souhaitez lier à votre compte OpenChat",
@@ -1955,7 +1965,7 @@
         "enterCode": "Entrer le code de vérification",
         "link_expired": "Le lien n'est valable que 5 minutes et a maintenant expiré",
         "link_invalid": "Le lien n'est pas valide",
-        "success": "Succès! Vous êtes maintenant inscrit",
+        "success": "Lien confirmé",
         "title": "Connectez-vous avec le lien e-mail"
     },
     "makeGroupPrivate": "Rendre le groupe privé",
@@ -2224,7 +2234,9 @@
                 "firstChat": "Lancez votre première discussion",
                 "firstChatSub": "Trouvez quelqu'un par son nom ou son @nom d'utilisateur",
                 "chit": "Récupérez votre premier CHIT",
-                "chitSub": "Des points pour chaque jour de présence"
+                "chitSub": "Des points pour chaque jour de présence",
+                "recovery": "Ajoutez un e-mail de récupération",
+                "recoverySub": "Pour retrouver votre compte si vous perdez votre clé d'accès"
             }
         },
         "composer": {
@@ -2680,7 +2692,11 @@
                 "sendLink": "M'envoyer un lien de connexion par e-mail",
                 "checkEmail": "Ouvrez le lien envoyé à {email}. Vérifiez que le code de l'e-mail correspond :",
                 "noSignIn": "Aucun de vos moyens de connexion ne fonctionne sur ce téléphone. Supprimez plutôt votre compte sur le site web.",
-                "deleting": "Suppression de votre compte…"
+                "deleting": "Suppression de votre compte…",
+                "recoveryCode": "Saisissez ce code sur la page qui s'ouvre :",
+                "sendAgain": "Renvoyer",
+                "sendRecoveryLink": "M'envoyer le lien par e-mail",
+                "done": "Terminé"
             },
             "signOut": {
                 "title": "Se déconnecter ?",

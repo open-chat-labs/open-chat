@@ -1514,6 +1514,16 @@
         "linkIdentity": "Link Identity",
         "linkTwoIdentities": "We are now ready to link the two identities together.",
         "mismatch": "This does not match the principal that you are currently signed in with. Are you sure you used the same authentication provider?",
+        "recoveryEmail": {
+            "add": "Add a recovery email",
+            "confirm": "Confirm your recovery email",
+            "confirmWithPasskey": "Confirm with your passkey",
+            "explain": "A recovery email gets you back into your account if you lose the way you sign in. It isn't in use until you follow the link we email to it.",
+            "followed": "Link followed. Now confirm it's you, the way you signed in.",
+            "linked": "Your recovery email is confirmed. It can get you back into your account.",
+            "oneMethod": "You have only one way to sign in. Lose it and you lose the account.",
+            "sent": "We've emailed a link to {email}. Follow it, on any device, to confirm the address is yours."
+        },
         "proceed": "Proceed",
         "signIn_approver": "Sign in with the identity provider that you are currently using",
         "signIn_initiator": "Sign in with the identity provider that you would like to link to your OpenChat account",
@@ -1939,7 +1949,7 @@
         "enterCode": "Enter the verification code",
         "link_expired": "The link is only valid for 5 minutes and has now expired",
         "link_invalid": "The link is invalid",
-        "success": "Success! You are now signed in",
+        "success": "Link confirmed",
         "title": "Sign in with email link"
     },
     "makeGroupPrivate": "Make group private",
@@ -2132,7 +2142,9 @@
                 "firstChat": "Start your first chat",
                 "firstChatSub": "Find someone by name or @username",
                 "chit": "Claim your first CHIT",
-                "chitSub": "Points for showing up every day"
+                "chitSub": "Points for showing up every day",
+                "recovery": "Add a recovery email",
+                "recoverySub": "So you can get back in if you lose your passkey"
             }
         },
         "composer": {
@@ -2588,7 +2600,11 @@
                 "sendLink": "Email me a sign-in link",
                 "checkEmail": "Open the link we sent to {email}. Check the code in the email matches:",
                 "noSignIn": "None of the ways you sign in work on this phone. Delete your account on the website instead.",
-                "deleting": "Deleting your account…"
+                "deleting": "Deleting your account…",
+                "recoveryCode": "Enter this code on the page it opens:",
+                "sendAgain": "Send it again",
+                "sendRecoveryLink": "Email me the link",
+                "done": "Done"
             },
             "signOut": {
                 "title": "Sign out?",

@@ -209,6 +209,10 @@
     // closed just now, by this user (storage that throws can't remember it)
     let closedBy = $state<string | undefined>(undefined);
 
+    // the recovery step's: how many ways to sign in the account has, looked up only while the card
+    // shows, and again when the screen is come back to (from Account, where one is added)
+    let signInMethods = $state<number>();
+
     const start = $derived.by((): GettingStarted => {
         const me = $currentUserIdStore;
         return gettingStarted({
@@ -219,8 +223,21 @@
             hasPhoto: () => hasOwnPhoto($allUsersStore.get(me)),
             chats: () => $allChatsStore.values(),
             chit: $chitStateStore,
+            signInMethods,
         });
     });
+
+    const startShown = $derived(start.kind === "shown");
+    $effect(() => {
+        if (startShown && context.onTop()) void loadSignInMethods();
+    });
+    async function loadSignInMethods() {
+        try {
+            signInMethods = (await client.getAuthenticationPrincipals()).length;
+        } catch (err) {
+            console.warn("Unable to load the sign-in methods", err);
+        }
+    }
 
     const startText = $derived.by(() => {
         if (start.kind === "hidden") return undefined;

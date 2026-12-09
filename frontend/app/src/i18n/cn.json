@@ -1540,6 +1540,16 @@
         "linkIdentity": "链接标识",
         "linkTwoIdentities": "我们现在准备将这两种身份联系在一起。",
         "mismatch": "这与您当前登录的主体不匹配。您确定使用了相同的身份验证提供程序吗？",
+        "recoveryEmail": {
+            "add": "添加恢复邮箱",
+            "confirm": "确认你的恢复邮箱",
+            "confirmWithPasskey": "使用通行密钥确认",
+            "explain": "如果你失去了登录方式，恢复邮箱可以帮你找回帐户。在你打开我们发送到该邮箱的链接之前，它不会生效。",
+            "followed": "链接已打开。现在请用你登录时的方式确认是你本人。",
+            "linked": "你的恢复邮箱已确认，可以用它找回帐户。",
+            "oneMethod": "你只有一种登录方式。一旦失去它，帐户也就没了。",
+            "sent": "我们已向 {email} 发送了一个链接。在任意设备上打开它，以确认这个地址是你的。"
+        },
         "proceed": "继续",
         "signIn_approver": "使用您当前正在使用的身份提供商登录",
         "signIn_initiator": "使用您想要链接到 OpenChat 帐户的身份提供商登录",
@@ -1955,7 +1965,7 @@
         "enterCode": "输入验证码",
         "link_expired": "该链接有效期仅为 5 分钟，现已过期",
         "link_invalid": "链接无效",
-        "success": "成功！您现在已登录",
+        "success": "链接已确认",
         "title": "使用电子邮件链接登录"
     },
     "makeGroupPrivate": "将群聊设为私有",
@@ -2224,7 +2234,9 @@
                 "firstChat": "开始你的第一个聊天",
                 "firstChatSub": "按名字或 @用户名 查找",
                 "chit": "领取你的第一个 CHIT",
-                "chitSub": "每天来都有积分"
+                "chitSub": "每天来都有积分",
+                "recovery": "添加恢复邮箱",
+                "recoverySub": "这样丢失通行密钥后也能找回帐户"
             }
         },
         "composer": {
@@ -2680,7 +2692,11 @@
                 "sendLink": "给我发送登录链接",
                 "checkEmail": "打开我们发送到 {email} 的链接。请确认邮件中的代码与下方一致：",
                 "noSignIn": "你的登录方式在这部手机上都无法使用。请改在网站上删除你的帐户。",
-                "deleting": "正在删除你的帐户…"
+                "deleting": "正在删除你的帐户…",
+                "recoveryCode": "在打开的页面上输入此代码：",
+                "sendAgain": "重新发送",
+                "sendRecoveryLink": "给我发送链接",
+                "done": "完成"
             },
             "signOut": {
                 "title": "要登出吗？",

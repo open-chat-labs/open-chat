@@ -1540,6 +1540,16 @@
         "linkIdentity": "Nhận dạng liên kết",
         "linkTwoIdentities": "Bây giờ chúng ta đã sẵn sàng liên kết hai danh tính với nhau.",
         "mismatch": "Điều này không khớp với số tiền gốc mà bạn hiện đang đăng nhập. Bạn có chắc chắn mình đã sử dụng cùng một nhà cung cấp xác thực không?",
+        "recoveryEmail": {
+            "add": "Thêm email khôi phục",
+            "confirm": "Xác nhận email khôi phục của bạn",
+            "confirmWithPasskey": "Xác nhận bằng khóa truy cập",
+            "explain": "Email khôi phục giúp bạn vào lại tài khoản nếu bạn mất cách đăng nhập. Email này chưa được dùng cho đến khi bạn mở liên kết chúng tôi gửi đến đó.",
+            "followed": "Đã mở liên kết. Giờ hãy xác nhận đó là bạn, bằng cách bạn đã đăng nhập.",
+            "linked": "Email khôi phục của bạn đã được xác nhận. Bạn có thể dùng nó để vào lại tài khoản.",
+            "oneMethod": "Bạn chỉ có một cách đăng nhập. Mất nó là mất tài khoản.",
+            "sent": "Chúng tôi đã gửi một liên kết đến {email}. Hãy mở liên kết trên bất kỳ thiết bị nào để xác nhận địa chỉ này là của bạn."
+        },
         "proceed": "Tiếp tục",
         "signIn_approver": "Đăng nhập bằng nhà cung cấp danh tính mà bạn hiện đang sử dụng",
         "signIn_initiator": "Đăng nhập bằng nhà cung cấp danh tính mà bạn muốn liên kết với tài khoản OpenChat của mình",
@@ -1955,7 +1965,7 @@
         "enterCode": "Nhập mã xác nhận",
         "link_expired": "Link chỉ có hiệu lực trong 5 phút và hiện đã hết hạn",
         "link_invalid": "Liên kết không hợp lệ",
-        "success": "Thành công! Bây giờ bạn đã đăng nhập",
+        "success": "Đã xác nhận liên kết",
         "title": "Đăng nhập bằng liên kết email"
     },
     "makeGroupPrivate": "Đặt nhóm ở chế độ riêng tư",
@@ -2224,7 +2234,9 @@
                 "firstChat": "Bắt đầu cuộc trò chuyện đầu tiên",
                 "firstChatSub": "Tìm ai đó theo tên hoặc @tên người dùng",
                 "chit": "Nhận CHIT đầu tiên",
-                "chitSub": "Điểm cho mỗi ngày bạn ghé thăm"
+                "chitSub": "Điểm cho mỗi ngày bạn ghé thăm",
+                "recovery": "Thêm email khôi phục",
+                "recoverySub": "Để bạn vào lại được nếu mất khóa truy cập"
             }
         },
         "composer": {
@@ -2680,7 +2692,11 @@
                 "sendLink": "Gửi cho tôi liên kết đăng nhập qua email",
                 "checkEmail": "Mở liên kết chúng tôi đã gửi đến {email}. Kiểm tra xem mã trong email có khớp với mã này không:",
                 "noSignIn": "Không có cách đăng nhập nào của bạn dùng được trên điện thoại này. Hãy xóa tài khoản trên trang web.",
-                "deleting": "Đang xóa tài khoản của bạn…"
+                "deleting": "Đang xóa tài khoản của bạn…",
+                "recoveryCode": "Nhập mã này trên trang được mở ra:",
+                "sendAgain": "Gửi lại",
+                "sendRecoveryLink": "Gửi liên kết cho tôi qua email",
+                "done": "Xong"
             },
             "signOut": {
                 "title": "Đăng xuất?",

@@ -104,6 +104,7 @@
     import { ToastFloors } from "./toastFloors.svelte";
     import Toasts from "./Toasts.svelte";
     import PinSheet from "./PinSheet.svelte";
+    import RecoveryEmailPrompt from "./RecoveryEmailPrompt.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -796,6 +797,8 @@
         <FullScreenRingAlert {overlays} />
         <!-- the client's PIN prompt, over whatever asked for it (N10b) -->
         <PinSheet {overlays} />
+        <!-- the recovery email a sign-up typed, to confirm -->
+        <RecoveryEmailPrompt {overlays} />
     </div>
 {:else if location.area === "signed_out"}
     <div class="outside">

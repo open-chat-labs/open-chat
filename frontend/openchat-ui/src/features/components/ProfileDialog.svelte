@@ -363,10 +363,12 @@
     /** Sign-in methods. Each control is hidden when its callback is absent; rejections show an error, the given one when they reject with { reason } (resource key or literal text), none when they reject with { cancelled: true } (the user gave the step up). */
     /** Create a passkey / sign in with II and link it (the host also confirms with the current method). */
     onLinkMethod?: (type: 'passkey' | 'ii') => Promise<SigninMethod>;
-    /** Email a one-time code to this address. */
-    onRequestEmailCode?: (email: string) => Promise<unknown>;
-    /** Check the code and link the email. */
-    onVerifyEmailCode?: (email: string, code: string) => Promise<SigninMethod>;
+    /** Email a link to this address and link it once the link is followed (the host also confirms with the current method). `onSent` is called once the link is sent, with the code to enter on the page it opens; `signal` aborts when the user cancels. */
+    onLinkEmail?: (email: string, onSent: (code: string) => void, signal: AbortSignal) => Promise<SigninMethod>;
+    /** The address "Add an email" starts with. */
+    emailToLink?: string;
+    /** The account has a single way to sign in: said under the lead text. */
+    oneSigninMethod?: boolean;
     onUnlinkMethod?: (id: string) => Promise<unknown>;
     onReportIssue?: () => void;
   }
@@ -452,8 +454,9 @@
     onClearCache,
     onPreviewRingtone,
     onLinkMethod,
-    onRequestEmailCode,
-    onVerifyEmailCode,
+    onLinkEmail,
+    emailToLink,
+    oneSigninMethod = false,
     onUnlinkMethod,
     onReportIssue,
   }: Props = $props();
@@ -696,8 +699,9 @@
   }
 
   // ---- sign-in providers ----
-  // passkey / II: one host call (create or sign in, then confirm with the current method); email: send a code, verify it
-  type Adding = { type: SigninMethod['type']; step: 'new' | 'email' | 'code'; email: string; code: string; waiting?: boolean; error?: string };
+  // passkey / II: one host call (create or sign in, then confirm with the current method); email: one host call too, which emails a link
+  // and waits for it to be followed (`sent`, showing the code to enter on the link's page)
+  type Adding = { type: SigninMethod['type']; step: 'new' | 'email' | 'sent'; email: string; code: string; waiting?: boolean; error?: string };
   let siRemoved = $state<string[]>([]);
   let siAdded = $state<SigninMethod[]>([]);
   let siAdding = $state<Adding | null>(null);
@@ -706,15 +710,17 @@
   const ownToasts = new ToastLayer();
   onDestroy(() => ownToasts.dispose());
   let siRun = 0;
+  // the emailed link being waited on; Cancel, another form and closing give it up
+  let siEmail: AbortController | undefined;
+  onDestroy(() => siEmail?.abort());
 
   // a method linked here is listed until the host's signinMethods includes it, then only once
   const siAll = $derived([...signinMethods, ...siAdded.filter((a) => !signinMethods.some((m) => m.id === a.id))].filter((x) => !siRemoved.includes(x.id)));
   // only the method the host marks as current is locked; nothing is guessed
   const siCurrent = $derived(siAll.find((x) => x.current));
   const emailOk = $derived(!!siAdding && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(siAdding.email));
-  const codeOk = $derived(!!siAdding && /^\d{6}$/.test(siAdding.code));
-  const siBlocked = $derived(!!siAdding && (!!siAdding.waiting || (siAdding.step === 'email' && !emailOk) || (siAdding.step === 'code' && !codeOk)));
-  const canAdd = (type: SigninMethod['type']) => (type === 'email' ? !!onRequestEmailCode && !!onVerifyEmailCode : !!onLinkMethod);
+  const siBlocked = $derived(!!siAdding && (!!siAdding.waiting || (siAdding.step === 'email' && !emailOk)));
+  const canAdd = (type: SigninMethod['type']) => (type === 'email' ? !!onLinkEmail : !!onLinkMethod);
 
   function toast(text: string) {
     (toastHost ?? ownToasts.show)({ message: text, icon: 'none', duration: 5000 });
@@ -750,24 +756,33 @@
 
   function startAdding(type: SigninMethod['type']) {
     siRun++;
-    siAdding = { type, step: type === 'email' ? 'email' : 'new', email: '', code: '' };
+    siEmail?.abort();
+    siAdding = { type, step: type === 'email' ? 'email' : 'new', email: type === 'email' ? (emailToLink ?? '') : '', code: '' };
   }
 
   function cancelAdding() {
     siRun++;
+    siEmail?.abort();
     siAdding = null;
   }
 
-  function sendCode() {
+  function sendLink() {
     const a = siAdding;
-    if (!a || !emailOk || a.waiting || !onRequestEmailCode) return;
-    siStep(() => onRequestEmailCode(a.email), 'ui.profileDialog.signin.sendFailed', () => updateAdding({ step: 'code', code: '' }));
-  }
-
-  function verifyCode() {
-    const a = siAdding;
-    if (!a || !codeOk || a.waiting || !onVerifyEmailCode) return;
-    siStep(() => onVerifyEmailCode(a.email, a.code), 'ui.profileDialog.signin.verifyFailed', finishAdding);
+    if (!a || !emailOk || a.waiting || !onLinkEmail) return;
+    const request = (siEmail = new AbortController());
+    siStep(
+      async () => {
+        try {
+          return await onLinkEmail(a.email, (code) => !request.signal.aborted && updateAdding({ step: 'sent', code }), request.signal);
+        } catch (e) {
+          // back to the address, to send again
+          if (!request.signal.aborted) updateAdding({ step: 'email' });
+          throw e;
+        }
+      },
+      'ui.profileDialog.signin.sendFailed',
+      finishAdding,
+    );
   }
 
   function linkMethod() {
@@ -1504,6 +1519,7 @@
               </div>
             {/if}
             <span class="lead-text">{t('ui.profileDialog.signin.lead')}</span>
+            {#if oneSigninMethod}<span class="lead-text strong">{t('ui.profileDialog.signin.oneMethod')}</span>{/if}
             {#each ['passkey', 'ii', 'email'] as const as type}
               {@const T = SI_TYPES[type]}
               {@const items = siAll.filter((x) => x.type === type && x !== siCurrent)}
@@ -1535,41 +1551,26 @@
                               bind:this={field}
                               value={siAdding.email}
                               oninput={(e) => updateAdding({ email: e.currentTarget.value })}
-                              onkeydown={(e) => addingKey(e, emailOk, sendCode)}
+                              onkeydown={(e) => addingKey(e, emailOk, sendLink)}
                               placeholder={t('ui.profileDialog.signin.emailPlaceholder')}
                               type="email"
                               disabled={siAdding.waiting}
                             />
                           </div>
-                          <span class="primary" class:blocked={siBlocked} onclick={sendCode} role="button" tabindex="0" aria-disabled={siBlocked}
-                            >{t(siAdding.waiting ? 'ui.profileDialog.signin.sending' : 'ui.profileDialog.signin.sendCode')}</span
+                          <span class="primary" class:blocked={siBlocked} onclick={sendLink} role="button" tabindex="0" aria-disabled={siBlocked}
+                            >{t(siAdding.waiting ? 'ui.profileDialog.signin.sending' : 'ui.profileDialog.signin.sendLink')}</span
                           >
                         </div>
                         <span class="adding-hint" class:invalid={(!!siAdding.email && !emailOk) || !!siAdding.error} role={siAdding.error ? 'alert' : undefined}
                           >{siAdding.error ? t(siAdding.error) : siAdding.email && !emailOk ? t('ui.profileDialog.signin.emailInvalid') : t('ui.profileDialog.signin.emailHint')}</span
                         >
                       {/if}
-                      {#if siAdding.type === 'email' && siAdding.step === 'code'}
-                        <div class="inline-form">
-                          <div class="line-input grow">
-                            <input
-                              bind:this={field}
-                              value={siAdding.code}
-                              oninput={(e) => updateAdding({ code: e.currentTarget.value.replace(/\D/g, '').slice(0, 6) })}
-                              onkeydown={(e) => addingKey(e, codeOk, verifyCode)}
-                              placeholder={t('ui.profileDialog.signin.codePlaceholder')}
-                              inputmode="numeric"
-                              maxlength="6"
-                              disabled={siAdding.waiting}
-                            />
-                          </div>
-                          <span class="primary" class:blocked={siBlocked} onclick={verifyCode} role="button" tabindex="0" aria-disabled={siBlocked}
-                            >{t(siAdding.waiting ? 'ui.profileDialog.signin.waiting' : 'ui.profileDialog.signin.verify')}</span
-                          >
+                      {#if siAdding.type === 'email' && siAdding.step === 'sent'}
+                        <span class="adding-hint">{t('ui.profileDialog.signin.sentHint', { email: siAdding.email })}</span>
+                        <div class="check-row">
+                          <span class="check-label sent-code">{siAdding.code}</span>
+                          <span class="waiting">{t('ui.profileDialog.signin.waiting')}</span>
                         </div>
-                        <span class="adding-hint" class:invalid={!!siAdding.error} role={siAdding.error ? 'alert' : undefined}
-                          >{siAdding.error ? t(siAdding.error) : t('ui.profileDialog.signin.codeHint', { email: siAdding.email })}</span
-                        >
                       {/if}
                       {#if siAdding.type !== 'email'}
                         {#each checklist as c}
@@ -2271,6 +2272,11 @@
 
   .lead-text.tight {
     line-height: 1.5;
+  }
+
+  .lead-text.strong {
+    font-weight: var(--weight-semibold);
+    color: var(--ink);
   }
 
   .note {
@@ -3512,6 +3518,12 @@
   .check-label.todo {
     font-weight: var(--weight-medium);
     color: var(--ink-3);
+  }
+
+  .sent-code {
+    font: var(--weight-semibold) 18px/1.2 var(--font-mono);
+    letter-spacing: 0.12em;
+    user-select: all;
   }
 
   .waiting {

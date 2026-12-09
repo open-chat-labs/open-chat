@@ -1025,6 +1025,11 @@ const SIGN_IN_BY_EMAIL: EmailLink = { identity: "take", category: "registration"
 const REAUTH_BY_EMAIL: EmailLink = { identity: "leave", category: "account_linking" };
 // the identity a followed link signs in, or undefined once it's given up
 type EmailLinkFollowed = { key: ECDSAKeyIdentity; delegation: DelegationChain } | undefined;
+/** Asking for an emailed link to an address to add as a way to sign in (requestEmailLinkToLink). */
+type EmailLinkToLinkRequest =
+    | { kind: "sent"; code: string; followed: Promise<EmailLinkFollowed> }
+    | { kind: "failed"; reason: ResourceKey }
+    | { kind: "cancelled" };
 
 // An identity the user signed in again with (reAuthenticate)
 type ReAuthIdentity = {
@@ -14257,9 +14262,13 @@ export class OpenChat {
         });
     }
 
+    // `assumeIdentity`: whether the browser the link is followed in takes the identity it signs in
+    // (handleMagicLink), as a sign-in does. A link asked for to confirm something leaves no
+    // session for that page to take, so following it in this browser leaves this session as it is.
     async generateMagicLink(
         email: string,
         sessionKey: ECDSAKeyIdentity,
+        assumeIdentity = true,
     ): Promise<GenerateMagicLinkResponse> {
         const sessionKeyDer = toDer(sessionKey);
 
@@ -14277,7 +14286,7 @@ export class OpenChat {
                     }) as GenerateMagicLinkResponse,
             );
 
-        if (resp.kind === "success") {
+        if (resp.kind === "success" && assumeIdentity) {
             await storeEmailSignInSession(this.#authIdentityStorage.storage, {
                 key: sessionKey,
                 email,
@@ -14349,6 +14358,20 @@ export class OpenChat {
     }
 
     /**
+     * Emails a link to an address to add as a way to sign in and, once it's sent, waits for it to
+     * be followed, as requestEmailReAuthentication. `followed` settles with the sign-in the link
+     * made, for linking to the account (logic/auth/identityLinking), or undefined once it's given
+     * up. This browser never takes that identity.
+     */
+    async requestEmailLinkToLink(
+        email: string,
+        signal?: AbortSignal,
+        onCheckFailed?: () => void,
+    ): Promise<EmailLinkToLinkRequest> {
+        return this.#requestEmailLink(email, REAUTH_BY_EMAIL, signal, onCheckFailed);
+    }
+
+    /**
      * Emails a sign-in link and checks every second whether it has been followed. `followed`
      * settles with the identity it signs in (taken by this browser only for `"take"`), or
      * undefined once `signal` gives it up. A failed check goes to `onCheckFailed` and the checking
@@ -14367,7 +14390,7 @@ export class OpenChat {
         const sessionKey = await ECDSAKeyIdentity.generate();
         let resp: GenerateMagicLinkResponse | { kind: "unexpected_error" };
         try {
-            resp = await this.generateMagicLink(email, sessionKey);
+            resp = await this.generateMagicLink(email, sessionKey, link.identity === "take");
         } catch (err) {
             console.warn("generateMagicLink error", err);
             resp = { kind: "unexpected_error" };

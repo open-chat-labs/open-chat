@@ -536,6 +536,19 @@ describe("signing in", () => {
                 expect(polls.mock.calls.every((call) => call[4] === false)).toBe(true);
             });
 
+            /** Invariant: a link asked for to sign in again, or to add an address to the
+             * account, leaves no session for the page it opens to take: followed in this
+             * browser, this browser stays signed in as it was. */
+            test("leaves the browser it's followed in signed in as it was", async () => {
+                await client.requestEmailReAuthentication("me@example.com");
+                await client.requestEmailLinkToLink("me@example.com");
+                const takes = vi.mocked(client.generateMagicLink).mock.calls.map((c) => c[2]);
+                expect(takes).toEqual([false, false]);
+
+                await client.requestEmailSignIn("me@example.com");
+                expect(vi.mocked(client.generateMagicLink).mock.calls[2][2]).toBe(true);
+            });
+
             /** As the old trees: a failed check is reported (they show pollingError) and the
              * checking goes on, so following the link later still signs in again. */
             test("a failed check is reported, and the link still works once followed", async () => {
