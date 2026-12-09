@@ -1633,7 +1633,7 @@ type UpdateGroup = {
     desc?: string;
     rules?: UpdatedRules;
     permissions?: OptionalChatPermissions;
-    avatar?: Uint8Array;
+    avatar?: OptionUpdate<Uint8Array>;
     eventsTimeToLive?: OptionUpdate<bigint>;
     gateConfig?: AccessGateConfig;
     isPublic?: boolean;
@@ -2583,8 +2583,8 @@ type UpdateCommunity = {
     description?: string;
     rules?: UpdatedRules;
     permissions?: Partial<CommunityPermissions>;
-    avatar?: Uint8Array;
-    banner?: Uint8Array;
+    avatar?: OptionUpdate<Uint8Array>;
+    banner?: OptionUpdate<Uint8Array>;
     gateConfig?: AccessGateConfig;
     isPublic?: boolean;
     primaryLanguage?: string;

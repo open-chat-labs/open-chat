@@ -78,7 +78,11 @@
     import { now } from "@src/stores/time";
     import { _ } from "svelte-i18n";
     import type { ManageSection } from "@src/logic/groupOrCommunity/manage.svelte";
-    import { communityPermissionsValue, permissionsValue } from "./settings.adapter";
+    import {
+        communityPermissionsValue,
+        defaultPermissionsValue,
+        permissionsValue,
+    } from "./settings.adapter";
     import type { DialogStack } from "../../shell/dialogStack.svelte";
     import type { LocalDialog } from "../app/dialogs";
     import type { MenuItem } from "@openchat/ui/src/lib/types";
@@ -576,6 +580,7 @@
         permissions={collection.kind === "community"
             ? communityPermissionsValue(collection.permissions)
             : permissionsValue(collection.permissions)}
+        permissionDefaults={defaultPermissionsValue(collection.level)}
         isFavourite={collection.kind !== "community" && $favouritesStore.has(collection.id)}
         coverUrl={collection.kind === "community" ? collection.banner.blobUrl : undefined}
         onToggleFavourite={collection.kind === "community" ? undefined : toggleFavourite}

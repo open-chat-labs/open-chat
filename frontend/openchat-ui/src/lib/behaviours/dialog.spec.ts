@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { DialogFlow } from './dialog.svelte';
+import { CANCELLED } from './optimistic.svelte';
 
 const deferred = <T = void>() => {
   let resolve!: (v: T) => void, reject!: (e: unknown) => void;
@@ -31,6 +32,15 @@ describe('DialogFlow', () => {
     expect(flow.locked).toBe(false);
     expect(await flow.run(() => 1)).toEqual({ ok: true, value: 1 });
     expect(flow.failed).toBe(false);
+  });
+
+  // GroupSettingsDialog's host rejects its save with CANCELLED when the user declines a confirm it asked: the edits
+  // stay, with no "couldn't save"
+  test('a call given up (CANCELLED) fails without an error', async () => {
+    const flow = new DialogFlow();
+    expect(await flow.run(() => Promise.reject(CANCELLED))).toEqual({ ok: false });
+    expect(flow.failed).toBe(false);
+    expect(flow.locked).toBe(false);
   });
 
   test('dismiss is ignored while a call is pending', async () => {

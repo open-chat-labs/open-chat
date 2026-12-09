@@ -12162,6 +12162,74 @@
     "group": "features"
   },
   {
+    "name": "LanguageSelect",
+    "source": "CreateGroupDialog's language field, by hand (#10819, 2026-12-09)",
+    "hash": "",
+    "description": "A community's language, as CreateGroupDialog and GroupSettingsDialog ask for it: the language picked (flag and name), opening a searchable list below it. A click outside or Esc closes the list (an enclosing dialog stays open).",
+    "preview": {
+      "width": 420,
+      "height": 120
+    },
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "The code picked."
+      },
+      {
+        "name": "languages",
+        "type": "{ code: string; label: string; flag?: string }[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The languages offered; each shows a flag (its own, else its code's). Without them, the library's list."
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "'ui.createGroupDialog.language'",
+        "doc": "Resource key (or literal text)."
+      },
+      {
+        "name": "hint",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "'ui.createGroupDialog.languageHint'",
+        "doc": "Resource key (or literal text): under the field."
+      },
+      {
+        "name": "onChange",
+        "type": "(code: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": ""
+      }
+    ],
+    "group": "features"
+  },
+  {
     "name": "DailyPuzzleCard",
     "source": "lib/DailyPuzzleCard.dc.html",
     "hash": "022361e6",
@@ -14138,6 +14206,17 @@
         "doc": ""
       },
       {
+        "name": "permissionDefaults",
+        "type": "{ general: Record<string, GroupRole>; messages: Record<string, GroupRole | 'inherit'>; threads: Record<string, GroupRole | 'inherit'> | null }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The permissions a new one gets, which the Permissions row counts changes against (a community's are its own). Without them, the library's group defaults."
+      },
+      {
         "name": "gateState",
         "type": "GateState | null",
         "default": null,
@@ -14902,6 +14981,39 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "permissionDefaults",
+        "type": "{ general: Record<string, GroupRole>; messages: Record<string, GroupRole | 'inherit'>; threads: Record<string, GroupRole | 'inherit'> | null }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The permissions a new one gets: what the Permissions page counts changes against and \"Reset to defaults\" sets. Without them, the library's own (GENERAL_PERMISSIONS' defaults, every message type following the default)."
+      },
+      {
+        "name": "languages",
+        "type": "{ code: string; label: string; flag?: string }[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "A community's languages to pick from (value.info.language is the one it's in; without that, no language field). Each shows a flag (its own, else its code's); without them, the library's list."
+      },
+      {
+        "name": "cropImage",
+        "type": "(file: File, kind: 'avatar' | 'cover') => Promise<File | null>",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The host's crop step for a photo or cover just picked: what it resolves with is the image picked (shown, and handed to onSave); null (given up) keeps the one before. Without it, the file as picked."
       }
     ],
     "group": "features"

@@ -16,7 +16,9 @@ import {
     durationMs,
     GENERAL_PERMISSIONS,
 } from "@openchat/ui/src/features/components/GroupSettingsDialog.svelte";
+import { changedPermissions } from "@openchat/ui/src/lib/groupPermissions";
 import type { CreateGroupResult, GroupSettings } from "@openchat/ui/src/lib/types";
+import { DISAPPEARING_START } from "@src/logic/chats/disappearingMessages";
 import { describe, expect, test } from "vitest";
 import type { GateLookups } from "../access/gates.adapter";
 import { newCommunity } from "@src/logic/groupOrCommunity/community.svelte";
@@ -27,6 +29,7 @@ import {
     candidateFromCreate,
     candidateFromSettings,
     communitySettings,
+    defaultPermissionsValue,
     groupSettings,
 } from "./settings.adapter";
 
@@ -197,6 +200,49 @@ describe("group settings adapter", () => {
         ).toEqual(["gateConfig"]);
     });
 
+    // #10819 invariant 1: removing the photo sends a removal, not nothing
+    test("removing a group's avatar sends a removal; a new one sends its bytes", () => {
+        const original = group();
+        const removed = savedUnchanged(groupSettings(original, lookups));
+        removed.info.avatar = "";
+        expect(groupChanges(original, candidateFromSettings(removed, original, lookups))).toEqual({
+            avatar: "set_to_none",
+        });
+
+        const data = new Uint8Array([1, 2, 3]);
+        const picked = savedUnchanged(groupSettings(original, lookups));
+        picked.info.avatar = "";
+        const candidate = candidateFromSettings(picked, original, lookups, {
+            blobUrl: "data:image/png;base64,AQID",
+            blobData: data,
+            blobReference: undefined,
+        });
+        expect(groupChanges(original, candidate)).toEqual({ avatar: { value: data } });
+    });
+
+    // as the DM panel and native start them (#10819)
+    test("disappearing messages start at the app's length when off", () => {
+        const settings = groupSettings(group({ eventsTTL: undefined }), lookups).settings;
+        expect(settings).toMatchObject({ disappearOn: false, after: DISAPPEARING_START });
+    });
+
+    // #10819 invariant 3: a group made in the old UI, with the app's defaults, shows nothing changed
+    test("a group whose permissions are the defaults shows none as changed", () => {
+        const { permissions } = groupSettings(
+            group({ permissions: defaultChatPermissions() }),
+            lookups,
+        );
+        const defaults = defaultPermissionsValue("group");
+        const keys = GENERAL_PERMISSIONS.filter((r) => r.only !== "community").map((r) => r.key);
+        expect(changedPermissions(permissions, defaults, keys)).toEqual({
+            general: 0,
+            messages: 0,
+            threads: 0,
+        });
+        // and a channel's are the same
+        expect(defaultPermissionsValue("channel")).toEqual(defaults);
+    });
+
     test("a group that isn't embedded has no URL to edit", () => {
         expect(groupSettings(group(), lookups).info.url).toBeUndefined();
     });
@@ -312,6 +358,52 @@ describe("community settings adapter", () => {
         expect(changes.description).toBe("Walking, mostly");
         expect(changes.permissions?.inviteUsers).toBe(ROLE_ADMIN);
         expect(Object.keys(changes).sort()).toEqual(["description", "permissions"]);
+    });
+
+    // #10819 invariant 2: the language picked is the only change sent
+    test("saving a new language changes the primary language and nothing else", () => {
+        const original = community();
+        const saved = savedUnchanged(communitySettings(original, lookups));
+        expect(saved.info.language).toBe("en");
+        saved.info.language = "fr";
+
+        const candidate = candidateCommunityFromSettings(saved, original, lookups);
+
+        expect(communityChanges(original, candidate)).toEqual({ primaryLanguage: "fr" });
+    });
+
+    // #10819 invariant 1, for a community: a swatch in place of the banner removes it too
+    test("removing a community's avatar or banner sends a removal", () => {
+        const original = community();
+        const saved = savedUnchanged(communitySettings(original, lookups));
+        saved.info.avatar = "";
+        saved.info.coverUrl = null;
+
+        const changes = communityChanges(
+            original,
+            candidateCommunityFromSettings(saved, original, lookups),
+        );
+
+        expect(changes).toEqual({ avatar: "set_to_none", banner: "set_to_none" });
+    });
+
+    // #10819 invariant 3, for a community: its defaults are its own (all admin), not a group's
+    test("a community whose permissions are the defaults shows none as changed", () => {
+        const { permissions } = communitySettings(
+            community({ permissions: newCommunity().permissions }),
+            lookups,
+        );
+        const defaults = defaultPermissionsValue("community");
+        const keys = GENERAL_PERMISSIONS.filter((r) => r.only !== "group").map((r) => r.key);
+        expect(changedPermissions(permissions, defaults, keys)).toEqual({
+            general: 0,
+            messages: 0,
+            threads: 0,
+        });
+        // GroupPanel counts every key the defaults have
+        expect(
+            changedPermissions(permissions, defaults, Object.keys(defaults.general)).general,
+        ).toBe(0);
     });
 });
 

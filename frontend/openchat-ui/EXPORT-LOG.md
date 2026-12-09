@@ -1822,3 +1822,16 @@
 - Checked the other indicator controls: the native `TabBar`, `SettingsSegmented` (SegmentedTabs `sm`, fixed with it), and the profile, wallet and settings choices (`class:on` per item) draw their selection on the item itself, so they follow the direction already.
 - Used by the app: every SegmentedTabs in the web and native trees (the chat list's filters, threads, activity, wallet, members, settings rows); the old UIs don't use it.
 - Not in the design export, whose plate doesn't move: to take back to it.
+
+## 2026-12-09 — Manage settings: language, permission defaults, pictures (#10819), by hand
+- `LanguageSelect` (new): CreateGroupDialog's language field (flag and name, a searchable list below), moved out of it so GroupSettingsDialog asks the same way. CreateGroupDialog uses it and looks as before; an Esc while its list is open now closes only the list, and the list scrolls into view when it opens below the fold.
+- `GroupSettingsDialog`: `value.info.language` (`GroupSettings.info.language`, new) puts a community's language field on the Overview page, and Save hands back the one picked; `languages` is the list it offers.
+- `GroupSettingsDialog`: `permissionDefaults`, the permissions a new one gets, which the Permissions page counts changes against (the tab counts and "N changed") and "Reset to defaults" sets; without them, its own as before. One whose permissions are the host's defaults shows none changed (the app's swap offers are for nobody, and members can't invite, by default).
+- `GroupSettingsDialog`: Esc while the role picker is open closes only the picker (it closed the dialog it was embedded in).
+- `GroupSettingsDialog`: `cropImage`, the host's crop step for a photo or cover just picked; what it resolves with is shown and saved, null keeps the one before.
+- `GroupPanel`: `permissionDefaults`, which the Permissions row's "N changed" counts against (a community's had counted against a group's, so rows it doesn't have counted as changed). Threads of their own count as the settings dialog counts them.
+- `lib/groupPermissions.ts` (new, specced): `changedPermissions`, the count both use.
+- `DialogFlow.run`: a call that rejects with `CANCELLED` (lib/behaviours/optimistic) fails with no error, as Optimistic and Waited already treat it: GroupSettingsDialog's Save keeps the edits with no "couldn't save" when the host's user declines a confirm.
+- `meta.json` updated (the new props, and `LanguageSelect`).
+- Used by the app: Manage's settings pages and the group panel (v3 web UI polish, #10819).
+- Not in the design export: to take back to it.

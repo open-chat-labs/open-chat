@@ -41,7 +41,7 @@
   import { modal } from '../../lib/behaviours/modal';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import { useT } from '../../lib/i18n';
-  import { LANGUAGES, languageFlag } from '../../lib/languages';
+  import LanguageSelect from './LanguageSelect.svelte';
   import Translate from '../../lib/components/Translate.svelte';
   import { cssUrl } from '../../lib/cssUrl';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
@@ -250,15 +250,8 @@
   let chanEditValue = $state('');
   let chanMenu = $state<number | null>(null);
   let chanTried = $state(false);
-  // without the host's list, the library's; codes are what reach the host
-  const languageList = $derived<{ code: string; label: string; flag?: string }[]>(languagesProp?.length ? languagesProp : LANGUAGES);
-  const flagOf = (l: { code: string; flag?: string }) => l.flag ?? languageFlag(l.code);
+  // a community's language, by code (LanguageSelect)
   let lang = $state(untrack(() => defaultLanguage));
-  const langPicked = $derived(languageList.find((l) => l.code === lang));
-  const langLabel = $derived(langPicked?.label ?? lang);
-  const langFlag = $derived(langPicked ? flagOf(langPicked) : languageFlag(lang));
-  let langOpen = $state(false);
-  let langQuery = $state('');
   // every kind starts private, as the hints say
   let publicOn = $state(false);
   let disappearOn = $state(false);
@@ -454,8 +447,6 @@
       },
     },
   ];
-
-  const languages = $derived(languageList.filter((l) => !langQuery.trim() || l.label.toLowerCase().includes(langQuery.trim().toLowerCase())));
 
   // the details tab's switches differ per kind
   type Switch = { title: string; hint: string; on: boolean; set: (v: boolean) => void; disabled?: boolean; locked?: boolean; timed?: boolean };
@@ -831,49 +822,7 @@
               </div>
 
               {#if isComm}
-                <div class="field-block language">
-                  <span class="field-label">{t(CG + 'language')}</span>
-                  <div
-                    class="input-box select"
-                    class:open={langOpen}
-                    onclick={() => {
-                      langOpen = !langOpen;
-                      langQuery = '';
-                    }}
-                    role="button"
-                    tabindex="0"
-                  >
-                    <span class="lang-flag" aria-hidden="true">{langFlag}</span>
-                    <span class="select-value">{langLabel}</span>
-                    <span class="select-chevron" class:open={langOpen}></span>
-                  </div>
-                  <span class="hint">{t(CG + 'languageHint')}</span>
-                  {#if langOpen}
-                    <div class="catcher" onclick={() => (langOpen = false)} role="presentation"></div>
-                    <div class="dropdown">
-                      <div class="cell flex-none"><Field placeholder={t(CG + 'searchLanguages')} value={langQuery} onInput={(e) => (langQuery = e.currentTarget.value)} onClear={() => (langQuery = '')} showShortcut={false} /></div>
-                      <div class="dropdown-list">
-                        {#each languages as l (l.code)}
-                          <div
-                            class="option"
-                            class:selected={l.code === lang}
-                            onclick={() => {
-                              lang = l.code;
-                              langOpen = false;
-                            }}
-                            tabindex="0"
-                            role="option"
-                            aria-selected={l.code === lang}
-                          >
-                            <span class="option-flag" aria-hidden="true">{flagOf(l)}</span>
-                            <span class="option-label">{l.label}</span>
-                            <span class="option-check"></span>
-                          </div>
-                        {/each}
-                      </div>
-                    </div>
-                  {/if}
-                </div>
+                <LanguageSelect value={lang} languages={languagesProp} onChange={(code) => (lang = code)} />
               {/if}
 
               {#if isEmb}
@@ -1786,22 +1735,6 @@
     min-width: 0;
   }
 
-  .lang-flag {
-    flex: none;
-    font: 400 19px/1 var(--font-sans);
-  }
-
-  .option-flag {
-    flex: none;
-    width: 22px;
-    text-align: center;
-    font: 400 17px/1 var(--font-sans);
-  }
-
-  .field-block.language {
-    position: relative;
-  }
-
   .field-label-row {
     display: flex;
     align-items: baseline;
@@ -1896,109 +1829,10 @@
     color: var(--status-danger);
   }
 
-  .select {
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .select.open {
-    box-shadow: inset 0 0 0 1px var(--accent);
-  }
-
-  .select-value {
-    flex: 1;
-    min-width: 0;
-    font: var(--weight-semibold) var(--text-base) / 1.3 var(--font-sans);
-    color: var(--ink);
-  }
-
-  .select-chevron {
-    flex: none;
-    width: 16px;
-    height: 16px;
-    background: var(--ink-3);
-    mask: var(--icon-chevron-down) center/contain no-repeat;
-  }
-
-  .select-chevron.open {
-    transform: rotate(180deg);
-  }
-
   .catcher {
     position: fixed;
     inset: 0;
     z-index: 19;
-  }
-
-  .dropdown {
-    position: absolute;
-    inset-inline: 0;
-    top: 84px;
-    z-index: 20;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-6);
-    max-height: 300px;
-    padding: var(--space-8);
-    box-sizing: border-box;
-    border-radius: var(--radius-lg);
-    background: var(--surface-2);
-    box-shadow:
-      inset 0 0 0 1px var(--line-2),
-      var(--shadow-panel);
-  }
-
-  .dropdown-list {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .option {
-    display: flex;
-    align-items: center;
-    gap: var(--space-10);
-    min-height: 40px;
-    padding: 0 var(--space-12);
-    border-radius: var(--radius-sm);
-    background: transparent;
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .option.selected {
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
-  }
-
-  .option:hover {
-    background: var(--overlay-1);
-  }
-
-  .option-label {
-    flex: 1;
-    min-width: 0;
-    font: var(--weight-medium) var(--text-md) / 1 var(--font-sans);
-    color: var(--ink);
-  }
-
-  .selected .option-label {
-    color: var(--accent-bright);
-  }
-
-  .option-check {
-    flex: none;
-    width: 15px;
-    height: 15px;
-    background: var(--accent);
-    mask: var(--icon-check) center/contain no-repeat;
-    opacity: 0;
-  }
-
-  .selected .option-check {
-    opacity: 1;
   }
 
   .list-block {

@@ -54,6 +54,8 @@
   import { onDestroy, untrack } from 'svelte';
   import type { AccessGatesState, GroupSettings } from '../../lib/types';
   import AccessGates, { type GateAsset } from './AccessGates.svelte';
+  import LanguageSelect from './LanguageSelect.svelte';
+  import { changedPermissions } from '../../lib/groupPermissions';
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
   import TextArea from '../../lib/components/TextArea.svelte';
   import TimedToggle from '../../lib/components/TimedToggle.svelte';
@@ -192,6 +194,15 @@
     /** Is this name free? Checked when the name is changed (debounced); a taken or invalid name blocks Save. */
     checkName?: (name: string) => Promise<NameCheck>;
     onOpenRules?: () => void;
+    /** The permissions a new one gets: what the Permissions page counts changes against and "Reset to defaults"
+     *  sets. Without them, the library's own (`GENERAL_PERMISSIONS`' defaults, every message type following the default). */
+    permissionDefaults?: GroupSettings['permissions'];
+    /** A community's languages to pick from (`value.info.language` is the one it's in; without that, no language
+     *  field). Each shows a flag (its own, else its code's); without them, the library's list. */
+    languages?: { code: string; label: string; flag?: string }[];
+    /** The host's crop step for a photo or cover just picked: what it resolves with is the image picked (shown, and
+     *  handed to onSave); null (given up) keeps the one before. Without it, the file as picked. */
+    cropImage?: (file: File, kind: 'avatar' | 'cover') => Promise<File | null>;
   }
 
   let {
@@ -224,16 +235,32 @@
     onFavouriteChange,
     checkName,
     onOpenRules,
+    permissionDefaults: defaults,
+    languages,
+    cropImage,
   }: Props = $props();
   const t = useT();
 
   // --- the draft: everything Save writes (seeded from `value`, see seed())
-  const base = defaultPerms(untrack(() => noun) === 'community');
+  // the permissions a new one gets, as the draft holds them (threads always have a set, used once overridden)
+  const base = $derived.by((): Perms => {
+    const own = defaultPerms(noun === 'community');
+    if (!defaults) return own;
+    return {
+      general: { ...own.general, ...defaults.general },
+      messages: { ...own.messages, ...defaults.messages },
+      threads: { ...own.threads, ...(defaults.threads ?? {}) },
+    };
+  });
+  // the same, as the counts compare with it
+  const baseline = $derived<GroupSettings['permissions']>({ general: base.general, messages: base.messages, threads: defaults?.threads ?? null });
 
   let name = $state('');
   let about = $state('');
   // an embedded channel's page; null for anything else, which has no URL field
   let url = $state<string | null>(null);
+  // a community's language; null for anything else, which has no language field
+  let language = $state<string | null>(null);
   let color = $state('teal');
   let coverKey = $state('plum');
   let coverUrl = $state<string | null>(null);
@@ -285,6 +312,7 @@
     name = info.name || '';
     about = info.about || '';
     url = info.url ?? null;
+    language = info.language ?? null;
     color = info.color || 'teal';
     coverKey = info.coverKey || 'plum';
     coverUrl = info.coverUrl || null;
@@ -310,7 +338,7 @@
     threadsOverride = !!p?.threads;
   }
 
-  const snapshot = () => ({ name, about, url, color, coverKey, coverUrl, avatar, avatarFile: fileKey(avatarFile), coverFile: fileKey(coverFile), isPublic, history, disappearOn, after, gates, rulesOn, rulesText, rulesNewVersion, perms, threadsOverride });
+  const snapshot = () => ({ name, about, url, language, color, coverKey, coverUrl, avatar, avatarFile: fileKey(avatarFile), coverFile: fileKey(coverFile), isPublic, history, disappearOn, after, gates, rulesOn, rulesText, rulesNewVersion, perms, threadsOverride });
   untrack(() => seed(value ?? {}));
   let initial = $state(JSON.stringify(untrack(snapshot)));
   const savedName = $derived((JSON.parse(initial) as { name: string }).name);
@@ -417,21 +445,20 @@
   const ruleLines = $derived(rulesOn ? rulesText.split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).filter(Boolean).length : 0);
   const generalList = $derived(GENERAL_PERMISSIONS.filter((p) => (!p.only || p.only === (isCommunity ? 'community' : 'group')) && (p.key !== 'addMembers' || addMembers)));
   const permGroups = $derived([...new Set(generalList.map((p) => p.group))]);
-  const generalChanged = $derived(generalList.filter((p) => perms.general[p.key] !== ((isCommunity && p.communityDef) || p.def)).length);
+  // counted against the defaults a new one gets, so one that has them shows nothing changed
+  const changed = $derived(
+    changedPermissions(
+      { general: perms.general, messages: perms.messages, threads: threadsOverride ? perms.threads : null },
+      baseline,
+      generalList.map((p) => p.key),
+    ),
+  );
+  const generalChanged = $derived(changed.general);
   // the text changed from the saved rules: offer making members accept them again
   // new rules (turned on, or the text changed) can ask members to accept them
   const rulesChanged = $derived(rulesOn && !!rulesText.trim() && (!savedRulesOn || rulesText.trim() !== savedRulesText.trim()));
-  const msgExceptions = $derived(CONTENT.filter((c) => perms.messages[c.key] !== INHERIT).length);
-  const thrExceptions = $derived(CONTENT.filter((c) => perms.threads[c.key] !== INHERIT).length);
   // a community has only general permissions
-  const permsChanged = $derived(
-    isCommunity
-      ? generalChanged
-      : generalChanged +
-          (perms.messages.default !== 'member' ? 1 : 0) +
-          msgExceptions +
-          (threadsOverride ? 1 + (perms.threads.default !== 'member' ? 1 : 0) + thrExceptions : 0),
-  );
+  const permsChanged = $derived(isCommunity ? changed.general : changed.general + changed.messages + changed.threads);
   const scope = $derived<Scope>(permSub === 2 ? 'threads' : 'messages');
 
   // the host guards unsaved edits when the user leaves this form; a fresh form is clean, so only changes are reported
@@ -476,6 +503,36 @@
     };
   }
 
+  // Esc closes the role picker only: handled before a dialog's own Esc (use:modal, DialogShell listen on window),
+  // which then leaves it alone, as ContextMenu does
+  const menuOpen = $derived(permMenu !== null);
+  $effect(() => {
+    if (!menuOpen) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      permMenu = null;
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  });
+
+  // a picked photo or cover goes through the host's crop step first; given up (null) or failed, the one before stays
+  async function picked(file: File, kind: 'avatar' | 'cover') {
+    let image: File | null = file;
+    if (cropImage) {
+      try {
+        image = await cropImage(file, kind);
+      } catch {
+        image = null;
+      }
+    }
+    if (!image) return;
+    if (kind === 'avatar') setAvatarFile(image);
+    else setCoverFile(image);
+  }
+
   function setPerm(scopeKey: Scope, key: string, role: PermValue) {
     perms = { ...perms, [scopeKey]: { ...perms[scopeKey], [key]: role } };
     permMenu = null;
@@ -486,7 +543,7 @@
 
   function discard() {
     const s = JSON.parse(initial);
-    ({ name, about, url, color, coverKey, coverUrl, avatar, isPublic, history, disappearOn, after, gates, rulesOn, rulesText, rulesNewVersion, perms, threadsOverride } = s);
+    ({ name, about, url, language, color, coverKey, coverUrl, avatar, isPublic, history, disappearOn, after, gates, rulesOn, rulesText, rulesNewVersion, perms, threadsOverride } = s);
     nameState = null;
     // the baseline never holds a picked file once saved, except the one just saved (kept as the preview)
     if (s.avatarFile !== fileKey(avatarFile)) setAvatarFile(null);
@@ -521,7 +578,7 @@
     }
     const saved = snapshot();
     const all: GroupSettings = {
-      info: { name: name.trim(), about, ...(url === null ? {} : { url: url.trim() }), color, coverKey, coverUrl: coverFile ? null : coverUrl, avatar: avatarFile ? '' : avatar, avatarFile, coverFile },
+      info: { name: name.trim(), about, ...(url === null ? {} : { url: url.trim() }), ...(language === null ? {} : { language }), color, coverKey, coverUrl: coverFile ? null : coverUrl, avatar: avatarFile ? '' : avatar, avatarFile, coverFile },
       settings: { isPublic, history, disappearOn, after, afterMs: disappearOn ? durationMs(after) : null },
       gates,
       rules: { enabled: rulesOn, text: rulesOn ? rulesText.trim() : '', newVersion: rulesChanged && rulesNewVersion },
@@ -684,9 +741,8 @@
                       accept="image/*"
                       oninput={(e) => {
                         const f = e.currentTarget.files?.[0];
-                        if (!f) return;
-                        setCoverFile(f);
                         e.currentTarget.value = '';
+                        if (f) picked(f, 'cover');
                       }}
                     />
                     <span class="cover-upload" onclick={() => coverInput?.click()} role="button" tabindex="0"><span class="cover-camera" style:mask={mask('camera')}></span>{t(coverShown ? 'ui.groupSettingsDialog.changeCover' : 'ui.groupSettingsDialog.uploadCover')}</span>
@@ -727,8 +783,8 @@
                       accept="image/*"
                       oninput={(e) => {
                         const f = e.currentTarget.files?.[0];
-                        if (f) setAvatarFile(f);
                         e.currentTarget.value = '';
+                        if (f) picked(f, 'avatar');
                       }}
                     />
                     <div class="photo-pick" onclick={() => avatarInput?.click()} role="button" tabindex="0"><span class="icon-15 ink" style:mask={mask('camera')}></span></div>
@@ -787,6 +843,11 @@
                   </div>
                   <div class="cell"><TextArea value={about} onInput={(e) => (about = e.currentTarget.value)} placeholder={t('ui.groupSettingsDialog.descriptionPlaceholder', { noun })} maxLength={ABOUT_MAX} minHeight={49} /></div>
                 </div>
+
+                {#if language !== null}
+                  <!-- a community's language: CreateGroupDialog's field -->
+                  <LanguageSelect value={language} {languages} onChange={(code) => (language = code)} />
+                {/if}
 
                 {#if url !== null}
                   <!-- an embedded channel's page: CreateGroupDialog's URL field -->
@@ -1013,7 +1074,7 @@
               <div class="cell">
                 <SegmentedTabs
                   labels={[t('ui.groupSettingsDialog.permGeneral'), t('ui.groupSettingsDialog.permMessages'), t('ui.groupSettingsDialog.permThreads')]}
-                  counts={[generalChanged || null, msgExceptions || null, threadsOverride ? thrExceptions || null : null]}
+                  counts={[generalChanged || null, changed.messages || null, changed.threads || null]}
                   selectedIndex={permSub}
                   dotIndexes={[]}
                   onSelect={(i) => {
@@ -1030,8 +1091,8 @@
                   <span
                     class="text-action"
                     onclick={() => {
-                      perms = defaultPerms(isCommunity);
-                      threadsOverride = false;
+                      perms = structuredClone(base);
+                      threadsOverride = !!defaults?.threads;
                       permMenu = null;
                     }}
                     role="button"

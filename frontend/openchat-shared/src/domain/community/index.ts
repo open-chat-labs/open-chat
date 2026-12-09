@@ -154,8 +154,9 @@ export type CommunityChanges = {
     description?: string;
     rules?: UpdatedRules;
     permissions?: CommunityPermissions;
-    avatar?: Uint8Array;
-    banner?: Uint8Array;
+    /** A new image's bytes, or "set_to_none" to remove it. */
+    avatar?: OptionUpdate<Uint8Array>;
+    banner?: OptionUpdate<Uint8Array>;
     gateConfig?: AccessGateConfig;
     isPublic?: boolean;
     primaryLanguage?: string;
