@@ -9459,7 +9459,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Start sign-in / sign-up with a method (passkey prompt, wallet, II window). Waits until it settles; reject to go back."
+        "doc": "Start sign-in / sign-up with a method (passkey prompt, wallet, II window). Waits until it settles; reject to go back (with CANCELLED when the person gave it up, e.g. dismissed the passkey prompt: nothing is said)."
       },
       {
         "name": "onRequestEmailLink",
@@ -9503,7 +9503,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Create the account from the form. Waits until it settles; reject to stay on the form."
+        "doc": "Create the account from the form. Waits until it settles; reject to stay on the form (with CANCELLED when the person gave it up, e.g. dismissed the passkey prompt: the form comes back with nothing said)."
       }
     ],
     "group": "features"

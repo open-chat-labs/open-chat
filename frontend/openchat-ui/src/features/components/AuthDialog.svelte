@@ -64,6 +64,7 @@
 <script lang="ts">
   import { modal } from '../../lib/behaviours/modal';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
+  import { isCancelled } from '../../lib/behaviours/optimistic.svelte';
   import { useT } from '../../lib/i18n';
   import Translate from '../../lib/components/Translate.svelte';
   import Logo from '../../lib/components/Logo.svelte';
@@ -116,7 +117,8 @@
      *  offer turns it off (someone new signs in another way, and the host then opens the form with `kind`). */
     passkeySignup?: boolean;
     onClose?: () => void;
-    /** Start sign-in / sign-up with a method (passkey prompt, wallet, II window). Waits until it settles; reject to go back. */
+    /** Start sign-in / sign-up with a method (passkey prompt, wallet, II window). Waits until it settles; reject to go back
+     *  (with CANCELLED when the person gave it up, e.g. dismissed the passkey prompt: nothing is said). */
     onMethod?: (method: AuthMethod, kind: 'login' | 'signup', wallet?: string) => Promise<unknown> | void;
     /** Send a sign-in link to this address. The dialog shows "Check your inbox" once it resolves (with the code, when it
      *  resolves with one); also used to resend. */
@@ -127,7 +129,8 @@
     /** kind 'link': check the code typed on the link's page. 'signed_in' leaves closing to the host; reject reads as
      *  'invalid'. */
     onLinkCode?: (code: string) => Promise<EmailLinkResult>;
-    /** Create the account from the form. Waits until it settles; reject to stay on the form. */
+    /** Create the account from the form. Waits until it settles; reject to stay on the form (with CANCELLED when the
+     *  person gave it up, e.g. dismissed the passkey prompt: the form comes back with nothing said). */
     onSignup?: (details: SignupDetails) => Promise<unknown> | void;
   }
 
@@ -330,10 +333,13 @@
     failed = null;
     failReason = undefined;
     let reason: string | undefined;
+    // the person gave it up (CANCELLED, lib/behaviours/optimistic): back where they were, with nothing said
+    let cancelled = false;
     const result = await flow.run(async () => {
       try {
         return await action();
       } catch (e) {
+        cancelled = isCancelled(e);
         const given = (e as Partial<AuthFailure> | null)?.reason;
         reason = typeof given === 'string' && given ? given : undefined;
         throw e;
@@ -343,7 +349,7 @@
     waiting = null;
     // closed (or unmounted) meanwhile: the result is stale
     if (mine !== run) return { ok: false };
-    if (!result.ok) {
+    if (!result.ok && !cancelled) {
       failed = what;
       failReason = reason;
     }

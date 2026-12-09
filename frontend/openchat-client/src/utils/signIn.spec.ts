@@ -7,6 +7,7 @@ import {
     linkIdentitiesResult,
     linkingCodeFailure,
     markCurrentSignIn,
+    passkeyPromptDismissed,
     shortSignInPrincipal,
     signInLastUsed,
     signInOptions,
@@ -224,6 +225,22 @@ describe("a sign-in method's principal", () => {
 
     test("is left whole when it has no middle groups", () => {
         expect(shortSignInPrincipal("2vxsx-fae")).toBe("2vxsx-fae");
+    });
+});
+
+describe("a browser passkey call that failed", () => {
+    test("was dismissed when the prompt was declined, let time out or aborted", () => {
+        expect(passkeyPromptDismissed(new DOMException("dismissed", "NotAllowedError"))).toBe(true);
+        expect(passkeyPromptDismissed(new DOMException("aborted", "AbortError"))).toBe(true);
+    });
+
+    test("failed for any other reason", () => {
+        expect(passkeyPromptDismissed(new DOMException("no", "InvalidStateError"))).toBe(false);
+        expect(passkeyPromptDismissed(new DOMException("no", "SecurityError"))).toBe(false);
+        // only the browser's own error: a plain Error with that message isn't one
+        expect(passkeyPromptDismissed(new Error("NotAllowedError"))).toBe(false);
+        expect(passkeyPromptDismissed("userCancelled")).toBe(false);
+        expect(passkeyPromptDismissed(undefined)).toBe(false);
     });
 });
 

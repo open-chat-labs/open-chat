@@ -757,6 +757,7 @@ import {
     linkedSignInProviders,
     linkingCodeFailure,
     markCurrentSignIn,
+    passkeyPromptDismissed,
     signInOutcome,
     signInProvider,
 } from "./utils/signIn";
@@ -1840,8 +1841,12 @@ export class OpenChat {
                 this.logError("Unable to load the signed-in identity", err);
                 return signInOutcome(identityStateStore.value);
             }
-            // the passkey prompt dismissed, or a passkey OpenChat doesn't know
-            return { kind: "cancelled" };
+            // the passkey prompt dismissed, or a passkey OpenChat doesn't know: a cancel, as the
+            // old trees take it. The browser's says which (the native app's can't tell)
+            if (this.isNativeApp()) return { kind: "cancelled" };
+            const dismissed = passkeyPromptDismissed(err);
+            if (!dismissed) console.warn("Unable to sign in", err);
+            return { kind: "cancelled", dismissed };
         }
         return signInOutcome(identityStateStore.value);
     }
@@ -9296,8 +9301,12 @@ export class OpenChat {
                     this.logError("Unable to load the signed-up identity", err);
                     return { kind: "failed", reason: i18nKey("unexpectedError") };
                 }
-                // the passkey prompt dismissed
-                return { kind: "cancelled" };
+                // the passkey prompt dismissed: the person changed their mind. The native app's
+                // passkey errors are all taken as that, as before
+                if (this.isNativeApp() || passkeyPromptDismissed(err)) return { kind: "cancelled" };
+                // the browser couldn't make the passkey (or its sign-in failed before loading)
+                console.warn("Unable to make the sign-up's passkey", err);
+                return { kind: "failed", reason: i18nKey("unexpectedError") };
             }
         }
         if (signal?.aborted) return { kind: "cancelled" };
@@ -14369,8 +14378,12 @@ export class OpenChat {
                 signInProofJwt,
             };
         } catch (err) {
+            if (signal?.aborted) return { kind: "cancelled" };
+            // the browser's passkey prompt dismissed: still `failed` (the old trees say so), but
+            // marked, so the new web UI can take it as given up
+            if (passkeyPromptDismissed(err)) return { ...failed, dismissed: true };
             console.error("Unable to sign in again: ", err);
-            return signal?.aborted ? { kind: "cancelled" } : failed;
+            return failed;
         }
     }
 

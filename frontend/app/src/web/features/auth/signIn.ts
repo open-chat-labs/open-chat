@@ -7,6 +7,7 @@ import type {
     SignupDetails,
 } from "@openchat/ui/src/features/components/AuthDialog.svelte";
 import { configKeys, type SignInOutcome } from "@shared";
+import { CANCELLED } from "@openchat/ui/src/lib/behaviours/optimistic.svelte";
 import type { PageAuth } from "@openchat/ui/src/pages/pageAuth.svelte";
 import type { AuthDialogHost } from "@src/logic/auth/authDialog.svelte";
 import { onAuthClosed, type SignedIn } from "@src/logic/auth/authFlow";
@@ -111,6 +112,11 @@ export function createAuth(client: OpenChat, { translate, onEmailSignedIn }: Aut
     const referral = new Referral(client);
 
     const failure = (key: string): AuthFailure => ({ reason: translate(key) });
+    // why a sign-up failed: the app's reason, unless it has none better than "Unexpected Error"
+    // (the passkey couldn't be made, the identity didn't load …); then the dialog's own
+    // "Couldn't create your account. Try again."
+    const signupFailure = (key: string): AuthFailure | Error =>
+        key === "unexpectedError" ? new Error("Sign-up failed") : failure(key);
 
     async function signIn(method: AuthMethod, wallet: string | undefined): Promise<SignedIn> {
         resumeSignIn();
@@ -125,8 +131,12 @@ export function createAuth(client: OpenChat, { translate, onEmailSignedIn }: Aut
                 return "logged_in";
             case "needs_account":
                 return "registering";
+            // the prompt or window dismissed (or the dialog closed): back to the choices, with
+            // nothing said. A passkey that stopped for any other reason (one OpenChat doesn't
+            // know, a SecurityError …) is a failure: the dialog's "That didn't work"
             case "cancelled":
-                throw new Error("Sign-in given up");
+                if (outcome.dismissed === false) throw new Error("Passkey sign-in failed");
+                throw CANCELLED;
             case "failed":
                 throw failure(outcome.reason.key);
         }
@@ -192,12 +202,14 @@ export function createAuth(client: OpenChat, { translate, onEmailSignedIn }: Aut
             switch (outcome.kind) {
                 case "success":
                     return;
+                // the passkey prompt dismissed (or the dialog closed): the person changed their
+                // mind, so the form comes back with nothing said
                 case "cancelled":
-                    throw new Error("Sign-up cancelled");
+                    throw CANCELLED;
                 // a refused referral code isn't sent again, so the next try goes ahead without it
                 case "referral_refused":
                 case "failed":
-                    throw failure(outcome.reason.key);
+                    throw signupFailure(outcome.reason.key);
             }
         },
 
