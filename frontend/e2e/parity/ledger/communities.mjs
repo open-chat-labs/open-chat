@@ -12,7 +12,7 @@ const CREATE =
 const CREATE_CHANNEL =
     "a channel made in the app's dialog opens once, and pressing Create again makes no second one";
 const CREATE_PHONE =
-    "a community made on a phone has the channels named, and reaches the person invited";
+    "a community made on a phone has the channels named and the rules set, and reaches the person invited";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 

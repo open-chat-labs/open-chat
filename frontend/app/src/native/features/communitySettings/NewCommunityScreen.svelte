@@ -60,6 +60,7 @@
     import {
         channelNameProblems,
         channelNamesValid,
+        channelsToCreate,
         newCommunityOffer,
     } from "./newCommunity.adapter";
 
@@ -184,7 +185,10 @@
         const community = editor.candidateCommunity;
         const name = community.name.trim();
         if (name !== community.name) community.name = name;
-        editor.channelNames = channels.map((n) => n.trim());
+        // only names the backend accepts, as they're checked: trimmed
+        const names = channelsToCreate(channels);
+        if (names === undefined) return;
+        editor.channelNames = names;
         const outcome = await editor.saveCommunity(client);
         switch (outcome.kind) {
             case "created_without_invites":

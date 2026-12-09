@@ -122,10 +122,10 @@ test(
     },
 );
 
-// #10375 invariant 12: a community made on a phone has the channels named on its Channels step
-// and invites the people picked on its Invite step
+// #10375 invariant 12: a community made on a phone has the channels named on its Channels step,
+// the rules set on its Settings step's Rules page, and invites the people picked on its Invite step
 test(
-    "a community made on a phone has the channels named, and reaches the person invited",
+    "a community made on a phone has the channels named and the rules set, and reaches the person invited",
     { tag: "@mobile-only" },
     async ({ users, pair }) => {
         const owner = await users.signedIn("owner", { diamond: true });
@@ -142,6 +142,11 @@ test(
         await owner.page.getByRole("button", { name: "Add channel" }).click();
         await owner.page.getByPlaceholder("Channel name").nth(1).fill("Book club");
         await owner.page.getByRole("button", { name: "Next" }).click();
+        // the Settings step's pages edit this community's draft
+        await owner.page.getByRole("button", { name: /^Rules/ }).click();
+        await owner.page.getByRole("switch", { name: "Enable rules" }).click();
+        await owner.page.getByRole("textbox", { name: "Rules" }).fill("Be kind.");
+        await owner.page.getByRole("button", { name: "Done" }).click();
         await owner.page.getByRole("button", { name: "Next" }).click();
         await owner.page.getByPlaceholder("Search name or @username").fill(nameB);
         await owner.page.getByText(nameB).first().click();
@@ -159,6 +164,8 @@ test(
         await expect(
             owner.page.getByRole("button", { name: /^#?Book club\b/ }).first(),
         ).toBeVisible();
+        await owner.page.getByRole("button", { name: "Community details" }).click();
+        await expect(owner.page.getByRole("button", { name: /^Rules\s*On\b/ })).toBeVisible();
 
         // an invite comes as OpenChatBot's message, naming the community
         await b.page.goto("/");
