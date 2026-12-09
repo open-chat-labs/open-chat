@@ -3,7 +3,8 @@
      mounted while the user moves between those pages, so they share one draft. The parts the
      viewer's role can't change are read-only, and someone who can't edit it gets its About page
      (`access`). A change that has to be confirmed (renaming a
-     verified group, changing who can see it) asks first; declining keeps the edits to change. -->
+     verified group, changing who can see it) asks first; declining keeps the edits to change, with
+     nothing said. A picked photo or banner is cropped first (ImageCropDialog, as the profile's). -->
 <script lang="ts">
     import {
         candidateGroupFromChat,
@@ -19,6 +20,7 @@
         selectedCommunityRulesStore,
         selectedCommunitySummaryStore,
         type CommunitySummary,
+        type Dimensions,
         type GroupChangeConfirmation,
         type Level,
         type MultiUserChat,
@@ -28,10 +30,9 @@
     import GroupSettingsDialog, {
         type NameCheck,
     } from "@openchat/ui/src/features/components/GroupSettingsDialog.svelte";
-    import Button from "@openchat/ui/src/lib/components/Button.svelte";
-    import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
+    import { CANCELLED } from "@openchat/ui/src/lib/behaviours/optimistic.svelte";
     import type { GroupSettings } from "@openchat/ui/src/lib/types";
-    import { i18nKey, interpolateNewUi } from "@i18n/i18n";
+    import { i18nKey, interpolateNewUi, supportedLanguages } from "@i18n/i18n";
     import { muteChat } from "@src/logic/chats/muteChat";
     import { signInFirstOrCancel } from "@src/logic/auth/guestPass";
     import {
@@ -52,16 +53,27 @@
         type SaveGroupOutcome,
     } from "@src/logic/groupOrCommunity/group.svelte";
     import { toastStore } from "@src/stores/toast";
-    import { AVATAR_SIZE, BANNER_SIZE, cropCentred, type CroppedImage } from "@src/utils/imageCrop";
+    import {
+        AVATAR_SIZE,
+        BANNER_SIZE,
+        cropImage,
+        readImageFile,
+        type CropArea,
+        type CroppedImage,
+    } from "@src/utils/imageCrop";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { canAddGates } from "@src/logic/access/gateRules";
     import { gateAssets, gatesProblem, type GateLookups } from "../access/gates.adapter";
     import type { GroupSettingsTab } from "../app/dialogs";
+    import ConfirmDialog from "../conversation/ConfirmDialog.svelte";
+    import { exploreLanguageOptions } from "../explore/explore.adapter";
+    import ImageCropDialog from "../profile/ImageCropDialog.svelte";
     import {
         candidateCommunityFromSettings,
         candidateFromSettings,
         communitySettings,
+        defaultPermissionsValue,
         groupSettings,
     } from "./settings.adapter";
 
@@ -198,20 +210,77 @@
 
     // ── saving ──
 
+    // ── pictures ──
+
+    // a community's language is one of the app's, by the app's code, as Create offers them
+    const languages = exploreLanguageOptions(supportedLanguages);
+    const permissionDefaults = $derived(defaultPermissionsValue(target.level));
+
+    // what the user picked, cropped, by the file the dialog was handed for it
+    const croppedImages = new WeakMap<File, CroppedImage>();
+
+    let cropping = $state<
+        | { source: string; size: Dimensions; round: boolean; done: (area?: CropArea) => void }
+        | undefined
+    >();
+
+    function askCrop(source: string, size: Dimensions, round: boolean): Promise<CropArea | undefined> {
+        return new Promise((resolve) => {
+            cropping = {
+                source,
+                size,
+                round,
+                done: (area) => {
+                    cropping = undefined;
+                    resolve(area);
+                },
+            };
+        });
+    }
+
+    // GroupSettingsDialog's crop step: the picked image cropped where the user chooses, as a file
+    // for the dialog to show; null when they give up or it can't be read (said in a toast)
+    async function cropPicked(file: File, kind: "avatar" | "cover"): Promise<File | null> {
+        const size = kind === "avatar" ? AVATAR_SIZE : BANNER_SIZE;
+        try {
+            const source = await readImageFile(file);
+            const area = await askCrop(source, size, kind === "avatar");
+            if (area === undefined) return null;
+            const image = await cropImage(source, area, size);
+            if (image === undefined) throw new Error("the cropped image couldn't be encoded");
+            const cropped = new File([new Uint8Array(image.data)], `${kind}.png`, {
+                type: "image/png",
+            });
+            croppedImages.set(cropped, image);
+            return cropped;
+        } catch (err) {
+            // as the profile's photo says it (not an image after all, or one the canvas can't encode)
+            console.warn("Unable to crop the picked image", err);
+            toastStore.showFailureToast(i18nKey("avatarUpdateFailed"));
+            return null;
+        }
+    }
+
+    // the cropped image for a file the dialog hands back (only ever one cropPicked made)
+    function picture(file: File | null | undefined): CroppedImage | undefined {
+        if (!file) return undefined;
+        const image = croppedImages.get(file);
+        if (image === undefined) throw new Error("a picked image that wasn't cropped");
+        return image;
+    }
+
     // the editor's limits, which the dialog shows as an invalid name
     function checkName(name: string): Promise<NameCheck> {
         const [min, max] = editor.nameLength;
         return Promise.resolve(name.length >= min && name.length <= max ? "ok" : "invalid");
     }
 
-    // The dialog keeps the edits and says it couldn't save when this rejects
+    // The dialog keeps the edits and says it couldn't save when this rejects (with nothing said for
+    // CANCELLED: a confirm declined)
     async function save(all: GroupSettings) {
-        const [avatar, banner] = await Promise.all([
-            all.info.avatarFile ? cropCentred(all.info.avatarFile, AVATAR_SIZE) : undefined,
-            all.info.coverFile ? cropCentred(all.info.coverFile, BANNER_SIZE) : undefined,
-        ]);
+        const images = { avatar: picture(all.info.avatarFile), banner: picture(all.info.coverFile) };
 
-        let outcome = await editor.save(all, { avatar, banner });
+        let outcome = await editor.save(all, images);
         while (outcome.kind === "needs_confirmation") {
             outcome = await editor.answer(await confirm(outcome.confirmation));
         }
@@ -222,8 +291,10 @@
             case "failed":
                 toastStore.showFailureToast(outcome.message);
                 throw new Error("not saved");
+            case "declined":
+                throw CANCELLED;
             default:
-                // declined, or details the editor wouldn't send
+                // details the editor wouldn't send
                 throw new Error(outcome.kind);
         }
     }
@@ -286,6 +357,9 @@
         {...assets}
         {readOnlySections}
         {addMembers}
+        {permissionDefaults}
+        {languages}
+        cropImage={cropPicked}
         {checkName}
         onSave={save}
         {onDirtyChange}
@@ -299,6 +373,7 @@
         readOnly
         {section}
         {addMembers}
+        {permissionDefaults}
         {aboutMeta}
         roleLabel={$_(roleAsText(target.membership.role))}
         isMuted={muted}
@@ -314,26 +389,21 @@
     {@const answer = confirming.answer}
     <!-- TODO(design): GroupSettingsDialog has no confirm step for a verified rename or a change of
          who can see the chat -->
-    <DialogShell title={$_("areYouSure")} width={400} height="auto" z={90} onClose={() => answer(false)}>
-        <p class="confirm-text">{interpolateNewUi($_, confirmText)}</p>
-        <div class="actions">
-            <Button variant="secondary" label={$_("noThanks")} onClick={() => answer(false)} />
-            <Button label={$_("yesPlease")} onClick={() => answer(true)} />
-        </div>
-    </DialogShell>
+    <ConfirmDialog
+        title={$_("areYouSure")}
+        message={interpolateNewUi($_, confirmText)}
+        confirmLabel={$_("yesPlease")}
+        cancelLabel={$_("noThanks")}
+        onConfirm={() => answer(true)}
+        onClose={() => answer(false)} />
 {/if}
 
-<style lang="scss">
-    .confirm-text {
-        margin: 0;
-        font: var(--weight-regular) var(--text-base) / 1.5 var(--font-sans);
-        color: var(--ink-2);
-    }
-
-    .actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: var(--space-8);
-        margin-block-start: var(--space-16);
-    }
-</style>
+{#if cropping !== undefined}
+    {@const done = cropping.done}
+    <ImageCropDialog
+        source={cropping.source}
+        size={cropping.size}
+        round={cropping.round}
+        onCrop={(area) => done(area)}
+        onClose={() => done()} />
+{/if}

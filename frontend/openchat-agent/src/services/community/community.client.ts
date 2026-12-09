@@ -192,6 +192,7 @@ import {
     loadGroupDetails,
 } from "../../utils/details";
 import {
+    apiImage,
     apiOptionUpdateV2,
     identity,
     mapOptional,
@@ -1304,7 +1305,7 @@ export class CommunityClient
         description?: string,
         rules?: UpdatedRules,
         permissions?: OptionalChatPermissions,
-        avatar?: Uint8Array,
+        avatar?: OptionUpdate<Uint8Array>,
         eventsTimeToLiveMs?: OptionUpdate<bigint>,
         gateConfig?: AccessGateConfig,
         isPublic?: boolean,
@@ -1331,16 +1332,7 @@ export class CommunityClient
                           : {
                                 SetToSome: apiAccessGateConfig(gateConfig),
                             },
-                avatar:
-                    avatar === undefined
-                        ? "NoChange"
-                        : {
-                              SetToSome: {
-                                  id: BigInt(random32()),
-                                  mime_type: "image/jpg",
-                                  data: avatar,
-                              },
-                          },
+                avatar: apiOptionUpdateV2(apiImage, avatar),
                 messages_visible_to_non_members: messagesVisibleToNonMembers,
             },
             (resp) => mapResult(resp, updateGroupSuccess),
@@ -1355,8 +1347,8 @@ export class CommunityClient
         description?: string,
         rules?: UpdatedRules,
         permissions?: Partial<CommunityPermissions>,
-        avatar?: Uint8Array,
-        banner?: Uint8Array,
+        avatar?: OptionUpdate<Uint8Array>,
+        banner?: OptionUpdate<Uint8Array>,
         gateConfig?: AccessGateConfig,
         isPublic?: boolean,
         primaryLanguage?: string,
@@ -1379,26 +1371,8 @@ export class CommunityClient
                           : {
                                 SetToSome: apiAccessGateConfig(gateConfig),
                             },
-                avatar:
-                    avatar === undefined
-                        ? "NoChange"
-                        : {
-                              SetToSome: {
-                                  id: BigInt(random32()),
-                                  mime_type: "image/jpg",
-                                  data: avatar,
-                              },
-                          },
-                banner:
-                    banner === undefined
-                        ? "NoChange"
-                        : {
-                              SetToSome: {
-                                  id: BigInt(random32()),
-                                  mime_type: "image/jpg",
-                                  data: banner,
-                              },
-                          },
+                avatar: apiOptionUpdateV2(apiImage, avatar),
+                banner: apiOptionUpdateV2(apiImage, banner),
             },
             (resp) => mapResult(resp, updateCommunitySuccess),
             CommunityUpdateCommunityArgs,

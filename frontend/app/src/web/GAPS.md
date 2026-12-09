@@ -35,6 +35,7 @@ This file lists only what needs significant design work or a product decision be
 - **Native Chats: archived chats and Favourites.** No view for archived chats (search only) and no way into Favourites except a link.
 - **Swap offer flow.** `SwapOfferDialog` hands over to a plain `DialogShell` confirmation of the app's own; the design has no review step. Needs a pass on both as one flow.
 - **Picking someone in a chat's search** (web). The header's search (the design's 3a, 2026-12-03) searches for a sender when "@name" names someone, as the old header did, but the old header's mention picker under the field has no place in the design.
+- **A community's cover: swatch or banner** (web). Manage's Overview offers cover swatches beside an uploaded banner, but a swatch's colour isn't saved and there's no "Remove cover", so a swatch picked over a banner changes nothing (#10819). Needs whether a swatch replaces (removes) the banner, or an explicit remove.
 - **Sign-in methods in the profile.** The dialog has no place for Ethereum, Solana or NFID methods, so they aren't listed or linkable.
 
 ## Built without a design: for the next design review

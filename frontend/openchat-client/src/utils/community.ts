@@ -17,7 +17,7 @@ import {
     type UpdateCommunityOutcome,
     type UpdateCommunityResponse,
 } from "@shared";
-import { hasAccessGateChanged } from "./group.svelte";
+import { hasAccessGateChanged, imageChange } from "./group.svelte";
 import { mergeKeepingOnlyChanged } from "./object";
 import { hasOwnerRights, isPermitted, isSameOrSenior } from "./permissions";
 
@@ -157,10 +157,10 @@ export function communityChanges(
         changes.permissions = candidate.permissions;
     }
     if (candidate.avatar?.blobUrl !== original.avatar?.blobUrl) {
-        changes.avatar = candidate.avatar?.blobData;
+        changes.avatar = imageChange(candidate.avatar?.blobData);
     }
     if (candidate.banner?.blobUrl !== original.banner?.blobUrl) {
-        changes.banner = candidate.banner?.blobData;
+        changes.banner = imageChange(candidate.banner?.blobData);
     }
     if (hasAccessGateChanged(candidate.gateConfig, original.gateConfig)) {
         changes.gateConfig = candidate.gateConfig;

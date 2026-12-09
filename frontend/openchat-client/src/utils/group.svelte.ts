@@ -15,6 +15,7 @@ import {
     type GroupChanges,
     type Level,
     type MultiUserChat,
+    type OptionUpdate,
     type ResourceKey,
     type Rules,
     type UpdateGroupOutcome,
@@ -109,6 +110,14 @@ export function candidateGroupFromChat(
 }
 
 /**
+ * A changed avatar or banner: the new image's bytes, or a removal when it has none (the old UIs
+ * never remove one, so they only ever send a new image).
+ */
+export function imageChange(data: Uint8Array | undefined): OptionUpdate<Uint8Array> {
+    return data === undefined ? "set_to_none" : { value: data };
+}
+
+/**
  * What the user has changed about a group they are editing, holding only the fields that differ. A
  * group with no changes gives an empty object.
  */
@@ -130,7 +139,7 @@ export function groupChanges(
     const permissions = diffGroupPermissions(original.permissions, candidate.permissions);
     if (permissions !== undefined) changes.permissions = permissions;
     if (candidate.avatar?.blobUrl !== original.avatar?.blobUrl) {
-        changes.avatar = candidate.avatar?.blobData;
+        changes.avatar = imageChange(candidate.avatar?.blobData);
     }
     if (candidate.eventsTTL !== original.eventsTTL) {
         changes.eventsTimeToLive =

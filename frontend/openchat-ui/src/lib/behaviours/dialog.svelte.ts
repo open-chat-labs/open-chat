@@ -1,6 +1,8 @@
+import { isCancelled } from './optimistic.svelte';
+
 // The dialog contract every feature dialog shares, in one place:
 // - a host call (save, pay, create …) runs through run(): a second press while it is pending is ignored, the
-//   result says whether it worked, `failed` drives the inline error;
+//   result says whether it worked, `failed` drives the inline error (not for a call given up: CANCELLED);
 // - dismissing (Esc, veil, ×, Cancel, Back) goes through dismiss(): ignored while a call is pending or the dialog
 //   is already leaving;
 // - leave() plays the exit and stays out (never comes back); `then` runs after the exit — on success the dialog
@@ -33,8 +35,10 @@ export class DialogFlow {
     try {
       const value = await call();
       return { ok: true, value };
-    } catch {
-      this.failed = true;
+    } catch (e) {
+      // CANCELLED (lib/behaviours/optimistic): the host gave the call up (the user declined a step it asked
+      // about), so nothing went wrong and nothing is said
+      this.failed = !isCancelled(e);
       return { ok: false };
     } finally {
       this.busy = false;

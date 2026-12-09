@@ -1,4 +1,5 @@
 import {
+    defaultChatPermissions,
     ROLE_ADMIN,
     ROLE_MEMBER,
     ROLE_MODERATOR,
@@ -10,6 +11,7 @@ import {
     type CommunityAndRules,
     type CommunityPermissions,
     type DataContent,
+    type Level,
     type MessagePermissions,
     type ResourceKey,
 } from "@client";
@@ -21,6 +23,8 @@ import type {
     GroupSettings,
 } from "@openchat/ui/src/lib/types";
 import { messagesVisibleWithGates } from "@src/logic/access/gateRules";
+import { DISAPPEARING_START } from "@src/logic/chats/disappearingMessages";
+import { defaultCommunityPermissions } from "@src/stores/community";
 import { gateConfig, gatesProblem, gatesState, type GateLookups } from "../access/gates.adapter";
 
 // A group or channel being edited (UpdateGroupState's candidate), or a community (UpdateCommunityState's),
@@ -154,7 +158,7 @@ export function groupSettings(candidate: CandidateGroupChat, lookups: GateLookup
             isPublic: candidate.public,
             history: candidate.historyVisible,
             disappearOn: ttl !== undefined,
-            after: ttl === undefined ? "12 hours" : durationLabel(ttl),
+            after: ttl === undefined ? DISAPPEARING_START : durationLabel(ttl),
             afterMs: ttl ?? null,
         },
         gates: gatesState(candidate.gateConfig, lookups),
@@ -165,9 +169,8 @@ export function groupSettings(candidate: CandidateGroupChat, lookups: GateLookup
 
 /**
  * The candidate GroupSettingsDialog's save makes from the group as it was (`original`). `avatar` is
- * a newly picked image, read by the caller. The dialog's empty `avatar` without one clears it here,
- * but the client can't send a removal, so the avatar stays (#10819). Non-members stop seeing its
- * messages once a gate is added or changed (`messagesVisibleWithGates`).
+ * a newly picked image, read by the caller. The dialog's empty `avatar` without one removes it.
+ * Non-members stop seeing its messages once a gate is added or changed (`messagesVisibleWithGates`).
  */
 export function candidateFromSettings(
     all: GroupSettings,
@@ -232,7 +235,7 @@ function settingsFromCreate(result: CreateGroupResult): GroupSettings {
             isPublic: result.isPublic,
             history: result.visibleHistory,
             disappearOn: result.disappearAfterMs !== null,
-            after: result.disappearAfter ?? "12 hours",
+            after: result.disappearAfter ?? DISAPPEARING_START,
             afterMs: result.disappearAfterMs,
         },
         gates: result.gates.count === 0 ? null : (result.gates as AccessGatesState),
@@ -302,6 +305,17 @@ export function communityPermissionsValue(
     return { general, messages: { default: "member" }, threads: null };
 }
 
+/**
+ * The permissions a new group or channel (`defaultChatPermissions`) or community gets, as
+ * GroupSettingsDialog and GroupPanel show them: what they count changes against, and what the
+ * dialog's "Reset to defaults" sets.
+ */
+export function defaultPermissionsValue(level: Level): GroupSettings["permissions"] {
+    return level === "community"
+        ? communityPermissionsValue(defaultCommunityPermissions())
+        : permissionsValue(defaultChatPermissions());
+}
+
 /** GroupSettingsDialog's value (with `noun: "community"`) for a community being edited. */
 export function communitySettings(
     { community, rules }: CommunityAndRules,
@@ -315,12 +329,13 @@ export function communitySettings(
             coverKey: "plum",
             coverUrl: community.banner.blobUrl ?? null,
             avatar: community.avatar.blobUrl ?? "",
+            language: community.primaryLanguage,
         },
         settings: {
             isPublic: community.public,
             history: false,
             disappearOn: false,
-            after: "12 hours",
+            after: DISAPPEARING_START,
             afterMs: null,
         },
         gates: gatesState(community.gateConfig, lookups),
@@ -332,8 +347,8 @@ export function communitySettings(
 /**
  * The community GroupSettingsDialog's save makes from the community as it was (`original`).
  * `avatar` and `banner` are newly picked images, read by the caller. The dialog's empty `avatar`
- * or `coverUrl` without one clears that image here, but the client can't send a removal, so the
- * image stays (#10819).
+ * without one (Remove photo) removes the photo. A cover swatch (`coverUrl` null) leaves the banner
+ * as it is: the swatch's colour isn't saved, and the dialog has no way to remove a banner (GAPS).
  */
 export function candidateCommunityFromSettings(
     all: GroupSettings,
@@ -356,8 +371,9 @@ export function candidateCommunityFromSettings(
             name: all.info.name,
             description: all.info.about,
             avatar: images.avatar ?? (all.info.avatar === "" ? {} : community.avatar),
-            banner: images.banner ?? (all.info.coverUrl === null ? {} : community.banner),
+            banner: images.banner ?? community.banner,
             public: all.settings.isPublic,
+            primaryLanguage: all.info.language ?? community.primaryLanguage,
             gateConfig:
                 all.gates === null
                     ? community.gateConfig

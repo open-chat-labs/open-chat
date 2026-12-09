@@ -2598,7 +2598,8 @@ export type GroupChanges = {
     description?: string;
     rules?: UpdatedRules;
     permissions?: OptionalChatPermissions;
-    avatar?: Uint8Array;
+    /** A new avatar's bytes, or "set_to_none" to remove it. */
+    avatar?: OptionUpdate<Uint8Array>;
     eventsTimeToLive?: OptionUpdate<bigint>;
     gateConfig?: AccessGateConfig;
     isPublic?: boolean;
