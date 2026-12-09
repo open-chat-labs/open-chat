@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- The OpenChat Bot's welcome messages mention adding a recovery email ([#PRNUM](https://github.com/open-chat-labs/open-chat/pull/PRNUM))
+- The OpenChat Bot's welcome messages mention adding a recovery email ([#10948](https://github.com/open-chat-labs/open-chat/pull/10948))
 
 ## [[2.0.2250](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2250-local_user_index)] - 2026-12-08
 
