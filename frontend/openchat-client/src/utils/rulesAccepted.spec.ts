@@ -4,6 +4,9 @@ import {
     noRulesAccepted,
     rulesAcceptedEarlier,
     rulesAcceptedFor,
+    rulesAcceptedNow,
+    rulesNeedAccepting,
+    withCommunityRulesAccepted,
     withoutChat,
     withoutCommunity,
     withoutRefusedRules,
@@ -79,6 +82,108 @@ describe("rulesAcceptedEarlier", () => {
                 { rules: rules(5), accepted: false, acceptedVersion: 5 },
             ),
         ).toEqual({ chat: 1, community: 5 });
+    });
+});
+
+describe("rulesAcceptedNow", () => {
+    test("as the membership says, with no version accepted in this session", () => {
+        expect(
+            rulesAcceptedNow({ rules: rules(3), accepted: true, acceptedVersion: undefined }),
+        ).toBe(true);
+        expect(
+            rulesAcceptedNow({ rules: rules(3), accepted: false, acceptedVersion: undefined }),
+        ).toBe(false);
+    });
+
+    test("accepted at the current version, or a later one, in this session", () => {
+        expect(rulesAcceptedNow({ rules: rules(3), accepted: true, acceptedVersion: 3 })).toBe(
+            true,
+        );
+        expect(rulesAcceptedNow({ rules: rules(3), accepted: true, acceptedVersion: 4 })).toBe(
+            true,
+        );
+    });
+
+    test("not when the version accepted in this session has been replaced since (#10900)", () => {
+        // the membership's word is the client's own, from the send that accepted version 3
+        expect(rulesAcceptedNow({ rules: rules(4), accepted: true, acceptedVersion: 3 })).toBe(
+            false,
+        );
+    });
+
+    test("the membership saying they're not accepted is the answer", () => {
+        expect(rulesAcceptedNow({ rules: rules(3), accepted: false, acceptedVersion: 3 })).toBe(
+            false,
+        );
+    });
+});
+
+describe("rulesNeedAccepting", () => {
+    test("none enabled, or all accepted: no", () => {
+        expect(rulesNeedAccepting(none, none)).toBe(false);
+        expect(
+            rulesNeedAccepting(
+                { rules: disabled, accepted: false, acceptedVersion: undefined },
+                none,
+            ),
+        ).toBe(false);
+        expect(
+            rulesNeedAccepting(
+                { rules: rules(3), accepted: true, acceptedVersion: 3 },
+                { rules: rules(5), accepted: true, acceptedVersion: undefined },
+            ),
+        ).toBe(false);
+    });
+
+    test("either set not accepted: yes", () => {
+        expect(
+            rulesNeedAccepting(
+                { rules: rules(3), accepted: false, acceptedVersion: undefined },
+                none,
+            ),
+        ).toBe(true);
+        expect(
+            rulesNeedAccepting(
+                { rules: rules(3), accepted: true, acceptedVersion: undefined },
+                { rules: rules(5), accepted: false, acceptedVersion: undefined },
+            ),
+        ).toBe(true);
+    });
+
+    test("a new version since the one accepted in this session, whatever the membership says", () => {
+        expect(
+            rulesNeedAccepting({ rules: rules(4), accepted: true, acceptedVersion: 3 }, none),
+        ).toBe(true);
+        expect(
+            rulesNeedAccepting(none, { rules: rules(8), accepted: true, acceptedVersion: 7 }),
+        ).toBe(true);
+    });
+});
+
+describe("rulesAcceptedEarlier after a new version", () => {
+    test("none when the membership still says the replaced version is accepted (#10900)", () => {
+        expect(
+            rulesAcceptedEarlier({ rules: rules(4), accepted: true, acceptedVersion: 3 }, none),
+        ).toBeUndefined();
+    });
+});
+
+describe("withCommunityRulesAccepted", () => {
+    test("the community's rules the user saved are accepted for each of its channels", () => {
+        const state = withCommunityRulesAccepted(noRulesAccepted(), "community", 4);
+
+        expect(rulesAcceptedFor(state, channel(1))).toEqual({ chat: undefined, community: 4 });
+        expect(rulesAcceptedFor(state, channel(1, "elsewhere")).community).toBeUndefined();
+    });
+
+    test("keeps the latest version accepted", () => {
+        const state = withCommunityRulesAccepted(
+            withRulesAccepted(noRulesAccepted(), channel(1), { chat: 2, community: 7 }),
+            "community",
+            6,
+        );
+
+        expect(rulesAcceptedFor(state, channel(1))).toEqual({ chat: 2, community: 7 });
     });
 });
 

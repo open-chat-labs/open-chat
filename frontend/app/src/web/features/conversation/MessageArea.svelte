@@ -10,6 +10,7 @@
         allServerChatsStore,
         allUsersStore,
         customEmojis,
+        draftRestoredStore,
         selectedServerChatStore,
         webhookUserIdsStore,
         anonUserStore,
@@ -201,6 +202,7 @@
         composerAttachment,
         composerContext,
         composerMention,
+        composerRestore,
         composerStartText,
     } from "@src/logic/composer/composerProps";
     import {
@@ -2414,6 +2416,7 @@
                                   : undefined,
                           }}
                     draft={composerStartText(draft)}
+                    restore={composerRestore($draftRestoredStore, context)}
                     typingNames={typingAt === "strip" ? typingNames : []}
                     {notice}
                     ephemeral={ephemeralView}

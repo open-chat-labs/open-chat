@@ -34,6 +34,31 @@ export type RulesAcceptedAtSend = {
 };
 
 /**
+ * Whether these rules are accepted as they are now. The chat's (or community's) membership says
+ * whether they are, but for a while it can say so of a version the owner has since replaced: after
+ * a send that carried them the client marks them accepted itself for a minute (until the chat's
+ * sync says so), and that mark stood over the sync's word that a new version needs accepting, so
+ * the next send went without asking and was refused (#10900). A version accepted in this session
+ * older than the rules' current one isn't the one to accept, whatever the membership says.
+ */
+export function rulesAcceptedNow(r: RulesAcceptedAtSend): boolean {
+    if (!r.accepted) return false;
+    return (
+        r.rules === undefined ||
+        r.acceptedVersion === undefined ||
+        r.acceptedVersion >= r.rules.version
+    );
+}
+
+/** Whether a send needs rules accepted first: either set enabled and not accepted as it is now. */
+export function rulesNeedAccepting(
+    chat: RulesAcceptedAtSend,
+    community: RulesAcceptedAtSend,
+): boolean {
+    return stillToAccept(chat) || stillToAccept(community);
+}
+
+/**
  * What a send accepts because the user accepted these rules in this session: the version of each
  * set that's enabled, as the pre-send prompt's acceptance has, if every set still to be accepted is
  * one accepted in this session at its current version. Otherwise none, and the user is asked.
@@ -42,7 +67,7 @@ export function rulesAcceptedEarlier(
     chat: RulesAcceptedAtSend,
     community: RulesAcceptedAtSend,
 ): AcceptedRules | undefined {
-    const toAccept = [chat, community].filter((r) => (r.rules?.enabled ?? false) && !r.accepted);
+    const toAccept = [chat, community].filter(stillToAccept);
     if (toAccept.length === 0) return undefined;
     if (toAccept.some((r) => r.acceptedVersion !== r.rules?.version)) return undefined;
     return {
@@ -84,6 +109,19 @@ export function withRulesAccepted(
                 ? state.communities
                 : withLatest(state.communities, communityId, accepted.community),
     };
+}
+
+/**
+ * The user changed a community's rules, which accepts them for them (the backend marks the version
+ * it saved accepted by whoever saved it): the version they're at now is the one accepted.
+ */
+export function withCommunityRulesAccepted(
+    state: RulesAcceptedInSession,
+    communityId: string,
+    version: number,
+): RulesAcceptedInSession {
+    const communities = withLatest(state.communities, communityId, version);
+    return communities === state.communities ? state : { ...state, communities };
 }
 
 /**
@@ -137,6 +175,10 @@ export function withoutCommunity(
     const communities = new Map(state.communities);
     communities.delete(communityId);
     return { chats, communities };
+}
+
+function stillToAccept(r: RulesAcceptedAtSend): boolean {
+    return (r.rules?.enabled ?? false) && !rulesAcceptedNow(r);
 }
 
 function withLatest(

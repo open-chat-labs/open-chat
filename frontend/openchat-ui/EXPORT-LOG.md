@@ -1822,3 +1822,9 @@
 - Checked the other indicator controls: the native `TabBar`, `SettingsSegmented` (SegmentedTabs `sm`, fixed with it), and the profile, wallet and settings choices (`class:on` per item) draw their selection on the item itself, so they follow the direction already.
 - Used by the app: every SegmentedTabs in the web and native trees (the chat list's filters, threads, activity, wallet, members, settings rows); the old UIs don't use it.
 - Not in the design export, whose plate doesn't move: to take back to it.
+
+## 2026-12-09 — MessageComposer: text put back in the box without remounting (#10900), by hand
+- `MessageComposer`: new `restore` prop (`{ key, text }`): each new `key` sets the box's text, as an edit's text is set (the host's editor takes it through `setText`), without focusing the field. The host puts back the text of a send the chat refused for its rules once the user turns the rules down. Remounting the composer to start it from the draft again lost what it held outside the draft: a voice take, and the native host's photos and videos picked; the mounted composer keeps them. `ComposerBar` passes it through.
+- `meta.json`: `restore` added to `MessageComposer` and `ComposerBar`.
+- Used by the app: the web conversation's composer and the native one, from the client's `draftRestoredStore` (logic/composer's `composerRestore`, specced). The old UIs don't use it.
+- Not in the design export: to take back to it.

@@ -179,6 +179,9 @@
     insert?:
       | { key: string | number; text: string }
       | { key: string | number; emoji: PickerEmojiItem & { kind: 'image' } };
+    /** Text the host puts back in the box (a send turned down after it went): each new `key` sets the box's text to
+     *  `text`, as an edit's text is set, without focusing the field. What's attached, picked or recorded stays. */
+    restore?: { key: string | number; text: string };
     /** Resource key (or literal text): the text box's placeholder while something's attached (a caption). */
     attachedPlaceholder?: string;
     /** A count on Send (how many photos and videos go), shown when it's 1 or more. */
@@ -254,6 +257,7 @@
     emojiActive = false,
     onInputFocus,
     insert: hostInsert,
+    restore,
     attachedPlaceholder = 'ui.messageComposer.addCaption',
     sendCount = 0,
     mediaLabel,
@@ -819,6 +823,20 @@
     onPickGif?.(gif);
     if (!hostPanelOn) focusField({ preventScroll: true });
   }
+
+  // the host's text put back in the box (a send turned down after it went), in place of what's there; the mounted
+  // composer takes it, so what's attached, picked or recorded stays
+  let lastRestore = untrack(() => restore?.key);
+  $effect(() => {
+    const next = restore;
+    if (!next || next.key === lastRestore) return;
+    lastRestore = next.key;
+    untrack(async () => {
+      setDraft(next.text);
+      await tick();
+      grow();
+    });
+  });
 
   // near the grid's end, the next page (not while one is on its way)
   function gifScrolled(e: Event) {

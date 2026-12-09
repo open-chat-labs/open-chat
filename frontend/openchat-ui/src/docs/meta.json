@@ -3957,6 +3957,17 @@
         "doc": "Passed to the composer."
       },
       {
+        "name": "restore",
+        "type": "ComposerProps['restore']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Text put back in the box (a send turned down after it went), passed to the composer (see MessageComposer)."
+      },
+      {
         "name": "editor",
         "type": "ComposerProps['editor']",
         "default": null,
@@ -18007,6 +18018,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "Typing from the host (its emoji panel): each new `key` puts `text` in at the caret without focusing the field. \"\\b\" deletes the selection, or the character before the caret. An image emoji (`emoji`) goes in as one (the host's editor's `insertEmoji`), else as its text."
+      },
+      {
+        "name": "restore",
+        "type": "{ key: string | number; text: string }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Text the host puts back in the box (a send turned down after it went): each new `key` sets the box's text to `text`, as an edit's text is set, without focusing the field. What's attached, picked or recorded stays."
       },
       {
         "name": "attachedPlaceholder",

@@ -14,6 +14,7 @@ import {
     composerGif,
     composerGifs,
     composerMention,
+    composerRestore,
     composerStartText,
 } from "./composerProps";
 
@@ -90,6 +91,41 @@ function message(fields: Partial<Message> = {}): EventWrapper<Message> {
         },
     } as unknown as EventWrapper<Message>;
 }
+
+describe("a draft put back after the rules were turned down", () => {
+    const chat = { chatId: { kind: "group_chat" as const, groupId: "g" } };
+    const thread = { ...chat, threadRootMessageIndex: 4 };
+
+    test("the composer it went back to takes its text, keyed", () => {
+        expect(composerRestore({ context: chat, text: "hello", key: 2 }, chat)).toEqual({
+            key: 2,
+            text: "hello",
+        });
+        expect(composerRestore({ context: thread, text: "hi", key: 3 }, thread)).toEqual({
+            key: 3,
+            text: "hi",
+        });
+    });
+
+    test("not a composer anywhere else: the chat's for a thread's, or another chat's", () => {
+        expect(composerRestore({ context: thread, text: "hi", key: 1 }, chat)).toBeUndefined();
+        expect(composerRestore({ context: chat, text: "hi", key: 1 }, thread)).toBeUndefined();
+        expect(
+            composerRestore(
+                {
+                    context: { chatId: { kind: "group_chat", groupId: "other" } },
+                    text: "hi",
+                    key: 1,
+                },
+                chat,
+            ),
+        ).toBeUndefined();
+    });
+
+    test("none put back", () => {
+        expect(composerRestore(undefined, chat)).toBeUndefined();
+    });
+});
 
 describe("the composer's reply or edit strip", () => {
     const quoted = message().event;
