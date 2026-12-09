@@ -2984,6 +2984,30 @@
                 "deleted": "Deleted {name}",
                 "confirmDelete": "Delete",
                 "people": "Community members"
+            },
+            "create": {
+                "title": "New community",
+                "channelsTitle": "Channels",
+                "settingsTitle": "Settings",
+                "inviteTitle": "Invite people",
+                "step": "{step} of {count}",
+                "nameNeeded": "Name your community",
+                "checkChannels": "Check channel names",
+                "create": "Create community",
+                "createAndInvite": "Create and invite {count}",
+                "channelsIntro": "Every community needs at least one channel. You can add more later.",
+                "channelName": "Channel name",
+                "removeChannel": "Remove #{name}",
+                "channelLength": "A channel's name is {min} to {max} characters.",
+                "channelDuplicate": "Two channels can't have the same name.",
+                "settingsNote": "All optional. You can change these later in Manage.",
+                "noneInvited": "No one invited yet. You can also share a link after creating it.",
+                "discardTitle": "Discard this community?",
+                "created": "{name} created",
+                "upsellTitle": "Communities need Diamond",
+                "upsellBody": "Diamond members can create communities with channels, gates and user groups. You can still create groups for free.",
+                "getDiamond": "Get Diamond",
+                "languageHelp": "People filter Explore by language."
             }
         },
         "explore": {

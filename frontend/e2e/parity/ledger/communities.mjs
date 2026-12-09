@@ -11,10 +11,11 @@ const CREATE =
     "a community made in the app's dialog opens once, and pressing Create again makes no second one";
 const CREATE_CHANNEL =
     "a channel made in the app's dialog opens once, and pressing Create again makes no second one";
+const CREATE_PHONE =
+    "a community made on a phone has the channels named and the rules set, and reaches the person invited";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
-const NO_CREATE = "Create community is a placeholder (new_community, N8b PR 5)";
 const DIAMOND = { untested: "not yet (needs a Diamond user)" };
 const NOT_YET = { untested: "not yet" };
 
@@ -32,7 +33,7 @@ export const rows = [
             "components_mobile/home/communities/createOrUpdate/CommunityInfo.svelte:232",
         ],
         desktop: CREATE,
-        mobile: { missing: NO_CREATE },
+        mobile: CREATE_PHONE,
     },
     {
         id: "community-create-upgrade",
@@ -42,7 +43,9 @@ export const rows = [
             "components_mobile/home/communities/explore/Explore.svelte:86",
         ],
         desktop: NOT_YET,
-        mobile: { missing: NO_CREATE },
+        mobile: {
+            untested: "who gets the upsell is newCommunity.adapter.spec's (#10375 invariant 6)",
+        },
     },
     {
         id: "community-public",
@@ -52,7 +55,7 @@ export const rows = [
             "components_mobile/home/communities/createOrUpdate/CommunityInfo.svelte:222",
         ],
         desktop: DIAMOND,
-        mobile: { untested: "not yet (when editing; making one isn't built)" },
+        mobile: NOT_YET,
     },
     {
         id: "community-default-channels",
@@ -62,7 +65,7 @@ export const rows = [
             "components_mobile/home/communities/createOrUpdate/Channels.svelte:61",
         ],
         desktop: DIAMOND,
-        mobile: { missing: NO_CREATE },
+        mobile: CREATE_PHONE,
     },
     {
         id: "community-rules",

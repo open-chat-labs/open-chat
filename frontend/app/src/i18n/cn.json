@@ -3076,6 +3076,30 @@
                 "deleted": "已删除 {name}",
                 "confirmDelete": "删除",
                 "people": "社区成员"
+            },
+            "create": {
+                "title": "新建社区",
+                "channelsTitle": "频道",
+                "settingsTitle": "设置",
+                "inviteTitle": "邀请他人",
+                "step": "第 {step} 步，共 {count} 步",
+                "nameNeeded": "为社区命名",
+                "checkChannels": "检查频道名称",
+                "create": "创建社区",
+                "createAndInvite": "创建并邀请 {count} 人",
+                "channelsIntro": "每个社区至少需要一个频道，之后可以再添加。",
+                "channelName": "频道名称",
+                "removeChannel": "移除 #{name}",
+                "channelLength": "频道名称为 {min} 到 {max} 个字符。",
+                "channelDuplicate": "两个频道不能同名。",
+                "settingsNote": "均为可选，之后可在“管理”中更改。",
+                "noneInvited": "尚未邀请任何人。创建后也可以分享链接。",
+                "discardTitle": "放弃这个社区？",
+                "created": "已创建 {name}",
+                "upsellTitle": "创建社区需要钻石会员",
+                "upsellBody": "钻石会员可以创建带有频道、门槛和用户组的社区。你仍然可以免费创建群组。",
+                "getDiamond": "获取钻石会员",
+                "languageHelp": "大家会在“探索”中按语言筛选。"
             }
         },
         "explore": {

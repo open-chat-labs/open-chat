@@ -3076,6 +3076,30 @@
                 "deleted": "{name} eliminado",
                 "confirmDelete": "Eliminar",
                 "people": "Miembros de la comunidad"
+            },
+            "create": {
+                "title": "Nueva comunidad",
+                "channelsTitle": "Canales",
+                "settingsTitle": "Ajustes",
+                "inviteTitle": "Invitar personas",
+                "step": "{step} de {count}",
+                "nameNeeded": "Ponle nombre a tu comunidad",
+                "checkChannels": "Revisa los nombres de los canales",
+                "create": "Crear comunidad",
+                "createAndInvite": "Crear e invitar a {count}",
+                "channelsIntro": "Toda comunidad necesita al menos un canal. Puedes añadir más después.",
+                "channelName": "Nombre del canal",
+                "removeChannel": "Quitar #{name}",
+                "channelLength": "El nombre de un canal tiene de {min} a {max} caracteres.",
+                "channelDuplicate": "Dos canales no pueden tener el mismo nombre.",
+                "settingsNote": "Todo es opcional. Puedes cambiarlo después en Gestionar.",
+                "noneInvited": "Aún no has invitado a nadie. También puedes compartir un enlace después de crearla.",
+                "discardTitle": "¿Descartar esta comunidad?",
+                "created": "{name} creada",
+                "upsellTitle": "Las comunidades necesitan Diamond",
+                "upsellBody": "Los miembros Diamond pueden crear comunidades con canales, puertas y grupos de usuarios. Puedes seguir creando grupos gratis.",
+                "getDiamond": "Obtener Diamond",
+                "languageHelp": "La gente filtra Explorar por idioma."
             }
         },
         "explore": {

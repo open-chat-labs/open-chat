@@ -149,7 +149,9 @@ export type LocalScreen =
     // a community's user group, made or changed, from its User groups page (N7); a new one has no id
     | { kind: "user_group"; communityId: CommunityIdentifier; userGroupId: number | undefined }
     // Create community, from the Communities switcher's sheet (N8b)
-    | { kind: "new_community" };
+    | { kind: "new_community" }
+    // Create community's gates, rules or permissions, from its Settings step (N8b): its draft's
+    | { kind: "new_community_settings"; page: NewGroupSettingsPage };
 
 /**
  * How a builder opens: with the payment it edits (the composer chip's Edit), and who a transfer
@@ -163,6 +165,7 @@ export function localKey(screen: LocalScreen): string {
         case "settings":
         case "group_settings":
         case "new_group_settings":
+        case "new_community_settings":
         case "community_settings":
             return `${screen.kind}:${screen.page}`;
         case "gate_entries":

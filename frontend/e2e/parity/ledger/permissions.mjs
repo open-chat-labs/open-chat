@@ -171,7 +171,7 @@ export const rows = [
             "components_mobile/home/communities/createOrUpdate/Permissions.svelte:34",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "no Create community or New channel in the native tree yet" },
+        mobile: { untested: "not yet" },
     },
     {
         id: "perm-community-create",
