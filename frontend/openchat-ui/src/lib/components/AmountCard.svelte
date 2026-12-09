@@ -104,7 +104,7 @@
   .amount {
     flex: 1;
     min-width: 0;
-    font: 700 32px/1 var(--font-sans);
+    font: 700 text-size(32px) / 1 var(--font-sans);
     color: var(--ink);
 
     &.muted {
@@ -146,7 +146,7 @@
   }
 
   .symbol {
-    font: 700 14px/1 var(--font-sans);
+    font: 700 text-size(14px) / 1 var(--font-sans);
     color: var(--ink);
   }
 
@@ -164,7 +164,7 @@
   .note {
     flex: 1;
     min-width: 120px;
-    font: 500 12.5px/1 var(--font-mono);
+    font: 500 var(--text-md) / 1 var(--font-mono);
     color: var(--ink-3);
 
     &.danger {

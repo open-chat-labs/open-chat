@@ -152,7 +152,7 @@
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    font: 500 11.5px/1 var(--font-mono);
+    font: 500 var(--text-sm) / 1 var(--font-mono);
     color: var(--ink-3);
   }
 
@@ -227,7 +227,7 @@
   .funds-text {
     flex: 1;
     min-width: 0;
-    font: 600 13px/1.35 var(--font-sans);
+    font: 600 text-size(13px) / 1.35 var(--font-sans);
     color: var(--ink);
   }
 
@@ -321,7 +321,7 @@
   .label {
     flex: 1;
     min-width: 0;
-    font: 600 13.5px/1.35 var(--font-sans);
+    font: 600 var(--text-base) / 1.35 var(--font-sans);
     color: var(--ink);
 
     .todo & {
@@ -331,12 +331,12 @@
 
   .meta {
     flex: none;
-    font: 500 11.5px/1 var(--font-mono);
+    font: 500 var(--text-sm) / 1 var(--font-mono);
     color: var(--ink-4);
   }
 
   .note {
-    font: 400 12px/1.45 var(--font-sans);
+    font: 400 text-size(12px) / 1.45 var(--font-sans);
     color: var(--ink-3);
     text-wrap: pretty;
 

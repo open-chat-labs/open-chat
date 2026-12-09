@@ -26,6 +26,8 @@
 </span>
 
 <style lang="scss">
+  @use '../styles/mixins' as *;
+
   .chip {
     flex: none;
     display: inline-flex;
@@ -34,14 +36,14 @@
     height: 26px;
     padding: 0 9px;
     border-radius: 999px;
-    font: 600 12px/1 var(--font-sans);
+    font: 600 text-size(12px) / 1 var(--font-sans);
     white-space: nowrap;
   }
 
   .sm {
     height: 22px;
     padding: 0 8px;
-    font-size: 11.5px;
+    font-size: var(--text-sm);
   }
 
   .met {

@@ -37,6 +37,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .requests {
     display: flex;
     flex-direction: column;
@@ -73,6 +75,6 @@
   .text {
     flex: 1;
     min-width: 0;
-    font: 500 13px/1.3 var(--font-sans);
+    font: 500 text-size(13px) / 1.3 var(--font-sans);
   }
 </style>

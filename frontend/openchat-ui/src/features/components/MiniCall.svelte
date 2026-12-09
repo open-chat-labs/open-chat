@@ -280,7 +280,7 @@
   }
 
   .title {
-    font: 600 13px/1.1 var(--font-sans);
+    font: 600 text-size(13px) / 1.1 var(--font-sans);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -288,7 +288,7 @@
   }
 
   .meta {
-    font: 500 11.5px/1 var(--font-mono);
+    font: 500 var(--text-sm) / 1 var(--font-mono);
     color: var(--status-online);
   }
 

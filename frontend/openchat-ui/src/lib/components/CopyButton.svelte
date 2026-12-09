@@ -154,7 +154,7 @@
     border-radius: 10px;
     box-shadow: none;
     background: var(--accent);
-    font: 600 13px/1 var(--font-sans);
+    font: 600 text-size(13px) / 1 var(--font-sans);
     color: var(--on-accent);
 
     &:hover {

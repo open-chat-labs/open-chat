@@ -1437,7 +1437,7 @@
   }
 
   .hero-title {
-    font: var(--weight-bold) 34px/1.15 var(--font-sans);
+    font: var(--weight-bold) var(--text-3xl) / 1.15 var(--font-sans);
     letter-spacing: -0.02em;
     color: var(--ink);
     text-wrap: balance;

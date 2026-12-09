@@ -36,7 +36,7 @@
   .label {
     flex: 1;
     min-width: 0;
-    font: var(--weight-semibold) 11.5px/1 var(--font-mono);
+    font: var(--weight-semibold) var(--text-sm) / 1 var(--font-mono);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-4);
@@ -46,7 +46,7 @@
 
   .meta {
     flex: none;
-    font: var(--weight-medium) 12px/1 var(--font-mono);
+    font: var(--weight-medium) text-size(12px) / 1 var(--font-mono);
     color: var(--ink-4);
   }
 </style>

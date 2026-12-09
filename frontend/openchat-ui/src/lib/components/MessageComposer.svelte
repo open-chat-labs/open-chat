@@ -2101,7 +2101,7 @@
     padding: 3px 6px;
     border-radius: 5px;
     background: rgba(0, 0, 0, 0.45);
-    font: var(--weight-semibold) 10.5px/1 var(--font-sans);
+    font: var(--weight-semibold) text-size(10.5px) / 1 var(--font-sans);
     color: #fff;
   }
 
@@ -2239,7 +2239,7 @@
     padding: 3px 5px;
     border-radius: 5px;
     background: rgba(0, 0, 0, 0.55);
-    font: 600 10.5px/1 var(--font-mono);
+    font: 600 text-size(10.5px) / 1 var(--font-mono);
     color: #fff;
   }
 
@@ -2358,7 +2358,7 @@
   }
 
   .context-label {
-    font: 600 12.5px/1.1 var(--font-sans);
+    font: 600 var(--text-md) / 1.1 var(--font-sans);
     color: var(--accent-bright);
 
     &.editing {
@@ -2373,7 +2373,7 @@
 
   /* the quoted message wraps up to three lines, then ends in an ellipsis (same as the bubble's reply quote) */
   .context-quote {
-    font: 400 13px/1.3 var(--font-sans);
+    font: 400 text-size(13px) / 1.3 var(--font-sans);
     color: var(--ink-3);
     @include line-clamp(2);
     overflow-wrap: anywhere;
@@ -2435,7 +2435,7 @@
 
   .chip-label {
     flex: none;
-    font: var(--weight-bold) 14px/1 var(--font-sans);
+    font: var(--weight-bold) text-size(14px) / 1 var(--font-sans);
     color: var(--ink);
     white-space: nowrap;
   }
@@ -2444,7 +2444,7 @@
   .chip-meta {
     flex: 1;
     min-width: 0;
-    font: var(--weight-medium) 13px/1 var(--font-sans);
+    font: var(--weight-medium) text-size(13px) / 1 var(--font-sans);
     color: var(--ink-3);
     @include truncate;
     @include glyph-room;
@@ -2454,7 +2454,7 @@
     flex: none;
     padding: 6px 8px;
     border-radius: var(--radius-sm);
-    font: var(--weight-semibold) 13px/1 var(--font-sans);
+    font: var(--weight-semibold) text-size(13px) / 1 var(--font-sans);
     color: var(--accent-bright);
     cursor: pointer;
 

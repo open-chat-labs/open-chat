@@ -281,6 +281,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .layer.closing {
     pointer-events: none;
   }
@@ -335,7 +337,7 @@
 
   .heading {
     flex: 1;
-    font: 700 17px/1 var(--font-sans);
+    font: 700 var(--text-xl) / 1 var(--font-sans);
     color: var(--ink);
   }
 
@@ -370,7 +372,7 @@
   }
 
   .label {
-    font: 600 13px/1 var(--font-sans);
+    font: 600 text-size(13px) / 1 var(--font-sans);
     color: var(--ink-2);
   }
 
@@ -381,7 +383,7 @@
   }
 
   .hint {
-    font: 400 12px/1 var(--font-sans);
+    font: 400 text-size(12px) / 1 var(--font-sans);
     color: var(--ink-4);
   }
 
@@ -405,12 +407,12 @@
     outline: none;
     background: transparent;
     padding: 0;
-    font: 600 15px/1.45 var(--font-sans);
+    font: 600 text-size(15px) / 1.45 var(--font-sans);
     color: var(--ink);
   }
 
   .left {
-    font: 500 11.5px/1 var(--font-mono);
+    font: 500 var(--text-sm) / 1 var(--font-mono);
     color: var(--ink-4);
   }
 
@@ -437,7 +439,7 @@
     border-radius: 17px;
     background: var(--overlay-1);
     box-shadow: inset 0 0 0 1px var(--line-1);
-    font: 600 12.5px/1 var(--font-sans);
+    font: 600 var(--text-md) / 1 var(--font-sans);
     letter-spacing: -0.01em;
     color: var(--ink-2);
     cursor: pointer;
@@ -484,12 +486,12 @@
   }
 
   .settings-title {
-    font: 600 13.5px/1.2 var(--font-sans);
+    font: 600 var(--text-base) / 1.2 var(--font-sans);
     color: var(--ink);
   }
 
   .settings-summary {
-    font: 400 12px/1.35 var(--font-sans);
+    font: 400 text-size(12px) / 1.35 var(--font-sans);
     color: var(--ink-3);
   }
 
@@ -543,12 +545,12 @@
   }
 
   .setting-label {
-    font: 600 13.5px/1.3 var(--font-sans);
+    font: 600 var(--text-base) / 1.3 var(--font-sans);
     color: var(--ink);
   }
 
   .setting-help {
-    font: 400 12.5px/1.45 var(--font-sans);
+    font: 400 var(--text-md) / 1.45 var(--font-sans);
     color: var(--ink-3);
     text-wrap: pretty;
   }
@@ -563,7 +565,7 @@
   }
 
   .preview-label {
-    font: 600 10.5px/1 var(--font-mono);
+    font: 600 text-size(10.5px) / 1 var(--font-mono);
     letter-spacing: 0.08em;
     color: var(--ink-4);
   }
@@ -579,7 +581,7 @@
   .reason {
     flex: 1;
     min-width: 0;
-    font: 500 12.5px/1.4 var(--font-sans);
+    font: 500 var(--text-md) / 1.4 var(--font-sans);
     color: var(--status-warning);
     text-wrap: pretty;
   }
@@ -601,7 +603,7 @@
     padding: 0 18px;
     border-radius: var(--radius-md);
     background: var(--overlay-2);
-    font: 600 14px/1 var(--font-sans);
+    font: 600 text-size(14px) / 1 var(--font-sans);
     color: var(--ink-4);
     cursor: not-allowed;
   }
@@ -645,12 +647,12 @@
   }
 
   .confirm-title {
-    font: 700 16px/1.2 var(--font-sans);
+    font: 700 text-size(16px) / 1.2 var(--font-sans);
     color: var(--ink);
   }
 
   .confirm-text {
-    font: 400 13px/1.5 var(--font-sans);
+    font: 400 text-size(13px) / 1.5 var(--font-sans);
     color: var(--ink-3);
   }
 

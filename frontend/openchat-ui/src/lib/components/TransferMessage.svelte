@@ -150,7 +150,7 @@
   }
 
   .amount {
-    font: 700 19px/1 var(--font-sans);
+    font: 700 var(--text-2xl) / 1 var(--font-sans);
     letter-spacing: -0.01em;
     color: var(--msg-ink);
 
@@ -164,7 +164,7 @@
   }
 
   .usd {
-    font: 400 12.5px/1 var(--font-sans);
+    font: 400 var(--text-md) / 1 var(--font-sans);
     color: var(--msg-soft);
   }
 
@@ -175,7 +175,7 @@
     height: 36px;
     padding: 0 14px;
     border-top: 1px solid var(--msg-line);
-    font: 600 12.5px/1 var(--font-sans);
+    font: 600 var(--text-md) / 1 var(--font-sans);
     color: var(--msg-soft);
     cursor: pointer;
 
@@ -198,7 +198,7 @@
   }
 
   .time {
-    font: 400 11px/1 var(--font-mono);
+    font: 400 text-size(11px) / 1 var(--font-mono);
     color: var(--msg-soft);
   }
 

@@ -231,17 +231,17 @@
     outline: none;
     background: transparent;
     padding: 0;
-    font: 500 14px/1 var(--font-sans);
+    font: 500 text-size(14px) / 1 var(--font-sans);
     color: var(--ink);
   }
 
   .dup-label {
-    font: 500 11.5px/1 var(--font-sans);
+    font: 500 var(--text-sm) / 1 var(--font-sans);
     color: var(--status-warning);
   }
 
   .left {
-    font: 500 11.5px/1 var(--font-mono);
+    font: 500 var(--text-sm) / 1 var(--font-mono);
     color: var(--ink-4);
   }
 
