@@ -35,10 +35,14 @@
 
     const client = getContext<OpenChat>("client");
 
-    const linking = new RecoveryEmailLinking(client, () => {
-        forgetRecoveryEmail($currentUserIdStore);
-        onLinked?.();
-    });
+    const linking = new RecoveryEmailLinking(
+        client,
+        () => {
+            forgetRecoveryEmail($currentUserIdStore);
+            onLinked?.();
+        },
+        () => forgetRecoveryEmail($currentUserIdStore),
+    );
     onDestroy(() => linking.cancel());
 
     let address = $state("");
@@ -72,7 +76,7 @@
     function close() {
         if (linking.confirming) return;
         // once linked there's nothing to give up, and the sheet says so as it goes
-        if (stage.kind !== "linked") {
+        if (!linking.done) {
             linking.cancel();
             if (later && !warned) {
                 warned = true;
@@ -101,6 +105,9 @@
             <Button label={$_("native.you.account.done")} size="lg" fullWidth onClick={close} />
         {:else if stage.kind === "linked"}
             <p class="lead">{$_("identity.recoveryEmail.linked")}</p>
+            <Button label={$_("native.you.account.done")} size="lg" fullWidth onClick={close} />
+        {:else if stage.kind === "taken"}
+            <p class="lead">{$_("identity.recoveryEmail.taken")}</p>
             <Button label={$_("native.you.account.done")} size="lg" fullWidth onClick={close} />
         {:else if stage.kind === "linking"}
             <div class="state">

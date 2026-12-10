@@ -579,10 +579,12 @@
         onSent: (code: string) => void,
         signal: AbortSignal,
     ): Promise<SigninMethod> {
-        const flow = new RecoveryEmailLinking(client, () => {
+        // linked, or found to be another account's: either way it's no longer offered
+        const settled = () => {
             forgetRecoveryEmail(userId);
             emailToConfirm = undefined;
-        });
+        };
+        const flow = new RecoveryEmailLinking(client, settled, settled);
         const current = linked.find((p) => p.isCurrentIdentity)?.provider;
         let confirming: Promise<boolean> | undefined;
         let asking: SigningInAgain | undefined;

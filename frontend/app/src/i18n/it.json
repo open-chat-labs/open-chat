@@ -1552,7 +1552,8 @@
             "notSaved": "La tua email non è salvata e non può essere usata per recuperare l'account finché non viene confermata. Puoi aggiungere un'email di recupero in qualsiasi momento dal tuo profilo.",
             "oneMethod": "Hai un solo metodo di accesso. Se lo perdi, perdi l'account.",
             "sendAgain": "Invia di nuovo",
-            "sent": "Abbiamo inviato un link a {email}. Aprilo, da qualsiasi dispositivo, per confermare che l'indirizzo è tuo."
+            "sent": "Abbiamo inviato un link a {email}. Aprilo, da qualsiasi dispositivo, per confermare che l'indirizzo è tuo.",
+            "taken": "Questa email è già usata per accedere a un account OpenChat, quindi non può essere aggiunta qui. Puoi aggiungere un'altra email di recupero dal tuo profilo."
         },
         "proceed": "Procedere",
         "signIn_approver": "Accedi con il provider di identità che stai utilizzando attualmente",

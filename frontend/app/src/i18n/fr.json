@@ -1552,7 +1552,8 @@
             "notSaved": "Votre e-mail n'est pas enregistré et ne peut pas servir à récupérer votre compte tant qu'il n'est pas confirmé. Vous pouvez ajouter un e-mail de récupération à tout moment depuis votre profil.",
             "oneMethod": "Vous n'avez qu'un seul moyen de connexion. Si vous le perdez, vous perdez le compte.",
             "sendAgain": "Renvoyer",
-            "sent": "Nous avons envoyé un lien à {email}. Ouvrez-le, sur n'importe quel appareil, pour confirmer que l'adresse est la vôtre."
+            "sent": "Nous avons envoyé un lien à {email}. Ouvrez-le, sur n'importe quel appareil, pour confirmer que l'adresse est la vôtre.",
+            "taken": "Cet e-mail sert déjà à se connecter à un compte OpenChat, il ne peut donc pas être ajouté ici. Vous pouvez ajouter un autre e-mail de récupération depuis votre profil."
         },
         "proceed": "Procéder",
         "signIn_approver": "Connectez-vous avec le fournisseur d'identité que vous utilisez actuellement",
