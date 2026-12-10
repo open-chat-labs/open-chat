@@ -1,4 +1,5 @@
-import { authDataToCose } from "./webAuthn";
+import borc from "borc";
+import { authDataToCose, createWebAuthnIdentity } from "./webAuthn";
 
 function hex(s: string): Uint8Array {
     return new Uint8Array(s.match(/.{2}/g)!.map((b) => parseInt(b, 16)));
@@ -78,5 +79,34 @@ describe("authDataToCose", () => {
     test("throws if the key is truncated", () => {
         const authData = buildAuthData(credentialId, es256Key).slice(0, -10);
         expect(() => authDataToCose(authData)).toThrow();
+    });
+});
+
+describe("createWebAuthnIdentity", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    test("a passkey whose response has no getPublicKey() answer is still created, with the key from its attestation", async () => {
+        const credentialId = new Uint8Array(16).fill(0xcc);
+        const attestationObject = new Uint8Array(
+            borc.encode({ authData: buildAuthData(credentialId, es256Key) }),
+        );
+        vi.stubGlobal("navigator", {
+            credentials: {
+                create: async () => ({
+                    type: "public-key",
+                    rawId: credentialId.buffer,
+                    authenticatorAttachment: "cross-platform",
+                    response: { attestationObject, getPublicKey: () => null },
+                }),
+            },
+        });
+        const saved = vi.fn(async () => {});
+
+        const identity = await createWebAuthnIdentity("oc.app", saved);
+
+        expect(saved).toHaveBeenCalledOnce();
+        expect(saved.mock.calls[0]).toMatchObject([
+            { credentialId, publicKey: new Uint8Array(identity.getPublicKey().toDer()) },
+        ]);
     });
 });
