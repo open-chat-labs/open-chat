@@ -1516,6 +1516,7 @@
         "mismatch": "This does not match the principal that you are currently signed in with. Are you sure you used the same authentication provider?",
         "recoveryEmail": {
             "add": "Add a recovery email",
+            "another": "Another email address",
             "confirm": "Confirm your recovery email",
             "confirmWithPasskey": "Confirm with your passkey",
             "explain": "A recovery email gets you back into your account if you lose the way you sign in. It isn't in use until you follow the link we email to it.",
@@ -1527,7 +1528,8 @@
             "oneMethod": "You have only one way to sign in. Lose it and you lose the account.",
             "sendAgain": "Send it again",
             "sent": "We've emailed a link to {email}. Follow it, on any device, to confirm the address is yours.",
-            "taken": "That email already signs in to an OpenChat account, so it can't be added here. You can add a different recovery email from your profile.",
+            "taken": "That email already signs in to an OpenChat account, so it can't be added here. You can try a different email address now, or later from your profile.",
+            "takenTitle": "That email is already in use",
             "tryAnother": "Try another"
         },
         "proceed": "Proceed",

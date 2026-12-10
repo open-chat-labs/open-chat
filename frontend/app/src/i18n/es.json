@@ -1542,6 +1542,7 @@
         "mismatch": "Esto no coincide con el principal con el que inició sesión actualmente. ¿Está seguro de que utilizó el mismo proveedor de autenticación?",
         "recoveryEmail": {
             "add": "Añade un correo de recuperación",
+            "another": "Otro correo electrónico",
             "confirm": "Confirma tu correo de recuperación",
             "confirmWithPasskey": "Confirma con tu llave de acceso",
             "explain": "Un correo de recuperación te permite volver a tu cuenta si pierdes tu forma de iniciar sesión. No se usa hasta que abras el enlace que enviamos a esa dirección.",
@@ -1553,7 +1554,8 @@
             "oneMethod": "Solo tienes una forma de iniciar sesión. Si la pierdes, pierdes la cuenta.",
             "sendAgain": "Enviar de nuevo",
             "sent": "Enviamos un enlace a {email}. Ábrelo en cualquier dispositivo para confirmar que la dirección es tuya.",
-            "taken": "Ese correo ya se usa para iniciar sesión en una cuenta de OpenChat, así que no se puede añadir aquí. Puedes añadir otro correo de recuperación desde tu perfil.",
+            "taken": "Ese correo ya se usa para iniciar sesión en una cuenta de OpenChat, así que no se puede añadir aquí. Puedes probar con otro correo ahora, o más tarde desde tu perfil.",
+            "takenTitle": "Ese correo ya está en uso",
             "tryAnother": "Probar otro"
         },
         "proceed": "Proceder",

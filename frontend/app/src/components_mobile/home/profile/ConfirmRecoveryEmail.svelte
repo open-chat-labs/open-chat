@@ -89,7 +89,12 @@
 <Row crossAxisAlignment={"center"} gap={"md"}>
     <EmailCheckOutline size={$iconSize} color={ColourVars.textPrimary} />
     <Subtitle fontWeight={"bold"}>
-        <Translatable resourceKey={i18nKey("identity.recoveryEmail.confirm")} />
+        <Translatable
+            resourceKey={i18nKey(
+                stage === "taken"
+                    ? "identity.recoveryEmail.takenTitle"
+                    : "identity.recoveryEmail.confirm",
+            )} />
     </Subtitle>
 </Row>
 
@@ -123,7 +128,7 @@
         <Input
             bind:value={another}
             maxlength={200}
-            placeholder={interpolate($_, i18nKey("native.you.account.emailPlaceholder"))} />
+            placeholder={interpolate($_, i18nKey("identity.recoveryEmail.another"))} />
     {:else if linking.error !== undefined}
         <ErrorMessage><Translatable resourceKey={linking.error} /></ErrorMessage>
     {/if}

@@ -1542,6 +1542,7 @@
         "mismatch": "To nie jest zgodne z podmiotem zabezpieczeń, za pomocą którego jesteś aktualnie zalogowany. Czy na pewno korzystałeś z usług tego samego dostawcy uwierzytelniania?",
         "recoveryEmail": {
             "add": "Dodaj e-mail odzyskiwania",
+            "another": "Inny adres e-mail",
             "confirm": "Potwierdź e-mail odzyskiwania",
             "confirmWithPasskey": "Potwierdź kluczem dostępu",
             "explain": "E-mail odzyskiwania pozwala wrócić na konto, jeśli stracisz swój sposób logowania. Zacznie działać dopiero, gdy otworzysz link, który na niego wyślemy.",
@@ -1553,7 +1554,8 @@
             "oneMethod": "Masz tylko jeden sposób logowania. Jeśli go stracisz, stracisz konto.",
             "sendAgain": "Wyślij ponownie",
             "sent": "Wysłaliśmy link na {email}. Otwórz go na dowolnym urządzeniu, aby potwierdzić, że adres należy do ciebie.",
-            "taken": "Ten e-mail służy już do logowania na konto OpenChat, więc nie można go tu dodać. Inny e-mail do odzyskiwania możesz dodać w swoim profilu.",
+            "taken": "Ten e-mail służy już do logowania na konto OpenChat, więc nie można go tu dodać. Możesz spróbować innego adresu teraz albo później w swoim profilu.",
+            "takenTitle": "Ten e-mail jest już używany",
             "tryAnother": "Spróbuj innego"
         },
         "proceed": "Przystępować",

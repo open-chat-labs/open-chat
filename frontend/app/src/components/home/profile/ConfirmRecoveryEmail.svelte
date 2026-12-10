@@ -83,7 +83,12 @@
 <div class="header">
     <EmailCheckOutline size={$iconSize} color={"var(--txt)"} />
     <div class="title">
-        <Translatable resourceKey={i18nKey("identity.recoveryEmail.confirm")} />
+        <Translatable
+            resourceKey={i18nKey(
+                stage === "taken" && !warn
+                    ? "identity.recoveryEmail.takenTitle"
+                    : "identity.recoveryEmail.confirm",
+            )} />
     </div>
 </div>
 
@@ -125,7 +130,7 @@
                 bind:value={another}
                 maxlength={200}
                 onEnter={tryAnother}
-                placeholder={i18nKey("native.you.account.emailPlaceholder")} />
+                placeholder={i18nKey("identity.recoveryEmail.another")} />
         {:else if linking.error !== undefined}
             <ErrorMessage><Translatable resourceKey={linking.error} /></ErrorMessage>
         {/if}

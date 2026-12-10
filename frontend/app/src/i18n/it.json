@@ -1542,6 +1542,7 @@
         "mismatch": "Questo non corrisponde all'entità con cui hai attualmente effettuato l'accesso. Sei sicuro di aver utilizzato lo stesso provider di autenticazione?",
         "recoveryEmail": {
             "add": "Aggiungi un'email di recupero",
+            "another": "Un'altra email",
             "confirm": "Conferma la tua email di recupero",
             "confirmWithPasskey": "Conferma con la tua passkey",
             "explain": "Un'email di recupero ti fa rientrare nel tuo account se perdi il tuo metodo di accesso. Non è attiva finché non apri il link che le inviamo.",
@@ -1553,7 +1554,8 @@
             "oneMethod": "Hai un solo metodo di accesso. Se lo perdi, perdi l'account.",
             "sendAgain": "Invia di nuovo",
             "sent": "Abbiamo inviato un link a {email}. Aprilo, da qualsiasi dispositivo, per confermare che l'indirizzo è tuo.",
-            "taken": "Questa email è già usata per accedere a un account OpenChat, quindi non può essere aggiunta qui. Puoi aggiungere un'altra email di recupero dal tuo profilo.",
+            "taken": "Questa email è già usata per accedere a un account OpenChat, quindi non può essere aggiunta qui. Puoi provare un'altra email ora, o più tardi dal tuo profilo.",
+            "takenTitle": "Questa email è già in uso",
             "tryAnother": "Prova un'altra"
         },
         "proceed": "Procedere",
