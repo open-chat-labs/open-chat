@@ -1546,8 +1546,12 @@
             "confirmWithPasskey": "Conferma con la tua passkey",
             "explain": "Un'email di recupero ti fa rientrare nel tuo account se perdi il tuo metodo di accesso. Non è attiva finché non apri il link che le inviamo.",
             "followed": "Link aperto. Ora conferma che sei tu, con il metodo che hai usato per accedere.",
+            "later": "Più tardi",
             "linked": "La tua email di recupero è confermata. Può farti rientrare nel tuo account.",
+            "linking": "Conferma dell'email di recupero in corso…",
+            "notSaved": "La tua email non è salvata e non può essere usata per recuperare l'account finché non viene confermata. Puoi aggiungere un'email di recupero in qualsiasi momento dal tuo profilo.",
             "oneMethod": "Hai un solo metodo di accesso. Se lo perdi, perdi l'account.",
+            "sendAgain": "Invia di nuovo",
             "sent": "Abbiamo inviato un link a {email}. Aprilo, da qualsiasi dispositivo, per confermare che l'indirizzo è tuo."
         },
         "proceed": "Procedere",
@@ -1966,7 +1970,7 @@
         "link_expired": "Il collegamento è valido solo per 5 minuti e ora è scaduto",
         "link_invalid": "Il collegamento non è valido",
         "success": "Link confermato",
-        "title": "Accedi con il collegamento e-mail"
+        "title": "Conferma il link email"
     },
     "makeGroupPrivate": "Rendi il gruppo privato",
     "makeGroupPrivateFailed": "Impossibile rendere privato {level}",

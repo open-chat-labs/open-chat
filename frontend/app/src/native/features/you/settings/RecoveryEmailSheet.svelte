@@ -1,9 +1,11 @@
 <!-- Adding a recovery email (logic/auth/recoveryEmail): straight after a sign-up that typed one
      (the shell's RecoveryEmailPrompt) and from You → Account. Opened with an address it emails the
      link at once; without one it asks for the address first. Then it shows the code the link's
-     page shows and waits for the link to be followed, on any device; the passkey this session
-     signed in with confirms, and the address is linked. Closing it (the veil, a drag, Android's
-     back) gives up, linking nothing; not while the passkey's confirming. -->
+     page shows and waits for the link to be followed, on any device; the passkey sign-in this
+     session has confirms as it's followed, and the address is linked (a session without one is
+     asked for its passkey). Closing it (the veil, a drag, Android's back) gives up, linking
+     nothing; not while it's confirming. After a sign-up (`later`) it can be left for later, and
+     leaving it unlinked says first that the address isn't in use. -->
 <script lang="ts">
     import { currentUserIdStore, type OpenChat } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
@@ -22,12 +24,14 @@
         open: boolean;
         /** The address to confirm, where one's known: its link is emailed as the sheet opens. */
         email?: string;
+        /** After a sign-up: it can be left for later, and leaving it unlinked warns first. */
+        later?: boolean;
         onClose: () => void;
         /** The address is now a way to sign in. */
         onLinked?: () => void;
     };
 
-    let { overlays, open, email, onClose, onLinked }: Props = $props();
+    let { overlays, open, email, later = false, onClose, onLinked }: Props = $props();
 
     const client = getContext<OpenChat>("client");
 
@@ -40,6 +44,8 @@
     let address = $state("");
     // opened with an address: the sheet confirms it, and says so
     let given = $state(false);
+    // left for later: the sheet says the address isn't in use, before it goes
+    let warned = $state(false);
     const valid = $derived(address.trim().length > 0 && recoveryEmailValid(address));
 
     // each opening starts again, sending the link at once to an address it was given
@@ -47,6 +53,7 @@
         if (!open) return;
         untrack(() => {
             linking.cancel();
+            warned = false;
             address = email ?? "";
             given = valid;
             if (valid) void linking.send(address);
@@ -65,7 +72,13 @@
     function close() {
         if (linking.confirming) return;
         // once linked there's nothing to give up, and the sheet says so as it goes
-        if (stage.kind !== "linked") linking.cancel();
+        if (stage.kind !== "linked") {
+            linking.cancel();
+            if (later && !warned) {
+                warned = true;
+                return;
+            }
+        }
         onClose();
     }
 
@@ -83,9 +96,17 @@
     title={$_(given ? "identity.recoveryEmail.confirm" : "identity.recoveryEmail.add")}
     keyboard={softKeyboard.covering}>
     <div class="body">
-        {#if stage.kind === "linked"}
+        {#if warned}
+            <p class="lead">{$_("identity.recoveryEmail.notSaved")}</p>
+            <Button label={$_("native.you.account.done")} size="lg" fullWidth onClick={close} />
+        {:else if stage.kind === "linked"}
             <p class="lead">{$_("identity.recoveryEmail.linked")}</p>
             <Button label={$_("native.you.account.done")} size="lg" fullWidth onClick={close} />
+        {:else if stage.kind === "linking"}
+            <div class="state">
+                <Spinner />
+                <span>{$_("identity.recoveryEmail.linking")}</span>
+            </div>
         {:else if stage.kind === "confirm"}
             <p class="lead">{$_("identity.recoveryEmail.followed")}</p>
             <Button
@@ -108,6 +129,14 @@
                 size="lg"
                 fullWidth
                 onClick={send} />
+            {#if later}
+                <Button
+                    label={$_("identity.recoveryEmail.later")}
+                    variant="ghost"
+                    size="lg"
+                    fullWidth
+                    onClick={close} />
+            {/if}
         {:else if stage.kind === "sending"}
             <div class="state"><Spinner /></div>
         {:else}
@@ -130,7 +159,7 @@
                 disabled={!valid}
                 onClick={send} />
         {/if}
-        {#if error !== undefined}
+        {#if error !== undefined && !warned}
             <p class="error">{error}</p>
         {/if}
     </div>

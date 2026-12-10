@@ -1546,8 +1546,12 @@
             "confirmWithPasskey": "Confirma con tu llave de acceso",
             "explain": "Un correo de recuperación te permite volver a tu cuenta si pierdes tu forma de iniciar sesión. No se usa hasta que abras el enlace que enviamos a esa dirección.",
             "followed": "Enlace abierto. Ahora confirma que eres tú, de la misma forma en que iniciaste sesión.",
+            "later": "Más tarde",
             "linked": "Tu correo de recuperación está confirmado. Con él puedes volver a tu cuenta.",
+            "linking": "Confirmando tu correo de recuperación…",
+            "notSaved": "Tu correo no está guardado y no puede usarse para recuperar tu cuenta hasta que lo confirmes. Puedes añadir un correo de recuperación en cualquier momento desde tu perfil.",
             "oneMethod": "Solo tienes una forma de iniciar sesión. Si la pierdes, pierdes la cuenta.",
+            "sendAgain": "Enviar de nuevo",
             "sent": "Enviamos un enlace a {email}. Ábrelo en cualquier dispositivo para confirmar que la dirección es tuya."
         },
         "proceed": "Proceder",
@@ -1966,7 +1970,7 @@
         "link_expired": "El enlace sólo es válido durante 5 minutos y ya ha caducado.",
         "link_invalid": "El enlace no es válido.",
         "success": "Enlace confirmado",
-        "title": "Iniciar sesión con enlace de correo electrónico"
+        "title": "Confirma tu enlace de correo"
     },
     "makeGroupPrivate": "Hacer que el grupo sea privado",
     "makeGroupPrivateFailed": "No se pudo hacer que {level} sea privado",

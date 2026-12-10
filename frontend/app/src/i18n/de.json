@@ -1546,8 +1546,12 @@
             "confirmWithPasskey": "Mit deinem Passkey bestätigen",
             "explain": "Mit einer Wiederherstellungs-E-Mail kommst du wieder in dein Konto, wenn du deine Anmeldemethode verlierst. Sie gilt erst, wenn du den Link öffnest, den wir dorthin senden.",
             "followed": "Link geöffnet. Bestätige jetzt, dass du es bist, so wie du dich angemeldet hast.",
+            "later": "Später",
             "linked": "Deine Wiederherstellungs-E-Mail ist bestätigt. Damit kommst du wieder in dein Konto.",
+            "linking": "Deine Wiederherstellungs-E-Mail wird bestätigt…",
+            "notSaved": "Deine E-Mail ist nicht gespeichert und kann erst zur Wiederherstellung deines Kontos verwendet werden, wenn sie bestätigt ist. Du kannst jederzeit in deinem Profil eine Wiederherstellungs-E-Mail hinzufügen.",
             "oneMethod": "Du hast nur eine Anmeldemethode. Verlierst du sie, verlierst du das Konto.",
+            "sendAgain": "Erneut senden",
             "sent": "Wir haben einen Link an {email} gesendet. Öffne ihn auf einem beliebigen Gerät, um zu bestätigen, dass die Adresse dir gehört."
         },
         "proceed": "Fortfahren",
@@ -1966,7 +1970,7 @@
         "link_expired": "Der Link ist nur 5 Minuten gültig und ist nun abgelaufen",
         "link_invalid": "Der Link ist ungültig",
         "success": "Link bestätigt",
-        "title": "Mit E-Mail-Link anmelden"
+        "title": "E-Mail-Link bestätigen"
     },
     "makeGroupPrivate": "Gruppe privat machen",
     "makeGroupPrivateFailed": "{level} konnte nicht privat gemacht werden",

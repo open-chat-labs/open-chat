@@ -1,7 +1,9 @@
 // The recovery email, in every tree: an address becomes a way to sign in once its owner has followed
-// the link emailed to it and the account's own sign-in has confirmed it (identityLinking). One typed
-// when signing up is asked to be confirmed straight after, without holding the sign-up up; until
-// then it's remembered on this device only, to offer again.
+// the link emailed to it and the account's own sign-in has confirmed it (identityLinking). A session
+// signed in with a passkey confirms with that sign-in as it's kept, so following the link is all
+// that's asked; any other signs in again. One typed when signing up is asked to be confirmed
+// straight after, without holding the sign-up up; until then it's remembered on this device only,
+// to offer again.
 
 import { AuthProvider, configKeys, type OpenChat, type ResourceKey } from "@client";
 import { i18nKey } from "@src/i18n/i18n";
@@ -78,7 +80,9 @@ export type RecoveryEmailStage =
     | { kind: "sending" }
     // the link is sent: `code` is what its page shows, to tell it's this request's
     | { kind: "sent"; code: string }
-    // the link was followed: the account's own sign-in confirms it
+    // the link was followed, and this session's passkey sign-in is confirming it
+    | { kind: "linking" }
+    // the link was followed: the account's own sign-in has to be made again to confirm it
     | { kind: "confirm" }
     // linked: `initiator` is the address's sign-in, to find it among the account's by
     | { kind: "linked"; initiator: LinkingIdentity };
@@ -87,6 +91,7 @@ type RecoveryEmailClient = Pick<
     OpenChat,
     | "requestEmailLinkToLink"
     | "reSignInWithCurrentWebAuthnIdentity"
+    | "sessionPasskeySignIn"
     | "AuthPrincipal"
     | "getAuthenticationPrincipals"
     | "linkIdentities"
@@ -94,9 +99,9 @@ type RecoveryEmailClient = Pick<
 
 /**
  * Adding an email as a way to sign in: `send` emails the link and waits for it to be followed,
- * then the view has the account's own sign-in confirm it (`confirm`, or `confirmWithPasskey` for a
- * session signed in with a passkey, as one just signed up is), which links it. Nothing is linked
- * unless both happened.
+ * then links it with this session's passkey sign-in. A session without one has the view sign in
+ * again to confirm (`confirm`, or `confirmWithPasskey`), which links it. Nothing is linked unless
+ * the link was followed and the account's own sign-in confirmed.
  */
 export class RecoveryEmailLinking {
     #client: RecoveryEmailClient;
@@ -141,12 +146,35 @@ export class RecoveryEmailLinking {
         if (followed === undefined || request.signal.aborted) return;
         this.error = undefined;
         await this.#flow.signedIn({ ...followed, provider: AuthProvider.EMAIL });
+        const own = await this.#sessionPasskey();
+        if (request.signal.aborted) return;
+        if (own !== undefined) {
+            this.stage = { kind: "linking" };
+            if (await this.#link(own)) return;
+            // refused in a way that needs a new link
+            if ((this.stage as RecoveryEmailStage).kind === "idle") return;
+        }
         this.stage = { kind: "confirm" };
+    }
+
+    async #sessionPasskey(): Promise<LinkingIdentity | undefined> {
+        try {
+            const own = await this.#client.sessionPasskeySignIn();
+            return own && { ...own, provider: AuthProvider.PASSKEY };
+        } catch (err) {
+            console.warn("Unable to read this session's passkey sign-in", err);
+            return undefined;
+        }
     }
 
     /** The account's own sign-in, confirming the address: links it if it is this session's. */
     async confirm(approver: LinkingIdentity): Promise<boolean> {
-        if (this.stage.kind !== "confirm" || this.confirming) return false;
+        if (this.stage.kind !== "confirm") return false;
+        return this.#link(approver);
+    }
+
+    async #link(approver: LinkingIdentity): Promise<boolean> {
+        if (this.confirming) return false;
         this.confirming = true;
         this.error = undefined;
         try {

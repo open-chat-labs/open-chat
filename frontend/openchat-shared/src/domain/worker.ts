@@ -2171,6 +2171,9 @@ type LinkIdentities = {
     initiatorWebAuthnKey: WebAuthnKey | undefined;
     approverKey: CryptoKeyPair;
     approverDelegation: JsonnableDelegationChain;
+    // the approver's passkey, when its sign-in isn't signed by the passkey itself (a sign-up's
+    // temporary key): the passkey is the identity to link to
+    approverWebAuthnKey?: WebAuthnKey;
 };
 
 type RemoveIdentityLink = {

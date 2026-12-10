@@ -1121,6 +1121,7 @@ const handlers: Handlers = {
             payload.initiatorWebAuthnKey,
             payload.approverKey,
             payload.approverDelegation,
+            payload.approverWebAuthnKey,
             config.identityCanister,
             config.icUrl,
         ),
@@ -1301,6 +1302,7 @@ async function linkIdentities(
     initiatorWebAuthnKey: WebAuthnKey | undefined,
     approverKey: CryptoKeyPair,
     approverDelegation: JsonnableDelegationChain,
+    approverWebAuthnKey: WebAuthnKey | undefined,
     identityCanister: string,
     icUrl: string,
 ): Promise<LinkIdentitiesResponse> {
@@ -1326,7 +1328,12 @@ async function linkIdentities(
         undefined,
     );
 
-    const approver = approverIdentity.getPrincipal().toString();
+    // a passkey is linked to as itself, whatever key signed the approver's session for it
+    const approver = (
+        approverWebAuthnKey !== undefined
+            ? Principal.selfAuthenticating(approverWebAuthnKey.publicKey)
+            : approverIdentity.getPrincipal()
+    ).toString();
     const initiateResponse = await initiatorAgent.initiateIdentityLink(
         approver,
         initiatorWebAuthnKey?.credentialId,

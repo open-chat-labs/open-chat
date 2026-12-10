@@ -1,7 +1,8 @@
 <!-- Confirming the recovery email typed when signing up (logic/auth/recoveryEmail), once the app is
-     up: the link is emailed straight away and waited on; once it's followed, the passkey the
-     account was just made with confirms it, which links it. Closing gives it up; the profile's
-     sign-in methods offer the address again.
+     up: the link is emailed straight away and waited on; once it's followed the address is linked,
+     by the passkey sign-in the account was just made with (asked for again only if that can't be
+     used). Leaving it for later says what that means first; the profile's sign-in methods offer
+     the address again.
      TODO(design): no design for this dialog. -->
 <script lang="ts">
     import { currentUserIdStore, type OpenChat } from "@client";
@@ -27,6 +28,17 @@
     // the passkey prompt is up, or its sign-in is being checked and linked
     let confirming = $state(false);
 
+    // left for later: what that means is said before the dialog goes
+    let deferred = $state(false);
+
+    function close() {
+        if (stage === "linked" || deferred) return onClose();
+        // being linked: it stays up to say how that went
+        if (stage === "linking") return;
+        linking.cancel();
+        deferred = true;
+    }
+
     async function confirm() {
         confirming = true;
         try {
@@ -41,35 +53,47 @@
     onDestroy(() => linking.cancel());
 </script>
 
-<DialogShell title={$_("identity.recoveryEmail.confirm")} width={420} height="auto" {onClose}>
+<DialogShell title={$_("identity.recoveryEmail.confirm")} width={420} height="auto" onClose={close}>
     <div class="body">
-        {#if stage === "sending"}
+        {#if deferred}
+            <p class="text">{$_("identity.recoveryEmail.notSaved")}</p>
+        {:else if stage === "sending"}
             <p class="text">{$_("ui.profileDialog.signin.sending")}</p>
         {:else if linking.stage.kind === "sent"}
             <p class="text">{$_("identity.recoveryEmail.sent", { values: { email } })}</p>
             <p class="text">{$_("loginDialog.checkEmail")}</p>
             <span class="code">{linking.stage.code}</span>
+        {:else if stage === "linking"}
+            <p class="text" aria-live="polite">{$_("identity.recoveryEmail.linking")}</p>
         {:else if stage === "confirm"}
             <p class="text">{$_("identity.recoveryEmail.followed")}</p>
         {:else if stage === "linked"}
             <p class="text">{$_("identity.recoveryEmail.linked")}</p>
         {/if}
-        {#if linking.error !== undefined}
+        {#if linking.error !== undefined && !deferred}
             <p class="error" role="alert">{interpolateNewUi($_, linking.error)}</p>
         {/if}
         <div class="actions">
-            {#if stage === "idle" || stage === "sent"}
+            {#if deferred || stage === "linked"}
+                <Button label={$_("close")} onClick={onClose} />
+            {:else if stage === "idle" || stage === "sent"}
+                <Button
+                    label={$_("identity.recoveryEmail.later")}
+                    variant="secondary"
+                    onClick={close} />
                 <Button
                     label="ui.authDialog.resendLink"
                     variant={stage === "idle" ? "primary" : "secondary"}
                     onClick={() => void linking.send(email)} />
             {:else if stage === "confirm"}
                 <Button
+                    label={$_("identity.recoveryEmail.later")}
+                    variant="secondary"
+                    onClick={close} />
+                <Button
                     label={$_("identity.recoveryEmail.confirmWithPasskey")}
                     busy={confirming}
                     onClick={confirm} />
-            {:else if stage === "linked"}
-                <Button label={$_("close")} onClick={onClose} />
             {/if}
         </div>
     </div>
@@ -104,6 +128,7 @@
     .actions {
         display: flex;
         justify-content: flex-end;
+        gap: var(--space-8);
         margin-block-start: var(--space-4);
     }
 </style>

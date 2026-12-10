@@ -14166,6 +14166,22 @@ export class OpenChat {
         );
     }
 
+    /**
+     * The passkey sign-in this session was made with, as kept since: its key and delegation, and
+     * the passkey's key. Undefined when the session signed in another way, or nothing is kept.
+     */
+    async sessionPasskeySignIn(): Promise<
+        { key: ECDSAKeyIdentity; delegation: DelegationChain; webAuthnKey: WebAuthnKey } | undefined
+    > {
+        const stored = await this.#authIdentityStorage.getKeyAndChain();
+        if (stored === undefined) return undefined;
+        // a session has a passkey's key only when a passkey made it. Not told by the kept
+        // delegation: a sign-up's is from a temporary key, standing in for the new passkey
+        const webAuthnKey =
+            this.#webAuthnKey ?? (await this.#worker.send({ kind: "currentUserWebAuthnKey" }));
+        return webAuthnKey === undefined ? undefined : { ...stored, webAuthnKey };
+    }
+
     async reSignInWithCurrentWebAuthnIdentity(): Promise<
         [ECDSAKeyIdentity, DelegationChain, WebAuthnKey]
     > {
@@ -16213,6 +16229,7 @@ export class OpenChat {
         initiatorWebAuthnKey: WebAuthnKey | undefined,
         approverKey: ECDSAKeyIdentity,
         approverDelegation: DelegationChain,
+        approverWebAuthnKey?: WebAuthnKey,
     ): Promise<LinkIdentitiesResponse> {
         return this.#worker.send({
             kind: "linkIdentities",
@@ -16222,6 +16239,7 @@ export class OpenChat {
             initiatorWebAuthnKey,
             approverKey: approverKey.getKeyPair(),
             approverDelegation: approverDelegation.toJSON(),
+            approverWebAuthnKey,
         });
     }
 
