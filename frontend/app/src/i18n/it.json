@@ -1553,7 +1553,8 @@
             "oneMethod": "Hai un solo metodo di accesso. Se lo perdi, perdi l'account.",
             "sendAgain": "Invia di nuovo",
             "sent": "Abbiamo inviato un link a {email}. Aprilo, da qualsiasi dispositivo, per confermare che l'indirizzo è tuo.",
-            "taken": "Questa email è già usata per accedere a un account OpenChat, quindi non può essere aggiunta qui. Puoi aggiungere un'altra email di recupero dal tuo profilo."
+            "taken": "Questa email è già usata per accedere a un account OpenChat, quindi non può essere aggiunta qui. Puoi aggiungere un'altra email di recupero dal tuo profilo.",
+            "tryAnother": "Prova un'altra"
         },
         "proceed": "Procedere",
         "signIn_approver": "Accedi con il provider di identità che stai utilizzando attualmente",

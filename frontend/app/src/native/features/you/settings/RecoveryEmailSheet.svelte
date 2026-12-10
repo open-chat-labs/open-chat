@@ -65,6 +65,13 @@
     });
 
     const stage = $derived(linking.stage);
+
+    // the address couldn't be added: back to asking for one
+    function tryAnother() {
+        linking.cancel();
+        address = "";
+        given = false;
+    }
     const error = $derived(
         linking.error !== undefined ? interpolateNewUi($_, linking.error) : undefined,
     );
@@ -108,7 +115,17 @@
             <Button label={$_("native.you.account.done")} size="lg" fullWidth onClick={close} />
         {:else if stage.kind === "taken"}
             <p class="lead">{$_("identity.recoveryEmail.taken")}</p>
-            <Button label={$_("native.you.account.done")} size="lg" fullWidth onClick={close} />
+            <Button
+                label={$_("identity.recoveryEmail.tryAnother")}
+                size="lg"
+                fullWidth
+                onClick={tryAnother} />
+            <Button
+                label={$_("native.you.account.done")}
+                variant="ghost"
+                size="lg"
+                fullWidth
+                onClick={close} />
         {:else if stage.kind === "linking"}
             <div class="state">
                 <Spinner />
@@ -166,7 +183,7 @@
                 disabled={!valid}
                 onClick={send} />
         {/if}
-        {#if error !== undefined && !warned}
+        {#if error !== undefined && !warned && stage.kind !== "taken"}
             <p class="error">{error}</p>
         {/if}
     </div>

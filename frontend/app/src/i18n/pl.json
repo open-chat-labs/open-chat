@@ -1553,7 +1553,8 @@
             "oneMethod": "Masz tylko jeden sposób logowania. Jeśli go stracisz, stracisz konto.",
             "sendAgain": "Wyślij ponownie",
             "sent": "Wysłaliśmy link na {email}. Otwórz go na dowolnym urządzeniu, aby potwierdzić, że adres należy do ciebie.",
-            "taken": "Ten e-mail służy już do logowania na konto OpenChat, więc nie można go tu dodać. Inny e-mail do odzyskiwania możesz dodać w swoim profilu."
+            "taken": "Ten e-mail służy już do logowania na konto OpenChat, więc nie można go tu dodać. Inny e-mail do odzyskiwania możesz dodać w swoim profilu.",
+            "tryAnother": "Spróbuj innego"
         },
         "proceed": "Przystępować",
         "signIn_approver": "Zaloguj się przy użyciu aktualnie używanego dostawcy tożsamości",

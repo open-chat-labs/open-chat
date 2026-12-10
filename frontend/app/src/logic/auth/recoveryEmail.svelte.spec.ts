@@ -156,6 +156,30 @@ describe("a recovery email", () => {
         expect(onLinked).not.toHaveBeenCalled();
     });
 
+    test("another address can be tried in place of one that's taken, and is linked", async () => {
+        const { client, linking, onLinked, session, followLink } = await setup();
+        client.sessionPasskeySignIn.mockResolvedValue({
+            ...(await signIn(session, AuthProvider.PASSKEY)),
+            webAuthnKey,
+        });
+        client.linkIdentities.mockResolvedValueOnce("already_registered" as never);
+        const first = linking.send("a@b.com");
+        followLink();
+        await first;
+        expect(linking.stage.kind).toBe("taken");
+
+        await linking.send("c@d.com");
+
+        expect(client.requestEmailLinkToLink).toHaveBeenLastCalledWith(
+            "c@d.com",
+            expect.anything(),
+            expect.anything(),
+        );
+        expect(linking.stage.kind).toBe("linked");
+        expect(linking.error).toBeUndefined();
+        expect(onLinked).toHaveBeenCalledTimes(1);
+    });
+
     test("given up before its link is followed is never linked", async () => {
         const { client, linking, session, followLink } = await setup();
         const sending = linking.send("a@b.com");

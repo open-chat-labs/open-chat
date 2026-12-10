@@ -1527,7 +1527,8 @@
             "oneMethod": "You have only one way to sign in. Lose it and you lose the account.",
             "sendAgain": "Send it again",
             "sent": "We've emailed a link to {email}. Follow it, on any device, to confirm the address is yours.",
-            "taken": "That email already signs in to an OpenChat account, so it can't be added here. You can add a different recovery email from your profile."
+            "taken": "That email already signs in to an OpenChat account, so it can't be added here. You can add a different recovery email from your profile.",
+            "tryAnother": "Try another"
         },
         "proceed": "Proceed",
         "signIn_approver": "Sign in with the identity provider that you are currently using",
