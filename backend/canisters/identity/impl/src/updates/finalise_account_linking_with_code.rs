@@ -33,6 +33,11 @@ fn finalise_account_linking_with_code_impl(args: Args, state: &mut RuntimeState)
         return Err(OCErrorCode::LinkingCodeNotFound.into());
     };
 
+    // The device given the code signs in with a passkey it has just made
+    if args.webauthn_key.is_none() {
+        return Err(OCErrorCode::InvalidPublicKey.into());
+    }
+
     // At this point, we've verified the account linking code, and verify identity
     // will not allow us to link with any already existing principal.
     let VerifyNewIdentitySuccess {
