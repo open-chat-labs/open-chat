@@ -2,8 +2,13 @@
     import { currentUserIdStore, iconSize, type OpenChat } from "@client";
     import EmailSigninFeedback from "@shared_components/home/EmailSigninFeedback.svelte";
     import Translatable from "@shared_components/Translatable.svelte";
-    import { i18nKey } from "@src/i18n/i18n";
-    import { forgetRecoveryEmail, RecoveryEmailLinking } from "@src/logic/auth/recoveryEmail.svelte";
+    import { i18nKey, interpolate } from "@src/i18n/i18n";
+    import {
+        forgetRecoveryEmail,
+        recoveryEmailSendable,
+        RecoveryEmailLinking,
+        rememberRecoveryEmail,
+    } from "@src/logic/auth/recoveryEmail.svelte";
     import { copyEmailCode } from "@src/utils/signin";
     import {
         Body,
@@ -11,10 +16,12 @@
         Column,
         CommonButton,
         Container,
+        Input,
         Row,
         Subtitle,
     } from "component-lib";
     import { getContext, onDestroy, onMount } from "svelte";
+    import { _ } from "svelte-i18n";
     import EmailCheckOutline from "svelte-material-icons/EmailCheckOutline.svelte";
     import ErrorMessage from "../../ErrorMessage.svelte";
     import FancyLoader from "../../icons/FancyLoader.svelte";
@@ -45,6 +52,22 @@
     const linking = new RecoveryEmailLinking(client, settled, settled);
     const stage = $derived(linking.stage.kind);
 
+    // the address being confirmed: the one given, until another is tried in its place
+    // svelte-ignore state_referenced_locally
+    let address = $state(email);
+    // typed in place of an address that couldn't be added
+    let another = $state("");
+
+    function tryAnother() {
+        if (!recoveryEmailSendable(another)) return;
+        address = another.trim();
+        another = "";
+        // it's the one to offer again now, and not yet settled
+        rememberRecoveryEmail(userId, address);
+        linked = false;
+        void linking.send(address);
+    }
+
     /** Dismissed: closed if there's nothing left to do, put off otherwise. */
     export function dismiss() {
         // being linked when the sheet went: it carries on, and there's nothing put off to warn of
@@ -73,7 +96,7 @@
 <Column padding={["lg", "zero"]} gap={"lg"}>
     {#if linking.stage.kind === "sending" || linking.stage.kind === "sent"}
         <Body colour={"textSecondary"}>
-            <Translatable resourceKey={i18nKey("identity.recoveryEmail.sent", { email })} />
+            <Translatable resourceKey={i18nKey("identity.recoveryEmail.sent", { email: address })} />
         </Body>
         <EmailSigninFeedback
             code={linking.stage.kind === "sent" ? linking.stage.code : undefined}
@@ -93,13 +116,32 @@
             <Translatable resourceKey={i18nKey("identity.recoveryEmail.linked")} />
         </Body>
     {/if}
-    {#if linking.error !== undefined}
+    {#if stage === "taken"}
+        <Body colour={"textSecondary"}>
+            <Translatable resourceKey={i18nKey("identity.recoveryEmail.taken")} />
+        </Body>
+        <Input
+            bind:value={another}
+            maxlength={200}
+            placeholder={interpolate($_, i18nKey("native.you.account.emailPlaceholder"))} />
+    {:else if linking.error !== undefined}
         <ErrorMessage><Translatable resourceKey={linking.error} /></ErrorMessage>
     {/if}
 </Column>
 
 <Container mainAxisAlignment={"end"} gap={"sm"} crossAxisAlignment={"end"}>
-    {#if linking.done}
+    {#if stage === "taken"}
+        <CommonButton onClick={onClose} size={"small_text"}>
+            <Translatable resourceKey={i18nKey("close")}></Translatable>
+        </CommonButton>
+        <CommonButton
+            mode={"active"}
+            disabled={!recoveryEmailSendable(another)}
+            onClick={tryAnother}
+            size={"small_text"}>
+            <Translatable resourceKey={i18nKey("identity.recoveryEmail.tryAnother")}></Translatable>
+        </CommonButton>
+    {:else if linking.done}
         <CommonButton mode={"active"} onClick={onClose} size={"small_text"}>
             <Translatable resourceKey={i18nKey("close")}></Translatable>
         </CommonButton>
@@ -110,7 +152,7 @@
         {#if stage === "idle" || stage === "sent"}
             <CommonButton
                 mode={stage === "idle" ? "active" : "default"}
-                onClick={() => void linking.send(email)}
+                onClick={() => void linking.send(address)}
                 size={"small_text"}>
                 <Translatable resourceKey={i18nKey("identity.recoveryEmail.sendAgain")}></Translatable>
             </CommonButton>

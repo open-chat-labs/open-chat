@@ -9,7 +9,13 @@
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
-    import { forgetRecoveryEmail, RecoveryEmailLinking } from "@src/logic/auth/recoveryEmail.svelte";
+    import TextInput from "@openchat/ui/src/lib/components/TextInput.svelte";
+    import {
+        forgetRecoveryEmail,
+        recoveryEmailSendable,
+        RecoveryEmailLinking,
+        rememberRecoveryEmail,
+    } from "@src/logic/auth/recoveryEmail.svelte";
     import { getContext, onDestroy, onMount } from "svelte";
     import { _ } from "svelte-i18n";
 
@@ -29,6 +35,20 @@
     );
     const stage = $derived(linking.stage.kind);
 
+    // the address being confirmed: the one given, until another is tried in its place
+    // svelte-ignore state_referenced_locally
+    let address = $state(email);
+    // typed in place of an address that couldn't be added
+    let another = $state("");
+
+    function tryAnother() {
+        if (!recoveryEmailSendable(another)) return;
+        address = another.trim();
+        another = "";
+        rememberRecoveryEmail(userId, address);
+        void linking.send(address);
+    }
+
     // the passkey prompt is up, or its sign-in is being checked and linked
     let confirming = $state(false);
 
@@ -36,7 +56,11 @@
     let deferred = $state(false);
 
     function close() {
-        if (linking.done || deferred) return onClose();
+        if (linking.done || deferred) {
+            // an address tried and then found to be taken isn't kept either
+            if (stage === "taken") forgetRecoveryEmail(userId);
+            return onClose();
+        }
         // being linked: it stays up to say how that went
         if (stage === "linking") return;
         linking.cancel();
@@ -64,7 +88,7 @@
         {:else if stage === "sending"}
             <p class="text">{$_("ui.profileDialog.signin.sending")}</p>
         {:else if linking.stage.kind === "sent"}
-            <p class="text">{$_("identity.recoveryEmail.sent", { values: { email } })}</p>
+            <p class="text">{$_("identity.recoveryEmail.sent", { values: { email: address } })}</p>
             <p class="text">{$_("loginDialog.checkEmail")}</p>
             <span class="code">{linking.stage.code}</span>
         {:else if stage === "linking"}
@@ -74,11 +98,23 @@
         {:else if stage === "linked"}
             <p class="text">{$_("identity.recoveryEmail.linked")}</p>
         {/if}
-        {#if linking.error !== undefined && !deferred}
+        {#if stage === "taken" && !deferred}
+            <p class="text">{$_("identity.recoveryEmail.taken")}</p>
+            <TextInput
+                value={another}
+                placeholder={$_("native.you.account.emailPlaceholder")}
+                onInput={(value) => (another = value)} />
+        {:else if linking.error !== undefined && !deferred}
             <p class="error" role="alert">{interpolateNewUi($_, linking.error)}</p>
         {/if}
         <div class="actions">
-            {#if deferred || linking.done}
+            {#if stage === "taken" && !deferred}
+                <Button label={$_("close")} variant="secondary" onClick={close} />
+                <Button
+                    label={$_("identity.recoveryEmail.tryAnother")}
+                    disabled={!recoveryEmailSendable(another)}
+                    onClick={tryAnother} />
+            {:else if deferred || linking.done}
                 <Button label={$_("close")} onClick={onClose} />
             {:else if stage === "idle" || stage === "sent"}
                 <Button
@@ -88,7 +124,7 @@
                 <Button
                     label="ui.authDialog.resendLink"
                     variant={stage === "idle" ? "primary" : "secondary"}
-                    onClick={() => void linking.send(email)} />
+                    onClick={() => void linking.send(address)} />
             {:else if stage === "confirm"}
                 <Button
                     label={$_("identity.recoveryEmail.later")}

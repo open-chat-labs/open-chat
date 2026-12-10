@@ -7,6 +7,7 @@
 
 import { AuthProvider, configKeys, type OpenChat, type ResourceKey } from "@client";
 import { i18nKey } from "@src/i18n/i18n";
+import EmailValidator from "email-validator";
 import { IdentityLinking, type LinkingIdentity, type LinkStage } from "./identityLinking.svelte";
 
 /** Where the address is remembered: localStorage, which may be missing or throw. */
@@ -36,6 +37,23 @@ function remember(userId: string, email: string, storage: RecoveryEmailStorage):
     } catch (err) {
         console.warn("Unable to remember the recovery email to confirm", err);
     }
+}
+
+/**
+ * Another address, given in place of one that couldn't be added: remembered as one typed when
+ * signing up is, so it's offered again if it's left unconfirmed.
+ */
+export function rememberRecoveryEmail(
+    userId: string,
+    email: string,
+    storage: RecoveryEmailStorage = deviceStorage,
+): void {
+    remember(userId, email.trim(), storage);
+}
+
+/** Whether what's typed can be sent a link: something that looks like an address. */
+export function recoveryEmailSendable(email: string): boolean {
+    return EmailValidator.validate(email.trim());
 }
 
 /** The address is confirmed (or no longer wanted): this device forgets it. */

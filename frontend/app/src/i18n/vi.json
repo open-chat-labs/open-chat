@@ -1553,7 +1553,8 @@
             "oneMethod": "Bạn chỉ có một cách đăng nhập. Mất nó là mất tài khoản.",
             "sendAgain": "Gửi lại",
             "sent": "Chúng tôi đã gửi một liên kết đến {email}. Hãy mở liên kết trên bất kỳ thiết bị nào để xác nhận địa chỉ này là của bạn.",
-            "taken": "Email này đã được dùng để đăng nhập vào một tài khoản OpenChat nên không thể thêm ở đây. Bạn có thể thêm email khôi phục khác từ hồ sơ của mình."
+            "taken": "Email này đã được dùng để đăng nhập vào một tài khoản OpenChat nên không thể thêm ở đây. Bạn có thể thêm email khôi phục khác từ hồ sơ của mình.",
+            "tryAnother": "Thử email khác"
         },
         "proceed": "Tiếp tục",
         "signIn_approver": "Đăng nhập bằng nhà cung cấp danh tính mà bạn hiện đang sử dụng",

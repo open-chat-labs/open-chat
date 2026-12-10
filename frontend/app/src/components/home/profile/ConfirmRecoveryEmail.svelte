@@ -2,7 +2,12 @@
     import { currentUserIdStore, iconSize, type OpenChat } from "@client";
     import EmailSigninFeedback from "@shared_components/home/EmailSigninFeedback.svelte";
     import Translatable from "@shared_components/Translatable.svelte";
-    import { forgetRecoveryEmail, RecoveryEmailLinking } from "@src/logic/auth/recoveryEmail.svelte";
+    import {
+        forgetRecoveryEmail,
+        recoveryEmailSendable,
+        RecoveryEmailLinking,
+        rememberRecoveryEmail,
+    } from "@src/logic/auth/recoveryEmail.svelte";
     import { getContext, onDestroy, onMount } from "svelte";
     import EmailCheckOutline from "svelte-material-icons/EmailCheckOutline.svelte";
     import { i18nKey } from "../../../i18n/i18n";
@@ -12,6 +17,7 @@
     import ButtonGroup from "../../ButtonGroup.svelte";
     import ErrorMessage from "../../ErrorMessage.svelte";
     import FancyLoader from "../../icons/FancyLoader.svelte";
+    import Input from "../../Input.svelte";
 
     // Confirming a recovery email in a session signed in with a passkey (logic/auth/recoveryEmail):
     // the link is emailed straight away, and following it is all that's asked. Putting it off says
@@ -37,6 +43,22 @@
     };
     const linking = new RecoveryEmailLinking(client, settled, settled);
     const stage = $derived(linking.stage.kind);
+
+    // the address being confirmed: the one given, until another is tried in its place
+    // svelte-ignore state_referenced_locally
+    let address = $state(email);
+    // typed in place of an address that couldn't be added
+    let another = $state("");
+
+    function tryAnother() {
+        if (!recoveryEmailSendable(another)) return;
+        address = another.trim();
+        another = "";
+        // it's the one to offer again now, and not yet settled
+        rememberRecoveryEmail(userId, address);
+        linked = false;
+        void linking.send(address);
+    }
     // putting it off was asked for
     let later = $state(false);
     const warn = $derived(later && !linking.done);
@@ -75,7 +97,7 @@
     {:else}
         {#if linking.stage.kind === "sending" || linking.stage.kind === "sent"}
             <p class="info">
-                <Translatable resourceKey={i18nKey("identity.recoveryEmail.sent", { email })} />
+                <Translatable resourceKey={i18nKey("identity.recoveryEmail.sent", { email: address })} />
             </p>
             <EmailSigninFeedback
                 code={linking.stage.kind === "sent" ? linking.stage.code : undefined}
@@ -95,7 +117,16 @@
                 <Translatable resourceKey={i18nKey("identity.recoveryEmail.linked")} />
             </p>
         {/if}
-        {#if linking.error !== undefined}
+        {#if stage === "taken"}
+            <p class="info">
+                <Translatable resourceKey={i18nKey("identity.recoveryEmail.taken")} />
+            </p>
+            <Input
+                bind:value={another}
+                maxlength={200}
+                onEnter={tryAnother}
+                placeholder={i18nKey("native.you.account.emailPlaceholder")} />
+        {:else if linking.error !== undefined}
             <ErrorMessage><Translatable resourceKey={linking.error} /></ErrorMessage>
         {/if}
     {/if}
@@ -103,13 +134,18 @@
 
 <div class="footer">
     <ButtonGroup>
-        {#if warn || linking.done}
+        {#if stage === "taken" && !warn}
+            <Button secondary onClick={onClose}
+                ><Translatable resourceKey={i18nKey("close")} /></Button>
+            <Button disabled={!recoveryEmailSendable(another)} onClick={tryAnother}
+                ><Translatable resourceKey={i18nKey("identity.recoveryEmail.tryAnother")} /></Button>
+        {:else if warn || linking.done}
             <Button onClick={onClose}><Translatable resourceKey={i18nKey("close")} /></Button>
         {:else if stage !== "linking"}
             <Button secondary onClick={dismiss}
                 ><Translatable resourceKey={i18nKey("identity.recoveryEmail.later")} /></Button>
             {#if stage === "idle" || stage === "sent"}
-                <Button secondary={stage === "sent"} onClick={() => void linking.send(email)}
+                <Button secondary={stage === "sent"} onClick={() => void linking.send(address)}
                     ><Translatable resourceKey={i18nKey("identity.recoveryEmail.sendAgain")} /></Button>
             {:else if stage === "confirm"}
                 <Button

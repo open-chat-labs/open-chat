@@ -1553,7 +1553,8 @@
             "oneMethod": "Du hast nur eine Anmeldemethode. Verlierst du sie, verlierst du das Konto.",
             "sendAgain": "Erneut senden",
             "sent": "Wir haben einen Link an {email} gesendet. Öffne ihn auf einem beliebigen Gerät, um zu bestätigen, dass die Adresse dir gehört.",
-            "taken": "Mit dieser E-Mail meldet sich bereits ein OpenChat-Konto an, daher kann sie hier nicht hinzugefügt werden. Du kannst in deinem Profil eine andere Wiederherstellungs-E-Mail hinzufügen."
+            "taken": "Mit dieser E-Mail meldet sich bereits ein OpenChat-Konto an, daher kann sie hier nicht hinzugefügt werden. Du kannst in deinem Profil eine andere Wiederherstellungs-E-Mail hinzufügen.",
+            "tryAnother": "Andere versuchen"
         },
         "proceed": "Fortfahren",
         "signIn_approver": "Melden Sie sich mit dem Identitätsanbieter an, den Sie aktuell verwenden",
