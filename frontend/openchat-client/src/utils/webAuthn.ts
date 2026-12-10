@@ -23,8 +23,9 @@ export async function createWebAuthnIdentity(
     }
 
     const response = credential.response as AuthenticatorAttestationResponse;
-    const publicKey = response.getPublicKey();
-    if (response.attestationObject == null || publicKey == null) {
+    // The key is read from the attestation object below. Some password managers answer
+    // getPublicKey() with null for a passkey that works, so it isn't asked for.
+    if (response.attestationObject == null) {
         throw new Error("Invalid attestation response");
     }
 
