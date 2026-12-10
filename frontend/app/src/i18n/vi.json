@@ -1542,6 +1542,7 @@
         "mismatch": "Điều này không khớp với số tiền gốc mà bạn hiện đang đăng nhập. Bạn có chắc chắn mình đã sử dụng cùng một nhà cung cấp xác thực không?",
         "recoveryEmail": {
             "add": "Thêm email khôi phục",
+            "another": "Email khác",
             "confirm": "Xác nhận email khôi phục của bạn",
             "confirmWithPasskey": "Xác nhận bằng khóa truy cập",
             "explain": "Email khôi phục giúp bạn vào lại tài khoản nếu bạn mất cách đăng nhập. Email này chưa được dùng cho đến khi bạn mở liên kết chúng tôi gửi đến đó.",
@@ -1553,7 +1554,8 @@
             "oneMethod": "Bạn chỉ có một cách đăng nhập. Mất nó là mất tài khoản.",
             "sendAgain": "Gửi lại",
             "sent": "Chúng tôi đã gửi một liên kết đến {email}. Hãy mở liên kết trên bất kỳ thiết bị nào để xác nhận địa chỉ này là của bạn.",
-            "taken": "Email này đã được dùng để đăng nhập vào một tài khoản OpenChat nên không thể thêm ở đây. Bạn có thể thêm email khôi phục khác từ hồ sơ của mình.",
+            "taken": "Email này đã được dùng để đăng nhập vào một tài khoản OpenChat nên không thể thêm ở đây. Bạn có thể thử email khác ngay bây giờ, hoặc sau này từ hồ sơ của mình.",
+            "takenTitle": "Email này đã được sử dụng",
             "tryAnother": "Thử email khác"
         },
         "proceed": "Tiếp tục",

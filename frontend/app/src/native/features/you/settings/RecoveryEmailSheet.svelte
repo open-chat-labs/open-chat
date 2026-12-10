@@ -104,7 +104,13 @@
 <BottomSheet
     {open}
     onClose={close}
-    title={$_(given ? "identity.recoveryEmail.confirm" : "identity.recoveryEmail.add")}
+    title={$_(
+        stage.kind === "taken"
+            ? "identity.recoveryEmail.takenTitle"
+            : given
+              ? "identity.recoveryEmail.confirm"
+              : "identity.recoveryEmail.add",
+    )}
     keyboard={softKeyboard.covering}>
     <div class="body">
         {#if warned}

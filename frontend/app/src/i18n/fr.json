@@ -1542,6 +1542,7 @@
         "mismatch": "Cela ne correspond pas au compte principal avec lequel vous êtes actuellement connecté. Êtes-vous sûr d'avoir utilisé le même fournisseur d'authentification ?",
         "recoveryEmail": {
             "add": "Ajoutez un e-mail de récupération",
+            "another": "Une autre adresse e-mail",
             "confirm": "Confirmez votre e-mail de récupération",
             "confirmWithPasskey": "Confirmez avec votre clé d'accès",
             "explain": "Un e-mail de récupération vous permet de retrouver votre compte si vous perdez votre moyen de connexion. Il n'est pas actif tant que vous n'avez pas ouvert le lien que nous y envoyons.",
@@ -1553,7 +1554,8 @@
             "oneMethod": "Vous n'avez qu'un seul moyen de connexion. Si vous le perdez, vous perdez le compte.",
             "sendAgain": "Renvoyer",
             "sent": "Nous avons envoyé un lien à {email}. Ouvrez-le, sur n'importe quel appareil, pour confirmer que l'adresse est la vôtre.",
-            "taken": "Cet e-mail sert déjà à se connecter à un compte OpenChat, il ne peut donc pas être ajouté ici. Vous pouvez ajouter un autre e-mail de récupération depuis votre profil.",
+            "taken": "Cet e-mail sert déjà à se connecter à un compte OpenChat, il ne peut donc pas être ajouté ici. Vous pouvez essayer une autre adresse maintenant, ou plus tard depuis votre profil.",
+            "takenTitle": "Cet e-mail est déjà utilisé",
             "tryAnother": "Essayer un autre"
         },
         "proceed": "Procéder",

@@ -81,7 +81,15 @@
     onDestroy(() => linking.cancel());
 </script>
 
-<DialogShell title={$_("identity.recoveryEmail.confirm")} width={420} height="auto" onClose={close}>
+<DialogShell
+    title={$_(
+        stage === "taken" && !deferred
+            ? "identity.recoveryEmail.takenTitle"
+            : "identity.recoveryEmail.confirm",
+    )}
+    width={420}
+    height="auto"
+    onClose={close}>
     <div class="body">
         {#if deferred}
             <p class="text">{$_("identity.recoveryEmail.notSaved")}</p>
@@ -102,7 +110,7 @@
             <p class="text">{$_("identity.recoveryEmail.taken")}</p>
             <TextInput
                 value={another}
-                placeholder={$_("native.you.account.emailPlaceholder")}
+                placeholder={$_("identity.recoveryEmail.another")}
                 onInput={(value) => (another = value)} />
         {:else if linking.error !== undefined && !deferred}
             <p class="error" role="alert">{interpolateNewUi($_, linking.error)}</p>
