@@ -1546,8 +1546,12 @@
             "confirmWithPasskey": "Potwierdź kluczem dostępu",
             "explain": "E-mail odzyskiwania pozwala wrócić na konto, jeśli stracisz swój sposób logowania. Zacznie działać dopiero, gdy otworzysz link, który na niego wyślemy.",
             "followed": "Link otwarty. Teraz potwierdź, że to ty, tak samo jak przy logowaniu.",
+            "later": "Później",
             "linked": "Twój e-mail odzyskiwania jest potwierdzony. Pozwoli ci wrócić na konto.",
+            "linking": "Potwierdzanie e-maila do odzyskiwania…",
+            "notSaved": "Twój e-mail nie jest zapisany i nie może posłużyć do odzyskania konta, dopóki go nie potwierdzisz. E-mail do odzyskiwania możesz dodać w dowolnej chwili w swoim profilu.",
             "oneMethod": "Masz tylko jeden sposób logowania. Jeśli go stracisz, stracisz konto.",
+            "sendAgain": "Wyślij ponownie",
             "sent": "Wysłaliśmy link na {email}. Otwórz go na dowolnym urządzeniu, aby potwierdzić, że adres należy do ciebie."
         },
         "proceed": "Przystępować",
@@ -1966,7 +1970,7 @@
         "link_expired": "Link jest ważny tylko przez 5 minut i już wygasł",
         "link_invalid": "Link jest nieprawidłowy",
         "success": "Link potwierdzony",
-        "title": "Zaloguj się za pomocą łącza e-mail"
+        "title": "Potwierdź link z e-maila"
     },
     "makeGroupPrivate": "Ustaw grupę jako prywatną",
     "makeGroupPrivateFailed": "Nie udało się ustawić domeny {level} jako prywatnej",

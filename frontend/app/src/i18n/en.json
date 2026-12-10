@@ -1520,8 +1520,12 @@
             "confirmWithPasskey": "Confirm with your passkey",
             "explain": "A recovery email gets you back into your account if you lose the way you sign in. It isn't in use until you follow the link we email to it.",
             "followed": "Link followed. Now confirm it's you, the way you signed in.",
+            "later": "Later",
             "linked": "Your recovery email is confirmed. It can get you back into your account.",
+            "linking": "Confirming your recovery email…",
+            "notSaved": "Your email isn't saved and can't be used to recover your account until it's confirmed. You can add a recovery email at any time from your profile.",
             "oneMethod": "You have only one way to sign in. Lose it and you lose the account.",
+            "sendAgain": "Send it again",
             "sent": "We've emailed a link to {email}. Follow it, on any device, to confirm the address is yours."
         },
         "proceed": "Proceed",
@@ -1950,7 +1954,7 @@
         "link_expired": "The link is only valid for 5 minutes and has now expired",
         "link_invalid": "The link is invalid",
         "success": "Link confirmed",
-        "title": "Sign in with email link"
+        "title": "Confirm your email link"
     },
     "makeGroupPrivate": "Make group private",
     "makeGroupPrivateFailed": "Failed to make {level} private",

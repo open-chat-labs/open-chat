@@ -571,7 +571,8 @@
     });
 
     // adding an email (logic/auth/recoveryEmail): a link is emailed to it and waited on; once it's
-    // followed, the user signs in again the way this session did, which links it. Cancel in the
+    // followed, a session signed in with a passkey links it there and then. Any other is left
+    // to confirm: the user signs in again the way this session did, which links it. Cancel in the
     // dialog (`signal`) gives it up at any point before that, quietly.
     async function linkEmail(
         email: string,
@@ -596,29 +597,33 @@
         try {
             await flow.send(email);
             if (signal.aborted) throw CANCELLED;
-            if (flow.stage.kind !== "confirm") {
+            // (the stage as it is now: send has moved it on)
+            const followed = flow.stage as RecoveryEmailStage;
+            if (followed.kind !== "confirm" && followed.kind !== "linked") {
                 throw failure(flow.error ?? i18nKey("loginDialog.failedToSendEmail"));
             }
-            let confirmed = false;
-            try {
-                const signedIn = signInAgain(
-                    $_("identity.recoveryEmail.followed"),
-                    async (approver) => {
-                        if (signal.aborted) return;
-                        confirming = flow.confirm(approver);
-                        confirmed = await confirming;
-                        // not this session's sign-in: the user can try again
-                        if (!confirmed && flow.stage.kind === "confirm") return flow.error;
-                    },
-                    current ?? selectedAuthProviderStore.value,
-                );
-                asking = signingInAgain;
-                await signedIn;
-            } catch {
-                // given up: quietly, unless the link had started by then; that goes on regardless,
-                // so its outcome is seen through (confirm never rejects)
-                if (confirming === undefined) throw CANCELLED;
-                confirmed = await confirming;
+            let confirmed = followed.kind === "linked";
+            if (!confirmed) {
+                try {
+                    const signedIn = signInAgain(
+                        $_("identity.recoveryEmail.followed"),
+                        async (approver) => {
+                            if (signal.aborted) return;
+                            confirming = flow.confirm(approver);
+                            confirmed = await confirming;
+                            // not this session's sign-in: the user can try again
+                            if (!confirmed && flow.stage.kind === "confirm") return flow.error;
+                        },
+                        current ?? selectedAuthProviderStore.value,
+                    );
+                    asking = signingInAgain;
+                    await signedIn;
+                } catch {
+                    // given up: quietly, unless the link had started by then; that goes on regardless,
+                    // so its outcome is seen through (confirm never rejects)
+                    if (confirming === undefined) throw CANCELLED;
+                    confirmed = await confirming;
+                }
             }
             if (!confirmed) throw failure(flow.error ?? i18nKey("identity.failure.link"));
         } catch (err) {

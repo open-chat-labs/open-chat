@@ -17,6 +17,8 @@ async function signIn(root: ECDSAKeyIdentity, provider: AuthProvider): Promise<L
     return { key, delegation, provider };
 }
 
+const webAuthnKey = { publicKey: new Uint8Array([1]), credentialId: new Uint8Array([2]) };
+
 async function setup() {
     const session = await ECDSAKeyIdentity.generate();
     const emailed = await signIn(await ECDSAKeyIdentity.generate(), AuthProvider.EMAIL);
@@ -37,6 +39,10 @@ async function setup() {
             followed,
         })),
         reSignInWithCurrentWebAuthnIdentity: vi.fn(),
+        // the session's kept passkey sign-in: none unless the test gives one
+        sessionPasskeySignIn: vi.fn(
+            async (): Promise<Required<Omit<LinkingIdentity, "provider">> | undefined> => undefined,
+        ),
     };
     const onLinked = vi.fn();
     const linking = new RecoveryEmailLinking(client, onLinked);
@@ -96,6 +102,40 @@ describe("a recovery email", () => {
         expect(client.linkIdentities).toHaveBeenCalledTimes(1);
         expect(linking.stage.kind).toBe("linked");
         expect(onLinked).toHaveBeenCalledTimes(1);
+    });
+
+    test("is linked as soon as its link is followed when the session signed in with a passkey", async () => {
+        const { client, linking, onLinked, session, followLink } = await setup();
+        client.sessionPasskeySignIn.mockResolvedValue({
+            ...(await signIn(session, AuthProvider.PASSKEY)),
+            webAuthnKey,
+        });
+        const sending = linking.send("a@b.com");
+        await vi.waitFor(() => expect(linking.stage.kind).toBe("sent"));
+        expect(client.linkIdentities).not.toHaveBeenCalled();
+
+        followLink();
+        await sending;
+
+        expect(client.linkIdentities).toHaveBeenCalledTimes(1);
+        expect(client.reSignInWithCurrentWebAuthnIdentity).not.toHaveBeenCalled();
+        expect(linking.stage.kind).toBe("linked");
+        expect(onLinked).toHaveBeenCalledTimes(1);
+    });
+
+    test("is not linked by a kept passkey sign-in that isn't the account's own", async () => {
+        const { client, linking, onLinked, followLink } = await setup();
+        client.sessionPasskeySignIn.mockResolvedValue({
+            ...(await signIn(await ECDSAKeyIdentity.generate(), AuthProvider.PASSKEY)),
+            webAuthnKey,
+        });
+        const sending = linking.send("a@b.com");
+        followLink();
+        await sending;
+
+        expect(client.linkIdentities).not.toHaveBeenCalled();
+        expect(onLinked).not.toHaveBeenCalled();
+        expect(linking.stage.kind).toBe("confirm");
     });
 
     test("given up before its link is followed is never linked", async () => {

@@ -1546,8 +1546,12 @@
             "confirmWithPasskey": "Xác nhận bằng khóa truy cập",
             "explain": "Email khôi phục giúp bạn vào lại tài khoản nếu bạn mất cách đăng nhập. Email này chưa được dùng cho đến khi bạn mở liên kết chúng tôi gửi đến đó.",
             "followed": "Đã mở liên kết. Giờ hãy xác nhận đó là bạn, bằng cách bạn đã đăng nhập.",
+            "later": "Để sau",
             "linked": "Email khôi phục của bạn đã được xác nhận. Bạn có thể dùng nó để vào lại tài khoản.",
+            "linking": "Đang xác nhận email khôi phục…",
+            "notSaved": "Email của bạn chưa được lưu và không thể dùng để khôi phục tài khoản cho đến khi được xác nhận. Bạn có thể thêm email khôi phục bất cứ lúc nào từ hồ sơ của mình.",
             "oneMethod": "Bạn chỉ có một cách đăng nhập. Mất nó là mất tài khoản.",
+            "sendAgain": "Gửi lại",
             "sent": "Chúng tôi đã gửi một liên kết đến {email}. Hãy mở liên kết trên bất kỳ thiết bị nào để xác nhận địa chỉ này là của bạn."
         },
         "proceed": "Tiếp tục",
@@ -1966,7 +1970,7 @@
         "link_expired": "Link chỉ có hiệu lực trong 5 phút và hiện đã hết hạn",
         "link_invalid": "Liên kết không hợp lệ",
         "success": "Đã xác nhận liên kết",
-        "title": "Đăng nhập bằng liên kết email"
+        "title": "Xác nhận liên kết email"
     },
     "makeGroupPrivate": "Đặt nhóm ở chế độ riêng tư",
     "makeGroupPrivateFailed": "Không thể đặt {level} ở chế độ riêng tư",

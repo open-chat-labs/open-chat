@@ -21,7 +21,8 @@ export type LinkingIdentity = {
     key: ECDSAKeyIdentity;
     delegation: DelegationChain;
     provider: AuthProvider;
-    // a new passkey's, which the identity canister records with it
+    // a passkey's: a new one's is recorded by the identity canister with it, and the confirming
+    // one's is the identity linked to
     webAuthnKey?: WebAuthnKey;
 };
 
@@ -169,6 +170,7 @@ export class IdentityLinking {
                     initiator.webAuthnKey,
                     approver.key,
                     approver.delegation,
+                    approver.webAuthnKey,
                 ),
             );
             if (result.kind === "linked") return { kind: "linked", initiator };

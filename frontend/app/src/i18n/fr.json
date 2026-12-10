@@ -1546,8 +1546,12 @@
             "confirmWithPasskey": "Confirmez avec votre clé d'accès",
             "explain": "Un e-mail de récupération vous permet de retrouver votre compte si vous perdez votre moyen de connexion. Il n'est pas actif tant que vous n'avez pas ouvert le lien que nous y envoyons.",
             "followed": "Lien ouvert. Confirmez maintenant votre identité, avec le moyen utilisé pour vous connecter.",
+            "later": "Plus tard",
             "linked": "Votre e-mail de récupération est confirmé. Il vous permet de retrouver votre compte.",
+            "linking": "Confirmation de votre e-mail de récupération…",
+            "notSaved": "Votre e-mail n'est pas enregistré et ne peut pas servir à récupérer votre compte tant qu'il n'est pas confirmé. Vous pouvez ajouter un e-mail de récupération à tout moment depuis votre profil.",
             "oneMethod": "Vous n'avez qu'un seul moyen de connexion. Si vous le perdez, vous perdez le compte.",
+            "sendAgain": "Renvoyer",
             "sent": "Nous avons envoyé un lien à {email}. Ouvrez-le, sur n'importe quel appareil, pour confirmer que l'adresse est la vôtre."
         },
         "proceed": "Procéder",
@@ -1966,7 +1970,7 @@
         "link_expired": "Le lien n'est valable que 5 minutes et a maintenant expiré",
         "link_invalid": "Le lien n'est pas valide",
         "success": "Lien confirmé",
-        "title": "Connectez-vous avec le lien e-mail"
+        "title": "Confirmez votre lien e-mail"
     },
     "makeGroupPrivate": "Rendre le groupe privé",
     "makeGroupPrivateFailed": "Impossible de rendre {level} privé",
