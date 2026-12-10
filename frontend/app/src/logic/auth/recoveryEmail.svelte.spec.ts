@@ -138,6 +138,24 @@ describe("a recovery email", () => {
         expect(linking.stage.kind).toBe("confirm");
     });
 
+    test("that already signs in to an account says so, stops, and is no longer remembered", async () => {
+        const { client, onLinked, session, followLink } = await setup();
+        const onTaken = vi.fn();
+        const linking = new RecoveryEmailLinking(client, onLinked, onTaken);
+        client.linkIdentities.mockResolvedValue("already_registered" as never);
+        const sending = linking.send("a@b.com");
+        followLink();
+        await sending;
+
+        expect(await linking.confirm(await signIn(session, AuthProvider.PASSKEY))).toBe(false);
+
+        expect(linking.stage.kind).toBe("taken");
+        expect(linking.done).toBe(true);
+        expect(linking.error?.key).toBe("identity.recoveryEmail.taken");
+        expect(onTaken).toHaveBeenCalledTimes(1);
+        expect(onLinked).not.toHaveBeenCalled();
+    });
+
     test("given up before its link is followed is never linked", async () => {
         const { client, linking, session, followLink } = await setup();
         const sending = linking.send("a@b.com");

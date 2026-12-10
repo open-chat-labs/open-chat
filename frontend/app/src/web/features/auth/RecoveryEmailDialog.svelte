@@ -22,7 +22,11 @@
 
     const client = getContext<OpenChat>("client");
     const userId = currentUserIdStore.value;
-    const linking = new RecoveryEmailLinking(client, () => forgetRecoveryEmail(userId));
+    const linking = new RecoveryEmailLinking(
+        client,
+        () => forgetRecoveryEmail(userId),
+        () => forgetRecoveryEmail(userId),
+    );
     const stage = $derived(linking.stage.kind);
 
     // the passkey prompt is up, or its sign-in is being checked and linked
@@ -32,7 +36,7 @@
     let deferred = $state(false);
 
     function close() {
-        if (stage === "linked" || deferred) return onClose();
+        if (linking.done || deferred) return onClose();
         // being linked: it stays up to say how that went
         if (stage === "linking") return;
         linking.cancel();
@@ -74,7 +78,7 @@
             <p class="error" role="alert">{interpolateNewUi($_, linking.error)}</p>
         {/if}
         <div class="actions">
-            {#if deferred || stage === "linked"}
+            {#if deferred || linking.done}
                 <Button label={$_("close")} onClick={onClose} />
             {:else if stage === "idle" || stage === "sent"}
                 <Button

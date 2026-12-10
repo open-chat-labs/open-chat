@@ -85,7 +85,9 @@ export type RecoveryEmailStage =
     // the link was followed: the account's own sign-in has to be made again to confirm it
     | { kind: "confirm" }
     // linked: `initiator` is the address's sign-in, to find it among the account's by
-    | { kind: "linked"; initiator: LinkingIdentity };
+    | { kind: "linked"; initiator: LinkingIdentity }
+    // the address already signs in to an account, so it can't be added: `error` says so
+    | { kind: "taken" };
 
 type RecoveryEmailClient = Pick<
     OpenChat,
@@ -107,6 +109,7 @@ export class RecoveryEmailLinking {
     #client: RecoveryEmailClient;
     #flow: IdentityLinking;
     #onLinked: () => void;
+    #onTaken: () => void;
     #request: AbortController | undefined;
 
     stage = $state<RecoveryEmailStage>({ kind: "idle" });
@@ -114,10 +117,15 @@ export class RecoveryEmailLinking {
     error = $state<ResourceKey>();
     confirming = $state(false);
 
-    constructor(client: RecoveryEmailClient, onLinked: () => void = () => {}) {
+    constructor(
+        client: RecoveryEmailClient,
+        onLinked: () => void = () => {},
+        onTaken: () => void = () => {},
+    ) {
         this.#client = client;
         this.#flow = new IdentityLinking(client);
         this.#onLinked = onLinked;
+        this.#onTaken = onTaken;
     }
 
     /** Emails the link and waits for it to be followed; a request before it is given up. */
@@ -151,8 +159,8 @@ export class RecoveryEmailLinking {
         if (own !== undefined) {
             this.stage = { kind: "linking" };
             if (await this.#link(own)) return;
-            // refused in a way that needs a new link
-            if ((this.stage as RecoveryEmailStage).kind === "idle") return;
+            // refused in a way that needs a new link, or can't be linked at all
+            if ((this.stage as RecoveryEmailStage).kind !== "linking") return;
         }
         this.stage = { kind: "confirm" };
     }
@@ -189,6 +197,13 @@ export class RecoveryEmailLinking {
                 this.#onLinked();
                 return true;
             }
+            if (outcome.reason.key === "identity.failure.alreadyLinked") {
+                // asking again would get the same answer: this address is done with
+                this.error = i18nKey("identity.recoveryEmail.taken");
+                this.stage = { kind: "taken" };
+                this.#onTaken();
+                return false;
+            }
             this.error = outcome.reason;
             // refused in a way that needs a new link (the linking flow started over)
             if ((this.#flow.stage as LinkStage).kind === "initiator") this.stage = { kind: "idle" };
@@ -212,6 +227,11 @@ export class RecoveryEmailLinking {
             return false;
         }
         return this.confirm(approver);
+    }
+
+    /** Nothing is left to do for this address: it's linked, or it can't be. */
+    get done(): boolean {
+        return this.stage.kind === "linked" || this.stage.kind === "taken";
     }
 
     /** Gives up: the link is no longer waited for, and nothing is linked. */

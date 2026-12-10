@@ -29,19 +29,21 @@
     // forgotten once this is closed, so the dialog stays to say it's confirmed
     let linked = false;
     let closed = false;
-    const linking = new RecoveryEmailLinking(client, () => {
+    // linked, or found to be another account's: either way the address is done with
+    const settled = () => {
         linked = true;
-        // linked after this was closed: nothing is left to say it
+        // settled after this was closed: nothing is left to say it
         if (closed) forgetRecoveryEmail(userId);
-    });
+    };
+    const linking = new RecoveryEmailLinking(client, settled, settled);
     const stage = $derived(linking.stage.kind);
     // putting it off was asked for
     let later = $state(false);
-    const warn = $derived(later && stage !== "linked");
+    const warn = $derived(later && !linking.done);
 
     /** Dismissed: a confirmation put off says what that leaves undone before it closes. */
     export function dismiss() {
-        if (later || stage === "linked") {
+        if (later || linking.done) {
             onClose();
         } else if (stage !== "linking") {
             later = true;
@@ -101,7 +103,7 @@
 
 <div class="footer">
     <ButtonGroup>
-        {#if warn || stage === "linked"}
+        {#if warn || linking.done}
             <Button onClick={onClose}><Translatable resourceKey={i18nKey("close")} /></Button>
         {:else if stage !== "linking"}
             <Button secondary onClick={dismiss}

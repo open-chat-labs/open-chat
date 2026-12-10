@@ -36,17 +36,19 @@
     // forgotten once this is closed, so the sheet stays to say it's confirmed
     let linked = false;
     let closed = false;
-    const linking = new RecoveryEmailLinking(client, () => {
+    // linked, or found to be another account's: either way the address is done with
+    const settled = () => {
         linked = true;
-        // linked after this was closed: nothing is left to say it
+        // settled after this was closed: nothing is left to say it
         if (closed) forgetRecoveryEmail(userId);
-    });
+    };
+    const linking = new RecoveryEmailLinking(client, settled, settled);
     const stage = $derived(linking.stage.kind);
 
     /** Dismissed: closed if there's nothing left to do, put off otherwise. */
     export function dismiss() {
         // being linked when the sheet went: it carries on, and there's nothing put off to warn of
-        if (stage === "linked" || stage === "linking") {
+        if (linking.done || stage === "linking") {
             onClose();
         } else {
             onLater();
@@ -97,7 +99,7 @@
 </Column>
 
 <Container mainAxisAlignment={"end"} gap={"sm"} crossAxisAlignment={"end"}>
-    {#if stage === "linked"}
+    {#if linking.done}
         <CommonButton mode={"active"} onClick={onClose} size={"small_text"}>
             <Translatable resourceKey={i18nKey("close")}></Translatable>
         </CommonButton>

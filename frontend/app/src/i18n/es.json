@@ -1552,7 +1552,8 @@
             "notSaved": "Tu correo no está guardado y no puede usarse para recuperar tu cuenta hasta que lo confirmes. Puedes añadir un correo de recuperación en cualquier momento desde tu perfil.",
             "oneMethod": "Solo tienes una forma de iniciar sesión. Si la pierdes, pierdes la cuenta.",
             "sendAgain": "Enviar de nuevo",
-            "sent": "Enviamos un enlace a {email}. Ábrelo en cualquier dispositivo para confirmar que la dirección es tuya."
+            "sent": "Enviamos un enlace a {email}. Ábrelo en cualquier dispositivo para confirmar que la dirección es tuya.",
+            "taken": "Ese correo ya se usa para iniciar sesión en una cuenta de OpenChat, así que no se puede añadir aquí. Puedes añadir otro correo de recuperación desde tu perfil."
         },
         "proceed": "Proceder",
         "signIn_approver": "Inicie sesión con el proveedor de identidad que esté utilizando actualmente",
