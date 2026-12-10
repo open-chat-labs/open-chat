@@ -64,9 +64,47 @@ function cloneDir(from, to) {
     execFileSync("cp", [...flags, from, to]);
 }
 
-/** Stops the replica gracefully, if it's running. */
+/** The pid of the replica's PocketIC server, if that process is still one. */
+function pocketIcServer() {
+    const file = path.join(replicaDir, ".dfx", "network", "local", "pocket-ic-pid");
+    if (!existsSync(file)) return undefined;
+    const pid = Number(readFileSync(file, "utf8").trim());
+    if (!Number.isInteger(pid) || pid <= 0) return undefined;
+    try {
+        const command = execFileSync("ps", ["-o", "command=", "-p", String(pid)], {
+            encoding: "utf8",
+        });
+        return command.includes("pocket-ic") ? pid : undefined;
+    } catch {
+        // no such process
+        return undefined;
+    }
+}
+
+function alive(pid) {
+    try {
+        process.kill(pid, 0);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Stops the replica gracefully, if it's running. If dfx itself was killed (a run that timed out, a
+ * closed terminal), `dfx stop` finds nothing to stop and leaves its PocketIC server running for the
+ * 30 days dfx gives it: that server is ended here.
+ */
 export function stop() {
-    if (existsSync(path.join(replicaDir, ".dfx"))) dfx(["stop"], { stdio: "ignore" });
+    if (!existsSync(path.join(replicaDir, ".dfx"))) return;
+    const server = pocketIcServer();
+    dfx(["stop"], { stdio: "ignore" });
+    if (server === undefined || !alive(server)) return;
+    process.kill(server, "SIGTERM");
+    for (let i = 0; i < 50 && alive(server); i++) {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    }
+    if (alive(server)) process.kill(server, "SIGKILL");
 }
 
 export function start(host = `127.0.0.1:${replicaPort}`) {
