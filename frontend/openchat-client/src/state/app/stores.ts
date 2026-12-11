@@ -820,15 +820,16 @@ export const selectedChatPinnedMessagesStore = derived(
     [selectedServerChatStore, chatDetailsLocalUpdates.pinnedMessages],
     ([chat, pinnedMessages]) => {
         if (chat === undefined) return new Set() as ReadonlySet<number>;
-        return pinnedMessages.get(chat.chatId)?.apply(chat.pinnedMessages) ?? chat.pinnedMessages;
+        const pinned = new Set(chat.pinnedMessages.keys());
+        return pinnedMessages.get(chat.chatId)?.apply(pinned) ?? pinned;
     },
     notEq,
 );
-// When each of the selected chat's pinned messages was pinned and by whom, for those the backend
-// sends it for (not a pin made here until the chat's details next update)
-export const selectedChatPinsStore = derived(
+// When each of the selected chat's pinned messages was pinned and by whom (not one pinned here
+// until the chat's details next update)
+export const selectedChatPinnedMessageDetailsStore = derived(
     selectedServerChatStore,
-    (chat) => chat?.pins ?? (new Map() as ReadonlyMap<number, PinDetails>),
+    (chat) => chat?.pinnedMessages ?? (new Map() as ReadonlyMap<number, PinDetails>),
     notEq,
 );
 export const selectedChatInvitedUsersStore = derived(

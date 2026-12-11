@@ -48,10 +48,11 @@ pub struct SuccessResult {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<MessageIndex>>", optional)]
     pub pinned_messages: Vec<MessageIndex>,
-    // `pinned_messages` in the order they were pinned, with when and by whom
+    // `pinned_messages` in the order they were pinned, with when and by whom, which replaces it
+    // once clients have moved over to it
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<PinnedMessage>>", optional)]
-    pub pins: Vec<PinnedMessage>,
+    pub pinned_messages2: Vec<PinnedMessage>,
     #[serde(default, skip_serializing_if = "VersionedRules::is_empty")]
     #[ts(as = "Option<VersionedRules>", optional)]
     pub chat_rules: VersionedRules,

@@ -35,12 +35,14 @@ use utils::text_validation::{
 mod invited_users;
 mod members;
 mod mentions;
+mod pinned_messages;
 mod roles;
 mod webhooks;
 
 pub use invited_users::*;
 pub use members::*;
 pub use mentions::*;
+pub use pinned_messages::*;
 pub use roles::*;
 pub use webhooks::*;
 
@@ -58,11 +60,8 @@ pub struct GroupChatCore {
     pub events: ChatEvents,
     pub created_by: UserId,
     pub date_created: TimestampMillis,
-    pub pinned_messages: BTreeSet<(TimestampMillis, MessageIndex)>,
+    pub pinned_messages: BTreeSet<PinnedMessageInternal>,
     pub pinned_messages_removed: BTreeSet<(TimestampMillis, MessageIndex)>,
-    // Who pinned each pinned message. Missing for messages pinned before this was recorded.
-    #[serde(default)]
-    pinned_by: BTreeMap<MessageIndex, UserId>,
     pub permissions: Timestamped<GroupPermissions>,
     pub date_last_pinned: Option<TimestampMillis>,
     pub gate_config: Timestamped<Option<AccessGateConfigInternal>>,
@@ -121,7 +120,6 @@ impl GroupChatCore {
             date_created: now,
             pinned_messages: BTreeSet::new(),
             pinned_messages_removed: BTreeSet::new(),
-            pinned_by: BTreeMap::new(),
             permissions: Timestamped::new(permissions, now),
             date_last_pinned: None,
             gate_config: Timestamped::new(gate_config, now),
@@ -188,7 +186,7 @@ impl GroupChatCore {
             self.members.last_updated().unwrap_or_default(),
             self.webhooks.last_updated(),
             self.rules.timestamp,
-            self.pinned_messages.last().map_or(0, |(ts, _)| *ts),
+            self.pinned_messages.last().map_or(0, |p| p.timestamp),
             self.pinned_messages_removed.last().map_or(0, |(ts, _)| *ts),
         ]
         .into_iter()
@@ -301,12 +299,12 @@ impl GroupChatCore {
             None
         };
 
-        let pins_added: Vec<_> = self
+        let pinned_messages_added2: Vec<PinnedMessage> = self
             .pinned_messages
             .iter()
             .rev()
-            .take_while(|(ts, _)| *ts > since)
-            .map(|&(ts, m)| self.pinned_message(ts, m))
+            .take_while(|p| p.timestamp > since)
+            .map(|p| p.into())
             .collect();
 
         let mut result = SelectedGroupUpdates {
@@ -314,8 +312,8 @@ impl GroupChatCore {
             last_updated,
             latest_event_index,
             invited_users,
-            pinned_messages_added: pins_added.iter().map(|p| p.message_index).collect(),
-            pins_added,
+            pinned_messages_added: pinned_messages_added2.iter().map(|p| p.message_index).collect(),
+            pinned_messages_added2,
             pinned_messages_removed: self
                 .pinned_messages_removed
                 .iter()
@@ -1410,36 +1408,29 @@ impl GroupChatCore {
     }
 
     pub fn pinned_messages(&self, min_visible_message_index: MessageIndex) -> Vec<MessageIndex> {
-        self.pins(min_visible_message_index).map(|(_, m)| m).collect()
-    }
-
-    // The pinned messages in the order they were pinned, with when and by whom
-    pub fn pinned_messages_with_pinner(&self, min_visible_message_index: MessageIndex) -> Vec<PinnedMessage> {
-        self.pins(min_visible_message_index)
-            .map(|(ts, m)| self.pinned_message(ts, m))
+        self.pinned_messages2(min_visible_message_index)
+            .into_iter()
+            .map(|p| p.message_index)
             .collect()
     }
 
-    fn pins(&self, min_visible_message_index: MessageIndex) -> impl Iterator<Item = (TimestampMillis, MessageIndex)> + '_ {
+    // The pinned messages in the order they were pinned, with when and by whom
+    pub fn pinned_messages2(&self, min_visible_message_index: MessageIndex) -> Vec<PinnedMessage> {
         self.pinned_messages
             .iter()
-            .copied()
-            .filter(move |(_, m)| *m >= min_visible_message_index)
-    }
-
-    fn pinned_message(&self, timestamp: TimestampMillis, message_index: MessageIndex) -> PinnedMessage {
-        PinnedMessage {
-            message_index,
-            timestamp,
-            pinned_by: self.pinned_by.get(&message_index).copied(),
-        }
+            .filter(|p| p.message_index >= min_visible_message_index)
+            .map(|p| p.into())
+            .collect()
     }
 
     fn add_pinned_message(&mut self, message_index: MessageIndex, pinned_by: UserId, now: TimestampMillis) -> bool {
-        if !self.pinned_messages.iter().any(|(_, m)| *m == message_index) {
+        if !self.pinned_messages.iter().any(|p| p.message_index == message_index) {
             self.pinned_messages_removed.retain(|(_, m)| *m != message_index);
-            self.pinned_messages.insert((now, message_index));
-            self.pinned_by.insert(message_index, pinned_by);
+            self.pinned_messages.insert(PinnedMessageInternal {
+                timestamp: now,
+                message_index,
+                pinned_by: Some(pinned_by),
+            });
             true
         } else {
             false
@@ -1447,9 +1438,13 @@ impl GroupChatCore {
     }
 
     fn remove_pinned_message(&mut self, message_index: MessageIndex, now: TimestampMillis) -> bool {
-        if let Some(entry) = self.pinned_messages.iter().find(|(_, m)| *m == message_index).copied() {
+        if let Some(entry) = self
+            .pinned_messages
+            .iter()
+            .find(|p| p.message_index == message_index)
+            .copied()
+        {
             self.pinned_messages.remove(&entry);
-            self.pinned_by.remove(&message_index);
             self.pinned_messages_removed.insert((now, message_index));
             true
         } else {
@@ -2770,15 +2765,15 @@ mod tests {
             pinned_by: Some(owner),
         };
         let pins = vec![pin(1, 30), pin(0, 40)];
-        assert_eq!(chat.pinned_messages_with_pinner(MessageIndex::default()), pins);
+        assert_eq!(chat.pinned_messages2(MessageIndex::default()), pins);
 
         let updates = chat
             .selected_group_updates(35, chat.details_last_updated(), Some(owner))
             .unwrap();
-        assert_eq!(updates.pins_added, vec![pin(0, 40)]);
+        assert_eq!(updates.pinned_messages_added2, vec![pin(0, 40)]);
 
         let chat: GroupChatCore = msgpack::deserialize_then_unwrap(&msgpack::serialize_then_unwrap(&chat));
-        assert_eq!(chat.pinned_messages_with_pinner(MessageIndex::default()), pins);
+        assert_eq!(chat.pinned_messages2(MessageIndex::default()), pins);
     }
 
     #[test]

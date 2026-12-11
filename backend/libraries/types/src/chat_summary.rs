@@ -280,10 +280,11 @@ pub struct SelectedGroupUpdates {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<MessageIndex>>", optional)]
     pub pinned_messages_removed: Vec<MessageIndex>,
-    // `pinned_messages_added` with when each was pinned and by whom
+    // `pinned_messages_added` with when each was pinned and by whom, which replaces it once clients
+    // have moved over to it
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<PinnedMessage>>", optional)]
-    pub pins_added: Vec<PinnedMessage>,
+    pub pinned_messages_added2: Vec<PinnedMessage>,
     pub chat_rules: Option<VersionedRules>,
 }
 

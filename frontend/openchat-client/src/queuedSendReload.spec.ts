@@ -223,7 +223,7 @@ describe("a message queued offline, sent after a reload", () => {
                 new Set(),
                 new Set(),
                 new Set(),
-                new Set(),
+                new Map(),
                 new Map(),
                 new Map(),
                 { text: "v1", enabled: true, version: 1 },

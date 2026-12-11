@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- Record who pinned each channel message, and return each pin's time and pinner (`pins` in `selected_channel_initial`, `pins_added` in `selected_channel_updates_v2`) ([#10969](https://github.com/open-chat-labs/open-chat/pull/10969))
+- Record who pinned each channel message, and return each pin's time and pinner (`pinned_messages2` in `selected_channel_initial`, `pinned_messages_added2` in `selected_channel_updates_v2`) ([#10969](https://github.com/open-chat-labs/open-chat/pull/10969))
 - Return the community's creation date (`date_created`) in its summary ([#10969](https://github.com/open-chat-labs/open-chat/pull/10969))
 
 ### Fixed

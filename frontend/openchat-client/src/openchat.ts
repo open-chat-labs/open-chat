@@ -6380,7 +6380,6 @@ export class OpenChat {
                             new Map(resp.webhooks.map((w) => [w.id, w])),
                             resp.rules,
                             resp.moreMembersAfter,
-                            resp.pins,
                         ),
                     );
                     // Not awaited, since a forwarded message may be waiting for the details

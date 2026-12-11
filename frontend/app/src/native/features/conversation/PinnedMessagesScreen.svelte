@@ -25,7 +25,7 @@
         messageReadByThem,
         routeForMessage,
         selectedChatPinnedMessagesStore,
-        selectedChatPinsStore,
+        selectedChatPinnedMessageDetailsStore,
         selectedChatSummaryStore,
         selectedChatWebhooksStore,
         revealedDeletionsStore,
@@ -360,7 +360,7 @@
                                 : row.message,
                         )}
                         {@const by = pinnedBy(
-                            $selectedChatPinsStore.get(evt.event.messageIndex),
+                            $selectedChatPinnedMessageDetailsStore.get(evt.event.messageIndex),
                             me,
                         )}
                         <div class="pin" class:sent={!received} class:room={!canPin}>

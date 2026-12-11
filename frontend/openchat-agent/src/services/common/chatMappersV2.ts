@@ -2814,8 +2814,7 @@ export function groupDetailsSuccess(
         moreMembersAfter: mapOptional(value.more_members_after, principalBytesToString),
         blockedUsers: new Set(value.blocked_users?.map(principalBytesToString) ?? []),
         invitedUsers: new Set(value.invited_users?.map(principalBytesToString) ?? []),
-        pinnedMessages: new Set(value.pinned_messages ?? []),
-        pins: pinDetails(value.pins),
+        pinnedMessages: pinnedMessages(value.pinned_messages2, value.pinned_messages),
         rules: value.chat_rules ?? emptyRules(),
         timestamp: value.timestamp,
         bots: bots?.map(installedBotDetails) ?? [],
@@ -2825,9 +2824,16 @@ export function groupDetailsSuccess(
     };
 }
 
-function pinDetails(pins: TPinnedMessage[] | undefined): Map<number, PinDetails> {
+// The pinned messages with when and by whom each was pinned (`pinned_messages2`), or only their
+// indexes from a canister that doesn't send those yet. TODO(tidy): only `pinned_messages2` once
+// every canister sends it (#10838)
+function pinnedMessages(
+    withDetails: TPinnedMessage[] | undefined,
+    indexes: number[] | undefined,
+): Map<number, PinDetails> {
+    if (withDetails === undefined) return new Map((indexes ?? []).map((i) => [i, {}]));
     return new Map(
-        (pins ?? []).map((p) => [
+        withDetails.map((p) => [
             p.message_index,
             { timestamp: p.timestamp, pinnedBy: mapOptional(p.pinned_by, principalBytesToString) },
         ]),
@@ -2879,9 +2885,11 @@ export function groupDetailsUpdatesResponse(
                 blockedUsersRemoved: new Set(
                     value.Success.blocked_users_removed?.map(principalBytesToString) ?? [],
                 ),
-                pinnedMessagesAdded: new Set(value.Success.pinned_messages_added),
+                pinnedMessagesAdded: pinnedMessages(
+                    value.Success.pinned_messages_added2,
+                    value.Success.pinned_messages_added,
+                ),
                 pinnedMessagesRemoved: new Set(value.Success.pinned_messages_removed),
-                pinsAdded: pinDetails(value.Success.pins_added),
                 rules: value.Success.chat_rules,
                 invitedUsers: mapOptional(
                     value.Success.invited_users,

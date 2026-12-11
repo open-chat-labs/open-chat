@@ -19,15 +19,14 @@ export class ChatDetailsState {
         public lapsedMembers: ReadonlySet<string>,
         public blockedUsers: ReadonlySet<string>,
         public invitedUsers: ReadonlySet<string>,
-        public pinnedMessages: ReadonlySet<number>,
+        // The pinned messages' indexes, each with when it was pinned and by whom
+        public pinnedMessages: ReadonlyMap<number, PinDetails>,
         public bots: ReadonlyMap<string, GrantedBotPermissions>,
         public webhooks: ReadonlyMap<string, WebhookDetails>,
         public rules: VersionedRules = emptyRules(),
         // Set if not all of the members are held, to the user id after which those not in the
         // first page start
         public moreMembersAfter: string | undefined = undefined,
-        // When each pinned message was pinned and by whom, for those the backend sends it for
-        public pins: ReadonlyMap<number, PinDetails> = new Map(),
     ) {}
 
     // These details with members added who have been looked up, or undefined if there are none to
@@ -49,7 +48,6 @@ export class ChatDetailsState {
             this.webhooks,
             this.rules,
             this.moreMembersAfter,
-            this.pins,
         );
     }
 }

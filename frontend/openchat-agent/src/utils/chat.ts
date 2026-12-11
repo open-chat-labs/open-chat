@@ -158,7 +158,6 @@ export function mergeGroupChatDetails(
             updates.pinnedMessagesAdded,
             updates.pinnedMessagesRemoved,
         ),
-        pins: mergePins(previous.pins, updates.pinsAdded, updates.pinnedMessagesRemoved),
         rules: updates.rules ?? previous.rules,
         bots: mergeThings(
             (b) => b.id,
@@ -175,16 +174,6 @@ export function mergeGroupChatDetails(
 }
 
 function mergePinnedMessages(
-    current: Set<number>,
-    added: Set<number>,
-    removed: Set<number>,
-): Set<number> {
-    removed.forEach((m) => current.delete(m));
-    added.forEach((m) => current.add(m));
-    return current;
-}
-
-function mergePins(
     current: Map<number, PinDetails>,
     added: Map<number, PinDetails>,
     removed: Set<number>,

@@ -25,9 +25,9 @@ export function unpinKey(chatKey: string, messageIndex: number): string {
 export function stripOrder(
     pinned: Iterable<number>,
     hidden: (messageIndex: number) => boolean,
-    pins: { get(messageIndex: number): PinDetails | undefined },
+    details: { get(messageIndex: number): PinDetails | undefined },
 ): number[] {
-    const pinnedAt = (i: number) => pins.get(i)?.timestamp;
+    const pinnedAt = (i: number) => details.get(i)?.timestamp;
     return [...pinned]
         .filter((i) => !hidden(i))
         .sort((a, b) => {
