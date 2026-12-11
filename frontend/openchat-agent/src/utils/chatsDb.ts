@@ -79,8 +79,9 @@ import {
 } from "./sync";
 
 // A bump deletes the whole cache unless a migration is registered for every version in between
-// (`withMigration`: from 160, the rules agreed to on joining)
-const CACHE_VERSION = 161;
+// (`withMigration`: from 160, the rules agreed to on joining; from 161, pins' details and a
+// community's creation date)
+const CACHE_VERSION = 162;
 const MAX_INDEX = 9999999999;
 
 export type Database = Promise<IDBPDatabase<ChatSchema>>;
@@ -292,10 +293,19 @@ export class ChatsDb {
                 { name: "rules_agreed" },
             ],
             CACHE_VERSION,
-        ).withMigration(160, async (db) => {
-            // a store added: the rest of the cache stays as it is
-            if (!db.objectStoreNames.contains("rules_agreed")) db.createObjectStore("rules_agreed");
-        });
+        )
+            .withMigration(160, async (db) => {
+                // a store added: the rest of the cache stays as it is
+                if (!db.objectStoreNames.contains("rules_agreed"))
+                    db.createObjectStore("rules_agreed");
+            })
+            .withMigration(161, async (_, tx) => {
+                // loaded again: group details, for when and by whom each message was pinned, and
+                // (a full load, as `readCachedChats` does without the globals) the communities'
+                // summaries, for their creation dates, which their updates never carry
+                await tx.objectStore("group_details").clear();
+                await tx.objectStore("chats").clear();
+            });
     }
 
     getDb(): Database {

@@ -385,7 +385,7 @@ test("the people sent are among the invited at once, for the page that shows the
             new Set(),
             new Set(),
             new Set(["a"]),
-            new Set(),
+            new Map(),
             new Map(),
             new Map(),
             emptyRules(),

@@ -64,13 +64,16 @@ function onDisk(previousVersion: number, existingStores: string[]) {
             version: number,
             { upgrade }: { upgrade: (db: FakeDb, from: number, to: number, tx: object) => void },
         ) => {
-            if (!upgraded) upgrade(db, previousVersion, version, {});
+            const tx = {
+                objectStore: (name: string) => ({ clear: async () => stores.get(name)?.clear() }),
+            };
+            if (!upgraded) upgrade(db, previousVersion, version, tx);
             upgraded = true;
             return db;
         },
     );
     const open = () => new ChatsDb({ toString: () => "principal" } as Principal, "2.0.0");
-    return { db, open };
+    return { db, open, stores };
 }
 
 const now = 1_000_000_000_000;
@@ -158,5 +161,27 @@ describe("the rules agreed to on joining, in the cache", () => {
         expect(disk.db.createObjectStore.mock.calls.map((c) => c[0])).toEqual(["rules_agreed"]);
         const read = await chatsDb.updateRulesAgreedOnJoining({ kind: "read" }, now);
         expect(read.chats.get("g")?.text).toBe("be nice");
+    });
+});
+
+describe("a cache from before pins' details and communities' creation dates", () => {
+    beforeEach(() => {
+        openDB.mockReset();
+    });
+
+    // #10838: details cached without when and by whom each message was pinned, and community
+    // summaries without their creation date (which their updates never carry), are loaded again
+    test("loses its group details and chat globals, and keeps the rest", async () => {
+        const disk = onDisk(161, ["chats", "group_details", "chat_events", "rules_agreed"]);
+        disk.stores.get("chats")?.set("principal", {});
+        disk.stores.get("group_details")?.set("g", {});
+        disk.stores.get("chat_events")?.set("e", {});
+
+        await disk.open().updateRulesAgreedOnJoining({ kind: "read" }, now);
+
+        await vi.waitFor(() => expect(disk.stores.get("group_details")?.size).toBe(0));
+        expect(disk.stores.get("chats")?.size).toBe(0);
+        expect(disk.stores.get("chat_events")?.size).toBe(1);
+        expect(disk.db.deleteObjectStore).not.toHaveBeenCalled();
     });
 });

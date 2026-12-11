@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+### Changed
+
+- Pass on a community's creation date (`date_created`) in the community summaries it returns ([#10969](https://github.com/open-chat-labs/open-chat/pull/10969))
+
 ## [[2.0.2256](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2256-local_user_index)] - 2026-12-10
 
 ### Added

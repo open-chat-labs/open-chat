@@ -3,6 +3,7 @@ import {
     type ChatIdentifier,
     type GrantedBotPermissions,
     type Member,
+    type PinDetails,
     type ReadonlyMap,
     type ReadonlySet,
     type VersionedRules,
@@ -18,7 +19,8 @@ export class ChatDetailsState {
         public lapsedMembers: ReadonlySet<string>,
         public blockedUsers: ReadonlySet<string>,
         public invitedUsers: ReadonlySet<string>,
-        public pinnedMessages: ReadonlySet<number>,
+        // The pinned messages' indexes, each with when it was pinned and by whom
+        public pinnedMessages: ReadonlyMap<number, PinDetails>,
         public bots: ReadonlyMap<string, GrantedBotPermissions>,
         public webhooks: ReadonlyMap<string, WebhookDetails>,
         public rules: VersionedRules = emptyRules(),

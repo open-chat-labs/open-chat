@@ -1,4 +1,4 @@
-import type { EventWrapper, Message } from "@client";
+import type { EventWrapper, Message, PinDetails } from "@client";
 import type { GroupMessage } from "@openchat/ui/src/lib/types";
 import { escapeMarkdown } from "@src/core/markdownRender";
 import {
@@ -18,15 +18,26 @@ export function unpinKey(chatKey: string, messageIndex: number): string {
 }
 
 /**
- * The pins the strip goes through, newest first. TODO(design): the plan orders them by when they
- * were pinned, which the backend doesn't send (only the pinned messages' indexes), so they go by
- * the message, the latest first (#10838).
+ * The pins the strip goes through, the most recently pinned first. A pin whose time isn't known yet
+ * is one just made here, so it comes first; pins none of whose times are known (a canister that
+ * doesn't send them) go by the message, the latest first.
  */
 export function stripOrder(
     pinned: Iterable<number>,
     hidden: (messageIndex: number) => boolean,
+    details: { get(messageIndex: number): PinDetails | undefined },
 ): number[] {
-    return [...pinned].filter((i) => !hidden(i)).sort((a, b) => b - a);
+    const pinnedAt = (i: number) => details.get(i)?.timestamp;
+    return [...pinned]
+        .filter((i) => !hidden(i))
+        .sort((a, b) => {
+            const at = pinnedAt(a);
+            const bt = pinnedAt(b);
+            if (at === bt) return b - a;
+            if (at === undefined) return -1;
+            if (bt === undefined) return 1;
+            return bt > at ? 1 : -1;
+        });
 }
 
 /** The pin the strip shows: the one it showed while it's still pinned, else the newest. */
@@ -86,7 +97,7 @@ export function unpinAllIndexes(
     pinned: Iterable<number>,
     hidden: (messageIndex: number) => boolean,
 ): number[] {
-    return stripOrder(pinned, hidden);
+    return [...pinned].filter((i) => !hidden(i));
 }
 
 /**
@@ -100,6 +111,19 @@ export function shownDays(
     return days
         .map((day) => day.filter((evt) => !hidden(evt.event.messageIndex)))
         .filter((day) => day.length > 0);
+}
+
+/** Who pinned a message: me, or another member. */
+export type PinnedBy = { kind: "me" } | { kind: "member"; userId: string };
+
+/**
+ * Who pinned a message, as the Pinned messages screen names them under it ("Pinned by Lucy",
+ * "Pinned by you"): none when that isn't known (pinned before the backend recorded it, or just
+ * now, here, until the chat's details update).
+ */
+export function pinnedBy(pin: PinDetails | undefined, me: string): PinnedBy | undefined {
+    if (pin?.pinnedBy === undefined) return undefined;
+    return pin.pinnedBy === me ? { kind: "me" } : { kind: "member", userId: pin.pinnedBy };
 }
 
 /** Whether the Pinned messages screen offers Unpin all: to those who can pin, with two or more. */

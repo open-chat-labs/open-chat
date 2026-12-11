@@ -1,4 +1,4 @@
-import type { EventWrapper, Message, MessageContent, UserLookup } from "@client";
+import type { EventWrapper, Message, MessageContent, PinDetails, UserLookup } from "@client";
 import type { PreviewText } from "@src/logic/chats/latestMessagePreview";
 import { describe, expect, test, vi } from "vitest";
 
@@ -11,6 +11,7 @@ import {
     firstLine,
     nextPin,
     offersUnpinAll,
+    pinnedBy,
     pinnedMenuActions,
     pinnedMessage,
     shownDays,
@@ -24,11 +25,21 @@ import {
 
 const none = () => false;
 
+const pinnedAt = (...pins: [number, number, string?][]): Map<number, PinDetails> =>
+    new Map(pins.map(([i, at, by]) => [i, { timestamp: BigInt(at), pinnedBy: by }]));
+
 describe("the strip's pins", () => {
-    test("go newest first, without those waiting to be unpinned", () => {
-        expect(stripOrder(new Set([3, 12, 7]), none)).toEqual([12, 7, 3]);
-        expect(stripOrder([3, 12, 7], (i) => i === 12)).toEqual([7, 3]);
-        expect(stripOrder([], none)).toEqual([]);
+    // #10838 invariant: the strip goes through the pins in the order they were pinned
+    test("go the most recently pinned first, without those waiting to be unpinned", () => {
+        const pins = pinnedAt([3, 300], [12, 100], [7, 200]);
+        expect(stripOrder(new Set([3, 12, 7]), none, pins)).toEqual([3, 7, 12]);
+        expect(stripOrder([3, 12, 7], (i) => i === 3, pins)).toEqual([7, 12]);
+        expect(stripOrder([], none, pins)).toEqual([]);
+    });
+
+    test("put a pin just made here first, and go by the message when no pin's time is known", () => {
+        expect(stripOrder([3, 12, 7], none, pinnedAt([3, 300], [12, 100]))).toEqual([7, 3, 12]);
+        expect(stripOrder([3, 12, 7], none, new Map())).toEqual([12, 7, 3]);
     });
 
     test("keep the pin shown while it's pinned, else show the newest", () => {
@@ -119,6 +130,16 @@ describe("the Pinned messages screen", () => {
         // 4 didn't load (deleted, out of reach); 9 is already waiting to be unpinned
         expect(unpinAllIndexes(new Set([1, 4, 9]), (i) => i === 9).sort()).toEqual([1, 4]);
         expect(unpinAllIndexes([], () => false)).toEqual([]);
+    });
+
+    test("says who pinned each, me or another member, and no one when that isn't known", () => {
+        const pins = pinnedAt([1, 10, "me"], [2, 20, "lucy"], [3, 30]);
+        expect([1, 2, 3, 4].map((i) => pinnedBy(pins.get(i), "me"))).toEqual([
+            { kind: "me" },
+            { kind: "member", userId: "lucy" },
+            undefined,
+            undefined,
+        ]);
     });
 
     test("offers Unpin all to those who can pin, with two pins or more", () => {

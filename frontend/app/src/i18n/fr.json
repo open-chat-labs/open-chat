@@ -2409,7 +2409,9 @@
                 "unpinning": "Désépinglage du message…",
                 "emptyTitle": "Aucun message épinglé",
                 "emptyBody": "Appuyez longuement sur un message de la discussion et choisissez Épingler pour le garder en haut.",
-                "loadFailed": "Impossible de charger les messages épinglés"
+                "loadFailed": "Impossible de charger les messages épinglés",
+                "by": "Épinglé par {name}",
+                "byYou": "Épinglé par vous"
             },
             "latestCall": "Aller au dernier message. Un appel est en cours"
         },

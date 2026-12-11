@@ -2409,7 +2409,9 @@
                 "unpinning": "Đang bỏ ghim tin nhắn…",
                 "emptyTitle": "Không có tin nhắn đã ghim",
                 "emptyBody": "Nhấn giữ một tin nhắn trong cuộc trò chuyện và chọn Ghim để giữ nó ở trên cùng.",
-                "loadFailed": "Không thể tải các tin nhắn đã ghim"
+                "loadFailed": "Không thể tải các tin nhắn đã ghim",
+                "by": "Được ghim bởi {name}",
+                "byYou": "Được ghim bởi bạn"
             },
             "latestCall": "Đi đến tin nhắn mới nhất. Đang có cuộc gọi"
         },

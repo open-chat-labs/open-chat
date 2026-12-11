@@ -1991,11 +1991,19 @@ export type GroupChatDetails = {
     moreMembersAfter?: string;
     blockedUsers: Set<string>;
     invitedUsers: Set<string>;
-    pinnedMessages: Set<number>;
+    // The pinned messages' indexes, each with when it was pinned and by whom
+    pinnedMessages: Map<number, PinDetails>;
     rules: VersionedRules;
     timestamp: bigint;
     bots: InstalledBotDetails[];
     webhooks: WebhookDetails[];
+};
+
+// When a message was pinned and who pinned it. Who isn't known for messages pinned before the
+// backend recorded it, and neither is known from a canister that doesn't send them yet.
+export type PinDetails = {
+    timestamp?: bigint;
+    pinnedBy?: string;
 };
 
 export type GroupChatDetailsUpdates = {
@@ -2004,7 +2012,7 @@ export type GroupChatDetailsUpdates = {
     blockedUsersAdded: Set<string>;
     blockedUsersRemoved: Set<string>;
     pinnedMessagesRemoved: Set<number>;
-    pinnedMessagesAdded: Set<number>;
+    pinnedMessagesAdded: Map<number, PinDetails>;
     rules?: VersionedRules;
     invitedUsers?: Set<string>;
     timestamp: bigint;

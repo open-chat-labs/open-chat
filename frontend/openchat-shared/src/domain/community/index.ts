@@ -62,6 +62,8 @@ export type CommunitySummary = AccessControlled &
         // whether the details already held are still up to date. Undefined if the canister
         // predates it.
         detailsLastUpdated?: bigint;
+        // When the community was created. Undefined if the canister predates sending it.
+        dateCreated?: bigint;
         description: string;
         memberCount: number;
         avatar: DataContent;

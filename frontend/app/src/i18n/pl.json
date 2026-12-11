@@ -2409,7 +2409,9 @@
                 "unpinning": "Odpinanie wiadomości…",
                 "emptyTitle": "Brak przypiętych wiadomości",
                 "emptyBody": "Przytrzymaj wiadomość w czacie i wybierz Przypnij, aby została na górze.",
-                "loadFailed": "Nie udało się wczytać przypiętych wiadomości"
+                "loadFailed": "Nie udało się wczytać przypiętych wiadomości",
+                "by": "Przypięte przez {name}",
+                "byYou": "Przypięte przez Ciebie"
             },
             "latestCall": "Przejdź do ostatniej wiadomości. Trwa rozmowa"
         },

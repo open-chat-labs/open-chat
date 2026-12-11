@@ -74,7 +74,7 @@ function selectGroup(invited: string[]) {
             new Set(),
             new Set(),
             new Set(invited),
-            new Set(),
+            new Map(),
             new Map(),
             new Map(),
             emptyRules(),

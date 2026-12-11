@@ -2409,7 +2409,9 @@
                 "unpinning": "Nachricht wird gelöst…",
                 "emptyTitle": "Keine angehefteten Nachrichten",
                 "emptyBody": "Halte eine Nachricht im Chat gedrückt und wähle Anheften, damit sie oben bleibt.",
-                "loadFailed": "Die angehefteten Nachrichten konnten nicht geladen werden"
+                "loadFailed": "Die angehefteten Nachrichten konnten nicht geladen werden",
+                "by": "Angeheftet von {name}",
+                "byYou": "Von Ihnen angeheftet"
             },
             "latestCall": "Zur neuesten Nachricht. Ein Anruf läuft"
         },

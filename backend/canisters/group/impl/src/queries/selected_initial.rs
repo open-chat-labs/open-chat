@@ -46,6 +46,7 @@ pub(crate) fn selected_initial_impl(args: Args, state: &RuntimeState) -> OCResul
         blocked_users: chat.members.blocked(),
         invited_users: chat.invited_users.user_ids().copied().collect(),
         pinned_messages: chat.pinned_messages(min_visible_message_index),
+        pinned_messages2: chat.pinned_messages2(min_visible_message_index),
         chat_rules: chat.rules.value.clone().into(),
     })
 }
