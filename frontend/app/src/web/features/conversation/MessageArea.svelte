@@ -326,6 +326,7 @@
     import ConfirmDialog from "./ConfirmDialog.svelte";
     import BotCommandDialog from "./BotCommandDialog.svelte";
     import { carriesOutCommand } from "./botCommands";
+    import ProposalSummaryDialog from "./ProposalSummaryDialog.svelte";
     import ProposalVoteDialog from "./ProposalVoteDialog.svelte";
     import {
         proposalPage,
@@ -1818,6 +1819,7 @@
             viewVotes: (m, content) => viewVotes(m, content),
             voteOnProposal: (m, content, adopt) => voteProposal(m, content, adopt),
             openProposal: (content) => window.open(proposalPage(client, content), "_blank", "noopener"),
+            proposalSummary: (content) => (proposalSummary = content),
             expandProposal: (m) => client.toggleProposalFilterMessageExpansion(m.messageId, true),
             // a result card's Play: today's puzzle of its game (?chit=puzzle:<gameId>)
             playPuzzle: (gameId) => openLinked({ kind: "puzzle", gameId }),
@@ -1899,6 +1901,8 @@
     // a vote on a proposal (it shows at once); why it didn't go through, in a dialog or a toast, as
     // the old trees' proposal card said it
     let proposalProblem = $state<ProposalVoteProblem>();
+    // a proposal whose summary is open (its card's Read summary)
+    let proposalSummary = $state<ProposalContent>();
 
     async function voteProposal(msg: Message, content: ProposalContent, adopt: boolean) {
         const result = await voteOnProposal(client, chat.id, msg, content, adopt);
@@ -2520,6 +2524,11 @@
 {/if}
 {#if proposalProblem !== undefined}
     <ProposalVoteDialog problem={proposalProblem} onClose={() => (proposalProblem = undefined)} />
+{/if}
+{#if proposalSummary !== undefined}
+    <ProposalSummaryDialog
+        content={proposalSummary}
+        onClose={() => (proposalSummary = undefined)} />
 {/if}
 {#if removingPreview !== undefined}
     <ConfirmDialog

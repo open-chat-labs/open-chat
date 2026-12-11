@@ -49,6 +49,8 @@ export type MessageHandlers = {
     voteOnProposal?: (msg: Message, content: ProposalContent, adopt: boolean) => void;
     /** A proposal's details: its page on the IC dashboard. */
     openProposal?: (content: ProposalContent) => void;
+    /** A proposal's Read summary: its summary and payload, in the app. None leaves the card without it. */
+    proposalSummary?: (content: ProposalContent) => void;
     /** A collapsed proposal pressed: open it. */
     expandProposal?: (msg: Message) => void;
     /** A daily puzzle result card's Play: today's puzzle of its game. None leaves the card without it. */
@@ -127,6 +129,7 @@ export function withHandlers(
         case "proposal_content": {
             const vote = handlers.voteOnProposal;
             const open = handlers.openProposal;
+            const summary = handlers.proposalSummary;
             const expand = handlers.expandProposal;
             return {
                 ...row.message,
@@ -137,6 +140,7 @@ export function withHandlers(
                               vote(msg, content, side === "adopt"),
                       }),
                 ...(open === undefined ? {} : { onDetails: () => open(content) }),
+                ...(summary === undefined ? {} : { onSummary: () => summary(content) }),
                 ...(expand === undefined ? {} : { onExpand: () => expand(msg) }),
             } as GroupMessage;
         }

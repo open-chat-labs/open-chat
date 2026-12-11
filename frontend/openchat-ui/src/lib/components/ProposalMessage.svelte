@@ -5,7 +5,9 @@
      proposal can also be adopted (not yet executed) or failed (adopted, but its execution failed).
      By hand (2026-12-03, #10803): the stamp is MessageStamp, with a revealed deleted message's bin (`revealed`, `deletedBy`,
      `deletedAt`). No tick: a proposal is never the viewer's own (it has no `side`).
-     By hand (#10809): `collapsed` folds it to one line (its outcome and title), which `onExpand` opens again. -->
+     By hand (#10809): `collapsed` folds it to one line (its outcome and title), which `onExpand` opens again.
+     By hand (2026-12-11): `onSummary` adds Read summary under the title, above the tally and votes, so the reader can
+     read what they're voting on without leaving the app. -->
 <script lang="ts">
   import { useT } from '../i18n';
   import MessageStamp from './MessageStamp.svelte';
@@ -46,6 +48,8 @@
     expandLabel?: string;
     onVote?: (side: Vote) => void;
     onDetails?: () => void;
+    /** Read summary pressed: the host shows the proposal's summary. None leaves the card without it. */
+    onSummary?: () => void;
     /** The folded card pressed: open it. */
     onExpand?: () => void;
   }
@@ -72,6 +76,7 @@
     expandLabel,
     onVote,
     onDetails,
+    onSummary,
     onExpand,
   }: Props = $props();
   const t = useT();
@@ -165,6 +170,9 @@
       {#snippet proposerName()}<span class="proposer">{proposer}</span>{/snippet}
       <span class="byline"><Translate key="ui.proposalMessage.byline" params={{ kind: topic }} proposer={proposerName} /></span>
     </div>
+    {#if onSummary}
+      <span class="summary" onclick={onSummary} onkeydown={keys(onSummary)} role="button" tabindex="0"><span class="summary-icon"></span><span class="summary-label">{t('ui.proposalMessage.summary')}</span><span class="summary-chevron"></span></span>
+    {/if}
     <div class="tally">
       <ThresholdBar
         yes={adopt / 100}
@@ -472,6 +480,40 @@
     font: 600 12.5px/1 var(--font-sans);
     color: var(--ink-2);
     cursor: pointer;
+  }
+
+  .summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 12px 0 14px;
+    border-radius: 6px;
+    background: color-mix(in oklch, var(--accent) 12%, transparent);
+    font: 700 13.5px/1 var(--font-sans);
+    color: var(--accent-bright);
+    cursor: pointer;
+
+    &:hover {
+      background: color-mix(in oklch, var(--accent) 18%, transparent);
+    }
+
+    &:focus-visible {
+      outline: none;
+      @include focus-ring;
+    }
+  }
+
+  .summary-icon {
+    @include icon(file, 15px, $flex: null);
+  }
+
+  .summary-label {
+    flex: 1;
+  }
+
+  .summary-chevron {
+    @include icon(chevron-right, 16px, $flex: null);
   }
 
   .external {

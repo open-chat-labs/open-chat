@@ -248,6 +248,7 @@
     import MessageActions from "./MessageActions.svelte";
     import { nativeMessageOffer } from "./messageMenu.adapter";
     import RulesSheet from "./RulesSheet.svelte";
+    import ProposalSummarySheet from "./ProposalSummarySheet.svelte";
     import ProposalVoteSheet from "./ProposalVoteSheet.svelte";
     import ProfileSheet, { type ProfilePerson } from "../details/ProfileSheet.svelte";
     import { blockFromProfile, memberRemovalKey } from "../details/profileBlock";
@@ -1542,6 +1543,8 @@
     // a vote on a proposal (it shows at once; the card offers it only where the reader may vote);
     // why it didn't go through, in a sheet or a toast, as the web's MessageArea says it
     let proposalProblem = $state<ProposalVoteProblem>();
+    // a proposal whose summary is open (its card's Read summary)
+    let proposalSummary = $state<ProposalContent>();
     useOverlay(
         overlays,
         () => proposalProblem !== undefined,
@@ -1571,6 +1574,7 @@
         voice,
         voteOnProposal: voteProposal,
         openProposal: (content) => window.open(proposalPage(client, content), "_blank", "noopener"),
+        proposalSummary: (content) => (proposalSummary = content),
         // a result card's Play: today's puzzle of its game, pushed over the conversation (N11)
         playPuzzle: (gameId) => context.push({ kind: "daily_puzzle", gameId }),
     };
@@ -2224,6 +2228,7 @@
 <RulesSheet shown={selected && context.onTop()} {overlays} />
 
 <ProposalVoteSheet problem={proposalProblem} onClose={() => (proposalProblem = undefined)} />
+<ProposalSummarySheet content={proposalSummary} onClose={() => (proposalSummary = undefined)} />
 
 <ProfileSheet
     person={profile}
