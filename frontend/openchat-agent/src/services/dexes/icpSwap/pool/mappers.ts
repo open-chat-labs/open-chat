@@ -28,13 +28,16 @@ export function quoteResponse(candid: ApiNatResult, outputTokenFee: bigint): big
 // Rollbar #31881 - so that one message is a decline too. So are the pool refusing a swap of this
 // size or direction: `preswap "price limit out of bound"` (its price is at the edge of its range,
 // with no liquidity that way) or "The maximum amount of input tokens is N" (Rollbar #31905).
-// Neither clears on a retry seconds later. Anything else keeps throwing, which keeps
-// executeQuery's retries for a pool that is genuinely struggling.
+// So is a pool ICPSwap has put in "withdraw-only mode" (Rollbar #32219), which takes no swaps at
+// all until ICPSwap lifts it. None of these clears on a retry seconds later. Anything else keeps
+// throwing, which keeps executeQuery's retries for a pool that is genuinely struggling.
 function isDecline(err: ApiQuoteError): boolean {
     if ("InsufficientFunds" in err || "UnsupportedToken" in err) return true;
     return (
         "InternalError" in err &&
-        /too small|price limit out of bound|maximum amount of input tokens/i.test(err.InternalError)
+        /too small|price limit out of bound|maximum amount of input tokens|withdraw-only mode/i.test(
+            err.InternalError,
+        )
     );
 }
 
