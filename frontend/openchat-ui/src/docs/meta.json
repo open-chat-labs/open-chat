@@ -20842,6 +20842,17 @@
         "doc": ""
       },
       {
+        "name": "onSummary",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Read summary pressed: the host shows the proposal's summary. None leaves the card without it."
+      },
+      {
         "name": "onExpand",
         "type": "() => void",
         "default": null,
