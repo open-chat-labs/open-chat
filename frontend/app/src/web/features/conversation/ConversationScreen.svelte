@@ -38,8 +38,7 @@
     import {
         headerMenuItems,
         headerSearchStatus,
-        moderationMenuItems,
-        proposalFiltersItem,
+        readonlyMenuItems,
     } from "./conversation.adapter";
     import MessageArea from "./MessageArea.svelte";
     import { ChatSearch } from "@src/logic/conversation/chatSearch.svelte";
@@ -130,13 +129,12 @@
             client.unreadPinned(chat.id, chat.dateLastPinned)
         );
     });
-    // a preview (read only) has no menu, but a proposals chat's filters and a platform moderator's
-    // items (freeze), as the old preview footer's button
+    // a preview (read only) has a reduced menu (readonlyMenuItems)
     const menuItems = $derived(
         withFilters === undefined
             ? []
             : readonly
-              ? [...proposalFiltersItem(withFilters), ...moderationMenuItems(withFilters)]
+              ? readonlyMenuItems(withFilters)
               : headerMenuItems(withFilters),
     );
 

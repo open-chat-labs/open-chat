@@ -1,5 +1,6 @@
 import {
     defaultChat,
+    ROLE_NONE,
     selectedChatIdStore,
     selectedCommunitySummaryStore,
     type CommunityIdentifier,
@@ -32,6 +33,7 @@ export function communityMenuItems(
 ): (MenuItem & { id: string })[] {
     return communityHeaderMenu({
         ...communityMenuPermissions(client, community),
+        member: community.membership.role !== ROLE_NONE,
         canManageUserGroups: communityDetailsPermissions(client, community, anon)
             .canManageUserGroups,
         moderation: platformModerator ? { frozen: community.frozen } : undefined,

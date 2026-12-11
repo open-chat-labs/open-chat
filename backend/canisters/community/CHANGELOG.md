@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+### Fixed
+
+- A channel's rules can be read with the community's invite code before joining a private community ([#10967](https://github.com/open-chat-labs/open-chat/pull/10967))
+
 ## [[2.0.2254](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2254-community)] - 2026-12-08
 
 ### Changed

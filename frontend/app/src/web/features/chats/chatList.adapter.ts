@@ -22,6 +22,8 @@ export type ChatListPanelRow = ComponentProps<typeof ChatListPanel>["rows"][numb
 const icon = (name: string) => `var(--icon-${name}) center/contain no-repeat`;
 
 export type CommunityHeaderMenuState = CommunityMenuPermissions & {
+    /** A member, not someone previewing the community (whose menu is Members only). */
+    member: boolean;
     canManageUserGroups: boolean;
     /**
      * A platform moderator's Freeze or Unfreeze community (the old desktop menu's), with whether
@@ -45,6 +47,11 @@ export function communityHeaderMenu(
     const items: (MenuItem & { id: string })[] = [
         { id: "members", label: "ui.chatListHeader.members", mask: icon("users") },
     ];
+    // the design's preview mode: "header menus reduced", a preview's to Members
+    if (!state.member) {
+        items.push(...communityModerationItems(state));
+        return items;
+    }
     if (state.canInvite) {
         items.push({ id: "invite", label: "ui.chatListHeader.invite", mask: icon("invite") });
     }
@@ -93,16 +100,25 @@ export function communityHeaderMenu(
             variant: "danger",
         });
     }
-    if (state.moderation !== undefined) {
-        const { frozen } = state.moderation;
-        items.push({
+    items.push(...communityModerationItems(state));
+    return items;
+}
+
+/** A platform moderator's Freeze or Unfreeze community; none for anyone else. */
+function communityModerationItems({
+    moderation,
+    label,
+}: CommunityHeaderMenuState): (MenuItem & { id: string })[] {
+    if (moderation === undefined) return [];
+    const { frozen } = moderation;
+    return [
+        {
             id: frozen ? "unfreezeCommunity" : "freezeCommunity",
             label: label(freezeLabel("community", frozen).key),
             mask: icon(frozen ? "lock-open" : "lock"),
             variant: frozen ? "regular" : "danger",
-        });
-    }
-    return items;
+        },
+    ];
 }
 
 /**

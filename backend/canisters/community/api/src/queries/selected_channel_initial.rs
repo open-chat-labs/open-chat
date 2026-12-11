@@ -13,6 +13,9 @@ pub struct Args {
     // at 1000) in addition to every owner, admin and moderator. The rest can be got from
     // `channel_members`.
     pub max_members: Option<u32>,
+    // The community's invite code, which lets a non-member of a private community read a channel's
+    // details (and so its rules) before joining
+    pub invite_code: Option<u64>,
 }
 
 #[ts_export(community, selected_channel_initial)]
