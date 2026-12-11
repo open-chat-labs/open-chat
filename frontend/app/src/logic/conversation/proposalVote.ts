@@ -89,6 +89,20 @@ export function proposalVoteResult(
     }
 }
 
+// what a motion's payload renders as when it says nothing more than its summary
+const EMPTY_MOTION_PAYLOAD = "# Motion Proposal:\n## Motion Text:\n\n";
+
+/**
+ * The proposal's payload, as markdown, where it says anything: none when it's missing, empty or
+ * a motion's bare template, which the old cards never showed.
+ */
+export function proposalPayload(content: ProposalContent): string | undefined {
+    const payload = content.proposal.payloadTextRendering;
+    return payload === undefined || payload === EMPTY_MOTION_PAYLOAD || payload.length === 0
+        ? undefined
+        : payload;
+}
+
 /** The proposal's page on the IC dashboard (its summary, payload and votes). */
 export function proposalPage(
     client: Pick<OpenChat, "tryGetNervousSystem">,

@@ -2860,6 +2860,7 @@
       "reject": "Reject",
       "rejected": "Rejected",
       "rejectShort": "reject",
+      "summary": "Read summary",
       "tally": "{adopt}% adopt, {reject}% reject",
       "votedAdopt": "You voted to adopt",
       "votedReject": "You voted to reject",

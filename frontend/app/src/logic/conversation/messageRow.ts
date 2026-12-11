@@ -1160,8 +1160,8 @@ function pollMessage(
  * ends (`minYesPercentageOfTotal`) and to pass at once (`minYesPercentageOfExercised`), how long
  * voting has left, and the reader's vote (cast this session, else the proposal's own). Adopt and
  * Reject until its deadline, whatever its outcome (`proposalVoting`), while the reader hasn't voted
- * and the chat isn't read-only, as the old cards. Its summary and payload are on its page
- * (Proposal details), not on the card.
+ * and the chat isn't read-only, as the old cards. Its summary and payload open from the card (Read
+ * summary, the screen's dialog or sheet), and in full on its page (Proposal details).
  */
 function proposalMessage(
     msg: Message,
