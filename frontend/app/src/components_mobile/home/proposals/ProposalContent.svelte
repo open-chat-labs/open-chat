@@ -38,6 +38,7 @@
     import { copyToClipboard } from "../../../utils/urls";
     import Translatable from "@shared_components/Translatable.svelte";
     import Markdown from "@src/core/Markdown.svelte";
+    import { proposalPayload } from "@src/logic/conversation/proposalVote";
     import ProposalVoteButton from "./ProposalVoteButton.svelte";
     import ProposalVotingProgress from "./ProposalVotingProgress.svelte";
     import ProposalStatusLabel from "./ProposalStatusLabel.svelte";
@@ -65,7 +66,6 @@
     }: Props = $props();
 
     const client = getContext<OpenChat>("client");
-    const EMPTY_MOTION_PAYLOAD = "# Motion Proposal:\n## Motion Text:\n\n";
 
     const dashboardUrl = "https://dashboard.internetcomputer.org";
     let showNeuronInfo = $state(false);
@@ -99,10 +99,8 @@
     let disable = $derived(readonly || reply || votingEnded);
     let votingDisabled = $derived(voteStatus !== undefined || disable);
     let typeValue = $derived(getProposalTopicLabel(content, $proposalTopicsStore));
-    let payload = $derived(content.proposal.payloadTextRendering);
-    let payloadEmpty = $derived(
-        payload === undefined || payload === EMPTY_MOTION_PAYLOAD || payload.length === 0,
-    );
+    let payload = $derived(proposalPayload(content));
+    let payloadEmpty = $derived(payload === undefined);
 
     // Certain SNS proposal actions are considered "critical" and use higher
     // voting thresholds. Keep this list in sync with the SNS governance
