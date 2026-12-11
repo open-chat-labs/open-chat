@@ -11,7 +11,7 @@ pub struct PinnedMessageInternal {
     pub pinned_by: Option<UserId>,
 }
 
-// TODO remove once released: state from before the pinner was recorded holds the pinned messages
+// TODO remove (#10971): state from before the pinner was recorded holds the pinned messages
 // as (timestamp, message index) pairs
 #[derive(Deserialize)]
 #[serde(untagged)]

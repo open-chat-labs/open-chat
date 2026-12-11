@@ -2826,7 +2826,7 @@ export function groupDetailsSuccess(
 
 // The pinned messages with when and by whom each was pinned (`pinned_messages2`), or only their
 // indexes from a canister that doesn't send those yet. TODO(tidy): only `pinned_messages2` once
-// every canister sends it (#10838)
+// every canister sends it (#10971)
 function pinnedMessages(
     withDetails: TPinnedMessage[] | undefined,
     indexes: number[] | undefined,
