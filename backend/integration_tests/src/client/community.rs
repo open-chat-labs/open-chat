@@ -559,6 +559,7 @@ pub mod happy_path {
             &community_canister::selected_channel_initial::Args {
                 channel_id,
                 max_members: None,
+                invite_code: None,
             },
         );
 

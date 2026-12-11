@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use std::ops::Deref;
 use test_case::test_case;
 use testing::rng::random_string;
-use types::{AccessGate, CommunityId, Empty, MessageContent};
+use types::{AccessGate, CommunityId, Empty, MessageContent, Rules};
 
 #[test]
 fn join_public_community_succeeds() {
@@ -137,6 +137,95 @@ fn join_private_community_using_invite_code_succeeds() {
     ));
 
     wait_for_community_membership(env, &user2, community_id);
+}
+
+// Invariant (#10816): `selected_channel_initial` with a valid invite code returns a channel's rules
+// to a non-member of a private community; without one it still refuses. The community's invite code
+// never opens a private channel
+#[test]
+fn channel_rules_readable_before_joining_private_community_using_invite_code() {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let TestData {
+        user1,
+        user2,
+        community_id,
+    } = init_test_data(env, canister_ids, *controller, false);
+
+    let rules_text = random_string();
+    let create_channel = |env: &mut PocketIc, is_public: bool| match client::community::create_channel(
+        env,
+        user1.principal,
+        community_id.into(),
+        &community_canister::create_channel::Args {
+            is_public,
+            name: random_string(),
+            description: String::new(),
+            rules: Rules {
+                text: rules_text.clone(),
+                enabled: true,
+            },
+            subtype: None,
+            avatar: None,
+            history_visible_to_new_joiners: true,
+            messages_visible_to_non_members: None,
+            permissions_v2: None,
+            events_ttl: None,
+            gate_config: None,
+            external_url: None,
+        },
+    ) {
+        community_canister::create_channel::Response::Success(result) => result.channel_id,
+        response => panic!("'create_channel' error: {response:?}"),
+    };
+    let channel_id = create_channel(env, true);
+    let private_channel_id = create_channel(env, false);
+
+    let invite_code = match client::community::enable_invite_code(env, user1.principal, community_id.into(), &Empty {}) {
+        community_canister::enable_invite_code::Response::Success(result) => result.code,
+        response => panic!("'enable_invite_code' error: {response:?}"),
+    };
+
+    let read_channel = |env: &mut PocketIc, channel_id, invite_code: Option<u64>| {
+        client::community::selected_channel_initial(
+            env,
+            user2.principal,
+            community_id.into(),
+            &community_canister::selected_channel_initial::Args {
+                channel_id,
+                max_members: Some(0),
+                invite_code,
+            },
+        )
+    };
+
+    let read = |env: &mut PocketIc, invite_code: Option<u64>| read_channel(env, channel_id, invite_code);
+
+    let response = read(env, None);
+    assert!(
+        matches!(response, community_canister::selected_channel_initial::Response::Error(_)),
+        "{response:?}"
+    );
+
+    match read(env, Some(invite_code)) {
+        community_canister::selected_channel_initial::Response::Success(result) => {
+            assert_eq!(result.chat_rules.text, rules_text);
+            assert!(result.chat_rules.enabled);
+        }
+        response => panic!("'selected_channel_initial' error: {response:?}"),
+    }
+
+    let response = read_channel(env, private_channel_id, Some(invite_code));
+    assert!(
+        matches!(response, community_canister::selected_channel_initial::Response::Error(_)),
+        "{response:?}"
+    );
 }
 
 #[test]

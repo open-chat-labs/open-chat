@@ -139,6 +139,7 @@ describe("a community's header menu", () => {
         moderation?: { frozen: boolean },
     ) =>
         communityHeaderMenu({
+            member: true,
             canLeave: true,
             canDelete: false,
             canEdit: true,
@@ -175,5 +176,24 @@ describe("a community's header menu", () => {
         expect(ids(can).some((id) => id.includes("reeze"))).toBe(false);
         expect(ids(can, { frozen: false }).at(-1)).toBe("freezeCommunity");
         expect(ids(can, { frozen: true }).at(-1)).toBe("unfreezeCommunity");
+    });
+
+    // #10816 invariant 2: a community the user is only previewing offers Members, and a platform
+    // moderator's Freeze, nothing else
+    test("offers someone previewing it Members only", () => {
+        const preview = (moderation?: { frozen: boolean }) =>
+            communityHeaderMenu({
+                member: false,
+                canLeave: false,
+                canDelete: false,
+                canEdit: false,
+                canInvite: false,
+                canCreateChannel: false,
+                canManageUserGroups: false,
+                moderation,
+                label: (key) => key,
+            }).map((item) => item.id);
+        expect(preview()).toEqual(["members"]);
+        expect(preview({ frozen: false })).toEqual(["members", "freezeCommunity"]);
     });
 });

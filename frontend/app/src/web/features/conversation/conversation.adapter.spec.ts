@@ -4,6 +4,7 @@ import {
     headerSearchStatus,
     messageMenuItems,
     moderationMenuItems,
+    readonlyMenuItems,
     type HeaderMenuState,
 } from "./conversation.adapter";
 
@@ -110,7 +111,7 @@ describe("the header menu's moderator items", () => {
         });
     });
 
-    test("are all a preview's menu has, and none for anyone else", () => {
+    test("are a platform moderator's only", () => {
         expect(
             moderationMenuItems(state([{ action: "unfreeze", label: "Unfreeze group" }])).map(
                 (i) => [i.id, i.variant],
@@ -118,6 +119,17 @@ describe("the header menu's moderator items", () => {
         ).toEqual([["unfreeze", "regular"]]);
         expect(moderationMenuItems(state([]))).toEqual([]);
         expect(headerMenuItems(state([])).some((i) => i.id.includes("reeze"))).toBe(false);
+    });
+
+    // #10816 invariant 3: a read-only chat's menu (a preview's) offers a group's or channel's Copy
+    // link and a moderator's items, nothing that needs the user to be in the chat
+    test("with Copy link, are all a read-only group's menu has", () => {
+        const freeze = state([{ action: "freeze", label: "Freeze group" }]);
+        expect(readonlyMenuItems(freeze).map((i) => i.id)).toEqual(["copyUrl", "freeze"]);
+        expect(readonlyMenuItems({ ...freeze, kind: "channel", moderation: [] })).toEqual([
+            expect.objectContaining({ id: "copyUrl" }),
+        ]);
+        expect(readonlyMenuItems({ ...freeze, kind: "user", moderation: [] })).toEqual([]);
     });
 });
 

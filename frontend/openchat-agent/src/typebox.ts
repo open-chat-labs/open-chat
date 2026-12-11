@@ -3410,6 +3410,7 @@ export type CommunitySelectedChannelInitialArgs = Static<
 export const CommunitySelectedChannelInitialArgs = /* @__PURE__ */ Type.Object({
     channel_id: ChannelId,
     max_members: Type.Optional(Type.Number()),
+    invite_code: Type.Optional(Type.BigInt()),
 });
 
 export type CommunityInviteCodeSuccessResult = Static<typeof CommunityInviteCodeSuccessResult>;

@@ -257,6 +257,7 @@ fn community_and_channel_members_are_returned_a_page_at_a_time() {
         &community_canister::selected_channel_initial::Args {
             channel_id,
             max_members: Some(3),
+            invite_code: None,
         },
     ) else {
         panic!("'selected_channel_initial' failed");
