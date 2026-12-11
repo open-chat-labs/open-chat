@@ -40,6 +40,12 @@ describe("ICPSwap quoteResponse", () => {
         ).toBeUndefined();
     });
 
+    test("a pool in withdraw-only mode is a decline (the payload behind Rollbar #32219)", () => {
+        expect(
+            quoteResponse({ err: { InternalError: "Pool is in withdraw-only mode" } }, 10n),
+        ).toBeUndefined();
+    });
+
     test("any other InternalError, and CommonError, still throw so they are retried", () => {
         expect(() => quoteResponse({ err: { InternalError: "pool is paused" } }, 10n)).toThrow(
             /Unable to get quote/,
