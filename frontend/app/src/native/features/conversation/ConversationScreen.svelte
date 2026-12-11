@@ -57,6 +57,7 @@
         selectedChatExpandedDeletedMessageStore,
         selectedChatIdStore,
         selectedChatPinnedMessagesStore,
+        selectedChatPinsStore,
         selectedChatSummaryStore,
         selectedChatWebhooksStore,
         selectedCommunitySummaryStore,
@@ -864,7 +865,7 @@
             selected,
             multiUserId === undefined
                 ? []
-                : stripOrder($selectedChatPinnedMessagesStore, pinHidden),
+                : stripOrder($selectedChatPinnedMessagesStore, pinHidden, $selectedChatPinsStore),
         ),
     );
     // the pinned messages loaded, by index

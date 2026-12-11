@@ -2409,7 +2409,9 @@
                 "unpinning": "Desfijando mensaje…",
                 "emptyTitle": "No hay mensajes fijados",
                 "emptyBody": "Mantén pulsado un mensaje del chat y elige Fijar para tenerlo arriba.",
-                "loadFailed": "No se pudieron cargar los mensajes fijados"
+                "loadFailed": "No se pudieron cargar los mensajes fijados",
+                "by": "Fijado por {name}",
+                "byYou": "Fijado por ti"
             },
             "latestCall": "Ir al último mensaje. Hay una llamada en curso"
         },

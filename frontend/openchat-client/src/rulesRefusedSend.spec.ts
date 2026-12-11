@@ -133,6 +133,7 @@ function detailsWithRules(timestamp: bigint, chatRules: VersionedRules): GroupCh
         blockedUsers: new Set(),
         invitedUsers: new Set(),
         pinnedMessages: new Set(),
+        pins: new Map(),
         rules: chatRules,
         timestamp,
         bots: [],

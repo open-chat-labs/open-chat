@@ -25,6 +25,7 @@
         messageReadByThem,
         routeForMessage,
         selectedChatPinnedMessagesStore,
+        selectedChatPinsStore,
         selectedChatSummaryStore,
         selectedChatWebhooksStore,
         revealedDeletionsStore,
@@ -77,6 +78,7 @@
     import { conversationPins, requestJump } from "./jumpRequests";
     import {
         offersUnpinAll,
+        pinnedBy,
         pinnedMenuActions,
         pinnedMessage,
         shownDays,
@@ -357,32 +359,53 @@
                                 ? ({ ...row.message, body } as GroupMessage)
                                 : row.message,
                         )}
+                        {@const by = pinnedBy(
+                            $selectedChatPinsStore.get(evt.event.messageIndex),
+                            me,
+                        )}
                         <div class="pin" class:sent={!received} class:room={!canPin}>
-                            <!-- a tap goes to it (the long-press is its menu) -->
-                            <div
-                                class="bubble"
-                                role="button"
-                                tabindex="0"
-                                onclick={(e) => tapped(e, evt)}
-                                onkeydown={(e) => e.key === "Enter" && goTo(evt)}
-                            >
-                                <MessageGroup
-                                    compactGifs
-                                    side={row.side}
-                                    senderName={row.senderName}
-                                    color={row.color}
-                                    avatarUrl={row.avatarUrl}
-                                    showAvatar={group && received}
-                                    showName={group && received}
-                                    botBadge={sentByBot(evt.event) ? $_("bots.badge") : undefined}
-                                    avatarSize={28}
-                                    mirror
-                                    hoverBar={false}
-                                    pressVibration={false}
-                                    pressScale
-                                    onMessageMenu={(_, pos) => openMenu(evt, pos.el, row.side)}
-                                    messages={[message]}
-                                />
+                            <div class="column">
+                                <!-- a tap goes to it (the long-press is its menu) -->
+                                <div
+                                    class="bubble"
+                                    role="button"
+                                    tabindex="0"
+                                    onclick={(e) => tapped(e, evt)}
+                                    onkeydown={(e) => e.key === "Enter" && goTo(evt)}
+                                >
+                                    <MessageGroup
+                                        compactGifs
+                                        side={row.side}
+                                        senderName={row.senderName}
+                                        color={row.color}
+                                        avatarUrl={row.avatarUrl}
+                                        showAvatar={group && received}
+                                        showName={group && received}
+                                        botBadge={sentByBot(evt.event)
+                                            ? $_("bots.badge")
+                                            : undefined}
+                                        avatarSize={28}
+                                        mirror
+                                        hoverBar={false}
+                                        pressVibration={false}
+                                        pressScale
+                                        onMessageMenu={(_, pos) => openMenu(evt, pos.el, row.side)}
+                                        messages={[message]}
+                                    />
+                                </div>
+                                {#if by !== undefined}
+                                    <span class="by" class:indent={group && received}>
+                                        <span
+                                            class="by-icon"
+                                            style:mask="var(--icon-pin) center/contain no-repeat"
+                                        ></span>
+                                        {by.kind === "me"
+                                            ? $_("native.conversation.pinned.byYou")
+                                            : $_("native.conversation.pinned.by", {
+                                                  values: { name: ctx.userName(by.userId) },
+                                              })}
+                                    </span>
+                                {/if}
                             </div>
                             {#if canPin}
                                 <button
@@ -541,7 +564,41 @@
         }
     }
 
-    // as wide as the bubble, so the button sits beside it
+    // the bubble with "Pinned by" under it, as wide as the bubble, so the button sits beside it
+    .column {
+        flex: 0 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+
+        .sent & {
+            align-items: flex-end;
+        }
+    }
+
+    // pin icon 11px + 500 11.5px ink-4 (04), under the bubble, past a received one's avatar
+    .by {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding-inline: var(--space-4);
+        font: var(--weight-medium) text-size(11.5px) / 1.2 var(--font-sans);
+        color: var(--ink-4);
+
+        &.indent {
+            padding-inline-start: calc(28px + 8px + var(--space-4));
+        }
+    }
+
+    .by-icon {
+        flex: none;
+        width: 11px;
+        height: 11px;
+        background: currentColor;
+    }
+
     .bubble {
         flex: 0 1 auto;
         min-width: 0;

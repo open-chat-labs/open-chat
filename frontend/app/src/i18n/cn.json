@@ -2409,7 +2409,9 @@
                 "unpinning": "正在取消置顶…",
                 "emptyTitle": "没有置顶消息",
                 "emptyBody": "在聊天中长按一条消息并选择“固定”，即可将其保持在顶部。",
-                "loadFailed": "无法加载置顶消息"
+                "loadFailed": "无法加载置顶消息",
+                "by": "由 {name} 置顶",
+                "byYou": "由您置顶"
             },
             "latestCall": "转到最新消息。通话进行中"
         },

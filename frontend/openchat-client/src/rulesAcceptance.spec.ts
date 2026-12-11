@@ -255,6 +255,7 @@ describe("accepting the rules before sending a message", () => {
                         blockedUsers: new Set(),
                         invitedUsers: new Set(),
                         pinnedMessages: new Set(),
+                        pins: new Map(),
                         rules: channelRules,
                         timestamp: 1n,
                         bots: [],

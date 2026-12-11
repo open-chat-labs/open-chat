@@ -366,6 +366,7 @@ impl RuntimeState {
             local_user_index_canister_id: self.data.local_user_index_canister_id,
             last_updated,
             details_last_updated: data.details_last_updated(),
+            date_created: data.date_created,
             name: data.name.value.clone(),
             description: data.description.value.clone(),
             avatar_id: Document::id(&data.avatar),

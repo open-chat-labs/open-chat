@@ -74,6 +74,7 @@ import type {
     P2PSwapStatus,
     PendingCryptocurrencyTransfer,
     PermissionRole,
+    PinDetails,
     PinMessageResponse,
     PollConfig,
     PollContent,
@@ -158,6 +159,7 @@ import type {
     BotCommandParamType as ApiCommandParamType,
     BotPermissions as ApiExternalBotPermissions,
     InstalledBotDetails as ApiInstalledBotDetails,
+    PinnedMessage as TPinnedMessage,
     WebhookDetails as ApiWebhookDetails,
     BotCommandArg,
     BotDataEncoding,
@@ -2532,6 +2534,7 @@ export function communitySummary(value: TCommunityCanisterCommunitySummary): Com
         latestEventIndex: value.latest_event_index,
         lastUpdated: value.last_updated,
         detailsLastUpdated: value.details_last_updated,
+        dateCreated: value.date_created,
         metrics: chatMetrics(value.metrics),
         avatar: {
             blobReference: mapOptional(value.avatar_id, (blobId) => ({
@@ -2812,6 +2815,7 @@ export function groupDetailsSuccess(
         blockedUsers: new Set(value.blocked_users?.map(principalBytesToString) ?? []),
         invitedUsers: new Set(value.invited_users?.map(principalBytesToString) ?? []),
         pinnedMessages: new Set(value.pinned_messages ?? []),
+        pins: pinDetails(value.pins),
         rules: value.chat_rules ?? emptyRules(),
         timestamp: value.timestamp,
         bots: bots?.map(installedBotDetails) ?? [],
@@ -2819,6 +2823,15 @@ export function groupDetailsSuccess(
             value.webhooks?.map((v) => webhookDetails(v, blobUrlPattern, canisterId, channelId)) ??
             [],
     };
+}
+
+function pinDetails(pins: TPinnedMessage[] | undefined): Map<number, PinDetails> {
+    return new Map(
+        (pins ?? []).map((p) => [
+            p.message_index,
+            { timestamp: p.timestamp, pinnedBy: mapOptional(p.pinned_by, principalBytesToString) },
+        ]),
+    );
 }
 
 // The members of a group or channel, of whom those whose details are all the defaults are returned
@@ -2868,6 +2881,7 @@ export function groupDetailsUpdatesResponse(
                 ),
                 pinnedMessagesAdded: new Set(value.Success.pinned_messages_added),
                 pinnedMessagesRemoved: new Set(value.Success.pinned_messages_removed),
+                pinsAdded: pinDetails(value.Success.pins_added),
                 rules: value.Success.chat_rules,
                 invitedUsers: mapOptional(
                     value.Success.invited_users,

@@ -280,7 +280,20 @@ pub struct SelectedGroupUpdates {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<MessageIndex>>", optional)]
     pub pinned_messages_removed: Vec<MessageIndex>,
+    // `pinned_messages_added` with when each was pinned and by whom
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<PinnedMessage>>", optional)]
+    pub pins_added: Vec<PinnedMessage>,
     pub chat_rules: Option<VersionedRules>,
+}
+
+#[ts_export]
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct PinnedMessage {
+    pub message_index: MessageIndex,
+    pub timestamp: TimestampMillis,
+    // Not recorded for messages pinned before the pinner was
+    pub pinned_by: Option<UserId>,
 }
 
 impl SelectedGroupUpdates {

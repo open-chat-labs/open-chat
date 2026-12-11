@@ -3,6 +3,7 @@ import {
     type ChatIdentifier,
     type GrantedBotPermissions,
     type Member,
+    type PinDetails,
     type ReadonlyMap,
     type ReadonlySet,
     type VersionedRules,
@@ -25,6 +26,8 @@ export class ChatDetailsState {
         // Set if not all of the members are held, to the user id after which those not in the
         // first page start
         public moreMembersAfter: string | undefined = undefined,
+        // When each pinned message was pinned and by whom, for those the backend sends it for
+        public pins: ReadonlyMap<number, PinDetails> = new Map(),
     ) {}
 
     // These details with members added who have been looked up, or undefined if there are none to
@@ -46,6 +49,7 @@ export class ChatDetailsState {
             this.webhooks,
             this.rules,
             this.moreMembersAfter,
+            this.pins,
         );
     }
 }

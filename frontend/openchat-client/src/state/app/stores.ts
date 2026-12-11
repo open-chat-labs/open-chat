@@ -23,6 +23,7 @@ import {
     messageContextsEqual,
     MessageMap,
     ModerationFlags,
+    type PinDetails,
     PremiumItem,
     SafeMap,
     videoCallsInProgressForChats,
@@ -821,6 +822,13 @@ export const selectedChatPinnedMessagesStore = derived(
         if (chat === undefined) return new Set() as ReadonlySet<number>;
         return pinnedMessages.get(chat.chatId)?.apply(chat.pinnedMessages) ?? chat.pinnedMessages;
     },
+    notEq,
+);
+// When each of the selected chat's pinned messages was pinned and by whom, for those the backend
+// sends it for (not a pin made here until the chat's details next update)
+export const selectedChatPinsStore = derived(
+    selectedServerChatStore,
+    (chat) => chat?.pins ?? (new Map() as ReadonlyMap<number, PinDetails>),
     notEq,
 );
 export const selectedChatInvitedUsersStore = derived(

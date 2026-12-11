@@ -15,6 +15,7 @@ import type {
     Member,
     Mention,
     Metrics,
+    PinDetails,
     ThreadSyncDetails,
     UpdatedEvent,
     UserCanisterGroupChatSummary,
@@ -157,6 +158,7 @@ export function mergeGroupChatDetails(
             updates.pinnedMessagesAdded,
             updates.pinnedMessagesRemoved,
         ),
+        pins: mergePins(previous.pins, updates.pinsAdded, updates.pinnedMessagesRemoved),
         rules: updates.rules ?? previous.rules,
         bots: mergeThings(
             (b) => b.id,
@@ -179,6 +181,16 @@ function mergePinnedMessages(
 ): Set<number> {
     removed.forEach((m) => current.delete(m));
     added.forEach((m) => current.add(m));
+    return current;
+}
+
+function mergePins(
+    current: Map<number, PinDetails>,
+    added: Map<number, PinDetails>,
+    removed: Set<number>,
+): Map<number, PinDetails> {
+    removed.forEach((m) => current.delete(m));
+    added.forEach((pin, m) => current.set(m, pin));
     return current;
 }
 

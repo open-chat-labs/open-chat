@@ -2409,7 +2409,9 @@
                 "unpinning": "Sblocco del messaggio…",
                 "emptyTitle": "Nessun messaggio fissato",
                 "emptyBody": "Tieni premuto un messaggio nella chat e scegli Fissa per tenerlo in alto.",
-                "loadFailed": "Impossibile caricare i messaggi fissati"
+                "loadFailed": "Impossibile caricare i messaggi fissati",
+                "by": "Fissato da {name}",
+                "byYou": "Fissato da te"
             },
             "latestCall": "Vai all'ultimo messaggio. È in corso una chiamata"
         },

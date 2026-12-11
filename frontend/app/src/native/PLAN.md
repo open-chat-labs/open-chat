@@ -102,9 +102,10 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   chat draws them, oldest first by day, the pin button and a long-press's Go to message and
   Unpin, Unpin all in ⋯ after a confirmation, the empty state), and Pin / Unpin in a message's
   long-press menu, each with Undo; on the shared `logic/pinned` loader (the web's and the old
-  panels'). Not built: pinning in DMs (the backend has no pins in direct chats), "Pinned by" and
-  the pins' order by when they were pinned (the backend sends neither). What it left is in
-  #10838 and GAPS.md ("Pinned messages in DMs", "Pinned messages from a chat's details").
+  panels'). "Pinned by" under each pin, and the strip going by when they were pinned, came with
+  #10838 (no name for a pin made before the backend recorded who pinned it). Not built: pinning
+  in DMs (the backend has no pins in direct chats); see GAPS.md ("Pinned messages in DMs",
+  "Pinned messages from a chat's details").
 - **Built:** N7's group settings pages and Create group
   ([#10373](https://github.com/open-chat-labs/open-chat/issues/10373)), to the plan's 11: Edit
   group (the photo, name, description and the Settings card: Public, Message history,

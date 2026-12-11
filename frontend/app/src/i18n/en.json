@@ -2317,7 +2317,9 @@
                 "unpinning": "Unpinning message…",
                 "emptyTitle": "No pinned messages",
                 "emptyBody": "Long-press a message in the chat and choose Pin to keep it at the top.",
-                "loadFailed": "Couldn't load the pinned messages"
+                "loadFailed": "Couldn't load the pinned messages",
+                "by": "Pinned by {name}",
+                "byYou": "Pinned by you"
             },
             "latestCall": "Go to latest message. A call is in progress"
         },

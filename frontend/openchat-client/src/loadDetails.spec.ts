@@ -146,6 +146,7 @@ function chatDetails(timestamp: bigint, members: Member[]): GroupChatDetailsResp
         blockedUsers: new Set(),
         invitedUsers: new Set(),
         pinnedMessages: new Set(),
+        pins: new Map(),
         rules: { text: "", enabled: false, version: 0 },
         timestamp,
         bots: [],

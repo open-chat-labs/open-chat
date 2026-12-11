@@ -111,6 +111,7 @@ export function mergeCommunityUpdates(
             latestEventIndex: c?.latestEventIndex ?? community.latestEventIndex,
             lastUpdated: c?.lastUpdated ?? community.lastUpdated,
             detailsLastUpdated: c?.detailsLastUpdated ?? community.detailsLastUpdated,
+            dateCreated: community.dateCreated,
             description: c?.description ?? community.description,
             memberCount: c?.memberCount ?? community.memberCount,
             metrics: c?.metrics ?? community.metrics,
