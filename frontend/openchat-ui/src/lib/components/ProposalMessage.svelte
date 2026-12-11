@@ -6,8 +6,8 @@
      By hand (2026-12-03, #10803): the stamp is MessageStamp, with a revealed deleted message's bin (`revealed`, `deletedBy`,
      `deletedAt`). No tick: a proposal is never the viewer's own (it has no `side`).
      By hand (#10809): `collapsed` folds it to one line (its outcome and title), which `onExpand` opens again.
-     By hand (2026-12-11): `onSummary` adds Read summary under the title, above the tally and votes, so the reader can
-     read what they're voting on without leaving the app. -->
+     By hand (2026-12-11): `onSummary` adds Read summary just above Proposal details, styled as it is but with a chevron,
+     so the reader can read what they're voting on without leaving the app. -->
 <script lang="ts">
   import { useT } from '../i18n';
   import MessageStamp from './MessageStamp.svelte';
@@ -170,9 +170,6 @@
       {#snippet proposerName()}<span class="proposer">{proposer}</span>{/snippet}
       <span class="byline"><Translate key="ui.proposalMessage.byline" params={{ kind: topic }} proposer={proposerName} /></span>
     </div>
-    {#if onSummary}
-      <span class="summary" onclick={onSummary} onkeydown={keys(onSummary)} role="button" tabindex="0"><span class="summary-icon"></span><span class="summary-label">{t('ui.proposalMessage.summary')}</span><span class="summary-chevron"></span></span>
-    {/if}
     <div class="tally">
       <ThresholdBar
         yes={adopt / 100}
@@ -195,6 +192,9 @@
         <span class="vote adopt" onclick={() => cast('adopt')} onkeydown={keys(() => cast('adopt'))} role="button" tabindex="0"><span class="vote-icon check"></span>{t('ui.proposalMessage.adopt')}</span>
         <span class="vote reject" onclick={() => cast('reject')} onkeydown={keys(() => cast('reject'))} role="button" tabindex="0"><span class="vote-icon cross"></span>{t('ui.proposalMessage.reject')}</span>
       </div>
+    {/if}
+    {#if onSummary}
+      <span class="details" onclick={onSummary} onkeydown={keys(onSummary)} role="button" tabindex="0">{t('ui.proposalMessage.summary')}<span class="chevron"></span></span>
     {/if}
     <span class="details" onclick={onDetails} onkeydown={keys(() => onDetails?.())} role="button" tabindex="0">{t('ui.proposalMessage.details')}<span class="external"></span></span>
   </div>
@@ -482,38 +482,8 @@
     cursor: pointer;
   }
 
-  .summary {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 44px;
-    padding: 0 12px 0 14px;
-    border-radius: 6px;
-    background: color-mix(in oklch, var(--accent) 12%, transparent);
-    font: 700 13.5px/1 var(--font-sans);
-    color: var(--accent-bright);
-    cursor: pointer;
-
-    &:hover {
-      background: color-mix(in oklch, var(--accent) 18%, transparent);
-    }
-
-    &:focus-visible {
-      outline: none;
-      @include focus-ring;
-    }
-  }
-
-  .summary-icon {
-    @include icon(file, 15px, $flex: null);
-  }
-
-  .summary-label {
-    flex: 1;
-  }
-
-  .summary-chevron {
-    @include icon(chevron-right, 16px, $flex: null);
+  .chevron {
+    @include icon(chevron-right, 12px, $flex: null);
   }
 
   .external {
