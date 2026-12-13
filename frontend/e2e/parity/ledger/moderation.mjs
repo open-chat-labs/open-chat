@@ -15,7 +15,7 @@ const NO_NATIVE_CONSOLE = {
 
 const REPORT = "a reported message reaches the platform moderators";
 const SUSPEND =
-    "someone a moderator suspends can't send, and is told their account is suspended @desktop-only";
+    "someone a moderator suspends can't send, is told why, and can ask for a human review @desktop-only";
 const FREEZE = "a group a moderator freezes is frozen for its members @desktop-only";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
@@ -146,7 +146,11 @@ export const rows = [
             "components_mobile/home/Home.svelte:178",
             "components_mobile/SuspendedModal.svelte:47",
         ],
-        ...both({ missing: 'no suspension notice, only the composer\'s "Account suspended"' }),
+        desktop: SUSPEND,
+        mobile: {
+            untested:
+                "built: native/features/conversation/SuspendedSheet.svelte (logic/moderation/suspension.svelte.ts)",
+        },
     },
     {
         id: "mod-suspended-contest",
@@ -155,7 +159,11 @@ export const rows = [
             "components/SuspendedModal.svelte:62",
             "components_mobile/SuspendedModal.svelte:67",
         ],
-        ...both({ missing: "no Request human review" }),
+        desktop: SUSPEND,
+        mobile: {
+            untested:
+                "built: native/features/conversation/SuspendedSheet.svelte (SuspensionReview, logic/moderation/suspension.svelte.ts)",
+        },
     },
     {
         id: "mod-suspended-readonly",
@@ -215,7 +223,14 @@ export const rows = [
             "components/home/ExternalContent.svelte:105",
             "components_mobile/home/ExternalContent.svelte:105",
         ],
-        ...both({ missing: "an embedded channel's page isn't shown at all" }),
+        desktop: {
+            untested:
+                "built: web/features/conversation/MessageArea.svelte (logic/conversation/externalContent.ts)",
+        },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationScreen.svelte (logic/conversation/externalContent.ts)",
+        },
     },
     {
         id: "mod-freeze-preview",

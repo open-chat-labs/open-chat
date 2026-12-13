@@ -168,7 +168,8 @@ export const rows = [
             "components_mobile/home/membership/InvitedUser.svelte:20",
         ],
         desktop: {
-            missing: "the invited aren't listed, so an invite can't be cancelled (#10821)",
+            missing:
+                "the invited are listed under Invite & share's Pending, but an invite can't be cancelled (web/features/group/ManageInvite.svelte)",
         },
         mobile: { untested: "not yet" },
     },
@@ -241,9 +242,7 @@ export const rows = [
             "components_mobile/home/PreviewFooter.svelte:60",
         ],
         desktop: { untested: "not yet" },
-        mobile: {
-            missing: "the join bar has no Back; the row's Remove doesn't decline the invite",
-        },
+        mobile: { untested: "built: native/features/join/JoinBar.svelte (Decline)" },
     },
     {
         id: "group-leave",
@@ -274,7 +273,9 @@ export const rows = [
             "components_mobile/home/groupdetails/GroupDetails.svelte:353",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "not built" },
+        mobile: {
+            untested: "built: native/features/details/MoveGroup.svelte (Convert to community)",
+        },
     },
     {
         id: "group-import",
@@ -284,7 +285,9 @@ export const rows = [
             "components_mobile/home/groupdetails/GroupDetails.svelte:379",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "not built" },
+        mobile: {
+            untested: "built: native/features/details/MoveGroup.svelte (Import into community)",
+        },
     },
     {
         id: "group-favourite",

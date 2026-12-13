@@ -181,7 +181,10 @@ export const rows = [
             "components_mobile/home/ChatEventList.svelte:128",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "no go-to-mention button: go-to-latest is the conversation's only one" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationScreen.svelte (logic/conversation/firstUnreadMention.ts)",
+        },
     },
     {
         id: "activity-chat-mentions",
@@ -191,6 +194,9 @@ export const rows = [
             "components_mobile/home/ChatSummary.svelte:487",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "the Chats tab doesn't show unread mentions yet (chatRow.ts)" },
+        mobile: {
+            untested:
+                "built: native/features/chats/ChatsScreen.svelte (logic/chats/chatRow.ts mentions, ChatRow's @)",
+        },
     },
 ];

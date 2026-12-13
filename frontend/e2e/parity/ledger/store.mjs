@@ -60,7 +60,8 @@ export const rows = [
         legacy: ["components_mobile/home/PrizeContent.svelte:347"],
         desktop: DESKTOP,
         mobile: {
-            missing: "Claim prize is offered and claims: disableClaimPrizeFeature is unused",
+            untested:
+                "built: logic/conversation/messageRow.ts (canClaim off with disableClaimPrizeFeature)",
         },
     },
     {

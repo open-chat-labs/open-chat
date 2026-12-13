@@ -69,7 +69,10 @@ export const rows = [
             "components_mobile/home/user_profile/ChitRewards.svelte:130",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "nothing listens for chitEarned; Achievement alerts does nothing" },
+        mobile: {
+            untested:
+                "built: native/features/chit/AchievementToastHost.svelte (logic/chit/achievementToasts.svelte.ts)",
+        },
     },
     {
         id: "chit-history",
@@ -88,7 +91,9 @@ export const rows = [
             "components/home/profile/ChitEvents.svelte:109",
             "components_mobile/home/user_profile/ChitRewards.svelte:148",
         ],
-        ...both({ missing: "the calendar shows daily claims only (GAPS.md)" }),
+        ...both({
+            missing: "the calendar (ClaimCalendar) shows daily claims only, no other CHIT events",
+        }),
     },
     {
         id: "chit-leaderboard",

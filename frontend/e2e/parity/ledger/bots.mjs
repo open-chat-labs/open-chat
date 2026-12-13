@@ -64,7 +64,10 @@ export const rows = [
             "components_mobile/home/groupdetails/GroupDetails.svelte:303",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "the details list no bots; Manage's page is a placeholder (#10373)" },
+        mobile: {
+            missing:
+                "the details list no bots (a community's shows a count only); Manage's page is a placeholder (#10373)",
+        },
     },
     {
         id: "bot-install-group",
@@ -126,10 +129,14 @@ export const rows = [
             "components/home/MiddlePanel.svelte:127",
             "components_mobile/home/MiddlePanel.svelte:37",
         ],
-        ...both({
+        desktop: {
+            untested:
+                "built: web/features/conversation/ConversationScreen.svelte (logic/bots/directBotInstall.ts, BotDialog)",
+        },
+        mobile: {
             missing:
                 'no install step for a bot\'s direct chat (GAPS.md, "Bots for developers, and bots on native")',
-        }),
+        },
     },
     {
         id: "bot-dm-manage",
@@ -188,7 +195,10 @@ export const rows = [
             "components/home/ChatMessage.svelte:560",
             "components_mobile/home/ChatMessage.svelte:823",
         ],
-        ...both({ missing: "not shown (#10805)" }),
+        ...both({
+            missing:
+                "the reply's byline says who used which command (logic/conversation/messageRow.ts botByline), not its arguments",
+        }),
     },
     {
         id: "bot-badge",
@@ -197,14 +207,27 @@ export const rows = [
             "components/home/ChatMessage.svelte:642",
             "components_mobile/home/message/MessageBubble.svelte:260",
         ],
-        ...both({ missing: "no badge on a bot's messages" }),
+        desktop: {
+            untested:
+                "built: web/features/conversation/MessageArea.svelte (logic/conversation/messageRow.ts sentByBot)",
+        },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationScreen.svelte (logic/conversation/messageRow.ts sentByBot)",
+        },
     },
     {
         id: "bot-ephemeral",
         capability: "A bot's private reply shows above the composer for a minute",
         legacy: ["components/home/Footer.svelte:187", "components_mobile/home/Footer.svelte:143"],
-        desktop: { missing: "nothing subscribes to ephemeralMessage (#10805)" },
-        mobile: { missing: "nothing subscribes to ephemeralMessage" },
+        desktop: {
+            untested:
+                "built: web/features/conversation/MessageArea.svelte (logic/conversation/ephemeralReply.svelte.ts)",
+        },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationComposer.svelte (logic/conversation/ephemeralReply.svelte.ts)",
+        },
     },
     {
         id: "bot-command-failure",
@@ -261,7 +284,7 @@ export const rows = [
         ],
         ...both({
             missing:
-                'no way to make a proposal (GAPS.md, "Bots for developers, and bots on native")',
+                'no way to make a proposal: logic/proposal/proposalForm has no view (GAPS.md, "Bots for developers, and bots on native")',
         }),
     },
     {
