@@ -3442,7 +3442,6 @@
             "insuranceBalance": "Solde",
             "insuranceFull": "Entièrement couvert",
             "insuranceBought": "{count, plural, one {# jour de couverture ajouté} other {# jours de couverture ajoutés}}",
-            "insurancePinSoon": "Votre portefeuille a un code PIN. L'achat d'une assurance de série avec celui-ci arrivera avec l'écran PIN de l'application, bientôt disponible. En attendant, vous pouvez l'acheter sur oc.app.",
             "challengeSolved": "Défi résolu",
             "solvedIn": "Résolu en {time}",
             "nextPuzzle": "Prochain puzzle dans {time}",
