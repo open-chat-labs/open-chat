@@ -3445,6 +3445,7 @@
             "insuranceBuy": "{count, plural, one {Купити # день} few {Купити # дні} many {Купити # днів} other {Купити # дня}} · {amount} CHAT",
             "insuranceBalance": "Баланс",
             "insuranceFull": "Повністю застраховано",
+            "insuranceNoStreak": "Спочатку почніть серію",
             "insuranceBought": "{count, plural, one {Додано # день страховки} few {Додано # дні страховки} many {Додано # днів страховки} other {Додано # дня страховки}}",
             "challengeSolved": "Завдання розв'язано",
             "solvedIn": "Розв'язано за {time}",

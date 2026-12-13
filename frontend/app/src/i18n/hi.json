@@ -3445,6 +3445,7 @@
             "insuranceBuy": "{count, plural, one {# दिन खरीदें} other {# दिन खरीदें}} · {amount} CHAT",
             "insuranceBalance": "बैलेंस",
             "insuranceFull": "पूरी तरह कवर",
+            "insuranceNoStreak": "पहले एक स्ट्रीक शुरू करें",
             "insuranceBought": "{count, plural, one {# दिन का कवर जोड़ा गया} other {# दिन का कवर जोड़ा गया}}",
             "challengeSolved": "चुनौती हल हुई",
             "solvedIn": "{time} में हल किया",

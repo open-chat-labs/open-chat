@@ -62,6 +62,27 @@ test("claiming today's CHIT starts a streak", async ({ users }) => {
     await claimChit(await users.signedIn("chit"));
 });
 
+/** Streak insurance, from the app's root. */
+async function openInsurance({ page, tree }: User) {
+    if (tree === "desktop") {
+        await page.goto("/chats?chit=insurance");
+        return;
+    }
+    await page.goto("/");
+    await page.getByRole("button", { name: /^CHIT/ }).click();
+    await page.getByRole("button", { name: /^No insurance/ }).click();
+}
+
+// #11049 invariant 1: insurance can't be bought with a streak of 0
+test("with no streak, streak insurance can't be bought", async ({ users }) => {
+    const a = await users.signedIn("no-streak");
+    // enough for a day: no streak is the only reason it's off
+    await fundChat(a, 5);
+    await openInsurance(a);
+    await expect(a.page.getByText(/Balance.*4\.999/)).toBeVisible();
+    await expect(a.page.getByRole("button", { name: "Start a streak first" })).toBeDisabled();
+});
+
 // #11037 invariant 1: insurance is never bought without the PIN prompt's approval when a PIN is set
 test("with a PIN set, streak insurance asks for it: closed buys nothing, given buys the day", async ({
     users,
@@ -85,6 +106,10 @@ test("with a PIN set, streak insurance asks for it: closed buys nothing, given b
     const prompt = page.getByRole("dialog", {
         name: mobile ? "Enter your PIN" : /^Enter your pin/,
     });
+    const typePin = async (pin: string) => {
+        if (mobile) await page.keyboard.type(pin);
+        else await prompt.getByLabel("Enter your pin number").pressSequentially(pin);
+    };
     // only a streak can be insured; a day is picked to start with
     await claimChit(a);
     if (mobile) await page.getByRole("button", { name: /^No insurance/ }).click();
@@ -96,18 +121,15 @@ test("with a PIN set, streak insurance asks for it: closed buys nothing, given b
     await page.keyboard.press("Escape");
     await expect(prompt).toBeHidden();
 
-    // invariant 2: a PIN that's refused says so, and buys nothing
-    if (mobile) {
-        await buy.click();
-        await expect(prompt).toBeVisible();
-        await page.keyboard.type("654321");
-        await expect(page.getByText("Pin incorrect - please try again")).toBeVisible();
-    }
+    // #11037 invariant 2, #11048 invariant 1: a PIN that's refused says so, and buys nothing
+    await buy.click();
+    await expect(prompt).toBeVisible();
+    await typePin("654321");
+    await expect(page.getByText("Pin incorrect - please try again")).toBeVisible();
 
     await buy.click();
     await expect(prompt).toBeVisible();
-    if (mobile) await page.keyboard.type("123456");
-    else await prompt.getByLabel("Enter your pin number").pressSequentially("123456");
+    await typePin("123456");
     await expect(prompt).toBeHidden();
 
     if (mobile) {

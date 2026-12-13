@@ -1869,3 +1869,8 @@
 - `ClaimHistoryDialog`: `events`, passed to the calendar. `meta.json` and the samples updated.
 - Used by the app: the web's claim history, and the native CHIT screen.
 - Not in the design export: to take back to it.
+
+## 2026-12-13 — StreakInsuranceDialog: nothing to insure with no streak (#11049), by hand
+- `StreakInsuranceDialog`: with a `streak` of 0, Pay is off and says "Start a streak first" (`ui.streakInsuranceDialog.noStreak`, new). It used to offer a purchase the backend refuses. The prop's doc says so; `meta.json` updated.
+- Used by the app: the web's Streak insurance dialog.
+- Not in the design export: to take back to it.

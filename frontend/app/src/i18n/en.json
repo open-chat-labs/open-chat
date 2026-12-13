@@ -3353,6 +3353,7 @@
             "insuranceBuy": "{count, plural, one {Buy # day} other {Buy # days}} · {amount} CHAT",
             "insuranceBalance": "Balance",
             "insuranceFull": "Fully covered",
+            "insuranceNoStreak": "Start a streak first",
             "insuranceBought": "{count, plural, one {# day of cover added} other {# days of cover added}}",
             "challengeSolved": "Challenge solved",
             "solvedIn": "Solved in {time}",

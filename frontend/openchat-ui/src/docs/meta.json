@@ -21819,7 +21819,7 @@
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": "Current streak, in days."
+        "doc": "Current streak, in days; with none there's nothing to insure, so Pay is off and says so."
       },
       {
         "name": "insured",

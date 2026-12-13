@@ -3445,6 +3445,7 @@
             "insuranceBuy": "{count, plural, one {לקנות יום אחד} other {לקנות # ימים}} · {amount} CHAT",
             "insuranceBalance": "יתרה",
             "insuranceFull": "מכוסה במלואו",
+            "insuranceNoStreak": "יש להתחיל רצף קודם",
             "insuranceBought": "{count, plural, one {נוסף יום כיסוי אחד} other {נוספו # ימי כיסוי}}",
             "challengeSolved": "האתגר נפתר",
             "solvedIn": "נפתר תוך {time}",

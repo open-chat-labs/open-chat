@@ -55,6 +55,8 @@
         ),
     );
 
+    const streak = $derived(currentStreak($chitStateStore, $now500));
+
     let picked = $state(1);
     const quote = $derived(
         insuranceQuote(
@@ -62,6 +64,7 @@
             $streakInsuranceStore,
             picked,
             balance,
+            streak,
         ),
     );
 
@@ -73,7 +76,6 @@
         ),
     );
     const covered = $derived(quote.held > 0);
-    const streak = $derived(currentStreak($chitStateStore, $now500));
     // the cheapest day to add, for "Cover starts at …"
     const firstPrice = $derived(quote.ladder[0]?.price);
 
@@ -224,9 +226,11 @@
             disabled={!quote.canBuy}
             label={quote.room === 0
                 ? $_("native.chit.insuranceFull")
-                : $_("native.chit.insuranceBuy", {
-                      values: { count: quote.days, amount: num(quote.total) },
-                  })}
+                : streak === 0
+                  ? $_("native.chit.insuranceNoStreak")
+                  : $_("native.chit.insuranceBuy", {
+                        values: { count: quote.days, amount: num(quote.total) },
+                    })}
             onClick={buy} />
     </div>
 </div>
