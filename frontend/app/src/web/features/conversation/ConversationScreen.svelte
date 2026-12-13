@@ -174,12 +174,14 @@
                 chat: chat === undefined ? undefined : chatIdentifierToString(chat.id),
                 bot: botToInstall,
             }),
-            (bot) =>
+            (bot) => {
                 screen.dialogs.open({
                     kind: "bot",
                     location: { kind: "direct_chat", userId: $currentUserIdStore },
                     bot,
-                }),
+                });
+                return true;
+            },
         );
     });
 

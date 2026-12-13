@@ -22,10 +22,23 @@ vi.mock("@icp-sdk/auth/client", async (importOriginal) => ({
     AuthClient: { create: () => new Promise(() => {}) },
 }));
 
-import { anonymousUser, type GrantedBotPermissions, type WorkerRequest } from "@shared";
+import {
+    anonymousUser,
+    type DirectChatSummary,
+    type GrantedBotPermissions,
+    type UserSummary,
+    type WorkerRequest,
+} from "@shared";
 import type { OpenChatConfig } from "./config";
 import { OpenChat } from "./openchat";
-import { currentUserStore } from "./state";
+import {
+    allChatsStore,
+    currentUserStore,
+    directChatBotsStore,
+    localUpdates,
+    serverDirectChatsStore,
+} from "./state";
+import { userStore } from "./state/users/state";
 import { chatDetailsLocalUpdates } from "./state/chat/detailsUpdates";
 import { WorkerAgent } from "./workerAgent";
 
@@ -62,7 +75,9 @@ describe("installing a bot", () => {
         currentUserStore.set({ ...anonymousUser(), userId: "me" });
         client = new OpenChat(config());
         vi.spyOn(WorkerAgent.prototype, "send").mockImplementation(((req: WorkerRequest) =>
-            req.kind === "installBot" ? answer() : new Promise(() => {})) as never);
+            req.kind === "installBot" || req.kind === "updateInstalledBot"
+                ? answer()
+                : new Promise(() => {})) as never);
     });
 
     afterEach(() => {
@@ -83,6 +98,40 @@ describe("installing a bot", () => {
 
         expect(await installing).toBe(false);
         expect(shownInstalled("bot")).toBe(false);
+    });
+
+    // #11029 invariant 1: what's shown as granted, which is what's saved again, is what was granted
+    // last
+    test("shows the permissions as updated, and as they were once the backend refuses", async () => {
+        const dm = { kind: "direct_chat" as const, userId: "me" };
+        const sendText = { command: { ...none, messagePermissions: ["text" as const] } };
+        const shown = () => directChatBotsStore.value.get("bot");
+        answer = async () => true;
+        await client.installBot(dm, "bot", { ...granted, ...sendText });
+        await client.updateInstalledBot(dm, "bot", granted);
+        expect(shown()).toEqual(granted);
+
+        answer = async () => false;
+        await client.updateInstalledBot(dm, "bot", { ...granted, ...sendText });
+        expect(shown()).toEqual(granted);
+    });
+
+    // #11029 invariant 4: a chat opened again before the server has caught up with its removal shows
+    test("a removed bot's direct chat opened again shows, though the server still has it", async () => {
+        const dm = { kind: "direct_chat" as const, userId: "bot" };
+        userStore.addUser({ userId: "bot", kind: "bot", username: "bot" } as UserSummary);
+        serverDirectChatsStore.update((chats) =>
+            chats.set(dm, { kind: "direct_chat", id: dm, them: dm } as DirectChatSummary),
+        );
+        localUpdates.removeDirectChatBot("bot");
+        expect(allChatsStore.value.has(dm)).toBe(false);
+        await client.createDirectChat(dm);
+        expect(allChatsStore.value.has(dm)).toBe(true);
+        localUpdates.removeUninitialisedDirectChat(dm);
+        serverDirectChatsStore.update((chats) => {
+            chats.delete(dm);
+            return chats;
+        });
     });
 
     test("doesn't show the bot installed once the install call fails", async () => {

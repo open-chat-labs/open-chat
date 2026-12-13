@@ -56,6 +56,18 @@ describe("Bots and webhooks", () => {
             expect(uninstallBot).toHaveBeenCalledWith(community, "b1");
         });
 
+        // #11029 invariant 2: a direct chat's bot hides its chat, whose opening takes it back
+        test("hides a direct chat's bot by its chat", () => {
+            const uninstallBot = vi.fn(async () => true);
+            const removals = new PendingRemovals(5000);
+            const me = { kind: "direct_chat", userId: "me" } as const;
+            const context = { removals, toast: () => () => {} };
+            removeBotWithUndo({ uninstallBot }, context, me, "b1", "Removed", "dm-b1");
+            expect(removals.has("dm-b1")).toBe(true);
+            vi.advanceTimersByTime(5000);
+            expect(uninstallBot).toHaveBeenCalledWith(me, "b1");
+        });
+
         test("sends nothing when it's undone", () => {
             const { uninstallBot, undo, removals } = setup();
             undo.run?.();

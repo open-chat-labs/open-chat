@@ -5349,7 +5349,11 @@ export class OpenChat {
         }
         // The placeholder would shadow the real chat in allServerChatsStore, making it appear empty.
         // This must be checked after the await above, since the chat may have arrived in the meantime.
-        if (!serverDirectChatsStore.value.has(directChatId)) {
+        // One the user has just removed is opened afresh, though the server may still have it.
+        if (
+            !serverDirectChatsStore.value.has(directChatId) ||
+            !allChatsStore.value.has(directChatId)
+        ) {
             localUpdates.addUninitialisedDirectChat(directChatId);
         }
         return directChatId;
@@ -15820,6 +15824,7 @@ export class OpenChat {
         botId: string,
         grantedPermissions: GrantedBotPermissions,
     ): Promise<boolean> {
+        const undo = this.#installBotLocally(id, botId, grantedPermissions);
         return this.#worker
             .send({
                 kind: "updateInstalledBot",
@@ -15827,7 +15832,12 @@ export class OpenChat {
                 botId,
                 grantedPermissions,
             })
+            .then((updated) => {
+                if (!updated) undo();
+                return updated;
+            })
             .catch((err) => {
+                undo();
                 this.#logger.error("Error adding bot to group or community", err);
                 return false;
             });

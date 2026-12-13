@@ -586,34 +586,25 @@
         installedDirectBot(chat, botState.externalBots, $directChatBotsStore),
     );
     const installPrompt = new DirectBotInstallPrompt();
-    // the screen asking is pushed once its chunk is in, so it's only answered after it has shown
-    let asking: "no" | "opening" | "showing" = "no";
     $effect(() => {
-        if (inThread) return;
-        if (!context.onTop()) {
-            if (asking === "opening") asking = "showing";
+        if (inThread || !context.onTop()) return;
+        if (installPrompt.turnedDown(chatKey, botToInstall)) {
+            untrack(() => {
+                client.removePreviewedChat(screen.route.chatId);
+                context.back?.();
+            });
             return;
         }
         installPrompt.update(
             client,
             // not over a screen the user has gone to meanwhile
             () => ({ chat: context.onTop() ? chatKey : undefined, bot: botToInstall }),
-            (bot) => {
-                asking = "opening";
-                openBot(bot);
-            },
+            openBot,
         );
-        untrack(() => {
-            if (asking !== "showing") return;
-            asking = "no";
-            if (botToInstall === undefined || chat === undefined) return;
-            client.removeChat(chat.id);
-            context.back?.();
-        });
     });
 
-    function openBot(bot: ExternalBot) {
-        context.push({ kind: "bot", location: { kind: "direct_chat", userId: me }, bot });
+    function openBot(bot: ExternalBot): Promise<boolean> {
+        return context.push({ kind: "bot", location: { kind: "direct_chat", userId: me }, bot });
     }
     const menuActions = $derived(
         chat === undefined
@@ -786,7 +777,7 @@
                 }
                 break;
             case "bot_permissions":
-                if (installedBot !== undefined) openBot(installedBot);
+                if (installedBot !== undefined) void openBot(installedBot);
                 break;
             case "remove_bot":
                 if (installedBot !== undefined) {

@@ -118,7 +118,7 @@
     // messages (#10721)
     function close() {
         if (location.kind === "direct_chat" && installed === undefined) {
-            client.removeChat({ kind: "direct_chat", userId: bot.id });
+            client.removePreviewedChat({ kind: "direct_chat", userId: bot.id });
             navigate(routeForScope($chatListScopeStore));
         }
         onClose();

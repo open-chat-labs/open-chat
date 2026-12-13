@@ -37,32 +37,50 @@ function directBot(
  * uninstalled again with the dialog still showing its error; again once the user comes back to it.
  */
 export class DirectBotInstallPrompt {
-    // the chat (chatIdentifierToString) whose bot the user was asked to install
+    // the chats (chatIdentifierToString) whose bot the user is about to be asked about, and was
+    #asking: { chat: string } | undefined;
     #asked: string | undefined;
+    #unanswered = false;
 
     /**
-     * Asks (`open`) for the bot to install in the chat showing (`now`), if there is one to ask
-     * about. A bot just installed, or installed on another device, may not be in the chats cached
-     * when the app last ran, so it waits for what the server has and looks again first.
+     * Asks (`open`, which says whether it showed) for the bot to install in the chat showing
+     * (`now`), if there is one to ask about. A bot just installed, or installed on another device,
+     * may not be in the chats cached when the app last ran, so it waits for what the server has
+     * and looks again first. Call it as what `now` gives changes.
      */
     update(
         client: Pick<OpenChat, "whenChatsCaughtUp">,
         now: () => { chat: string | undefined; bot: ExternalBot | undefined },
-        open: (bot: ExternalBot) => void,
+        open: (bot: ExternalBot) => boolean | Promise<boolean>,
     ): void {
         const { chat, bot } = now();
-        if (this.toAsk(chat, bot) === undefined) return;
-        void client.whenChatsCaughtUp().then(() => {
+        if (chat !== this.#asked) this.#asked = undefined;
+        if (bot === undefined || chat === undefined) return;
+        if (chat === this.#asked || chat === this.#asking?.chat) return;
+        const asking = (this.#asking = { chat });
+        void client.whenChatsCaughtUp().then(async () => {
+            if (this.#asking !== asking) return;
             const after = now();
-            if (after.chat === chat && after.bot !== undefined) open(after.bot);
+            const ask = after.chat === chat && after.bot !== undefined;
+            const shown = ask && (await open(after.bot!));
+            if (this.#asking !== asking) return;
+            this.#asking = undefined;
+            if (shown) {
+                this.#asked = chat;
+                this.#unanswered = true;
+            } else if (ask) {
+                this.update(client, now, open);
+            }
         });
     }
 
-    /** The bot to ask about now, given the chat showing and its bot to install, if any. */
-    toAsk(chat: string | undefined, bot: ExternalBot | undefined): ExternalBot | undefined {
-        if (chat !== this.#asked) this.#asked = undefined;
-        if (bot === undefined || chat === undefined || this.#asked === chat) return undefined;
-        this.#asked = chat;
-        return bot;
+    /**
+     * Whether the user, back on the chat, has just turned down the bot they were asked about: it's
+     * still to be installed (`bot`). Says so once.
+     */
+    turnedDown(chat: string | undefined, bot: ExternalBot | undefined): boolean {
+        if (!this.#unanswered || chat !== this.#asked) return false;
+        this.#unanswered = false;
+        return bot !== undefined;
     }
 }

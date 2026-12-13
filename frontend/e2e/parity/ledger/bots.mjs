@@ -125,11 +125,7 @@ export const rows = [
             "components/home/MiddlePanel.svelte:127",
             "components_mobile/home/MiddlePanel.svelte:37",
         ],
-        desktop: {
-            untested:
-                "built: web/features/conversation/ConversationScreen.svelte (logic/bots/directBotInstall.ts, BotDialog)",
-        },
-        mobile: BOT_DM,
+        ...both(BOT_DM),
     },
     {
         id: "bot-dm-manage",

@@ -270,7 +270,7 @@
     // A screen with no URL is pushed once its chunk is in, as one with a URL is, over the screen
     // that's showing then: one the user has left meanwhile isn't (the screens under it may have been
     // worked out again, as a link opening the app does)
-    async function push(screen: LocalScreen) {
+    async function push(screen: LocalScreen): Promise<boolean> {
         if (!screenModules.ready([screen.kind])) {
             const top = topKey();
             try {
@@ -278,9 +278,10 @@
             } catch (err) {
                 console.warn("Couldn't load a screen", err);
             }
-            if (topKey() !== top) return;
+            if (topKey() !== top) return false;
         }
         stacks.push(screen);
+        return true;
     }
 
     // every screen's chunk, loaded while nothing else is going on, the tabs' roots first
@@ -627,7 +628,7 @@
 
     const shared = {
         overlays,
-        push: (screen: LocalScreen) => void push(screen),
+        push,
         toast: showToast,
         pendingToast: showPendingToast,
         removals,

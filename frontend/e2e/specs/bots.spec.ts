@@ -2,7 +2,7 @@ import { botId, installBot } from "../fixtures/bots";
 import { groupOfTwo } from "../fixtures/groups";
 import { composer, expectMessage } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
-import { openDirectChat, openGroup } from "../fixtures/routes";
+import { goToDirectChat, openDirectChat, openGroup } from "../fixtures/routes";
 import type { User } from "../fixtures/users";
 import { postToWebhook, registerWebhook } from "../fixtures/webhooks";
 
@@ -158,11 +158,13 @@ test("a bot's direct chat asks which permissions to give it, reviews them and re
     await expect(sendText).toHaveCount(0);
     await expect(a.page).not.toHaveURL(new RegExp(bot));
 
-    // asked again the next time, and installed with what's switched on
-    await openDirectChat(a, bot);
+    // asked again the next time, and installed with what's switched on: not what it starts with
+    // (all on on mobile, all off on desktop)
+    await goToDirectChat(a, bot);
     await permissions();
-    if (!mobile) await sendText.click();
-    await expect(sendText).toHaveAttribute("aria-checked", "true");
+    const granted = mobile ? "false" : "true";
+    await sendText.click();
+    await expect(sendText).toHaveAttribute("aria-checked", granted);
     await install.click();
     await expect(sendText).toHaveCount(0);
 
@@ -170,7 +172,7 @@ test("a bot's direct chat asks which permissions to give it, reviews them and re
     await expect(async () => {
         await openDirectChat(a, bot);
         await chatMenu("Review bot permissions");
-        await expect(sendText).toHaveAttribute("aria-checked", "true", { timeout: 5_000 });
+        await expect(sendText).toHaveAttribute("aria-checked", granted, { timeout: 5_000 });
     }).toPass({ timeout: 60_000 });
     await a.page
         .getByRole("button", { name: mobile ? "Back" : "Close", exact: true })
@@ -185,6 +187,12 @@ test("a bot's direct chat asks which permissions to give it, reviews them and re
             .last()
             .click();
     await expect(a.page).not.toHaveURL(new RegExp(bot));
+    // mobile's is sent once its Undo has gone
+    await expect(a.page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+    // gone, so it's asked about again
+    await goToDirectChat(a, bot);
+    await permissions();
+    await expect(sendText).toBeVisible();
 });
 
 test("a message posted to a group's webhook reaches its members under the webhook's name", async ({
