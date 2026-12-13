@@ -2962,6 +2962,27 @@
             "placeholder": "Search {name}",
             "noResultsHint": "Try another channel name."
         },
+        "botsSettings": {
+            "bots": "Bots",
+            "addBot": "Add a bot",
+            "addWebhook": "Add webhook",
+            "permissions": "Permissions",
+            "removed": "{name} removed",
+            "botOptions": "Options for {name}",
+            "copyUrl": "Copy {name} URL",
+            "urlCopied": "Webhook URL copied",
+            "webhooksHelpGroup": "Anything that can send an HTTP request can post into this group through a webhook. Keep the URL private.",
+            "webhooksHelpChannel": "Anything that can send an HTTP request can post into this channel through a webhook. Keep the URL private.",
+            "noBots": "No bots yet.",
+            "noWebhooks": "No webhooks yet.",
+            "openChat": "Open the chat to manage its bots and webhooks.",
+            "openCommunity": "Open the community to manage its bots.",
+            "loadFailed": "Couldn't load the bots",
+            "noneToAdd": "No bots to add here.",
+            "installed": "{name} installed",
+            "updated": "{name}'s permissions saved",
+            "keepPrivate": "The URL holds a secret: anyone who has it can post here. Keep it private."
+        },
         "communitySettings": {
             "edit": "Edit community",
             "photo": "Community photo",

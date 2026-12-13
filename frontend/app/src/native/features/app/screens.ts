@@ -204,6 +204,11 @@ export const screens: Screens = {
     // a community's user group, made or changed, from its User groups page (N7)
     user_group: () => import("../communitySettings/UserGroupScreen.svelte"),
 
+    // Manage → Bots and webhooks' Add a bot, a bot to install or change, and a webhook (N7)
+    bot_add: () => import("../botsSettings/BotAddScreen.svelte"),
+    bot: () => import("../botsSettings/BotScreen.svelte"),
+    webhook: () => import("../botsSettings/WebhookScreen.svelte"),
+
     // Create community, from the Communities switcher's sheet (N8b)
     new_community: () => import("../communitySettings/NewCommunityScreen.svelte"),
 

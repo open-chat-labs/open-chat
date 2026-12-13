@@ -2,8 +2,8 @@
      pushed without a URL from its details (Manage's rows, the cover's Edit) and its page's menu
      (Invite people): Edit community, Channels (ChannelsPage), User groups (UserGroupsPage), Invite
      and share (Invite people for the community), Access gates, Rules and Permissions
-     (CommunitySettingsEditor, mounted once the community is in, and for Rules its rules). Bots and
-     webhooks and Stats are still placeholders (#10373). The community is the user's
+     (CommunitySettingsEditor, mounted once the community is in, and for Rules its rules), Bots
+     (BotsPage). Stats is still a placeholder (#10373). The community is the user's
      (communitiesStore) and the selected one, whose rules the pages read; its rules are held while
      the screen slides out once it isn't selected. -->
 <script lang="ts">
@@ -24,6 +24,7 @@
     import Placeholder from "../app/Placeholder.svelte";
     import { HeldWhileLeaving } from "../conversation/heldWhileLeaving";
     import InvitePeople from "../details/InvitePeople.svelte";
+    import BotsPage from "../botsSettings/BotsPage.svelte";
     import ChannelsPage from "./ChannelsPage.svelte";
     import CommunityInfoPage from "./CommunityInfoPage.svelte";
     import CommunitySettingsEditor from "./CommunitySettingsEditor.svelte";
@@ -60,7 +61,18 @@
 <div class="community-settings">
     {#if readOnly && community !== undefined && (screen.page === "channels" || screen.page === "rules" || screen.page === "gates")}
         <CommunityInfoPage {community} {rules} page={screen.page} {context} />
-    {:else if screen.page === "bots" || screen.page === "stats"}
+    {:else if screen.page === "bots"}
+        {#if community === undefined}
+            <NativePageHeader title="" onBack={context.back} />
+        {:else}
+            <BotsPage
+                title={communityPageTitle("bots", t)}
+                location={community.id}
+                botsHere={selected}
+                webhooksHere={false}
+                {context} />
+        {/if}
+    {:else if screen.page === "stats"}
         <!-- not built yet (#10373) -->
         <Placeholder
             title={communityPageTitle(screen.page, t)}

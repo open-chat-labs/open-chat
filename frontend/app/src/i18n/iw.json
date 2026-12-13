@@ -3054,6 +3054,27 @@
             "placeholder": "חיפוש ב{name}",
             "noResultsHint": "נסה שם ערוץ אחר."
         },
+        "botsSettings": {
+            "bots": "בוטים",
+            "addBot": "הוספת בוט",
+            "addWebhook": "הוספת Webhook",
+            "permissions": "הרשאות",
+            "removed": "{name} הוסר",
+            "botOptions": "אפשרויות עבור {name}",
+            "copyUrl": "העתקת הכתובת של {name}",
+            "urlCopied": "כתובת ה-Webhook הועתקה",
+            "webhooksHelpGroup": "כל מה שיכול לשלוח בקשת HTTP יכול לפרסם בקבוצה הזו דרך Webhook. שמרו את הכתובת בסוד.",
+            "webhooksHelpChannel": "כל מה שיכול לשלוח בקשת HTTP יכול לפרסם בערוץ הזה דרך Webhook. שמרו את הכתובת בסוד.",
+            "noBots": "אין בוטים עדיין.",
+            "noWebhooks": "אין Webhooks עדיין.",
+            "openChat": "פתחו את הצ'אט כדי לנהל את הבוטים וה-Webhooks שלו.",
+            "openCommunity": "פתחו את הקהילה כדי לנהל את הבוטים שלה.",
+            "loadFailed": "לא ניתן לטעון את הבוטים",
+            "noneToAdd": "אין כאן בוטים להוספה.",
+            "installed": "{name} הותקן",
+            "updated": "ההרשאות של {name} נשמרו",
+            "keepPrivate": "הכתובת מכילה סוד: כל מי שיש לו אותה יכול לפרסם כאן. שמרו אותה בסוד."
+        },
         "communitySettings": {
             "edit": "עריכת הקהילה",
             "photo": "תמונת הקהילה",

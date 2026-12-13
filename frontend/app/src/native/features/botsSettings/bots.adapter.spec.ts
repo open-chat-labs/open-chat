@@ -1,0 +1,125 @@
+import type { EnhancedExternalBot, MultiUserChat } from "@client";
+import { PendingRemovals } from "@src/logic/chats/pendingRemovals.svelte";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+    botLocation,
+    botRows,
+    checkWebhookName,
+    regenerateWebhookUrl,
+    removeBotKey,
+    removeBotWithUndo,
+} from "./bots.adapter";
+
+const group = { kind: "group_chat", groupId: "g1" } as const;
+const community = { kind: "community", communityId: "c1" } as const;
+
+describe("Bots and webhooks", () => {
+    // #10373 invariant: a channel's bots are its community's, so they're listed, installed and
+    // removed there, not on the channel
+    test("installs a group's bots in the group and a channel's in its community", () => {
+        expect(botLocation({ kind: "group_chat", id: group } as MultiUserChat)).toEqual(group);
+        expect(
+            botLocation({
+                kind: "channel",
+                id: { kind: "channel", communityId: "c1", channelId: 7 },
+            } as MultiUserChat),
+        ).toEqual(community);
+    });
+
+    describe("removing a bot", () => {
+        beforeEach(() => vi.useFakeTimers());
+        afterEach(() => vi.useRealTimers());
+
+        function setup() {
+            const uninstallBot = vi.fn(async () => true);
+            const undo: { run?: () => void } = {};
+            const removals = new PendingRemovals(5000);
+            const context = {
+                removals,
+                toast: vi.fn((_: string, u?: unknown) => {
+                    undo.run = u as () => void;
+                    return () => {};
+                }),
+            };
+            removeBotWithUndo({ uninstallBot }, context, community, "b1", "Price bot removed");
+            return { uninstallBot, undo, removals };
+        }
+
+        // #10373 invariant: Remove bot takes it off the list at once and sends nothing until its
+        // Undo has gone; Undo brings it back having sent nothing
+        test("sends the uninstall only once the Undo has gone", () => {
+            const { uninstallBot, removals } = setup();
+            expect(removals.has(removeBotKey(community, "b1"))).toBe(true);
+            vi.advanceTimersByTime(4999);
+            expect(uninstallBot).not.toHaveBeenCalled();
+            vi.advanceTimersByTime(1);
+            expect(uninstallBot).toHaveBeenCalledWith(community, "b1");
+        });
+
+        test("sends nothing when it's undone", () => {
+            const { uninstallBot, undo, removals } = setup();
+            undo.run?.();
+            vi.advanceTimersByTime(10000);
+            expect(uninstallBot).not.toHaveBeenCalled();
+            expect(removals.has(removeBotKey(community, "b1"))).toBe(false);
+        });
+    });
+
+    test("lists the bots by name with what each may do, less one waiting to be removed", () => {
+        const bot = (id: string, name: string, chat: string[], message: string[]) =>
+            ({
+                id,
+                name,
+                grantedPermissions: {
+                    command: {
+                        chatPermissions: chat,
+                        communityPermissions: [],
+                        messagePermissions: message,
+                    },
+                    autonomous: {
+                        chatPermissions: [],
+                        communityPermissions: [],
+                        messagePermissions: message,
+                    },
+                },
+            }) as unknown as EnhancedExternalBot;
+        const rows = botRows(
+            [
+                bot("b2", "Zed", [], []),
+                bot("b1", "Alpha", ["pinMessages"], ["text"]),
+                bot("b3", "Mid", [], []),
+            ],
+            (scope, name) => `${scope}.${name}`,
+            (id) => id === "b3",
+        );
+        expect(rows.map((r) => [r.name, r.can])).toEqual([
+            ["Alpha", "chat.pinMessages · message.text"],
+            ["Zed", ""],
+        ]);
+    });
+
+    test("takes a webhook name of letters, digits and underscores, unique ignoring case", () => {
+        const check = (name: string) => checkWebhookName(name, ["deploy_bot"], 3, 15);
+        expect(check("ci_alerts")).toBe("ok");
+        expect(check("")).toBe("empty");
+        expect(check("ci alerts")).toBe("invalid");
+        expect(check("ci")).toBe("length");
+        expect(check("Deploy_Bot")).toBe("taken");
+    });
+});
+
+describe("a webhook's URL", () => {
+    // #10373 invariant (review round one): once a webhook's URL is regenerated, the old one is
+    // revoked, so nothing goes on offering it to copy: the list under the webhook's screen reads
+    // the same URLs
+    test("is the new one everywhere once it's regenerated", async () => {
+        const urls = new Map([["h1", "https://old"]]);
+        const client = {
+            regenerateWebhook: vi.fn(async () => "s2"),
+            webhookUrl: vi.fn(({ secret }: { secret?: string }) => `https://new/${secret}`),
+        };
+        const chatId = { kind: "group_chat", groupId: "g1" } as const;
+        expect(await regenerateWebhookUrl(client, chatId, "h1", urls)).toBe("https://new/s2");
+        expect(urls.get("h1")).toBe("https://new/s2");
+    });
+});

@@ -3054,6 +3054,27 @@
             "placeholder": "Rechercher dans {name}",
             "noResultsHint": "Essayez un autre nom de chaîne."
         },
+        "botsSettings": {
+            "bots": "Bots",
+            "addBot": "Ajouter un bot",
+            "addWebhook": "Ajouter un webhook",
+            "permissions": "Autorisations",
+            "removed": "{name} supprimé",
+            "botOptions": "Options pour {name}",
+            "copyUrl": "Copier l'URL de {name}",
+            "urlCopied": "URL du webhook copiée",
+            "webhooksHelpGroup": "Tout ce qui peut envoyer une requête HTTP peut publier dans ce groupe via un webhook. Gardez l'URL privée.",
+            "webhooksHelpChannel": "Tout ce qui peut envoyer une requête HTTP peut publier dans ce canal via un webhook. Gardez l'URL privée.",
+            "noBots": "Aucun bot pour l'instant.",
+            "noWebhooks": "Aucun webhook pour l'instant.",
+            "openChat": "Ouvrez la discussion pour gérer ses bots et webhooks.",
+            "openCommunity": "Ouvrez la communauté pour gérer ses bots.",
+            "loadFailed": "Impossible de charger les bots",
+            "noneToAdd": "Aucun bot à ajouter ici.",
+            "installed": "{name} installé",
+            "updated": "Autorisations de {name} enregistrées",
+            "keepPrivate": "L'URL contient un secret : quiconque l'a peut publier ici. Gardez-la privée."
+        },
         "communitySettings": {
             "edit": "Modifier la communauté",
             "photo": "Photo de la communauté",

@@ -25,7 +25,7 @@
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
-    import { botPermissions, commandNeeds, grantedFromDialog, grantedKeys } from "./bot.adapter";
+    import { botPermissions, commandNeeds, grantedFromDialog, grantedKeys } from "@src/logic/bots/botPermissions";
     import { swatchFor } from "@src/logic/swatch";
     import { navigate } from "@src/utils/navigation";
 

@@ -3054,6 +3054,27 @@
             "placeholder": "搜索 {name}",
             "noResultsHint": "试试其他频道名称。"
         },
+        "botsSettings": {
+            "bots": "机器人",
+            "addBot": "添加机器人",
+            "addWebhook": "添加 Webhook",
+            "permissions": "权限",
+            "removed": "已移除 {name}",
+            "botOptions": "{name} 的选项",
+            "copyUrl": "复制 {name} 的 URL",
+            "urlCopied": "已复制 Webhook URL",
+            "webhooksHelpGroup": "任何能发送 HTTP 请求的东西都可以通过 Webhook 在此群组中发帖。请妥善保管该 URL。",
+            "webhooksHelpChannel": "任何能发送 HTTP 请求的东西都可以通过 Webhook 在此频道中发帖。请妥善保管该 URL。",
+            "noBots": "还没有机器人。",
+            "noWebhooks": "还没有 Webhook。",
+            "openChat": "打开聊天以管理其机器人和 Webhook。",
+            "openCommunity": "打开社区以管理其机器人。",
+            "loadFailed": "无法加载机器人",
+            "noneToAdd": "这里没有可添加的机器人。",
+            "installed": "已安装 {name}",
+            "updated": "已保存 {name} 的权限",
+            "keepPrivate": "该 URL 包含密钥：任何拥有它的人都能在这里发帖。请妥善保管。"
+        },
         "communitySettings": {
             "edit": "编辑社区",
             "photo": "社区照片",

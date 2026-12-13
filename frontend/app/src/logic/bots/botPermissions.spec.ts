@@ -1,6 +1,6 @@
 import { definitionToPermissions, type BotDefinition, type GrantedBotPermissions } from "@client";
 import { describe, expect, test } from "vitest";
-import { botPermissions, commandNeeds, grantedFromDialog, grantedKeys } from "./bot.adapter";
+import { botPermissions, commandNeeds, grantedFromDialog, grantedKeys } from "./botPermissions";
 
 const definition = {
     kind: "bot_definition",
