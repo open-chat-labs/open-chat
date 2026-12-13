@@ -51,6 +51,7 @@
   import { asksForGifs } from '../gifAsk';
   import { insertMention, mentionAt } from '../mentionQuery';
   import { emojiQueryAt, insertEmojiAt, stripLeft, suggestionsFor } from '../emojiQuery';
+  import { typedCommand } from '../typedCommand';
   import { endsEmoticon, moveKept, replaceEmoticon, revertEmoticon, undoesEmoticon, type EmoticonReplaced } from '../emoticons';
   import { textareaPoint } from '../textareaPoint';
   import { composerStacked, measuresMultiLine, oneLineHeight, type ComposerLayout } from '../composerLayout';
@@ -486,10 +487,9 @@
   let dismissedCommand = $state<string | undefined>(undefined);
   let picking = $state(false);
   const commandText = $derived(editing || voice ? undefined : /^\/.*/.exec(draft)?.[0]);
-  const commandOffered = $derived(
-    commandText !== undefined && commands.length > 0 && !menu && !picking && dismissedCommand !== draft,
+  const commandOpen = $derived(
+    focused && commandText !== undefined && commands.length > 0 && !menu && !picking && dismissedCommand !== draft,
   );
-  const commandOpen = $derived(focused && commandOffered);
   const activeCommand = $derived(Math.min(commandIndex, commands.length - 1));
 
   let reportedCommand: string | undefined = undefined;
@@ -856,8 +856,9 @@
       return;
     }
     if (!hasContent || sending || picking) return;
-    // as Enter does with the list open: a command is run, not posted for everyone to read
-    if (commandOffered) return pickCommand(commands[activeCommand]);
+    // a command typed by name is run, not posted for everyone to read
+    const command = dismissedCommand === draft ? undefined : typedCommand(commandText, commands, activeCommand);
+    if (command) return pickCommand(command);
     const text = draft.trim();
     failure = null;
     const result = onSend?.(text);

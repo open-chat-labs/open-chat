@@ -1824,7 +1824,7 @@
 - Not in the design export, whose plate doesn't move: to take back to it.
 
 ## 2026-12-13: MessageComposer's Send with the command list open
-- `MessageComposer`: with a "/" command still offered, Send runs the highlighted one, as Enter does. It used to post the command's text as a message. Closing the list (Esc) first still sends the text.
+- `MessageComposer`: Send runs an offered "/" command typed by its name (`lib/typedCommand.ts`, new, specced). It used to post the command's text as a message. Closing the list (Esc) first still sends the text, and so does text that only matches part of a command.
 - No props changed, so `meta.json` is as it was.
 - Used by the app: the web and native conversations' composers; the old UIs have their own, which already held Send back.
 - Not in the design export: to take back to it.
