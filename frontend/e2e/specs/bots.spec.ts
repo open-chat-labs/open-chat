@@ -108,6 +108,44 @@ test("a bot's command asks for the arguments it wasn't given, then runs for ever
     await expect(b.page.getByText(/used \/echo/).last()).toBeVisible();
 });
 
+// #11030
+test("a bot's name on its message opens its profile, which only an owner can change it from", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const groupId = await groupOfTwo(a, b, idB, unique("profile"));
+    await openGroup(a, groupId);
+    // the app has loaded: the client can't find the bot before then
+    await offered(a, "/", "poll");
+    await installBot(a, groupId, "EchoBot");
+    const said = unique("hello");
+    await (await offered(a, "/ec", "echo")).click();
+    const form = a.page.getByRole("dialog", { name: "/echo" });
+    await form.getByRole("textbox").first().fill(said);
+    await form.getByRole("button", { name: "Send", exact: true }).click();
+    await expectMessage(a, said);
+
+    const change = (user: User) =>
+        user.page.getByRole("button", {
+            name: user.tree === "mobile" ? "Update bot" : "Edit permissions",
+        });
+    const openProfile = async (user: User) => {
+        await user.page
+            .getByRole("button", { name: /^EchoBot/ })
+            .last()
+            .click();
+        await expect(user.page.getByText("/echo", { exact: true }).last()).toBeVisible();
+    };
+    await openProfile(a);
+    await expect(change(a)).toBeVisible();
+
+    await openGroup(b, groupId);
+    await expectMessage(b, said);
+    await openProfile(b);
+    await expect(b.page.getByText(/Only admins can change its permissions/)).toBeVisible();
+    await expect(change(b)).toHaveCount(0);
+});
+
 test("the built-in /poll command opens the poll builder", async ({ pair }) => {
     const { a, b, idB } = pair;
     const groupId = await groupOfTwo(a, b, idB, unique("builtin"));
