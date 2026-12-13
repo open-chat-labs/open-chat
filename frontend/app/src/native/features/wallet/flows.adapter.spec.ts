@@ -418,6 +418,22 @@ describe("Send's button", () => {
             });
         }
     });
+
+    test("#11055 invariant 1: over the most oneSec takes, it can't go", () => {
+        const capped = {
+            ...minters,
+            oneSec: minters.oneSec.map((f) => ({ ...f, maxAmount: 20_000_000n })),
+        };
+        const at = (amountText: string) =>
+            check({
+                token: { ...usdc, balance: 1_000_000_000n },
+                to: evm,
+                amountText,
+                minters: capped,
+            }).cta;
+        expect(at("20").kind).toBe("send");
+        expect(at("20.000001")).toEqual({ kind: "too_large", maximum: 20_000_000n });
+    });
 });
 
 describe("Swap's button", () => {

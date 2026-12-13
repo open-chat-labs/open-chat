@@ -2016,6 +2016,7 @@
     "messageDeletedByOpenChatBot": "यह संदेश सबसे पहले एक OpenChat उपयोगकर्ता द्वारा रिपोर्ट किया गया था, फिर [Modclub]({modclub}) को भेजा गया जहां यह निर्णय लिया गया कि संदेश ने [प्लेटफ़ॉर्म नियम]({rules}) को तोड़ा है, और अंततः {username} द्वारा {xyz पर हटा दिया गया }",
     "messages": "संदेशों",
     "messageUrlCopiedToClipboard": "संदेश यूआरएल क्लिपबोर्ड पर कॉपी किया गया!",
+    "maximumAmount": "अधिकतम: {amount} {symbol}",
     "minimumAmount": "न्यूनतम: {amount} {symbol}",
     "minutes": "मिनट",
     "moderationReport": {
@@ -3486,6 +3487,7 @@
             "max": "अधिकतम",
             "overBalance": "आपके शेष से अधिक",
             "atLeast": "कम से कम {amount}",
+            "atMost": "अधिक से अधिक {amount}",
             "messageOptional": "संदेश · वैकल्पिक",
             "messagePlaceholder": "चैट के लिए नोट जोड़ें",
             "message": "संदेश",

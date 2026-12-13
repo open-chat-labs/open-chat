@@ -2016,6 +2016,7 @@
     "messageDeletedByOpenChatBot": "このメッセージは最初に OpenChat ユーザーによって報告され、その後 [Modclub]({modclub}) に送信され、そこでメッセージが [プラットフォーム ルール]({rules}) に違反していると判断され、最終的には {username} によって {timestamp} によって削除されました。 }",
     "messages": "メッセージ",
     "messageUrlCopiedToClipboard": "メッセージのURLがクリップボードにコピーされました！",
+    "maximumAmount": "最大値: {amount} {symbol}",
     "minimumAmount": "最小値: {amount} {symbol}",
     "minutes": "分",
     "moderationReport": {
@@ -3486,6 +3487,7 @@
             "max": "最大",
             "overBalance": "残高を超えています",
             "atLeast": "{amount} 以上",
+            "atMost": "{amount} 以下",
             "messageOptional": "メッセージ · 任意",
             "messagePlaceholder": "チャットにメモを追加",
             "message": "メッセージ",

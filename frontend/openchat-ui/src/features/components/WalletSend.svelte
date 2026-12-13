@@ -140,11 +140,14 @@
     /** The least the host sends (in the token) for a send to `to` (a user id when `person`) over `network` (the
      *  request's); the amount says so and Send can't be confirmed under it. None without it. */
     minimum?: (x: { token: string; to: string; person: boolean; network: string }) => number;
+    /** The most the host sends (in the token) for the same; the amount says so and Send can't be confirmed over it.
+     *  None without it, or where it's undefined. */
+    maximum?: (x: { token: string; to: string; person: boolean; network: string }) => number | undefined;
     /** An address send takes a note (for the user's own records); false: only a send to a person offers one. */
     addressMemo?: boolean;
   }
 
-  let { tokens, token, address: initialAddress = '', contacts = [], onSearchUsers, btcFees = {}, btcDeducted = {}, btcRoutes, onPickSaved, onScanQr, onClose, onSent, onDone, canOpenChat = false, hostPin = false, checkAddress, chainRoutes, minimum, addressMemo = true }: Props = $props();
+  let { tokens, token, address: initialAddress = '', contacts = [], onSearchUsers, btcFees = {}, btcDeducted = {}, btcRoutes, onPickSaved, onScanQr, onClose, onSent, onDone, canOpenChat = false, hostPin = false, checkAddress, chainRoutes, minimum, maximum, addressMemo = true }: Props = $props();
   const t = useT();
   const i18n = getI18n();
 
@@ -231,9 +234,14 @@
   const over = $derived(!!tk && toUnits(n, tk.dp) + toUnits(fee, tk.dp) > toUnits(tk.held, tk.dp));
   const network = $derived(mode === 'user' ? 'openchat' : route ? route.id : det && det !== 'unknown' ? CHAIN_NET[det] : '');
   // the least the host sends, said under the amount: Send can't be confirmed under it
-  const min = $derived(tk && minimum ? minimum({ token: idOf(tk), to: mode === 'user' ? (picked?.userId ?? '') : address.trim(), person: mode === 'user', network }) : 0);
+  const target = $derived({ token: tk ? idOf(tk) : '', to: mode === 'user' ? (picked?.userId ?? '') : address.trim(), person: mode === 'user', network });
+  const min = $derived(tk && minimum ? minimum(target) : 0);
+  // and the most: not over it either
+  const most = $derived(tk && maximum ? maximum(target) : undefined);
   const under = $derived(!!tk && n > 0 && toUnits(n, tk.dp) < toUnits(min, tk.dp));
-  const ok = $derived(recipOk && n > 0 && !over && !under && feeKnown && !!onSent);
+  const past = $derived(!!tk && most !== undefined && toUnits(n, tk.dp) > toUnits(most, tk.dp));
+  const badAmount = $derived(over || under || past);
+  const ok = $derived(recipOk && n > 0 && !badAmount && feeKnown && !!onSent);
   // a note goes with a send to a person; an address send's only when the host keeps it
   const memoOffered = $derived(mode === 'user' || addressMemo);
   const avail = $derived.by(() => {
@@ -264,7 +272,7 @@
               : 'ui.walletSend.addValidAddress'
             : n <= 0
               ? 'ui.walletSend.enterAmount'
-              : over
+              : over || past
                 ? 'ui.walletSend.tooHigh'
                 : under
                   ? 'ui.walletSend.tooLow'
@@ -608,7 +616,7 @@
       {/if}
       <div class="group">
         <div class="amount-head"><span class="kicker plain">{t('ui.walletSend.amountKicker')}</span><span class="available">{t('ui.walletSend.available', { amount: fmt(avail, tk.dp), symbol: tk.symbol })}</span></div>
-        <div class="amount-box" class:over={over || under} class:filled={n > 0 && !over && !under}>
+        <div class="amount-box" class:over={badAmount} class:filled={n > 0 && !badAmount}>
           <div class="amount-main">
             <div class="amount-line">
               {#if inUsd}<span class="dollar">$</span>{/if}<input
@@ -620,11 +628,13 @@
                 aria-label={t('ui.walletSend.amount')}
               />
             </div>
-            <span class="amount-note" class:over={over || under}
+            <span class="amount-note" class:over={badAmount}
               >{over
                 ? t('ui.walletSend.moreThanYouCan')
                 : under
                   ? t('ui.walletSend.minimumAmount', { amount: fmt(min, inDp), symbol: tk.symbol })
+                  : past
+                  ? t('ui.walletSend.maximumAmount', { amount: fmt(most ?? 0, inDp), symbol: tk.symbol })
                   : n > 0
                     ? `≈ ${inUsd ? `${fmt(n, inDp)} ${tk.symbol}` : money(n * tk.price)}`
                     : t('ui.walletSend.typeAmountIn', { unit: inUsd ? 'USD' : tk.symbol })}</span

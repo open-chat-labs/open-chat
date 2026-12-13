@@ -2016,6 +2016,7 @@
     "messageDeletedByOpenChatBot": "הודעה זו דווחה לראשונה על ידי משתמש OpenChat, לאחר מכן נשלחה אל [Modclub]({modclub}), שם הוחלט שההודעה מפרה [כלל פלטפורמה]({rules}), ולבסוף נמחקה על ידי {username} ב-{xyz }",
     "messages": "הודעות",
     "messageUrlCopiedToClipboard": "כתובת האתר של ההודעה הועתקה ללוח!",
+    "maximumAmount": "מקסימום: {amount} {symbol}",
     "minimumAmount": "מינימום: {amount} {symbol}",
     "minutes": "דקות",
     "moderationReport": {
@@ -3486,6 +3487,7 @@
             "max": "מקסימום",
             "overBalance": "יותר מהיתרה שלך",
             "atLeast": "לפחות {amount}",
+            "atMost": "לכל היותר {amount}",
             "messageOptional": "הודעה · לא חובה",
             "messagePlaceholder": "הוספת הערה לצ׳אט",
             "message": "הודעה",

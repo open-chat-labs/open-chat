@@ -2016,6 +2016,7 @@
     "messageDeletedByOpenChatBot": "این پیام ابتدا توسط یک کاربر OpenChat گزارش شد، سپس به [Modclub]({modclub}) ارسال شد، جایی که تصمیم بر این شد که پیام [قانون پلتفرم] ({rules}) را زیر پا گذاشته و در نهایت توسط {username} در {xyz حذف شد. }",
     "messages": "پیام ها",
     "messageUrlCopiedToClipboard": "نشانی وب پیام در کلیپ بورد کپی شد!",
+    "maximumAmount": "حداکثر: {amount} {symbol}",
     "minimumAmount": "حداقل: {amount} {symbol}",
     "minutes": "دقایق",
     "moderationReport": {
@@ -3486,6 +3487,7 @@
             "max": "حداکثر",
             "overBalance": "بیشتر از موجودی شما",
             "atLeast": "دست‌کم {amount}",
+            "atMost": "حداکثر {amount}",
             "messageOptional": "پیام · اختیاری",
             "messagePlaceholder": "یادداشتی برای گفتگو بنویسید",
             "message": "پیام",

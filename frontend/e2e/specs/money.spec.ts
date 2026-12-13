@@ -368,8 +368,16 @@ test("USDC to an EVM address asks for that address, amount and the chain picked 
     const address = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
     await openWalletSend(user, "USDC");
     await sendToAddress(user, address);
-    await page.getByRole("textbox", { name: "Amount" }).fill("12.34");
+    const amount = page.getByRole("textbox", { name: "Amount" });
 
+    // over the most oneSec takes it can't go (#11055)
+    await amount.fill("50.01");
+    await expect(
+        page.getByText(/(At most|most you can send is) 50(\.00)? USDC/).first(),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Send 50\.01/ })).toBeHidden();
+
+    await amount.fill("12.34");
     await expectNetwork(user, "Ethereum", "3.02 USDC");
     await pickChain(user, "Base", "Ethereum");
     await expectNetwork(user, "Base", "1.02 USDC");

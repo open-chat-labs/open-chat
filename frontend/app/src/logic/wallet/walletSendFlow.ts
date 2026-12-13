@@ -20,7 +20,7 @@ export type WalletSendRequest = SendRequest & { memo?: string };
 
 /**
  * How a send went: `sent`, with its block where the ledger said it; `not_sent`, with nothing to say (the PIN prompt was dismissed);
- * `too_small`, under the least a send may be (nothing was sent); `nothing`, nothing to send (no
+ * `too_small`, under the least a send may be, and `too_large`, over the most (nothing was sent); `nothing`, nothing to send (no
  * amount, or a send through a minter before it answered); or `failed`, with why ("pin": the PIN
  * was refused, and the PIN store says how).
  */
@@ -28,6 +28,7 @@ export type WalletSendOutcome =
     | { kind: "sent"; blockIndex?: bigint }
     | { kind: "not_sent" }
     | { kind: "too_small"; minimum: bigint }
+    | { kind: "too_large"; maximum: bigint }
     | { kind: "nothing" }
     | { kind: "failed"; reason: ResourceKey | "pin" };
 
@@ -45,7 +46,7 @@ export async function sendFromWallet(
 ): Promise<WalletSendOutcome> {
     const plan = sendPlan(request, token, balance, minters);
     if (plan === undefined) return { kind: "nothing" };
-    if (plan.kind === "too_small") return plan;
+    if (plan.kind === "too_small" || plan.kind === "too_large") return plan;
     const outcome =
         plan.kind === "transfer"
             ? await sendInDirectChat(client, token, plan.userId, plan.amount, request.memo ?? "")

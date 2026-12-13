@@ -24324,6 +24324,17 @@
         "doc": "Send: the routes to another chain's address, the least a send may be, and whether an address send takes a note (see WalletSend's chainRoutes, minimum and addressMemo)."
       },
       {
+        "name": "sendMaximum",
+        "type": "ComponentProps<typeof WalletSend>['maximum']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Send: the most a send may be (see WalletSend's maximum)."
+      },
+      {
         "name": "sendAddressMemo",
         "type": "boolean",
         "default": null,
@@ -25358,6 +25369,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The least the host sends (in the token) for a send to `to` (a user id when `person`) over `network` (the request's); the amount says so and Send can't be confirmed under it. None without it."
+      },
+      {
+        "name": "maximum",
+        "type": "(x: { token: string; to: string; person: boolean; network: string }) => number | undefined",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The most the host sends (in the token) for the same; the amount says so and Send can't be confirmed over it. None without it, or where it's undefined."
       },
       {
         "name": "addressMemo",

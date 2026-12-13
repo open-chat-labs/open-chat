@@ -81,7 +81,7 @@ export async function stubMinters(user: User): Promise<void> {
                                 destinationToken: "USDC",
                                 destinationChain: chain,
                                 minAmount: 1_000_000n,
-                                maxAmount: 1_000_000_000n,
+                                maxAmount: 50_000_000n,
                                 // a different fee for each: 3, 2 and 1 USDC
                                 latestTransferFee: BigInt(3 - i) * 1_000_000n,
                                 protocolFeePercent: 0,
