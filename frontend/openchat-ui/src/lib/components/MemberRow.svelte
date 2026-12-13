@@ -52,6 +52,8 @@
     hoverBg?: string;
     /** Defaults to onClick. */
     onIcon?: () => void;
+    /** Names the icon for a screen reader and on hover. Resource key (or literal text). */
+    iconLabel?: string;
     /** Resource key (or literal text). */
     actionLabel?: string;
     onAction?: () => void;
@@ -78,6 +80,7 @@
     badge = '',
     hoverBg = '',
     onIcon,
+    iconLabel = '',
     actionLabel = '',
     onAction,
     showMenu = true,
@@ -163,7 +166,7 @@
     <span class="toggle" class:selected><span class="toggle-icon"></span></span>
   {/if}
   {#if icon && icon !== 'toggle'}
-    <span class="icon-button" class:selected onclick={only(onIcon ?? onClick)} role="button" tabindex="0">
+    <span class="icon-button" class:selected onclick={only(onIcon ?? onClick)} role="button" tabindex="0" aria-label={iconLabel ? t(iconLabel) : undefined} title={iconLabel ? t(iconLabel) : undefined}>
       <span class="icon" style:mask="var(--icon-{ICONS[icon] ?? 'chevron-right'}) center/contain no-repeat"></span>
     </span>
   {/if}

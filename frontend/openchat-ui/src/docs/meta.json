@@ -5325,6 +5325,17 @@
         "doc": "Defaults to onClick."
       },
       {
+        "name": "iconLabel",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Names the icon for a screen reader and on hover. Resource key (or literal text)."
+      },
+      {
         "name": "actionLabel",
         "type": "string",
         "default": "",
@@ -15546,7 +15557,7 @@
       },
       {
         "name": "pending",
-        "type": "{ title: string; handle: string; color: Color }[]",
+        "type": "{ id: string; title: string; handle: string; color: Color }[]",
         "default": null,
         "editor": null,
         "options": null,
@@ -15554,6 +15565,17 @@
         "required": false,
         "componentDefault": "[]",
         "doc": "Invited but not accepted yet."
+      },
+      {
+        "name": "onCancelInvite",
+        "type": "(userId: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Cancel a pending person's invite (user id). The host says how it went. Without it their rows have no Cancel."
       },
       {
         "name": "canInvite",

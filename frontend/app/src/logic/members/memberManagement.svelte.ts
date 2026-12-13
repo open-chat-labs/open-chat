@@ -301,7 +301,11 @@ export class MemberManagement {
         return { kind: "failed", message: i18nKey("removeMemberFailed") };
     }
 
+    /** Refused without asking the backend for someone who may not invite, whatever the page offers. */
     async cancelInvite(userId: string): Promise<MemberActionOutcome> {
+        if (!this.canUninvite()) {
+            return { kind: "failed", message: i18nKey("cancelInviteFailed") };
+        }
         const success = await this.client.cancelInvites(this.collection.id, [userId]);
         return outcome(success, "cancelInviteSucceeded", "cancelInviteFailed");
     }

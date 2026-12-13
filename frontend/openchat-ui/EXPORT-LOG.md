@@ -1832,3 +1832,10 @@
 - `ThreadList`: a thread's `onLongPress` (new, optional), called with its row: the host opens its own menu on it (native's `LongPressMenu`), in place of `menu`'s kebab and right-click. Without it a row takes no long-press. `groups`' shape only, so `meta.json` is as it was.
 - Used by the app: the native Threads screen (Mark as read, Unfollow).
 - Not in the design export: the prototype's threads have no row menu.
+
+## 2026-12-13 — InviteDialog: cancel a pending invite (#11034), by hand
+- `InviteDialog`: `onCancelInvite` (optional) puts a close icon, named "Cancel invite", after the PENDING badge on each pending row. Without it the rows are as they were. The host removes the row and says how it went. `pending`'s entries have an `id` (required), the user id it is called with.
+- `MemberRow`: `iconLabel` (optional) names its icon button (`aria-label` and `title`).
+- `meta.json` updated (`InviteDialog.onCancelInvite`, `InviteDialog.pending`, `MemberRow.iconLabel`).
+- Used by the app: the web's Invite & share page.
+- Not in the design export: to take back to it.
