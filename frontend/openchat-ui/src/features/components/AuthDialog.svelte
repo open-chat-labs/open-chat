@@ -6,7 +6,8 @@
      Sign-up is a form: username (live availability check), optional recovery email, optional referrer, then Continue.
      The host does the real work: onMethod (passkey, wallets …), onRequestEmailLink and onSignup each return a promise;
      the dialog shows the waiting state until it settles and goes back to the choices if it rejects. The host decides
-     when sign-in has succeeded and closes the dialog. Esc and the scrim close it unless `inline`. -->
+     when sign-in has succeeded and closes the dialog. With `onLanguage` a menu at its foot picks the app's language
+     (by hand, #11036, TODO(design)). Esc and the scrim close it unless `inline`. -->
 <script lang="ts" module>
   export type AuthMethod = 'passkey' | 'ii' | 'eth' | 'sol' | 'nfid';
   /** A way to sign in: a method, or the email sign-in link. */
@@ -132,6 +133,12 @@
     /** Create the account from the form. Waits until it settles; reject to stay on the form (with CANCELLED when the
      *  person gave it up, e.g. dismissed the passkey prompt: the form comes back with nothing said). */
     onSignup?: (details: SignupDetails) => Promise<unknown> | void;
+    /** The interface's languages, each its code and its own name, for the language menu (with onLanguage). */
+    languages?: { code: string; name: string }[];
+    /** The code of the language in use. */
+    language?: string;
+    /** A language was picked. What's typed so far stays. Without it there's no menu. */
+    onLanguage?: (code: string) => void;
   }
 
   let {
@@ -155,6 +162,9 @@
     onCancelEmailLink,
     onLinkCode,
     onSignup,
+    languages = [],
+    language = '',
+    onLanguage,
   }: Props = $props();
   const t = useT();
 
@@ -745,6 +755,15 @@
       {/if}
       {#if !link && (signup || passkeySignup)}
         <div class="switch">{t(signup ? 'ui.authDialog.haveAccount' : 'ui.authDialog.newToOpenChat')}<button class="switch-cta" onclick={switchMode} disabled={flow.busy}>{t(signup ? 'ui.authDialog.signIn' : 'ui.authDialog.createAnAccount')}</button></div>
+      {/if}
+      {#if onLanguage && languages.length}
+        <!-- TODO(design): the design has no language menu here; the browser's own menu of the host's languages -->
+        <label class="language">
+          <span class="language-icon"></span>
+          <select value={language} aria-label={t('ui.authDialog.language')} onchange={(e) => onLanguage(e.currentTarget.value)}>
+            {#each languages as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
+          </select>
+        </label>
       {/if}
     </div>
   </div>
@@ -1480,6 +1499,42 @@
     border-top: 1px solid var(--line-1);
     font: var(--weight-regular) var(--text-base) / 1.4 var(--font-sans);
     color: var(--ink-2);
+  }
+
+  .language {
+    align-self: center;
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    color: var(--ink-3);
+  }
+
+  /* close to the line above, as one foot */
+  .switch + .language {
+    margin-top: -12px;
+  }
+
+  .language-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    mask: var(--icon-lang) center/contain no-repeat;
+  }
+
+  .language select {
+    padding: var(--space-6);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    font: var(--weight-medium) var(--text-md) / 1.2 var(--font-sans);
+    color: inherit;
+    cursor: pointer;
+
+    option {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
   }
 
   .switch-cta {

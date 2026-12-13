@@ -736,6 +736,9 @@ export const samples: Record<string, Record<string, unknown>> = {
     onMethod: () => wait(1600),
     onRequestEmailLink: () => wait(600),
     onSignup: () => wait(1200),
+    languages: [{ code: 'en', name: 'English' }, { code: 'fr', name: 'Français' }, { code: 'ar', name: 'العربية' }],
+    language: 'en',
+    onLanguage: () => {},
   },
   NavRail: {
     items: [{ icon: 'messages', label: 'docs.features.navRail.chats', dot: true, count: 3 }, { icon: 'bell', label: 'ui.navRail.notifications' }, { icon: 'wallet', label: 'ui.navRail.wallet' }],

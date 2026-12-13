@@ -8,7 +8,7 @@ import { configKeys } from "@shared";
 async function loadPage(browserLanguage = "sv-SE") {
     vi.resetModules();
     vi.spyOn(navigator, "language", "get").mockReturnValue(browserLanguage);
-    const { _, locale } = await import("svelte-i18n");
+    const { _, isLoading, locale, register } = await import("svelte-i18n");
     const { hasEditableTranslations, setLocale } = await import("./i18n");
     const { rtlStore } = await import("../stores/rtl");
     await vi.waitFor(() => expect(get(locale)).toBeTruthy());
@@ -16,6 +16,8 @@ async function loadPage(browserLanguage = "sv-SE") {
         setLocale,
         close: () => get(_)("close"),
         locale: () => get(locale),
+        isLoading,
+        register,
         canEditTranslations: () => hasEditableTranslations(get(locale)),
         rtl: () => get(rtlStore),
     };
@@ -91,6 +93,47 @@ describe("the stored locale", () => {
         expect(page.locale()).toBe("en");
         expect(page.close()).toBe("Close");
     });
+});
+
+// #11036 invariant 1: the app is taken down while svelte-i18n says it's loading (App.svelte), so a
+// slow language would close the sign-in dialog it was picked in, and lose what was typed there
+test("the app stays up while a language that's slow to load is on its way", async () => {
+    const page = await loadPage();
+    const loading: boolean[] = [];
+    const stop = page.isLoading.subscribe((value) => loading.push(value));
+    // a language of its own: longer than svelte-i18n's 200ms before it says it's loading
+    page.register("slow", async () => {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return { close: "slowly" };
+    });
+
+    await page.setLocale("slow");
+
+    expect(page.close()).toBe("slowly");
+    expect(loading).not.toContain(true);
+    stop();
+});
+
+// #11036 invariant 2: the menu stays up while a language loads, so another can be picked meanwhile
+test("the last language picked is the app's, whichever loads first", async () => {
+    const page = await loadPage();
+    for (const slow of ["slow", "slower"]) {
+        page.register(slow, async () => {
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            return { close: "slowly" };
+        });
+    }
+    page.register("quick", async () => ({ close: "quickly" }));
+
+    await Promise.all([page.setLocale("slow"), page.setLocale("quick")]);
+
+    expect(page.close()).toBe("quickly");
+
+    // and back to the one in use, before the other has loaded
+    await Promise.all([page.setLocale("slower"), page.setLocale("quick")]);
+
+    expect(page.close()).toBe("quickly");
+    expect(localStorage.getItem(configKeys.locale)).toBe("quick");
 });
 
 // Whether the user's profile offers the toggle for suggesting corrections to the translations

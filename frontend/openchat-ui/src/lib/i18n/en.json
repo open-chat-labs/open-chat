@@ -299,6 +299,7 @@
       "haveLink": "Got an invite link?",
       "haveName": "Have a name instead?",
       "invitedBy": "Invited by",
+      "language": "Language",
       "linkExpired": "This link has expired. Links last 5 minutes, so ask for a new one.",
       "linkFailed": "Couldn’t send the link. Try again.",
       "linkHasNoReferrer": "That link has no referrer in it.",

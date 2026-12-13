@@ -128,9 +128,7 @@
     import {
         i18nKey,
         interpolateNewUi,
-        languageCode,
-        setLocale,
-        supportedLanguages,
+        languageMenu,
     } from "@src/i18n/i18n";
     import { toastStore } from "@src/stores/toast";
     import { readImageFile, type CropArea } from "@src/utils/imageCrop";
@@ -757,6 +755,9 @@
 
     // opened from another dialog (the CHIT dialog's settings): its back arrow returns to it
     const back = $derived(canGoBack() ? goBack : undefined);
+
+    // Appearance's language menu (not spread: see below)
+    const language = $derived(languageMenu($locale));
 </script>
 
 <!-- each prop on its own: a spread that changes (the streak's clock) would take the dialog back to
@@ -799,10 +800,10 @@
     themePref={themePrefOf($themeType)}
     accentPref={$accentStore}
     fontSize={fontSizeOf($fontScaleStore)}
-    languages={supportedLanguages}
-    language={languageCode($locale)}
+    languages={language.languages}
+    language={language.language}
+    onLanguage={language.onLanguage}
     languageTitle={$_("preferredLanguageCaps")}
-    onLanguage={(code) => void setLocale(code)}
     siteSwitchText={mobileSite
         ? {
               title: $_("layoutSwitch.toMobileSite"),

@@ -4,7 +4,7 @@ import {
     type MessageFormatter,
     type ResourceKey,
 } from "@client";
-import { _, getLocaleFromNavigator, init, locale, register } from "svelte-i18n";
+import { _, getLocaleFromNavigator, init, locale, register, waitLocale } from "svelte-i18n";
 import { get, writable } from "svelte/store";
 import { configKeys } from "@shared";
 import { withEnglishFallback } from "./localeFallback";
@@ -144,14 +144,37 @@ export function getStoredLocale(): string {
     return setDialectIfMatchesBrowserLocale(fromStorage);
 }
 
+// the language last picked: one picked before it may still be loading
+let picked: string | undefined = undefined;
+
 export async function setLocale(code: string): Promise<void> {
     code = setDialectIfMatchesBrowserLocale(code);
+    picked = code;
 
     localStorage.setItem(configKeys.locale, code);
 
     if (get(locale) !== code) {
-        await locale.set(code);
+        // Loaded before it's set: while `set` waits for a load, svelte-i18n says it's loading, which
+        // takes the whole app down, and any dialog and form that was open with it
+        await waitLocale(code);
+        if (picked === code) await locale.set(code);
     }
+}
+
+/**
+ * What a menu of the app's languages shows and does (the sign-in dialog's, the web profile's), for
+ * the app in `current` (svelte-i18n's locale).
+ */
+export function languageMenu(current: string | null | undefined): {
+    languages: { code: string; name: string }[];
+    language: string;
+    onLanguage: (code: string) => void;
+} {
+    return {
+        languages: supportedLanguages,
+        language: languageCode(current),
+        onLanguage: (code) => void setLocale(code),
+    };
 }
 
 export function i18nFormatter(str: string): string {

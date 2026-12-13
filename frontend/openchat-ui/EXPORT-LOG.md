@@ -1856,3 +1856,10 @@
 - `meta.json` updated (`ActivityRow.icon`, `ActivityRow.onContext`, `ActivityPanel.onOpenChat`).
 - Used by the app: the web's activity feed. The native Activity tab passes neither (#11013).
 - Not in the design export, which has no icon and no link: to take back to it.
+
+## 2026-12-13 — AuthDialog: pick the app's language (#11036), by hand
+- `AuthDialog`: `languages`, `language` and `onLanguage` (optional), as `ProfileDialog`'s: a menu at the foot of every step, the browser's own list of the host's languages. Without `onLanguage` there's none. What's typed stays when one is picked.
+- `PageAuth` (Landing and Learn's `auth`) takes the same three.
+- `meta.json` updated (`AuthDialog.languages`, `AuthDialog.language`, `AuthDialog.onLanguage`).
+- Used by the app: the web's sign-in and sign-up, in the app and on the marketing pages, and the page an email link opens.
+- Not in the design export: to take back to it.
