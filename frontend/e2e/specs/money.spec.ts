@@ -375,7 +375,10 @@ test("a swap offer says what accepting it takes, and its author can cancel it", 
     await expect(accept).toBeHidden();
 
     // the card opens the offer's details: a's deposit is in escrow, waiting for a taker
-    await b.page.getByRole("button", { name: /0\.50?.*ICP/ }).last().click();
+    await b.page
+        .getByRole("button", { name: /0\.50?.*ICP/ })
+        .last()
+        .click();
     const details = b.page.getByRole("dialog", { name: /^Offer to swap 0\.50? ICP/ });
     await expect(details).toContainText("Waiting to be accepted");
     await b.page.keyboard.press("Escape");
