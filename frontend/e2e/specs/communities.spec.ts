@@ -200,6 +200,44 @@ test(
     },
 );
 
+test("an embedded channel can be made once it has an https page, and shows that page", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const communityId = await createCommunity(owner, unique("with an app"));
+    const channel = `app-${Date.now().toString(36)}`;
+    const url = "https://example.com/made-here";
+    await owner.page.goto(`/community/${communityId}`);
+
+    if (owner.tree === "desktop") {
+        await owner.page.getByRole("button", { name: "More options" }).first().click();
+        await owner.page.getByRole("menuitem", { name: /embed/i }).click();
+        await owner.page.getByPlaceholder("channel-name").fill(channel);
+    } else {
+        await owner.page.getByRole("button", { name: "Community details" }).click();
+        await owner.page.getByRole("button", { name: /^Channels/ }).click();
+        await owner.page.getByRole("button", { name: "Add embedded channel" }).click();
+        await owner.page.getByPlaceholder("Channel name").fill(channel);
+    }
+    const create = owner.page.getByRole("button", {
+        name: owner.tree === "desktop" ? "Create embedded channel" : "Create channel",
+    });
+    const address = owner.page.getByPlaceholder("https://");
+    await address.fill("http://example.com/made-here");
+    // the phone's Create is off, and the web's stays on the dialog to say why
+    if (owner.tree === "desktop") await create.click();
+    else await expect(create).toBeDisabled();
+    await address.fill(url);
+    await create.click();
+
+    // the new channel open, its page in place of messages
+    await expect(owner.page).toHaveURL(new RegExp(`/community/${communityId}/channel/\\d+`));
+    await expect(owner.page.locator('iframe[aria-label="External Content"]')).toHaveAttribute(
+        "src",
+        url,
+    );
+});
+
 test("a channel with external content shows that page in place of its messages", async ({
     users,
 }) => {
