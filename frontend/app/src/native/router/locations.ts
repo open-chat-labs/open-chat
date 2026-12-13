@@ -2,9 +2,11 @@ import {
     routeForChatIdentifier,
     routeForScope,
     type AttachmentContent,
+    type BotInstallationLocation,
     type ChatIdentifier,
     type ChatListScope,
     type CommunityIdentifier,
+    type ExternalBotLike,
     type MessageContext,
     type MultiUserChatIdentifier,
     type RouteParams,
@@ -148,6 +150,12 @@ export type LocalScreen =
     | { kind: "community_settings"; communityId: CommunityIdentifier; page: CommunitySettingsPage }
     // a community's user group, made or changed, from its User groups page (N7); a new one has no id
     | { kind: "user_group"; communityId: CommunityIdentifier; userGroupId: number | undefined }
+    // Manage → Bots and webhooks' Add a bot: the bots that can be installed there (N7)
+    | { kind: "bot_add"; location: BotInstallationLocation }
+    // a bot to install there, or an installed one's permissions, from Add a bot and a bot's ⋯ (N7)
+    | { kind: "bot"; location: BotInstallationLocation; bot: ExternalBotLike }
+    // a group's or channel's webhook, registered (no id) or edited, from Bots and webhooks (N7)
+    | { kind: "webhook"; chatId: MultiUserChatIdentifier; webhookId: string | undefined }
     // Create community, from the Communities switcher's sheet (N8b)
     | { kind: "new_community" }
     // Create community's gates, rules or permissions, from its Settings step (N8b): its draft's
@@ -172,6 +180,10 @@ export function localKey(screen: LocalScreen): string {
             return `${screen.kind}:${screen.gate}:${screen.step}`;
         case "user_group":
             return `user_group:${screen.userGroupId ?? "new"}`;
+        case "bot":
+            return `bot:${screen.bot.id}`;
+        case "webhook":
+            return `webhook:${screen.webhookId ?? "new"}`;
         case "builder":
             return `builder:${screen.builder}`;
         default:

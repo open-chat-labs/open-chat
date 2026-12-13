@@ -5,12 +5,15 @@ import {
     type GrantedBotPermissions,
     type BotDefinition as AppBotDefinition,
 } from "@client";
-import type { BotPermissionInfo } from "@openchat/ui/src/features/components/BotDialog.svelte";
 
-// A bot's permissions as BotDialog lists them, and its toggles back as the permissions to grant.
+// A bot's permissions as BotDialog (and the native bot screen) lists them, and its toggles back as
+// the permissions to grant.
 // Each permission keeps the app's own name and scope in its key ("command:chat:pinMessages"), so
 // what's granted is exactly what was toggled on: nothing is mapped onto the dialog's built-in
 // vocabulary.
+
+/** A permission as the bot screens list it (BotDialog's `BotPermissionInfo`, the native BotScreen). */
+export type BotPermissionInfo = { key: string; label: string; group: string; risky?: boolean };
 
 type Use = keyof GrantedBotPermissions; // "command" | "autonomous"
 type Scope = "chat" | "community" | "message";
@@ -53,6 +56,23 @@ function* entries(granted: GrantedBotPermissions): Generator<[Use, Scope, string
             for (const name of perms[LISTS[scope]]) yield [use, scope, name];
         }
     }
+}
+
+/**
+ * What an installed bot may do, in the app's words, each once (a permission granted for its
+ * commands and autonomously is one): chat permissions, then community ones, then message ones.
+ */
+export function grantedPermissionLabels(
+    granted: GrantedBotPermissions,
+    permission: BotPermissionLabels["permission"],
+): string[] {
+    const labels = new Set<string>();
+    for (const scope of ["chat", "community", "message"] as const) {
+        for (const [, s, name] of entries(granted)) {
+            if (s === scope) labels.add(permission(scope, name));
+        }
+    }
+    return [...labels];
 }
 
 /** The keys of a set of permissions, all on: what an installed bot has now. */

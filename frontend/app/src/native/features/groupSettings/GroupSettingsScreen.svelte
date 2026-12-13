@@ -1,6 +1,6 @@
 <!-- A group's or channel's settings page (native plan 11), pushed from its details without a URL:
-     Edit group from the cover, and Manage's Access gates, Rules and Permissions (Bots and webhooks
-     and Stats aren't built: #10373), and Edit channel from a community's Channels page. The chat
+     Edit group from the cover, Manage's Access gates, Rules, Permissions and Bots and webhooks
+     (BotsPage; Stats isn't built: #10373), and Edit channel from a community's Channels page. The chat
      is the selected one, or for a channel's Edit from its community, one of the user's chats
      (allChatsStore), held while the screen slides out once it isn't; its page is
      GroupSettingsEditor's, mounted once the chat is in (and for Rules, its rules, which only the
@@ -11,6 +11,7 @@
         chatIdentifiersEqual,
         selectedChatRulesStore,
         selectedChatSummaryStore,
+        selectedCommunityIdStore,
         type MultiUserChat,
         type VersionedRules,
     } from "@client";
@@ -20,6 +21,8 @@
     import type { ScreenProps } from "../app/screens";
     import Placeholder from "../app/Placeholder.svelte";
     import { HeldWhileLeaving } from "../conversation/heldWhileLeaving";
+    import BotsPage from "../botsSettings/BotsPage.svelte";
+    import { botLocation } from "../botsSettings/bots.adapter";
     import GroupSettingsEditor from "./GroupSettingsEditor.svelte";
     import { pageTitle, settingsReady } from "./settings.adapter";
 
@@ -57,7 +60,22 @@
 </script>
 
 <div class="group-settings">
-    {#if screen.page === "bots" || screen.page === "stats"}
+    {#if screen.page === "bots"}
+        {#if chat === undefined}
+            <NativePageHeader title="" onBack={context.back} />
+        {:else}
+            {@const location = botLocation(chat)}
+            <BotsPage
+                title={pageTitle("bots", chat.kind === "channel", t)}
+                {chat}
+                {location}
+                botsHere={location.kind === "community"
+                    ? $selectedCommunityIdStore?.communityId === location.communityId
+                    : selected}
+                webhooksHere={selected}
+                {context} />
+        {/if}
+    {:else if screen.page === "stats"}
         <!-- not built yet (#10373) -->
         <Placeholder
             title={pageTitle(screen.page, false, t)}

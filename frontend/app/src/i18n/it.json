@@ -3054,6 +3054,27 @@
             "placeholder": "Cerca in {name}",
             "noResultsHint": "Prova un altro nome di canale."
         },
+        "botsSettings": {
+            "bots": "Bot",
+            "addBot": "Aggiungi un bot",
+            "addWebhook": "Aggiungi webhook",
+            "permissions": "Autorizzazioni",
+            "removed": "{name} rimosso",
+            "botOptions": "Opzioni per {name}",
+            "copyUrl": "Copia l'URL di {name}",
+            "urlCopied": "URL del webhook copiato",
+            "webhooksHelpGroup": "Qualsiasi cosa possa inviare una richiesta HTTP può pubblicare in questo gruppo tramite un webhook. Mantieni privato l'URL.",
+            "webhooksHelpChannel": "Qualsiasi cosa possa inviare una richiesta HTTP può pubblicare in questo canale tramite un webhook. Mantieni privato l'URL.",
+            "noBots": "Ancora nessun bot.",
+            "noWebhooks": "Ancora nessun webhook.",
+            "openChat": "Apri la chat per gestire i suoi bot e webhook.",
+            "openCommunity": "Apri la community per gestire i suoi bot.",
+            "loadFailed": "Impossibile caricare i bot",
+            "noneToAdd": "Nessun bot da aggiungere qui.",
+            "installed": "{name} installato",
+            "updated": "Autorizzazioni di {name} salvate",
+            "keepPrivate": "L'URL contiene un segreto: chiunque lo abbia può pubblicare qui. Mantienilo privato."
+        },
         "communitySettings": {
             "edit": "Modifica comunità",
             "photo": "Foto della comunità",

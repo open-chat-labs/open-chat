@@ -3054,6 +3054,27 @@
             "placeholder": "{name}を検索",
             "noResultsHint": "別のチャンネル名で試してください。"
         },
+        "botsSettings": {
+            "bots": "ボット",
+            "addBot": "ボットを追加",
+            "addWebhook": "Webhook を追加",
+            "permissions": "権限",
+            "removed": "{name} を削除しました",
+            "botOptions": "{name} のオプション",
+            "copyUrl": "{name} の URL をコピー",
+            "urlCopied": "Webhook の URL をコピーしました",
+            "webhooksHelpGroup": "HTTP リクエストを送信できるものなら何でも、Webhook を通じてこのグループに投稿できます。URL は非公開にしてください。",
+            "webhooksHelpChannel": "HTTP リクエストを送信できるものなら何でも、Webhook を通じてこのチャンネルに投稿できます。URL は非公開にしてください。",
+            "noBots": "まだボットはありません。",
+            "noWebhooks": "まだ Webhook はありません。",
+            "openChat": "チャットを開いて、ボットと Webhook を管理してください。",
+            "openCommunity": "コミュニティを開いて、ボットを管理してください。",
+            "loadFailed": "ボットを読み込めませんでした",
+            "noneToAdd": "ここに追加できるボットはありません。",
+            "installed": "{name} をインストールしました",
+            "updated": "{name} の権限を保存しました",
+            "keepPrivate": "この URL には秘密情報が含まれています。持っている人は誰でもここに投稿できます。非公開にしてください。"
+        },
         "communitySettings": {
             "edit": "コミュニティを編集",
             "photo": "コミュニティの写真",

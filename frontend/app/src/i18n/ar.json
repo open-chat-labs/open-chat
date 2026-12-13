@@ -3054,6 +3054,27 @@
             "placeholder": "ابحث في {name}",
             "noResultsHint": "جرّب اسم قناة آخر."
         },
+        "botsSettings": {
+            "bots": "البوتات",
+            "addBot": "إضافة بوت",
+            "addWebhook": "إضافة Webhook",
+            "permissions": "الأذونات",
+            "removed": "تمت إزالة {name}",
+            "botOptions": "خيارات {name}",
+            "copyUrl": "نسخ رابط {name}",
+            "urlCopied": "تم نسخ رابط Webhook",
+            "webhooksHelpGroup": "أي شيء يمكنه إرسال طلب HTTP يمكنه النشر في هذه المجموعة عبر Webhook. احتفظ بالرابط سرًا.",
+            "webhooksHelpChannel": "أي شيء يمكنه إرسال طلب HTTP يمكنه النشر في هذه القناة عبر Webhook. احتفظ بالرابط سرًا.",
+            "noBots": "لا توجد بوتات بعد.",
+            "noWebhooks": "لا توجد Webhooks بعد.",
+            "openChat": "افتح المحادثة لإدارة بوتاتها وWebhooks.",
+            "openCommunity": "افتح المجتمع لإدارة بوتاته.",
+            "loadFailed": "تعذّر تحميل البوتات",
+            "noneToAdd": "لا توجد بوتات لإضافتها هنا.",
+            "installed": "تم تثبيت {name}",
+            "updated": "تم حفظ أذونات {name}",
+            "keepPrivate": "يحتوي الرابط على سرّ: يمكن لأي شخص يملكه النشر هنا. احتفظ به سرًا."
+        },
         "communitySettings": {
             "edit": "تعديل المجتمع",
             "photo": "صورة المجتمع",

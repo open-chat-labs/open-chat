@@ -3054,6 +3054,27 @@
             "placeholder": "Tìm trong {name}",
             "noResultsHint": "Thử tên kênh khác."
         },
+        "botsSettings": {
+            "bots": "Bot",
+            "addBot": "Thêm bot",
+            "addWebhook": "Thêm webhook",
+            "permissions": "Quyền",
+            "removed": "Đã xóa {name}",
+            "botOptions": "Tùy chọn cho {name}",
+            "copyUrl": "Sao chép URL của {name}",
+            "urlCopied": "Đã sao chép URL webhook",
+            "webhooksHelpGroup": "Bất cứ thứ gì gửi được yêu cầu HTTP đều có thể đăng vào nhóm này qua webhook. Hãy giữ URL ở chế độ riêng tư.",
+            "webhooksHelpChannel": "Bất cứ thứ gì gửi được yêu cầu HTTP đều có thể đăng vào kênh này qua webhook. Hãy giữ URL ở chế độ riêng tư.",
+            "noBots": "Chưa có bot nào.",
+            "noWebhooks": "Chưa có webhook nào.",
+            "openChat": "Mở cuộc trò chuyện để quản lý bot và webhook của nó.",
+            "openCommunity": "Mở cộng đồng để quản lý bot của nó.",
+            "loadFailed": "Không tải được các bot",
+            "noneToAdd": "Không có bot nào để thêm ở đây.",
+            "installed": "Đã cài đặt {name}",
+            "updated": "Đã lưu quyền của {name}",
+            "keepPrivate": "URL chứa một mã bí mật: ai có nó đều có thể đăng ở đây. Hãy giữ riêng tư."
+        },
         "communitySettings": {
             "edit": "Chỉnh sửa cộng đồng",
             "photo": "Ảnh cộng đồng",
