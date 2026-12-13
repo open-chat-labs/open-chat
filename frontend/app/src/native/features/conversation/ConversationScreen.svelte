@@ -38,6 +38,7 @@
         communitiesStore,
         cryptoLookup,
         currentUserIdStore,
+        directChatBotsStore,
         eventIndexesLoadedStore,
         eventsStore,
         exchangeRatesLookupStore,
@@ -83,6 +84,7 @@
         type ChatEvent,
         type ChatSummary,
         type EventWrapper,
+        type ExternalBot,
         type FileContent,
         type LeaveOrDelete,
         type Message,
@@ -136,6 +138,12 @@
         setChatDisappearing,
     } from "@src/logic/chats/chatDisappearing.svelte";
     import { chatMenuActions } from "@src/logic/chats/chatMenu";
+    import {
+        DirectBotInstallPrompt,
+        installedDirectBot,
+        uninstalledDirectBot,
+    } from "@src/logic/bots/directBotInstall";
+    import { removeBotWithUndo } from "../botsSettings/bots.adapter";
     import {
         callEventProps,
         callLength,
@@ -191,7 +199,7 @@
         profileClickedEvent,
         type ProfileLinkClickedEvent,
     } from "@src/web-components/profileLink";
-    import { votePoll } from "@src/logic/conversation/pollVote";
+    import { pollVotesList, votePoll } from "@src/logic/conversation/pollVote";
     import { toggleReaction } from "@src/logic/conversation/reaction";
     import { RowCache } from "@src/logic/conversation/rowCache";
     import {
@@ -250,6 +258,7 @@
     import MessageActions from "./MessageActions.svelte";
     import { nativeMessageOffer } from "./messageMenu.adapter";
     import RulesSheet from "./RulesSheet.svelte";
+    import PollVotesSheet from "./PollVotesSheet.svelte";
     import ProposalSummarySheet from "./ProposalSummarySheet.svelte";
     import ProposalVoteSheet from "./ProposalVoteSheet.svelte";
     import ProfileSheet, { type ProfilePerson } from "../details/ProfileSheet.svelte";
@@ -566,6 +575,39 @@
     );
 
     const isBot = $derived(them?.kind === "bot");
+
+    // a DM with a bot not installed for the user asks which permissions to give it, once each time
+    // it's opened, as the web does: it can't take their messages until then. Left uninstalled, the
+    // DM goes too
+    const botToInstall = $derived(
+        $chatsInitialisedStore
+            ? uninstalledDirectBot(chat, botState.externalBots, $directChatBotsStore)
+            : undefined,
+    );
+    const installedBot = $derived(
+        installedDirectBot(chat, botState.externalBots, $directChatBotsStore),
+    );
+    const installPrompt = new DirectBotInstallPrompt();
+    $effect(() => {
+        if (inThread || !context.onTop()) return;
+        if (installPrompt.turnedDown(chatKey, botToInstall)) {
+            untrack(() => {
+                client.removePreviewedChat(screen.route.chatId);
+                context.back?.();
+            });
+            return;
+        }
+        installPrompt.update(
+            client,
+            // not over a screen the user has gone to meanwhile
+            () => ({ chat: context.onTop() ? chatKey : undefined, bot: botToInstall }),
+            openBot,
+        );
+    });
+
+    function openBot(bot: ExternalBot): Promise<boolean> {
+        return context.push({ kind: "bot", location: { kind: "direct_chat", userId: me }, bot });
+    }
     const menuActions = $derived(
         chat === undefined
             ? []
@@ -573,6 +615,7 @@
                   canLeave: chat.kind !== "direct_chat" && client.canLeaveGroup(chat.id),
                   blocked: chat.kind === "direct_chat" && $blockedUsersStore.has(chat.them.userId),
                   isBot,
+                  botInstalled: installedBot !== undefined,
               }),
     );
 
@@ -665,6 +708,10 @@
                 });
             case "disappearing":
                 return $_("native.details.disappearing");
+            case "bot_permissions":
+                return $_("bots.manage.review");
+            case "remove_bot":
+                return $_("bots.manage.remove");
             default:
                 return $_(`native.conversation.menu.${id}`);
         }
@@ -728,6 +775,23 @@
                         current,
                         { kind: "delete_direct_chat", chatId: current.id, blockUser: false },
                         $_("native.chats.toast.deleted"),
+                    );
+                }
+                break;
+            case "bot_permissions":
+                if (installedBot !== undefined) void openBot(installedBot);
+                break;
+            case "remove_bot":
+                if (installedBot !== undefined) {
+                    const bot = installedBot;
+                    context.back?.();
+                    removeBotWithUndo(
+                        client,
+                        context,
+                        { kind: "direct_chat", userId: me },
+                        bot.id,
+                        $_("native.botsSettings.removed", { values: { name: bot.name } }),
+                        chatIdentifierToString(current.id),
                     );
                 }
                 break;
@@ -1545,6 +1609,26 @@
         }
     }
 
+    // a public poll's who-voted list (never an anonymous poll's: pollVoters), its voters' users
+    // loaded as it opens, as the web's
+    let votesOf = $state.raw<{ sender: string; content: PollContent }>();
+    const pollVotes = $derived(
+        votesOf === undefined
+            ? undefined
+            : pollVotesList(votesOf.content, { me, sender: votesOf.sender }, $allUsersStore),
+    );
+    useOverlay(
+        overlays,
+        () => votesOf !== undefined,
+        () => (votesOf = undefined),
+    );
+
+    function viewVotes(msg: Message, content: PollContent) {
+        votesOf = { sender: msg.sender, content };
+        const missing = pollVotesList(content, { me, sender: msg.sender }, $allUsersStore).missing;
+        if (missing.length > 0) void client.getMissingUsers(missing);
+    }
+
     async function claim(msg: Message, e: MouseEvent) {
         if (chat === undefined || chat.kind === "direct_chat") return;
         const failure = await claimPrizeFromClick(client, chat.id, msg.messageId, e);
@@ -1581,6 +1665,7 @@
         claim,
         claiming: (messageId) => $claimsStore.has(messageId),
         vote,
+        viewVotes,
         download,
         voice,
         voteOnProposal: voteProposal,
@@ -2240,6 +2325,7 @@
      screen's: a thread's, over the conversation of the same chat, asks for a send in the thread -->
 <RulesSheet shown={selected && context.onTop()} {overlays} />
 
+<PollVotesSheet votes={pollVotes} onClose={() => (votesOf = undefined)} />
 <ProposalVoteSheet problem={proposalProblem} onClose={() => (proposalProblem = undefined)} />
 <ProposalSummarySheet content={proposalSummary} onClose={() => (proposalSummary = undefined)} />
 

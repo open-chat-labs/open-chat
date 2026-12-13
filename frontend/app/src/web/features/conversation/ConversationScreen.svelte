@@ -10,6 +10,7 @@
         blockedUsersStore,
         botState,
         chatIdentifierToString,
+        chatsInitialisedStore,
         chatIdentifiersEqual,
         currentUserIdStore,
         directChatBotsStore,
@@ -48,6 +49,7 @@
     import { chatCall, startChatCall } from "../call/chatCall";
     import {
         DirectBotInstallPrompt,
+        installedDirectBot,
         uninstalledDirectBot,
     } from "@src/logic/bots/directBotInstall";
 
@@ -107,6 +109,9 @@
                   community: $selectedCommunitySummaryStore,
                   anon: $anonUserStore,
                   unblockLabel: $_("unblockUser"),
+                  botInstalled:
+                      installedDirectBot(chat, botState.externalBots, $directChatBotsStore) !==
+                      undefined,
                   platformModerator: $platformModeratorStore,
                   translate: (key) => interpolateNewUi($_, key),
               }),
@@ -157,19 +162,26 @@
     // a DM with a bot not installed for the user asks them to install it first, once per chat, as
     // the old trees do (#10721): it can't take their messages until then
     const botToInstall = $derived(
-        uninstalledDirectBot(chat, botState.externalBots, $directChatBotsStore),
+        $chatsInitialisedStore
+            ? uninstalledDirectBot(chat, botState.externalBots, $directChatBotsStore)
+            : undefined,
     );
     const installPrompt = new DirectBotInstallPrompt();
     $effect(() => {
-        const key = chat === undefined ? undefined : chatIdentifierToString(chat.id);
-        const bot = installPrompt.toAsk(key, botToInstall);
-        if (bot === undefined) return;
-        untrack(() =>
-            screen.dialogs.open({
-                kind: "bot",
-                location: { kind: "direct_chat", userId: $currentUserIdStore },
-                bot,
+        installPrompt.update(
+            client,
+            () => ({
+                chat: chat === undefined ? undefined : chatIdentifierToString(chat.id),
+                bot: botToInstall,
             }),
+            (bot) => {
+                screen.dialogs.open({
+                    kind: "bot",
+                    location: { kind: "direct_chat", userId: $currentUserIdStore },
+                    bot,
+                });
+                return true;
+            },
         );
     });
 

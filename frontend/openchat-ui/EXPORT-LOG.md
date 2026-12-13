@@ -1816,6 +1816,11 @@
 - Used by the app: the web wallet's Recipients (v3 web UI polish, #10904; the app's `/wallet/send?token=` for a token you hold none of gets the same picker).
 - Not in the design export: to take back to it.
 
+## 2026-12-13 — PollVotesList (new, #11023), by hand
+- `PollVotesList`: a public poll's who-voted list (the question, then each answer's share, count and voters as `MemberRow`s). It was inline in the app's web dialog; moved here as it was so the native sheet draws the same list.
+- Used by the app: the web's View votes dialog and the native View votes sheet.
+- Not in the design export: to take back to it.
+
 ## 2026-12-08 — SegmentedTabs: the plate follows the inline direction (#10923), by hand
 - `SegmentedTabs`: the sliding plate was placed by the picked tab's physical `offsetLeft` (`left: 0` and `translateX`). Right only for the direction the bar was measured in: when the page's direction flipped afterwards (the app sets `dir` from the locale, the docs page's Direction picker), nothing resized, so nothing measured it again, and the plate stayed on the old side, over another tab ("All" picked, the plate over "Unread"). The plate's place is now kept from the bar's inline start (`lib/tabPlate.ts`, new, specced: `platePlace`) and set as `inset-inline-start`, so it stays under its tab in either direction. The slide is on `inset-inline-start` in place of `transform` (a flip of direction doesn't slide; checked in Chromium, WebKit and Firefox).
 - No props changed, so `meta.json` is as it was.
@@ -1827,3 +1832,10 @@
 - `ThreadList`: a thread's `onLongPress` (new, optional), called with its row: the host opens its own menu on it (native's `LongPressMenu`), in place of `menu`'s kebab and right-click. Without it a row takes no long-press. `groups`' shape only, so `meta.json` is as it was.
 - Used by the app: the native Threads screen (Mark as read, Unfollow).
 - Not in the design export: the prototype's threads have no row menu.
+
+## 2026-12-13 — InviteDialog: cancel a pending invite (#11034), by hand
+- `InviteDialog`: `onCancelInvite` (optional) puts a close icon, named "Cancel invite", after the PENDING badge on each pending row. Without it the rows are as they were. The host removes the row and says how it went. `pending`'s entries have an `id` (required), the user id it is called with.
+- `MemberRow`: `iconLabel` (optional) names its icon button (`aria-label` and `title`).
+- `meta.json` updated (`InviteDialog.onCancelInvite`, `InviteDialog.pending`, `MemberRow.iconLabel`).
+- Used by the app: the web's Invite & share page.
+- Not in the design export: to take back to it.

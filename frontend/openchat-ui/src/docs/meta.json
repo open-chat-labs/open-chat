@@ -5325,6 +5325,17 @@
         "doc": "Defaults to onClick."
       },
       {
+        "name": "iconLabel",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Names the icon for a screen reader and on hover. Resource key (or literal text)."
+      },
+      {
         "name": "actionLabel",
         "type": "string",
         "default": "",
@@ -15546,7 +15557,7 @@
       },
       {
         "name": "pending",
-        "type": "{ title: string; handle: string; color: Color }[]",
+        "type": "{ id: string; title: string; handle: string; color: Color }[]",
         "default": null,
         "editor": null,
         "options": null,
@@ -15554,6 +15565,17 @@
         "required": false,
         "componentDefault": "[]",
         "doc": "Invited but not accepted yet."
+      },
+      {
+        "name": "onCancelInvite",
+        "type": "(userId: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Cancel a pending person's invite (user id). The host says how it went. Without it their rows have no Cancel."
       },
       {
         "name": "canInvite",
@@ -19230,6 +19252,40 @@
       }
     ],
     "group": "library"
+  },
+  {
+    "name": "PollVotesList",
+    "source": "by hand (2026-12-13)",
+    "hash": "",
+    "description": "A public poll's who-voted list: the question, then each answer with its share of the votes, how many it has and who cast them, drawn as the members list draws people (MemberRow). The host puts it in a dialog (web) or a sheet (native).",
+    "preview": {
+      "width": 440,
+      "height": 360
+    },
+    "props": [
+      {
+        "name": "question",
+        "type": "string",
+        "default": "",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "The poll's question; none shows nothing."
+      },
+      {
+        "name": "answers",
+        "type": "{ label: string; percent: number; count: string; voters: { userId: string; name: string; image?: string; color?: MemberColor }[] }[]",
+        "default": [],
+        "editor": "json",
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "Each answer, its share of the votes (0–100), how many it has as it's shown (\"Total votes: 3\"), and who cast them."
+      }
+    ]
   },
   {
     "name": "PrizeBuilderDialog",

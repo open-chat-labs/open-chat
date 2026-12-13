@@ -1312,6 +1312,7 @@
     "errorEditingMessage": "Wystąpił nieoczekiwany błąd podczas edytowania Twojej wiadomości",
     "errorLoadingChats": "Nie można wczytać Twoich czatów",
     "errorSearchingForUser": "Wystąpił nieoczekiwany błąd podczas wyszukiwania użytkowników",
+    "paymentUnconfirmed": "Nie udało się potwierdzić, czy płatność została zrealizowana. Sprawdź saldo, zanim spróbujesz ponownie",
     "errorSendingMessage": "Wystąpił nieoczekiwany błąd podczas wysyłania Twojej wiadomości",
     "excessiveLinksNote": "Podgląd linków jest ukryty w przypadku wiadomości zawierających więcej niż 5 linków.",
     "expand": "Zwiększać",

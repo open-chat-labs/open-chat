@@ -108,6 +108,7 @@
         composerStartText,
     } from "@src/logic/composer/composerProps";
     import { stagedPrize } from "@src/logic/builders/prize";
+    import { toastStore } from "@src/stores/toast";
     import { stagedSwapOffer } from "@src/logic/builders/swap";
     import { stagedTransfer } from "@src/logic/builders/transfer";
     import { customEmojiPacks } from "@src/logic/composer/customEmoji";
@@ -570,11 +571,11 @@
                 mentioned,
             );
         const chip = pinChip();
-        return composerAnswer(
-            await (chip === undefined
-                ? sending()
-                : pinAction.during(chip, sending, pinNumberRequiredStore.value !== false)),
-        );
+        const sent = await (chip === undefined
+            ? sending()
+            : pinAction.during(chip, sending, pinNumberRequiredStore.value !== false));
+        if (sent.notice !== undefined) toastStore.showFailureToast(sent.notice);
+        return composerAnswer(sent);
     }
 
     // what a staged payment's PIN sheet says it confirms ("Send 0.5 ICP to Lucy", "Fund a 10.5 ICP

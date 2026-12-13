@@ -80,6 +80,26 @@ describe("saving a group", () => {
         expect(state.valid).toBe(true);
     });
 
+    // Invariant (#11027): an embedded channel is never made without its page. One made with no URL
+    // couldn't show a page or messages.
+    test("a new embedded channel is made only once it has an https URL", async () => {
+        const createGroup = vi.fn(async () => ({ kind: "failed" }));
+        const client = { createGroup } as unknown as OpenChat;
+        const state = new UpdateGroupState();
+        state.initialise({
+            ...structuredClone(group),
+            id: { kind: "channel", communityId: "c", channelId: 0 },
+            level: "channel",
+            externalUrl: "",
+        });
+        expect((await state.saveGroup(client)).kind).toBe("invalid");
+        expect(createGroup).not.toHaveBeenCalled();
+
+        state.candidateGroup.externalUrl = "https://dapp.example.com";
+        await state.saveGroup(client);
+        expect(createGroup).toHaveBeenCalledOnce();
+    });
+
     // Invariant: every confirmation the user gives while saving is kept until the save goes through
     test("a change needing two confirmations is saved once both are given", async () => {
         const { client, updateGroup } = fakeClient();

@@ -552,6 +552,8 @@ export class GlobalLocalState {
     }
 
     addUninitialisedDirectChat(chatId: DirectChatIdentifier) {
+        // opened again soon after it was removed, its removal mustn't hide it
+        modifyWritable((d) => d.undoRemove(chatId), this.chats, "never");
         this.#uninitialisedDirectChats.update((data) => {
             return data.set(chatId, {
                 kind: "direct_chat",
