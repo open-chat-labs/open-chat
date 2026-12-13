@@ -39,9 +39,7 @@ export const rows = [
             "components_mobile/home/membership/MemberList.svelte:29",
         ],
         desktop: { untested: "not yet" },
-        mobile: {
-            missing: "the ⋯ is only on members below you (native plan 10; difference to decide)",
-        },
+        mobile: { missing: "#11013" },
     },
     {
         id: "perm-step-down",
@@ -51,7 +49,7 @@ export const rows = [
             "components_mobile/home/membership/MemberList.svelte:29",
         ],
         desktop: { untested: "not yet (the only owner is told so instead)" },
-        mobile: { missing: "no ⋯ on your own row (native plan 10; difference to decide)" },
+        mobile: { missing: "#11013" },
     },
     {
         id: "perm-remove-block",
@@ -85,14 +83,8 @@ export const rows = [
             "components_mobile/home/groupdetails/GroupDetails.svelte:305",
             "components_mobile/home/communities/details/CommunitySummary.svelte:221",
         ],
-        desktop: {
-            missing:
-                "Manage has Permissions only for someone who can edit (#10823; difference to decide)",
-        },
-        mobile: {
-            missing:
-                "Manage, with Permissions, is owners' and admins' (native plan 10; difference to decide)",
-        },
+        desktop: { missing: "#11013" },
+        mobile: { missing: "#11013" },
     },
     {
         id: "perm-owner-only",
@@ -265,7 +257,7 @@ export const rows = [
         ],
         desktop: { untested: "not yet" },
         // native never offers Tip (ConversationScreen's tipRecipient is undefined): no tipping yet
-        mobile: { missing: "no tipping yet: no native tip sheet" },
+        mobile: { missing: "#10836" },
     },
     {
         // messaging.mjs msg-mention-groups (@everyone)

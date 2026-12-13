@@ -5,7 +5,7 @@
      --offline-strip, and Shell's frame starts below it, so it covers nothing (a header's name and
      buttons, the rail). Dialogs and their veils may cover it. It only says: the app reconnects by
      itself, so there's no action, and no dismiss, as it goes once the connection is back.
-     TODO(design): the web plan has no offline indicator (GAPS.md). -->
+     TODO(design): the web plan has no offline indicator (#11006). -->
 <script lang="ts">
     import OfflineStrip from "@openchat/ui/src/lib/components/OfflineStrip.svelte";
     import { useOfflineIndicator } from "@src/logic/network/offlineIndicator.svelte";

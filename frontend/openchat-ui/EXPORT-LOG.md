@@ -712,7 +712,7 @@
 - `ToastQueue.showPending(message)`: a toast for an action still on its way (a block, whose Undo only works once it's in). It shows at once, in place of the one showing, with a small loader in place of its buttons, and stays until the action settles: `done(undo?)` gives the loader way to Undo (with `undo`) and the close, and starts the usual time (5s with Undo, 2.6s without); `failed()` takes it down. Settling does nothing to a toast that has taken its place, and Undo does nothing while it's pending. `NativeToast` has `pending`. Spec'd.
 - `Toasts` (native): a pending toast shows the trash icon, as one with Undo does, and `UndoToast`'s loader.
 - `UndoToast`: `busy`, a 16px `Spinner` in place of the action and the dismiss. `meta.json` updated (and Toasts' description).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it (#11006 lists it).
 
 ## 2026-11-07 — a reply's quote goes to its message (native N5b testing, #10369), by hand
 - `ChatBubble`: `onQuote`, the reply quote tapped (or Enter / Space on it): the quote is a button then, and the host goes to the quoted message. Without it the quote is only shown, as before. `meta.json` updated.
@@ -720,7 +720,7 @@
 
 ## 2026-11-07 — native: a toast tracks its operation to the end (native N5b testing, #10369), by hand
 - `ToastQueue`: a toast waiting on an operation never times out; once the operation is done it shows its result with a fresh timer (5s with Undo, 2.6s without). `PendingToast.done({ message, undo })` changes the toast in place (the same `id`, so it doesn't play in again) to its result's words. Undo can run an operation of its own (`AsyncUndo`: `pending` words and `run`, resolving to the result's words, or nothing when it failed): the toast stays, waiting with the loader, then says how it went, or goes. A plain function Undo dismisses at once, as before. Spec'd (the timing rules).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it (#11006 lists it).
 
 ## 2026-11-07 — pass 7: inverted toasts, ported by hand
 - From the 2026-11-07 export (`pass-7-2026-11-07`: `UndoToast` from source hash `38a11686`, tokens from `a7be4345`); its `UndoToast.logic.js` and manifest not taken.
@@ -768,7 +768,7 @@
 
 ## 2026-11-08 — DiamondContent on a page (9a, #10132), by hand
 - `DiamondContent`: without `onClose` there's no ×, Maybe later or Done (a page has nothing to close). `onStartUpgrade`: Upgrade, and a timed member's Extend, hand over to the host instead of going on to the plans, and show without `onUpgrade`. The app's `/diamond` page can't take the payment itself (no PIN prompt outside the app), so it sends the person to sign in, or to the app's Diamond dialog. `meta.json` updated; Features › Wallet dialogs has a frame with it on a page.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it (#11006 lists it).
 
 ## 2026-11-09 — Learn: the contents list as a bar on a phone, and the chosen section for the host's address (9a, #10132), by hand
 - `Learn`: where a doc is one column (860px and below) its contents list is no longer above the doc but a bar under the header, as wide as the page, naming the section being read (its number and title; "On this page" before the first one). Tapping it opens the whole list over the doc, with a scrim; choosing a section, the scrim, the bar again or Escape closes it. The sections are read from (and jumped to) below the header and the bar. The list's sub-sections now open as the reader comes to them at every width.
@@ -929,7 +929,7 @@
 - `ChatListPanel`: while there's a query the filter tabs push out and the search tabs push in: a window one row tall over a track of the two rows, which moves up a row (the filters up and away, the search tabs up after them) over 400ms (`--ease-standard`), and back as the search is cleared, the filter's pick kept; the row out of view is `inert` and hidden once the push is over. None of it moves under reduced motion. The 2026-11-10 fold-away is gone. The search tabs are All results / Chats / People (`SegmentedTabs`, the filters' style; "All results", not "All", so the swap from the filters' All shows), each with its result count (`counts`); All's is every result, Chats' and People's added up. All shows a Chats section (its first 5) and a People section (its first 3), each headed with its label and total and ending in "+N more chats" / "+N more people" (an accent text button) that switches to that tab; Chats and People list every result of their kind, unheaded; the results fade in as a search starts and as the tab changes. A new search after the field is cleared starts on All. New prop `people` (`Row[]`: the people and bots a search found; filtered by title like `rows` without `onSearch`). Without `showTabs` the search tabs show alone while searching. Strings `ui.chatListPanel.searchTabs.{all,chats,people}`, `moreChats`, `morePeople`.
 - `lib/searchTabs.ts` (new, spec'd): `SEARCH_TABS`, `ALL_TAB_CAPS` (5 chats, 3 people), `searchTabCounts` / `searchTabBadges`, `searchSections` (each tab's sections, capped for All, with what's left for "+N more").
 - `SegmentedTabs`: the selected tab's plate slides to the picked tab, everywhere the bar is used (`--duration-slow`, `--ease-out`, width as well as place; none under reduced motion); the picked tab's hover stays off it. The plate follows the picked tab's measured box (a `ResizeObserver` on the tabs), so the tabs keep their widths and a long label still widens its tab; until it's measured, or while the bar is hidden, the picked tab draws its own plate as before. The export's plate doesn't move.
-- Messages, web plan 04's fourth tab, isn't built (no search across chats; the app's `GAPS.md`, "Message search across chats", has what a search of the messages on the device would take).
+- Messages, web plan 04's fourth tab, isn't built (no search across chats; #10979 has what a search of the messages on the device would take).
 - `meta.json` (`ChatListPanel.people`, `query`'s doc); the docs' chat list pattern has sample people (`patternPeople`).
 - Not in the design export: built from web plan 04, to go back to it. The 2026-11-03 export's grouped search ("Still to port") is the reference for the exact look if it comes back. TODO(design): the badges' style, the push's easing, the plate's slide and the look of "+N more …".
 
@@ -1135,7 +1135,7 @@
 
 ## 2026-11-20 — OfflineStrip: the app's offline notice across the top (#10564), by hand
 - `OfflineStrip` (new): a slim full-width notice for the app being offline, the offline `Banner`'s tone and icon (`--status-chit` / `--status-chit-soft` over `--surface-1`, `--icon-offline`), its text centred and wrapping to a second line rather than losing its end (at least 28px, `--text-sm` medium). Its height is the host's `--offline-strip` (0 closed), which the host sets on the root from the bindable `height` (the strip's height open) and keeps its frame clear of. The component registers `--offline-strip` as a `<length>` (`@property`) and transitions it on `<html>` over 0.2s (`--ease-out`; none with reduced motion), so the strip and the host's frame open and close together. The host positions it. Its `role="status"` text is always in the page, set only while `shown`, so screen readers announce it. Used by the native shell (under the status bar, its screens' `--safe-top` moved down) and the web app (above the whole app, its frame moved down). `meta.json` (new entry).
-- Not in the design export: no design has an offline indicator (the app's `GAPS.md`, TODO(design)).
+- Not in the design export: no design has an offline indicator (#11006, TODO(design)).
 
 ## 2026-11-21 — one-line labels no longer clip descenders and accents, by hand
 - Cause: a label cut with an ellipsis (`truncate`: `overflow: hidden`) clips at its padding box, which is its line box; at `line-height: 1` (1.1) that is shorter than Plus Jakarta Sans' glyphs (about 1.3), so the bottom of g / p / y (about 1px at 13.5px) and the top of accents (ą, ế, Ś: up to 2px) were cut off. Seen on every `Button` (the ghost "Sign out").

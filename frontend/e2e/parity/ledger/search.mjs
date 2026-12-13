@@ -63,7 +63,7 @@ export const rows = [
             "components/home/CurrentChatSearchHeader.svelte:111",
             "components_mobile/home/CurrentChatSearchHeader.svelte:109",
         ],
-        desktop: { missing: "no @ picker; a typed @name still searches (chatSearch)" },
+        desktop: { missing: "#11004" },
         mobile: { untested: "not yet (no @ picker; a typed @name still searches)" },
     },
     {

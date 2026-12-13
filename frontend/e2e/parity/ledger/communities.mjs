@@ -85,7 +85,7 @@ export const rows = [
             "components_mobile/home/communities/details/CommunitySummary.svelte:138",
         ],
         desktop: {
-            untested: "not yet (the language can't be changed, #10819)",
+            missing: "#10819",
         },
         mobile: NOT_YET,
     },
@@ -106,8 +106,8 @@ export const rows = [
             "components/home/communities/details/CommunityDetails.svelte:127",
             "components_mobile/home/communities/details/CommunitySummary.svelte:243",
         ],
-        desktop: { missing: "no Stats page: waits on data the backend doesn't keep (GAPS.md)" },
-        mobile: { missing: "Manage's Stats is a placeholder (GAPS.md)" },
+        desktop: { missing: "#11011" },
+        mobile: { missing: "#11011" },
     },
     {
         id: "explore-browse",
@@ -217,10 +217,7 @@ export const rows = [
             "components_mobile/home/communities/details/CommunitySummary.svelte:283",
         ],
         desktop: NOT_YET,
-        mobile: {
-            missing:
-                "New channel makes only a channel with messages: an embedded channel's URL can be changed (GeneralPage), not set on a new one",
-        },
+        mobile: { missing: "#11027" },
     },
     {
         id: "community-channel-external-view",
@@ -389,6 +386,6 @@ export const rows = [
             "components_mobile/home/communities/CommunityMenu.svelte:138",
         ],
         desktop: { untested: "not yet (needs a platform moderator)" },
-        mobile: { missing: "no moderator freeze in the native tree" },
+        mobile: { missing: "#11014" },
     },
 ];

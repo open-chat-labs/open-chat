@@ -19,7 +19,7 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   have landed can be taken by whoever is free. After each checkpoint: run on both platforms, compare
   with the prototype, and list what still uses sample data.
 - **What's missing** (from the app, the library or the design) goes in an issue under #10793, or
-  in `src/web/GAPS.md` when it needs a design or a product decision first.
+  an issue labelled `needs-design`, `needs-decision` or `needs-backend` when it can't be built yet.
 
 ## Where we are
 
@@ -34,25 +34,23 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   ([#10367](https://github.com/open-chat-labs/open-chat/issues/10367), #10429): the signed-out
   start (`features/start`), on the client's `signIn` (passkey, linking code) and `signUp`, and
   Android's back before sign-in. What it left (the Getting started card, for N5a's Chats root;
-  an invite link's ref) is in #10835, #10832 and GAPS.md ("Photo crop on native"). The recovery
+  an invite link's ref) is in #10835, #10832 and #10993. The recovery
   phrase, which the backend doesn't have, waits below.
 - **Built:** N5a the Chats tab, its search and New chat
   ([#10368](https://github.com/open-chat-labs/open-chat/issues/10368)), and local pushes for
-  screens without a URL. What it left is in #10835 and GAPS.md ("Message search across chats",
-  "Native Chats search: Public groups", "Native Chats: archived chats and Favourites").
+  screens without a URL. What it left is in #10835 and #10979, #10988, #11002.
 - **Built:** N12 the You tab and its settings
   ([#10380](https://github.com/open-chat-labs/open-chat/issues/10380)): the You tab with its CHIT
   card and Sign out, Edit profile, Diamond (`?diamond`), and the settings pages (Appearance on the
   same stored theme and accent as Welcome's menu, Notifications, Chats, Communities, Storage, Bots,
   Account, CHIT's at `?profile=chit`), on `logic/profile` shared with the web's profile, and the
   kit's new `NativeAlert`. What it left (buying Diamond, the apps' notifications switch …) is
-  in #10833, #10834 and GAPS.md ("Diamond purchase on native", "Photo crop on native", "Buying with
-  CHIT"). The recovery phrase waits below.
+  in #10833, #10834 and #10994, #10993, #10992. The recovery phrase waits below.
 - **Built:** N5b the conversation
   ([#10369](https://github.com/open-chat-labs/open-chat/issues/10369)): the header and its menu,
   search in the chat, the messages (the web's mapping, moved to `logic/conversation`), the swipes,
   typing, call items and the media viewer. What it left is in #10804, #10832, #10837, #10840,
-  #10843 and GAPS.md ("Accepting a chat's rules", "Incoming call").
+  #10843 and #10989, #10991.
 - **Built:** N5c the composer and its keyboard-area panels
   ([#10370](https://github.com/open-chat-labs/open-chat/issues/10370)), to the plan's 05, 06 and
   07: the library's composer as the design's pill, in the platform's order, on the web composer's
@@ -62,7 +60,7 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   phone's recent photos and videos picked straight into the composer, up to ten, the Recents grid,
   the actions) share, each a sheet (06 "Sheet behaviour": 90% grown, the backdrop, the handle's and
   the content's drags). What it left is in #10831, #10839, #10840 (the builders are N9's,
-  #10376) and GAPS.md ("Several attachments in one message").
+  #10376) and #10981.
 - **Built:** N5d a message's long-press menu
   ([#10371](https://github.com/open-chat-labs/open-chat/issues/10371)): the kit's
   `MessageLongPressMenu` (quick reactions and the emoji sheet, Reply, Forward, Copy, Info, Edit,
@@ -88,7 +86,7 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   brief (the plan's 10 and 04 of 2026-11-10) is in: the library's TimedToggle in This chat (8
   lengths, 4 × 2, starting at a day), one setting with a Disappearing messages submenu in the
   conversation's menu (`logic/chats/chatDisappearing`). What it left is in #10819, #10832, #10842 and
-  GAPS.md ("Pinned messages from a chat's details").
+  #11001.
 - **Built:** N6's Members tabs and Invite people (the plan's 10, changelog of 2026-11-10): the
   Members screen's Members | Lapsed | Blocked tabs for owners, admins and moderators (Lapsed only
   with access gates; `@client`'s `memberTabs`), Remove for the lapsed and Unblock for the blocked,
@@ -104,8 +102,7 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   long-press menu, each with Undo; on the shared `logic/pinned` loader (the web's and the old
   panels'). "Pinned by" under each pin, and the strip going by when they were pinned, came with
   #10838 (no name for a pin made before the backend recorded who pinned it). Not built: pinning
-  in DMs (the backend has no pins in direct chats); see GAPS.md ("Pinned messages in DMs",
-  "Pinned messages from a chat's details").
+  in DMs (the backend has no pins in direct chats); see #10982, #11001.
 - **Built:** N7's group settings pages and Create group
   ([#10373](https://github.com/open-chat-labs/open-chat/issues/10373)), to the plan's 11: Edit
   group (the photo, name, description and the Settings card: Public, Message history,
@@ -119,8 +116,7 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   and webhooks, Stats, and a community's settings, which come with the community details they're
   pushed from (N8a; Create community's Settings step is N8b's): the gates and rules pages work on
   a community's draft as they are (`UpdateGroupOrCommunityState`); Edit community and the
-  community's permissions are to build. What it left is in #10373 and GAPS.md ("Gates of one kind",
-  "Stats").
+  community's permissions are to build. What it left is in #10373 and #10980, #11011.
 - **Built:** N7's community settings, first part
   ([#10373](https://github.com/open-chat-labs/open-chat/issues/10373)), to the plan's 12
   "Community details" on 11's pages: Edit community (from the details' cover: banner, photo,
@@ -138,8 +134,7 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   with its kebab, share of the wallet and history by day; on the web wallet's figures (moved to
   the library's `lib/wallet` and `logic/wallet/walletTokens`). An app store build has no wallet:
   no tab, and its URLs open Chats. Send, Receive and Swap go to their flows' URLs, N10b's. What it
-  left is in #10841, #10378 and GAPS.md ("Native wallet: All activity and wallet settings",
-  "Native wallet: daily change").
+  left is in #10841, #10378 and #10995, #11007.
 - **Built:** N10b the wallet's flows and the PIN sheet
   ([#10378](https://github.com/open-chat-labs/open-chat/issues/10378)), to the plan's 13: Receive
   (the token, the QR card with the address's middle dimmed and the network chip, the warning, the
@@ -151,8 +146,7 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   PIN sheet is the shell's, answering the client's prompt for any transfer (the kit's PinPad, the
   chip from `shell/pinAction`). On the web wallet's logic, moved to `logic/wallet` (`walletFlows`,
   `swapQuote`, `walletSendFlow`, `btcWithdrawalFees`). None in an app store build. What it left is
-  in GAPS.md ("Native wallet: Recipients and Scan QR", "Native Swap's value warning",
-  "Native PIN sheet: forgotten PIN, and setting one"); Send doesn't reach Solana or EVM chains
+  in #10996, #10997, #10998; Send doesn't reach Solana or EVM chains
   yet (the web's Send does since #10825).
 - **Built:** N13 the Activity tab
   ([#10381](https://github.com/open-chat-labs/open-chat/issues/10381)), to the plan's 16: the title
@@ -178,8 +172,7 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   Achievements screen, the daily puzzle as its own screen (the "Challenge solved" banner, then the
   solved view, Share to chat), and Play on a result card. On the web's CHIT logic, moved to
   `logic/chit` and `logic/dailyPuzzle`. What it left: no Undo (the shared game has none), PuzzleDialog's
-  screen layout not ported (#10379), buying with a PIN (#10378), and GAPS.md ("Achievement icons",
-  "Native daily puzzle leaderboard", "Daily puzzle opt-in and reminder").
+  screen layout not ported (#10379), buying with a PIN (#10378), and #11000, #10999, #10986.
 - **Built:** N9 the composer's "+" builders
   ([#10376](https://github.com/open-chat-labs/open-chat/issues/10376)), to the plan's 08, one PR
   each (#10922, #10932, #10935, #10938 and Meme fighter's): pushed screens whose pinned button says

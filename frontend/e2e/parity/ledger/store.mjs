@@ -183,6 +183,6 @@ export const rows = [
             "components_mobile/NativeUpgradeBanner.svelte:78",
         ],
         desktop: DESKTOP,
-        mobile: { missing: "no update notice yet (N15)" },
+        mobile: { missing: "#10383" },
     },
 ];

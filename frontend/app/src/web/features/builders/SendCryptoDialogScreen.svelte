@@ -8,7 +8,7 @@
      confirmation takes the builder's place over the same backdrop, as Swap offer's does, its back
      arrow returning to the transfer as it was filled in. Someone who holds no tokens gets an empty
      state with a way to Receive instead. Opened again from the composer's chip, it edits the
-     staged transfer. Pays from the OpenChat wallet only (GAPS: no external wallet picker).
+     staged transfer. Pays from the OpenChat wallet only (#10978: no external wallet picker).
      TODO(design): the design has no confirmation for a transfer; DialogShell with the old one's
      words. -->
 <script lang="ts">

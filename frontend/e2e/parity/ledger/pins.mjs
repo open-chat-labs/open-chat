@@ -63,7 +63,7 @@ export const rows = [
             untested:
                 "built: web/features/conversation/ConversationScreen.svelte (unreadPinned dot)",
         },
-        mobile: { missing: "no new-pins mark; v2 had none either (difference to decide)" },
+        mobile: { missing: "#11013" },
     },
     {
         id: "pin-permission",

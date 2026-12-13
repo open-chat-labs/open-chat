@@ -2,7 +2,7 @@
      and never set it (stores/video). A card under the status bar over everything but the call, with
      the ringtone while the user isn't in another call. Accept opens the chat and joins; Decline
      declines; ✕ or Android's Back only stops the ring here (logic/video/incomingCall).
-     TODO(design): no design has an incoming call; built from the call screen's parts (GAPS.md). -->
+     TODO(design): no design has an incoming call; built from the call screen's parts (#10991). -->
 <script lang="ts">
     import {
         allUsersStore,

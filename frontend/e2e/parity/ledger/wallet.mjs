@@ -9,9 +9,6 @@ const BALANCE = "ICP sent to someone's wallet shows in it";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
-// native Send doesn't take a Solana or EVM address (flows.adapter's sendFlowNetworks)
-const NO_NATIVE_SOL_EVM = "Send doesn't take a Solana or EVM address (sendFlowNetworks)";
-
 export const rows = [
     {
         id: "wallet-tokens",
@@ -49,7 +46,7 @@ export const rows = [
             "components_mobile/home/wallet/OverallBalance.svelte:64",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "no Refresh: balances refresh only as the wallet or a token opens" },
+        mobile: { missing: "#11022" },
     },
     {
         id: "wallet-token-page",
@@ -143,7 +140,7 @@ export const rows = [
             "logic/wallet/withdrawForm.svelte.ts:98",
         ],
         desktop: { untested: "built: web/features/wallet/WalletMainScreen.svelte (#10825)" },
-        mobile: { missing: NO_NATIVE_SOL_EVM },
+        mobile: { missing: "#11021" },
     },
     {
         id: "wallet-send-evm",
@@ -154,7 +151,7 @@ export const rows = [
             "logic/wallet/withdrawForm.svelte.ts:101",
         ],
         desktop: { untested: "built: web/features/wallet/WalletMainScreen.svelte (#10825)" },
-        mobile: { missing: NO_NATIVE_SOL_EVM },
+        mobile: { missing: "#11021" },
     },
     {
         id: "wallet-send-user",
@@ -166,7 +163,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToUser.svelte:92",
         ],
         desktop: {
-            untested: "not yet (under 10 fees is refused by a toast after Confirm, #10825)",
+            untested: "not yet",
         },
         mobile: {
             untested: "built: native/features/wallet/SendFlow.svelte (flows.adapter's sendCheck)",
@@ -180,7 +177,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:99",
         ],
         desktop: { untested: "needs a fake camera" },
-        mobile: { missing: "no Scan QR: an address is typed or pasted (GAPS.md)" },
+        mobile: { missing: "#10996" },
     },
     {
         id: "wallet-send-saved",
@@ -200,7 +197,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:264",
         ],
         desktop: { untested: "built: web/features/wallet/WalletMainScreen.svelte (addRecipient)" },
-        mobile: { missing: "Send has no Save address after sending to a new one" },
+        mobile: { missing: "#11022" },
     },
     {
         id: "wallet-recipients",
@@ -214,7 +211,7 @@ export const rows = [
             "components_mobile/home/wallet/EditRecipient.svelte:56",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "/wallet/recipients shows a placeholder: no native screen (GAPS.md)" },
+        mobile: { missing: "#10996" },
     },
     {
         id: "wallet-remove-token",
@@ -224,7 +221,7 @@ export const rows = [
             "components_mobile/home/wallet/WalletToken.svelte:116",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "no row menu in the design (#10841)" },
+        mobile: { missing: "#11017" },
     },
     {
         id: "wallet-settings",
@@ -237,9 +234,9 @@ export const rows = [
             "components_mobile/home/wallet/WalletSettings.svelte:148",
         ],
         desktop: {
-            untested: "not yet (picking by hand offers only tokens with a balance, #10826)",
+            untested: "not yet",
         },
-        mobile: { missing: "no wallet settings on native (TODO(design), GAPS.md)" },
+        mobile: { missing: "#10995" },
     },
     {
         id: "wallet-pin-set",
@@ -252,7 +249,7 @@ export const rows = [
             "components_mobile/home/wallet/WalletSettings.svelte:91",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "no wallet settings on native (GAPS.md)" },
+        mobile: { missing: "#10998" },
     },
     {
         id: "wallet-pin-prompt",
@@ -276,6 +273,6 @@ export const rows = [
             "components_mobile/home/ForgotPinLabel.svelte:14",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: 'the PIN sheet has no "I\'ve forgotten my PIN" (GAPS.md)' },
+        mobile: { missing: "#10998" },
     },
 ];

@@ -4,7 +4,7 @@ What every URL renders in `src/web`, checked against the existing routers
 (`components/Router.svelte`, `components_mobile/Router.svelte`) and the route parsers
 (`openchat-client/src/utils/routes.ts`). The architecture brief's route table (§4) marked its paths
 as assumptions (†); this is the verified version. The data each screen needs is in `DATA.md`; what
-needs design or a product decision is in `GAPS.md`.
+needs design or a product decision is in issues labelled `needs-design` or `needs-decision`.
 
 Rule from the brief: keep every existing path, never rename one to fit the UI, and map routes the
 brief doesn't cover to the closest screen.

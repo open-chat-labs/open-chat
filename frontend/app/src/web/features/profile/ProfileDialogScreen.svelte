@@ -2,7 +2,7 @@
      profile (name, username and bio, saved as the old UI's forms save them, app/src/logic/profile),
      stats, CHIT, chats & calls, communities, sign-in methods, appearance, storage, bots, linking a
      device, deleting the account, inviting, About and log out; Diamond opens ?diamond. What the
-     dialog has that the app doesn't is in #10824 and GAPS.md. -->
+     dialog has that the app doesn't is in #10824, #10987 and #11005. -->
 <script lang="ts">
     import {
         achievementList,

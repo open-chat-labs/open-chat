@@ -48,7 +48,7 @@
     }
 </script>
 
-<!-- TODO(design): no premium item payment in the design; GAPS.md -->
+<!-- TODO(design): no premium item payment in the design; #10992 -->
 <DialogShell title={$_(payment.label.key)} width={440} height="auto" onClose={close}>
     <p class="text">
         {#if paid}

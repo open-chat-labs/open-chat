@@ -2,7 +2,7 @@
      text size. The same stored settings as Welcome's Appearance menu and the web's profile
      (themeType, accentStore, fontScaleStore), so each shows what the others picked; System follows
      the phone's light and dark live. The text size scales every size in the app (--text-scale),
-     on top of the phone's own text size (GAPS.md: the design's "Chat text size"). In a browser,
+     on top of the phone's own text size (#11006: the design's "Chat text size"). In a browser,
      "Switch to desktop site" stores that choice on this device and reloads (logic/layout/siteSwitch). -->
 <script lang="ts">
     import { fontScaleStore } from "@client";

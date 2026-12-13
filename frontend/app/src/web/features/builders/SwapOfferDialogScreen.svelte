@@ -7,7 +7,7 @@
      is `swapOfferCosts`' (the deposit's two fees and the approval's), through the dialog's
      `depositFees`; SwapOfferForm (logic/wallet) reads and checks what was typed. Opened again from
      the composer's chip, it edits the staged offer. Someone who holds no tokens gets an empty state
-     with a way to Receive instead. Pays from the OpenChat wallet only (GAPS: no external wallet
+     with a way to Receive instead. Pays from the OpenChat wallet only (#10978: no external wallet
      picker).
      TODO(design): the design has no confirmation for an offer; DialogShell with the old one's
      words. -->
