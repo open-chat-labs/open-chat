@@ -1,8 +1,8 @@
-import { installBot } from "../fixtures/bots";
+import { botId, installBot } from "../fixtures/bots";
 import { groupOfTwo } from "../fixtures/groups";
 import { composer, expectMessage } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
-import { openGroup } from "../fixtures/routes";
+import { goToDirectChat, openDirectChat, openGroup } from "../fixtures/routes";
 import type { User } from "../fixtures/users";
 import { postToWebhook, registerWebhook } from "../fixtures/webhooks";
 
@@ -150,7 +150,9 @@ test("the built-in /poll command opens the poll builder", async ({ pair }) => {
     const { a, b, idB } = pair;
     const groupId = await groupOfTwo(a, b, idB, unique("builtin"));
     await openGroup(a, groupId);
-    await (await offered(a, "/poll", "poll")).click();
+    // Invariant: a command still listed is run by Send, never posted as a message
+    await offered(a, "/poll", "poll");
+    await a.page.getByRole("button", { name: "Send message" }).click();
     await expect(
         a.page
             .getByRole(a.tree === "mobile" ? "region" : "dialog", { name: /poll/i })
@@ -159,6 +161,78 @@ test("the built-in /poll command opens the poll builder", async ({ pair }) => {
     ).toBeVisible();
     // nothing was sent for it
     await expect(a.page.getByText("/poll", { exact: true })).toHaveCount(0);
+});
+
+// #11029
+test("a bot's direct chat asks which permissions to give it, reviews them and removes it", async ({
+    pair,
+}) => {
+    const { a } = pair;
+    const mobile = a.tree === "mobile";
+    const bot = await botId(a, "EchoBot");
+    const install = a.page.getByRole("button", {
+        name: mobile ? "Install" : "Install bot",
+        exact: true,
+    });
+    const sendText = a.page.getByRole("switch", { name: /send text messages/i });
+    const chatMenu = async (item: string) => {
+        const kebab = mobile
+            ? a.page.getByRole("button", { name: /^(Chat|More) options$/ })
+            : a.page.getByRole("main").getByRole("button", { name: "More options" });
+        await kebab.click();
+        await a.page.getByRole("menuitem", { name: item }).click();
+    };
+    // desktop's dialog starts on the bot's details
+    const permissions = async () => {
+        if (!mobile) await a.page.getByRole("button", { name: "Choose permissions" }).click();
+    };
+
+    // turned down, the chat goes
+    await openDirectChat(a, bot);
+    await permissions();
+    await expect(sendText).toBeVisible();
+    await a.page
+        .getByRole("button", { name: mobile ? "Back" : "Close", exact: true })
+        .last()
+        .click();
+    await expect(sendText).toHaveCount(0);
+    await expect(a.page).not.toHaveURL(new RegExp(bot));
+
+    // asked again the next time, and installed with what's switched on: not what it starts with
+    // (all on on mobile, all off on desktop)
+    await goToDirectChat(a, bot);
+    await permissions();
+    const granted = mobile ? "false" : "true";
+    await sendText.click();
+    await expect(sendText).toHaveAttribute("aria-checked", granted);
+    await install.click();
+    await expect(sendText).toHaveCount(0);
+
+    // the backend has them: they're there after a reload, and the bot isn't asked about again
+    await expect(async () => {
+        await openDirectChat(a, bot);
+        await chatMenu("Review bot permissions");
+        await expect(sendText).toHaveAttribute("aria-checked", granted, { timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+    await a.page
+        .getByRole("button", { name: mobile ? "Back" : "Close", exact: true })
+        .last()
+        .click();
+    await expect(sendText).toHaveCount(0);
+
+    await chatMenu("Remove bot");
+    if (!mobile)
+        await a.page
+            .getByRole("button", { name: /^Remove/ })
+            .last()
+            .click();
+    await expect(a.page).not.toHaveURL(new RegExp(bot));
+    // mobile's is sent once its Undo has gone
+    await expect(a.page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+    // gone, so it's asked about again
+    await goToDirectChat(a, bot);
+    await permissions();
+    await expect(sendText).toBeVisible();
 });
 
 test("a message posted to a group's webhook reaches its members under the webhook's name", async ({

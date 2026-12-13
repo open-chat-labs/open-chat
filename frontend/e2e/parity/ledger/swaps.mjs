@@ -9,6 +9,12 @@ const SWAP_FLOW = { untested: "built: native/features/wallet/SwapFlow.svelte (Sw
 const OFFER_BUILDER = {
     untested: "built: native/features/builders/SwapOfferBuilder.svelte (SwapOfferForm)",
 };
+// a real accept needs a second token with a balance on the suite's replica, which only has ICP
+const ACCEPT = {
+    untested:
+        "built: logic/conversation/swapOffer.svelte.ts (specced; e2e covers an accept the wallet can't cover)",
+};
+const CANCEL = "a swap offer says what accepting it takes, and its author can cancel it";
 const OFFER =
     "a swap offer made in the builder takes what's offered, with its fees, once it's sent";
 
@@ -158,8 +164,7 @@ export const rows = [
             "components_mobile/home/P2PSwapContent.svelte:113",
             "components_mobile/home/AcceptP2PSwapModal.svelte:77",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { missing: "#11018" },
+        ...both(ACCEPT),
     },
     {
         id: "swap-offer-accept-external-wallet",
@@ -168,8 +173,7 @@ export const rows = [
             "components/home/AcceptP2PSwapModal.svelte:99",
             "components_mobile/home/AcceptP2PSwapModal.svelte:96",
         ],
-        desktop: { missing: "#10978" },
-        mobile: { missing: "#11018" },
+        ...both({ missing: "#10978" }),
     },
     {
         id: "swap-offer-cancel",
@@ -178,8 +182,7 @@ export const rows = [
             "components/home/P2PSwapContent.svelte:160",
             "components_mobile/home/P2PSwapContent.svelte:121",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { missing: "#11018" },
+        ...both(CANCEL),
     },
     {
         id: "swap-offer-expired",
@@ -197,10 +200,10 @@ export const rows = [
             "components/home/P2PSwapContent.svelte:118",
             "components_mobile/home/P2PSwapContent.svelte:249",
         ],
-        desktop: {
-            untested: "built: web/features/conversation/SwapDetailsDialog.svelte (swapProgress)",
-        },
-        mobile: { missing: "#11018" },
+        ...both({
+            untested:
+                "built: logic/conversation/swapProgress.ts (the web's SwapDetailsDialog, native's SwapDetailsSheet)",
+        }),
     },
     {
         id: "swap-offer-details",
@@ -209,7 +212,9 @@ export const rows = [
             "components/home/P2PSwapContent.svelte:234",
             "components_mobile/home/P2PSwapContent.svelte:202",
         ],
-        desktop: { untested: "built: web/features/conversation/SwapDetailsDialog.svelte" },
-        mobile: { missing: "#11018" },
+        ...both({
+            untested:
+                "built: logic/conversation/swapProgress.ts (e2e opens the details of an offer not taken yet, without its transfers)",
+        }),
     },
 ];

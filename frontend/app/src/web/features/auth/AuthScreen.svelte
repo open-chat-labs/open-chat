@@ -12,7 +12,8 @@
     } from "@client";
     import AuthDialog from "@openchat/ui/src/features/components/AuthDialog.svelte";
     import { getContext, onDestroy, untrack } from "svelte";
-    import { _ } from "svelte-i18n";
+    import { _, locale } from "svelte-i18n";
+    import { languageMenu } from "@i18n/i18n";
     import {
         afterAbandoned,
         nextAuthKind,
@@ -82,5 +83,5 @@
 </script>
 
 {#if kind !== null && dialogProps !== undefined}
-    <AuthDialog {kind} {...dialogProps} onClose={close} />
+    <AuthDialog {kind} {...dialogProps} {...languageMenu($locale)} onClose={close} />
 {/if}

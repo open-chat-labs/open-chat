@@ -26,7 +26,7 @@
     const PAGES: Record<SettingsPage, Page> = {
         appearance: {
             title: "native.you.appearance.title",
-            context: false,
+            context: true,
             component: AppearancePage,
         },
         notifications: {

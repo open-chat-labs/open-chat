@@ -54,7 +54,7 @@ describe("the native screen's quote", () => {
     const prices = streakInsuranceDialogPrices({ daysInsured: 3, daysMissed: 1 });
 
     test("holds the cover bought less used, and adds the days picked within the room", () => {
-        const quote = insuranceQuote(prices, { daysInsured: 3, daysMissed: 1 }, 2, 1_000_000);
+        const quote = insuranceQuote(prices, { daysInsured: 3, daysMissed: 1 }, 2, 1_000_000, 5);
         expect(quote).toMatchObject({ held: 2, used: 1, room: 27, days: 2, canBuy: true });
         // what it costs is what the purchase sends
         expect(BigInt(quote.total) * 100_000_000n).toBe(
@@ -63,20 +63,30 @@ describe("the native screen's quote", () => {
     });
 
     test("shows the next rungs of the ladder from the next day to add, those added marked", () => {
-        const quote = insuranceQuote(prices, { daysInsured: 3, daysMissed: 1 }, 2, 1_000_000);
+        const quote = insuranceQuote(prices, { daysInsured: 3, daysMissed: 1 }, 2, 1_000_000, 5);
         expect(quote.ladder).toHaveLength(LADDER_RUNGS);
         expect(quote.ladder[0]).toMatchObject({ position: 2, price: prices[2], adding: true });
         expect(quote.ladder.filter((r) => r.adding)).toHaveLength(2);
     });
 
     test("can't buy what the balance can't pay, nor once the cover is full", () => {
-        expect(insuranceQuote(prices, { daysInsured: 3, daysMissed: 1 }, 2, 1).canBuy).toBe(false);
+        expect(insuranceQuote(prices, { daysInsured: 3, daysMissed: 1 }, 2, 1, 5).canBuy).toBe(
+            false,
+        );
         const full = insuranceQuote(
             streakInsuranceDialogPrices({ daysInsured: 30, daysMissed: 0 }),
             { daysInsured: 30, daysMissed: 0 },
             1,
             1_000_000,
+            5,
         );
         expect(full).toMatchObject({ room: 0, days: 0, canBuy: false });
+    });
+
+    // #11049 invariant 1
+    test("can't buy with no streak to insure", () => {
+        const bought = { daysInsured: 3, daysMissed: 1 };
+        expect(insuranceQuote(prices, bought, 2, 1_000_000, 0).canBuy).toBe(false);
+        expect(insuranceQuote(prices, bought, 2, 1_000_000, 1).canBuy).toBe(true);
     });
 });

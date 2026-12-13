@@ -38,7 +38,13 @@ import {
 } from "@shared";
 import type { OpenChatConfig } from "./config";
 import { OpenChat } from "./openchat";
-import { cryptoLookup, currentUserStore, swapProvidersStore } from "./state";
+import {
+    cryptoLookup,
+    currentUserStore,
+    pinNumberRequiredStore,
+    pinNumberResolverStore,
+    swapProvidersStore,
+} from "./state";
 import { swapQuoteResult, swapResult } from "./utils/swap";
 import { WorkerAgent } from "./workerAgent";
 
@@ -444,5 +450,58 @@ describe("who may open swap", () => {
         expect(await client.swapRestricted()).toBe(false);
         from("GB", true);
         expect(await client.swapRestricted()).toBe(false);
+    });
+});
+
+describe("accepting a swap offer in a chat", () => {
+    const offer = {
+        token0: { ledger: chat.ledger, symbol: "CHAT", decimals: 8, fee: 100_000n },
+        token1: { ledger: icp.ledger, symbol: "ICP", decimals: 8, fee: 10_000n },
+        token1Amount: 100_000_000n,
+    };
+    let sent: WorkerRequest[];
+
+    beforeEach(() => {
+        vi.stubGlobal("Worker", FakeWorker);
+        cryptoLookup.set(
+            new Map([
+                [icp.ledger, { ...icp, enabled: true }],
+                [chat.ledger, { ...chat, enabled: true }],
+            ]),
+        );
+        pinNumberRequiredStore.set(true);
+        sent = [];
+        vi.spyOn(WorkerAgent.prototype, "send").mockImplementation(((req: WorkerRequest) => {
+            if (req.kind === "acceptP2PSwap") sent.push(req);
+            return new Promise(() => {});
+        }) as never);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        cryptoLookup.set(new Map());
+        pinNumberRequiredStore.set(undefined);
+        pinNumberResolverStore.set(undefined);
+    });
+
+    // Invariant (#11018): an accept pays nothing until its PIN is given, and goes with that PIN
+    test("waits for the PIN, and sends nothing if it's given up", async () => {
+        const client = new OpenChat(config());
+        const accept = () =>
+            client.acceptP2PSwap({ kind: "group_chat", groupId: "g" }, undefined, 1n, offer);
+
+        const givenUp = accept();
+        givenUp.catch(() => {});
+        await vi.waitFor(() => expect(pinNumberResolverStore.value).toBeDefined());
+        expect(sent).toEqual([]);
+        pinNumberResolverStore.value?.reject();
+        await givenUp.catch(() => {});
+        expect(sent).toEqual([]);
+
+        void accept();
+        pinNumberResolverStore.value?.resolve("1234");
+        await vi.waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]).toMatchObject({ pin: "1234", token1Amount: 100_000_000n });
     });
 });

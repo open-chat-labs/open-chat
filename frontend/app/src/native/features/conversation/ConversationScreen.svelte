@@ -38,6 +38,7 @@
         communitiesStore,
         cryptoLookup,
         currentUserIdStore,
+        directChatBotsStore,
         eventIndexesLoadedStore,
         eventsStore,
         exchangeRatesLookupStore,
@@ -83,12 +84,15 @@
         type ChatEvent,
         type ChatSummary,
         type EventWrapper,
+        type ExternalBot,
         type FileContent,
         type LeaveOrDelete,
         type Message,
         type MultiUserChatIdentifier,
         type OpenChat,
+        type P2PSwapContent,
         type PollContent,
+        pinNumberRequiredStore,
         type ProposalContent,
         type BlockContext,
         type VideoCallContent,
@@ -136,6 +140,12 @@
         setChatDisappearing,
     } from "@src/logic/chats/chatDisappearing.svelte";
     import { chatMenuActions } from "@src/logic/chats/chatMenu";
+    import {
+        DirectBotInstallPrompt,
+        installedDirectBot,
+        uninstalledDirectBot,
+    } from "@src/logic/bots/directBotInstall";
+    import { removeBotWithUndo } from "../botsSettings/bots.adapter";
     import {
         callEventProps,
         callLength,
@@ -191,7 +201,10 @@
         profileClickedEvent,
         type ProfileLinkClickedEvent,
     } from "@src/web-components/profileLink";
-    import { votePoll } from "@src/logic/conversation/pollVote";
+    import { SwapOfferFlow, type SwapAsked } from "@src/logic/conversation/swapOffer.svelte";
+    import { swapOfferDetails } from "@src/logic/conversation/swapProgress";
+    import { tokenRef } from "@src/logic/builders/payment";
+    import { pollVotesList, votePoll } from "@src/logic/conversation/pollVote";
     import { toggleReaction } from "@src/logic/conversation/reaction";
     import { RowCache } from "@src/logic/conversation/rowCache";
     import {
@@ -223,7 +236,7 @@
     import { applyShared, sharedHere } from "@src/logic/dailyPuzzle/shareResult";
     import { now, now500 } from "@src/stores/time";
     import { toastStore } from "@src/stores/toast";
-    import { disableTipsFeature } from "@src/utils/features";
+    import { disableP2PSwapFeature, disableTipsFeature } from "@src/utils/features";
     import { getProxyAdjustedBlobUrl, saveFile } from "@src/utils/media";
     import { hiddenMessagesNotice } from "@src/logic/join/previewBar";
     import { navigate } from "@src/utils/navigation";
@@ -234,6 +247,7 @@
     import { reactedWith } from "@src/utils/emojis";
     import { DIAMOND_SCREEN, type BuilderStart, type NativeScreen } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
+    import { pinAction, type PinChip } from "../../shell/pinAction.svelte";
     import type { ScreenProps } from "../app/screens";
     import { blockWithToast, favouriteWithToast, muteWithToast } from "../chats/chatToasts";
     import { removeWithUndo } from "../chats/removeWithUndo";
@@ -250,6 +264,9 @@
     import MessageActions from "./MessageActions.svelte";
     import { nativeMessageOffer } from "./messageMenu.adapter";
     import RulesSheet from "./RulesSheet.svelte";
+    import PollVotesSheet from "./PollVotesSheet.svelte";
+    import SwapDetailsSheet from "./SwapDetailsSheet.svelte";
+    import SwapOfferAlert from "./SwapOfferAlert.svelte";
     import ProposalSummarySheet from "./ProposalSummarySheet.svelte";
     import ProposalVoteSheet from "./ProposalVoteSheet.svelte";
     import ProfileSheet, { type ProfilePerson } from "../details/ProfileSheet.svelte";
@@ -566,6 +583,39 @@
     );
 
     const isBot = $derived(them?.kind === "bot");
+
+    // a DM with a bot not installed for the user asks which permissions to give it, once each time
+    // it's opened, as the web does: it can't take their messages until then. Left uninstalled, the
+    // DM goes too
+    const botToInstall = $derived(
+        $chatsInitialisedStore
+            ? uninstalledDirectBot(chat, botState.externalBots, $directChatBotsStore)
+            : undefined,
+    );
+    const installedBot = $derived(
+        installedDirectBot(chat, botState.externalBots, $directChatBotsStore),
+    );
+    const installPrompt = new DirectBotInstallPrompt();
+    $effect(() => {
+        if (inThread || !context.onTop()) return;
+        if (installPrompt.turnedDown(chatKey, botToInstall)) {
+            untrack(() => {
+                client.removePreviewedChat(screen.route.chatId);
+                context.back?.();
+            });
+            return;
+        }
+        installPrompt.update(
+            client,
+            // not over a screen the user has gone to meanwhile
+            () => ({ chat: context.onTop() ? chatKey : undefined, bot: botToInstall }),
+            openBot,
+        );
+    });
+
+    function openBot(bot: ExternalBot): Promise<boolean> {
+        return context.push({ kind: "bot", location: { kind: "direct_chat", userId: me }, bot });
+    }
     const menuActions = $derived(
         chat === undefined
             ? []
@@ -573,6 +623,7 @@
                   canLeave: chat.kind !== "direct_chat" && client.canLeaveGroup(chat.id),
                   blocked: chat.kind === "direct_chat" && $blockedUsersStore.has(chat.them.userId),
                   isBot,
+                  botInstalled: installedBot !== undefined,
               }),
     );
 
@@ -665,6 +716,10 @@
                 });
             case "disappearing":
                 return $_("native.details.disappearing");
+            case "bot_permissions":
+                return $_("bots.manage.review");
+            case "remove_bot":
+                return $_("bots.manage.remove");
             default:
                 return $_(`native.conversation.menu.${id}`);
         }
@@ -728,6 +783,23 @@
                         current,
                         { kind: "delete_direct_chat", chatId: current.id, blockUser: false },
                         $_("native.chats.toast.deleted"),
+                    );
+                }
+                break;
+            case "bot_permissions":
+                if (installedBot !== undefined) void openBot(installedBot);
+                break;
+            case "remove_bot":
+                if (installedBot !== undefined) {
+                    const bot = installedBot;
+                    context.back?.();
+                    removeBotWithUndo(
+                        client,
+                        context,
+                        { kind: "direct_chat", userId: me },
+                        bot.id,
+                        $_("native.botsSettings.removed", { values: { name: bot.name } }),
+                        chatIdentifierToString(current.id),
                     );
                 }
                 break;
@@ -1545,6 +1617,26 @@
         }
     }
 
+    // a public poll's who-voted list (never an anonymous poll's: pollVoters), its voters' users
+    // loaded as it opens, as the web's
+    let votesOf = $state.raw<{ sender: string; content: PollContent }>();
+    const pollVotes = $derived(
+        votesOf === undefined
+            ? undefined
+            : pollVotesList(votesOf.content, { me, sender: votesOf.sender }, $allUsersStore),
+    );
+    useOverlay(
+        overlays,
+        () => votesOf !== undefined,
+        () => (votesOf = undefined),
+    );
+
+    function viewVotes(msg: Message, content: PollContent) {
+        votesOf = { sender: msg.sender, content };
+        const missing = pollVotesList(content, { me, sender: msg.sender }, $allUsersStore).missing;
+        if (missing.length > 0) void client.getMissingUsers(missing);
+    }
+
     async function claim(msg: Message, e: MouseEvent) {
         if (chat === undefined || chat.kind === "direct_chat") return;
         const failure = await claimPrizeFromClick(client, chat.id, msg.messageId, e);
@@ -1573,14 +1665,79 @@
     const voice = new VoicePlayer();
     onDestroy(() => voice.stop());
 
-    // a swap offer's Accept and Cancel need the confirm alert the native kit doesn't have yet
-    // (#10378): no swap handler, so the card has no button
+    // accepting someone's swap offer (Diamond only) or cancelling your own, once confirmed, as the
+    // web's; the PIN sheet says what the accept pays
+    const swapFlow = new SwapOfferFlow(client);
+    useOverlay(
+        overlays,
+        () => swapFlow.asked !== undefined,
+        () => swapFlow.close(),
+    );
+
+    function startSwap(msg: Message, content: P2PSwapContent, action: "accept" | "cancel") {
+        if (chat === undefined) return;
+        const started = swapFlow.start(
+            where,
+            msg,
+            content,
+            action,
+            { me, diamond: $isDiamondStore, readonly: client.isChatReadOnly(chat.id) },
+            $cryptoLookup,
+        );
+        if (started === "upgrade") context.push(DIAMOND_SCREEN);
+    }
+
+    async function settleSwap() {
+        const asked = swapFlow.asked;
+        if (asked === undefined) return;
+        const settling = () => swapFlow.confirm();
+        const failure = await (asked.action === "cancel"
+            ? settling()
+            : pinAction.during(swapPinChip(asked), settling, pinNumberRequiredStore.value !== false));
+        if (failure !== undefined) toastStore.showFailureToast(failure);
+    }
+
+    // "Swap 10.0003 ICP for CHAT": all the accept pays, its fees too
+    function swapPinChip(asked: Extract<SwapAsked, { action: "accept" }>): PinChip {
+        const { symbol, mark, gradient } = tokenRef(asked.token1);
+        const total = client.formatTokens(asked.check.cost.total, asked.token1.decimals);
+        const amount = `${total} ${symbol}`;
+        return {
+            text: $_("native.walletFlows.pinSwap", {
+                values: { amount, symbol: asked.token0.symbol },
+            }),
+            amount,
+            token: { symbol, mark, grad: gradient },
+        };
+    }
+
+    // a swap offer's details (who took it, its escrow transfers), as it was when opened
+    let swapDetailsOf = $state.raw<{ sender: string; content: P2PSwapContent }>();
+    const swapDetails = $derived(
+        swapDetailsOf === undefined
+            ? undefined
+            : swapOfferDetails(swapDetailsOf.sender, swapDetailsOf.content, {
+                  registry: $cryptoLookup,
+                  userName: (userId) => client.displayName($allUsersStore.get(userId)),
+                  text: (key, values) => $_(key, { values }),
+              }),
+    );
+    useOverlay(
+        overlays,
+        () => swapDetailsOf !== undefined,
+        () => (swapDetailsOf = undefined),
+    );
+
     const handlers: MessageHandlers = {
         openMedia,
         openUrl: (url) => window.open(url, "_blank", "noopener"),
+        // an app store build moves no crypto: an offer's card has no Accept or Cancel there
+        swap: disableP2PSwapFeature ? undefined : startSwap,
+        swapDetails: (m, content) => (swapDetailsOf = { sender: m.sender, content }),
         claim,
         claiming: (messageId) => $claimsStore.has(messageId),
         vote,
+        viewVotes,
         download,
         voice,
         voteOnProposal: voteProposal,
@@ -2240,6 +2397,13 @@
      screen's: a thread's, over the conversation of the same chat, asks for a send in the thread -->
 <RulesSheet shown={selected && context.onTop()} {overlays} />
 
+<SwapOfferAlert
+    question={swapFlow.question}
+    onConfirm={settleSwap}
+    onClose={() => swapFlow.close()}
+/>
+<SwapDetailsSheet details={swapDetails} onClose={() => (swapDetailsOf = undefined)} />
+<PollVotesSheet votes={pollVotes} onClose={() => (votesOf = undefined)} />
 <ProposalVoteSheet problem={proposalProblem} onClose={() => (proposalProblem = undefined)} />
 <ProposalSummarySheet content={proposalSummary} onClose={() => (proposalSummary = undefined)} />
 

@@ -21,6 +21,8 @@ const ETH =
     "someone new signs up with an Ethereum wallet, and signs back in with it on another device @desktop-only";
 const SOL =
     "someone new signs up with a Solana wallet, and signs back in with it on another device @desktop-only";
+const LANGUAGE =
+    "a language picked in the sign-in dialog keeps what was typed, and is the app's once signed up";
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -228,9 +230,7 @@ export const rows = [
         id: "auth-language",
         capability: "Pick the app's language before signing in",
         legacy: ["components/onboard/OnboardModal.svelte:90"],
-        desktop: {
-            missing: "#11036",
-        },
+        desktop: LANGUAGE,
         mobile: { untested: "not yet (Welcome's language sheet)" },
     },
     {
