@@ -8,6 +8,7 @@
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
   import Skeleton from '../../lib/components/Skeleton.svelte';
   import { SKELETON_DELAY_MS } from '../../lib/components/skeleton';
+  import { longPress } from '../../native/longPress';
 
   interface Thread {
     author: string;
@@ -25,6 +26,8 @@
     onOpen?: () => void;
     /** The thread's menu (by hand, 2026-12-03). */
     menu?: MenuItem[];
+    /** The thread held down, in place of `menu`: the host opens its own menu on the row (native's LongPressMenu). By hand, 2026-12-13. */
+    onLongPress?: (row: HTMLElement) => void;
   }
 
   interface Props {
@@ -65,6 +68,11 @@
     menu = { items, key, point, anchor: point ? null : (under?.getBoundingClientRect() ?? null) };
   }
 
+  // only a thread that answers a long-press takes one (the action also turns off text selection)
+  function held(row: HTMLElement, onLongPress: Thread['onLongPress']) {
+    return onLongPress && longPress(row, onLongPress);
+  }
+
   const shown = $derived(groups.map((g) => ({ ...g, threads: filter === 1 ? g.threads.filter((th) => th.unread) : g.threads })).filter((g) => g.threads.length > 0));
 </script>
 
@@ -103,6 +111,7 @@
             class:selected={th.selected}
             class:menu-open={menu?.key === `${gi}:${ti}`}
             onclick={th.onOpen}
+            use:held={th.onLongPress}
             oncontextmenu={(e) => th.menu?.length && openMenu(e, th.menu, `${gi}:${ti}`, null)}
             role="button"
             tabindex="0"

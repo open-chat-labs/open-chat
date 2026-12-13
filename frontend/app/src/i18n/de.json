@@ -3442,7 +3442,6 @@
             "insuranceBalance": "Guthaben",
             "insuranceFull": "Voll abgedeckt",
             "insuranceBought": "{count, plural, one {# Tag Absicherung hinzugefügt} other {# Tage Absicherung hinzugefügt}}",
-            "insurancePinSoon": "Deine Wallet hat eine PIN. Serienversicherung damit zu kaufen kommt mit dem PIN-Bildschirm der App, der bald folgt. Bis dahin kannst du sie auf oc.app kaufen.",
             "challengeSolved": "Herausforderung gelöst",
             "solvedIn": "Gelöst in {time}",
             "nextPuzzle": "Nächstes Rätsel in {time}",
