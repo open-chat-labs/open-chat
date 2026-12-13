@@ -1828,6 +1828,12 @@
 - Used by the app: every SegmentedTabs in the web and native trees (the chat list's filters, threads, activity, wallet, members, settings rows); the old UIs don't use it.
 - Not in the design export, whose plate doesn't move: to take back to it.
 
+## 2026-12-13: MessageComposer's Send with the command list open
+- `MessageComposer`: Send runs an offered "/" command typed by its name (`lib/typedCommand.ts`, new, specced). It used to post the command's text as a message. Closing the list (Esc) first still sends the text, and so does text that only matches part of a command.
+- No props changed, so `meta.json` is as it was.
+- Used by the app: the web and native conversations' composers; the old UIs have their own, which already held Send back.
+- Not in the design export: to take back to it.
+
 ## 2026-12-13 — ThreadList: a thread held down (#11025), by hand
 - `ThreadList`: a thread's `onLongPress` (new, optional), called with its row: the host opens its own menu on it (native's `LongPressMenu`), in place of `menu`'s kebab and right-click. Without it a row takes no long-press. `groups`' shape only, so `meta.json` is as it was.
 - Used by the app: the native Threads screen (Mark as read, Unfollow).
