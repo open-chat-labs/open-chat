@@ -86,6 +86,7 @@
     import { listenForSystemBack } from "./systemBack";
     import { openOnWeb, websiteOpener } from "./onWeb";
     import { popOut, pushIn, TAB_BAR_HIDE_MS, underneathMs } from "./motion";
+    import { providePushScreen } from "./pushScreen";
     import { Overlays, useOverlay } from "./overlays.svelte";
     import { tabBarTabs } from "./tabBar.adapter";
     import { TabBarHides } from "./tabBarHides.svelte";
@@ -633,6 +634,7 @@
         pendingToast: showPendingToast,
         removals,
     };
+    providePushScreen(shared.push);
     type HostContext = Omit<ScreenContext, "toastFloor" | "onTop" | "hideTabBar" | "finished">;
     const rootContext: HostContext = { back: undefined, ...shared };
     const pushedContext: HostContext = { back, ...shared };

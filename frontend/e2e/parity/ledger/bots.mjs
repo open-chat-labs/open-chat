@@ -9,6 +9,8 @@ const COMMAND = "a bot added to a group answers its command, for everyone in it 
 const ARGUMENTS = "a bot's command asks for the arguments it wasn't given, then runs for everyone";
 const POSTED = "a message posted to a group's webhook reaches its members under the webhook's name";
 const BOT_DM = "a bot's direct chat asks which permissions to give it, reviews them and removes it";
+const PROFILE =
+    "a bot's name on its message opens its profile, which only an owner can change it from";
 const REGISTERED = "a webhook registered in Manage posts what's sent to its URL @desktop-only";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
@@ -53,7 +55,7 @@ export const rows = [
             "components/home/ChatMessage.svelte:502",
             "components_mobile/home/ChatMessage.svelte:304",
         ],
-        ...both({ missing: "#11030" }),
+        ...both(PROFILE),
     },
     {
         id: "bot-installed-list",

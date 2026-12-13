@@ -3442,7 +3442,6 @@
             "insuranceBalance": "יתרה",
             "insuranceFull": "מכוסה במלואו",
             "insuranceBought": "{count, plural, one {נוסף יום כיסוי אחד} other {נוספו # ימי כיסוי}}",
-            "insurancePinSoon": "לארנק שלך יש PIN. קניית ביטוח רצף איתו תגיע עם מסך ה-PIN של האפליקציה, שבדרך. בינתיים אפשר לקנות אותו ב-oc.app.",
             "challengeSolved": "האתגר נפתר",
             "solvedIn": "נפתר תוך {time}",
             "nextPuzzle": "החידה הבאה בעוד {time}",

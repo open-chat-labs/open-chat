@@ -16670,6 +16670,11 @@ export class OpenChat {
             .then((resp) => {
                 if (resp.kind === "success") {
                     localUpdates.updateStreakInsurance(local);
+                } else if (resp.kind === "error") {
+                    const pinNumberFailure = pinNumberFailureFromError(resp);
+                    if (pinNumberFailure !== undefined) {
+                        pinNumberFailureStore.set(pinNumberFailure);
+                    }
                 }
                 return resp;
             })
