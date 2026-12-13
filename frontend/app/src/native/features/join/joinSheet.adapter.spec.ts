@@ -207,9 +207,17 @@ describe("the requirements sheet (#10375)", () => {
     });
 
     test("invariant 8: a store build's sheet never offers Get Diamond, and never pays", () => {
-        const all: AccessGate = { kind: "composite_gate", operator: "and", gates: [pay(1n), diamond] };
+        const all: AccessGate = {
+            kind: "composite_gate",
+            operator: "and",
+            gates: [pay(1n), diamond],
+        };
         const unmet = sheet(all, { icp: 10n ** 12n }, false, true);
-        const either: AccessGate = { kind: "composite_gate", operator: "or", gates: [pay(1n), diamond] };
+        const either: AccessGate = {
+            kind: "composite_gate",
+            operator: "or",
+            gates: [pay(1n), diamond],
+        };
         const met = sheet(either, { icp: 10n ** 12n }, true, true);
         for (const row of [...unmet.rows, ...met.rows]) {
             expect(row.getDiamond).toBe(false);
@@ -219,6 +227,39 @@ describe("the requirements sheet (#10375)", () => {
         expect(unmet.payments).toEqual([]);
         // a Diamond member still gets in, paying nothing
         expect(met).toMatchObject({ ready: true, choice: { paid: [] } });
+    });
+});
+
+describe("a requirement the wallet can't cover (#11038)", () => {
+    afterEach(() => {
+        cryptoBalanceStore.setBalance(icp, 0n);
+        cryptoBalanceStore.setBalance(chat, 0n);
+    });
+
+    const hold: LeafGate = {
+        kind: "token_balance_gate",
+        ledgerCanister: chat,
+        minBalance: 200_000_000n,
+    };
+    const both: AccessGate = {
+        kind: "composite_gate",
+        operator: "and",
+        gates: [pay(300_000_000n), hold],
+    };
+    const receives = (balances: { icp?: bigint; chat?: bigint }, store = false) =>
+        sheet(both, balances, false, store).rows.flatMap((r) => (r.receive ? [r.receive] : []));
+
+    test("invariant 1: Receive is offered for the requirement's own token, only while it's short", () => {
+        const icpToken = { ledger: icp, symbol: "ICP" };
+        const chatToken = { ledger: chat, symbol: "CHAT" };
+        expect(receives({})).toEqual(expect.arrayContaining([icpToken, chatToken]));
+        expect(receives({ chat: 10n ** 12n })).toEqual([icpToken]);
+        expect(receives({ icp: 10n ** 12n })).toEqual([chatToken]);
+        expect(receives(rich)).toEqual([]);
+    });
+
+    test("invariant 2: a store build never offers Receive", () => {
+        expect(receives({}, true)).toEqual([]);
     });
 });
 

@@ -1828,3 +1828,8 @@
 - No props changed, so `meta.json` is as it was.
 - Used by the app: the web and native conversations' composers; the old UIs have their own, which already held Send back.
 - Not in the design export: to take back to it.
+
+## 2026-12-13 — ThreadList: a thread held down (#11025), by hand
+- `ThreadList`: a thread's `onLongPress` (new, optional), called with its row: the host opens its own menu on it (native's `LongPressMenu`), in place of `menu`'s kebab and right-click. Without it a row takes no long-press. `groups`' shape only, so `meta.json` is as it was.
+- Used by the app: the native Threads screen (Mark as read, Unfollow).
+- Not in the design export: the prototype's threads have no row menu.
