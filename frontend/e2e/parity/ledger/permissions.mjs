@@ -123,7 +123,14 @@ export const rows = [
             "components_mobile/home/createOrUpdateGroup/Permissions.svelte:208",
             "components_mobile/home/createOrUpdateGroup/Permissions.svelte:246",
         ],
-        ...both({ missing: "no tip-messages or add-members row (kept as they were on save)" }),
+        desktop: {
+            untested:
+                "built: web/features/group/ManageSettings.svelte (settings.adapter.ts tipMessages; addMembers where showsAddMembers)",
+        },
+        mobile: {
+            untested:
+                "built: native/features/groupSettings/PermissionsPage.svelte (settings.adapter.ts generalRows)",
+        },
     },
     {
         id: "perm-set-message-types",
@@ -184,7 +191,10 @@ export const rows = [
             "components_mobile/home/communities/details/UserGroupSummary.svelte:53",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "no New channel or user groups in the native tree yet (#10373)" },
+        mobile: {
+            untested:
+                "built: native/features/communitySettings/ChannelsPage.svelte (canCreateChannel), UserGroupsPage.svelte (canManageUserGroups)",
+        },
     },
     {
         id: "perm-composer-read-only",

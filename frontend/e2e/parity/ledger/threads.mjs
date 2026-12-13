@@ -105,15 +105,19 @@ export const rows = [
             "components/home/thread/ThreadPreview.svelte:130",
             "components_mobile/home/thread/ThreadPreview.svelte:149",
         ],
-        ...both({
-            missing: "ThreadList rows have no actions; unfollow is in the thread (#10800)",
-        }),
+        desktop: {
+            untested: "built: web/features/thread/ThreadListScreen.svelte (a thread's menu)",
+        },
+        mobile: { missing: "the Threads screen's rows have no menu; unfollow is in the thread" },
     },
     {
         id: "thread-list-mark-read",
         capability: "Mark a thread read from its row in the list",
         legacy: ["components_mobile/home/thread/ThreadPreview.svelte:152"],
-        ...both({ missing: "ThreadList rows have no actions (#10800)" }),
+        desktop: {
+            untested: "built: web/features/thread/ThreadListScreen.svelte (a thread's menu)",
+        },
+        mobile: { missing: "the Threads screen's rows have no menu" },
     },
     {
         id: "thread-typing",

@@ -9,9 +9,8 @@ const BALANCE = "ICP sent to someone's wallet shows in it";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
-// native N10b builds Send, Receive and Swap; until then their URLs show a placeholder (screens.ts)
-const NO_FLOWS = "Send, Receive and Swap are a placeholder until N10b (#10378)";
-const NO_PIN_SHEET = "no PIN sheet until N10b (#10378)";
+// native Send doesn't take a Solana or EVM address (flows.adapter's sendFlowNetworks)
+const NO_NATIVE_SOL_EVM = "Send doesn't take a Solana or EVM address (sendFlowNetworks)";
 
 export const rows = [
     {
@@ -75,7 +74,7 @@ export const rows = [
             "components_mobile/home/wallet/Transactions.svelte:60",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "a history row opens nothing (#10841)" },
+        mobile: { untested: "built: native/features/wallet/TokenScreen.svelte (openExplorer)" },
     },
     {
         id: "wallet-receive",
@@ -88,7 +87,7 @@ export const rows = [
             "components_mobile/home/AccountInfo.svelte:92",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_FLOWS },
+        mobile: { untested: "built: native/features/wallet/ReceiveFlow.svelte" },
     },
     {
         id: "wallet-receive-networks",
@@ -101,7 +100,10 @@ export const rows = [
             "components_mobile/home/AccountInfo.svelte:109",
         ],
         desktop: { untested: "not yet (no ckBTC, ckSOL or oneSec locally)" },
-        mobile: { missing: NO_FLOWS },
+        mobile: {
+            untested:
+                "built: native/features/wallet/ReceiveFlow.svelte (walletFlows' receiveNetworks)",
+        },
     },
     {
         id: "wallet-send-address",
@@ -113,7 +115,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:111",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_FLOWS },
+        mobile: { untested: "built: native/features/wallet/SendFlow.svelte" },
     },
     {
         id: "wallet-send-btc",
@@ -128,7 +130,9 @@ export const rows = [
             untested:
                 "not yet (no ckBTC locally); the minter's fee is sent on top, where the old trees take it out of the amount",
         },
-        mobile: { missing: NO_FLOWS },
+        mobile: {
+            untested: "built: native/features/wallet/SendFlow.svelte (BtcWithdrawalFees)",
+        },
     },
     {
         id: "wallet-send-sol",
@@ -138,8 +142,8 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:102",
             "logic/wallet/withdrawForm.svelte.ts:98",
         ],
-        desktop: { missing: "Send refuses a Solana address (#10825)" },
-        mobile: { missing: NO_FLOWS },
+        desktop: { untested: "built: web/features/wallet/WalletMainScreen.svelte (#10825)" },
+        mobile: { missing: NO_NATIVE_SOL_EVM },
     },
     {
         id: "wallet-send-evm",
@@ -149,8 +153,8 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:102",
             "logic/wallet/withdrawForm.svelte.ts:101",
         ],
-        desktop: { missing: "Send refuses an EVM address (#10825)" },
-        mobile: { missing: NO_FLOWS },
+        desktop: { untested: "built: web/features/wallet/WalletMainScreen.svelte (#10825)" },
+        mobile: { missing: NO_NATIVE_SOL_EVM },
     },
     {
         id: "wallet-send-user",
@@ -164,7 +168,9 @@ export const rows = [
         desktop: {
             untested: "not yet (under 10 fees is refused by a toast after Confirm, #10825)",
         },
-        mobile: { missing: NO_FLOWS },
+        mobile: {
+            untested: "built: native/features/wallet/SendFlow.svelte (flows.adapter's sendCheck)",
+        },
     },
     {
         id: "wallet-send-scan",
@@ -174,7 +180,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:99",
         ],
         desktop: { untested: "needs a fake camera" },
-        mobile: { missing: NO_FLOWS },
+        mobile: { missing: "no Scan QR: an address is typed or pasted (GAPS.md)" },
     },
     {
         id: "wallet-send-saved",
@@ -184,7 +190,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:153",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_FLOWS },
+        mobile: { untested: "built: native/features/wallet/RecipientSheet.svelte" },
     },
     {
         id: "wallet-send-save-address",
@@ -193,8 +199,8 @@ export const rows = [
             "components/home/profile/SendCrypto.svelte:101",
             "components_mobile/home/wallet/SendToAddress.svelte:264",
         ],
-        desktop: { missing: "the design has no screen for it (#10825)" },
-        mobile: { missing: NO_FLOWS },
+        desktop: { untested: "built: web/features/wallet/WalletMainScreen.svelte (addRecipient)" },
+        mobile: { missing: "Send has no Save address after sending to a new one" },
     },
     {
         id: "wallet-recipients",
@@ -208,7 +214,7 @@ export const rows = [
             "components_mobile/home/wallet/EditRecipient.svelte:56",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "the recipients screen waits for N10b (screens.ts)" },
+        mobile: { missing: "/wallet/recipients shows a placeholder: no native screen (GAPS.md)" },
     },
     {
         id: "wallet-remove-token",
@@ -257,7 +263,10 @@ export const rows = [
             "components_mobile/home/PinNumberModal.svelte:27",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_PIN_SHEET },
+        mobile: {
+            untested:
+                "built: native/shell/PinSheet.svelte; a wrong PIN shows on the screen that asked (SendFlow)",
+        },
     },
     {
         id: "wallet-pin-forgot",
@@ -267,6 +276,6 @@ export const rows = [
             "components_mobile/home/ForgotPinLabel.svelte:14",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_PIN_SHEET },
+        mobile: { missing: 'the PIN sheet has no "I\'ve forgotten my PIN" (GAPS.md)' },
     },
 ];

@@ -104,8 +104,8 @@ export const rows = [
         ],
         desktop: NOT_YET,
         mobile: {
-            missing:
-                "not offered: a locked gate already set shows only to be taken off (the plan has none)",
+            untested:
+                "built: native/features/groupSettings/GatesPage.svelte (settings.adapter.ts SWITCH_GATES' locked_gate)",
         },
     },
     {
@@ -170,7 +170,10 @@ export const rows = [
             "components_mobile/home/groupdetails/GroupDetails.svelte:312",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "a group's gates show only to owners and admins, under Manage" },
+        mobile: {
+            untested:
+                "built: native/features/details/GroupDetails.svelte (RequirementsCard, read only, for those Manage isn't for)",
+        },
     },
 
     // ── meeting gates ──
@@ -205,7 +208,8 @@ export const rows = [
             untested: "not yet (Get Diamond swaps to the Diamond dialog; Join again after: #10815)",
         },
         mobile: {
-            missing: "buying isn't built: Get Diamond opens Diamond, which points to oc.app",
+            missing:
+                "buying isn't built: Get Diamond opens Diamond, whose Upgrade only says paying is coming (GAPS.md: Diamond purchase on native)",
         },
     },
     {
@@ -259,7 +263,14 @@ export const rows = [
         id: "gate-join-credential",
         capability: "Join a credential-gated chat, verifying the credential with Internet Identity",
         legacy: ["components/home/access/CredentialGateEvaluator.svelte:43"],
-        ...both({ missing: "a credential can't be verified: it shows unmet (#10815)" }),
+        desktop: {
+            untested:
+                "built: web/features/join/JoinGateDialogScreen.svelte (logic/join/joinGate.ts verifyCredential)",
+        },
+        mobile: {
+            missing:
+                "a credential can't be verified: the join sheet shows it unmet (native doesn't call logic/join verifyCredential)",
+        },
     },
     {
         id: "gate-join-any",

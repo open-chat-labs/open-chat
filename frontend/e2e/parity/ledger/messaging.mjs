@@ -221,7 +221,14 @@ export const rows = [
             "components/home/MessageEntry.svelte:521",
             "components_mobile/home/MessageEntry.svelte:841",
         ],
-        ...both({ missing: "not built" }),
+        desktop: {
+            untested:
+                "built: web/features/conversation/Composer.svelte (logic/composer/emojiSuggestions.svelte.ts)",
+        },
+        mobile: {
+            missing:
+                "native's ConversationComposer doesn't pass MessageComposer emojiSuggestions, as the web's does",
+        },
     },
     {
         id: "msg-gif",
@@ -304,8 +311,14 @@ export const rows = [
         id: "msg-download",
         capability: "Download a message's media from its menu",
         legacy: ["components_mobile/home/ChatMessageOptions.svelte:660"],
-        desktop: { missing: "files download from their card; no menu item for media" },
-        mobile: { missing: "files download; no menu item for media" },
+        desktop: {
+            missing:
+                "no menu item: files download from their card, photos and videos from the gallery (mediaGallery)",
+        },
+        mobile: {
+            missing:
+                "no menu item: files download from their card, photos and videos from the gallery (mediaGallery)",
+        },
     },
     {
         id: "msg-throttle",

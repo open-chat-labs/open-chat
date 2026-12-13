@@ -5,12 +5,14 @@
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
-// native N10b builds the wallet's Swap; until then its URL shows a placeholder (screens.ts)
-const NO_SWAP_FLOW = "the wallet's Swap is a placeholder until N10b (#10378)";
-// native N9 builds the "+" builders; until then Swap pushes a screen with nothing in it
-const NO_BUILDER = "the attach panel's Swap opens a placeholder until N9 (#10376)";
-// the native card has no Accept or Cancel until N9 / N10b's PIN sheet (ConversationScreen)
-const NO_OFFER_ACTIONS = "the offer card has no Accept or Cancel until N9 / N10b (#10376, #10378)";
+const SWAP_FLOW = { untested: "built: native/features/wallet/SwapFlow.svelte (SwapForm)" };
+const OFFER_BUILDER = {
+    untested: "built: native/features/builders/SwapOfferBuilder.svelte (SwapOfferForm)",
+};
+// the native card has no Accept or Cancel: ConversationScreen gives its messages no swap handler
+const NO_OFFER_ACTIONS = "the offer card has no Accept or Cancel (ConversationScreen)";
+const OFFER =
+    "a swap offer made in the builder takes what's offered, with its fees, once it's sent";
 
 export const rows = [
     {
@@ -37,7 +39,7 @@ export const rows = [
             "components_mobile/home/wallet/SwapCrypto.svelte:91",
         ],
         desktop: { untested: "the local replica has no exchanges" },
-        mobile: { missing: NO_SWAP_FLOW },
+        mobile: SWAP_FLOW,
     },
     {
         id: "swap-quote",
@@ -49,7 +51,7 @@ export const rows = [
         desktop: {
             untested: "the local replica has no exchanges (only the best quote shows)",
         },
-        mobile: { missing: NO_SWAP_FLOW },
+        mobile: SWAP_FLOW,
     },
     {
         id: "swap-limits",
@@ -58,10 +60,8 @@ export const rows = [
             "components/home/profile/SwapCrypto.svelte:133",
             "components_mobile/home/wallet/SwapCrypto.svelte:166",
         ],
-        desktop: {
-            missing: "the least is over 3 fees (WalletSwap's own), not 10 (difference to decide)",
-        },
-        mobile: { missing: NO_SWAP_FLOW },
+        desktop: { untested: "built: logic/wallet/swapForm.svelte.ts (SWAP_MIN_FEES = 10)" },
+        mobile: SWAP_FLOW,
     },
     {
         id: "swap-value-warning",
@@ -71,7 +71,7 @@ export const rows = [
             "components_mobile/home/wallet/SwapCrypto.svelte:288",
         ],
         desktop: { untested: "the local replica has no exchanges" },
-        mobile: { missing: NO_SWAP_FLOW },
+        mobile: SWAP_FLOW,
     },
     {
         id: "swap-run",
@@ -81,7 +81,7 @@ export const rows = [
             "components_mobile/home/wallet/SwapCrypto.svelte:397",
         ],
         desktop: { untested: "the local replica has no exchanges" },
-        mobile: { missing: NO_SWAP_FLOW },
+        mobile: SWAP_FLOW,
     },
     {
         id: "swap-restricted",
@@ -92,7 +92,7 @@ export const rows = [
             "components_mobile/home/wallet/SwapCrypto.svelte:332",
         ],
         desktop: { untested: "not yet (needs the location check to say restricted)" },
-        mobile: { missing: NO_SWAP_FLOW },
+        mobile: SWAP_FLOW,
     },
     {
         id: "swap-offer-create",
@@ -104,7 +104,7 @@ export const rows = [
             "components_mobile/home/P2PSwapContentBuilder.svelte:174",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_BUILDER },
+        mobile: OFFER,
     },
     {
         id: "swap-offer-limits",
@@ -116,7 +116,7 @@ export const rows = [
             "../../openchat-client/src/utils/swapOffer.ts:25",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_BUILDER },
+        mobile: OFFER_BUILDER,
     },
     {
         id: "swap-offer-diamond",
@@ -126,7 +126,10 @@ export const rows = [
             "components_mobile/home/P2PSwapContentBuilder.svelte:110",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_BUILDER },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationScreen.svelte (swapOfferStep: anyone else gets Diamond)",
+        },
     },
     {
         id: "swap-offer-external-wallet",
@@ -136,7 +139,7 @@ export const rows = [
             "components_mobile/home/P2PSwapContentBuilder.svelte:215",
         ],
         desktop: { missing: "pays from the OpenChat wallet only; no design (GAPS.md)" },
-        mobile: { missing: NO_BUILDER },
+        mobile: { missing: "pays from the OpenChat wallet only (GAPS.md)" },
     },
     {
         id: "swap-offer-shown",
@@ -196,8 +199,10 @@ export const rows = [
             "components/home/P2PSwapContent.svelte:118",
             "components_mobile/home/P2PSwapContent.svelte:249",
         ],
-        desktop: { missing: "who took it isn't shown (#10807)" },
-        mobile: { missing: "who took it isn't shown" },
+        desktop: {
+            untested: "built: web/features/conversation/SwapDetailsDialog.svelte (swapProgress)",
+        },
+        mobile: { missing: "who took it isn't shown: no details view (ConversationScreen)" },
     },
     {
         id: "swap-offer-details",
@@ -206,6 +211,7 @@ export const rows = [
             "components/home/P2PSwapContent.svelte:234",
             "components_mobile/home/P2PSwapContent.svelte:202",
         ],
-        ...both({ missing: "no details view (#10807)" }),
+        desktop: { untested: "built: web/features/conversation/SwapDetailsDialog.svelte" },
+        mobile: { missing: "no details view: ConversationScreen gives no swapDetails handler" },
     },
 ];

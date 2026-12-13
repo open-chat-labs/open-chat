@@ -5,12 +5,10 @@
 // PrizeForm, and who may claim it the client's `prizeView`: every tree uses them. Unique-person
 // gating is suspended, so no tree offers it. Legacy refs are under frontend/app/src.
 
-// the native builders (poll, prize, …) are placeholders until N9 (#10376): the attach panel's Prize
-// tile opens an empty screen
-const NO_NATIVE_BUILDER = { missing: "no prize builder yet: N9 (#10376)" };
+const BUILDER = { untested: "built: native/features/builders/PrizeBuilder.svelte (PrizeForm)" };
 const NOT_YET = { untested: "not yet" };
 
-const PRIZE = "a prize made in the builder can be claimed by the group's member @desktop-only";
+const PRIZE = "a prize made in the builder can be claimed by the group's member";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -25,7 +23,7 @@ export const rows = [
             "components_mobile/home/PrizeContentBuilder.svelte:118",
         ],
         desktop: PRIZE,
-        mobile: NO_NATIVE_BUILDER,
+        mobile: PRIZE,
     },
     {
         id: "prize-token",
@@ -35,7 +33,7 @@ export const rows = [
             "components_mobile/home/PrizeContentBuilder.svelte:170",
         ],
         desktop: { untested: "not yet (only tokens held are listed)" },
-        mobile: NO_NATIVE_BUILDER,
+        mobile: BUILDER,
     },
     {
         id: "prize-amount",
@@ -48,7 +46,7 @@ export const rows = [
             "components_mobile/home/PrizeContentBuilder.svelte:182",
         ],
         desktop: PRIZE,
-        mobile: NO_NATIVE_BUILDER,
+        mobile: PRIZE,
     },
     {
         id: "prize-winners",
@@ -58,7 +56,7 @@ export const rows = [
             "components_mobile/home/PrizeContentBuilder.svelte:208",
         ],
         desktop: PRIZE,
-        mobile: NO_NATIVE_BUILDER,
+        mobile: PRIZE,
     },
     {
         id: "prize-split",
@@ -68,7 +66,7 @@ export const rows = [
             "components_mobile/home/PrizeContentBuilder.svelte:247",
         ],
         desktop: NOT_YET,
-        mobile: NO_NATIVE_BUILDER,
+        mobile: BUILDER,
     },
     {
         id: "prize-duration",
@@ -78,7 +76,7 @@ export const rows = [
             "components_mobile/home/PrizeContentBuilder.svelte:235",
         ],
         desktop: { untested: "not yet (1 hour to 90 days, as the old mobile builder)" },
-        mobile: NO_NATIVE_BUILDER,
+        mobile: BUILDER,
     },
     {
         id: "prize-gate-diamond",
@@ -88,7 +86,7 @@ export const rows = [
             "components_mobile/home/PrizeContentBuilder.svelte:267",
         ],
         desktop: NOT_YET,
-        mobile: NO_NATIVE_BUILDER,
+        mobile: BUILDER,
     },
     {
         id: "prize-gate-streak",
@@ -98,7 +96,7 @@ export const rows = [
             "components_mobile/home/PrizeContentBuilder.svelte:300",
         ],
         desktop: NOT_YET,
-        mobile: NO_NATIVE_BUILDER,
+        mobile: BUILDER,
     },
     {
         id: "prize-gate-chit",
@@ -111,7 +109,7 @@ export const rows = [
             untested:
                 "not yet (offers 1k to 100k, where the old builders offered 10k to 1m: to decide)",
         },
-        mobile: NO_NATIVE_BUILDER,
+        mobile: BUILDER,
     },
     {
         id: "prize-gate-age",
@@ -121,7 +119,7 @@ export const rows = [
             "components_mobile/home/PrizeContentBuilder.svelte:312",
         ],
         desktop: { untested: "not yet (7 to 365 days from a list, not any duration)" },
-        mobile: NO_NATIVE_BUILDER,
+        mobile: BUILDER,
     },
     {
         id: "prize-exclude",
@@ -131,7 +129,7 @@ export const rows = [
             "components_mobile/home/PrizeContentBuilder.svelte:330",
         ],
         desktop: NOT_YET,
-        mobile: NO_NATIVE_BUILDER,
+        mobile: BUILDER,
     },
     {
         id: "prize-remember",
@@ -141,7 +139,7 @@ export const rows = [
             "components_mobile/home/PrizeContentBuilder.svelte:64",
         ],
         desktop: NOT_YET,
-        mobile: NO_NATIVE_BUILDER,
+        mobile: BUILDER,
     },
     {
         id: "prize-message",
@@ -151,7 +149,9 @@ export const rows = [
             "components_mobile/home/PrizeContentBuilder.svelte:118",
         ],
         desktop: { untested: "not yet (the composer's text is its caption)" },
-        mobile: NO_NATIVE_BUILDER,
+        mobile: {
+            untested: "built: the composer's text is its caption (logic/composer sendComposed)",
+        },
     },
     {
         id: "prize-external-wallet",
@@ -161,14 +161,17 @@ export const rows = [
             "components_mobile/home/PrizeContentBuilder.svelte:176",
         ],
         desktop: { missing: "the OpenChat wallet only: no design for the wallet picker (GAPS.md)" },
-        mobile: NO_NATIVE_BUILDER,
+        mobile: { missing: "funds from the OpenChat wallet only (GAPS.md)" },
     },
     {
         id: "prize-pin",
         capability: "Sending a prize asks for the PIN where the user has one",
         legacy: ["../../openchat-client/src/openchat.ts:6870"],
         desktop: { untested: "not yet (needs a user with a PIN)" },
-        mobile: NO_NATIVE_BUILDER,
+        mobile: {
+            untested:
+                "built: native/shell/PinSheet.svelte, asked as Send funds it (ConversationComposer)",
+        },
     },
     {
         id: "prize-shown",

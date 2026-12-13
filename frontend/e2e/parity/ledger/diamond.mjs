@@ -7,8 +7,10 @@
 // frontend/app/src.
 
 // the native Diamond screen shows the membership and what it gives, but its Upgrade / Extend only
-// says to use oc.app: paying needs N10b's PIN sheet, and the design has no purchase step (GAPS.md)
-const NO_NATIVE_PAYMENT = { missing: "buying isn't built: it points to oc.app (GAPS.md)" };
+// says to use oc.app: the design has no purchase step (GAPS.md "Diamond purchase on native")
+const NO_NATIVE_PAYMENT = {
+    missing: "buying isn't built: Upgrade / Extend says to use oc.app (GAPS.md)",
+};
 const NOT_YET = { untested: "not yet" };
 const NEEDS_TIMED = { untested: "not yet (the pool's Diamond members are lifetime)" };
 
@@ -150,8 +152,11 @@ export const rows = [
             "components_mobile/home/message/MessageBubble.svelte:254",
             "components_mobile/home/User.svelte:111",
         ],
-        desktop: { missing: "no Diamond badge by names (only the CHIT badge on a DM's card)" },
-        mobile: { missing: "no Diamond badge by names (only the CHIT badge on a DM's card)" },
+        desktop: {
+            missing:
+                "no Diamond badge by names in messages, members or chats (the profile card has one)",
+        },
+        mobile: { missing: "no Diamond badge by names in messages, members or chats" },
     },
     {
         id: "diamond-page",
