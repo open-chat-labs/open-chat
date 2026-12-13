@@ -1,6 +1,6 @@
 import { groupOfTwo } from "../fixtures/groups";
 import { expectMessage, messageAction, messageRow, sendText } from "../fixtures/messages";
-import { fundIcp, icpBalance } from "../fixtures/money";
+import { fundIcp, icpBalance, ICP_LEDGER } from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
 import { openDirectChat, openGroup } from "../fixtures/routes";
 import type { User } from "../fixtures/users";
@@ -248,4 +248,73 @@ test("ICP sent to someone's wallet shows in it", async ({ users }) => {
     // the ICP row, holding the amount as its own text (its value and rate run into it otherwise)
     const row = user.page.getByRole("button", { name: /ICP/ }).first();
     await expect(row.getByText("3", { exact: true })).toBeVisible();
+});
+
+test("Refresh in the wallet brings in ICP that's arrived since, for every token or just one", async ({
+    users,
+}) => {
+    const user = await users.signedIn("refresher");
+    const { page, tree } = user;
+    await fundIcp(user, 3);
+    await page.goto("/wallet");
+    const row = page.getByRole("button", { name: /ICP/ }).first();
+    await expect(row.getByText("3", { exact: true })).toBeVisible();
+
+    await fundIcp(user, 2);
+    await page.getByRole("button", { name: "Refresh balances" }).click();
+    await expect(row.getByText("5", { exact: true })).toBeVisible();
+
+    await fundIcp(user, 1);
+    if (tree === "mobile") {
+        await row.click();
+        await page.getByRole("button", { name: "Token options" }).click();
+    } else {
+        await row.click({ button: "right" });
+    }
+    await page.getByRole("menuitem", { name: "Refresh balance" }).click();
+    if (tree === "mobile") await page.getByRole("button", { name: "Back" }).last().click();
+    await expect(row.getByText("6", { exact: true })).toBeVisible();
+});
+
+test("an address just sent to can be saved by name, as it was sent to", async ({ users }) => {
+    const user = await users.signedIn("saver");
+    const { page, tree } = user;
+    await fundIcp(user, 1);
+    // the anonymous principal's account, no one's
+    const address = "1c7a48ba6a562aa9eaa2481a9049cdf0433b9738c992d698c31d8abf89cadc79";
+    const name = unique("Cold");
+    await page.goto(`/wallet/send?token=${ICP_LEDGER}`);
+
+    if (tree === "mobile") {
+        await page
+            .getByRole("button", { name: "Choose who to pay", disabled: false })
+            .first()
+            .click();
+        const recipients = page.getByRole("dialog", { name: "Send to" });
+        await recipients.getByRole("searchbox").fill(address);
+        await recipients.getByRole("button", { name: /Send to this address/ }).click();
+        await page.getByRole("textbox", { name: "Amount" }).fill("0.1");
+        await page.getByRole("button", { name: /^Send 0\.10? ICP/ }).click();
+        await page.getByRole("button", { name: "Save address" }).click();
+        const sheet = page.getByRole("dialog", { name: "Save address" });
+        await sheet.getByRole("textbox", { name: "Name" }).fill(name);
+        await sheet.getByRole("button", { name: "Save", exact: true }).click();
+        await expect(sheet).toBeHidden();
+        // saved now: the receipt has nothing more to offer
+        await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Save address" })).toBeHidden();
+    } else {
+        await page.getByText("Wallet address", { exact: true }).click();
+        await page.getByRole("textbox", { name: "Destination address" }).fill(address);
+        await page.getByRole("textbox", { name: "Amount" }).fill("0.1");
+        await page.getByRole("button", { name: /^Send 0\.10? ICP/ }).click();
+        await page.getByRole("button", { name: "Done" }).click();
+        await page.getByRole("button", { name: "Save address" }).click();
+        await page.getByPlaceholder(/^Internet Computer recip/).fill(name);
+        await page.getByRole("button", { name: "Save recipient" }).click();
+        await expect(page.getByText(name)).toBeVisible();
+    }
+
+    const saved = await page.evaluate(() => window.__ocTest!.client.loadSavedCryptoAccounts());
+    expect(saved).toEqual([{ name, account: address }]);
 });

@@ -1,9 +1,11 @@
 // The address book's rules, for every tree's: which addresses can be saved, and which names. The
 // client's save and delete keep `namedAccountsStore` as the canister has it.
 import {
+    ErrorCode,
     SAVED_ACCOUNT_NAME_MAX,
     savedAccountName,
     type NamedAccount,
+    type OpenChat,
     type ResourceKey,
 } from "@client";
 import { i18nKey } from "@src/i18n/i18n";
@@ -61,6 +63,38 @@ export function recipientToAdd(
         checkRecipientAddress(account, saved, isUserIdAccount).kind === "valid" &&
         checkRecipientName(name, saved).kind === "valid";
     return ok ? { name, account } : undefined;
+}
+
+/** How adding a recipient went, with why when it didn't. */
+export type AddRecipientOutcome =
+    | { kind: "saved"; account: NamedAccount }
+    | { kind: "failed"; reason: ResourceKey };
+
+/**
+ * Adds a recipient (recipientToAdd) to the address book: Recipients' add form, and Save address
+ * after a send. Nothing is sent for one that can't be saved, and a failed save can be tried again.
+ */
+export async function addRecipient(
+    client: Pick<OpenChat, "saveCryptoAccount" | "isAccountOfMultiUserCanisterUserId">,
+    draft: { name: string; address: string },
+    saved: NamedAccount[],
+): Promise<AddRecipientOutcome> {
+    const isUserIdAccount = (a: string) => client.isAccountOfMultiUserCanisterUserId(a);
+    const nameTaken = i18nKey("addressBook.nameTaken");
+    const saveFailed = i18nKey("addressBook.saveFailed");
+    const account = recipientToAdd(draft, saved, isUserIdAccount);
+    if (account === undefined) {
+        const refused = recipientAddressError(
+            checkRecipientAddress(draft.address, saved, isUserIdAccount),
+        );
+        const taken = checkRecipientName(draft.name, saved).kind === "taken";
+        return { kind: "failed", reason: refused ?? (taken ? nameTaken : saveFailed) };
+    }
+    const resp = await client.saveCryptoAccount(account);
+    if (resp.kind === "success") return { kind: "saved", account };
+    // a name saved since, on another device
+    const taken = resp.kind === "error" && resp.code === ErrorCode.NameTaken;
+    return { kind: "failed", reason: taken ? nameTaken : saveFailed };
 }
 
 /** What to say about an address that can't be saved, as the old address book words it. */

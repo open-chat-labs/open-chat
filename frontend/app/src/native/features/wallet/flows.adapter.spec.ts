@@ -16,6 +16,7 @@ import {
     cleanAmount,
     currentQuote,
     decimalPoint,
+    offersSave,
     plainUnits,
     quickAmount,
     recipientSheet,
@@ -371,6 +372,18 @@ describe("the quote Swap goes by", () => {
         expect(amountChangeDropsQuote("done", false)).toBe(true);
         expect(amountChangeDropsQuote("quote", false)).toBe(false);
         expect(amountChangeDropsQuote("swapping", true)).toBe(false);
+    });
+});
+
+describe("Save address on the receipt", () => {
+    test("only for an address that isn't saved and can be, never for a person", () => {
+        const none = () => false;
+        expect(offersSave(principal, [], none)).toBe(true);
+        expect(offersSave(julian, [], none)).toBe(false);
+        // saved, though it was typed rather than picked by its name
+        expect(offersSave(principal, [{ name: "Cold", account: "2vxsx-fae" }], none)).toBe(false);
+        // a MultiUser user id's account: no one can sign for it
+        expect(offersSave(principal, [], (a) => a === "2vxsx-fae")).toBe(false);
     });
 });
 

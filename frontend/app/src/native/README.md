@@ -146,7 +146,7 @@ native/
                      (TokenScreen, /wallet/:ledger); Send, Receive and Swap (N10b:
                      WalletFlowScreen at /wallet/send|receive|swap, ?token= from a token's page:
                      SendFlow, ReceiveFlow, SwapFlow, the token sheet (SupportedTokensSheet with a
-                     flow's tokens), the recipient sheet, their rules in flows.adapter); none in an
+                     flow's tokens), the recipient sheet, Save address after a send, their rules in flows.adapter); none in an
                      app store build (screens.ts, locations.ts' `wallet`)
     you/             the You tab (N12): its root, Edit profile, Diamond, and the settings pages
                      (SettingsScreen and settings/: Appearance, Notifications, Chats, Communities,

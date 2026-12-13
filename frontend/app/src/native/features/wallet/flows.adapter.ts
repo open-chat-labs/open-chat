@@ -2,7 +2,8 @@
 // them: what each pinned button says and whether it can go, the amount's quick picks, the address
 // as Receive splits it. The rules are the web wallet's (logic/wallet: walletSend's routes, costs
 // and minimums; the swap's fees), worked out in ledger units, exactly (6b invariant 1).
-import { BTC_SYMBOL, type SwapQuote } from "@client";
+import { BTC_SYMBOL, type NamedAccount, type SwapQuote } from "@client";
+import { checkRecipientAddress } from "@src/logic/wallet/addressBook";
 import {
     amountUnits,
     minimumSend,
@@ -55,7 +56,9 @@ export function plainUnits(units: bigint, decimals: number): string {
 /** A locale's decimal point, "." or ",": "," for German, "." for English. */
 export function decimalPoint(locale: string | undefined): "." | "," {
     try {
-        const part = new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === "decimal");
+        const part = new Intl.NumberFormat(locale)
+            .formatToParts(1.5)
+            .find((p) => p.type === "decimal");
         return part?.value === "," ? "," : ".";
     } catch {
         return ".";
@@ -116,6 +119,21 @@ export function quickAmount(available: bigint, pick: QuickPick, decimals: number
 export type SendTo =
     | { kind: "person"; userId: string; name: string; handle: string }
     | { kind: "address"; address: string; name?: string };
+
+/**
+ * Whether the receipt offers Save address: only for an address, and only one the address book takes
+ * (never one already saved: saving it again would rename it).
+ */
+export function offersSave(
+    sentTo: SendTo,
+    saved: NamedAccount[],
+    isUserIdAccount: (address: string) => boolean,
+): boolean {
+    return (
+        sentTo.kind === "address" &&
+        checkRecipientAddress(sentTo.address, saved, isUserIdAccount).kind === "valid"
+    );
+}
 
 /** How a send travels: a transfer to a person, over the ledger, or over Bitcoin's own network. */
 export type SendRoute = "person" | "address" | "btc";

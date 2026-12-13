@@ -56,10 +56,10 @@
         RecipientDraft,
     } from "@openchat/ui/src/features/components/WalletRecipients.svelte";
     import {
+        addRecipient,
         checkRecipientAddress,
         checkRecipientName,
         recipientAddressError,
-        recipientToAdd,
         RECIPIENT_NAME_MAX,
     } from "@src/logic/wallet/addressBook";
     import { recipientToSave } from "@src/utils/savedRecipient";
@@ -627,10 +627,12 @@
     }
 
     // also Send's "Save address" for one just sent to: saved as it was sent to (#10825 invariant 3)
-    async function addRecipient(draft: RecipientDraft): Promise<Recipient> {
-        const account = recipientToAdd(draft, $namedAccountsStore, isUserIdAccount);
-        if (account === undefined) throw new Error("not a recipient to save");
-        await saveAccount(account);
+    async function saveNewRecipient(draft: RecipientDraft): Promise<Recipient> {
+        const outcome = await addRecipient(client, draft, $namedAccountsStore);
+        if (outcome.kind === "failed") {
+            throw new Error(`recipient not saved: ${outcome.reason.key}`);
+        }
+        const { account } = outcome;
         return { id: account.account, name: account.name, address: account.account };
     }
 
@@ -829,7 +831,7 @@
     onPickSaved={pickSaved}
     onScanQr={scanQr}
     recipients={walletRecipients($namedAccountsStore, recipientLedgers)}
-    onAddRecipient={addRecipient}
+    onAddRecipient={saveNewRecipient}
     onUpdateRecipient={renameRecipient}
     onRemoveRecipient={removeRecipient}
     recipientOptions={{
