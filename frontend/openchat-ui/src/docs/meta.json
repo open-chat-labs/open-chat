@@ -26608,6 +26608,17 @@
         "doc": "The action is under way: the buttons wait."
       },
       {
+        "name": "confirmDisabled",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The action can't be taken yet (what it depends on is still loading): only the confirm button waits."
+      },
+      {
         "name": "checkLabel",
         "type": "string",
         "default": null,

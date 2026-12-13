@@ -1827,3 +1827,7 @@
 - `PollVotesList`: a public poll's who-voted list (the question, then each answer's share, count and voters as `MemberRow`s). It was inline in the app's web dialog; moved here as it was so the native sheet draws the same list.
 - Used by the app: the web's View votes dialog and the native View votes sheet.
 - Not in the design export: to take back to it.
+
+## 2026-12-13 — NativeAlert: `confirmDisabled` (#11018), by hand
+- `NativeAlert`: `confirmDisabled` (new, false by default): the confirm button waits while the dismiss button still works, unlike `busy`, which holds both. `meta.json` updated.
+- Used by the app: the native swap offer's Accept, while the wallet's balance is read.
