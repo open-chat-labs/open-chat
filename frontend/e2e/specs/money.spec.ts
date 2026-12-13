@@ -265,15 +265,21 @@ test("Refresh in the wallet brings in ICP that's arrived since, for every token 
     await expect(row.getByText("5", { exact: true })).toBeVisible();
 
     await fundIcp(user, 1);
+    const refreshOne = page.getByRole("menuitem", { name: "Refresh balance" });
     if (tree === "mobile") {
         await row.click();
         await page.getByRole("button", { name: "Token options" }).click();
+        await refreshOne.click();
+        await page.getByRole("button", { name: "Back" }).last().click();
+        await expect(row.getByText("6", { exact: true })).toBeVisible();
     } else {
-        await row.click({ button: "right" });
+        // the panel takes no Refresh while the last one is still on its other tokens
+        await expect(async () => {
+            await row.click({ button: "right" });
+            await refreshOne.click();
+            await expect(row.getByText("6", { exact: true })).toBeVisible({ timeout: 5_000 });
+        }).toPass();
     }
-    await page.getByRole("menuitem", { name: "Refresh balance" }).click();
-    if (tree === "mobile") await page.getByRole("button", { name: "Back" }).last().click();
-    await expect(row.getByText("6", { exact: true })).toBeVisible();
 });
 
 test("an address just sent to can be saved by name, as it was sent to", async ({ users }) => {

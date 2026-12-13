@@ -104,7 +104,12 @@ describe("saving a recipient", () => {
     }
 
     test("#10825 invariant 3: it's saved as it was sent to, and a failed save can be tried again", async () => {
-        const { client, saveCryptoAccount } = setup({ kind: "failure" });
+        // refused for something other than its name
+        const { client, saveCryptoAccount } = setup({
+            kind: "error",
+            code: ErrorCode.InitiatorSuspended,
+            message: undefined,
+        });
         const draft = { name: " Mine ", address: ` ${address} ` };
         expect(await addRecipient(client, draft, saved)).toMatchObject({
             kind: "failed",
