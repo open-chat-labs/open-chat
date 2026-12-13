@@ -117,13 +117,20 @@ test("the app stays up while a language that's slow to load is on its way", asyn
 // #11036 invariant 2: the menu stays up while a language loads, so another can be picked meanwhile
 test("the last language picked is the app's, whichever loads first", async () => {
     const page = await loadPage();
-    page.register("slow", async () => {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-        return { close: "slowly" };
-    });
+    for (const slow of ["slow", "slower"]) {
+        page.register(slow, async () => {
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            return { close: "slowly" };
+        });
+    }
     page.register("quick", async () => ({ close: "quickly" }));
 
     await Promise.all([page.setLocale("slow"), page.setLocale("quick")]);
+
+    expect(page.close()).toBe("quickly");
+
+    // and back to the one in use, before the other has loaded
+    await Promise.all([page.setLocale("slower"), page.setLocale("quick")]);
 
     expect(page.close()).toBe("quickly");
     expect(localStorage.getItem(configKeys.locale)).toBe("quick");
