@@ -30,9 +30,9 @@ const invitePeople = [
   { id: 'u-ravi_menon', name: 'Ravi Menon', handle: '@ravi_menon', color: 'teal' },
 ];
 const invitePending = [
-  { title: 'Tom Beckett', handle: '@tom_beckett', color: 'blue' },
-  { title: 'Ines Duarte', handle: '@ines_duarte', color: 'plum' },
-  { title: 'Karl Osei', handle: '@karl_osei', color: 'slate' },
+  { id: 'u-tom_beckett', title: 'Tom Beckett', handle: '@tom_beckett', color: 'blue' },
+  { id: 'u-ines_duarte', title: 'Ines Duarte', handle: '@ines_duarte', color: 'plum' },
+  { id: 'u-karl_osei', title: 'Karl Osei', handle: '@karl_osei', color: 'slate' },
 ];
 
 const menuItems = [
@@ -636,6 +636,7 @@ export const samples: Record<string, Record<string, unknown>> = {
     shareLink: 'https://oc.app/group/the-awesome-group-8f2a',
     chats: chats.slice(0, 3),
     onInvite: () => wait(400),
+    onCancelInvite: () => {},
     onAdd: () => wait(400),
     onShareToggle: () => wait(300),
     onResetLink: async () => {

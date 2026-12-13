@@ -607,6 +607,7 @@ import { lastOnlineDates } from "./stores/lastOnlineDates";
 import { dailyPuzzleResultsCache } from "./stores/dailyPuzzleResults";
 import { minutesOnlineStore } from "./stores/minutesOnline";
 import { recommendedGroupExclusions } from "./stores/recommendedGroupExclusions";
+import type { DraftMessage } from "./state/draft";
 import { captureRulesAcceptanceStore } from "./stores/rules";
 import { rulesAgreedOnJoiningStore } from "./stores/rulesAgreedOnJoining";
 import { rulesAcceptedInSessionStore } from "./stores/rulesAcceptedInSession";
@@ -965,8 +966,8 @@ type SendHooks = {
 
 // What a message posted does to the chat's draft: one sent from it clears it; a forwarded one
 // leaves it for the user to carry on with; a builder's (a poll, a meme), which took only the
-// draft's reply, clears just that.
-type DraftAfterSend = "clear" | "keep" | "clear_reply";
+// draft's reply, clears just that; one that isn't the payment the draft holds clears all but it.
+type DraftAfterSend = "clear" | "keep" | "clear_reply" | "keep_payment";
 
 // A load of a chat's message window (not a thread's)
 type WindowLoad = {
@@ -2816,8 +2817,19 @@ export class OpenChat {
             .catch(() => false);
     }
 
+    // If the user opened the chat again before its removal failed, `createDirectChat` has put an
+    // empty one over the server's, which mustn't go on hiding its messages
+    #undoDirectChatRemoval(chatId: DirectChatIdentifier, undo: UndoLocalUpdate): UndoLocalUpdate {
+        return () => {
+            undo();
+            if (serverDirectChatsStore.value.has(chatId)) {
+                localUpdates.removeUninitialisedDirectChat(chatId);
+            }
+        };
+    }
+
     deleteDirectChat(chatId: DirectChatIdentifier, blockUser: boolean): Promise<boolean> {
-        const undo = localUpdates.removeChat(chatId);
+        const undo = this.#undoDirectChatRemoval(chatId, localUpdates.removeChat(chatId));
         return this.#worker
             .send({ kind: "deleteDirectChat", userId: chatId.userId, blockUser })
             .then((success) => {
@@ -5349,7 +5361,11 @@ export class OpenChat {
         }
         // The placeholder would shadow the real chat in allServerChatsStore, making it appear empty.
         // This must be checked after the await above, since the chat may have arrived in the meantime.
-        if (!serverDirectChatsStore.value.has(directChatId)) {
+        // One the user has just removed is opened afresh, though the server may still have it.
+        if (
+            !serverDirectChatsStore.value.has(directChatId) ||
+            !allChatsStore.value.has(directChatId)
+        ) {
             localUpdates.addUninitialisedDirectChat(directChatId);
         }
         return directChatId;
@@ -7992,7 +8008,10 @@ export class OpenChat {
             messageIdIfRetrying !== undefined,
             ogPreviewsPromise,
             hooks,
-            draftAfterSend,
+            // the old UIs (which leave one refused for the rules failed) clear a payment with the rest
+            draftAfterSend === "clear" && rulesRefused !== "fail" && !isTransfer(content)
+                ? "keep_payment"
+                : draftAfterSend,
             undefined,
             rulesRefused,
         );
@@ -8008,6 +8027,8 @@ export class OpenChat {
      * on its way is `busy`. Never rejects. Those mentioned as @username in the text are mentioned,
      * along with those picked from the mention picker (`mentioned`). Refused for the rules once it
      * shows, it does what `rulesRefused` says (`RulesRefusedSend`): the old UIs leave it failed.
+     * A payment from the new UIs settles on the backend's answer, and one that certainly wasn't
+     * made is put back in the draft (`SendMessageOutcome`).
      */
     async sendMessage(
         messageContext: MessageContext,
@@ -8017,7 +8038,10 @@ export class OpenChat {
         mentioned: User[] = [],
         rulesRefused: RulesRefusedSend = "fail",
     ): Promise<SendMessageOutcome> {
-        return this.#postOnce(messageContext, async (hooks) => {
+        const paying =
+            attachment !== undefined && isTransfer(attachment) && rulesRefused !== "fail";
+        const draft = paying ? localUpdates.draftMessages.value.get(messageContext) : undefined;
+        const send = async (hooks: SendHooks) => {
             const expanded = await this.#expandTypedMentions(
                 messageContext,
                 textContent,
@@ -8035,7 +8059,21 @@ export class OpenChat {
                 "clear",
                 rulesRefused,
             );
-        });
+        };
+        const outcome = await this.#postOnce(messageContext, send, paying ? "paid" : "shown");
+        if (draft !== undefined && (outcome.kind === "pin_failed" || outcome.kind === "failed")) {
+            this.#restoreDraft(messageContext, draft);
+        }
+        return outcome;
+    }
+
+    // A draft that posting its message cleared, put back, but for what the user has put in since
+    #restoreDraft(context: MessageContext, draft: DraftMessage) {
+        const now = localUpdates.draftMessages.value.get(context);
+        if (now?.attachment !== undefined || now?.editingEvent !== undefined) return;
+        localUpdates.draftMessages.setAttachment(context, draft.attachment);
+        localUpdates.draftMessages.setTextContent(context, now?.textContent ?? draft.textContent);
+        localUpdates.draftMessages.setReplyingTo(context, now?.replyingTo ?? draft.replyingTo);
     }
 
     /**
@@ -8070,12 +8108,13 @@ export class OpenChat {
     }
 
     // One send at a time from a chat or thread (a second is `busy`), settled as soon as the message
-    // shows in the chat (`shown`), or once the backend has answered (`answered`), or when it's
-    // refused before that. Never rejects.
+    // shows in the chat (`shown`), or once the backend has answered (`answered`, and `paid`, which
+    // tells a payment that may have been made from one that wasn't), or when it's refused before
+    // that. Never rejects.
     async #postOnce(
         messageContext: MessageContext,
         send: (hooks: SendHooks) => Promise<SendMessageResponse>,
-        settleWhen: "shown" | "answered" = "shown",
+        settleWhen: "shown" | "answered" | "paid" = "shown",
     ): Promise<SendMessageOutcome> {
         const key = messageContextToString(messageContext);
         if (this.#sendsBeingPosted.has(key)) return { kind: "busy" };
@@ -8083,8 +8122,18 @@ export class OpenChat {
         try {
             return await new Promise<SendMessageOutcome>((settle) => {
                 let rulesDeclined = false;
+                let posted = false;
+                // Only a PIN refused, or an offline device, means for certain that a payment sent
+                // wasn't made: a group makes the transfer before it posts the message
+                const failed = (resp?: SendMessageResponse): SendMessageOutcome =>
+                    settleWhen !== "paid" || !posted || resp?.kind === "offline"
+                        ? { kind: "failed" }
+                        : resp?.kind === "error" && pinNumberFailureFromError(resp) !== undefined
+                          ? { kind: "pin_failed" }
+                          : { kind: "payment_unconfirmed" };
                 send({
                     posted: () => {
+                        posted = true;
                         if (settleWhen === "shown") settle({ kind: "posted" });
                     },
                     rulesDeclined: () => (rulesDeclined = true),
@@ -8099,13 +8148,13 @@ export class OpenChat {
                                   ? { kind: "throttled" }
                                   : rulesDeclined
                                     ? { kind: "rules_declined" }
-                                    : { kind: "failed" },
+                                    : failed(resp),
                         ),
                     (err) => {
                         // the user dismissed the PIN prompt
                         if (err === "cancelled") return settle({ kind: "pin_cancelled" });
                         this.logError("Unable to send a message", err);
-                        settle({ kind: "failed" });
+                        settle(failed());
                     },
                 );
             });
@@ -8476,6 +8525,14 @@ export class OpenChat {
                             localUpdates.draftMessages.setReplyingTo(context, undefined);
                         }
                         break;
+                    case "keep_payment": {
+                        const staged = localUpdates.draftMessages.value.get(context)?.attachment;
+                        localUpdates.draftMessages.delete(context);
+                        if (staged !== undefined && isTransfer(staged)) {
+                            localUpdates.draftMessages.setAttachment(context, staged);
+                        }
+                        break;
+                    }
                     case "keep":
                         break;
                 }
@@ -11726,6 +11783,14 @@ export class OpenChat {
         tick().then(() => {
             if (generation === this.#syncPuller.generation) chatsLoadedForUserStore.set(userId);
         });
+    }
+
+    /**
+     * Resolves once the chats (and the bots installed) hold what the server has, not only what was
+     * cached when the app last ran; or after a while, if the server can't be reached.
+     */
+    whenChatsCaughtUp(): Promise<void> {
+        return this.#catchUp.whenCaughtUp(CATCH_UP_WAIT_MS);
     }
 
     // Runs one pass of the updates loop in the worker. On an initial load the worker answers
@@ -15812,6 +15877,7 @@ export class OpenChat {
         botId: string,
         grantedPermissions: GrantedBotPermissions,
     ): Promise<boolean> {
+        const undo = this.#installBotLocally(id, botId, grantedPermissions);
         return this.#worker
             .send({
                 kind: "updateInstalledBot",
@@ -15819,7 +15885,12 @@ export class OpenChat {
                 botId,
                 grantedPermissions,
             })
+            .then((updated) => {
+                if (!updated) undo();
+                return updated;
+            })
             .catch((err) => {
+                undo();
                 this.#logger.error("Error adding bot to group or community", err);
                 return false;
             });
@@ -15832,7 +15903,10 @@ export class OpenChat {
             case "group_chat":
                 return localUpdates.removeBotFromChat(id, botId);
             case "direct_chat":
-                return localUpdates.removeDirectChatBot(botId);
+                return this.#undoDirectChatRemoval(
+                    { kind: "direct_chat", userId: botId },
+                    localUpdates.removeDirectChatBot(botId),
+                );
         }
     }
 
@@ -16638,6 +16712,11 @@ export class OpenChat {
             .then((resp) => {
                 if (resp.kind === "success") {
                     localUpdates.updateStreakInsurance(local);
+                } else if (resp.kind === "error") {
+                    const pinNumberFailure = pinNumberFailureFromError(resp);
+                    if (pinNumberFailure !== undefined) {
+                        pinNumberFailureStore.set(pinNumberFailure);
+                    }
                 }
                 return resp;
             })

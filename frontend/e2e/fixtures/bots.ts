@@ -1,6 +1,16 @@
 import { expect } from "@playwright/test";
 import type { User } from "./users";
 
+/** The id of the bot published as `name`, which a direct chat with it is under. */
+export async function botId(user: User, name: string): Promise<string> {
+    const id = await user.page.evaluate(async (name) => {
+        const found = await window.__ocTest!.client.exploreBots(undefined, 0, 50, undefined, true);
+        return found.matches?.find((b) => b.name === name)?.id;
+    }, name);
+    expect(id, `finding ${name} (the seed's: replica/bots.mjs)`).toBeDefined();
+    return id!;
+}
+
 /**
  * Adds the bot published as `name` to a group through its owner's client, able to send text: the
  * setup for specs about using one. Adding one through the UI is its own spec.

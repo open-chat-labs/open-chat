@@ -1,9 +1,9 @@
 <!-- The threads the user follows in a scope (native plan 12 "Channel list": a community's Threads row; plan 10
      "Threads"), pushed at the scope's URL with `?threads`: the native page header ("Threads" over the community's
      name) over the library's ThreadList (All / Unread, a group per channel, each thread's root with its replies and
-     unread count). A thread opens at its root's URL, over its conversation, keeping this list under it. The
-     previews load as the web's list loads them (logic/threads/threadPreviews), the rows are the web's
-     (logic/threads/threadRows). -->
+     unread count). A thread opens at its root's URL, over its conversation, keeping this list under it. A
+     thread's long-press menu marks it read or unfollows it, as the web's row menu does. The previews load as the
+     web's list loads them (logic/threads/threadPreviews), the rows are the web's (logic/threads/threadRows). -->
 <script lang="ts">
     import {
         allChatsStore,
@@ -21,19 +21,27 @@
     import ThreadList from "@openchat/ui/src/features/components/ThreadList.svelte";
     import { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
+    import LongPressMenu from "@openchat/ui/src/native/LongPressMenu.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import { chatAvatarUrl, groupAvatarLookups } from "@src/logic/chats/chatRow";
     import { typedMentions } from "@src/logic/conversation/typedMentions";
     import { ThreadPreviews } from "@src/logic/threads/threadPreviews.svelte";
     import { threadUnreadCount } from "@src/logic/threads/threadRead";
-    import { threadListGroups } from "@src/logic/threads/threadRows";
+    import {
+        markListedThreadsRead,
+        threadListGroups,
+        threadRowMenu,
+        type ThreadRowAction,
+    } from "@src/logic/threads/threadRows";
     import { threadOpenPath } from "@src/logic/threads/threadUrl";
+    import { UnfollowedThreads } from "@src/logic/threads/unfollowedThreads.svelte";
     import { toastStore } from "@src/stores/toast";
     import { navigate } from "@src/utils/navigation";
     import { findUser } from "@src/utils/user";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { NativeScreen } from "../../router/locations";
+    import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenProps } from "../app/screens";
 
     let { screen, context }: ScreenProps<Extract<NativeScreen, { kind: "threads" }>> = $props();
@@ -60,7 +68,53 @@
     $effect(() => () => previews.dispose());
 
     async function load(byChat: typeof threadsByChat) {
+        unfollowed.followedChanged(byChat);
         const failure = await previews.set(byChat);
+        if (failure !== undefined) toastStore.showFailureToast(failure);
+    }
+
+    // ---- a thread's long-press menu
+
+    // threads unfollowed here leave the list at once, before the chat's next sync drops them
+    const unfollowed = new UnfollowedThreads();
+
+    type Pressed = { thread: ThreadPreview; actions: ThreadRowAction[]; target: HTMLElement };
+    let pressed = $state.raw<Pressed>();
+    let menuOpen = $state(false);
+    useOverlay(
+        context.overlays,
+        () => menuOpen,
+        () => (menuOpen = false),
+    );
+
+    const menuItems = $derived(
+        (pressed?.actions ?? []).map((action) =>
+            action === "mark_read"
+                ? { id: action, label: $_("native.chats.markRead"), icon: "check" }
+                : { id: action, label: $_("unfollowThread"), icon: "bell-off" },
+        ),
+    );
+
+    function press(thread: ThreadPreview, unread: number, target: HTMLElement) {
+        pressed = { thread, actions: threadRowMenu(unread), target };
+        menuOpen = true;
+    }
+
+    function onMenu(id: string) {
+        if (pressed === undefined) return;
+        if (id === "mark_read") {
+            markListedThreadsRead(
+                [pressed.thread],
+                (chatId) => $allChatsStore.get(chatId),
+                (chatId, rootIndex, readUpTo) => client.markThreadRead(chatId, rootIndex, readUpTo),
+            );
+        } else if (id === "unfollow") {
+            void unfollow(pressed.thread);
+        }
+    }
+
+    async function unfollow(thread: ThreadPreview) {
+        const failure = await unfollowed.unfollow(client, thread);
         if (failure !== undefined) toastStore.showFailureToast(failure);
     }
 
@@ -87,7 +141,7 @@
             client,
             scope.kind === "community" ? $communitiesStore.get(scope.id) : undefined,
         );
-        return threadListGroups(previews.previews.threads, {
+        return threadListGroups(unfollowed.listed(previews.previews.threads), {
             gradient: (swatch) => AVATAR_GRADIENTS[swatch],
             userName: (userId) => client.displayName(findUser(userId, users)),
             contentText: (content) => client.getContentAsText($_, content),
@@ -113,6 +167,7 @@
             // the open thread is the one pushed over this list: none is marked here
             selected: () => false,
             open,
+            longPress: press,
             chatAvatar: (chat) => chatAvatarUrl(chat, users, avatars),
         });
     });
@@ -143,6 +198,15 @@
         {/if}
     </div>
 </div>
+
+<LongPressMenu
+    open={menuOpen}
+    target={pressed?.target ?? null}
+    items={menuItems}
+    label={$_("ui.common.moreOptions")}
+    onSelect={onMenu}
+    onClose={() => (menuOpen = false)}
+/>
 
 <style lang="scss">
     .threads {

@@ -13,6 +13,12 @@ declare global {
                     cryptoAccount?: string;
                     diamondStatus?: { kind: string };
                 }>;
+                /** Who the user's own wallet belongs to */
+                OcIdentityPrincipal: string;
+                setPinNumber(
+                    verification: { kind: "no_verification" },
+                    newPin: string,
+                ): Promise<{ kind: string }>;
                 diamondMembershipFees(): Promise<{ token: string; lifetime: bigint }[]>;
                 payForDiamondMembership(
                     ledger: string,
@@ -57,6 +63,10 @@ declare global {
                 ): Promise<boolean>;
                 getBotDefinition(endpoint: string): Promise<{ kind: string }>;
                 registerBot(principal: string, bot: Record<string, unknown>): Promise<boolean>;
+                setPinNumber(
+                    verification: { kind: "no_verification" },
+                    newPin: string,
+                ): Promise<{ kind: string }>;
                 refreshAccountBalance(
                     ledger: string,
                     allowCached?: boolean,

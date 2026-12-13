@@ -2,7 +2,6 @@ import {
     i18nKey,
     type BotInstallationLocation,
     type EnhancedExternalBot,
-    type MultiUserChat,
     type MultiUserChatIdentifier,
     type OpenChat,
     type WebhookDetails,
@@ -16,13 +15,6 @@ import type { ScreenContext } from "../app/screens";
 // installed bots, each with what it may do, Permissions and Remove bot (with Undo), and Add a bot;
 // a group's or channel's webhooks, each with its URL to copy, and Add webhook. A community has no
 // webhooks: they belong to its channels.
-
-/** Where a group's or channel's bots are installed: a group's own, a channel's in its community. */
-export function botLocation(chat: MultiUserChat): BotInstallationLocation {
-    return chat.kind === "group_chat"
-        ? chat.id
-        : { kind: "community", communityId: chat.id.communityId };
-}
 
 /** A permission's name as a label: the app's are lower case ("send text messages"). */
 export function sentenceCase(text: string): string {
@@ -61,7 +53,8 @@ export function webhookRows(webhooks: Iterable<WebhookDetails>): WebhookDetails[
 
 /**
  * Removes the bot once the toast saying so (`message`) has gone, unless its Undo is used first; it
- * leaves the list at once (`removeBotKey`), and Undo brings it back having sent nothing.
+ * leaves the list at once (`removeBotKey`), and Undo brings it back having sent nothing. A direct
+ * chat's bot takes its chat with it, so it's hidden by the chat's `key`.
  */
 export function removeBotWithUndo(
     client: Pick<OpenChat, "uninstallBot">,
@@ -69,8 +62,8 @@ export function removeBotWithUndo(
     location: BotInstallationLocation,
     botId: string,
     message: string,
+    key: string = removeBotKey(location, botId),
 ): void {
-    const key = removeBotKey(location, botId);
     const dismiss = context.toast(message, () => context.removals.undo(key));
     context.removals.remove(
         key,
