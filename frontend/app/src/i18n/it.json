@@ -3441,6 +3441,7 @@
             "insuranceBuy": "{count, plural, one {Compra # giorno} other {Compra # giorni}} · {amount} CHAT",
             "insuranceBalance": "Saldo",
             "insuranceFull": "Copertura completa",
+            "insuranceNoStreak": "Inizia prima una serie",
             "insuranceBought": "{count, plural, one {# giorno di copertura aggiunto} other {# giorni di copertura aggiunti}}",
             "challengeSolved": "Sfida risolta",
             "solvedIn": "Risolto in {time}",

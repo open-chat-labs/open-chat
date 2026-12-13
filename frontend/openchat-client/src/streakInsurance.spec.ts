@@ -31,6 +31,7 @@ import {
 import type { OpenChatConfig } from "./config";
 import { OpenChat } from "./openchat";
 import {
+    chitStateStore,
     currentUserStore,
     pinNumberFailureStore,
     pinNumberRequiredStore,
@@ -70,7 +71,12 @@ describe("buying streak insurance", () => {
             return Promise.resolve(response);
         }) as never);
         pinNumberRequiredStore.set(true);
+        streakUntil(Date.now() + 60_000);
     });
+
+    function streakUntil(streakEnds: number) {
+        chitStateStore.update((chit) => ({ ...chit, streak: 3, streakEnds }));
+    }
 
     afterEach(() => {
         vi.unstubAllGlobals();
@@ -78,6 +84,18 @@ describe("buying streak insurance", () => {
         currentUserStore.set(anonymousUser());
         pinNumberRequiredStore.set(undefined);
         pinNumberFailureStore.set(undefined);
+        chitStateStore.update((chit) => ({ ...chit, streak: 0, streakEnds: 0 }));
+    });
+
+    // #11049 invariant 1: the approval's fee would be spent before the backend refused it
+    test("with no streak, or one that's ended, the PIN isn't asked for and nothing is sent", async () => {
+        streakUntil(Date.now() - 1);
+
+        const resp = await client.payForStreakInsurance(2, 300n);
+
+        expect(resp).toMatchObject({ kind: "error", code: ErrorCode.NoActiveStreak });
+        expect(pinNumberResolverStore.value).toBeUndefined();
+        expect(sent).toEqual([]);
     });
 
     // #11037 invariant 1: insurance is never bought without the PIN prompt's approval when a PIN is set

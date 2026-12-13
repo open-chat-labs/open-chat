@@ -1822,3 +1822,8 @@
 - Checked the other indicator controls: the native `TabBar`, `SettingsSegmented` (SegmentedTabs `sm`, fixed with it), and the profile, wallet and settings choices (`class:on` per item) draw their selection on the item itself, so they follow the direction already.
 - Used by the app: every SegmentedTabs in the web and native trees (the chat list's filters, threads, activity, wallet, members, settings rows); the old UIs don't use it.
 - Not in the design export, whose plate doesn't move: to take back to it.
+
+## 2026-12-13 — StreakInsuranceDialog: nothing to insure with no streak (#11049), by hand
+- `StreakInsuranceDialog`: with a `streak` of 0, Pay is off and says "Start a streak first" (`ui.streakInsuranceDialog.noStreak`, new). It used to offer a purchase the backend refuses. The prop's doc says so; `meta.json` updated.
+- Used by the app: the web's Streak insurance dialog.
+- Not in the design export: to take back to it.

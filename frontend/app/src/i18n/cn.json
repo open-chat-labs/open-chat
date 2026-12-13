@@ -3441,6 +3441,7 @@
             "insuranceBuy": "购买 {count} 天 · {amount} CHAT",
             "insuranceBalance": "余额",
             "insuranceFull": "已全部保障",
+            "insuranceNoStreak": "请先开始连续签到",
             "insuranceBought": "已增加 {count} 天保障",
             "challengeSolved": "挑战完成",
             "solvedIn": "用时 {time} 解出",

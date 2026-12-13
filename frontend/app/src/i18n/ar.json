@@ -3441,6 +3441,7 @@
             "insuranceBuy": "{count, plural, zero {شراء # يوم} one {شراء يوم واحد} two {شراء يومين} few {شراء # أيام} many {شراء # يومًا} other {شراء # يوم}} · {amount} CHAT",
             "insuranceBalance": "الرصيد",
             "insuranceFull": "مغطى بالكامل",
+            "insuranceNoStreak": "ابدأ سلسلة أولاً",
             "insuranceBought": "{count, plural, zero {أُضيف # يوم تغطية} one {أُضيف يوم تغطية واحد} two {أُضيف يوما تغطية} few {أُضيفت # أيام تغطية} many {أُضيف # يومًا تغطية} other {أُضيف # يوم تغطية}}",
             "challengeSolved": "تم حل التحدي",
             "solvedIn": "حُلّت في {time}",

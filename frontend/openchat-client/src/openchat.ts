@@ -635,7 +635,7 @@ import {
     createAndroidWebAuthnPasskeyIdentity,
 } from "./utils/androidWebAuthn";
 import { dataToBlobUrl } from "./utils/blob";
-import { allChitEvents, newestFirstChitEvents } from "./utils/chit";
+import { allChitEvents, currentStreak, newestFirstChitEvents } from "./utils/chit";
 import {
     appStoreBuild,
     chatRestricted,
@@ -16618,6 +16618,11 @@ export class OpenChat {
         additionalDays: number,
         expectedPrice: bigint,
     ): Promise<PayForStreakInsuranceResponse> {
+        // the backend refuses it, but only after the CHAT approval has spent its fee
+        if (currentStreak(chitStateStore.value, Date.now()) === 0) {
+            return { kind: "error", code: ErrorCode.NoActiveStreak, message: undefined };
+        }
+
         let pin: string | undefined = undefined;
         if (pinNumberRequiredStore.value) {
             pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");

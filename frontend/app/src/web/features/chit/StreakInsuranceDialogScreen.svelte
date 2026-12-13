@@ -2,7 +2,8 @@
      dialog's place, over the same backdrop, Back returning to it, as the old
      streak insurance dialog: paid in CHAT (the price burned, the approval's fee on top), asking for
      the PIN first if the user has one (the client does, through the PIN prompt). What's sent is
-     worked out from the cover bought, never the dialog's figure. -->
+     worked out from the cover bought, never the dialog's figure. A PIN that's refused is toasted
+     with the PIN's own message, as Diamond's is. -->
 <script lang="ts">
     import {
         chitStateStore,
@@ -10,12 +11,15 @@
         currentStreak,
         enhancedCryptoLookup,
         LEDGER_CANISTER_CHAT,
+        pinNumberFailureStore,
         STREAK_INSURANCE_MAX_DAYS,
         streakInsuranceStore,
         type OpenChat,
     } from "@client";
     import StreakInsuranceDialog from "@openchat/ui/src/features/components/StreakInsuranceDialog.svelte";
+    import { pinNumberErrorMessage, pinNumberErrorMessageStore } from "@src/stores/pinNumber";
     import { now500 } from "@src/stores/time";
+    import { toastStore } from "@src/stores/toast";
     import { getContext, onMount } from "svelte";
     import type { DialogProps, LinkedDialog } from "../app/dialogs";
     import { canGoBack, goBack } from "../app/linkedDialogs.svelte";
@@ -56,8 +60,13 @@
             if (err === "cancelled") return false;
             throw err;
         }
-        if (resp.kind !== "success") throw new Error(`streak insurance not bought: ${resp.kind}`);
-        return true;
+        if (resp.kind === "success") return true;
+        // a PIN refused says why (the client forgets the last one's failure as it asks)
+        if (pinNumberErrorMessage(pinNumberFailureStore.value) !== undefined) {
+            toastStore.showFailureToast(pinNumberErrorMessageStore);
+            return false;
+        }
+        throw new Error(`streak insurance not bought: ${resp.kind}`);
     }
 </script>
 

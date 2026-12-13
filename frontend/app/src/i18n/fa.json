@@ -3441,6 +3441,7 @@
             "insuranceBuy": "خرید {count} روز · {amount} CHAT",
             "insuranceBalance": "موجودی",
             "insuranceFull": "کاملاً پوشش داده شده",
+            "insuranceNoStreak": "ابتدا یک زنجیره شروع کنید",
             "insuranceBought": "{count} روز پوشش اضافه شد",
             "challengeSolved": "چالش حل شد",
             "solvedIn": "حل شد در {time}",

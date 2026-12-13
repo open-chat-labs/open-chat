@@ -3441,6 +3441,7 @@
             "insuranceBuy": "{count} 日分を購入 · {amount} CHAT",
             "insuranceBalance": "残高",
             "insuranceFull": "すべて保護済み",
+            "insuranceNoStreak": "まずストリークを始めてください",
             "insuranceBought": "保護を {count} 日分追加しました",
             "challengeSolved": "チャレンジ達成",
             "solvedIn": "{time} で解けました",

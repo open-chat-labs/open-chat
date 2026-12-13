@@ -3441,6 +3441,7 @@
             "insuranceBuy": "Mua {count} ngày · {amount} CHAT",
             "insuranceBalance": "Số dư",
             "insuranceFull": "Đã bảo hiểm đầy đủ",
+            "insuranceNoStreak": "Hãy bắt đầu chuỗi ngày trước",
             "insuranceBought": "Đã thêm {count} ngày bảo hiểm",
             "challengeSolved": "Đã giải thử thách",
             "solvedIn": "Giải trong {time}",

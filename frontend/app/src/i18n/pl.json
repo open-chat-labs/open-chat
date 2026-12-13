@@ -3441,6 +3441,7 @@
             "insuranceBuy": "{count, plural, one {Kup # dzień} few {Kup # dni} many {Kup # dni} other {Kup # dnia}} · {amount} CHAT",
             "insuranceBalance": "Saldo",
             "insuranceFull": "Pełna ochrona",
+            "insuranceNoStreak": "Najpierw zacznij serię",
             "insuranceBought": "{count, plural, one {Dodano # dzień ochrony} few {Dodano # dni ochrony} many {Dodano # dni ochrony} other {Dodano # dnia ochrony}}",
             "challengeSolved": "Wyzwanie rozwiązane",
             "solvedIn": "Rozwiązano w {time}",
