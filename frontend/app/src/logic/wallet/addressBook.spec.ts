@@ -104,20 +104,18 @@ describe("saving a recipient", () => {
     }
 
     test("#10825 invariant 3: it's saved as it was sent to, and a failed save can be tried again", async () => {
-        // refused for something other than its name
-        const { client, saveCryptoAccount } = setup({
-            kind: "error",
-            code: ErrorCode.InitiatorSuspended,
-            message: undefined,
-        });
+        // the connection failed, then it was refused for something other than its name
+        const { client, saveCryptoAccount } = setup(
+            { kind: "failure" },
+            { kind: "error", code: ErrorCode.InitiatorSuspended, message: undefined },
+        );
         const draft = { name: " Mine ", address: ` ${address} ` };
-        expect(await addRecipient(client, draft, saved)).toMatchObject({
-            kind: "failed",
-            reason: { key: "addressBook.saveFailed" },
-        });
+        const saveFailed = { kind: "failed", reason: { key: "addressBook.saveFailed" } };
+        expect(await addRecipient(client, draft, saved)).toMatchObject(saveFailed);
+        expect(await addRecipient(client, draft, saved)).toMatchObject(saveFailed);
         const account = { name: "Mine", account: address };
         expect(await addRecipient(client, draft, saved)).toEqual({ kind: "saved", account });
-        expect(saveCryptoAccount.mock.calls).toEqual([[account], [account]]);
+        expect(saveCryptoAccount.mock.calls).toEqual([[account], [account], [account]]);
     });
 
     test("a taken name says so, whether this device knows of it or only the canister does", async () => {
