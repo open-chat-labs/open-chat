@@ -13,7 +13,8 @@
      added afterwards, from its Invite people), the client's blank group made a channel there,
      created and opened in the community. It starts as a kind of channel the community lets the
      user make, and Public channel is read only when they may make only one (newChannelVisibility);
-     creating one they may not make says why (the web's channelVisibilityProblem). -->
+     creating one they may not make says why (the web's channelVisibilityProblem). With `embedded`
+     too, an embedded channel: its page's URL is asked for, and it has no Rules (no messages). -->
 <script lang="ts">
     import {
         channelVisibilityProblem,
@@ -60,6 +61,8 @@
     // a new channel, in this community (whether or not it's the one the chat list shows)
     const channelOf = untrack(() => screen.channel);
     const channel = channelOf !== undefined;
+    // one that shows an external page in place of messages
+    const embedded = untrack(() => channel && screen.embedded === true);
     const community = $derived(
         channelOf === undefined ? undefined : $communitiesStore.get(channelOf),
     );
@@ -72,7 +75,7 @@
     );
     const blank = channel
         ? newChannelCandidate(
-              client.createCandidateGroup("group", false),
+              client.createCandidateGroup("group", embedded),
               channelOf,
               visibility?.isPublic ?? false,
           )
@@ -97,7 +100,7 @@
     // ---- Details: the Settings card's links to the pages Manage has, on this draft
 
     const links = $derived(
-        manageRows(t).flatMap((row) =>
+        manageRows(t, embedded).flatMap((row) =>
             row.page === "gates" || row.page === "rules" || row.page === "permissions"
                 ? [{ ...row, page: row.page as NewGroupSettingsPage }]
                 : [],
@@ -133,6 +136,9 @@
         // the name as it's checked (draftSavable): trimmed
         const name = editor.candidateGroup.name.trim();
         if (name !== editor.candidateGroup.name) editor.candidateGroup.name = name;
+        if (embedded) {
+            editor.candidateGroup.externalUrl = editor.candidateGroup.externalUrl?.trim();
+        }
         const outcome = await editor.saveGroup(client);
         switch (outcome.kind) {
             case "created_without_invites":
@@ -188,7 +194,9 @@
 
 <div class="new-group">
     <NativePageHeader
-        title={$_(channel ? "communities.createChannel" : "newGroup")}
+        title={$_(
+            embedded ? "communities.embed" : channel ? "communities.createChannel" : "newGroup",
+        )}
         sub={channel
             ? (community?.name ?? "")
             : $_(

@@ -2,22 +2,38 @@ import { i18nKey, ROLE_NONE, type ChatSummary, type ResourceKey } from "@client"
 import { canDeleteDirectChat } from "@src/utils/directChat";
 import { isEmbeddedChannel } from "@src/utils/externalContent";
 
-/** The leave, delete and block items a chat's menus offer, in the header and on its list row. */
-export type ChatMenuAction = "leave" | "delete" | "block" | "unblock";
+/**
+ * The leave, delete and block items a chat's menus offer, in the header and on its list row, and
+ * the header's for a direct chat's bot.
+ */
+export type ChatMenuAction =
+    | "leave"
+    | "delete"
+    | "block"
+    | "unblock"
+    | "bot_permissions"
+    | "remove_bot";
 
 /**
  * A group or channel can be left when the user is a member and the client allows it; a DM with a person can be blocked or
- * unblocked; a DM can be deleted, except the OpenChat bot's.
+ * unblocked; a DM can be deleted, except the OpenChat bot's. A DM's bot that's installed for the user
+ * (`botInstalled`) can have its permissions reviewed or be removed.
  */
 export function chatMenuActions(
     chat: ChatSummary,
-    { canLeave, blocked, isBot }: { canLeave: boolean; blocked: boolean; isBot: boolean },
+    {
+        canLeave,
+        blocked,
+        isBot,
+        botInstalled = false,
+    }: { canLeave: boolean; blocked: boolean; isBot: boolean; botInstalled?: boolean },
 ): ChatMenuAction[] {
     if (chat.kind !== "direct_chat") {
         // a group previewed but not joined has nothing to leave
         return canLeave && chat.membership.role !== ROLE_NONE ? ["leave"] : [];
     }
     const actions: ChatMenuAction[] = isBot ? [] : [blocked ? "unblock" : "block"];
+    if (botInstalled) actions.push("bot_permissions", "remove_bot");
     if (canDeleteDirectChat(chat)) actions.push("delete");
     return actions;
 }

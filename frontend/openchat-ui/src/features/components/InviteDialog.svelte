@@ -77,7 +77,9 @@
      *  that filter. */
     onSearch?: (query: string, tab: 'add' | 'invite') => Promise<InvitePerson[]>;
     /** Invited but not accepted yet. */
-    pending?: { title: string; handle: string; color: Color }[];
+    pending?: { id: string; title: string; handle: string; color: Color }[];
+    /** Cancel a pending person's invite (user id). The host says how it went. Without it their rows have no Cancel. */
+    onCancelInvite?: (userId: string) => void;
     /** Invite rights. Without them (the default) the page is view-only: no footer, no sharing switch. */
     canInvite?: boolean;
     embedded?: boolean;
@@ -114,6 +116,7 @@
     people,
     onSearch,
     pending = [],
+    onCancelInvite,
     canInvite = false,
     embedded = false,
     onAdd,
@@ -441,8 +444,20 @@
               <span class="list-label start">{t('ui.inviteDialog.pendingCount', { count: pending.length })}</span>
               <span class="hint plain">{t('ui.inviteDialog.pendingHint')}</span>
               <div class="rows">
-                {#each pending as u}
-                  <div class="row"><MemberRow title={u.title} subtitle={u.handle} color={u.color} muted={true} badge={t('ui.inviteDialog.pending')} showMenu={false} /></div>
+                {#each pending as u (u.id)}
+                  <div class="row">
+                    <MemberRow
+                      title={u.title}
+                      subtitle={u.handle}
+                      color={u.color}
+                      muted={true}
+                      badge={t('ui.inviteDialog.pending')}
+                      showMenu={false}
+                      icon={onCancelInvite ? 'close' : ''}
+                      iconLabel="ui.inviteDialog.cancelInvite"
+                      onIcon={() => onCancelInvite?.(u.id)}
+                    />
+                  </div>
                 {/each}
               </div>
             </div>

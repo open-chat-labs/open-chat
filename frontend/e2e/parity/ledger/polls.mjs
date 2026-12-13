@@ -118,11 +118,8 @@ export const rows = [
             "components/home/PollAnswer.svelte:83",
             "components_mobile/home/PollContent.svelte:192",
         ],
-        desktop: {
-            untested:
-                "built: web/features/conversation/PollVotesDialog.svelte (View votes; faces from logic/conversation/pollVote.ts)",
-        },
-        mobile: { missing: "#11023" },
+        desktop: "a public poll's View votes lists who voted for each answer",
+        mobile: "a public poll's View votes lists who voted for each answer",
     },
     {
         id: "poll-ending",

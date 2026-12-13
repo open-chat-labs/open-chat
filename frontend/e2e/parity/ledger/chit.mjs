@@ -45,8 +45,9 @@ export const rows = [
             "components_mobile/home/user_profile/ChitRewards.svelte:113",
             "components_mobile/home/insurance/StreakInsuranceBuy.svelte:199",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { missing: "#11037" },
+        ...both(
+            "with a PIN set, streak insurance asks for it: closed buys nothing, given buys the day",
+        ),
     },
     {
         id: "chit-achievements",

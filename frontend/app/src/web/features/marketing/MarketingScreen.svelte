@@ -26,7 +26,7 @@
     import type { PageMode } from "@openchat/ui/src/pages/types";
     import { showsCseaChecklist } from "@src/logic/moderation/cseaChecklist.svelte";
     import { currentThemeMode, themeType } from "@theme/themes";
-    import { interpolateNewUi, supportedLanguagesByCode } from "@i18n/i18n";
+    import { interpolateNewUi, languageMenu, supportedLanguagesByCode } from "@i18n/i18n";
     import { navigate } from "@src/utils/navigation";
     import {
         ANDROID_APK_URL,
@@ -35,7 +35,7 @@
         setQueryStringParamInPlace,
     } from "@src/utils/urls";
     import { getContext, onDestroy, tick, untrack } from "svelte";
-    import { _ } from "svelte-i18n";
+    import { _, locale } from "svelte-i18n";
     import { AuthDialogProps, pageSignIns } from "@src/logic/auth/authDialog.svelte";
     import { resumesSignUpInApp } from "@src/logic/auth/authFlow";
     import { createAuth, signInAbandoned } from "../auth/signIn";
@@ -108,6 +108,7 @@
     const onOpen = () => opening();
     const pageAuth = $derived({
         ...dialog.props($querystringStore.getAll("auth"), last),
+        ...languageMenu($locale),
         onOpen,
         onRequestEmailLink,
         onCancelEmailLink,
@@ -327,7 +328,11 @@
         onEnterApp={enterApp}
         {signedIn} />
     {#if linkQuery !== undefined}
-        <AuthDialog kind="link" {onLinkCode} onClose={() => (linkQuery = undefined)} />
+        <AuthDialog
+            kind="link"
+            {...languageMenu($locale)}
+            {onLinkCode}
+            onClose={() => (linkQuery = undefined)} />
     {/if}
 {:else if learn !== undefined && learnContent !== undefined}
     <Learn

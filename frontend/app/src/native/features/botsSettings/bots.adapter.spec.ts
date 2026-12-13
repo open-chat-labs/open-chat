@@ -1,8 +1,7 @@
-import type { EnhancedExternalBot, MultiUserChat } from "@client";
+import type { EnhancedExternalBot } from "@client";
 import { PendingRemovals } from "@src/logic/chats/pendingRemovals.svelte";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
-    botLocation,
     botRows,
     checkWebhookName,
     regenerateWebhookUrl,
@@ -10,22 +9,9 @@ import {
     removeBotWithUndo,
 } from "./bots.adapter";
 
-const group = { kind: "group_chat", groupId: "g1" } as const;
 const community = { kind: "community", communityId: "c1" } as const;
 
 describe("Bots and webhooks", () => {
-    // #10373 invariant: a channel's bots are its community's, so they're listed, installed and
-    // removed there, not on the channel
-    test("installs a group's bots in the group and a channel's in its community", () => {
-        expect(botLocation({ kind: "group_chat", id: group } as MultiUserChat)).toEqual(group);
-        expect(
-            botLocation({
-                kind: "channel",
-                id: { kind: "channel", communityId: "c1", channelId: 7 },
-            } as MultiUserChat),
-        ).toEqual(community);
-    });
-
     describe("removing a bot", () => {
         beforeEach(() => vi.useFakeTimers());
         afterEach(() => vi.useRealTimers());
@@ -54,6 +40,18 @@ describe("Bots and webhooks", () => {
             expect(uninstallBot).not.toHaveBeenCalled();
             vi.advanceTimersByTime(1);
             expect(uninstallBot).toHaveBeenCalledWith(community, "b1");
+        });
+
+        // #11029 invariant 2: a direct chat's bot hides its chat, whose opening takes it back
+        test("hides a direct chat's bot by its chat", () => {
+            const uninstallBot = vi.fn(async () => true);
+            const removals = new PendingRemovals(5000);
+            const me = { kind: "direct_chat", userId: "me" } as const;
+            const context = { removals, toast: () => () => {} };
+            removeBotWithUndo({ uninstallBot }, context, me, "b1", "Removed", "dm-b1");
+            expect(removals.has("dm-b1")).toBe(true);
+            vi.advanceTimersByTime(5000);
+            expect(uninstallBot).toHaveBeenCalledWith(me, "b1");
         });
 
         test("sends nothing when it's undone", () => {

@@ -1,10 +1,11 @@
 <!-- A token's page (native design notes §3.9 Token page; the native plan's 13), pushed over the
      Wallet tab at /wallet/:ledger: the symbol and its price pill in the header, the kebab (Send /
-     Receive / Swap, Copy ledger ID), the avatar beside the amount with the symbol in secondary ink,
+     Receive / Swap, Refresh balance, Copy ledger ID), the avatar beside the amount with the symbol in secondary ink,
      the eye, the value, its share of the wallet, Send / Receive / Swap [token] (at zero Receive
      leads and the others wait for funds), and its activity under the filter tabs, by day (its
      history from the index canister: WalletHistories, the web wallet's). Send, Receive and Swap
-     open their flows' URLs over this page (N10b's screens). -->
+     open their flows' URLs over this page (N10b's screens). Refresh balance shows a spinner beside
+     the value while it runs (TODO(design): it isn't designed). -->
 <script lang="ts">
     import {
         allUsersStore,
@@ -29,6 +30,8 @@
     import AnchoredMenu from "@openchat/ui/src/native/AnchoredMenu.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import type { NativeMenuItem } from "@openchat/ui/src/native/types";
+    import { i18nKey, interpolateNewUi } from "@src/i18n/i18n";
+    import { BalanceRefresh } from "@src/logic/wallet/balanceRefresh.svelte";
     import { hasTransactionHistory } from "@src/logic/wallet/tokenActions";
     import { walletCatalogue } from "@src/logic/wallet/walletCatalogue.svelte";
     import { walletHistories } from "@src/logic/wallet/walletSessionHistories";
@@ -156,17 +159,30 @@
             : [
                   ...flows,
                   {
-                      id: "ledger",
-                      label: $_("native.wallet.copyLedgerId"),
-                      icon: "copy",
+                      id: "refresh",
+                      label: $_("native.wallet.refreshBalance"),
+                      icon: "refresh",
                       separator: flows.length > 0,
                   },
+                  { id: "ledger", label: $_("native.wallet.copyLedgerId"), icon: "copy" },
               ];
     });
+
+    // its history follows when the balance has changed (the effect above)
+    const balances = new BalanceRefresh(client);
+
+    async function refresh() {
+        if ((await balances.refreshNow(ledger)) !== "failed") return;
+        context.toast(
+            interpolateNewUi($_, i18nKey("unableToRefreshAccountBalance", { token: page?.symbol ?? "" })),
+        );
+    }
 
     async function pick(id: string) {
         if (id === "send" || id === "receive" || id === "swap") {
             open(id);
+        } else if (id === "refresh") {
+            await refresh();
         } else if (id === "ledger" && page?.ledger !== undefined) {
             if (await copyText(page.ledger)) {
                 context.toast($_("native.wallet.ledgerCopied", { values: { symbol: page.symbol } }));
@@ -211,7 +227,10 @@
                                 <span class="eye-icon" class:off={$hideTokenBalances}></span>
                             </button>
                         </div>
-                        <span class="value" class:veiled={$hideTokenBalances}>{page.value}</span>
+                        <span class="value-line">
+                            <span class="value" class:veiled={$hideTokenBalances}>{page.value}</span>
+                            {#if balances.refreshing}<Spinner size={11} />{/if}
+                        </span>
                     </div>
                 </div>
                 {#if page.share}
@@ -415,6 +434,12 @@
         &.off {
             mask: var(--icon-eye-off) center/contain no-repeat;
         }
+    }
+
+    .value-line {
+        display: flex;
+        align-items: center;
+        gap: var(--space-6);
     }
 
     .value {

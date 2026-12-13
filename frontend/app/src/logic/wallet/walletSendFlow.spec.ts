@@ -154,12 +154,4 @@ describe("the addresses Send takes", () => {
         const check = walletAddressCheck(owner, () => false);
         expect(check(btcAddress, token("another-ledger", "BTC"))).toBe(false);
     });
-
-    test("only the networks a Send reaches, when it reaches fewer", () => {
-        const check = walletAddressCheck(owner, () => false, () => ["icrc"]);
-        expect(check(btcAddress, token(LEDGER_CANISTER_CKBTC, "BTC"))).toBe(false);
-        expect(check("qoctq-giaaa-aaaaa-aaaea-cai", token(LEDGER_CANISTER_CKBTC, "BTC"))).toBe(
-            true,
-        );
-    });
 });

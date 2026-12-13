@@ -43,3 +43,46 @@ test("a reply in a thread reaches the message's author, counted on its replies l
     await link.click();
     await expect(a.page.getByText(reply)).toBeVisible();
 });
+
+test("a thread is marked read, then unfollowed, from its row in the list of threads", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const root = unique("a thread to unfollow");
+    const groupId = await groupOfTwo(a, b, idB, unique("followed threads"));
+    await openGroup(a, groupId);
+    await sendText(a, root);
+    await expectMessage(b, root);
+
+    // replying follows the thread
+    const mine = unique("my reply");
+    await messageAction(b, root, "thread");
+    await sendInThread(b, mine);
+    const link = messageRow(a, root).getByRole("button", { name: /^Open thread, 1 repl/ });
+    await link.click();
+    await expect(a.page.getByText(mine)).toBeVisible();
+
+    // an answer arrives while the list is showing
+    await b.page.goto("/chats?threads");
+    // not the chat's own row, whose last message is the root too (the list is over it on mobile)
+    const row = b.page
+        .getByRole("button")
+        .filter({ hasText: root })
+        .filter({ hasText: /\d repl(y|ies)/ });
+    await expect(row).toBeVisible();
+    await sendInThread(a, unique("an answer"));
+    await expect(row).toContainText("1 new");
+
+    await row.click({ button: "right" });
+    await b.page.getByRole("menuitem", { name: "Mark as read" }).click();
+    await expect(row).toBeVisible();
+    await expect(row).not.toContainText("new");
+
+    // nothing left to mark read
+    await row.click({ button: "right" });
+    const unfollow = b.page.getByRole("menuitem", { name: "Unfollow this thread" });
+    await expect(unfollow).toBeVisible();
+    await expect(b.page.getByRole("menuitem", { name: "Mark as read" })).toHaveCount(0);
+    await unfollow.click();
+    await expect(row).toHaveCount(0);
+});
