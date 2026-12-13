@@ -2816,8 +2816,19 @@ export class OpenChat {
             .catch(() => false);
     }
 
+    // If the user opened the chat again before its removal failed, `createDirectChat` has put an
+    // empty one over the server's, which mustn't go on hiding its messages
+    #undoDirectChatRemoval(chatId: DirectChatIdentifier, undo: UndoLocalUpdate): UndoLocalUpdate {
+        return () => {
+            undo();
+            if (serverDirectChatsStore.value.has(chatId)) {
+                localUpdates.removeUninitialisedDirectChat(chatId);
+            }
+        };
+    }
+
     deleteDirectChat(chatId: DirectChatIdentifier, blockUser: boolean): Promise<boolean> {
-        const undo = localUpdates.removeChat(chatId);
+        const undo = this.#undoDirectChatRemoval(chatId, localUpdates.removeChat(chatId));
         return this.#worker
             .send({ kind: "deleteDirectChat", userId: chatId.userId, blockUser })
             .then((success) => {
@@ -15850,7 +15861,10 @@ export class OpenChat {
             case "group_chat":
                 return localUpdates.removeBotFromChat(id, botId);
             case "direct_chat":
-                return localUpdates.removeDirectChatBot(botId);
+                return this.#undoDirectChatRemoval(
+                    { kind: "direct_chat", userId: botId },
+                    localUpdates.removeDirectChatBot(botId),
+                );
         }
     }
 

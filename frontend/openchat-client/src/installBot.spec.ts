@@ -75,7 +75,9 @@ describe("installing a bot", () => {
         currentUserStore.set({ ...anonymousUser(), userId: "me" });
         client = new OpenChat(config());
         vi.spyOn(WorkerAgent.prototype, "send").mockImplementation(((req: WorkerRequest) =>
-            req.kind === "installBot" || req.kind === "updateInstalledBot"
+            ["installBot", "updateInstalledBot", "uninstallBot", "deleteDirectChat"].includes(
+                req.kind,
+            )
                 ? answer()
                 : new Promise(() => {})) as never);
     });
@@ -127,6 +129,37 @@ describe("installing a bot", () => {
         expect(allChatsStore.value.has(dm)).toBe(false);
         await client.createDirectChat(dm);
         expect(allChatsStore.value.has(dm)).toBe(true);
+        localUpdates.removeUninitialisedDirectChat(dm);
+        serverDirectChatsStore.update((chats) => {
+            chats.delete(dm);
+            return chats;
+        });
+    });
+
+    // #11029 invariant 7: a removal that fails never costs the user sight of the chat's messages
+    test.each([
+        ["bot", () => client.uninstallBot({ kind: "direct_chat", userId: "me" }, "bot")],
+        ["chat", () => client.deleteDirectChat({ kind: "direct_chat", userId: "bot" }, false)],
+    ])("a %s opened again has its history back once its removal fails", async (_, remove) => {
+        const dm = { kind: "direct_chat" as const, userId: "bot" };
+        userStore.addUser({ userId: "bot", kind: "bot", username: "bot" } as UserSummary);
+        serverDirectChatsStore.update((chats) =>
+            chats.set(dm, {
+                kind: "direct_chat",
+                id: dm,
+                them: dm,
+                latestEventIndex: 9,
+            } as DirectChatSummary),
+        );
+        let refuse!: (removed: boolean) => void;
+        answer = () => new Promise((resolve) => (refuse = resolve));
+
+        const removing = remove();
+        await client.createDirectChat(dm);
+        refuse(false);
+        await removing;
+
+        expect(allChatsStore.value.get(dm)?.latestEventIndex).toBe(9);
         localUpdates.removeUninitialisedDirectChat(dm);
         serverDirectChatsStore.update((chats) => {
             chats.delete(dm);
