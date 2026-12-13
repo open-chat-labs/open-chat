@@ -483,12 +483,18 @@ export async function initNotificationStores(): Promise<void> {
 
     browserPermissionStore.set(Notification.permission);
     if (navigator.permissions) {
-        navigator.permissions.query({ name: "notifications" }).then((perm) => {
-            perm.onchange = () => {
-                console.debug("PUSH: permission status changed to ", perm.state);
-                browserPermissionStore.set(permissionStateToNotificationPermission(perm.state));
-            };
-        });
+        navigator.permissions
+            .query({ name: "notifications" })
+            .then((perm) => {
+                perm.onchange = () => {
+                    console.debug("PUSH: permission status changed to ", perm.state);
+                    browserPermissionStore.set(permissionStateToNotificationPermission(perm.state));
+                };
+            })
+            // If `permissions.query` has been replaced, it can resolve to an object that isn't a real
+            // PermissionStatus and throws when `onchange` is set (Rollbar #31541). The permission
+            // has already been read above, so all we lose is hearing about later changes.
+            .catch((err) => console.debug("PUSH: unable to watch the permission status", err));
     }
 }
 
