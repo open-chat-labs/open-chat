@@ -4,6 +4,7 @@ import { senderColor } from "@src/logic/conversation/messageRow";
 import {
     markListedThreadsRead,
     threadListGroups,
+    threadRowMenu,
     threadSummaryProps,
     type ThreadListContext,
 } from "./threadRows";
@@ -97,6 +98,13 @@ describe("threadSummaryProps", () => {
         const props = threadSummaryProps(message(4, "alice"), words);
         expect(props.faces).toEqual([]);
         expect(props.replyCount).toBe(0);
+    });
+});
+
+describe("threadRowMenu", () => {
+    test("marks read only a thread with unread replies", () => {
+        expect(threadRowMenu(2)).toEqual(["mark_read", "unfollow"]);
+        expect(threadRowMenu(0)).toEqual(["unfollow"]);
     });
 });
 

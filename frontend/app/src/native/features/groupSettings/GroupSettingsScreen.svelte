@@ -22,7 +22,7 @@
     import Placeholder from "../app/Placeholder.svelte";
     import { HeldWhileLeaving } from "../conversation/heldWhileLeaving";
     import BotsPage from "../botsSettings/BotsPage.svelte";
-    import { botLocation } from "../botsSettings/bots.adapter";
+    import { botLocation } from "@src/logic/bots/botProfile";
     import GroupSettingsEditor from "./GroupSettingsEditor.svelte";
     import { pageTitle, settingsReady } from "./settings.adapter";
 
