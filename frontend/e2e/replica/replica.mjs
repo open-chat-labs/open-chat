@@ -185,6 +185,9 @@ export async function usersCreated() {
     return metrics.users_created;
 }
 
+/** The CHAT ledger, at its mainnet id (dfx.json's test_chat_ledger). */
+export const CHAT_LEDGER = "2ouva-viaaa-aaaaq-aaamq-cai";
+
 /**
  * Sends `icp` (a decimal string or number) of the local ledger's test ICP to the account id
  * `account`, from the replica's own dfx identity, which the NNS install gave the ledger's ICP.
@@ -204,6 +207,25 @@ export function sendIcp(account, icp) {
         ],
         { stdio: ["ignore", "ignore", "inherit"] },
     );
+}
+
+/**
+ * Sends `e8s` of the suite's test CHAT to the wallet of `principal`, from the replica's dfx identity,
+ * which deploy-test-chat-ledger.sh gave the ledger's CHAT. Throws unless the ledger took it.
+ */
+export function sendChat(principal, e8s) {
+    const answer = dfx([
+        "canister",
+        "--network",
+        `http://127.0.0.1:${replicaPort}`,
+        "call",
+        CHAT_LEDGER,
+        "icrc1_transfer",
+        `(record { to = record { owner = principal "${principal}" }; amount = ${e8s} : nat })`,
+    ]);
+    if (!/variant \{ (Ok|17_724) /.test(answer)) {
+        throw new Error(`Sending CHAT to ${principal}: ${answer}`);
+    }
 }
 
 /**

@@ -3443,7 +3443,6 @@
             "insuranceBalance": "Số dư",
             "insuranceFull": "Đã bảo hiểm đầy đủ",
             "insuranceBought": "Đã thêm {count} ngày bảo hiểm",
-            "insurancePinSoon": "Ví của bạn có mã PIN. Việc mua bảo hiểm chuỗi bằng mã PIN sẽ có cùng màn hình PIN của ứng dụng, sắp ra mắt. Trong lúc chờ, bạn có thể mua trên oc.app.",
             "challengeSolved": "Đã giải thử thách",
             "solvedIn": "Giải trong {time}",
             "nextPuzzle": "Câu đố tiếp theo sau {time}",
