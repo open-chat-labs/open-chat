@@ -9,8 +9,6 @@ const SWAP_FLOW = { untested: "built: native/features/wallet/SwapFlow.svelte (Sw
 const OFFER_BUILDER = {
     untested: "built: native/features/builders/SwapOfferBuilder.svelte (SwapOfferForm)",
 };
-// the native card has no Accept or Cancel: ConversationScreen gives its messages no swap handler
-const NO_OFFER_ACTIONS = "the offer card has no Accept or Cancel (ConversationScreen)";
 const OFFER =
     "a swap offer made in the builder takes what's offered, with its fees, once it's sent";
 
@@ -138,8 +136,8 @@ export const rows = [
             "components/home/P2PSwapContentBuilder.svelte:221",
             "components_mobile/home/P2PSwapContentBuilder.svelte:215",
         ],
-        desktop: { missing: "pays from the OpenChat wallet only; no design (GAPS.md)" },
-        mobile: { missing: "pays from the OpenChat wallet only (GAPS.md)" },
+        desktop: { missing: "#10978" },
+        mobile: { missing: "#10978" },
     },
     {
         id: "swap-offer-shown",
@@ -161,7 +159,7 @@ export const rows = [
             "components_mobile/home/AcceptP2PSwapModal.svelte:77",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_OFFER_ACTIONS },
+        mobile: { missing: "#11018" },
     },
     {
         id: "swap-offer-accept-external-wallet",
@@ -170,8 +168,8 @@ export const rows = [
             "components/home/AcceptP2PSwapModal.svelte:99",
             "components_mobile/home/AcceptP2PSwapModal.svelte:96",
         ],
-        desktop: { missing: "pays from the OpenChat wallet only (GAPS.md)" },
-        mobile: { missing: NO_OFFER_ACTIONS },
+        desktop: { missing: "#10978" },
+        mobile: { missing: "#11018" },
     },
     {
         id: "swap-offer-cancel",
@@ -181,7 +179,7 @@ export const rows = [
             "components_mobile/home/P2PSwapContent.svelte:121",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_OFFER_ACTIONS },
+        mobile: { missing: "#11018" },
     },
     {
         id: "swap-offer-expired",
@@ -202,7 +200,7 @@ export const rows = [
         desktop: {
             untested: "built: web/features/conversation/SwapDetailsDialog.svelte (swapProgress)",
         },
-        mobile: { missing: "who took it isn't shown: no details view (ConversationScreen)" },
+        mobile: { missing: "#11018" },
     },
     {
         id: "swap-offer-details",
@@ -212,6 +210,6 @@ export const rows = [
             "components_mobile/home/P2PSwapContent.svelte:202",
         ],
         desktop: { untested: "built: web/features/conversation/SwapDetailsDialog.svelte" },
-        mobile: { missing: "no details view: ConversationScreen gives no swapDetails handler" },
+        mobile: { missing: "#11018" },
     },
 ];

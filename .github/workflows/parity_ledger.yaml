@@ -1,0 +1,37 @@
+# A PR that closes an issue must move the parity ledger's rows that wait on it, and every gap in the
+# ledger must name an open issue (frontend/e2e/parity/ledger.mjs). `edited` reruns it when "Closes
+# #N" is added to the description after the PR opens.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    branches:
+      - master
+
+name: Parity ledger rows of closed issues
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  closed-issues:
+    name: ledger gaps name open issues this PR doesn't close
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20.20.0"
+      # The body goes in through the environment, never into the script's text
+      - name: Check the ledger
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node frontend/e2e/parity/ledger.mjs --closes
+      - name: Every gap names an open issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node frontend/e2e/parity/ledger.mjs --open

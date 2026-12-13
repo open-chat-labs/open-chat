@@ -10,7 +10,7 @@ The UI is being rebuilt as one component tree, `app/src/web`, on `@openchat/ui` 
 
 - `app/src/web/PLAN.md`: the remaining work and its order.
 - `app/src/web/README.md`: how the web tree is put together.
-- `app/src/web/ROUTES.md`, `DATA.md`, `GAPS.md`: routes, where each screen's data comes from, what needs design or a product decision.
+- `app/src/web/ROUTES.md`, `DATA.md`: routes, and where each screen's data comes from.
 
 This file applies everywhere, `src/web` included. Where it and the `src/web` docs disagree, stop and ask. Don't pick one.
 
@@ -20,6 +20,15 @@ The existing trees stay live for months (mobile and native until the native tree
 - New features are built in `src/web` only (and `src/native` for phones), unless mobile or native needs them before N15.
 - Don't refactor legacy views, except to extract logic as described under "Reuse before writing".
 - The legacy landing pages' roadmap, whitepaper and blog are frozen. Content changes go to Learn's data in `app/src/web/features/marketing/learn` only.
+
+## Tracking what's left
+
+What isn't built yet lives in GitHub issues and nowhere else, so nothing has to be kept in step with them.
+
+- A gap that can be built is an issue under #10637 (web) or #10793 (native), as a sub-issue. One that can't be built yet is labelled `needs-design`, `needs-decision` or `needs-backend`. Don't keep lists of gaps in the repo.
+- The parity ledger (`e2e/parity/ledger/*.mjs`) says, for each thing the old UI could do, which test shows each new tree does it. A tree that doesn't do it yet is `{ missing: "#N" }`, naming the open issue that tracks it and nothing else (`e2e/parity/ledger.spec.ts` fails otherwise). Found a gap with no issue? File it, then point the row at it.
+- A PR that closes an issue also moves the ledger rows waiting on it (`grep -rn '"#N"' e2e/parity/ledger`): to the test that shows it, `{ untested: "built: <file>" }`, or `{ difference, decided }`. CI (`.github/workflows/parity_ledger.yaml`) fails a PR that says it closes an issue while rows still wait on it, and fails every PR while a gap names an issue that's closed or doesn't exist. So closing an issue by hand needs the same move.
+- Deciding a `needs-decision` issue: record the decision on its rows as `{ difference, decided: "<who> <date>" }`, or file the work and point the rows there.
 
 ## Reuse before writing
 

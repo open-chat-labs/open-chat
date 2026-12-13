@@ -64,8 +64,8 @@ export const rows = [
         id: "activity-open-chat",
         capability: "Open an event's chat from its name",
         legacy: ["components/home/activity/ActivityEvent.svelte:101"],
-        desktop: { missing: "the chat's name is plain text; the row opens the message" },
-        mobile: { missing: "the chat's name is plain text; v2's was too (difference to decide)" },
+        desktop: { missing: "#11033" },
+        mobile: { missing: "#11013" },
     },
     {
         id: "activity-row",
@@ -81,8 +81,8 @@ export const rows = [
         id: "activity-kind-icon",
         capability: "An icon on the event's picture says what kind of event it is",
         legacy: ["components/home/activity/ActivityEvent.svelte:114"],
-        desktop: { missing: "no icon: the row's title alone says what happened" },
-        mobile: { missing: "no icon; v2 had none either (difference to decide)" },
+        desktop: { missing: "#11033" },
+        mobile: { missing: "#11013" },
     },
     {
         id: "activity-time",

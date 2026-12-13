@@ -6,7 +6,7 @@
      `prizeCosts`' (the fund's transfer and its approval, a transfer fee per winner and OpenChat's
      5%), shown through the dialog's `pricing`; the fund is split by `newPrizeContent`. Opened
      again from the composer's chip, it edits the staged prize. Someone who holds no tokens gets an
-     empty state with a way to Receive instead. Pays from the OpenChat wallet only (GAPS: no
+     empty state with a way to Receive instead. Pays from the OpenChat wallet only (#10978: no
      external wallet picker). -->
 <script lang="ts">
     import {

@@ -93,9 +93,7 @@ export const rows = [
         capability: "Double-click a message: edit your own, reply to someone else's",
         legacy: ["components/home/ChatMessage.svelte:295"],
         desktop: { untested: "not yet" },
-        mobile: {
-            missing: "no double-click on a phone; v2 had none either (difference to decide)",
-        },
+        mobile: { missing: "#11013" },
     },
     {
         id: "msg-react",
@@ -164,7 +162,7 @@ export const rows = [
         id: "msg-auto-translate",
         capability: "Auto-translate banner for a chat in another language",
         legacy: ["components/home/CurrentChat.svelte:463"],
-        ...both({ missing: "no auto-translate banner (v2 had none either)" }),
+        ...both({ missing: "#11013" }),
     },
     {
         id: "msg-retry",
@@ -225,10 +223,7 @@ export const rows = [
             untested:
                 "built: web/features/conversation/Composer.svelte (logic/composer/emojiSuggestions.svelte.ts)",
         },
-        mobile: {
-            missing:
-                "native's ConversationComposer doesn't pass MessageComposer emojiSuggestions, as the web's does",
-        },
+        mobile: { missing: "#11020" },
     },
     {
         id: "msg-gif",
@@ -265,7 +260,7 @@ export const rows = [
         capability: "Drop a file on the conversation",
         legacy: ["components/home/DropTarget.svelte"],
         desktop: { untested: "not yet" },
-        mobile: { missing: "no drop on a phone; v2 had none either (difference to decide)" },
+        mobile: { missing: "#11013" },
     },
     {
         id: "msg-voice",
@@ -311,14 +306,8 @@ export const rows = [
         id: "msg-download",
         capability: "Download a message's media from its menu",
         legacy: ["components_mobile/home/ChatMessageOptions.svelte:660"],
-        desktop: {
-            missing:
-                "no menu item: files download from their card, photos and videos from the gallery (mediaGallery)",
-        },
-        mobile: {
-            missing:
-                "no menu item: files download from their card, photos and videos from the gallery (mediaGallery)",
-        },
+        desktop: { missing: "#11013" },
+        mobile: { missing: "#11013" },
     },
     {
         id: "msg-throttle",

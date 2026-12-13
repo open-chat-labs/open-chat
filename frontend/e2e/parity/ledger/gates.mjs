@@ -112,10 +112,7 @@ export const rows = [
         id: "gate-set-credential",
         capability: "Gate on a verified credential (old desktop only)",
         legacy: ["components/home/access/LeafGateBuilder.svelte:388"],
-        ...both({
-            missing:
-                "not offered (the design retired credential gates): one already set shows, to take off",
-        }),
+        ...both({ missing: "#11013" }),
     },
     {
         id: "gate-composite",
@@ -207,10 +204,7 @@ export const rows = [
         desktop: {
             untested: "not yet (Get Diamond swaps to the Diamond dialog; Join again after: #10815)",
         },
-        mobile: {
-            missing:
-                "buying isn't built: Get Diamond opens Diamond, whose Upgrade only says paying is coming (GAPS.md: Diamond purchase on native)",
-        },
+        mobile: { missing: "#10994" },
     },
     {
         id: "gate-join-pay",
@@ -267,10 +261,7 @@ export const rows = [
             untested:
                 "built: web/features/join/JoinGateDialogScreen.svelte (logic/join/joinGate.ts verifyCredential)",
         },
-        mobile: {
-            missing:
-                "a credential can't be verified: the join sheet shows it unmet (native doesn't call logic/join verifyCredential)",
-        },
+        mobile: { missing: "#11024" },
     },
     {
         id: "gate-join-any",

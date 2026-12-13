@@ -51,8 +51,8 @@ export const rows = [
         id: "group-preview-non-members",
         capability: "Let non-members see a public group's messages",
         legacy: ["components/home/VisibilityControl.svelte:184"],
-        desktop: { missing: "only an embedded channel offers it; v2 had none either" },
-        mobile: { missing: "not offered; v2 had none either" },
+        desktop: { missing: "#11013" },
+        mobile: { missing: "#11013" },
     },
     {
         id: "group-disappearing",
@@ -108,10 +108,8 @@ export const rows = [
             "components/home/groupdetails/GroupDetailsBody.svelte:193",
             "components_mobile/home/groupdetails/GroupDetails.svelte:334",
         ],
-        desktop: {
-            missing: "no Stats page: waits on data the backend doesn't keep (GAPS.md)",
-        },
-        mobile: { missing: "Manage's Stats is a placeholder, an open question (GAPS.md)" },
+        desktop: { missing: "#11011" },
+        mobile: { missing: "#11011" },
     },
     {
         id: "group-members",
@@ -167,10 +165,7 @@ export const rows = [
             "components/home/groupdetails/InvitedUser.svelte:46",
             "components_mobile/home/membership/InvitedUser.svelte:20",
         ],
-        desktop: {
-            missing:
-                "the invited are listed under Invite & share's Pending, but an invite can't be cancelled (web/features/group/ManageInvite.svelte)",
-        },
+        desktop: { missing: "#11034" },
         mobile: { untested: "not yet" },
     },
     {
@@ -345,6 +340,6 @@ export const rows = [
             "components_mobile/home/CurrentChatMenu.svelte:194",
         ],
         desktop: FREEZE,
-        mobile: { missing: "no moderator freeze in the native tree" },
+        mobile: { missing: "#11014" },
     },
 ];

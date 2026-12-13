@@ -78,10 +78,7 @@ export const rows = [
         id: "poll-no-end",
         capability: "Post a poll that never ends",
         legacy: ["components/home/PollBuilder.svelte:258"],
-        ...both({
-            missing:
-                "every duration ends, 1 hour to 1 month (openchat-ui pollDraft's POLL_DURATIONS; the old mobile had none either)",
-        }),
+        ...both({ missing: "#11013" }),
     },
     {
         id: "poll-vote",
@@ -125,10 +122,7 @@ export const rows = [
             untested:
                 "built: web/features/conversation/PollVotesDialog.svelte (View votes; faces from logic/conversation/pollVote.ts)",
         },
-        mobile: {
-            missing:
-                "a few voters' faces per answer, but no View votes list: ConversationScreen passes no viewVotes handler",
-        },
+        mobile: { missing: "#11023" },
     },
     {
         id: "poll-ending",

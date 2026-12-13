@@ -91,9 +91,7 @@ export const rows = [
             "components/home/profile/ChitEvents.svelte:109",
             "components_mobile/home/user_profile/ChitRewards.svelte:148",
         ],
-        ...both({
-            missing: "the calendar (ClaimCalendar) shows daily claims only, no other CHIT events",
-        }),
+        ...both({ missing: "#11032" }),
     },
     {
         id: "chit-leaderboard",
@@ -104,10 +102,7 @@ export const rows = [
             "components/home/ChitHallOfFame.svelte:182",
         ],
         desktop: { untested: "not yet" },
-        mobile: {
-            missing:
-                'the native design has no leaderboard (GAPS.md, "Native daily puzzle leaderboard"); v2 had none either',
-        },
+        mobile: { missing: "#10999" },
     },
     {
         id: "chit-puzzle",

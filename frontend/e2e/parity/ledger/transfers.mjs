@@ -101,8 +101,8 @@ export const rows = [
             "components/home/CryptoTransferBuilder.svelte:140",
             "components_mobile/home/CryptoTransferBuilder.svelte:73",
         ],
-        desktop: { missing: "pays from the OpenChat wallet only; no design (GAPS.md)" },
-        mobile: { missing: "pays from the OpenChat wallet only (GAPS.md)" },
+        desktop: { missing: "#10978" },
+        mobile: { missing: "#10978" },
     },
     {
         id: "transfer-shown",
@@ -123,10 +123,7 @@ export const rows = [
             "components_mobile/home/CryptoTransferBuilder.svelte:101",
         ],
         desktop: { untested: "not yet (needs a send made to fail)" },
-        mobile: {
-            missing:
-                "not posted, but the composer says only that it couldn't send, not why (no wrong-PIN message)",
-        },
+        mobile: { missing: "#11026" },
     },
     {
         id: "transfer-crypto-command",
@@ -135,10 +132,8 @@ export const rows = [
             "components/home/CurrentChat.svelte:196",
             "components_mobile/home/CurrentChat.svelte:144",
         ],
-        desktop: {
-            missing: "/crypto opens the dialog empty (decided 2026-11-19; difference to record)",
-        },
-        mobile: { missing: "no command picker in the composer, so no /crypto" },
+        desktop: { missing: "#11013" },
+        mobile: { missing: "#11019" },
     },
     {
         id: "transfer-thread",

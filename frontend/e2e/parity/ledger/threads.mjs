@@ -72,10 +72,7 @@ export const rows = [
             "components_mobile/home/ChatList.svelte:139",
         ],
         desktop: { untested: "not yet" },
-        mobile: {
-            missing:
-                "the Chats tab has no Threads row; only /chats?threads opens the list (difference to decide)",
-        },
+        mobile: { missing: "#11013" },
     },
     {
         id: "thread-unread",
@@ -94,9 +91,7 @@ export const rows = [
             "components/home/thread/ThreadPreview.svelte:67",
             "components_mobile/home/thread/ThreadPreview.svelte:77",
         ],
-        ...both({
-            missing: "rows show the root only; opening the thread reads it",
-        }),
+        ...both({ missing: "#11013" }),
     },
     {
         id: "thread-list-unfollow",
@@ -108,7 +103,7 @@ export const rows = [
         desktop: {
             untested: "built: web/features/thread/ThreadListScreen.svelte (a thread's menu)",
         },
-        mobile: { missing: "the Threads screen's rows have no menu; unfollow is in the thread" },
+        mobile: { missing: "#11025" },
     },
     {
         id: "thread-list-mark-read",
@@ -117,7 +112,7 @@ export const rows = [
         desktop: {
             untested: "built: web/features/thread/ThreadListScreen.svelte (a thread's menu)",
         },
-        mobile: { missing: "the Threads screen's rows have no menu" },
+        mobile: { missing: "#11025" },
     },
     {
         id: "thread-typing",

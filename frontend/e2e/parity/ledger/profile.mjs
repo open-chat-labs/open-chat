@@ -100,10 +100,7 @@ export const rows = [
             "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:70",
         ],
         desktop: { untested: "built: web/features/user/UserDialogScreen.svelte (userBadges)" },
-        mobile: {
-            missing:
-                "the profile sheet shows CHIT earned, but no Diamond or streak badge; last online only in a DM's header",
-        },
+        mobile: { missing: "#11031" },
     },
     {
         id: "profile-message",
@@ -144,7 +141,7 @@ export const rows = [
             "components_mobile/home/profile/ViewUserProfileModal.svelte:116",
         ],
         desktop: { untested: "built: web/features/user/UserDialogScreen.svelte" },
-        mobile: { missing: "your own profile sheet has no way to the You tab" },
+        mobile: { missing: "#11028" },
     },
     {
         id: "profile-stats",
@@ -154,7 +151,7 @@ export const rows = [
             "components_mobile/home/user_profile/UserProfileSummary.svelte:90",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "no stats on the You tab (#10834)" },
+        mobile: { missing: "#10834" },
     },
     {
         id: "profile-copy-user-id",
@@ -169,12 +166,8 @@ export const rows = [
         id: "profile-voting-hotkey",
         capability: "Copy your voting hotkey, to add to a neuron",
         legacy: ["components/home/profile/UserProfile.svelte:594"],
-        desktop: {
-            missing: "not on the profile: only in ProposalVoteDialog, when a vote finds no neuron",
-        },
-        mobile: {
-            missing: "not on You: only in ProposalVoteSheet, when a vote finds no neuron",
-        },
+        desktop: { missing: "#11013" },
+        mobile: { missing: "#11013" },
     },
     {
         id: "profile-referral",
@@ -190,8 +183,8 @@ export const rows = [
         id: "profile-referred",
         capability: "See the people who joined with your referral link",
         legacy: ["components/home/profile/UserProfile.svelte:445"],
-        desktop: { missing: "no referred users (GAPS.md)" },
-        mobile: { missing: "not built; v2 had none either" },
+        desktop: { missing: "#10987" },
+        mobile: { missing: "#10987" },
     },
     {
         id: "profile-theme",
@@ -206,8 +199,8 @@ export const rows = [
         id: "profile-named-theme",
         capability: "Pick which named theme light and dark each use",
         legacy: ["components/home/profile/ThemeSelector.svelte:68"],
-        desktop: { missing: "no named light and dark themes (GAPS.md)" },
-        mobile: { missing: "no named themes; v2 had none either" },
+        desktop: { missing: "#10987" },
+        mobile: { missing: "#10987" },
     },
     {
         id: "profile-font-size",
@@ -228,7 +221,7 @@ export const rows = [
         desktop: {
             untested: "built: web/features/profile/ProfileDialogScreen.svelte (onLanguage)",
         },
-        mobile: { missing: "only Welcome's language sheet, before signing in" },
+        mobile: { missing: "#11028" },
     },
     {
         id: "profile-keys",
@@ -238,9 +231,7 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:457",
         ],
         desktop: { untested: "not yet" },
-        mobile: {
-            missing: "doesn't apply to touch; v2 had none either (difference to decide)",
-        },
+        mobile: { missing: "#11013" },
     },
     {
         id: "profile-notifications",
@@ -297,15 +288,15 @@ export const rows = [
         id: "profile-signin-link",
         capability: "Link another way to sign in, or unlink one",
         legacy: ["components/home/profile/LinkedAuthAccounts.svelte:42"],
-        desktop: { untested: "not yet; passkey and Internet Identity only (GAPS.md)" },
-        mobile: { missing: "read only; linking is on the website for now (#10834)" },
+        desktop: { missing: "#11005" },
+        mobile: { missing: "#10834" },
     },
     {
         id: "profile-link-device",
         capability: "Get a code to sign in to this account on another device",
         legacy: ["components/home/profile/UserProfile.svelte:647"],
         desktop: { untested: "not yet" },
-        mobile: { missing: "not built; v2 had none either (difference to decide)" },
+        mobile: { missing: "#11013" },
     },
     {
         id: "profile-bridged",
@@ -314,8 +305,8 @@ export const rows = [
             "components/home/profile/BridgedAccounts.svelte:104",
             "components_mobile/home/user_profile/LinkedAccounts.svelte:119",
         ],
-        desktop: { missing: "no Discord / Telegram rows (GAPS.md)" },
-        mobile: { missing: "not built (GAPS.md)" },
+        desktop: { missing: "#10987" },
+        mobile: { missing: "#10987" },
     },
     {
         id: "profile-storage",
@@ -349,7 +340,7 @@ export const rows = [
             "components_mobile/home/user_profile/About.svelte:106",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "no version or About pages on the You tab (#10834)" },
+        mobile: { missing: "#10834" },
     },
     {
         id: "profile-delete-account",

@@ -777,7 +777,7 @@
             <TabBar {tabs} selected={stacks.tab} onSelect={selectTab} />
         </div>
 
-        <!-- TODO(design): the native plan has no offline indicator (#10564; GAPS.md) -->
+        <!-- TODO(design): the native plan has no offline indicator (#10564, #11006) -->
         <div class="offline-strip">
             <OfflineStrip
                 shown={offline.shown}

@@ -160,8 +160,8 @@ export const rows = [
             "components/home/PrizeContentBuilder.svelte:299",
             "components_mobile/home/PrizeContentBuilder.svelte:176",
         ],
-        desktop: { missing: "the OpenChat wallet only: no design for the wallet picker (GAPS.md)" },
-        mobile: { missing: "funds from the OpenChat wallet only (GAPS.md)" },
+        desktop: { missing: "#10978" },
+        mobile: { missing: "#10978" },
     },
     {
         id: "prize-pin",
@@ -223,8 +223,8 @@ export const rows = [
             "components/home/PrizeContent.svelte:64",
             "components/home/PrizeContent.svelte:68",
         ],
-        desktop: { missing: "the requirements are shown only, not links" },
-        mobile: { missing: "the requirements are shown only; v2 had no links either" },
+        desktop: { missing: "#11013" },
+        mobile: { missing: "#11013" },
     },
     {
         id: "prize-winner-shown",

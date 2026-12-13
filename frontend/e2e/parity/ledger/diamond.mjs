@@ -6,11 +6,6 @@
 // Neither old tree can cancel a recurring membership once bought. Legacy refs are under
 // frontend/app/src.
 
-// the native Diamond screen shows the membership and what it gives, but its Upgrade / Extend only
-// says to use oc.app: the design has no purchase step (GAPS.md "Diamond purchase on native")
-const NO_NATIVE_PAYMENT = {
-    missing: "buying isn't built: Upgrade / Extend says to use oc.app (GAPS.md)",
-};
 const NOT_YET = { untested: "not yet" };
 const NEEDS_TIMED = { untested: "not yet (the pool's Diamond members are lifetime)" };
 
@@ -61,7 +56,7 @@ export const rows = [
             "components_mobile/home/upgrade/Payment.svelte:177",
         ],
         desktop: BUY,
-        mobile: NO_NATIVE_PAYMENT,
+        mobile: { missing: "#10994" },
     },
     {
         id: "diamond-token",
@@ -71,7 +66,7 @@ export const rows = [
             "components_mobile/home/upgrade/Payment.svelte:512",
         ],
         desktop: { untested: "not yet (the local replica has a test CHAT ledger)" },
-        mobile: NO_NATIVE_PAYMENT,
+        mobile: { missing: "#10994" },
     },
     {
         id: "diamond-auto-renew",
@@ -81,7 +76,7 @@ export const rows = [
             "components_mobile/home/upgrade/Payment.svelte:318",
         ],
         desktop: NOT_YET,
-        mobile: NO_NATIVE_PAYMENT,
+        mobile: { missing: "#10994" },
     },
     {
         id: "diamond-extend",
@@ -92,7 +87,7 @@ export const rows = [
             "components_mobile/home/upgrade/Upgrade.svelte:110",
         ],
         desktop: NEEDS_TIMED,
-        mobile: NO_NATIVE_PAYMENT,
+        mobile: { missing: "#10994" },
     },
     {
         id: "diamond-to-lifetime",
@@ -102,7 +97,7 @@ export const rows = [
             "components_mobile/home/upgrade/Payment.svelte:237",
         ],
         desktop: NEEDS_TIMED,
-        mobile: NO_NATIVE_PAYMENT,
+        mobile: { missing: "#10994" },
     },
     {
         id: "diamond-short",
@@ -115,14 +110,14 @@ export const rows = [
             "components_mobile/home/upgrade/Payment.svelte:517",
         ],
         desktop: NOT_YET,
-        mobile: NO_NATIVE_PAYMENT,
+        mobile: { missing: "#10994" },
     },
     {
         id: "diamond-pin",
         capability: "Paying asks for the PIN where the user has one; giving it up buys nothing",
         legacy: ["../../openchat-client/src/openchat.ts:12039"],
         desktop: { untested: "not yet (needs a user with a PIN)" },
-        mobile: NO_NATIVE_PAYMENT,
+        mobile: { missing: "#10994" },
     },
     {
         id: "diamond-external-wallet",
@@ -131,15 +126,15 @@ export const rows = [
             "components/home/upgrade/Upgrade.svelte:86",
             "components_mobile/home/upgrade/Payment.svelte:351",
         ],
-        desktop: { missing: "the OpenChat wallet only (GAPS.md)" },
-        mobile: NO_NATIVE_PAYMENT,
+        desktop: { missing: "#10978" },
+        mobile: { missing: "#10994" },
     },
     {
         id: "diamond-at-once",
         capability: "What Diamond unlocks is there as soon as it's paid, without reloading",
         legacy: ["../../openchat-client/src/openchat.ts:12058"],
         desktop: NOT_YET,
-        mobile: NO_NATIVE_PAYMENT,
+        mobile: { missing: "#10994" },
     },
     {
         id: "diamond-badge",
@@ -152,11 +147,8 @@ export const rows = [
             "components_mobile/home/message/MessageBubble.svelte:254",
             "components_mobile/home/User.svelte:111",
         ],
-        desktop: {
-            missing:
-                "no Diamond badge by names in messages, members or chats (the profile card has one)",
-        },
-        mobile: { missing: "no Diamond badge by names in messages, members or chats" },
+        desktop: { missing: "#11031" },
+        mobile: { missing: "#11031" },
     },
     {
         id: "diamond-page",
@@ -166,7 +158,7 @@ export const rows = [
             "components/landingpages/DiamondPage.svelte:9",
         ],
         desktop: { untested: "not yet (Upgrade opens the Diamond dialog)" },
-        mobile: { missing: "no /diamond page; v2 had none either (difference to decide)" },
+        mobile: { missing: "#11013" },
     },
     {
         id: "diamond-store-build",
