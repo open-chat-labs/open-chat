@@ -65,6 +65,7 @@ declare global {
                     content: Record<string, unknown>,
                 ): Promise<{ kind: string }>;
                 setUserAvatar(data: Uint8Array, url: string): Promise<bigint | undefined>;
+                createAccountLinkingCode(): Promise<{ value: string } | undefined>;
             };
         };
         /** The app's last call to `setSelectedChat`, where a spec records it */
