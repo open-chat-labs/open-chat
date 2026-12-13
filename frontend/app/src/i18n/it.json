@@ -1312,6 +1312,7 @@
     "errorEditingMessage": "Si è verificato un errore imprevisto durante la modifica del messaggio",
     "errorLoadingChats": "Impossibile caricare le tue chat",
     "errorSearchingForUser": "Si è verificato un errore imprevisto durante la ricerca degli utenti",
+    "paymentUnconfirmed": "Impossibile confermare se il pagamento è andato a buon fine. Controlla il saldo prima di riprovare",
     "errorSendingMessage": "Si è verificato un errore imprevisto durante l'invio del messaggio",
     "excessiveLinksNote": "Le anteprime dei collegamenti sono nascoste per i messaggi con più di 5 collegamenti.",
     "expand": "Espandere",

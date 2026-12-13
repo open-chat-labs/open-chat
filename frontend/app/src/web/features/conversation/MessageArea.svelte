@@ -1126,17 +1126,19 @@
     // direct messages), it rejects and the composer keeps the draft and says so (logic/composer's
     // sendComposed, which a thread sends to the thread with)
     async function send(context: MessageContext, text: string): Promise<false | undefined> {
-        return composerAnswer(
-            await sendComposed(
-                client,
-                chat,
-                context,
-                text,
-                { content: draftAttachment(draft), shown: staged !== null },
-                permitted,
-                mentionedUsers(text, $allUsersStore),
-            ),
+        const sent = await sendComposed(
+            client,
+            chat,
+            context,
+            text,
+            { content: draftAttachment(draft), shown: staged !== null },
+            permitted,
+            mentionedUsers(text, $allUsersStore),
         );
+        if (sent.notice !== undefined) {
+            toastStore.showFailureToast(sent.notice, undefined, toastPanel);
+        }
+        return composerAnswer(sent);
     }
 
     // ── what can be shown ──

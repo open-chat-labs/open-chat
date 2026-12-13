@@ -1312,6 +1312,7 @@
     "errorEditingMessage": "未知错误，编辑消息失败",
     "errorLoadingChats": "无法加载您的聊天",
     "errorSearchingForUser": "未知错误，搜索用户失败",
+    "paymentUnconfirmed": "无法确认付款是否成功。请先查看余额，再重试",
     "errorSendingMessage": "未知错误，发送消息失败",
     "excessiveLinksNote": "对于超过 5 个链接的邮件，链接预览会隐藏。",
     "expand": "展示",

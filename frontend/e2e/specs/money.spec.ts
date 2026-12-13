@@ -3,7 +3,7 @@ import { expectMessage, messageAction, messageRow, sendText } from "../fixtures/
 import { fundIcp, icpBalance } from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
 import { openDirectChat, openGroup } from "../fixtures/routes";
-import type { User } from "../fixtures/users";
+import { userIdOf, type User } from "../fixtures/users";
 
 // Tips, prizes, Send crypto and Diamond (#10550 phase 3). The money moves on the suite's replica,
 // in its test ICP (fixtures/money.ts). v3 mobile can't tip or buy Diamond yet, so those are
@@ -248,4 +248,47 @@ test("ICP sent to someone's wallet shows in it", async ({ users }) => {
     // the ICP row, holding the amount as its own text (its value and rate run into it otherwise)
     const row = user.page.getByRole("button", { name: /ICP/ }).first();
     await expect(row.getByText("3", { exact: true })).toBeVisible();
+});
+
+async function enterPin(user: User, pin: string) {
+    // v3 web's says "Enter your pin number"
+    const prompt = user.page.getByRole("dialog", { name: /^Enter your pin/i });
+    await expect(prompt).toBeVisible();
+    if (user.tree === "desktop") await prompt.locator("input").first().click();
+    await user.page.keyboard.type(pin, { delay: 50 });
+    await expect(prompt).toBeHidden();
+}
+
+// #11026: the payment shows in the chat before the backend answers, so one it refused was taken away
+// again without a word, and the composer had let go of it
+test("a transfer refused for a wrong PIN says so, and stays in the composer to send again", async ({
+    users,
+}) => {
+    // their own person: the PIN would be asked for in the other tests
+    const payer = await users.signedIn("payer");
+    const payee = await users.signedIn("payee");
+    await fundIcp(payer, 1);
+    await openDirectChat(payer, (await userIdOf(payee))!);
+    await expect.poll(() => icpBalance(payer)).toBeGreaterThan(0n);
+    const set = await payer.page.evaluate(() =>
+        window.__ocTest!.client.setPinNumber({ kind: "no_verification" }, "123456"),
+    );
+    expect(set.kind).toBe("success");
+    const before = await icpBalance(payee);
+
+    await openSendCrypto(payer);
+    await attachTransfer(payer, "0.1");
+    const staged = payer.page.getByRole("button", { name: "Edit", exact: true });
+    await expect(staged).toBeVisible();
+    await payer.page.getByRole("button", { name: "Send message" }).click();
+    await enterPin(payer, "654321");
+
+    await expect(payer.page.getByText(/Pin incorrect/i).first()).toBeVisible();
+    await expect(staged).toBeVisible();
+    expect(await icpBalance(payee)).toBe(before);
+
+    await payer.page.getByRole("button", { name: "Send message" }).click();
+    await enterPin(payer, "123456");
+    await expect(staged).toBeHidden();
+    await expect.poll(() => icpBalance(payee)).toBe(before + 10_000_000n);
 });

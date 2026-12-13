@@ -2926,11 +2926,17 @@ export type CryptoTransferOutcome =
  * shows (a failure after that shows on the message, which can be retried). Anything else: nothing
  * was sent, and the draft is the user's to keep. `busy`: a send from the same chat or thread is
  * still on its way to the chat, so this one wasn't started.
+ *
+ * A payment the new UIs send waits for the backend's answer instead (#11026). `pin_failed`: refused
+ * for its PIN (`pinNumberFailureStore` has why), and it's back in the draft. `payment_unconfirmed`:
+ * it failed some other way, so it may have been made: it's gone from the draft, not to be sent twice.
  */
 export type SendMessageOutcome =
     | { kind: "posted" }
     | { kind: "rules_declined" }
     | { kind: "pin_cancelled" }
+    | { kind: "pin_failed" }
+    | { kind: "payment_unconfirmed" }
     | { kind: "throttled" }
     | { kind: "busy" }
     | { kind: "failed" };
