@@ -1,4 +1,4 @@
-import type { ChatSummary, ExternalBot } from "@client";
+import type { ChatSummary, ExternalBot, OpenChat } from "@client";
 
 /**
  * The bot a direct chat is with, while it isn't installed for the user (`directChatBots`): the
@@ -10,9 +10,25 @@ export function uninstalledDirectBot(
     externalBots: Pick<ReadonlyMap<string, ExternalBot>, "get">,
     directChatBots: Pick<ReadonlyMap<string, unknown>, "has">,
 ): ExternalBot | undefined {
-    if (chat?.kind !== "direct_chat") return undefined;
-    const bot = externalBots.get(chat.them.userId);
+    const bot = directBot(chat, externalBots);
     return bot !== undefined && !directChatBots.has(bot.id) ? bot : undefined;
+}
+
+/** The bot a direct chat is with, once it's installed for the user: its menu manages it. */
+export function installedDirectBot(
+    chat: ChatSummary | undefined,
+    externalBots: Pick<ReadonlyMap<string, ExternalBot>, "get">,
+    directChatBots: Pick<ReadonlyMap<string, unknown>, "has">,
+): ExternalBot | undefined {
+    const bot = directBot(chat, externalBots);
+    return bot !== undefined && directChatBots.has(bot.id) ? bot : undefined;
+}
+
+function directBot(
+    chat: ChatSummary | undefined,
+    externalBots: Pick<ReadonlyMap<string, ExternalBot>, "get">,
+): ExternalBot | undefined {
+    return chat?.kind === "direct_chat" ? externalBots.get(chat.them.userId) : undefined;
 }
 
 /**
@@ -23,6 +39,24 @@ export function uninstalledDirectBot(
 export class DirectBotInstallPrompt {
     // the chat (chatIdentifierToString) whose bot the user was asked to install
     #asked: string | undefined;
+
+    /**
+     * Asks (`open`) for the bot to install in the chat showing (`now`), if there is one to ask
+     * about. A bot just installed, or installed on another device, may not be in the chats cached
+     * when the app last ran, so it waits for what the server has and looks again first.
+     */
+    update(
+        client: Pick<OpenChat, "whenChatsCaughtUp">,
+        now: () => { chat: string | undefined; bot: ExternalBot | undefined },
+        open: (bot: ExternalBot) => void,
+    ): void {
+        const { chat, bot } = now();
+        if (this.toAsk(chat, bot) === undefined) return;
+        void client.whenChatsCaughtUp().then(() => {
+            const after = now();
+            if (after.chat === chat && after.bot !== undefined) open(after.bot);
+        });
+    }
 
     /** The bot to ask about now, given the chat showing and its bot to install, if any. */
     toAsk(chat: string | undefined, bot: ExternalBot | undefined): ExternalBot | undefined {

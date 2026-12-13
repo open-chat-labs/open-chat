@@ -137,6 +137,7 @@
     permissions={permissions.permissions}
     groupName={place}
     {installLabel}
+    initialStep={dialog.step}
     installed={installed !== undefined}
     {canManage}
     onInstall={save}

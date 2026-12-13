@@ -94,6 +94,7 @@ describe("the header menu's moderator items", () => {
         unread: false,
         actions: ["leave"],
         unblockLabel: "Unblock user",
+        botLabels: { permissions: "Review bot permissions", remove: "Remove bot" },
         canEdit: false,
         inviteLabel: undefined,
         shareLabel: undefined,

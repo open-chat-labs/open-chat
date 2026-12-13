@@ -11728,6 +11728,14 @@ export class OpenChat {
         });
     }
 
+    /**
+     * Resolves once the chats (and the bots installed) hold what the server has, not only what was
+     * cached when the app last ran; or after a while, if the server can't be reached.
+     */
+    whenChatsCaughtUp(): Promise<void> {
+        return this.#catchUp.whenCaughtUp(CATCH_UP_WAIT_MS);
+    }
+
     // Runs one pass of the updates loop in the worker. On an initial load the worker answers
     // with a snapshot of its cache which seeds the sync cursor; everything after that reaches
     // the UI by pulling (see SyncPuller), so the pass itself resolves nothing.

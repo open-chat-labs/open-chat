@@ -268,16 +268,17 @@
     }
 
     // A screen with no URL is pushed once its chunk is in, as one with a URL is, over the screen
-    // that's showing then: one the user has left meanwhile isn't
+    // that's showing then: one the user has left meanwhile isn't (the screens under it may have been
+    // worked out again, as a link opening the app does)
     async function push(screen: LocalScreen) {
         if (!screenModules.ready([screen.kind])) {
-            const steps = stacks.steps;
+            const top = topKey();
             try {
                 await screenModules.load(screen.kind);
             } catch (err) {
                 console.warn("Couldn't load a screen", err);
             }
-            if (stacks.steps !== steps) return;
+            if (topKey() !== top) return;
         }
         stacks.push(screen);
     }
