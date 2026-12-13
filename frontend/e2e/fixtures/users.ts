@@ -119,7 +119,8 @@ export function freshUsername(prefix: string): string {
 export async function createAccount(user: User, username: string): Promise<void> {
     const dialog = user.page.getByRole("dialog", { name: "Create your account" });
     await dialog.getByPlaceholder("Choose a username").fill(username);
-    await expect(dialog.getByRole("status")).toHaveText("Available");
+    // the dialog has another status, which announces that the account is being created
+    await expect(dialog.getByRole("status").filter({ hasText: /^\s*Available\s*$/ })).toBeVisible();
     await dialog.getByRole("button", { name: "Continue" }).click();
 }
 

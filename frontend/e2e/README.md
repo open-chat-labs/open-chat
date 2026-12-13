@@ -24,7 +24,7 @@ npm run seed        # OpenChat and the user pool, about 15 minutes. Again when t
 
 `seed:base` needs 8080 because the NNS extension installs nowhere else. Stop your replica with `dfx stop` and start it again afterwards with `dfx start --background`. Leave out `--clean` and it keeps its state. `seed` deploys the latest master wasms on the base snapshot. Set `OC_E2E_WASMS=<commit>` for others, `OC_E2E_POOL_SIZE` for a different pool, and `OC_E2E_DIAMOND_COUNT` for a different number of Diamond members. A Diamond member is funded with test ICP from the replica's own dfx identity, which the NNS install gave the ledger's ICP, and pays for lifetime Diamond in the app. When `backend/` has changed since the snapshot's wasms, the suite warns you to run `seed` again.
 
-`seed` also makes `OC_E2E_MODERATOR_COUNT` (10) pool users platform moderators, and installs the sample bots from `../open-chat-bots` when that checkout is there. For the Internet Identity sign-in test it reinstalls Internet Identity with the "test" build of [release-2026-02-28](https://github.com/dfinity/internet-identity/releases/tag/release-2026-02-28), CAPTCHA off. Download `internet_identity_test.wasm.gz` from that release into `ii-release-2026-02-28/` in the snapshots directory (`../oc-e2e-snapshots` beside the checkout, or `OC_E2E_SNAPSHOTS_DIR`) (or point `OC_E2E_II_WASM` at it), checking its SHA-256 against the release notes. Without it the seed keeps dfx's own Internet Identity, which asks for a CAPTCHA, and the test is skipped.
+`seed` also makes `OC_E2E_MODERATOR_COUNT` (10) pool users platform moderators, and installs the sample bots from `../open-chat-bots` when that checkout is there. They build with the dfx version that repo's `rs/dfx.json` pins, so install it too (`dfxvm install <version>`). For the Internet Identity sign-in test it reinstalls Internet Identity with the "test" build of [release-2026-02-28](https://github.com/dfinity/internet-identity/releases/tag/release-2026-02-28), CAPTCHA off. Download `internet_identity_test.wasm.gz` from that release into `ii-release-2026-02-28/` in the snapshots directory (`../oc-e2e-snapshots` beside the checkout, or `OC_E2E_SNAPSHOTS_DIR`) (or point `OC_E2E_II_WASM` at it), checking its SHA-256 against the release notes. Without it the seed keeps dfx's own Internet Identity, which asks for a CAPTCHA, and the test is skipped.
 
 Then:
 
@@ -41,6 +41,12 @@ App store builds turn features off (`app/src/utils/features.ts`, epic #10363), a
 While writing a spec, `OC_E2E_DEV=true npm test` serves the app from the Vite dev server instead, which picks up your edits without a rebuild. It costs more CPU per page: about 780 requests against about 125 from the build. A dev server already running on 5090 is reused. It read the canister ids when it started, and `npm run seed` deploys them afresh with different ids, so restart it after a seed.
 
 The suite runs 3 workers, and `OC_E2E_WORKERS` sets the number. With more on a busy machine, the replica's requests stall for long enough to fail a test. Only one run at a time can use the suite's replica.
+
+### On Windows
+
+dfx and the suite's scripts need Linux, so run them in WSL2, in a clone made inside it: a Windows checkout's CRLF line endings break the shell scripts. Give WSL about 12GB of memory (`memory=12GB` under `[wsl2]` in `%UserProfile%\.wslconfig`).
+
+If tests time out now and then while a page loads, check WSL's network. The pages load fonts and prices from the internet, and WSL's default NAT can drop new connections, each of which then hangs for about two minutes. `networkingMode=mirrored` in the same file avoids it.
 
 ## Writing a spec
 
