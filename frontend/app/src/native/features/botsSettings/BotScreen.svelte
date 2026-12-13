@@ -2,12 +2,16 @@
      a bot's ⋯ → Permissions on Bots and webhooks): what it does, and each permission it asks for
      here as a switch, grouped as the web's bot dialog groups them (botPermissions). What's granted
      is exactly what's switched on (grantedFromDialog), saved through BotInstall, as on the web. A
-     new bot starts with all it asks for on, an installed one with what it has. -->
+     new bot starts with all it asks for on, an installed one with what it has. It's also the bot's
+     profile, from its name on a message, so it lists the bot's commands, and someone without the
+     bot rights sees what it may do and no switches. -->
 <script lang="ts">
     import {
         permissionsToGrant,
         selectedChatBotsStore,
+        selectedChatSummaryStore,
         selectedCommunityBotsStore,
+        selectedCommunitySummaryStore,
         type OpenChat,
     } from "@client";
     import { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
@@ -17,7 +21,14 @@
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
     import SettingsSwitch from "@openchat/ui/src/native/SettingsSwitch.svelte";
     import { BotInstall } from "@src/logic/bots/botInstall.svelte";
-    import { botPermissions, grantedFromDialog, grantedKeys } from "@src/logic/bots/botPermissions";
+    import {
+        botPermissions,
+        commandNeeds,
+        grantedFromDialog,
+        grantedKeys,
+        grantedPermissionLabels,
+        type BotPermissionLabels,
+    } from "@src/logic/bots/botPermissions";
     import { swatchFor } from "@src/logic/swatch";
     import { toastStore } from "@src/stores/toast";
     import { getContext, untrack } from "svelte";
@@ -39,16 +50,21 @@
         ),
     );
 
+    const canManage = $derived(location.kind === "direct_chat" || client.canManageBots(location));
+
+    const permissionLabel: BotPermissionLabels["permission"] = $derived(
+        (scope, name) =>
+            sentenceCase(
+                $_(
+                    scope === "message"
+                        ? `permissions.messagePermissions.${name}`
+                        : `permissions.${name}`,
+                ),
+            ),
+    );
     const permissions = $derived(
         botPermissions(bot.definition, location, {
-            permission: (scope, name) =>
-                sentenceCase(
-                    $_(
-                        scope === "message"
-                            ? `permissions.messagePermissions.${name}`
-                            : `permissions.${name}`,
-                    ),
-                ),
+            permission: permissionLabel,
             group: (use, scope) =>
                 `${$_(use === "command" ? "bots.builder.commandPermissionsLabel" : "bots.builder.autonomousPermissionsLabel")} · ${$_(
                     scope === "chat"
@@ -70,6 +86,23 @@
             },
             [] as { heading: string; items: typeof permissions }[],
         ),
+    );
+
+    // as the web's dialog: without the bot rights, only the commands it can run here
+    const commands = $derived(
+        bot.definition.commands.filter(
+            (c) =>
+                canManage ||
+                installed === undefined ||
+                commandNeeds(c.permissions, location).every((key) => toggles[key]),
+        ),
+    );
+    const place = $derived(
+        location.kind === "community"
+            ? ($selectedCommunitySummaryStore?.name ?? "")
+            : $selectedChatSummaryStore?.kind === "group_chat"
+              ? $selectedChatSummaryStore.name
+              : "",
     );
 
     const toggles = $state<Record<string, boolean>>(
@@ -125,34 +158,69 @@
             {/if}
         </div>
 
-        {#each groups as group (group.heading)}
-            <section>
-                <ListSectionLabel label={group.heading} />
-                <SettingsGroup>
-                    {#each group.items as p (p.key)}
-                        <SettingsSwitch
-                            label={p.label}
-                            on={toggles[p.key] ?? false}
-                            onChange={(on) => (toggles[p.key] = on)}
-                        />
-                    {/each}
-                </SettingsGroup>
-            </section>
+        {#if commands.length > 0}
+            <SettingsGroup label={$_("bots.builder.commandsLabel")}>
+                {#each commands as command (command.name)}
+                    <div class="settings-row command">
+                        <span class="command-name">/{command.name}</span>
+                        {#if command.description}
+                            <span class="command-about">{command.description}</span>
+                        {/if}
+                    </div>
+                {/each}
+            </SettingsGroup>
+        {/if}
+
+        {#if !canManage}
+            {#if installed !== undefined}
+                <section>
+                    <ListSectionLabel label={$_("native.botsSettings.permissions")} />
+                    <p class="note">
+                        {grantedPermissionLabels(installed, permissionLabel).join(" · ") ||
+                            $_("bots.add.noPermissions")}
+                    </p>
+                </section>
+            {/if}
+            <p class="note">
+                {$_(
+                    installed === undefined
+                        ? "ui.botDialog.footnoteViewOnlyNotInstalled"
+                        : "ui.botDialog.footnoteViewOnly",
+                    { values: { name: bot.name, group: place } },
+                )}
+            </p>
         {:else}
-            <p class="note">{$_("bots.add.noPermissions")}</p>
-        {/each}
+            {#each groups as group (group.heading)}
+                <section>
+                    <ListSectionLabel label={group.heading} />
+                    <SettingsGroup>
+                        {#each group.items as p (p.key)}
+                            <SettingsSwitch
+                                label={p.label}
+                                on={toggles[p.key] ?? false}
+                                onChange={(on) => (toggles[p.key] = on)}
+                            />
+                        {/each}
+                    </SettingsGroup>
+                </section>
+            {:else}
+                <p class="note">{$_("bots.add.noPermissions")}</p>
+            {/each}
+        {/if}
     </div>
 
-    <div class="footer">
-        <Button
-            label={$_(installed === undefined ? "bots.add.install" : "bots.edit.updateBot")}
-            size="lg"
-            fullWidth
-            {busy}
-            disabled={busy}
-            onClick={save}
-        />
-    </div>
+    {#if canManage}
+        <div class="footer">
+            <Button
+                label={$_(installed === undefined ? "bots.add.install" : "bots.edit.updateBot")}
+                size="lg"
+                fullWidth
+                {busy}
+                disabled={busy}
+                onClick={save}
+            />
+        </div>
+    {/if}
 </div>
 
 <style lang="scss">
@@ -205,6 +273,23 @@
         font: var(--weight-regular) text-size(14px) / 1.5 var(--font-sans);
         color: var(--ink-3);
         text-wrap: pretty;
+    }
+
+    .command {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 12px var(--space-16);
+    }
+
+    .command-name {
+        font: var(--weight-semibold) text-size(15px) / 1.35 var(--font-sans);
+        color: var(--ink-1);
+    }
+
+    .command-about {
+        font: var(--weight-regular) text-size(13px) / 1.4 var(--font-sans);
+        color: var(--ink-3);
     }
 
     section {
