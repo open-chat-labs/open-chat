@@ -143,7 +143,7 @@ export const rows = [
             "logic/wallet/withdrawForm.svelte.ts:98",
         ],
         desktop: { untested: "built: web/features/wallet/WalletMainScreen.svelte (#10825)" },
-        mobile: { missing: "#11021" },
+        mobile: { untested: "built: native/features/wallet/SendFlow.svelte" },
     },
     {
         id: "wallet-send-evm",
@@ -154,7 +154,7 @@ export const rows = [
             "logic/wallet/withdrawForm.svelte.ts:101",
         ],
         desktop: { untested: "built: web/features/wallet/WalletMainScreen.svelte (#10825)" },
-        mobile: { missing: "#11021" },
+        mobile: { untested: "built: native/features/wallet/SendFlow.svelte" },
     },
     {
         id: "wallet-send-user",
