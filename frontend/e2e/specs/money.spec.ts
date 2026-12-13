@@ -1,5 +1,15 @@
 import { groupOfTwo } from "../fixtures/groups";
 import { expectMessage, messageAction, messageRow, sendText } from "../fixtures/messages";
+import {
+    askedWithdrawals,
+    expectAddress,
+    expectNetwork,
+    openWalletSend,
+    pickChain,
+    sendToAddress,
+    stubMinters,
+    USDC_LEDGER,
+} from "../fixtures/minters";
 import { fundIcp, icpBalance, ICP_LEDGER } from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
 import { openDirectChat, openGroup } from "../fixtures/routes";
@@ -290,15 +300,9 @@ test("an address just sent to can be saved by name, as it was sent to", async ({
     const address = "1c7a48ba6a562aa9eaa2481a9049cdf0433b9738c992d698c31d8abf89cadc79";
     const name = unique("Cold");
     await page.goto(`/wallet/send?token=${ICP_LEDGER}`);
+    await sendToAddress(user, address);
 
     if (tree === "mobile") {
-        await page
-            .getByRole("button", { name: "Choose who to pay", disabled: false })
-            .first()
-            .click();
-        const recipients = page.getByRole("dialog", { name: "Send to" });
-        await recipients.getByRole("searchbox").fill(address);
-        await recipients.getByRole("button", { name: /Send to this address/ }).click();
         await page.getByRole("textbox", { name: "Amount" }).fill("0.1");
         await page.getByRole("button", { name: /^Send 0\.10? ICP/ }).click();
         await page.getByRole("button", { name: "Save address" }).click();
@@ -310,8 +314,6 @@ test("an address just sent to can be saved by name, as it was sent to", async ({
         await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
         await expect(page.getByRole("button", { name: "Save address" })).toBeHidden();
     } else {
-        await page.getByText("Wallet address", { exact: true }).click();
-        await page.getByRole("textbox", { name: "Destination address" }).fill(address);
         await page.getByRole("textbox", { name: "Amount" }).fill("0.1");
         await page.getByRole("button", { name: /^Send 0\.10? ICP/ }).click();
         await page.getByRole("button", { name: "Done" }).click();
@@ -323,4 +325,67 @@ test("an address just sent to can be saved by name, as it was sent to", async ({
 
     const saved = await page.evaluate(() => window.__ocTest!.client.loadSavedCryptoAccounts());
     expect(saved).toEqual([{ name, account: address }]);
+});
+
+// The withdrawal itself is a stub: it's recorded where the app asks for it, and nothing reaches a
+// canister or a chain (fixtures/minters.ts). What's shown is that the app asks for what's on screen.
+test("SOL to a Solana address asks for that address and amount (withdrawal stubbed)", async ({
+    users,
+}) => {
+    const user = await users.signedIn("solana");
+    const { page } = user;
+    await stubMinters(user);
+    const address = "vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg";
+    await openWalletSend(user, "SOL");
+    await sendToAddress(user, address);
+    const amount = page.getByRole("textbox", { name: "Amount" });
+
+    // under the minter's minimum it can't go
+    await amount.fill("0.009");
+    await expect(
+        page.getByText(/(At least|least you can send is) 0\.01 SOL/).first(),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Send 0\.009/ })).toBeHidden();
+
+    await amount.fill("1.2345");
+    // the ledger's fee twice (the approval and the transfer), and what the minter takes
+    await expectNetwork(user, "Solana", "0.002 SOL");
+    await expectAddress(user, address);
+    await page.getByRole("button", { name: /^Send 1\.2345 SOL/ }).click();
+    await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
+
+    expect(await askedWithdrawals(page)).toEqual([
+        { kind: "withdrawSol", address, amount: 1_234_500_000n, pin: undefined },
+    ]);
+});
+
+test("USDC to an EVM address asks for that address, amount and the chain picked (withdrawal stubbed)", async ({
+    users,
+}) => {
+    const user = await users.signedIn("evm");
+    const { page } = user;
+    await stubMinters(user);
+    const address = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
+    await openWalletSend(user, "USDC");
+    await sendToAddress(user, address);
+    await page.getByRole("textbox", { name: "Amount" }).fill("12.34");
+
+    await expectNetwork(user, "Ethereum", "3.02 USDC");
+    await pickChain(user, "Base", "Ethereum");
+    await expectNetwork(user, "Base", "1.02 USDC");
+    await expectAddress(user, address);
+    await page.getByRole("button", { name: /^Send 12\.34 USDC/ }).click();
+    await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
+
+    expect(await askedWithdrawals(page)).toEqual([
+        {
+            kind: "withdrawViaOneSec",
+            ledger: USDC_LEDGER,
+            tokenSymbol: "USDC",
+            chain: "Base",
+            address,
+            amount: 12_340_000n,
+            pin: undefined,
+        },
+    ]);
 });

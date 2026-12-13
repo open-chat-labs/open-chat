@@ -11,6 +11,11 @@ const REFRESH =
     "Refresh in the wallet brings in ICP that's arrived since, for every token or just one";
 const SAVE_ADDRESS = "an address just sent to can be saved by name, as it was sent to";
 
+// the withdrawal is stubbed: what's shown is what the app asks for, never that it arrives
+const SEND_SOL = "SOL to a Solana address asks for that address and amount (withdrawal stubbed)";
+const SEND_EVM =
+    "USDC to an EVM address asks for that address, amount and the chain picked (withdrawal stubbed)";
+
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -142,8 +147,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:102",
             "logic/wallet/withdrawForm.svelte.ts:98",
         ],
-        desktop: { untested: "built: web/features/wallet/WalletMainScreen.svelte (#10825)" },
-        mobile: { untested: "built: native/features/wallet/SendFlow.svelte" },
+        ...both(SEND_SOL),
     },
     {
         id: "wallet-send-evm",
@@ -153,8 +157,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:102",
             "logic/wallet/withdrawForm.svelte.ts:101",
         ],
-        desktop: { untested: "built: web/features/wallet/WalletMainScreen.svelte (#10825)" },
-        mobile: { untested: "built: native/features/wallet/SendFlow.svelte" },
+        ...both(SEND_EVM),
     },
     {
         id: "wallet-send-user",
