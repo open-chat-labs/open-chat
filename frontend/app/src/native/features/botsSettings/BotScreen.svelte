@@ -1,4 +1,4 @@
-<!-- A bot to install in a group or community, or an installed bot's permissions (N7: Add a bot, and
+<!-- A bot to install in a group, a community or the user's direct chat with it, or an installed bot's permissions (N7: Add a bot, and
      a bot's ⋯ → Permissions on Bots and webhooks): what it does, and each permission it asks for
      here as a switch, grouped as the web's bot dialog groups them (botPermissions). What's granted
      is exactly what's switched on (grantedFromDialog), saved through BotInstall, as on the web. A
@@ -7,6 +7,7 @@
      bot rights sees what it may do and no switches. -->
 <script lang="ts">
     import {
+        directChatBotsStore,
         permissionsToGrant,
         selectedChatBotsStore,
         selectedChatSummaryStore,
@@ -45,9 +46,12 @@
 
     // what it has now, if it's installed here: opened from a message, that can load after the screen
     const installed = $derived(
-        (location.kind === "community" ? $selectedCommunityBotsStore : $selectedChatBotsStore).get(
-            bot.id,
-        ),
+        (location.kind === "community"
+            ? $selectedCommunityBotsStore
+            : location.kind === "direct_chat"
+              ? $directChatBotsStore
+              : $selectedChatBotsStore
+        ).get(bot.id),
     );
 
     const canManage = $derived(location.kind === "direct_chat" || client.canManageBots(location));

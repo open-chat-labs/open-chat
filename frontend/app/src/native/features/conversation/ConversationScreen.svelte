@@ -38,6 +38,7 @@
         communitiesStore,
         cryptoLookup,
         currentUserIdStore,
+        directChatBotsStore,
         eventIndexesLoadedStore,
         eventsStore,
         exchangeRatesLookupStore,
@@ -83,6 +84,7 @@
         type ChatEvent,
         type ChatSummary,
         type EventWrapper,
+        type ExternalBot,
         type FileContent,
         type LeaveOrDelete,
         type Message,
@@ -136,6 +138,12 @@
         setChatDisappearing,
     } from "@src/logic/chats/chatDisappearing.svelte";
     import { chatMenuActions } from "@src/logic/chats/chatMenu";
+    import {
+        DirectBotInstallPrompt,
+        installedDirectBot,
+        uninstalledDirectBot,
+    } from "@src/logic/bots/directBotInstall";
+    import { removeBotWithUndo } from "../botsSettings/bots.adapter";
     import {
         callEventProps,
         callLength,
@@ -567,6 +575,39 @@
     );
 
     const isBot = $derived(them?.kind === "bot");
+
+    // a DM with a bot not installed for the user asks which permissions to give it, once each time
+    // it's opened, as the web does: it can't take their messages until then. Left uninstalled, the
+    // DM goes too
+    const botToInstall = $derived(
+        $chatsInitialisedStore
+            ? uninstalledDirectBot(chat, botState.externalBots, $directChatBotsStore)
+            : undefined,
+    );
+    const installedBot = $derived(
+        installedDirectBot(chat, botState.externalBots, $directChatBotsStore),
+    );
+    const installPrompt = new DirectBotInstallPrompt();
+    $effect(() => {
+        if (inThread || !context.onTop()) return;
+        if (installPrompt.turnedDown(chatKey, botToInstall)) {
+            untrack(() => {
+                client.removePreviewedChat(screen.route.chatId);
+                context.back?.();
+            });
+            return;
+        }
+        installPrompt.update(
+            client,
+            // not over a screen the user has gone to meanwhile
+            () => ({ chat: context.onTop() ? chatKey : undefined, bot: botToInstall }),
+            openBot,
+        );
+    });
+
+    function openBot(bot: ExternalBot): Promise<boolean> {
+        return context.push({ kind: "bot", location: { kind: "direct_chat", userId: me }, bot });
+    }
     const menuActions = $derived(
         chat === undefined
             ? []
@@ -574,6 +615,7 @@
                   canLeave: chat.kind !== "direct_chat" && client.canLeaveGroup(chat.id),
                   blocked: chat.kind === "direct_chat" && $blockedUsersStore.has(chat.them.userId),
                   isBot,
+                  botInstalled: installedBot !== undefined,
               }),
     );
 
@@ -666,6 +708,10 @@
                 });
             case "disappearing":
                 return $_("native.details.disappearing");
+            case "bot_permissions":
+                return $_("bots.manage.review");
+            case "remove_bot":
+                return $_("bots.manage.remove");
             default:
                 return $_(`native.conversation.menu.${id}`);
         }
@@ -729,6 +775,23 @@
                         current,
                         { kind: "delete_direct_chat", chatId: current.id, blockUser: false },
                         $_("native.chats.toast.deleted"),
+                    );
+                }
+                break;
+            case "bot_permissions":
+                if (installedBot !== undefined) void openBot(installedBot);
+                break;
+            case "remove_bot":
+                if (installedBot !== undefined) {
+                    const bot = installedBot;
+                    context.back?.();
+                    removeBotWithUndo(
+                        client,
+                        context,
+                        { kind: "direct_chat", userId: me },
+                        bot.id,
+                        $_("native.botsSettings.removed", { values: { name: bot.name } }),
+                        chatIdentifierToString(current.id),
                     );
                 }
                 break;

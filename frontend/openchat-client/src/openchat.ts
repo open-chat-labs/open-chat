@@ -2817,8 +2817,19 @@ export class OpenChat {
             .catch(() => false);
     }
 
+    // If the user opened the chat again before its removal failed, `createDirectChat` has put an
+    // empty one over the server's, which mustn't go on hiding its messages
+    #undoDirectChatRemoval(chatId: DirectChatIdentifier, undo: UndoLocalUpdate): UndoLocalUpdate {
+        return () => {
+            undo();
+            if (serverDirectChatsStore.value.has(chatId)) {
+                localUpdates.removeUninitialisedDirectChat(chatId);
+            }
+        };
+    }
+
     deleteDirectChat(chatId: DirectChatIdentifier, blockUser: boolean): Promise<boolean> {
-        const undo = localUpdates.removeChat(chatId);
+        const undo = this.#undoDirectChatRemoval(chatId, localUpdates.removeChat(chatId));
         return this.#worker
             .send({ kind: "deleteDirectChat", userId: chatId.userId, blockUser })
             .then((success) => {
@@ -5350,7 +5361,11 @@ export class OpenChat {
         }
         // The placeholder would shadow the real chat in allServerChatsStore, making it appear empty.
         // This must be checked after the await above, since the chat may have arrived in the meantime.
-        if (!serverDirectChatsStore.value.has(directChatId)) {
+        // One the user has just removed is opened afresh, though the server may still have it.
+        if (
+            !serverDirectChatsStore.value.has(directChatId) ||
+            !allChatsStore.value.has(directChatId)
+        ) {
             localUpdates.addUninitialisedDirectChat(directChatId);
         }
         return directChatId;
@@ -11770,6 +11785,14 @@ export class OpenChat {
         });
     }
 
+    /**
+     * Resolves once the chats (and the bots installed) hold what the server has, not only what was
+     * cached when the app last ran; or after a while, if the server can't be reached.
+     */
+    whenChatsCaughtUp(): Promise<void> {
+        return this.#catchUp.whenCaughtUp(CATCH_UP_WAIT_MS);
+    }
+
     // Runs one pass of the updates loop in the worker. On an initial load the worker answers
     // with a snapshot of its cache which seeds the sync cursor; everything after that reaches
     // the UI by pulling (see SyncPuller), so the pass itself resolves nothing.
@@ -15854,6 +15877,7 @@ export class OpenChat {
         botId: string,
         grantedPermissions: GrantedBotPermissions,
     ): Promise<boolean> {
+        const undo = this.#installBotLocally(id, botId, grantedPermissions);
         return this.#worker
             .send({
                 kind: "updateInstalledBot",
@@ -15861,7 +15885,12 @@ export class OpenChat {
                 botId,
                 grantedPermissions,
             })
+            .then((updated) => {
+                if (!updated) undo();
+                return updated;
+            })
             .catch((err) => {
+                undo();
                 this.#logger.error("Error adding bot to group or community", err);
                 return false;
             });
@@ -15874,7 +15903,10 @@ export class OpenChat {
             case "group_chat":
                 return localUpdates.removeBotFromChat(id, botId);
             case "direct_chat":
-                return localUpdates.removeDirectChatBot(botId);
+                return this.#undoDirectChatRemoval(
+                    { kind: "direct_chat", userId: botId },
+                    localUpdates.removeDirectChatBot(botId),
+                );
         }
     }
 

@@ -28,6 +28,8 @@ export type HeaderMenuState = {
     actions: ChatMenuAction[];
     /** "Unblock user", which the library has no words for. */
     unblockLabel: string;
+    /** A DM's bot's items, in the app's words. */
+    botLabels: { permissions: string; remove: string };
     /** Someone who can edit the group or channel: "Manage", else its details. */
     canEdit: boolean;
     /**
@@ -192,6 +194,15 @@ function actionItem(action: ChatMenuAction, state: HeaderMenuState): HeaderMenuI
             return { id: "block", label: K + "blockUser", mask: icon("ban"), variant: "danger" };
         case "unblock":
             return { id: "unblock", label: state.unblockLabel, mask: icon("ban") };
+        case "bot_permissions":
+            return { id: action, label: state.botLabels.permissions, mask: icon("shield") };
+        case "remove_bot":
+            return {
+                id: action,
+                label: state.botLabels.remove,
+                mask: icon("trash"),
+                variant: "danger",
+            };
     }
 }
 

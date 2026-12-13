@@ -27,6 +27,17 @@ describe("chatMenuActions", () => {
         ]);
     });
 
+    // #11029 invariant 2: the user can always see and take back what they gave a bot
+    test("offers an installed bot's permissions and its removal, in its DM only", () => {
+        const bot = { ...person, isBot: true };
+        expect(chatMenuActions(dm("echo"), { ...bot, botInstalled: true })).toEqual([
+            "bot_permissions",
+            "remove_bot",
+            "delete",
+        ]);
+        expect(chatMenuActions(dm("echo"), bot)).toEqual(["delete"]);
+    });
+
     test("offers to leave a group only to a member", () => {
         const group = (role: number) =>
             ({
