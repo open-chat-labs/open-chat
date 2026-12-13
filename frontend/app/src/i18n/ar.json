@@ -3442,7 +3442,6 @@
             "insuranceBalance": "الرصيد",
             "insuranceFull": "مغطى بالكامل",
             "insuranceBought": "{count, plural, zero {أُضيف # يوم تغطية} one {أُضيف يوم تغطية واحد} two {أُضيف يوما تغطية} few {أُضيفت # أيام تغطية} many {أُضيف # يومًا تغطية} other {أُضيف # يوم تغطية}}",
-            "insurancePinSoon": "لمحفظتك رمز PIN. شراء تأمين السلسلة به سيأتي مع شاشة PIN في التطبيق، وهي قادمة قريبًا. حتى ذلك الحين يمكنك شراؤه على oc.app.",
             "challengeSolved": "تم حل التحدي",
             "solvedIn": "حُلّت في {time}",
             "nextPuzzle": "اللغز التالي بعد {time}",
