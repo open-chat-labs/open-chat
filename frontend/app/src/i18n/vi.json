@@ -1243,6 +1243,7 @@
         "failedToClaim": "Xin lỗi chúng tôi không thể yêu cầu CHIT hàng ngày của bạn",
         "hideWhenClaimed": "Ẩn biểu tượng CHIT yêu cầu ⚡️ sau khi yêu cầu mỗi ngày",
         "info": "Bạn duy trì chuỗi của mình càng lâu thì bạn càng có thể yêu cầu nhiều CHIT hàng ngày hơn!",
+        "memeContestWin": "Thắng cuộc thi meme",
         "settings": "Cài đặt CHIT",
         "title": "Duy trì thành tích của bạn",
         "utcInfo": "Các chuỗi CHIT và khoảng thời gian xác nhận quyền sở hữu được thể hiện bằng UTC nên bạn có thể thấy lịch của mình theo UTC rõ ràng hơn thay vì múi giờ địa phương.",

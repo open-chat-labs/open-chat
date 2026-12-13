@@ -64,6 +64,31 @@ test("claiming today's CHIT starts a streak", async ({ users }) => {
 const PHOTO =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
+// #11032 invariant 1
+test("CHIT earned other than by the daily claim is on its day in the claim calendar", async ({
+    users,
+}) => {
+    const a = await users.signedIn("achiever");
+    const { page } = a;
+    // a first photo is an achievement
+    await page.evaluate(async (base64) => {
+        const data = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([data], { type: "image/png" }));
+        await window.__ocTest!.client.setUserAvatar(data, url);
+    }, PHOTO);
+
+    if (a.tree === "mobile") {
+        await page.goto("/");
+        // the calendar's at the foot of CHIT, with today picked
+        await page.getByRole("button", { name: "CHIT: today's claim is ready" }).click();
+    } else {
+        await page.goto("/chats?chit=calendar");
+        await page.getByRole("button", { name: "Claim today’s CHIT" }).hover();
+    }
+    const event = page.getByText(/^\d\d:\d\d\s*Upload your profile avatar\s*\+[\d,]+ CHIT$/);
+    await expect(event).toBeVisible();
+});
+
 test("a new photo shows on your messages in a group and in your DM's header @mobile-only", async ({
     users,
 }) => {

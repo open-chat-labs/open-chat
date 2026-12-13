@@ -1243,6 +1243,7 @@
         "failedToClaim": "Spiacenti, non siamo riusciti a richiedere il tuo CHIT giornaliero",
         "hideWhenClaimed": "Nascondi l'icona di richiesta CHIT ⚡️ dopo aver richiesto ogni giorno",
         "info": "Più a lungo mantieni la tua serie, più CHIT giornalieri puoi richiedere!",
+        "memeContestWin": "Concorso di meme vinto",
         "settings": "Impostazioni CHIT",
         "title": "Mantieni la tua serie",
         "utcInfo": "Le serie CHIT e le finestre di reclamo sono rappresentate utilizzando l'UTC, quindi potresti trovare più chiaro visualizzare il tuo calendario in UTC anziché nel fuso orario locale.",

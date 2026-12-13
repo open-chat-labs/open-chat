@@ -1243,6 +1243,7 @@
         "failedToClaim": "Przepraszamy, nie udało nam się odebrać Twojego dziennego CHIT",
         "hideWhenClaimed": "Ukryj ikonę CHIT ⚡️ po odebraniu każdego dnia",
         "info": "Im dłużej utrzymasz swoją passę, tym więcej codziennych CHITów możesz odebrać!",
+        "memeContestWin": "Wygrany konkurs memów",
         "settings": "Ustawienia CHIT",
         "title": "Utrzymaj swoją passę",
         "utcInfo": "Smugi CHIT i okna roszczeń są reprezentowane przy użyciu czasu UTC, dzięki czemu przeglądanie kalendarza w formacie UTC może być wyraźniejsze, a nie lokalnej strefy czasowej.",
