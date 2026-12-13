@@ -39,7 +39,8 @@
             "issuerOrigin": "Origen del emisor",
             "issuerOriginPlaceholder": "Ingrese el origen del emisor",
             "label": "Credencial verificada",
-            "requiredCredential": "Credencial requerida"
+            "requiredCredential": "Credencial requerida",
+            "unavailable": "Por el momento no se puede verificar la credencial \"{credential}\", así que este requisito no se puede cumplir."
         },
         "diamondGateInfo": "Solo los usuarios con membresía Diamond podrán unirse",
         "diamondGateInfo2": "Para unirse a este {level}, debe tener una membresía Diamond.",

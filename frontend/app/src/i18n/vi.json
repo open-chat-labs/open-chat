@@ -39,7 +39,8 @@
             "issuerOrigin": "Nguồn gốc tổ chức phát hành",
             "issuerOriginPlaceholder": "Nhập nguồn gốc tổ chức phát hành",
             "label": "Thông tin xác thực đã được xác minh",
-            "requiredCredential": "Thông tin xác thực bắt buộc"
+            "requiredCredential": "Thông tin xác thực bắt buộc",
+            "unavailable": "Hiện không thể xác minh thông tin xác thực \"{credential}\", nên không thể đáp ứng yêu cầu này."
         },
         "diamondGateInfo": "Chỉ những người dùng có tư cách thành viên Kim cương mới được phép tham gia",
         "diamondGateInfo2": "Để tham gia {level} này, bạn bắt buộc phải có tư cách thành viên Kim cương.",

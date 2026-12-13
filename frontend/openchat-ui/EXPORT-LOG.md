@@ -1827,3 +1827,7 @@
 - `ThreadList`: a thread's `onLongPress` (new, optional), called with its row: the host opens its own menu on it (native's `LongPressMenu`), in place of `menu`'s kebab and right-click. Without it a row takes no long-press. `groups`' shape only, so `meta.json` is as it was.
 - Used by the app: the native Threads screen (Mark as read, Unfollow).
 - Not in the design export: the prototype's threads have no row menu.
+
+## 2026-12-13 — JoinGateDialog: a row's action removed (#11024), by hand
+- `Gate.action` and `onAction` are gone, with their button: their one use was verifying a credential, which the backend no longer does. Such a row now only says it can't be met, in its `detail`.
+- `meta.json` updated (`onAction`). Neither was in the design export.

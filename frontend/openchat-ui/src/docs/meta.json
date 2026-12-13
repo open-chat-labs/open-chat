@@ -15825,17 +15825,6 @@
         "doc": ""
       },
       {
-        "name": "onAction",
-        "type": "(gate: Gate) => Promise<unknown> | void",
-        "default": null,
-        "editor": null,
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": null,
-        "doc": "A row's `action` pressed: the host meets the requirement (then passes `met`) or says why it couldn't."
-      },
-      {
         "name": "onJoin",
         "type": "(r: { paid: { id?: string; ledger: string; symbol: string; amount: number }[]; neuronConfirmed: boolean }) => Promise<unknown> | void",
         "default": null,

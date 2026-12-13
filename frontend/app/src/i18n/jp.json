@@ -39,7 +39,8 @@
             "issuerOrigin": "発行者の出身地",
             "issuerOriginPlaceholder": "発行元の起源を入力してください",
             "label": "認証済みの資格情報",
-            "requiredCredential": "必要な資格情報"
+            "requiredCredential": "必要な資格情報",
+            "unavailable": "現在「{credential}」の資格情報を確認できないため、この条件は満たせません。"
         },
         "diamondGateInfo": "ダイヤモンドメンバーシップを持つユーザーのみが参加できます",
         "diamondGateInfo2": "この {level} に参加するには、ダイヤモンド メンバーシップが必要です。",

@@ -193,7 +193,7 @@ export function sheetRows(
                 };
             }
         }
-        // a requirement only the app can check (CHIT, a credential …), or a payment on a ledger
+        // a requirement only the app can check (CHIT, a referral …), a credential (which can't be met), or a payment on a ledger
         // the registry doesn't carry, which is offered no payment
         const requirement = otherRequirement(leaf);
         return {

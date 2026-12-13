@@ -112,7 +112,11 @@ export const rows = [
         id: "gate-set-credential",
         capability: "Gate on a verified credential (old desktop only)",
         legacy: ["components/home/access/LeafGateBuilder.svelte:388"],
-        ...both({ missing: "#11013" }),
+        ...both({
+            difference:
+                "credential gates aren't offered: the backend verifies none; one already set shows, to take off",
+            decided: "Julian 2026-12-13",
+        }),
     },
     {
         id: "gate-composite",
@@ -259,11 +263,11 @@ export const rows = [
         id: "gate-join-credential",
         capability: "Join a credential-gated chat, verifying the credential with Internet Identity",
         legacy: ["components/home/access/CredentialGateEvaluator.svelte:43"],
-        desktop: {
-            untested:
-                "built: web/features/join/JoinGateDialogScreen.svelte (logic/join/joinGate.ts verifyCredential)",
-        },
-        mobile: { missing: "#11024" },
+        ...both({
+            difference:
+                "the requirement says it can't be met and offers no Verify: the backend verifies no credential",
+            decided: "Julian 2026-12-13",
+        }),
     },
     {
         id: "gate-join-any",

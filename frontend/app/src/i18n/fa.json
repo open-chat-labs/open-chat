@@ -39,7 +39,8 @@
             "issuerOrigin": "مبدأ صادر کننده",
             "issuerOriginPlaceholder": "مبدا صادر کننده را وارد کنید",
             "label": "اعتبار تایید شده",
-            "requiredCredential": "اعتبار مورد نیاز"
+            "requiredCredential": "اعتبار مورد نیاز",
+            "unavailable": "در حال حاضر نمی‌توان اعتبار \"{credential}\" را تأیید کرد، بنابراین این شرط قابل برآورده شدن نیست."
         },
         "diamondGateInfo": "فقط کاربران با عضویت Diamond مجاز به پیوستن خواهند بود",
         "diamondGateInfo2": "برای پیوستن به این {level} باید عضویت Diamond داشته باشید.",

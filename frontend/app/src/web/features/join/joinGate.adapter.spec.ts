@@ -175,23 +175,6 @@ describe("the join gate dialog's props", () => {
         expect(props.gates).toMatchObject([{ kind: "balance", short: 0.5 }]);
     });
 
-    test("a credential's row offers to verify it until it's met", () => {
-        const credential: LeafGate = {
-            kind: "credential_gate",
-            credential: {
-                credentialName: "Verified",
-                issuerCanisterId: "i",
-                issuerOrigin: "o",
-                credentialType: "t",
-            },
-        };
-        const row = (satisfied: boolean) =>
-            joinGateProps(gate(), [leaf(credential, 0, satisfied)], tokens, text, new Map())
-                .gates[0];
-        expect(row(false)).toMatchObject({ kind: "other", action: "t:access.verify" });
-        expect(row(true).action).toBeUndefined();
-    });
-
     test("re-checked every so many days for a gate that expires", () => {
         const expiry = BigInt(30 * 24 * 60 * 60 * 1000);
         expect(joinGateProps(gate({ expiry }), [], tokens, text, new Map()).recheckDays).toBe(30);

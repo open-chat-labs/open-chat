@@ -39,7 +39,8 @@
             "issuerOrigin": "מקור המנפיק",
             "issuerOriginPlaceholder": "הזן את מקור המנפיק",
             "label": "אישור מאומת",
-            "requiredCredential": "אישור נדרש"
+            "requiredCredential": "אישור נדרש",
+            "unavailable": "לא ניתן כרגע לאמת את האישור \"{credential}\", ולכן לא ניתן לעמוד בדרישה הזו."
         },
         "diamondGateInfo": "רק משתמשים עם חברות Diamond יורשו להצטרף",
         "diamondGateInfo2": "כדי להצטרף ל-{level} הזה אתה נדרש להיות חבר ב-Diamond.",

@@ -39,7 +39,8 @@
             "issuerOrigin": "Origine dell'emittente",
             "issuerOriginPlaceholder": "Inserisci l'origine dell'emittente",
             "label": "Credenziale verificata",
-            "requiredCredential": "Credenziale richiesta"
+            "requiredCredential": "Credenziale richiesta",
+            "unavailable": "Al momento la credenziale \"{credential}\" non può essere verificata, quindi questo requisito non può essere soddisfatto."
         },
         "diamondGateInfo": "Solo gli utenti con abbonamento Diamond potranno iscriversi",
         "diamondGateInfo2": "Per iscriverti a questo {level} devi avere l'abbonamento Diamond.",
