@@ -202,7 +202,8 @@ export const rows = [
             "components_mobile/home/access/DiamondGateEvaluator.svelte:13",
         ],
         desktop: {
-            untested: "not yet (Get Diamond swaps to the Diamond dialog; Join again after: #10815)",
+            untested:
+                "not yet (Get Diamond hands off to Diamond; its back arrow returns to the join)",
         },
         mobile: { missing: "#10994" },
     },
@@ -226,7 +227,7 @@ export const rows = [
             "components_mobile/home/access/BalanceGateEvaluator.svelte:35",
         ],
         desktop: NOT_YET,
-        mobile: { untested: "not yet (no Get ICP or wallet address: #10378)" },
+        mobile: { missing: "#11038" },
     },
     {
         id: "gate-join-balance",
@@ -294,7 +295,7 @@ export const rows = [
             "components/home/Home.svelte:906",
             "components_mobile/home/PreviewFooter.svelte:95",
         ],
-        ...both({ untested: 'not yet (says "Access gate not met", not which: #10815)' }),
+        ...both({ untested: "not yet" }),
     },
     {
         id: "gate-locked-join",

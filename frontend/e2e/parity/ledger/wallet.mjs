@@ -163,7 +163,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToUser.svelte:92",
         ],
         desktop: {
-            untested: "not yet (under 10 fees is refused by a toast after Confirm, #10825)",
+            untested: "not yet",
         },
         mobile: {
             untested: "built: native/features/wallet/SendFlow.svelte (flows.adapter's sendCheck)",
@@ -234,7 +234,7 @@ export const rows = [
             "components_mobile/home/wallet/WalletSettings.svelte:148",
         ],
         desktop: {
-            untested: "not yet (picking by hand offers only tokens with a balance, #10826)",
+            untested: "not yet",
         },
         mobile: { missing: "#10995" },
     },

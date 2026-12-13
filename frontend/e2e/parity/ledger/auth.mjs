@@ -229,7 +229,7 @@ export const rows = [
         capability: "Pick the app's language before signing in",
         legacy: ["components/onboard/OnboardModal.svelte:90"],
         desktop: {
-            untested: "not yet (Landing's language menu; none in the sign-in dialog: #10824)",
+            missing: "#11036",
         },
         mobile: { untested: "not yet (Welcome's language sheet)" },
     },

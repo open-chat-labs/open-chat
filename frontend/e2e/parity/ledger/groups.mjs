@@ -177,7 +177,7 @@ export const rows = [
             "components_mobile/home/membership/Share.svelte:59",
             "components_mobile/home/membership/Share.svelte:83",
         ],
-        desktop: { untested: "not yet (reset doesn't ask first, #10821)" },
+        desktop: { untested: "not yet" },
         mobile: { untested: "not yet" },
     },
     {

@@ -46,7 +46,7 @@ export const rows = [
             "components_mobile/home/insurance/StreakInsuranceBuy.svelte:199",
         ],
         desktop: { untested: "not yet" },
-        mobile: { untested: "not yet; with a wallet PIN it points to oc.app (#10378)" },
+        mobile: { missing: "#11037" },
     },
     {
         id: "chit-achievements",

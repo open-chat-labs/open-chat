@@ -293,7 +293,7 @@ export const rows = [
             "components/home/TimeAndTicks.svelte:78",
             "components_mobile/home/message/MessageMetadata.svelte:50",
         ],
-        desktop: { untested: "not yet (no tick on voice or file messages, #10803)" },
+        desktop: { untested: "not yet" },
         mobile: { untested: "not yet" },
     },
     {

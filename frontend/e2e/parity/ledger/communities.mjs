@@ -85,7 +85,7 @@ export const rows = [
             "components_mobile/home/communities/details/CommunitySummary.svelte:138",
         ],
         desktop: {
-            untested: "not yet (the language can't be changed, #10819)",
+            missing: "#10819",
         },
         mobile: NOT_YET,
     },

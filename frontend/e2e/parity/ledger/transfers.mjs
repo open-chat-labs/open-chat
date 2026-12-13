@@ -53,7 +53,7 @@ export const rows = [
             "components_mobile/home/CryptoTransferBuilder.svelte:64",
             "components/home/CurrentChat.svelte:198",
         ],
-        desktop: { untested: "not yet (offers only tokens held, one per symbol, #10813, #10812)" },
+        desktop: { missing: "#11013" },
         mobile: BUILDER,
     },
     {
