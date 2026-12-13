@@ -1,6 +1,12 @@
 import { definitionToPermissions, type BotDefinition, type GrantedBotPermissions } from "@client";
 import { describe, expect, test } from "vitest";
-import { botPermissions, commandNeeds, grantedFromDialog, grantedKeys } from "./botPermissions";
+import {
+    botPermissions,
+    commandNeeds,
+    grantedFromDialog,
+    grantedKeys,
+    permissionToggles,
+} from "./botPermissions";
 
 const definition = {
     kind: "bot_definition",
@@ -87,6 +93,21 @@ describe("a bot's permissions in BotDialog", () => {
         expect(commandNeeds(definition.commands[0].permissions, group)).not.toContain(
             "command:community:createPublicChannel",
         );
+    });
+
+    // #11030 invariant: a bot's profile shows what it has here, also when that loads after it opens
+    test("the switches follow what the bot has once it's known, keeping the user's changes", () => {
+        const none = { chatPermissions: [], communityPermissions: [], messagePermissions: [] };
+        const installed: GrantedBotPermissions = {
+            command: { ...none, messagePermissions: ["text"] },
+            autonomous: undefined,
+        };
+        const text = "command:message:text";
+        const pin = "command:chat:pinMessages";
+        const asked = [pin, text];
+        expect(permissionToggles(undefined, asked, {})).toEqual({ [pin]: true, [text]: true });
+        expect(permissionToggles(installed, asked, {})).toEqual({ [text]: true });
+        expect(permissionToggles(installed, asked, { [text]: false })).toEqual({ [text]: false });
     });
 
     test("asks for community permissions only in a community", () => {

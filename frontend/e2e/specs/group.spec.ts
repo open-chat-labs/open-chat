@@ -192,6 +192,52 @@ test("a group made in the app reaches the person invited to it", async ({ pair }
     await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toContainText(name);
 });
 
+test("an invite its sender cancels is gone", async ({ pair }) => {
+    const { a, b, idB, nameB } = pair;
+    const groupId = await createPrivateGroup(a, unique("uninvited"), [idB]);
+    await openGroup(b, groupId);
+    await expect(b.page.getByRole("button", { name: /^Join/ }).first()).toBeVisible();
+
+    await openGroup(a, groupId);
+    await openGroupDetails(a);
+    if (a.tree === "desktop") {
+        const dialog = a.page.getByRole("dialog");
+        await dialog.getByRole("button", { name: "Invite & share" }).click();
+        await expect(dialog.getByText("PENDING · 1")).toBeVisible();
+        await dialog
+            .getByRole("button", { name: new RegExp(nameB) })
+            .getByRole("button", { name: "Cancel invite" })
+            .click();
+        await expect(a.page.getByText("Invite cancelled")).toBeVisible();
+        await expect(dialog.getByText(/^PENDING/)).toHaveCount(0);
+        // for them it's a group they can't see, let alone join
+        await expect(async () => {
+            await openGroup(b, groupId);
+            await expect(b.page.getByText("Page not found")).toBeVisible({ timeout: 10_000 });
+        }).toPass({ timeout: 60_000 });
+    } else {
+        await a.page.getByRole("button", { name: "Invite", exact: true }).click();
+        await expect(a.page.getByText("Pending · 1")).toBeVisible();
+        // sent once the Undo has gone
+        const sent = a.page.waitForResponse((r) =>
+            Boolean(r.request().postDataBuffer()?.includes("cancel_invites")),
+        );
+        await a.page.getByRole("button", { name: "Cancel", exact: true }).click();
+        await expect(a.page.getByText(/^Pending/)).toHaveCount(0);
+        await sent;
+        // the group, loaded afresh, offers them as someone to invite
+        await expect(async () => {
+            await openGroup(a, groupId);
+            await openGroupDetails(a);
+            await a.page.getByRole("button", { name: "Invite", exact: true }).click();
+            await a.page.getByPlaceholder("Search name or @username").fill(nameB);
+            await expect(a.page.getByRole("checkbox", { name: new RegExp(nameB) })).toBeVisible({
+                timeout: 10_000,
+            });
+        }).toPass({ timeout: 60_000 });
+    }
+});
+
 test("a public group a Diamond member makes can be found and joined by anyone", async ({
     users,
     pair,

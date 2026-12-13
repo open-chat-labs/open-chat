@@ -103,8 +103,9 @@ export type GateEntriesStep = "list" | "pick" | "value";
  */
 export type LocalScreen =
     | { kind: "new_chat" }
-    // Create group, or with `channel`, a new channel in that community (N7, its Channels page)
-    | { kind: "new_group"; channel?: CommunityIdentifier }
+    // Create group, or with `channel`, a new channel in that community (N7, its Channels page),
+    // which with `embedded` shows an external page in place of messages
+    | { kind: "new_group"; channel?: CommunityIdentifier; embedded?: boolean }
     | { kind: "chit" }
     // Diamond membership: the You tab's at its URL (the web's ?diamond dialog, DIAMOND_URL), and
     // pushed over the screen showing from anywhere else (DIAMOND_SCREEN)
@@ -148,6 +149,9 @@ export type LocalScreen =
     | { kind: "community_search"; communityId: CommunityIdentifier }
     // a community's settings page, from its details' Manage and Edit, and its page's menu (N7)
     | { kind: "community_settings"; communityId: CommunityIdentifier; page: CommunitySettingsPage }
+    // the wallet's Receive for one token, over the screen showing (receiveScreen): a join's payment
+    // or balance the wallet can't cover. The wallet's own is at its URL
+    | { kind: "wallet_flow"; view: "receive"; ledger: string }
     // a community's user group, made or changed, from its User groups page (N7); a new one has no id
     | { kind: "user_group"; communityId: CommunityIdentifier; userGroupId: number | undefined }
     // Manage → Bots and webhooks' Add a bot: the bots that can be installed there (N7)
@@ -521,6 +525,14 @@ export const DIAMOND_URL = "/profile_summary?diamond";
  * (DIAMOND_URL) would switch to the You tab instead, where Back goes to the You tab's root.
  */
 export const DIAMOND_SCREEN: LocalScreen = { kind: "diamond" };
+
+/**
+ * Receive for `ledger`'s token, pushed over the screen showing, on its tab, as DIAMOND_SCREEN is:
+ * Back comes back to what the tokens are for. Its URL would switch to the Wallet tab instead.
+ */
+export function receiveScreen(ledger: string): LocalScreen {
+    return { kind: "wallet_flow", view: "receive", ledger };
+}
 
 /** CHIT's settings, over the You tab's root. */
 export const CHIT_SETTINGS_URL = "/profile_summary?profile=chit";

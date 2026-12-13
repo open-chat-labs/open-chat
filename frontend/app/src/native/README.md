@@ -60,6 +60,8 @@ native/
                      on the kit's PinPad; its chip ("Send 25 ICP to Julian") is what the screen
                      starting the transfer says (pinAction.svelte.ts, which also says when that
                      transfer is past its PIN)
+    pushScreen.ts    pushes a screen with no URL over the one showing, from a component that isn't
+                     handed the screen's context (a join's sheet)
   features/      one folder per screen/feature, as in src/web:
     app/screens.ts   which screen shows for each kind; a new screen sets its entry there
     app/screenModules.ts   the screens' chunks, loaded once and kept, preloaded while idle

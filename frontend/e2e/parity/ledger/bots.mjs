@@ -8,6 +8,9 @@
 const COMMAND = "a bot added to a group answers its command, for everyone in it @desktop-only";
 const ARGUMENTS = "a bot's command asks for the arguments it wasn't given, then runs for everyone";
 const POSTED = "a message posted to a group's webhook reaches its members under the webhook's name";
+const BOT_DM = "a bot's direct chat asks which permissions to give it, reviews them and removes it";
+const PROFILE =
+    "a bot's name on its message opens its profile, which only an owner can change it from";
 const REGISTERED = "a webhook registered in Manage posts what's sent to its URL @desktop-only";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
@@ -52,7 +55,7 @@ export const rows = [
             "components/home/ChatMessage.svelte:502",
             "components_mobile/home/ChatMessage.svelte:304",
         ],
-        ...both({ missing: "#11030" }),
+        ...both(PROFILE),
     },
     {
         id: "bot-installed-list",
@@ -124,11 +127,7 @@ export const rows = [
             "components/home/MiddlePanel.svelte:127",
             "components_mobile/home/MiddlePanel.svelte:37",
         ],
-        desktop: {
-            untested:
-                "built: web/features/conversation/ConversationScreen.svelte (logic/bots/directBotInstall.ts, BotDialog)",
-        },
-        mobile: { missing: "#11029" },
+        ...both(BOT_DM),
     },
     {
         id: "bot-dm-manage",
@@ -138,7 +137,7 @@ export const rows = [
             "components/bots/DirectChatHeader.svelte:137",
             "components_mobile/bots/DirectChatHeader.svelte:106",
         ],
-        ...both({ missing: "#11029" }),
+        ...both(BOT_DM),
     },
     {
         id: "bot-dm-message",
@@ -167,7 +166,7 @@ export const rows = [
             "components/home/MessageEntry.svelte:444",
             "components_mobile/home/MessageEntry.svelte:687",
         ],
-        ...both(ARGUMENTS),
+        ...both({ untested: "built: core/bots/CommandArgs.svelte (e2e fills in a text one only)" }),
     },
     {
         id: "bot-command-run",
@@ -231,11 +230,19 @@ export const rows = [
         },
     },
     {
-        id: "bot-builtin-commands",
-        capability:
-            "The OpenChat bot's own commands: /diamond, /faq, /poll, /crypto, /gif, /search",
+        id: "bot-builtin-poll",
+        capability: "The OpenChat bot's /poll command opens the poll builder",
         legacy: ["../../openchat-client/src/openchat.ts:15354"],
         ...both("the built-in /poll command opens the poll builder"),
+    },
+    {
+        id: "bot-builtin-commands",
+        capability: "The OpenChat bot's other commands: /diamond, /faq, /crypto, /gif, /search",
+        legacy: ["../../openchat-client/src/openchat.ts:15354"],
+        ...both({
+            untested:
+                "built: logic/bots/builtInCommands.ts (/gif and /search aren't offered, decided 2026-11-19)",
+        }),
     },
     {
         id: "bot-register",

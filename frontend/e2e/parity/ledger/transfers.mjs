@@ -122,8 +122,9 @@ export const rows = [
             "components/home/CryptoTransferBuilder.svelte:100",
             "components_mobile/home/CryptoTransferBuilder.svelte:101",
         ],
-        desktop: { untested: "not yet (needs a send made to fail)" },
-        mobile: { missing: "#11026" },
+        ...both(
+            "a transfer refused for a wrong PIN says so, and stays in the composer to send again",
+        ),
     },
     {
         id: "transfer-crypto-command",
