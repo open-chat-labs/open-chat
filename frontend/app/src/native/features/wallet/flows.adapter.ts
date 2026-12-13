@@ -2,18 +2,25 @@
 // them: what each pinned button says and whether it can go, the amount's quick picks, the address
 // as Receive splits it. The rules are the web wallet's (logic/wallet: walletSend's routes, costs
 // and minimums; the swap's fees), worked out in ledger units, exactly (6b invariant 1).
-import { BTC_SYMBOL, type NamedAccount, type SwapQuote } from "@client";
+import { LEDGER_CANISTER_CKBTC, type EvmChain, type NamedAccount, type SwapQuote } from "@client";
 import { checkRecipientAddress } from "@src/logic/wallet/addressBook";
 import {
     amountUnits,
-    minimumSend,
+    chainRoutes,
+    oneSecChains,
     sendCost,
-    sendNetworks,
-    type BtcWithdrawal,
+    sendMinimum,
+    type Minters,
+    type SendToken,
 } from "@src/logic/wallet/walletSend";
-import type { AddressToken } from "@src/logic/wallet/walletSendFlow";
-import { addressNetwork, type AddressNetwork } from "@src/utils/cryptoAddress";
-import { searchContacts, type Recipient, type SendContact } from "@src/logic/wallet/walletFlows";
+import type { WalletSendRequest } from "@src/logic/wallet/walletSendFlow";
+import { addressNetwork } from "@src/utils/cryptoAddress";
+import {
+    addressNetworkName,
+    searchContacts,
+    type Recipient,
+    type SendContact,
+} from "@src/logic/wallet/walletFlows";
 import { SWAP_MIN_FEES } from "@src/logic/wallet/swapForm.svelte";
 import type { WalletToken } from "@openchat/ui/src/lib/types";
 import { currencyRates, formatMoney, walletTokenId } from "@openchat/ui/src/lib/wallet";
@@ -135,27 +142,115 @@ export function offersSave(
     );
 }
 
-/** How a send travels: a transfer to a person, over the ledger, or over Bitcoin's own network. */
-export type SendRoute = "person" | "address" | "btc";
-
-/** A send's route: BTC to a Bitcoin address goes over Bitcoin's own network (the web's `btcRoutes`). */
-export function sendRoute(symbol: string, to: SendTo): SendRoute {
-    if (to.kind === "person") return "person";
-    return symbol === BTC_SYMBOL && addressNetwork(to.address) === "btc" ? "btc" : "address";
-}
+/** A token as Send needs it: what its route is worked out from, and what's held of it. */
+export type SendFlowToken = SendToken & { balance: bigint };
 
 /**
- * The networks the native Send reaches for a token: walletSend's, but not yet a Solana or EVM
- * address (the web's Send picks the route and shows the minter's fee for those, #10825; this Send
- * has no step for it yet).
+ * How a send travels: a transfer to a person, over the ledger, or off the IC through a minter, over
+ * Bitcoin's own network, Solana's, or an EVM chain (oneSec's).
  */
-export function sendFlowNetworks(token: AddressToken): AddressNetwork[] {
-    return sendNetworks(token).filter((n) => n !== "sol" && n !== "eth");
+export type SendRoute = "person" | "address" | "btc" | "sol" | "one_sec";
+
+/**
+ * A send's route, from its address's network, as walletSend's plan has it. Whether the token can
+ * go there is walletAddressCheck's to say, before an address is taken.
+ */
+export function sendRoute(token: Pick<SendToken, "ledger">, to: SendTo): SendRoute {
+    if (to.kind === "person") return "person";
+    switch (addressNetwork(to.address)) {
+        case "btc":
+            return token.ledger === LEDGER_CANISTER_CKBTC ? "btc" : "address";
+        case "sol":
+            return "sol";
+        case "eth":
+            return "one_sec";
+        default:
+            return "address";
+    }
 }
 
-/** The network Send asks for (walletSend's SendRequest): "btc" for Bitcoin's own, else the ledger's. */
-export function sendNetwork(route: SendRoute): string {
-    return route === "btc" ? "btc" : "ledger";
+// The network Send asks for (walletSend's SendRequest): "btc" for Bitcoin's own, "sol" for
+// Solana's, the chain for an EVM address, else the ledger's.
+function sendNetwork(route: SendRoute, chain: EvmChain | undefined): string {
+    switch (route) {
+        case "btc":
+        case "sol":
+            return route;
+        case "one_sec":
+            return chain ?? "";
+        default:
+            return "ledger";
+    }
+}
+
+/** The network a send leaves the IC for, as Send names it; none for one that stays on it. */
+export function sendNetworkName(route: SendRoute, chain: EvmChain | undefined): string | undefined {
+    switch (route) {
+        case "btc":
+        case "sol":
+            return addressNetworkName(route);
+        case "one_sec":
+            return chain;
+        default:
+            return undefined;
+    }
+}
+
+/** The EVM chain an EVM address is sent to on, and shown: the one picked, else the token's first. */
+export function sendChain(
+    token: Parameters<typeof oneSecChains>[0],
+    picked: EvmChain | undefined,
+): EvmChain | undefined {
+    const chains = oneSecChains(token);
+    return chains.find((c) => c === picked) ?? chains[0];
+}
+
+/** Send's form, once it has a token and a recipient. */
+export type SendForm = {
+    token: SendFlowToken;
+    to: SendTo;
+    /** The EVM chain picked, if one has been (sendChain). */
+    pickedChain: EvmChain | undefined;
+    amountText: string;
+    max: boolean;
+    memo?: string;
+};
+
+/** The send the form asks for: what its button is checked against, and what's sent. */
+export function sendRequest(form: SendForm): WalletSendRequest {
+    const { token, to } = form;
+    const person = to.kind === "person";
+    return {
+        amountText: form.amountText,
+        max: form.max,
+        userId: person ? to.userId : undefined,
+        to: person ? to.userId : to.address,
+        network: sendNetwork(sendRoute(token, to), sendChain(token, form.pickedChain)),
+        memo: person ? form.memo?.trim() : undefined,
+    };
+}
+
+// what the minter a send goes through takes from what arrives; nothing where there's none
+function minterFee(
+    token: SendFlowToken,
+    route: SendRoute,
+    network: string,
+    amount: bigint,
+    minters: Minters,
+): bigint {
+    switch (route) {
+        case "btc":
+            return minters.btc?.fee ?? 0n;
+        case "sol":
+        case "one_sec":
+            return (
+                chainRoutes(token, route === "sol" ? "sol" : "eth", amount, minters).find(
+                    (r) => r.id === network,
+                )?.deducted ?? 0n
+            );
+        default:
+            return 0n;
+    }
 }
 
 /**
@@ -245,30 +340,33 @@ export function sendCtaLabel(
  * Send's form as it stands: the button, and the fee and total its rows show (once there's a token
  * and a recipient; the fee is the route's, from the ledger, never the form's: 6b invariant 2). The
  * fee row is everything the network takes, as the web's Send shows it: what the route costs on top
- * and, over Bitcoin's own network, the minter's fee, which comes out of what arrives (#10827
- * invariant 1); the total is what leaves the wallet, the amount and the cost on top. Max sends what's
- * left after that cost. Under the least a send may be (ten fees to a person, the ckBTC minter's
- * minimum to a Bitcoin address) can't go, as sendPlan refuses it.
+ * and, through a minter (Bitcoin, Solana, oneSec's EVM chains), the minter's fee, which comes out of
+ * what arrives (#10827 invariant 1); the total is what leaves the wallet, the amount and the cost on
+ * top. Max sends what's left after that cost. A send through a minter waits for its answer, and one
+ * under the least a send may be (sendMinimum: ten fees to a person, or the minter's minimum) can't
+ * go, as sendPlan refuses it.
  */
-export function sendCheck(input: {
-    token: FlowToken | undefined;
-    to: SendTo | undefined;
-    amountText: string;
-    max: boolean;
-    btc: BtcWithdrawal | undefined;
-}): { cta: SendCta; fee: bigint | undefined; total: bigint | undefined } {
-    const { token, to } = input;
+export function sendCheck(
+    input: Omit<SendForm, "token" | "to" | "memo"> & {
+        token: SendFlowToken | undefined;
+        to: SendTo | undefined;
+        minters: Minters;
+    },
+): { cta: SendCta; fee: bigint | undefined; total: bigint | undefined } {
+    const { token, to, minters } = input;
     if (token === undefined)
         return { cta: { kind: "choose_token" }, fee: undefined, total: undefined };
     if (to === undefined)
         return { cta: { kind: "choose_recipient" }, fee: undefined, total: undefined };
-    const route = sendRoute(token.symbol, to);
-    if (route === "btc" && input.btc === undefined) {
+    const route = sendRoute(token, to);
+    const request = sendRequest({ ...input, token, to });
+    const minimum = sendMinimum(request, token, minters);
+    if (minimum === undefined) {
         return { cta: { kind: "waiting_fee" }, fee: undefined, total: undefined };
     }
     const cost = sendCost(token, route);
-    const fee = route === "btc" && input.btc !== undefined ? cost + input.btc.fee : cost;
     const amount = input.max ? token.balance - cost : amountUnits(input.amountText, token.decimals);
+    const fee = cost + minterFee(token, route, request.network, amount > 0n ? amount : 0n, minters);
     if (amount <= 0n) {
         return {
             cta: input.max ? { kind: "over_balance" } : { kind: "enter_amount" },
@@ -278,17 +376,12 @@ export function sendCheck(input: {
     }
     const total = amount + cost;
     if (total > token.balance) return { cta: { kind: "over_balance" }, fee, total };
-    if (route === "person" && amount < minimumSend(token)) {
-        return { cta: { kind: "too_small", minimum: minimumSend(token) }, fee, total };
-    }
-    if (route === "btc" && input.btc !== undefined && amount < input.btc.minimum) {
-        return { cta: { kind: "too_small", minimum: input.btc.minimum }, fee, total };
-    }
+    if (amount < minimum) return { cta: { kind: "too_small", minimum }, fee, total };
     return { cta: { kind: "send", amount }, fee, total };
 }
 
 /** What a send can spend: the balance less what the route costs on top (the quick picks' whole). */
-export function sendAvailable(token: FlowToken, route: SendRoute): bigint {
+export function sendAvailable(token: SendFlowToken, route: SendRoute): bigint {
     const left = token.balance - sendCost(token, route);
     return left > 0n ? left : 0n;
 }

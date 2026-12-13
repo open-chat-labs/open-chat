@@ -1,4 +1,5 @@
 import {
+    BASE_NETWORK,
     BTC_SYMBOL,
     ETHEREUM_NETWORK,
     LEDGER_CANISTER_CKBTC,
@@ -6,9 +7,9 @@ import {
     LEDGER_CANISTER_ICP,
     USDC_SYMBOL,
     walletApprovalFee,
+    type OneSecTransferFees,
 } from "@client";
-import { sendNetworks } from "@src/logic/wallet/walletSend";
-import type { AddressToken } from "@src/logic/wallet/walletSendFlow";
+import { amountUnits, sendPlan } from "@src/logic/wallet/walletSend";
 import { describe, expect, test } from "vitest";
 import {
     addressParts,
@@ -21,23 +22,58 @@ import {
     quickAmount,
     recipientSheet,
     sendAvailable,
+    sendChain,
     sendCheck,
     sendCtaLabel,
-    sendFlowNetworks,
-    sendNetwork,
+    sendNetworkName,
+    sendRequest,
     sendRoute,
     showsSwapSteps,
     swapCheck,
     swapRate,
-    type FlowToken,
+    type SendFlowToken,
     type SendTo,
 } from "./flows.adapter";
 
-const icp: FlowToken = { symbol: "ICP", decimals: 8, transferFee: 10_000n, balance: 100_000_000n };
-const btc: FlowToken = { symbol: BTC_SYMBOL, decimals: 8, transferFee: 10n, balance: 1_000_000n };
+const icp: SendFlowToken = {
+    ledger: LEDGER_CANISTER_ICP,
+    symbol: "ICP",
+    decimals: 8,
+    transferFee: 10_000n,
+    balance: 100_000_000n,
+    oneSecEnabled: false,
+    evmContractAddresses: [],
+};
+const btc: SendFlowToken = {
+    ...icp,
+    ledger: LEDGER_CANISTER_CKBTC,
+    symbol: BTC_SYMBOL,
+    transferFee: 10n,
+    balance: 1_000_000n,
+};
+const sol: SendFlowToken = {
+    ...icp,
+    ledger: LEDGER_CANISTER_CKSOL,
+    symbol: "SOL",
+    decimals: 9,
+    balance: 1_000_000_000n,
+};
+const usdc: SendFlowToken = {
+    ...icp,
+    ledger: "usdc-ledger",
+    symbol: USDC_SYMBOL,
+    decimals: 6,
+    oneSecEnabled: true,
+    evmContractAddresses: [
+        { token: USDC_SYMBOL, chain: ETHEREUM_NETWORK, address: "0x1" },
+        { token: USDC_SYMBOL, chain: BASE_NETWORK, address: "0x2" },
+    ],
+};
 const julian: SendTo = { kind: "person", userId: "u1", name: "Julian", handle: "@julian" };
 const principal: SendTo = { kind: "address", address: "2vxsx-fae" };
 const bitcoin: SendTo = { kind: "address", address: "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq" };
+const solana: SendTo = { kind: "address", address: "So11111111111111111111111111111111111111112" };
+const evm: SendTo = { kind: "address", address: "0x4e2a9f07c1b3dd58e7a9b2c06f1d3e8a5c7b9d21" };
 
 describe("Receive's address", () => {
     test("the middle dimmed between the first and last six", () => {
@@ -115,13 +151,16 @@ describe("amounts in ledger units", () => {
 });
 
 describe("Send's route", () => {
-    test("a person is a transfer in the DM; BTC to a Bitcoin address goes over Bitcoin's own", () => {
-        expect(sendRoute("ICP", julian)).toBe("person");
-        expect(sendRoute("ICP", principal)).toBe("address");
-        expect(sendRoute(BTC_SYMBOL, bitcoin)).toBe("btc");
-        expect(sendRoute(BTC_SYMBOL, principal)).toBe("address");
-        expect(sendNetwork("btc")).toBe("btc");
-        expect(sendNetwork("person")).toBe("ledger");
+    test("a person is a transfer in the DM; an address goes over its own network", () => {
+        expect(sendRoute(icp, julian)).toBe("person");
+        expect(sendRoute(icp, principal)).toBe("address");
+        expect(sendRoute(btc, bitcoin)).toBe("btc");
+        expect(sendRoute(btc, principal)).toBe("address");
+        expect(sendRoute(sol, solana)).toBe("sol");
+        expect(sendRoute(usdc, evm)).toBe("one_sec");
+        expect(sendNetworkName("address", undefined)).toBeUndefined();
+        expect(sendNetworkName("sol", undefined)).toBe("Solana");
+        expect(sendNetworkName("one_sec", BASE_NETWORK)).toBe(BASE_NETWORK);
     });
 });
 
@@ -201,29 +240,17 @@ describe("Send's button label", () => {
     });
 });
 
-describe("the networks the native Send reaches", () => {
-    test("the ledger's, ICP's and Bitcoin's, but not yet Solana's or an EVM chain's", () => {
-        const token = (ledger: string, symbol: string, oneSec = false): AddressToken => ({
-            ledger,
-            symbol,
-            oneSecEnabled: oneSec,
-            evmContractAddresses: oneSec
-                ? [{ token: symbol, chain: ETHEREUM_NETWORK, address: "0x1" }]
-                : [],
-        });
-        expect(sendFlowNetworks(token(LEDGER_CANISTER_ICP, "ICP"))).toEqual(["icrc", "icp"]);
-        expect(sendFlowNetworks(token(LEDGER_CANISTER_CKBTC, "BTC"))).toEqual(["icrc", "btc"]);
-        expect(sendFlowNetworks(token(LEDGER_CANISTER_CKSOL, "SOL"))).toEqual(["icrc"]);
-        // the web's Send reaches them
-        expect(sendNetworks(token(LEDGER_CANISTER_CKSOL, "SOL"))).toContain("sol");
-        expect(sendNetworks(token("usdc-ledger", USDC_SYMBOL, true))).toContain("eth");
-        expect(sendFlowNetworks(token("usdc-ledger", USDC_SYMBOL, true))).toEqual(["icrc"]);
-    });
-});
-
 describe("Send's button", () => {
     const check = (over: Partial<Parameters<typeof sendCheck>[0]>) =>
-        sendCheck({ token: icp, to: julian, amountText: "", max: false, btc: undefined, ...over });
+        sendCheck({
+            token: icp,
+            to: julian,
+            pickedChain: undefined,
+            amountText: "",
+            max: false,
+            minters: {},
+            ...over,
+        });
 
     test("asks for what's missing, in order", () => {
         expect(check({ token: undefined }).cta).toEqual({ kind: "choose_token" });
@@ -271,26 +298,125 @@ describe("Send's button", () => {
             kind: "waiting_fee",
         });
         const cost = 10n + walletApprovalFee(10n);
-        const ok = check({ token: btc, to: bitcoin, amountText: "0.001", btc: minter });
+        const ok = check({
+            token: btc,
+            to: bitcoin,
+            amountText: "0.001",
+            minters: { btc: minter },
+        });
         expect(ok.cta).toEqual({ kind: "send", amount: 100_000n });
         // the network's whole take is shown, but only the cost on top leaves the wallet with it
         expect(ok.fee).toBe(cost + 1_000n);
         expect(ok.total).toBe(100_000n + cost);
-        expect(check({ token: btc, to: bitcoin, max: true, btc: minter }).cta).toEqual({
-            kind: "send",
-            amount: 1_000_000n - cost,
-        });
+        expect(check({ token: btc, to: bitcoin, max: true, minters: { btc: minter } }).cta).toEqual(
+            {
+                kind: "send",
+                amount: 1_000_000n - cost,
+            },
+        );
     });
 
     test("BTC under the minter's minimum can't go (the amount typed, as sendPlan has it)", () => {
         const minter = { fee: 1_000n, minimum: 50_000n };
-        expect(check({ token: btc, to: bitcoin, amountText: "0.00049", btc: minter }).cta).toEqual({
+        expect(
+            check({ token: btc, to: bitcoin, amountText: "0.00049", minters: { btc: minter } }).cta,
+        ).toEqual({
             kind: "too_small",
             minimum: 50_000n,
         });
-        expect(check({ token: btc, to: bitcoin, amountText: "0.0005", btc: minter }).cta.kind).toBe(
-            "send",
-        );
+        expect(
+            check({ token: btc, to: bitcoin, amountText: "0.0005", minters: { btc: minter } }).cta
+                .kind,
+        ).toBe("send");
+    });
+
+    const minters = {
+        sol: { minWithdrawalAmount: 10_000_000n, withdrawalFee: 5_000n },
+        oneSec: ([ETHEREUM_NETWORK, BASE_NETWORK] as const).map(
+            (chain): OneSecTransferFees => ({
+                sourceToken: USDC_SYMBOL,
+                sourceChain: "ICP",
+                destinationToken: USDC_SYMBOL,
+                destinationChain: chain,
+                minAmount: chain === BASE_NETWORK ? 500_000n : 5_000_000n,
+                maxAmount: 10n ** 12n,
+                latestTransferFee: chain === BASE_NETWORK ? 300_000n : 2_000_000n,
+                protocolFeePercent: 0.1,
+            }),
+        ),
+    };
+    const cost = 10_000n + walletApprovalFee(10_000n);
+
+    test("#11021 invariants 2 and 4: Solana or the chain picked, for the amount typed, with the minter's fee shown", () => {
+        // the first chain until one's picked
+        const cases = [
+            {
+                token: sol,
+                to: solana,
+                picked: undefined,
+                chain: undefined,
+                amountText: "0.5",
+                fee: 5_000n,
+            },
+            {
+                token: usdc,
+                to: evm,
+                picked: BASE_NETWORK,
+                chain: BASE_NETWORK,
+                amountText: "20",
+                fee: 320_000n,
+            },
+            {
+                token: usdc,
+                to: evm,
+                picked: undefined,
+                chain: ETHEREUM_NETWORK,
+                amountText: "20",
+                fee: 2_020_000n,
+            },
+        ] as const;
+        for (const { token, to, picked, chain, amountText, fee } of cases) {
+            const form = {
+                token: { ...token, balance: 1_000_000_000n },
+                to,
+                pickedChain: picked,
+                amountText,
+                max: false,
+            };
+            const amount = amountUnits(amountText, token.decimals);
+            expect(sendChain(token, picked)).toBe(chain);
+            expect(sendCheck({ ...form, minters })).toEqual({
+                cta: { kind: "send", amount },
+                fee: cost + fee,
+                total: amount + cost,
+            });
+            // what's shown is what's sent
+            const address = to.kind === "address" ? to.address : "";
+            expect(
+                sendPlan(sendRequest(form), form.token, form.token.balance, minters),
+            ).toMatchObject({
+                kind: "withdraw",
+                to: address,
+                amount,
+                route: chain === undefined ? { kind: "sol" } : { kind: "one_sec", chain },
+            });
+        }
+    });
+
+    test("#11021 invariant 3: it waits for the minter, and under its minimum can't go", () => {
+        for (const [token, to, pickedChain, under, minimum] of [
+            [sol, solana, undefined, "0.009", 10_000_000n],
+            [usdc, evm, BASE_NETWORK, "0.4", 500_000n],
+            [usdc, evm, ETHEREUM_NETWORK, "0.4", 5_000_000n],
+        ] as const) {
+            expect(check({ token, to, pickedChain, amountText: "0.5" }).cta.kind).toBe(
+                "waiting_fee",
+            );
+            expect(check({ token, to, pickedChain, amountText: under, minters }).cta).toEqual({
+                kind: "too_small",
+                minimum,
+            });
+        }
     });
 });
 
