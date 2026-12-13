@@ -103,8 +103,9 @@ export type GateEntriesStep = "list" | "pick" | "value";
  */
 export type LocalScreen =
     | { kind: "new_chat" }
-    // Create group, or with `channel`, a new channel in that community (N7, its Channels page)
-    | { kind: "new_group"; channel?: CommunityIdentifier }
+    // Create group, or with `channel`, a new channel in that community (N7, its Channels page),
+    // which with `embedded` shows an external page in place of messages
+    | { kind: "new_group"; channel?: CommunityIdentifier; embedded?: boolean }
     | { kind: "chit" }
     // Diamond membership: the You tab's at its URL (the web's ?diamond dialog, DIAMOND_URL), and
     // pushed over the screen showing from anywhere else (DIAMOND_SCREEN)

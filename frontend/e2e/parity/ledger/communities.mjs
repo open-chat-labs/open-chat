@@ -216,8 +216,7 @@ export const rows = [
             "components_mobile/home/communities/CommunityMenu.svelte:97",
             "components_mobile/home/communities/details/CommunitySummary.svelte:283",
         ],
-        desktop: NOT_YET,
-        mobile: { missing: "#11027" },
+        ...both("an embedded channel can be made once it has an https page, and shows that page"),
     },
     {
         id: "community-channel-external-view",
