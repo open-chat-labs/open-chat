@@ -107,6 +107,17 @@
         "doc": ""
       },
       {
+        "name": "icon",
+        "type": "ActivityIcon",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The kind of event, on the picture's corner. The title says it too, so it isn't read out."
+      },
+      {
         "name": "reactions",
         "type": "Reaction[]",
         "default": [],
@@ -138,6 +149,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "onContext",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Opens where it happened, from its name. Without it the name is plain text, part of the row."
       }
     ],
     "group": "library"
@@ -9230,6 +9252,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "Open the item: land on item.messageId in item.chatId."
+      },
+      {
+        "name": "onOpenChat",
+        "type": "(item: ActivityItem) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Open the item's chat, from its name. The item stays unread. Without it the name is plain text."
       },
       {
         "name": "onMarkRead",
