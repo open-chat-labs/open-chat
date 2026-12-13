@@ -212,6 +212,9 @@ export const rows = [
             "components/home/P2PSwapContent.svelte:234",
             "components_mobile/home/P2PSwapContent.svelte:202",
         ],
-        ...both(CANCEL),
+        ...both({
+            untested:
+                "built: logic/conversation/swapProgress.ts (e2e opens the details of an offer not taken yet, without its transfers)",
+        }),
     },
 ];

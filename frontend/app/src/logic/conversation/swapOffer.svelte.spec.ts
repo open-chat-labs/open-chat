@@ -22,7 +22,8 @@ const content = {
 
 const registry = new Map([
     ["chat", { symbol: "CHAT", decimals: 8, transferFee: 100_000n, enabled: true }],
-    ["icp", { symbol: "ICP", decimals: 8, transferFee: 10_000n, enabled: true }],
+    // not the fee the offer's message gives
+    ["icp", { symbol: "ICP", decimals: 8, transferFee: 20_000n, enabled: true }],
 ]);
 
 const context = {
@@ -50,8 +51,16 @@ describe("a swap offer's accept and cancel", () => {
         // not before the balance is read
         expect(flow.question?.canConfirm).toBe(false);
         await vi.waitFor(() => expect(flow.question?.canConfirm).toBe(true));
-        expect(flow.question?.message.key).toBe("p2pSwap.confirmAccept");
-        expect(await flow.confirm()).toBeUndefined();
+        // the balance read is the token paid, and the cost told is the amount and its three fees
+        expect(c.refreshAccountBalance).toHaveBeenCalledWith("icp");
+        expect(flow.question?.message).toMatchObject({
+            key: "p2pSwap.confirmAccept",
+            params: { amount: "1.0006", token: "ICP", tokenOther: "CHAT" },
+        });
+        // Invariant: confirmed twice (a double tap), it's paid once
+        const [first] = await Promise.all([flow.confirm(), flow.confirm()]);
+        expect(first).toBeUndefined();
+        expect(c.acceptP2PSwap).toHaveBeenCalledTimes(1);
         expect(c.acceptP2PSwap).toHaveBeenCalledWith(context.chatId, 3, 7n, content);
         expect(flow.question).toBeUndefined();
     });
@@ -83,6 +92,7 @@ describe("a swap offer's accept and cancel", () => {
         const flow = new SwapOfferFlow(c);
         flow.start(context, msg, content, "cancel", alice, registry);
         expect((await flow.confirm())?.key).toBe("p2pSwap.unknown_cancel_error");
+        expect(c.cancelP2PSwap).toHaveBeenCalledWith(context.chatId, 3, 7n);
 
         c.acceptP2PSwap.mockResolvedValueOnce({ kind: "internal_error" } as never);
         flow.start(context, msg, content, "accept", bob, registry);
