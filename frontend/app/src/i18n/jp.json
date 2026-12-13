@@ -3444,7 +3444,6 @@
             "insuranceBalance": "残高",
             "insuranceFull": "すべて保護済み",
             "insuranceBought": "保護を {count} 日分追加しました",
-            "insurancePinSoon": "ウォレットに PIN が設定されています。PIN を使った連続記録の保険の購入は、近日公開のアプリの PIN 画面とともに対応します。それまでは oc.app で購入できます。",
             "challengeSolved": "チャレンジ達成",
             "solvedIn": "{time} で解けました",
             "nextPuzzle": "次のパズルまで {time}",

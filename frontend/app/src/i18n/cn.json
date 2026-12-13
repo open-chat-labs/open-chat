@@ -3444,7 +3444,6 @@
             "insuranceBalance": "余额",
             "insuranceFull": "已全部保障",
             "insuranceBought": "已增加 {count} 天保障",
-            "insurancePinSoon": "你的钱包设置了 PIN。使用 PIN 购买连续保险将随应用的 PIN 界面一起推出，即将上线。在此之前，你可以在 oc.app 上购买。",
             "challengeSolved": "挑战完成",
             "solvedIn": "用时 {time} 解出",
             "nextPuzzle": "下一个谜题：{time} 后",

@@ -13,6 +13,12 @@ declare global {
                     cryptoAccount?: string;
                     diamondStatus?: { kind: string };
                 }>;
+                /** Who the user's own wallet belongs to */
+                OcIdentityPrincipal: string;
+                setPinNumber(
+                    verification: { kind: "no_verification" },
+                    newPin: string,
+                ): Promise<{ kind: string }>;
                 diamondMembershipFees(): Promise<{ token: string; lifetime: bigint }[]>;
                 payForDiamondMembership(
                     ledger: string,

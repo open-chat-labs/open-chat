@@ -3444,7 +3444,6 @@
             "insuranceBalance": "موجودی",
             "insuranceFull": "کاملاً پوشش داده شده",
             "insuranceBought": "{count} روز پوشش اضافه شد",
-            "insurancePinSoon": "کیف پول شما PIN دارد. خرید بیمه زنجیره با آن همراه با صفحه PIN برنامه می‌آید که به‌زودی منتشر می‌شود. تا آن زمان می‌توانید آن را در oc.app بخرید.",
             "challengeSolved": "چالش حل شد",
             "solvedIn": "حل شد در {time}",
             "nextPuzzle": "پازل بعدی تا {time}",

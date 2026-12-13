@@ -3444,7 +3444,6 @@
             "insuranceBalance": "Saldo",
             "insuranceFull": "Pełna ochrona",
             "insuranceBought": "{count, plural, one {Dodano # dzień ochrony} few {Dodano # dni ochrony} many {Dodano # dni ochrony} other {Dodano # dnia ochrony}}",
-            "insurancePinSoon": "Twój portfel ma PIN. Zakup ubezpieczenia serii z PIN-em pojawi się wraz z ekranem PIN aplikacji, który jest w drodze. Do tego czasu możesz je kupić na oc.app.",
             "challengeSolved": "Wyzwanie rozwiązane",
             "solvedIn": "Rozwiązano w {time}",
             "nextPuzzle": "Następna łamigłówka za {time}",

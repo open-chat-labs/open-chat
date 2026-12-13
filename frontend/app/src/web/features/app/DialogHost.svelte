@@ -2,7 +2,7 @@
      ?diamond), which closing drops from the URL, and the ones the app opened itself, newest on top,
      which a navigation closes first (closeModalStack), as does Back. It also opens them as the old
      Home did: a name clicked in a message (`<profile-link>`) opens that user's card in place of
-     the one open (none for a bot), a cashtag (`<cash-tag>`) its token's or coin's price card in
+     the one open (a bot's details for a bot), a cashtag (`<cash-tag>`) its token's or coin's price card in
      place of the one open, and the `profile` and `upgrade` events open the profile and
      Diamond. And it shows the chat's rules when sending needs them accepted first, and what the
      client's app events ask to show (not found, no access …). Someone who has just signed up with
@@ -12,6 +12,7 @@
     import {
         allUsersStore,
         anonUserStore,
+        botState,
         captureRulesAcceptanceStore,
         chatsInitialisedStore,
         identityStateStore,
@@ -20,10 +21,12 @@
         querystringStore,
         selectedChatIdStore,
         selectedChatRulesStore,
+        selectedChatSummaryStore,
         selectedCommunityRulesStore,
         subscribe,
     } from "@client";
     import type { AppEventDialog } from "@src/logic/appEvents/appEvents";
+    import { clickedBot } from "@src/logic/bots/botProfile";
     import { profileCard, profileCardShows } from "@src/logic/profile/profileCard";
     import { navigate } from "@src/utils/navigation";
     import { removeQueryStringParam } from "@src/utils/urls";
@@ -216,8 +219,16 @@
     $effect(() => {
         const opened = (e: Event) => {
             const card = profileCard((e as CustomEvent<ProfileLinkClickedEvent>).detail);
+            const bot = clickedBot(
+                card.userId,
+                selectedChatSummaryStore.value,
+                botState.externalBots,
+            );
             // one card at a time, as the old Home showed it
-            stack.replace({ kind: "user", ...card }, (open) => open.kind === "user");
+            stack.replace(
+                bot === undefined ? { kind: "user", ...card } : { kind: "bot", ...bot },
+                (open) => open.kind === "user" || open.kind === "bot",
+            );
         };
         document.body.addEventListener("profile-clicked", opened);
         return () => document.body.removeEventListener("profile-clicked", opened);

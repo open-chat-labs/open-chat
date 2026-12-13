@@ -184,6 +184,7 @@
         voteOnProposal,
         type ProposalVoteProblem,
     } from "@src/logic/conversation/proposalVote";
+    import { clickedBot } from "@src/logic/bots/botProfile";
     import { profileCardShows } from "@src/logic/profile/profileCard";
     import { chatWithRoute } from "@src/logic/appEvents/appEvents";
     import {
@@ -1013,7 +1014,7 @@
     }
 
     // ---- someone's profile sheet: a sender's name or avatar, or an @mention, tapped (their
-    // `profile-clicked`, as the web's DialogHost listens for it; a bot has none, logic/profile)
+    // `profile-clicked`, as the web's DialogHost listens for it; a bot's opens the bot's screen)
 
     let profile = $state<ProfilePerson>();
     useOverlay(
@@ -1025,6 +1026,11 @@
     function profileClicks(el: HTMLElement) {
         const opened = (e: Event) => {
             const userId = (e as CustomEvent<ProfileLinkClickedEvent>).detail.userId;
+            const bot = clickedBot(userId, chat, botState.externalBots);
+            if (bot !== undefined) {
+                context.push({ kind: "bot", ...bot });
+                return;
+            }
             const user = $allUsersStore.get(userId);
             if (!profileCardShows(user)) return;
             profile = { userId, name: client.displayName(user), isMe: userId === me };
