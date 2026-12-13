@@ -78,4 +78,19 @@ describe("a poll's who-voted list", () => {
         expect(list.answers.map((a) => a.voters)).toEqual([[], []]);
         expect(list.missing).toEqual([]);
     });
+
+    // #11023 invariant: the votes name their voters here too, so it's the poll's setting that
+    // hides them
+    test("a poll that hides its votes until it ends names no voter before then", () => {
+        const open = voted(false);
+        const hiding: PollContent = {
+            ...open,
+            config: { ...open.config, showVotesBeforeEndDate: false, endDate: 1n },
+        };
+        const before = pollVotesList(hiding, reader, users);
+        expect(before.answers.map((a) => a.voters)).toEqual([[], []]);
+        expect(before.missing).toEqual([]);
+        const after = pollVotesList({ ...hiding, ended: true }, reader, users);
+        expect(after.answers[0].voters.map((v) => v.name)).toEqual(["Alice"]);
+    });
 });

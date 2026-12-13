@@ -1,13 +1,14 @@
+import { installBot } from "../fixtures/bots";
 import { groupOfTwo } from "../fixtures/groups";
-import { expectMessage } from "../fixtures/messages";
+import { composer, expectMessage } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import { openGroup } from "../fixtures/routes";
 import type { User } from "../fixtures/users";
 import { postToWebhook, registerWebhook } from "../fixtures/webhooks";
 
 // Bots and webhooks (#10550 phase 3). The seed installs the bot SDK's sample echo bot and publishes
-// it (replica/bots.mjs), so every user is offered it. v3 mobile has no bots, webhooks or command
-// picker yet (Manage's "Bots and webhooks" is a placeholder), so adding one is desktop's.
+// it (replica/bots.mjs), so every user is offered it. Adding one through Manage is desktop's here;
+// its commands are run in both trees.
 
 const unique = (label: string) =>
     `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -66,6 +67,98 @@ test("a bot added to a group answers its command, for everyone in it @desktop-on
     await expect(
         b.page.getByRole("main").getByText("EchoBot", { exact: true }).first(),
     ).toBeVisible();
+});
+
+/** Types `typed` in the composer until the bot command `name` is offered (its bot was just added). */
+async function offered(user: User, typed: string, name: string) {
+    const option = user.page
+        .getByRole("listbox", { name: "Bot commands" })
+        .getByRole("option", { name: new RegExp(`/${name}\\b`) });
+    await expect(async () => {
+        await composer(user).fill("");
+        await composer(user).pressSequentially(typed);
+        await expect(option).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 60_000 });
+    return option;
+}
+
+test("a bot's command asks for the arguments it wasn't given, then runs for everyone", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const groupId = await groupOfTwo(a, b, idB, unique("commands"));
+    await openGroup(a, groupId);
+    // no bot here yet: the built-in commands only (#11019 invariant 1)
+    await offered(a, "/", "poll");
+    await expect(a.page.getByRole("option", { name: /\/echo\b/ })).toHaveCount(0);
+    await installBot(a, groupId, "EchoBot");
+
+    await (await offered(a, "/ec", "echo")).click();
+    const form = a.page.getByRole("dialog", { name: "/echo" });
+    const send = form.getByRole("button", { name: "Send", exact: true });
+    await expect(send).toBeDisabled();
+    const said = unique("asked for");
+    await form.getByRole("textbox").first().fill(said);
+    await send.click();
+    await expect(form).toHaveCount(0);
+
+    await openGroup(b, groupId);
+    await expectMessage(b, said);
+    // as the bot's reply to A's command
+    await expect(b.page.getByText(/used \/echo/).last()).toBeVisible();
+});
+
+// #11030
+test("a bot's name on its message opens its profile, which only an owner can change it from", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const groupId = await groupOfTwo(a, b, idB, unique("profile"));
+    await openGroup(a, groupId);
+    // the app has loaded: the client can't find the bot before then
+    await offered(a, "/", "poll");
+    await installBot(a, groupId, "EchoBot");
+    const said = unique("hello");
+    await (await offered(a, "/ec", "echo")).click();
+    const form = a.page.getByRole("dialog", { name: "/echo" });
+    await form.getByRole("textbox").first().fill(said);
+    await form.getByRole("button", { name: "Send", exact: true }).click();
+    await expectMessage(a, said);
+
+    const change = (user: User) =>
+        user.page.getByRole("button", {
+            name: user.tree === "mobile" ? "Update bot" : "Edit permissions",
+        });
+    const openProfile = async (user: User) => {
+        await user.page
+            .getByRole("button", { name: /^EchoBot/ })
+            .last()
+            .click();
+        await expect(user.page.getByText("/echo", { exact: true }).last()).toBeVisible();
+    };
+    await openProfile(a);
+    await expect(change(a)).toBeVisible();
+
+    await openGroup(b, groupId);
+    await expectMessage(b, said);
+    await openProfile(b);
+    await expect(b.page.getByText(/Only admins can change its permissions/)).toBeVisible();
+    await expect(change(b)).toHaveCount(0);
+});
+
+test("the built-in /poll command opens the poll builder", async ({ pair }) => {
+    const { a, b, idB } = pair;
+    const groupId = await groupOfTwo(a, b, idB, unique("builtin"));
+    await openGroup(a, groupId);
+    await (await offered(a, "/poll", "poll")).click();
+    await expect(
+        a.page
+            .getByRole(a.tree === "mobile" ? "region" : "dialog", { name: /poll/i })
+            .getByRole("textbox")
+            .first(),
+    ).toBeVisible();
+    // nothing was sent for it
+    await expect(a.page.getByText("/poll", { exact: true })).toHaveCount(0);
 });
 
 test("a message posted to a group's webhook reaches its members under the webhook's name", async ({

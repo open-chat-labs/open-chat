@@ -1809,11 +1809,20 @@
 - Used by the app: the web's sign-in and sign-up dialog.
 - Not in the design export: to take back to it.
 
+## 2026-12-13 — NativeAlert: `confirmDisabled` (#11018), by hand
+- `NativeAlert`: `confirmDisabled` (new, false by default): the confirm button waits while the dismiss button still works, unlike `busy`, which holds both. `meta.json` updated.
+- Used by the app: the native swap offer's Accept, while the wallet's balance is read.
+
 ## 2026-12-08 — WalletMain: Send to a saved recipient in an empty wallet (#10904), by hand
 - `WalletMain`: a saved recipient's Send, in a wallet that holds nothing, opened `WalletSend` with no token it could send, which shows only its header: a blank pane. It asks which token instead (Send's picker, "Nothing to pick" in an empty wallet), as Send without a token does, and the token picked opens Send to the recipient's address (so balances still loading lose nothing). A wallet holding anything opens Send as before.
 - `lib/wallet.ts`: `recipientSendOpensForm` (specced), the decision; `pickedFlow` takes the picker's `address` (specced), kept for a Send.
 - No props changed, so `meta.json` is as it was.
 - Used by the app: the web wallet's Recipients (v3 web UI polish, #10904; the app's `/wallet/send?token=` for a token you hold none of gets the same picker).
+- Not in the design export: to take back to it.
+
+## 2026-12-13 — PollVotesList (new, #11023), by hand
+- `PollVotesList`: a public poll's who-voted list (the question, then each answer's share, count and voters as `MemberRow`s). It was inline in the app's web dialog; moved here as it was so the native sheet draws the same list.
+- Used by the app: the web's View votes dialog and the native View votes sheet.
 - Not in the design export: to take back to it.
 
 ## 2026-12-08 — SegmentedTabs: the plate follows the inline direction (#10923), by hand
@@ -1823,11 +1832,7 @@
 - Used by the app: every SegmentedTabs in the web and native trees (the chat list's filters, threads, activity, wallet, members, settings rows); the old UIs don't use it.
 - Not in the design export, whose plate doesn't move: to take back to it.
 
-## 2026-12-13 — PollVotesList (new, #11023), by hand
-- `PollVotesList`: a public poll's who-voted list (the question, then each answer's share, count and voters as `MemberRow`s). It was inline in the app's web dialog; moved here as it was so the native sheet draws the same list.
-- Used by the app: the web's View votes dialog and the native View votes sheet.
-- Not in the design export: to take back to it.
-
-## 2026-12-13 — NativeAlert: `confirmDisabled` (#11018), by hand
-- `NativeAlert`: `confirmDisabled` (new, false by default): the confirm button waits while the dismiss button still works, unlike `busy`, which holds both. `meta.json` updated.
-- Used by the app: the native swap offer's Accept, while the wallet's balance is read.
+## 2026-12-13 — ThreadList: a thread held down (#11025), by hand
+- `ThreadList`: a thread's `onLongPress` (new, optional), called with its row: the host opens its own menu on it (native's `LongPressMenu`), in place of `menu`'s kebab and right-click. Without it a row takes no long-press. `groups`' shape only, so `meta.json` is as it was.
+- Used by the app: the native Threads screen (Mark as read, Unfollow).
+- Not in the design export: the prototype's threads have no row menu.
