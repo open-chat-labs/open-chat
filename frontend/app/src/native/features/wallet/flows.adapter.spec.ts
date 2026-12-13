@@ -22,10 +22,11 @@ import {
     quickAmount,
     recipientSheet,
     sendAvailable,
+    sendChain,
     sendCheck,
     sendCtaLabel,
-    sendNetwork,
     sendNetworkName,
+    sendRequest,
     sendRoute,
     showsSwapSteps,
     swapCheck,
@@ -244,7 +245,7 @@ describe("Send's button", () => {
         sendCheck({
             token: icp,
             to: julian,
-            chain: undefined,
+            pickedChain: undefined,
             amountText: "",
             max: false,
             minters: {},
@@ -347,25 +348,52 @@ describe("Send's button", () => {
     const cost = 10_000n + walletApprovalFee(10_000n);
 
     test("#11021 invariants 2 and 4: Solana or the chain picked, for the amount typed, with the minter's fee shown", () => {
+        // the first chain until one's picked
         const cases = [
-            { token: sol, to: solana, chain: undefined, amountText: "0.5", fee: 5_000n },
-            { token: usdc, to: evm, chain: BASE_NETWORK, amountText: "20", fee: 320_000n },
-            { token: usdc, to: evm, chain: ETHEREUM_NETWORK, amountText: "20", fee: 2_020_000n },
+            {
+                token: sol,
+                to: solana,
+                picked: undefined,
+                chain: undefined,
+                amountText: "0.5",
+                fee: 5_000n,
+            },
+            {
+                token: usdc,
+                to: evm,
+                picked: BASE_NETWORK,
+                chain: BASE_NETWORK,
+                amountText: "20",
+                fee: 320_000n,
+            },
+            {
+                token: usdc,
+                to: evm,
+                picked: undefined,
+                chain: ETHEREUM_NETWORK,
+                amountText: "20",
+                fee: 2_020_000n,
+            },
         ] as const;
-        for (const { token, to, chain, amountText, fee } of cases) {
-            const funded = { ...token, balance: 1_000_000_000n };
+        for (const { token, to, picked, chain, amountText, fee } of cases) {
+            const form = {
+                token: { ...token, balance: 1_000_000_000n },
+                to,
+                pickedChain: picked,
+                amountText,
+                max: false,
+            };
             const amount = amountUnits(amountText, token.decimals);
-            const shown = check({ token: funded, to, chain, amountText, minters });
-            expect(shown).toEqual({
+            expect(sendChain(token, picked)).toBe(chain);
+            expect(sendCheck({ ...form, minters })).toEqual({
                 cta: { kind: "send", amount },
                 fee: cost + fee,
                 total: amount + cost,
             });
             // what's shown is what's sent
             const address = to.kind === "address" ? to.address : "";
-            const network = sendNetwork(sendRoute(token, to), chain);
             expect(
-                sendPlan({ amountText, max: false, to: address, network }, token, 0n, minters),
+                sendPlan(sendRequest(form), form.token, form.token.balance, minters),
             ).toMatchObject({
                 kind: "withdraw",
                 to: address,
@@ -376,13 +404,15 @@ describe("Send's button", () => {
     });
 
     test("#11021 invariant 3: it waits for the minter, and under its minimum can't go", () => {
-        for (const [token, to, chain, under, minimum] of [
+        for (const [token, to, pickedChain, under, minimum] of [
             [sol, solana, undefined, "0.009", 10_000_000n],
             [usdc, evm, BASE_NETWORK, "0.4", 500_000n],
             [usdc, evm, ETHEREUM_NETWORK, "0.4", 5_000_000n],
         ] as const) {
-            expect(check({ token, to, chain, amountText: "0.5" }).cta.kind).toBe("waiting_fee");
-            expect(check({ token, to, chain, amountText: under, minters }).cta).toEqual({
+            expect(check({ token, to, pickedChain, amountText: "0.5" }).cta.kind).toBe(
+                "waiting_fee",
+            );
+            expect(check({ token, to, pickedChain, amountText: under, minters }).cta).toEqual({
                 kind: "too_small",
                 minimum,
             });

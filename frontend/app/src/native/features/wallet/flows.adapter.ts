@@ -7,11 +7,13 @@ import { checkRecipientAddress } from "@src/logic/wallet/addressBook";
 import {
     amountUnits,
     chainRoutes,
+    oneSecChains,
     sendCost,
     sendMinimum,
     type Minters,
     type SendToken,
 } from "@src/logic/wallet/walletSend";
+import type { WalletSendRequest } from "@src/logic/wallet/walletSendFlow";
 import { addressNetwork } from "@src/utils/cryptoAddress";
 import {
     addressNetworkName,
@@ -167,11 +169,9 @@ export function sendRoute(token: Pick<SendToken, "ledger">, to: SendTo): SendRou
     }
 }
 
-/**
- * The network Send asks for (walletSend's SendRequest): "btc" for Bitcoin's own, "sol" for
- * Solana's, the chain for an EVM address, else the ledger's.
- */
-export function sendNetwork(route: SendRoute, chain: EvmChain | undefined): string {
+// The network Send asks for (walletSend's SendRequest): "btc" for Bitcoin's own, "sol" for
+// Solana's, the chain for an EVM address, else the ledger's.
+function sendNetwork(route: SendRoute, chain: EvmChain | undefined): string {
     switch (route) {
         case "btc":
         case "sol":
@@ -194,6 +194,40 @@ export function sendNetworkName(route: SendRoute, chain: EvmChain | undefined): 
         default:
             return undefined;
     }
+}
+
+/** The EVM chain an EVM address is sent to on, and shown: the one picked, else the token's first. */
+export function sendChain(
+    token: Parameters<typeof oneSecChains>[0],
+    picked: EvmChain | undefined,
+): EvmChain | undefined {
+    const chains = oneSecChains(token);
+    return chains.find((c) => c === picked) ?? chains[0];
+}
+
+/** Send's form, once it has a token and a recipient. */
+export type SendForm = {
+    token: SendFlowToken;
+    to: SendTo;
+    /** The EVM chain picked, if one has been (sendChain). */
+    pickedChain: EvmChain | undefined;
+    amountText: string;
+    max: boolean;
+    memo?: string;
+};
+
+/** The send the form asks for: what its button is checked against, and what's sent. */
+export function sendRequest(form: SendForm): WalletSendRequest {
+    const { token, to } = form;
+    const person = to.kind === "person";
+    return {
+        amountText: form.amountText,
+        max: form.max,
+        userId: person ? to.userId : undefined,
+        to: person ? to.userId : to.address,
+        network: sendNetwork(sendRoute(token, to), sendChain(token, form.pickedChain)),
+        memo: person ? form.memo?.trim() : undefined,
+    };
 }
 
 // what the minter a send goes through takes from what arrives; nothing where there's none
@@ -312,39 +346,27 @@ export function sendCtaLabel(
  * under the least a send may be (sendMinimum: ten fees to a person, or the minter's minimum) can't
  * go, as sendPlan refuses it.
  */
-export function sendCheck(input: {
-    token: SendFlowToken | undefined;
-    to: SendTo | undefined;
-    /** The EVM chain picked, for an EVM address. */
-    chain: EvmChain | undefined;
-    amountText: string;
-    max: boolean;
-    minters: Minters;
-}): { cta: SendCta; fee: bigint | undefined; total: bigint | undefined } {
+export function sendCheck(
+    input: Omit<SendForm, "token" | "to" | "memo"> & {
+        token: SendFlowToken | undefined;
+        to: SendTo | undefined;
+        minters: Minters;
+    },
+): { cta: SendCta; fee: bigint | undefined; total: bigint | undefined } {
     const { token, to, minters } = input;
     if (token === undefined)
         return { cta: { kind: "choose_token" }, fee: undefined, total: undefined };
     if (to === undefined)
         return { cta: { kind: "choose_recipient" }, fee: undefined, total: undefined };
     const route = sendRoute(token, to);
-    const network = sendNetwork(route, input.chain);
-    const minimum = sendMinimum(
-        {
-            amountText: input.amountText,
-            max: input.max,
-            userId: to.kind === "person" ? to.userId : undefined,
-            to: to.kind === "person" ? to.userId : to.address,
-            network,
-        },
-        token,
-        minters,
-    );
+    const request = sendRequest({ ...input, token, to });
+    const minimum = sendMinimum(request, token, minters);
     if (minimum === undefined) {
         return { cta: { kind: "waiting_fee" }, fee: undefined, total: undefined };
     }
     const cost = sendCost(token, route);
     const amount = input.max ? token.balance - cost : amountUnits(input.amountText, token.decimals);
-    const fee = cost + minterFee(token, route, network, amount > 0n ? amount : 0n, minters);
+    const fee = cost + minterFee(token, route, request.network, amount > 0n ? amount : 0n, minters);
     if (amount <= 0n) {
         return {
             cta: input.max ? { kind: "over_balance" } : { kind: "enter_amount" },

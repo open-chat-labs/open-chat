@@ -65,8 +65,9 @@
         sendAvailable,
         sendCheck,
         sendCtaLabel,
-        sendNetwork,
+        sendChain,
         sendNetworkName,
+        sendRequest,
         sendRoute,
         shortAddress,
         tokenFace,
@@ -136,11 +137,10 @@
     });
 
     const route = $derived(token === undefined || to === undefined ? undefined : sendRoute(token, to));
-    // the EVM chain an EVM address is sent to on: the one picked, else the token's first
     let pickedChain = $state<EvmChain>();
-    const chain = $derived(chains.find((c) => c === pickedChain) ?? chains[0]);
+    const chain = $derived(details === undefined ? undefined : sendChain(details, pickedChain));
     const networkName = $derived(route === undefined ? undefined : sendNetworkName(route, chain));
-    const check = $derived(sendCheck({ token, to, chain, amountText, max, minters }));
+    const check = $derived(sendCheck({ token, to, pickedChain, amountText, max, minters }));
 
     const amountOf = (units: bigint) =>
         token === undefined ? "" : `${formatTokens(units, token.decimals)} ${token.symbol}`;
@@ -323,14 +323,7 @@
                 client,
                 details,
                 details.balance,
-                {
-                    amountText,
-                    max,
-                    userId: person ? recipient.userId : undefined,
-                    to: person ? recipient.userId : recipient.address,
-                    network: sendNetwork(route, chain),
-                    memo: person ? memo.trim() : undefined,
-                },
+                sendRequest({ token: details, to: recipient, pickedChain, amountText, max, memo }),
                 minters,
             ),
             pinNumberRequiredStore.value !== false,
