@@ -149,3 +149,21 @@ test("a photo reaches the other person with its caption", async ({ pair }) => {
     // the photo is the tile's background; the tile opens it
     await expect(messageRow(b, caption).getByRole("button", { name: /^Open image/ })).toBeVisible();
 });
+
+test("an emoji suggested for the name being typed goes in the message", async ({ pair }) => {
+    const { a, b, idA, idB } = pair;
+    const tail = unique("thanks");
+    await openDirectChat(a, idB);
+    await composer(a).fill("");
+    await composer(a).pressSequentially(`${tail} :thumbsu`);
+    await a.page
+        .getByRole("listbox", { name: "Emoji" })
+        .getByRole("option", { name: /thumbs ?up/i })
+        .first()
+        .click();
+    await submit(a);
+
+    await openDirectChat(b, idA);
+    await expect(messageRow(b, tail)).toContainText("\u{1F44D}");
+    await expect(messageRow(b, tail)).not.toContainText(":thumbsu");
+});

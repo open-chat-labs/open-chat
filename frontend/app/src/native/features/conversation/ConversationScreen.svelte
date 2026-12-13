@@ -1793,6 +1793,8 @@
                             {overlays}
                             onDiamond={() => context.push(DIAMOND_SCREEN)}
                             onBuild={build}
+                            onWebhook={(chatId) =>
+                                context.push({ kind: "webhook", chatId, webhookId: undefined })}
                             onJump={jumpTo}
                             onToastFloor={(px) => (toastFloor = px)}
                             thread={rootIndex === undefined || root === undefined
