@@ -2015,6 +2015,7 @@
     "messageDeletedByOpenChatBot": "Diese Nachricht wurde zuerst von einem OpenChat-Benutzer gemeldet, dann an [Modclub]({modclub}) gesendet, wo entschieden wurde, dass die Nachricht gegen eine [Plattformregel]({rules}) verstieß, und schließlich von {username} am {xyz gelöscht }",
     "messages": "Mitteilungen",
     "messageUrlCopiedToClipboard": "Nachrichten-URL in die Zwischenablage kopiert!",
+    "maximumAmount": "Maximum: {amount} {symbol}",
     "minimumAmount": "Minimum: {amount} {symbol}",
     "minutes": "Protokoll",
     "moderationReport": {
@@ -3485,6 +3486,7 @@
             "max": "Max",
             "overBalance": "Mehr als dein Guthaben",
             "atLeast": "Mindestens {amount}",
+            "atMost": "Höchstens {amount}",
             "messageOptional": "Nachricht · optional",
             "messagePlaceholder": "Notiz für den Chat hinzufügen",
             "message": "Nachricht",

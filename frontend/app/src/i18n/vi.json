@@ -2015,6 +2015,7 @@
     "messageDeletedByOpenChatBot": "Tin nhắn này lần đầu tiên được báo cáo bởi một người dùng OpenChat, sau đó được gửi đến [Modclub]({modclub}), nơi người ta quyết định rằng tin nhắn này đã vi phạm [quy tắc nền tảng]({rules}) và cuối cùng bị xóa bởi {username} trên {xyz }",
     "messages": "Tin nhắn",
     "messageUrlCopiedToClipboard": "Đã sao chép url tin nhắn vào khay nhớ tạm!",
+    "maximumAmount": "Tối đa: {amount} {symbol}",
     "minimumAmount": "Tối thiểu: {amount} {symbol}",
     "minutes": "Phút",
     "moderationReport": {
@@ -3485,6 +3486,7 @@
             "max": "Tối đa",
             "overBalance": "Vượt quá số dư",
             "atLeast": "Ít nhất {amount}",
+            "atMost": "Nhiều nhất {amount}",
             "messageOptional": "Tin nhắn · không bắt buộc",
             "messagePlaceholder": "Thêm ghi chú cho cuộc trò chuyện",
             "message": "Tin nhắn",

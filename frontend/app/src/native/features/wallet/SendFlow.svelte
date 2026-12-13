@@ -158,6 +158,11 @@
                     text: $_("native.walletFlows.atLeast", { values: { amount: amountOf(check.cta.minimum) } }),
                     warn: true,
                 };
+            case "too_large":
+                return {
+                    text: $_("native.walletFlows.atMost", { values: { amount: amountOf(check.cta.maximum) } }),
+                    warn: true,
+                };
             default: {
                 const units = check.cta.kind === "send" ? check.cta.amount : 0n;
                 const value = (Number(units) / 10 ** token.decimals) * face.price;
@@ -348,6 +353,12 @@
                             symbol: details.symbol,
                         }),
                     ),
+                );
+                return;
+            case "too_large":
+                step = "form";
+                context.toast(
+                    $_("native.walletFlows.atMost", { values: { amount: amountOf(outcome.maximum) } }),
                 );
                 return;
             case "failed":

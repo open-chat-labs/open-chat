@@ -2015,6 +2015,7 @@
     "messageDeletedByOpenChatBot": "تم الإبلاغ عن هذه الرسالة أولاً بواسطة مستخدم OpenChat، ثم تم إرسالها إلى [Modclub]({modclub}) حيث تم تحديد أن الرسالة انتهكت [قاعدة النظام الأساسي]({rules})، وأخيرًا تم حذفها بواسطة {username} على {timestamp}",
     "messages": "رسائل",
     "messageUrlCopiedToClipboard": "تم نسخ عنوان الرسالة إلى الحافظة!",
+    "maximumAmount": "الحد الأقصى: {amount} {symbol}",
     "minimumAmount": "الحد الأدنى: {amount} {symbol}",
     "minutes": "دقائق",
     "moderationReport": {
@@ -3485,6 +3486,7 @@
             "max": "الحد الأقصى",
             "overBalance": "أكثر من رصيدك",
             "atLeast": "على الأقل {amount}",
+            "atMost": "على الأكثر {amount}",
             "messageOptional": "رسالة · اختيارية",
             "messagePlaceholder": "أضف ملاحظة للمحادثة",
             "message": "الرسالة",

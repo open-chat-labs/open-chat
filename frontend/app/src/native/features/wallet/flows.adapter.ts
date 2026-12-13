@@ -9,6 +9,7 @@ import {
     chainRoutes,
     oneSecChains,
     sendCost,
+    sendMaximum,
     sendMinimum,
     type Minters,
     type SendToken,
@@ -287,6 +288,7 @@ export type SendCta =
     | { kind: "enter_amount" }
     | { kind: "over_balance" }
     | { kind: "too_small"; minimum: bigint }
+    | { kind: "too_large"; maximum: bigint }
     | { kind: "waiting_fee" }
     | { kind: "send"; amount: bigint };
 
@@ -321,6 +323,11 @@ export function sendCtaLabel(
                 key: "native.walletFlows.atLeast",
                 values: { amount: ctx.amountOf(cta.minimum) },
             };
+        case "too_large":
+            return {
+                key: "native.walletFlows.atMost",
+                values: { amount: ctx.amountOf(cta.maximum) },
+            };
         case "waiting_fee":
             return { key: "native.walletFlows.gettingFee" };
         case "send":
@@ -343,8 +350,8 @@ export function sendCtaLabel(
  * and, through a minter (Bitcoin, Solana, oneSec's EVM chains), the minter's fee, which comes out of
  * what arrives (#10827 invariant 1); the total is what leaves the wallet, the amount and the cost on
  * top. Max sends what's left after that cost. A send through a minter waits for its answer, and one
- * under the least a send may be (sendMinimum: ten fees to a person, or the minter's minimum) can't
- * go, as sendPlan refuses it.
+ * under the least a send may be (sendMinimum: ten fees to a person, or the minter's minimum) or
+ * over the most (sendMaximum: oneSec's) can't go, as sendPlan refuses it.
  */
 export function sendCheck(
     input: Omit<SendForm, "token" | "to" | "memo"> & {
@@ -377,6 +384,10 @@ export function sendCheck(
     const total = amount + cost;
     if (total > token.balance) return { cta: { kind: "over_balance" }, fee, total };
     if (amount < minimum) return { cta: { kind: "too_small", minimum }, fee, total };
+    const maximum = sendMaximum(request, token, minters);
+    if (maximum !== undefined && amount > maximum) {
+        return { cta: { kind: "too_large", maximum }, fee, total };
+    }
     return { cta: { kind: "send", amount }, fee, total };
 }
 

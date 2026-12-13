@@ -2015,6 +2015,7 @@
     "messageDeletedByOpenChatBot": "Este mensaje fue reportado por primera vez por un usuario de OpenChat, luego enviado a [Modclub]({modclub}) donde se decidió que el mensaje infringía una [regla de plataforma]({rules}) y finalmente eliminado por {username} en {xyz }",
     "messages": "Mensajes",
     "messageUrlCopiedToClipboard": "URL del mensaje copiada al portapapeles.",
+    "maximumAmount": "Máximo: {amount} {symbol}",
     "minimumAmount": "Mínimo: {amount} {symbol}",
     "minutes": "Minutos",
     "moderationReport": {
@@ -3485,6 +3486,7 @@
             "max": "Máx.",
             "overBalance": "Más que tu saldo",
             "atLeast": "Al menos {amount}",
+            "atMost": "Como máximo {amount}",
             "messageOptional": "Mensaje · opcional",
             "messagePlaceholder": "Añade una nota para el chat",
             "message": "Mensaje",

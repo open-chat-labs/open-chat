@@ -1874,3 +1874,9 @@
 - `StreakInsuranceDialog`: with a `streak` of 0, Pay is off and says "Start a streak first" (`ui.streakInsuranceDialog.noStreak`, new). It used to offer a purchase the backend refuses. The prop's doc says so; `meta.json` updated.
 - Used by the app: the web's Streak insurance dialog.
 - Not in the design export: to take back to it.
+
+## 2026-12-13 — WalletSend: the most a send may be (#11055), by hand
+- `WalletSend`: `maximum` (optional), the counterpart of `minimum`. Over it the amount turns red and says the most you can send, and Send can't be confirmed. New string `ui.walletSend.maximumAmount`; `meta.json`.
+- `WalletMain`: `sendMaximum` passes it through; `meta.json`.
+- Used by the app: the web wallet's Send, for what oneSec takes to each EVM chain.
+- Not in the design export: to take back to it.

@@ -65,6 +65,7 @@
         chainRoutes,
         oneSecChains,
         sendCost,
+        sendMaximum,
         sendMinimum,
         type Minters,
     } from "@src/logic/wallet/walletSend";
@@ -479,25 +480,26 @@
         }));
     }
 
-    // the least Send sends (#10825 invariant 1): the minimum the plan refuses anything under
-    function sendMinimumFor(x: {
-        token: string;
-        to: string;
-        person: boolean;
-        network: string;
-    }): number {
-        const token = enhancedCryptoLookup.value.get(x.token);
-        if (token === undefined) return 0;
-        const request = {
-            amountText: "",
-            max: false,
-            userId: x.person ? x.to : undefined,
-            to: x.to,
-            network: x.network,
+    // the least Send sends (#10825 invariant 1) and the most (#11055 invariant 1): the plan refuses
+    // anything under or over them
+    type SendTarget = { token: string; to: string; person: boolean; network: string };
+    const sendLimit =
+        (limit: typeof sendMinimum) =>
+        (x: SendTarget): number | undefined => {
+            const token = enhancedCryptoLookup.value.get(x.token);
+            if (token === undefined) return undefined;
+            const request = {
+                amountText: "",
+                max: false,
+                userId: x.person ? x.to : undefined,
+                to: x.to,
+                network: x.network,
+            };
+            const units = limit(request, token, minters(token));
+            return units === undefined ? undefined : wholeTokens(units, token.decimals);
         };
-        const minimum = sendMinimum(request, token, minters(token));
-        return minimum === undefined ? 0 : wholeTokens(minimum, token.decimals);
-    }
+    const sendLeast = sendLimit(sendMinimum);
+    const sendMost = sendLimit(sendMaximum);
 
     // never the user's own wallet (worked out once per token and user), nor an account of a
     // MultiUser user id, and only on a network the send can reach (the token by its ledger: two
@@ -551,6 +553,13 @@
                     i18nKey("minimumAmount", { amount, symbol: token.symbol }),
                 );
                 throw new Error("under the minimum");
+            }
+            case "too_large": {
+                const amount = formatTokens(answer.maximum, token.decimals);
+                toastStore.showFailureToast(
+                    i18nKey("maximumAmount", { amount, symbol: token.symbol }),
+                );
+                throw new Error("over the maximum");
             }
             case "sent": {
                 const blockIndex = answer.blockIndex;
@@ -800,7 +809,8 @@
     sendHostPin
     {checkAddress}
     chainRoutes={sendRoutes}
-    sendMinimum={sendMinimumFor}
+    sendMinimum={(x) => sendLeast(x) ?? 0}
+    sendMaximum={sendMost}
     sendAddressMemo={false}
     onSent={send}
     onMessage={openDm}

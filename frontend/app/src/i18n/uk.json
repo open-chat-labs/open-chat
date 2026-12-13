@@ -2015,6 +2015,7 @@
     "messageDeletedByOpenChatBot": "Про це повідомлення спочатку повідомив користувач OpenChat, потім було надіслано до [Modclub]({modclub}), де було вирішено, що повідомлення порушує [правило платформи]({rules}), і зрештою видалено {username} {xyz }",
     "messages": "Повідомлення",
     "messageUrlCopiedToClipboard": "URL-адресу повідомлення скопійовано в буфер обміну!",
+    "maximumAmount": "Максимум: {amount} {symbol}",
     "minimumAmount": "Мінімум: {amount} {symbol}",
     "minutes": "хвилин",
     "moderationReport": {
@@ -3485,6 +3486,7 @@
             "max": "Макс.",
             "overBalance": "Більше за ваш баланс",
             "atLeast": "Щонайменше {amount}",
+            "atMost": "Щонайбільше {amount}",
             "messageOptional": "Повідомлення · необов'язково",
             "messagePlaceholder": "Додайте нотатку для чату",
             "message": "Повідомлення",

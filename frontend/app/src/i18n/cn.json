@@ -2015,6 +2015,7 @@
     "messageDeletedByOpenChatBot": "此消息首先由 OpenChat 用户报告，然后发送到 [Modclub]({modclub})，在那里，该消息被判定违反了 [平台规则]({rules})，最后被 {username} 在 {timestamp} 上删除}",
     "messages": "消息",
     "messageUrlCopiedToClipboard": "消息网址已复制到剪贴板！",
+    "maximumAmount": "最大值：{amount} {symbol}",
     "minimumAmount": "最小值：{amount} {symbol}",
     "minutes": "分钟",
     "moderationReport": {
@@ -3485,6 +3486,7 @@
             "max": "最大",
             "overBalance": "超过你的余额",
             "atLeast": "至少 {amount}",
+            "atMost": "最多 {amount}",
             "messageOptional": "留言 · 可选",
             "messagePlaceholder": "为聊天添加备注",
             "message": "留言",

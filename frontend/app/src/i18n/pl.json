@@ -2015,6 +2015,7 @@
     "messageDeletedByOpenChatBot": "Ta wiadomość została najpierw zgłoszona przez użytkownika OpenChat, następnie wysłana do [Modclub]({modclub}), gdzie zdecydowano, że wiadomość złamała [zasadę platformy]({rules}), a ostatecznie usunięta przez {username} w dniu {xyz }",
     "messages": "Wiadomości",
     "messageUrlCopiedToClipboard": "Adres URL wiadomości skopiowany do schowka!",
+    "maximumAmount": "Maksimum: {amount} {symbol}",
     "minimumAmount": "Minimum: {amount} {symbol}",
     "minutes": "Minuty",
     "moderationReport": {
@@ -3485,6 +3486,7 @@
             "max": "Maks.",
             "overBalance": "Więcej niż saldo",
             "atLeast": "Co najmniej {amount}",
+            "atMost": "Co najwyżej {amount}",
             "messageOptional": "Wiadomość · opcjonalnie",
             "messagePlaceholder": "Dodaj notatkę do czatu",
             "message": "Wiadomość",
