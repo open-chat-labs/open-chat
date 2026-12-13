@@ -3,6 +3,9 @@
 
 const THREAD = "a reply in a thread reaches the message's author, counted on its replies link";
 
+const LIST_MENU =
+    "a thread is marked read, then unfollowed, from its row in the list of threads";
+
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -100,19 +103,13 @@ export const rows = [
             "components/home/thread/ThreadPreview.svelte:130",
             "components_mobile/home/thread/ThreadPreview.svelte:149",
         ],
-        desktop: {
-            untested: "built: web/features/thread/ThreadListScreen.svelte (a thread's menu)",
-        },
-        mobile: { missing: "#11025" },
+        ...both(LIST_MENU),
     },
     {
         id: "thread-list-mark-read",
         capability: "Mark a thread read from its row in the list",
         legacy: ["components_mobile/home/thread/ThreadPreview.svelte:152"],
-        desktop: {
-            untested: "built: web/features/thread/ThreadListScreen.svelte (a thread's menu)",
-        },
-        mobile: { missing: "#11025" },
+        ...both(LIST_MENU),
     },
     {
         id: "thread-typing",

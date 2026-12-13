@@ -1,4 +1,4 @@
-import { balanceGate, diamondGate, paymentGate } from "../fixtures/gates";
+import { allOf, balanceGate, diamondGate, paymentGate } from "../fixtures/gates";
 import { createPublicGroup } from "../fixtures/groups";
 import { composer } from "../fixtures/messages";
 import { fundIcp, icpBalance } from "../fixtures/money";
@@ -100,5 +100,51 @@ test("a token balance gate refuses someone short of it, and admits them once the
     await fundIcp(joiner, 3);
     await openGroup(joiner, groupId);
     await joinButton(joiner, name).click();
+    await expect(composer(joiner)).toBeVisible();
+});
+
+// #11038: v3 mobile's sheet offers the wallet's Receive; desktop's dialog has the address in it
+test("a payment the wallet can't cover, or that leaves a balance gate short, holds the join until topped up", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    // their own person, holding nothing yet
+    const joiner = await users.signedIn("short");
+    const { page } = joiner;
+    const mobile = joiner.tree === "mobile";
+    const name = unique("pay and hold");
+    const groupId = await createPublicGroup(owner, name, allOf(paymentGate(1), balanceGate(2)));
+    const action = joinAction(joiner, name);
+    const held = async () => {
+        if (mobile) await expect(action).toBeDisabled();
+        else await expect(action).toHaveAttribute("aria-disabled", "true");
+    };
+    const topUp = mobile
+        ? requirements(joiner, name).getByRole("button", { name: "Receive ICP" })
+        : requirements(joiner, name).getByRole("button", { name: "Copy wallet address" });
+
+    await openGroup(joiner, groupId);
+    await joinButton(joiner, name).click();
+    await held();
+    await expect(topUp).toHaveCount(2);
+    if (mobile) {
+        await topUp.first().click();
+        await expect(page.getByRole("button", { name: /^ICP Internet Computer/ })).toBeVisible();
+        await page.getByRole("button", { name: "Back" }).last().click();
+        // back on what's being joined
+        await expect(joinButton(joiner, name)).toBeVisible();
+    }
+
+    // enough for either, not for both
+    await fundIcp(joiner, 2.5);
+    await openGroup(joiner, groupId);
+    await joinButton(joiner, name).click();
+    await held();
+    await expect(topUp).toHaveCount(1);
+
+    await fundIcp(joiner, 1);
+    await openGroup(joiner, groupId);
+    await joinButton(joiner, name).click();
+    await action.click();
     await expect(composer(joiner)).toBeVisible();
 });

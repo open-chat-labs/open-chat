@@ -15,6 +15,13 @@ export const paymentGate = (icp: number) => ({
     fee: ICP_FEE,
 });
 
+/** Meet every one of `gates`. */
+export const allOf = (...gates: Record<string, unknown>[]) => ({
+    kind: "composite_gate",
+    operator: "and",
+    gates,
+});
+
 /** Hold at least `icp` to join. */
 export const balanceGate = (icp: number) => ({
     kind: "token_balance_gate",

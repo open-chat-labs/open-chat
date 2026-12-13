@@ -4,8 +4,9 @@
      keyboard's space kept, as an empty panel, while it's down for a message's menu), with the
      chat's draft (its text, the reply or edit a swipe set, a file attached), the photos and videos
      picked (MediaPicks: the attach panel's selection, live in the composer), @mentions, a voice
-     message, the emoji panel's custom emoji (one from a pack not bought yet offers the pack first:
-     PremiumItemSheet), and the
+     message, the emoji panel's custom emoji and those suggested for a ":name" typed (one from a
+     pack not bought yet offers the pack first: PremiumItemSheet), the bot commands a "/" at the
+     start of the text lists (one short of arguments asks for them: BotCommandSheet), and the
      notice over it (the throttle, a video being prepared); where the reader can't send, the old
      footer's reason instead. Its operations are the shared ones the web's composer uses
      (logic/composer, logic/conversation/draftActions, the client's sends). A part of the
@@ -17,10 +18,13 @@
         anonUserStore,
         audioRecordingMimeType,
         blockedUsersStore,
+        botCommandFailure,
         botState,
+        chatIdentifiersEqual,
         cryptoLookup,
         currentUserIdStore,
         customEmojis,
+        directChatBotsStore,
         exchangeRatesLookupStore,
         isDiamondStore,
         localUpdates,
@@ -29,34 +33,47 @@
         messagePermissionsForSelectedChatStore,
         pinNumberRequiredStore,
         premiumItemsStore,
+        selectedChatBotsStore,
         selectedChatDraftMessageStore,
         selectedThreadDraftMessageStore,
         selectedChatMembersStore,
         selectedChatRecipientStore,
         usersLoadingStore,
+        selectedCommunityBotsStore,
         selectedCommunityMembersStore,
         selectedCommunitySummaryStore,
         selectedCommunityUserGroupsStore,
+        subscribe,
         suspendedUserStore,
         threadPermissionsForSelectedChatStore,
         throttleDeadline,
         videoProcessingProgress,
         ownUserAvatarUrl,
         type AttachmentContent,
+        type BotCommandResult,
         type ChatSummary,
+        type FlattenedCommand,
         type GiphyContent,
         type LazyFile,
         type MessageContext,
+        type MultiUserChatIdentifier,
         type OpenChat,
         type PremiumItem,
     } from "@client";
     import { interpolateNewUi } from "@i18n/i18n";
     import Banner from "@openchat/ui/src/lib/components/Banner.svelte";
     import MessageComposer from "@openchat/ui/src/lib/components/MessageComposer.svelte";
-    import type { ComposerEditorArgs, PickerEmojiItem } from "@openchat/ui/src/lib/types";
+    import type {
+        ComposerEditor,
+        ComposerEditorArgs,
+        PickerEmojiItem,
+    } from "@openchat/ui/src/lib/types";
     import ComposerRichText from "@src/core/richText/ComposerRichText.svelte";
     import { mentionedUsers, pickedMention } from "@src/core/richText/composerEditor";
     import { RichTextEditorLoad } from "@src/core/richText/richTextEditorLoad.svelte";
+    import { carriesOutCommand } from "@src/logic/bots/builtInCommands";
+    import { CommandPicker } from "@src/logic/bots/commandPicker.svelte";
+    import { composerCommand, pickComposerCommand } from "@src/logic/bots/composerCommand";
     import {
         attachRefusal,
         canAttachNow,
@@ -94,7 +111,9 @@
     import { stagedSwapOffer } from "@src/logic/builders/swap";
     import { stagedTransfer } from "@src/logic/builders/transfer";
     import { customEmojiPacks } from "@src/logic/composer/customEmoji";
-    import { pickedReaction } from "@src/logic/composer/emojiPicker.svelte";
+    import { composerEmojiSuggestions } from "@src/logic/composer/composerEmoji";
+    import { EmojiPickerEmoji, pickedReaction } from "@src/logic/composer/emojiPicker.svelte";
+    import { EmojiSuggestions } from "@src/logic/composer/emojiSuggestions.svelte";
     import {
         leftMedia,
         MAX_MEDIA,
@@ -131,6 +150,7 @@
     import JoinBar from "../join/JoinBar.svelte";
     import PremiumItemSheet from "../you/PremiumItemSheet.svelte";
     import AttachPanel, { type RecentItem } from "./AttachPanel.svelte";
+    import BotCommandSheet from "./BotCommandSheet.svelte";
     import EmojiPanel from "./EmojiPanel.svelte";
     import { HeldWhileLeaving } from "./heldWhileLeaving";
     import KeyboardPanel from "./KeyboardPanel.svelte";
@@ -161,6 +181,8 @@
         onDiamond: () => void;
         /** A builder picked from the attach panel (a poll, a prize …), or the chip's Edit. */
         onBuild: (builder: ComposerBuilder, start?: BuilderStart) => void;
+        /** The /register_webhook command: registering one, for this group or channel. */
+        onWebhook: (chatId: MultiUserChatIdentifier) => void;
         /** Goes to a message in the list (the one replied to or edited). */
         onJump: (index: number) => void;
         /**
@@ -186,6 +208,7 @@
         overlays,
         onDiamond,
         onBuild,
+        onWebhook,
         onJump,
         onToastFloor,
         thread,
@@ -405,6 +428,86 @@
     });
     const mentions = $derived(
         mentionCandidates.map((candidate) => composerMention(candidate, ownUserAvatarUrl)),
+    );
+
+    // bot commands: a "/" at the start of the composer's text lists those the reader may run here
+    // (CommandPicker, logic/bots), of the built-in ones those the new trees carry out; a pick runs
+    // it, or asks for its arguments first (BotCommandSheet), as the web's does.
+    // TODO(design): neither is in the design
+    const commandPicker = new CommandPicker(client);
+    $effect(() => () => commandPicker.cancel());
+    useOverlay(
+        untrack(() => overlays),
+        () => commandPicker.form !== undefined,
+        () => commandPicker.cancel(),
+    );
+    let commandQuery = $state<string>();
+
+    function commandQueried(query: string | undefined) {
+        commandQuery = query;
+        commandPicker.typed(query);
+    }
+
+    // the bots installed where the command would run (a channel's are its community's)
+    const installedBots = $derived(
+        chat.id.kind === "channel"
+            ? $selectedCommunityBotsStore
+            : chat.id.kind === "direct_chat"
+              ? $directChatBotsStore
+              : $selectedChatBotsStore,
+    );
+    const offeredCommands = $derived.by((): FlattenedCommand[] => {
+        if (commandQuery === undefined) return [];
+        return commandPicker.offered(
+            {
+                chatKind: chat.id.kind,
+                chat,
+                directBotId: client.directChatWithBot(chat),
+                permitted,
+                installedBots,
+            },
+            (c) => carriesOutCommand(c.name, builders),
+        );
+    });
+    const commands = $derived(offeredCommands.map((c) => composerCommand(c, (key) => $_(key))));
+
+    // a command that failed says so
+    async function reportCommand(result: Promise<BotCommandResult>) {
+        const failure = botCommandFailure(await result);
+        if (failure !== undefined) toast(interpolateNewUi($_, failure));
+    }
+
+    // The built-in commands' own screens, for one run from this composer: the client publishes what
+    // the old trees open for each. A webhook's event names only the chat, and the chat's composer
+    // stays mounted under its thread's, so the one that ran it answers. The amount and token typed
+    // after /crypto aren't put in the builder, as on the web (#11013)
+    let webhookAsked = false;
+    function pickCommand(key: string): Promise<boolean> {
+        webhookAsked = key === "openchat/register_webhook";
+        return pickComposerCommand(
+            commandPicker,
+            context,
+            offeredCommands,
+            key,
+            (result) => void reportCommand(result),
+        );
+    }
+    $effect(() =>
+        subscribe("createPoll", (at) => {
+            if (messageContextsEqual(at, context)) build("poll");
+        }),
+    );
+    $effect(() =>
+        subscribe("tokenTransfer", ({ context: at }) => {
+            if (messageContextsEqual(at, context)) build("crypto");
+        }),
+    );
+    $effect(() =>
+        subscribe("registerWebhook", (group) => {
+            if (!webhookAsked || !chatIdentifiersEqual(group.id, chat.id)) return;
+            webhookAsked = false;
+            onWebhook(group.id);
+        }),
     );
 
     // the rich-text editor in the composer's text box, once its chunk is here (warmed by App)
@@ -633,7 +736,7 @@
     // composer), then goes in once it's paid for. Nothing else checks the pack is owned, so this
     // goes by the reaction sheet's rule (pickedReaction): locked, it's offered, never used
     const emojiPacks = $derived(customEmojiPacks(customEmojis, $premiumItemsStore));
-    let buyingEmoji = $state<{ emoji: CustomPick; item: PremiumItem }>();
+    let buyingEmoji = $state<{ emoji: CustomPick; item: PremiumItem; suggested: boolean }>();
     useOverlay(
         untrack(() => overlays),
         () => buyingEmoji !== undefined,
@@ -646,14 +749,52 @@
 
     function customEmoji(emoji: CustomPick) {
         const picked = pickedReaction(emoji, customEmojis);
-        if (picked.kind === "buy") buyingEmoji = { emoji, item: picked.item };
-        else if (picked.kind === "react") putIn(emoji);
+        if (picked.kind === "buy") {
+            buyingEmoji = { emoji, item: picked.item, suggested: false };
+        } else if (picked.kind === "react") putIn(emoji);
     }
 
     function boughtEmoji() {
         const bought = buyingEmoji;
         buyingEmoji = undefined;
-        if (bought !== undefined) putIn({ ...bought.emoji, locked: false });
+        if (bought === undefined) return;
+        // one suggested goes in the ":name"'s place
+        if (bought.suggested && textEditor?.pickEmoji !== undefined) {
+            textEditor.pickEmoji({ kind: "image", code: bought.emoji.code });
+        } else putIn({ ...bought.emoji, locked: false });
+    }
+
+    // the emoji suggested for the ":name" being typed, found as each name comes (the web's); one
+    // picked goes to the front of Recent, as the panel's do
+    const suggestions = new EmojiSuggestions();
+    $effect(() => () => suggestions.dispose());
+    const emojiSuggestions = $derived(
+        composerEmojiSuggestions(suggestions.found, emojiPacks, (chit) =>
+            $_("premiumItem.priceTooltip", { values: { price: chit.toLocaleString() } }),
+        ),
+    );
+    const pickerEmoji = new EmojiPickerEmoji(untrack(() => me));
+    $effect(() => () => pickerEmoji.dispose());
+
+    function lockedSuggestion(emoji: CustomPick) {
+        const picked = pickedReaction(emoji, customEmojis);
+        if (picked.kind === "buy") buyingEmoji = { emoji, item: picked.item, suggested: true };
+    }
+
+    // the editor in the text box, while it's there, for an emoji suggested and bought to go in
+    let textEditor: ComposerEditor | undefined;
+    function withEditorHandle(args: ComposerEditorArgs): ComposerEditorArgs {
+        return {
+            ...args,
+            register: (ed) => {
+                textEditor = ed;
+                const unregister = args.register(ed);
+                return () => {
+                    if (textEditor === ed) textEditor = undefined;
+                    unregister();
+                };
+            },
+        };
     }
 
     // a GIF is sent as it's tapped, as a reply to the draft's reply, and the panel goes (07);
@@ -861,6 +1002,13 @@
             onVoiceActive={(active) => (voiceActive = active)}
             onMentionQuery={mentionQueried}
             {mentions}
+            onCommandQuery={commandQueried}
+            {commands}
+            onPickCommand={(command) => pickCommand(command.key)}
+            onEmojiQuery={(query) => void suggestions.search(query)}
+            {emojiSuggestions}
+            onEmojiPicked={(item) => pickerEmoji.picked(item)}
+            onLockedEmoji={lockedSuggestion}
             plusPlacement={placement.plus}
             emojiPlacement={placement.emoji}
             onPlus={canPlus ? () => toggle("attach") : undefined}
@@ -875,7 +1023,7 @@
             {#if richText.component !== undefined}
                 <ComposerRichText
                     Editor={richText.component}
-                    {args}
+                    args={withEditorHandle(args)}
                     resolveMention={(mention) => pickedMention(mentionCandidates, mention)} />
             {/if}
         {/snippet}
@@ -904,6 +1052,11 @@
         onUse={boughtEmoji}
         onFailed={toast}
         onClose={() => (buyingEmoji = undefined)} />
+    <BotCommandSheet
+        picker={commandPicker}
+        {me}
+        userName={(userId) => ctx.userName(userId)}
+        onSent={(result) => void reportCommand(result)} />
 {/if}
 
 <!-- under the composer: the safe area, or the keyboard or a panel in its place -->

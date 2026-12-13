@@ -170,8 +170,9 @@
     import InviteQrCode from "../profile/InviteQrCode.svelte";
     import { EmojiPickerEmoji, pickedReaction } from "@src/logic/composer/emojiPicker.svelte";
     import { reactedWith } from "@src/utils/emojis";
+    import { carriesOutCommand } from "@src/logic/bots/builtInCommands";
     import { CommandPicker } from "@src/logic/bots/commandPicker.svelte";
-    import { commandKey, composerCommand } from "@src/logic/bots/composerCommand";
+    import { composerCommand, pickComposerCommand } from "@src/logic/bots/composerCommand";
     import {
         attachRefusal,
         canAttachNow,
@@ -325,7 +326,6 @@
     import MediaViewer from "@src/core/MediaViewer.svelte";
     import ConfirmDialog from "./ConfirmDialog.svelte";
     import BotCommandDialog from "./BotCommandDialog.svelte";
-    import { carriesOutCommand } from "./botCommands";
     import ProposalSummaryDialog from "./ProposalSummaryDialog.svelte";
     import ProposalVoteDialog from "./ProposalVoteDialog.svelte";
     import {
@@ -900,20 +900,14 @@
 
     // resolves true once the command is on its way (the composer's text goes), false if it's
     // dropped
-    async function pickCommand(context: MessageContext, picked: ComposerCommand): Promise<boolean> {
-        const offered = offeredCommands;
-        const command = offered.find((c) => commandKey(c) === picked.key);
-        if (command === undefined) return false;
-        const pick = await commandPicker.pick(context, offered, command);
-        switch (pick.kind) {
-            case "sent":
-                void reportCommand(pick.result);
-                return true;
-            case "needs_args":
-                return pick.sent;
-            case "gone":
-                return false;
-        }
+    function pickCommand(context: MessageContext, picked: ComposerCommand): Promise<boolean> {
+        return pickComposerCommand(
+            commandPicker,
+            context,
+            offeredCommands,
+            picked.key,
+            (result) => void reportCommand(result),
+        );
     }
 
     // a command that failed says so, as the old trees' toasts do
