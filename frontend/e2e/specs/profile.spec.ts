@@ -1,4 +1,4 @@
-import { groupOfTwo } from "../fixtures/groups";
+import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
 import { expectMessage, sendText } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import { openDirectChat, openGroup } from "../fixtures/routes";
@@ -97,4 +97,37 @@ test("a new photo shows on your messages in a group and in your DM's header @mob
     await expect(
         b.page.getByRole("button", { name: "Contact details" }).locator(photo),
     ).toBeVisible({ timeout: 90_000 });
+});
+
+test("your own profile card leads to your settings, where the language picked is kept", async ({
+    users,
+}) => {
+    // their own person: the language would change every label other specs look for
+    const a = await users.signedIn("a");
+    const id = (await userIdOf(a)) as string;
+    await openGroup(a, await createPrivateGroup(a, unique("Language"), []));
+    // a mention is sent as the user's id
+    await sendText(a, `@UserId(${id}) it's me`);
+    await a.page.locator(`profile-link[user-id="${id}"]`).last().click();
+
+    if (a.tree === "desktop") {
+        await a.page.getByRole("button", { name: "Edit profile" }).click();
+        await a.page.getByRole("button", { name: "Appearance", exact: true }).click();
+        await a.page.getByRole("combobox", { name: "Language" }).selectOption("fr");
+        await expect(a.page.getByRole("combobox", { name: "Langue" })).toHaveValue("fr");
+    } else {
+        await a.page.getByRole("button", { name: "Profile", exact: true }).click();
+        await expect(a.page).toHaveURL(/\/profile_summary$/);
+        await a.page.getByRole("button", { name: /^Appearance/ }).click();
+        await a.page.getByRole("button", { name: /^Language/ }).click();
+        await a.page.getByRole("radio", { name: /Français/ }).click();
+        await expect(a.page.getByRole("button", { name: /^Langue.*Français/ })).toBeVisible();
+    }
+
+    await a.page.goto("/");
+    await expect(
+        a.tree === "desktop"
+            ? a.page.getByRole("button", { name: "Portefeuille" })
+            : a.page.getByRole("tab", { name: "Vous" }),
+    ).toBeVisible();
 });

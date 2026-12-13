@@ -6,6 +6,9 @@
 
 const NAME = "a new display name reaches the people you chat with";
 
+const OWN_CARD =
+    "your own profile card leads to your settings, where the language picked is kept";
+
 const SUSPEND =
     "someone a moderator suspends can't send, is told why, and can ask for a human review @desktop-only";
 
@@ -140,8 +143,7 @@ export const rows = [
             "components/home/profile/ViewUserProfileModal.svelte:150",
             "components_mobile/home/profile/ViewUserProfileModal.svelte:116",
         ],
-        desktop: { untested: "built: web/features/user/UserDialogScreen.svelte" },
-        mobile: { missing: "#11028" },
+        ...both(OWN_CARD),
     },
     {
         id: "profile-stats",
@@ -218,10 +220,7 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:410",
             "components_mobile/home/user_profile/Appearance.svelte:82",
         ],
-        desktop: {
-            untested: "built: web/features/profile/ProfileDialogScreen.svelte (onLanguage)",
-        },
-        mobile: { missing: "#11028" },
+        ...both(OWN_CARD),
     },
     {
         id: "profile-keys",
