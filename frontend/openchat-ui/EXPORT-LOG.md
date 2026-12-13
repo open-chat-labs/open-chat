@@ -1809,6 +1809,10 @@
 - Used by the app: the web's sign-in and sign-up dialog.
 - Not in the design export: to take back to it.
 
+## 2026-12-13 — NativeAlert: `confirmDisabled` (#11018), by hand
+- `NativeAlert`: `confirmDisabled` (new, false by default): the confirm button waits while the dismiss button still works, unlike `busy`, which holds both. `meta.json` updated.
+- Used by the app: the native swap offer's Accept, while the wallet's balance is read.
+
 ## 2026-12-08 — WalletMain: Send to a saved recipient in an empty wallet (#10904), by hand
 - `WalletMain`: a saved recipient's Send, in a wallet that holds nothing, opened `WalletSend` with no token it could send, which shows only its header: a blank pane. It asks which token instead (Send's picker, "Nothing to pick" in an empty wallet), as Send without a token does, and the token picked opens Send to the recipient's address (so balances still loading lose nothing). A wallet holding anything opens Send as before.
 - `lib/wallet.ts`: `recipientSendOpensForm` (specced), the decision; `pickedFlow` takes the picker's `address` (specced), kept for a Send.

@@ -73,12 +73,8 @@
         selectedCommunityUserGroupsStore,
         selectedThreadDraftMessageStore,
         suspendedUserStore,
-        swapActions,
         ownGroupAvatarUrl,
         ownUserAvatarUrl,
-        swapFailureMessage,
-        swapLeg,
-        swapTokens,
         swapOfferStep,
         threadEventsStore,
         threadOpenStore,
@@ -114,7 +110,6 @@
         type PollContent,
         type ProposalContent,
         type ToastPanel,
-        type TokenInfo,
         proposalTopicsStore,
         proposalVotesStore,
         dailyPuzzleStore,
@@ -310,7 +305,7 @@
     import { observeRead } from "@src/core/observeRead";
     import { stickyDateTop } from "@src/core/stickyDateTop";
     import { pollVotesList, votePoll } from "@src/logic/conversation/pollVote";
-    import { swapProgress, swapTimeline, withoutLinks } from "@src/logic/conversation/swapProgress";
+    import { swapOfferDetails } from "@src/logic/conversation/swapProgress";
     import PollVotesDialog from "./PollVotesDialog.svelte";
     import SwapDetailsDialog from "./SwapDetailsDialog.svelte";
     import {
@@ -334,12 +329,11 @@
         type ProposalVoteProblem,
     } from "@src/logic/conversation/proposalVote";
     import { deleteMessage, runMessageAction } from "./messageMenu";
-    import { pinNumberErrorMessageStore } from "@src/stores/pinNumber";
     import { claimsStore } from "@src/stores/claims";
     import { claimPrizeFromClick } from "@src/logic/prize/prizeClaim";
     import { interpolateNewUi } from "@i18n/i18n";
     import { VoicePlayer } from "@src/logic/conversation/voicePlayer.svelte";
-    import { SwapAcceptCheck } from "@src/logic/conversation/swapAccept.svelte";
+    import { SwapOfferFlow } from "@src/logic/conversation/swapOffer.svelte";
     import { RowCache } from "@src/logic/conversation/rowCache";
     import {
         EphemeralReply,
@@ -1862,36 +1856,15 @@
         if (missing.length > 0) void client.getMissingUsers(missing);
     }
 
-    // a swap offer's details (who took it, its escrow transfers), as the old trees' P2PSwapProgress,
-    // its words without the links they have there
+    // a swap offer's details (who took it, its escrow transfers)
     let swapDetails = $state<{ sender: string; content: P2PSwapContent }>();
 
     function swapDetailsText(sender: string, content: P2PSwapContent) {
-        const progress = swapProgress(content);
-        const name = (userId: string) => client.displayName($allUsersStore.get(userId));
-        const tokens = swapTokens(content, $cryptoLookup);
-        const leg0 = swapLeg(tokens.token0, content.token0Amount, $_("unknown"));
-        const leg1 = swapLeg(tokens.token1, content.token1Amount, $_("unknown"));
-        const values = {
-            token0: leg0.symbol,
-            token1: leg1.symbol,
-            amount0: leg0.amount,
-            amount1: leg1.amount,
-            user0: name(sender),
-            user1: progress.takenBy === undefined ? "" : name(progress.takenBy),
-            // the links' targets, dropped with the links
-            token0TxnIn: "",
-            token0TxnOut: "",
-            token1TxnIn: "",
-            token1TxnOut: "",
-        };
-        return {
-            title: $_("p2pSwap.swapTokenTo", { values }),
-            steps: swapTimeline(progress).map((step) => ({
-                ...step,
-                label: withoutLinks($_(step.label, { values })),
-            })),
-        };
+        return swapOfferDetails(sender, content, {
+            registry: $cryptoLookup,
+            userName: (userId) => client.displayName($allUsersStore.get(userId)),
+            text: (key, values) => $_(key, { values }),
+        });
     }
 
     // a vote on a proposal (it shows at once); why it didn't go through, in a dialog or a toast, as
@@ -1916,20 +1889,9 @@
     }
 
     // accepting someone's swap offer (Diamond only: anyone else is offered the upgrade, as in the
-    // old trees) or cancelling your own, once confirmed; only while it's open (swapActions). The
-    // accept pays from the OpenChat wallet, checked against its balance fetched as the accept
-    // opens (SwapAcceptCheck); the client asks for the PIN. What a dialog says and what the accept
-    // pays are in the offer's tokens as the registry has them (`swapTokens`), not the message's own
-    let swapping = $state<
-        {
-            context: MessageContext;
-            msg: Message;
-            content: P2PSwapContent;
-        } & (
-            | { action: "accept"; check: SwapAcceptCheck; token0: TokenInfo; token1: TokenInfo }
-            | { action: "cancel"; token0: TokenInfo }
-        )
-    >();
+    // old trees) or cancelling your own, once confirmed
+    const swapFlow = new SwapOfferFlow(client);
+    const swapQuestion = $derived(swapFlow.question);
 
     function startSwap(
         context: MessageContext,
@@ -1937,71 +1899,20 @@
         content: P2PSwapContent,
         action: "accept" | "cancel",
     ) {
-        const tokens = swapTokens(content, $cryptoLookup);
-        const { canAccept, canCancel } = swapActions(
+        const started = swapFlow.start(
+            context,
+            msg,
             content,
-            {
-                mine: msg.sender === me,
-                now: Date.now(),
-                readonly: client.isChatReadOnly(chat.id),
-            },
-            tokens,
+            action,
+            { me, diamond: $isDiamondStore, readonly: client.isChatReadOnly(chat.id) },
+            $cryptoLookup,
         );
-        if (action === "accept" ? !canAccept : !canCancel) return;
-        const { token0, token1 } = tokens;
-        // the card is only drawn for an offer whose two ledgers the registry carries
-        if (token0 === undefined || token1 === undefined) return;
-        if (action === "accept" && !$isDiamondStore) {
-            publish("upgrade");
-            return;
-        }
-        if (action === "accept") {
-            const check = new SwapAcceptCheck(
-                client,
-                token1.ledger,
-                content.token1Amount,
-                token1.fee,
-            );
-            void check.fetch();
-            swapping = { context, msg, content, action, check, token0, token1 };
-        } else {
-            swapping = { context, msg, content, action, token0 };
-        }
+        if (started === "upgrade") publish("upgrade");
     }
 
     async function settleSwap() {
-        const swap = swapping;
-        swapping = undefined;
-        if (swap === undefined) return;
-        const { context, msg, content } = swap;
-        const action = swap.action;
-        const resp =
-            swap.action === "accept"
-                ? await client.acceptP2PSwap(
-                      context.chatId,
-                      context.threadRootMessageIndex,
-                      msg.messageId,
-                      content,
-                  )
-                : await client.cancelP2PSwap(
-                      context.chatId,
-                      context.threadRootMessageIndex,
-                      msg.messageId,
-                  );
-        if (resp.kind === "success") {
-            // the accept paid token1; a cancel returns token0
-            client.refreshAccountBalance(
-                action === "accept" ? content.token1.ledger : content.token0.ledger,
-            );
-        } else if ($pinNumberErrorMessageStore !== undefined) {
-            toastStore.showFailureToast($pinNumberErrorMessageStore, undefined, toastPanel);
-        } else {
-            toastStore.showFailureToast(
-                swapFailureMessage(action === "accept"),
-                undefined,
-                toastPanel,
-            );
-        }
+        const failure = await swapFlow.confirm();
+        if (failure !== undefined) toastStore.showFailureToast(failure, undefined, toastPanel);
     }
 
     // one voice message plays at a time, and none once the chat or thread is left
@@ -2534,53 +2445,16 @@
         onClose={() => (removingPreview = undefined)}
     />
 {/if}
-{#if swapping !== undefined}
-    {@const content = swapping.content}
-    {#if swapping.action === "accept"}
-        {@const check = swapping.check}
-        {@const cost = check.cost}
-        {@const short = check.funds === "short"}
-        {@const token1 = swapping.token1}
-        {@const amount = client.formatTokens(cost.total, token1.decimals)}
-        {@const fees = client.formatTokens(cost.fees, token1.decimals)}
-        <ConfirmDialog
-            title={$_("p2pSwap.accept")}
-            message={short
-                ? $_("p2pSwap.insufficientBalanceMessage", {
-                      values: { amount, token: token1.symbol, fees },
-                  })
-                : $_("p2pSwap.confirmAccept", {
-                      values: {
-                          amount,
-                          token: token1.symbol,
-                          fees,
-                          amountOther: client.formatTokens(
-                              content.token0Amount,
-                              swapping.token0.decimals,
-                          ),
-                          tokenOther: swapping.token0.symbol,
-                      },
-                  })}
-            confirmLabel={$_("p2pSwap.accept")}
-            disabled={!check.canAccept}
-            onConfirm={settleSwap}
-            onClose={() => (swapping = undefined)}
-        />
-    {:else}
-        <ConfirmDialog
-            title={$_("p2pSwap.cancelOfferQuestion")}
-            message={$_("p2pSwap.confirmCancel", {
-                values: {
-                    amount: client.formatTokens(content.token0Amount, swapping.token0.decimals),
-                    token: swapping.token0.symbol,
-                },
-            })}
-            confirmLabel={$_("p2pSwap.cancelOffer")}
-            cancelLabel={$_("p2pSwap.keepOffer")}
-            onConfirm={settleSwap}
-            onClose={() => (swapping = undefined)}
-        />
-    {/if}
+{#if swapQuestion !== undefined}
+    <ConfirmDialog
+        title={interpolateNewUi($_, swapQuestion.title)}
+        message={interpolateNewUi($_, swapQuestion.message)}
+        confirmLabel={interpolateNewUi($_, swapQuestion.confirm)}
+        cancelLabel={swapQuestion.dismiss && interpolateNewUi($_, swapQuestion.dismiss)}
+        disabled={!swapQuestion.canConfirm}
+        onConfirm={settleSwap}
+        onClose={() => swapFlow.close()}
+    />
 {/if}
 {#if viewing !== undefined}
     <MediaViewer
