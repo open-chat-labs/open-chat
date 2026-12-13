@@ -24,6 +24,37 @@ test("a new user signs up with a passkey and signs back in with it on another de
     expect(await userIdOf(again)).toBe(userId);
 });
 
+// #11036: a guest's Sign in, opened in the app and not on Landing. The username goes in before the
+// language is picked: the app mustn't start over while the language loads
+test(
+    "a language picked in the sign-in dialog keeps what was typed, and is the app's once signed up",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const { page } = await users.add("a");
+        await page.goto("/communities");
+        await page.getByRole("button", { name: "Sign in" }).first().click();
+        await page.getByRole("button", { name: "Create an account" }).click();
+        const dialog = page.getByRole("dialog");
+        const username = dialog.getByRole("textbox").first();
+        const name = freshUsername("langue");
+        await username.fill(name);
+        await expect(
+            dialog.getByRole("status").filter({ hasText: /^\s*Available\s*$/ }),
+        ).toBeVisible();
+
+        const language = dialog.getByRole("combobox");
+        await language.selectOption({ label: "Français" });
+        await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+        await expect(language).toHaveValue("fr");
+        await expect(username).toHaveValue(name);
+
+        await username.press("Enter");
+        await expect(page.getByRole("button", { name: "Portefeuille" })).toBeVisible({
+            timeout: 90_000,
+        });
+    },
+);
+
 test("someone new signs up with Internet Identity, and signs back in with it on another device @desktop-only", async ({
     users,
 }) => {

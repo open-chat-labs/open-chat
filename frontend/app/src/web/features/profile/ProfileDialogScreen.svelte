@@ -128,9 +128,7 @@
     import {
         i18nKey,
         interpolateNewUi,
-        languageCode,
-        setLocale,
-        supportedLanguages,
+        languageMenu,
     } from "@src/i18n/i18n";
     import { toastStore } from "@src/stores/toast";
     import { readImageFile, type CropArea } from "@src/utils/imageCrop";
@@ -799,10 +797,8 @@
     themePref={themePrefOf($themeType)}
     accentPref={$accentStore}
     fontSize={fontSizeOf($fontScaleStore)}
-    languages={supportedLanguages}
-    language={languageCode($locale)}
+    {...languageMenu($locale)}
     languageTitle={$_("preferredLanguageCaps")}
-    onLanguage={(code) => void setLocale(code)}
     siteSwitchText={mobileSite
         ? {
               title: $_("layoutSwitch.toMobileSite"),

@@ -1822,3 +1822,10 @@
 - Checked the other indicator controls: the native `TabBar`, `SettingsSegmented` (SegmentedTabs `sm`, fixed with it), and the profile, wallet and settings choices (`class:on` per item) draw their selection on the item itself, so they follow the direction already.
 - Used by the app: every SegmentedTabs in the web and native trees (the chat list's filters, threads, activity, wallet, members, settings rows); the old UIs don't use it.
 - Not in the design export, whose plate doesn't move: to take back to it.
+
+## 2026-12-13 — AuthDialog: pick the app's language (#11036), by hand
+- `AuthDialog`: `languages`, `language` and `onLanguage` (optional), as `ProfileDialog`'s: a menu at the foot of every step, the browser's own list of the host's languages. Without `onLanguage` there's none. What's typed stays when one is picked.
+- `PageAuth` (Landing and Learn's `auth`) takes the same three.
+- `meta.json` updated (`AuthDialog.languages`, `AuthDialog.language`, `AuthDialog.onLanguage`).
+- Used by the app: the web's sign-in and sign-up, in the app and on the marketing pages, and the page an email link opens.
+- Not in the design export: to take back to it.
