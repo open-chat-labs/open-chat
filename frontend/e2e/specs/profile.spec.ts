@@ -73,7 +73,6 @@ async function openInsurance({ page, tree }: User) {
     await page.getByRole("button", { name: /^No insurance/ }).click();
 }
 
-// #11037 invariant 1: insurance is never bought without the PIN prompt's approval when a PIN is set
 // #11049 invariant 1: insurance can't be bought with a streak of 0
 test("with no streak, streak insurance can't be bought", async ({ users }) => {
     const a = await users.signedIn("no-streak");
@@ -84,6 +83,7 @@ test("with no streak, streak insurance can't be bought", async ({ users }) => {
     await expect(a.page.getByRole("button", { name: "Start a streak first" })).toBeDisabled();
 });
 
+// #11037 invariant 1: insurance is never bought without the PIN prompt's approval when a PIN is set
 test("with a PIN set, streak insurance asks for it: closed buys nothing, given buys the day", async ({
     users,
 }) => {
