@@ -520,6 +520,15 @@ function demoClaimHistory(runLength: number, insuredDays: string[]) {
   return out;
 }
 
+const demoChitEvents = [
+  { daysAgo: 1, hour: 9, label: 'Send a text message', amount: 500 },
+  { daysAgo: 1, hour: 14, label: 'Premium item', amount: -2500 },
+  { daysAgo: 4, hour: 18, label: 'Daily puzzle solved', amount: 100 },
+].map(({ daysAgo, hour, ...event }) => {
+  const at = demoToday - daysAgo * 864e5 + hour * 36e5;
+  return { ...event, at, day: new Date(at).toISOString().slice(0, 10) };
+});
+
 // PollBuilderDialog's limits as the app passes the backend's: up to 10 answers of 100 bytes each
 export const pollLimits = { questionMax: 250, answersMax: 10, answerMax: 100, answerLength: (a: string) => new TextEncoder().encode(a).length };
 
@@ -1318,6 +1327,7 @@ Object.assign(samples, {
     streak: 57,
     claimable: true,
     claimHistory: demoClaimHistory(56, ['2026-09-07']),
+    events: demoChitEvents,
     today: demoToday,
     joined: demoJoined,
     utcOffsetMinutes: 120,
@@ -1329,6 +1339,7 @@ Object.assign(samples, {
   ClaimCalendar: {
     claimable: true,
     claimHistory: demoClaimHistory(56, ['2026-09-07']),
+    events: demoChitEvents,
     today: demoToday,
     joined: demoJoined,
     utcOffsetMinutes: 120,

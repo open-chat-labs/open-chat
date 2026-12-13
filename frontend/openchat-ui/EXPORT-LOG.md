@@ -1863,3 +1863,9 @@
 - `meta.json` updated (`AuthDialog.languages`, `AuthDialog.language`, `AuthDialog.onLanguage`).
 - Used by the app: the web's sign-in and sign-up, in the app and on the marketing pages, and the page an email link opens.
 - Not in the design export: to take back to it.
+
+## 2026-12-13 — ClaimCalendar: every CHIT event on its day (#11032), by hand
+- `ClaimCalendar`: `events` (optional, `ClaimCalendarEvent[]`), the user's CHIT besides the claims (achievements, referrals, puzzles, purchases). A day's CHIT and the month's count them, and each is listed on its day with its time and amount: in the popover, or under the picked day's line in the "card" layout. A day with no claim pops up if it has any. The popover of a day with events opens down from the top three weeks, or where it's too long to fit above. Without `events` nothing changes.
+- `ClaimHistoryDialog`: `events`, passed to the calendar. `meta.json` and the samples updated.
+- Used by the app: the web's claim history, and the native CHIT screen.
+- Not in the design export: to take back to it.

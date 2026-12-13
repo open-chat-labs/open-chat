@@ -1243,6 +1243,7 @@
         "failedToClaim": "Désolé, nous n'avons pas pu réclamer votre CHIT quotidien",
         "hideWhenClaimed": "Masquer l'icône de réclamation CHIT ⚡️ après avoir réclamé chaque jour",
         "info": "Plus vous maintenez votre séquence longtemps, plus vous pouvez réclamer de CHIT quotidien !",
+        "memeContestWin": "Concours de mèmes remporté",
         "settings": "Paramètres CHIT",
         "title": "Maintenez votre séquence",
         "utcInfo": "Les séquences CHIT et les fenêtres de réclamation sont représentées en UTC afin que vous puissiez trouver plus clair d'afficher votre calendrier en UTC plutôt que dans votre fuseau horaire local.",

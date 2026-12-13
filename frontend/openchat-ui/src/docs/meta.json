@@ -2957,6 +2957,17 @@
         "doc": "Claim history (any order)."
       },
       {
+        "name": "events",
+        "type": "ClaimCalendarEvent[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "The user's CHIT besides the claims, listed on its days in the order given."
+      },
+      {
         "name": "today",
         "type": "number",
         "default": null,
@@ -3103,6 +3114,17 @@
         "required": false,
         "componentDefault": "[]",
         "doc": "Claim history for the calendar (any order)."
+      },
+      {
+        "name": "events",
+        "type": "ClaimCalendarEvent[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "The user's CHIT besides the claims, listed on the calendar's days."
       },
       {
         "name": "today",
