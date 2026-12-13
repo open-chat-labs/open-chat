@@ -1822,3 +1822,8 @@
 - Checked the other indicator controls: the native `TabBar`, `SettingsSegmented` (SegmentedTabs `sm`, fixed with it), and the profile, wallet and settings choices (`class:on` per item) draw their selection on the item itself, so they follow the direction already.
 - Used by the app: every SegmentedTabs in the web and native trees (the chat list's filters, threads, activity, wallet, members, settings rows); the old UIs don't use it.
 - Not in the design export, whose plate doesn't move: to take back to it.
+
+## 2026-12-13 — PollVotesList (new, #11023), by hand
+- `PollVotesList`: a public poll's who-voted list (the question, then each answer's share, count and voters as `MemberRow`s). It was inline in the app's web dialog; moved here as it was so the native sheet draws the same list.
+- Used by the app: the web's View votes dialog and the native View votes sheet.
+- Not in the design export: to take back to it.

@@ -19232,6 +19232,40 @@
     "group": "library"
   },
   {
+    "name": "PollVotesList",
+    "source": "by hand (2026-12-13)",
+    "hash": "",
+    "description": "A public poll's who-voted list: the question, then each answer with its share of the votes, how many it has and who cast them, drawn as the members list draws people (MemberRow). The host puts it in a dialog (web) or a sheet (native).",
+    "preview": {
+      "width": 440,
+      "height": 360
+    },
+    "props": [
+      {
+        "name": "question",
+        "type": "string",
+        "default": "",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "The poll's question; none shows nothing."
+      },
+      {
+        "name": "answers",
+        "type": "{ label: string; percent: number; count: string; voters: { userId: string; name: string; image?: string; color?: MemberColor }[] }[]",
+        "default": [],
+        "editor": "json",
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "Each answer, its share of the votes (0–100), how many it has as it's shown (\"Total votes: 3\"), and who cast them."
+      }
+    ]
+  },
+  {
     "name": "PrizeBuilderDialog",
     "source": "lib/PrizeBuilderDialog.dc.html",
     "hash": "5169413b",
