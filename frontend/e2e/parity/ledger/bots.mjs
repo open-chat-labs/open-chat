@@ -6,6 +6,7 @@
 // under frontend/app/src.
 
 const COMMAND = "a bot added to a group answers its command, for everyone in it @desktop-only";
+const ARGUMENTS = "a bot's command asks for the arguments it wasn't given, then runs for everyone";
 const POSTED = "a message posted to a group's webhook reaches its members under the webhook's name";
 const REGISTERED = "a webhook registered in Manage posts what's sent to its URL @desktop-only";
 
@@ -156,7 +157,7 @@ export const rows = [
             "components_mobile/home/MessageEntry.svelte:695",
         ],
         desktop: COMMAND,
-        mobile: { missing: "#11019" },
+        mobile: ARGUMENTS,
     },
     {
         id: "bot-command-args",
@@ -166,8 +167,7 @@ export const rows = [
             "components/home/MessageEntry.svelte:444",
             "components_mobile/home/MessageEntry.svelte:687",
         ],
-        desktop: { untested: "not yet (BotCommandDialog)" },
-        mobile: { missing: "#11019" },
+        ...both(ARGUMENTS),
     },
     {
         id: "bot-command-run",
@@ -177,7 +177,7 @@ export const rows = [
             "components_mobile/bots/CommandSelector.svelte:85",
         ],
         desktop: COMMAND,
-        mobile: { missing: "#11019" },
+        mobile: ARGUMENTS,
     },
     {
         id: "bot-command-context",
@@ -225,15 +225,17 @@ export const rows = [
             "components_mobile/bots/CommandSelector.svelte:95",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "#11019" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationComposer.svelte (botCommandFailure)",
+        },
     },
     {
         id: "bot-builtin-commands",
         capability:
             "The OpenChat bot's own commands: /diamond, /faq, /poll, /crypto, /gif, /search",
         legacy: ["../../openchat-client/src/openchat.ts:15354"],
-        desktop: { untested: "not yet (/gif and /search aren't offered, decided 2026-11-19)" },
-        mobile: { missing: "#11019" },
+        ...both("the built-in /poll command opens the poll builder"),
     },
     {
         id: "bot-register",

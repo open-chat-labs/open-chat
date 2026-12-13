@@ -40,6 +40,21 @@ declare global {
                     name: string,
                     avatarUrl: string | undefined,
                 ): Promise<{ id: string; secret: string } | undefined>;
+                exploreBots(
+                    searchTerm: string | undefined,
+                    pageIndex: number,
+                    pageSize: number,
+                    location: GroupId,
+                    excludeInstalled: boolean,
+                ): Promise<{ kind: string; matches?: { id: string; name: string }[] }>;
+                installBot(
+                    location: GroupId,
+                    botId: string,
+                    grantedPermissions: {
+                        command: Record<string, string[]>;
+                        autonomous: undefined;
+                    },
+                ): Promise<boolean>;
                 getBotDefinition(endpoint: string): Promise<{ kind: string }>;
                 registerBot(principal: string, bot: Record<string, unknown>): Promise<boolean>;
                 refreshAccountBalance(

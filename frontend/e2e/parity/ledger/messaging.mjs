@@ -219,11 +219,7 @@ export const rows = [
             "components/home/MessageEntry.svelte:521",
             "components_mobile/home/MessageEntry.svelte:841",
         ],
-        desktop: {
-            untested:
-                "built: web/features/conversation/Composer.svelte (logic/composer/emojiSuggestions.svelte.ts)",
-        },
-        mobile: { missing: "#11020" },
+        ...both("an emoji suggested for the name being typed goes in the message"),
     },
     {
         id: "msg-gif",
