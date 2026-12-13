@@ -114,6 +114,21 @@ test("the app stays up while a language that's slow to load is on its way", asyn
     stop();
 });
 
+// #11036 invariant 2: the menu stays up while a language loads, so another can be picked meanwhile
+test("the last language picked is the app's, whichever loads first", async () => {
+    const page = await loadPage();
+    page.register("slow", async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        return { close: "slowly" };
+    });
+    page.register("quick", async () => ({ close: "quickly" }));
+
+    await Promise.all([page.setLocale("slow"), page.setLocale("quick")]);
+
+    expect(page.close()).toBe("quickly");
+    expect(localStorage.getItem(configKeys.locale)).toBe("quick");
+});
+
 // Whether the user's profile offers the toggle for suggesting corrections to the translations
 describe("editing translations", () => {
     test("is not offered to a browser set to en-GB", async () => {

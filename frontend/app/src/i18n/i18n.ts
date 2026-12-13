@@ -144,8 +144,12 @@ export function getStoredLocale(): string {
     return setDialectIfMatchesBrowserLocale(fromStorage);
 }
 
+// the language last picked: one picked before it may still be loading
+let picked: string | undefined = undefined;
+
 export async function setLocale(code: string): Promise<void> {
     code = setDialectIfMatchesBrowserLocale(code);
+    picked = code;
 
     localStorage.setItem(configKeys.locale, code);
 
@@ -153,7 +157,7 @@ export async function setLocale(code: string): Promise<void> {
         // Loaded before it's set: while `set` waits for a load, svelte-i18n says it's loading, which
         // takes the whole app down, and any dialog and form that was open with it
         await waitLocale(code);
-        await locale.set(code);
+        if (picked === code) await locale.set(code);
     }
 }
 
