@@ -226,8 +226,9 @@ export const rows = [
             "components_mobile/home/access/PaymentGateEvaluator.svelte:68",
             "components_mobile/home/access/BalanceGateEvaluator.svelte:35",
         ],
-        desktop: NOT_YET,
-        mobile: { missing: "#11038" },
+        ...both(
+            "a payment the wallet can't cover, or that leaves a balance gate short, holds the join until topped up",
+        ),
     },
     {
         id: "gate-join-balance",
