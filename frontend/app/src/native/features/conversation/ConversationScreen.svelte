@@ -191,7 +191,7 @@
         profileClickedEvent,
         type ProfileLinkClickedEvent,
     } from "@src/web-components/profileLink";
-    import { votePoll } from "@src/logic/conversation/pollVote";
+    import { pollVotesList, votePoll } from "@src/logic/conversation/pollVote";
     import { toggleReaction } from "@src/logic/conversation/reaction";
     import { RowCache } from "@src/logic/conversation/rowCache";
     import {
@@ -250,6 +250,7 @@
     import MessageActions from "./MessageActions.svelte";
     import { nativeMessageOffer } from "./messageMenu.adapter";
     import RulesSheet from "./RulesSheet.svelte";
+    import PollVotesSheet from "./PollVotesSheet.svelte";
     import ProposalSummarySheet from "./ProposalSummarySheet.svelte";
     import ProposalVoteSheet from "./ProposalVoteSheet.svelte";
     import ProfileSheet, { type ProfilePerson } from "../details/ProfileSheet.svelte";
@@ -1545,6 +1546,26 @@
         }
     }
 
+    // a public poll's who-voted list (never an anonymous poll's: pollVoters), its voters' users
+    // loaded as it opens, as the web's
+    let votesOf = $state.raw<{ sender: string; content: PollContent }>();
+    const pollVotes = $derived(
+        votesOf === undefined
+            ? undefined
+            : pollVotesList(votesOf.content, { me, sender: votesOf.sender }, $allUsersStore),
+    );
+    useOverlay(
+        overlays,
+        () => votesOf !== undefined,
+        () => (votesOf = undefined),
+    );
+
+    function viewVotes(msg: Message, content: PollContent) {
+        votesOf = { sender: msg.sender, content };
+        const missing = pollVotesList(content, { me, sender: msg.sender }, $allUsersStore).missing;
+        if (missing.length > 0) void client.getMissingUsers(missing);
+    }
+
     async function claim(msg: Message, e: MouseEvent) {
         if (chat === undefined || chat.kind === "direct_chat") return;
         const failure = await claimPrizeFromClick(client, chat.id, msg.messageId, e);
@@ -1581,6 +1602,7 @@
         claim,
         claiming: (messageId) => $claimsStore.has(messageId),
         vote,
+        viewVotes,
         download,
         voice,
         voteOnProposal: voteProposal,
@@ -2240,6 +2262,7 @@
      screen's: a thread's, over the conversation of the same chat, asks for a send in the thread -->
 <RulesSheet shown={selected && context.onTop()} {overlays} />
 
+<PollVotesSheet votes={pollVotes} onClose={() => (votesOf = undefined)} />
 <ProposalVoteSheet problem={proposalProblem} onClose={() => (proposalProblem = undefined)} />
 <ProposalSummarySheet content={proposalSummary} onClose={() => (proposalSummary = undefined)} />
 

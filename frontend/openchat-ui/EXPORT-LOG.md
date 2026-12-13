@@ -1816,6 +1816,11 @@
 - Used by the app: the web wallet's Recipients (v3 web UI polish, #10904; the app's `/wallet/send?token=` for a token you hold none of gets the same picker).
 - Not in the design export: to take back to it.
 
+## 2026-12-13 — PollVotesList (new, #11023), by hand
+- `PollVotesList`: a public poll's who-voted list (the question, then each answer's share, count and voters as `MemberRow`s). It was inline in the app's web dialog; moved here as it was so the native sheet draws the same list.
+- Used by the app: the web's View votes dialog and the native View votes sheet.
+- Not in the design export: to take back to it.
+
 ## 2026-12-08 — SegmentedTabs: the plate follows the inline direction (#10923), by hand
 - `SegmentedTabs`: the sliding plate was placed by the picked tab's physical `offsetLeft` (`left: 0` and `translateX`). Right only for the direction the bar was measured in: when the page's direction flipped afterwards (the app sets `dir` from the locale, the docs page's Direction picker), nothing resized, so nothing measured it again, and the plate stayed on the old side, over another tab ("All" picked, the plate over "Unread"). The plate's place is now kept from the bar's inline start (`lib/tabPlate.ts`, new, specced: `platePlace`) and set as `inset-inline-start`, so it stays under its tab in either direction. The slide is on `inset-inline-start` in place of `transform` (a flip of direction doesn't slide; checked in Chromium, WebKit and Firefox).
 - No props changed, so `meta.json` is as it was.
