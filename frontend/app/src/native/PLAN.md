@@ -145,9 +145,8 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   for its token first, from a token's page it's filled, and Done lands on the token's page. The
   PIN sheet is the shell's, answering the client's prompt for any transfer (the kit's PinPad, the
   chip from `shell/pinAction`). On the web wallet's logic, moved to `logic/wallet` (`walletFlows`,
-  `swapQuote`, `walletSendFlow`, `btcWithdrawalFees`). None in an app store build. What it left is
-  in #10996, #10997, #10998; Send doesn't reach Solana or EVM chains
-  yet (the web's Send does since #10825).
+  `swapQuote`, `walletSendFlow`, `btcWithdrawalFees`, `minterAnswer`). None in an app store build.
+  What it left is in #10996, #10997, #10998.
 - **Built:** N13 the Activity tab
   ([#10381](https://github.com/open-chat-labs/open-chat/issues/10381)), to the plan's 16: the title
   with Mark all read (fading, never moving the layout), All / Mentions / Payments with badges only

@@ -1,9 +1,19 @@
 import { groupOfTwo } from "../fixtures/groups";
 import { expectMessage, messageAction, messageRow, sendText } from "../fixtures/messages";
-import { fundIcp, icpBalance } from "../fixtures/money";
+import {
+    askedWithdrawals,
+    expectAddress,
+    expectNetwork,
+    openWalletSend,
+    pickChain,
+    sendToAddress,
+    stubMinters,
+    USDC_LEDGER,
+} from "../fixtures/minters";
+import { fundIcp, icpBalance, ICP_LEDGER } from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
 import { openDirectChat, openGroup } from "../fixtures/routes";
-import type { User } from "../fixtures/users";
+import { userIdOf, type User } from "../fixtures/users";
 
 // Tips, prizes, Send crypto and Diamond (#10550 phase 3). The money moves on the suite's replica,
 // in its test ICP (fixtures/money.ts). v3 mobile can't tip or buy Diamond yet, so those are
@@ -248,4 +258,247 @@ test("ICP sent to someone's wallet shows in it", async ({ users }) => {
     // the ICP row, holding the amount as its own text (its value and rate run into it otherwise)
     const row = user.page.getByRole("button", { name: /ICP/ }).first();
     await expect(row.getByText("3", { exact: true })).toBeVisible();
+});
+
+test("Refresh in the wallet brings in ICP that's arrived since, for every token or just one", async ({
+    users,
+}) => {
+    const user = await users.signedIn("refresher");
+    const { page, tree } = user;
+    await fundIcp(user, 3);
+    await page.goto("/wallet");
+    const row = page.getByRole("button", { name: /ICP/ }).first();
+    await expect(row.getByText("3", { exact: true })).toBeVisible();
+
+    await fundIcp(user, 2);
+    await page.getByRole("button", { name: "Refresh balances" }).click();
+    await expect(row.getByText("5", { exact: true })).toBeVisible();
+
+    await fundIcp(user, 1);
+    const refreshOne = page.getByRole("menuitem", { name: "Refresh balance" });
+    if (tree === "mobile") {
+        await row.click();
+        await page.getByRole("button", { name: "Token options" }).click();
+        await refreshOne.click();
+        await page.getByRole("button", { name: "Back" }).last().click();
+        await expect(row.getByText("6", { exact: true })).toBeVisible();
+    } else {
+        // the panel takes no Refresh while the last one is still on its other tokens
+        await expect(async () => {
+            await row.click({ button: "right" });
+            await refreshOne.click();
+            await expect(row.getByText("6", { exact: true })).toBeVisible({ timeout: 5_000 });
+        }).toPass();
+    }
+});
+
+test("an address just sent to can be saved by name, as it was sent to", async ({ users }) => {
+    const user = await users.signedIn("saver");
+    const { page, tree } = user;
+    await fundIcp(user, 1);
+    // the anonymous principal's account, no one's
+    const address = "1c7a48ba6a562aa9eaa2481a9049cdf0433b9738c992d698c31d8abf89cadc79";
+    const name = unique("Cold");
+    await page.goto(`/wallet/send?token=${ICP_LEDGER}`);
+    await sendToAddress(user, address);
+
+    if (tree === "mobile") {
+        await page.getByRole("textbox", { name: "Amount" }).fill("0.1");
+        await page.getByRole("button", { name: /^Send 0\.10? ICP/ }).click();
+        await page.getByRole("button", { name: "Save address" }).click();
+        const sheet = page.getByRole("dialog", { name: "Save address" });
+        await sheet.getByRole("textbox", { name: "Name" }).fill(name);
+        await sheet.getByRole("button", { name: "Save", exact: true }).click();
+        await expect(sheet).toBeHidden();
+        // saved now: the receipt has nothing more to offer
+        await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Save address" })).toBeHidden();
+    } else {
+        await page.getByRole("textbox", { name: "Amount" }).fill("0.1");
+        await page.getByRole("button", { name: /^Send 0\.10? ICP/ }).click();
+        await page.getByRole("button", { name: "Done" }).click();
+        await page.getByRole("button", { name: "Save address" }).click();
+        await page.getByPlaceholder(/^Internet Computer recip/).fill(name);
+        await page.getByRole("button", { name: "Save recipient" }).click();
+        await expect(page.getByText(name)).toBeVisible();
+    }
+
+    const saved = await page.evaluate(() => window.__ocTest!.client.loadSavedCryptoAccounts());
+    expect(saved).toEqual([{ name, account: address }]);
+});
+
+// The withdrawal itself is a stub: it's recorded where the app asks for it, and nothing reaches a
+// canister or a chain (fixtures/minters.ts). What's shown is that the app asks for what's on screen.
+test("SOL to a Solana address asks for that address and amount (withdrawal stubbed)", async ({
+    users,
+}) => {
+    const user = await users.signedIn("solana");
+    const { page } = user;
+    await stubMinters(user);
+    const address = "vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg";
+    await openWalletSend(user, "SOL");
+    await sendToAddress(user, address);
+    const amount = page.getByRole("textbox", { name: "Amount" });
+
+    // under the minter's minimum it can't go
+    await amount.fill("0.009");
+    await expect(
+        page.getByText(/(At least|least you can send is) 0\.01 SOL/).first(),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Send 0\.009/ })).toBeHidden();
+
+    await amount.fill("1.2345");
+    // the ledger's fee twice (the approval and the transfer), and what the minter takes
+    await expectNetwork(user, "Solana", "0.002 SOL");
+    await expectAddress(user, address);
+    await page.getByRole("button", { name: /^Send 1\.2345 SOL/ }).click();
+    await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
+
+    expect(await askedWithdrawals(page)).toEqual([
+        { kind: "withdrawSol", address, amount: 1_234_500_000n, pin: undefined },
+    ]);
+});
+
+test("USDC to an EVM address asks for that address, amount and the chain picked (withdrawal stubbed)", async ({
+    users,
+}) => {
+    const user = await users.signedIn("evm");
+    const { page } = user;
+    await stubMinters(user);
+    const address = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
+    await openWalletSend(user, "USDC");
+    await sendToAddress(user, address);
+    await page.getByRole("textbox", { name: "Amount" }).fill("12.34");
+
+    await expectNetwork(user, "Ethereum", "3.02 USDC");
+    await pickChain(user, "Base", "Ethereum");
+    await expectNetwork(user, "Base", "1.02 USDC");
+    await expectAddress(user, address);
+    await page.getByRole("button", { name: /^Send 12\.34 USDC/ }).click();
+    await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
+
+    expect(await askedWithdrawals(page)).toEqual([
+        {
+            kind: "withdrawViaOneSec",
+            ledger: USDC_LEDGER,
+            tokenSymbol: "USDC",
+            chain: "Base",
+            address,
+            amount: 12_340_000n,
+            pin: undefined,
+        },
+    ]);
+});
+
+// #11018: the author's own offer has Cancel, anyone else's Accept (both need Diamond members: one to
+// make it, one to accept it)
+test("a swap offer says what accepting it takes, and its author can cancel it", async ({
+    users,
+}) => {
+    const [a, b] = await Promise.all([
+        users.signedIn("a", { diamond: true }),
+        users.signedIn("b", { diamond: true }),
+    ]);
+    const [idA, idB] = await Promise.all([userIdOf(a), userIdOf(b)]);
+    await fundIcp(a, 2);
+    await openDirectChat(b, idA!);
+    await sendText(b, unique("hello"));
+    await openDirectChat(a, idB!);
+    await expect.poll(() => icpBalance(a)).toBeGreaterThan(0n);
+    const before = await icpBalance(a);
+
+    await a.page.getByRole("button", { name: "Add to message" }).click();
+    if (a.tree === "mobile") {
+        const attach = a.page.getByRole("group", { name: "Attach" });
+        await attach.getByRole("button", { name: "Swap" }).click();
+        const builder = a.page.getByRole("region", { name: "Swap offer" });
+        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
+        await builder.getByRole("textbox", { name: "You want" }).fill("10");
+        await builder.getByRole("button", { name: "Attach offer" }).click();
+        await a.page.getByRole("button", { name: "Confirm", exact: true }).click();
+    } else {
+        await a.page.getByRole("menuitem", { name: "Swap crypto" }).click();
+        const builder = a.page.getByRole("dialog", { name: "Create swap offer" });
+        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
+        await builder.getByRole("textbox", { name: "You want" }).fill("10");
+        await builder.getByRole("button", { name: "Attach offer" }).click();
+        await a.page.getByRole("button", { name: "Attach offer" }).click();
+    }
+    await a.page.getByRole("button", { name: "Send message" }).click();
+    await expect.poll(() => icpBalance(a)).toBe(before - 50_000_000n - 30_000n);
+
+    // b has none of the token asked for: told what the accept takes, with nothing to confirm
+    await b.page.getByRole("button", { name: "Accept swap" }).click();
+    const accept = b.page.getByRole(b.tree === "mobile" ? "alertdialog" : "dialog", {
+        name: "Accept",
+    });
+    await expect(accept).toContainText(/You need at least 10/);
+    const confirm = accept.getByRole("button", { name: "Accept", exact: true });
+    if (b.tree === "mobile") await expect(confirm).toHaveCount(0);
+    else await expect(confirm).toHaveAttribute("aria-disabled", "true");
+    await accept.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(accept).toBeHidden();
+
+    // the card opens the offer's details: a's deposit is in escrow, waiting for a taker
+    await b.page
+        .getByRole("button", { name: /0\.50?.*ICP/ })
+        .last()
+        .click();
+    const details = b.page.getByRole("dialog", { name: /^Offer to swap 0\.50? ICP/ });
+    await expect(details).toContainText("Waiting to be accepted");
+    await b.page.keyboard.press("Escape");
+    await expect(details).toBeHidden();
+
+    // a cancels: asked first, then what was offered comes back, less the transfer's fee
+    await a.page.getByRole("button", { name: "Cancel offer" }).click();
+    const cancel = a.page.getByRole(a.tree === "mobile" ? "alertdialog" : "dialog", {
+        name: "Cancel this swap offer?",
+    });
+    await cancel.getByRole("button", { name: "Cancel offer" }).click();
+    await expect(cancel).toBeHidden();
+    await expect.poll(() => icpBalance(a)).toBeGreaterThan(before - 100_000n);
+    await expect(b.page.getByRole("button", { name: "Accept swap" })).toHaveCount(0);
+});
+
+async function enterPin(user: User, pin: string) {
+    // v3 web's says "Enter your pin number"
+    const prompt = user.page.getByRole("dialog", { name: /^Enter your pin/i });
+    await expect(prompt).toBeVisible();
+    if (user.tree === "desktop") await prompt.locator("input").first().click();
+    await user.page.keyboard.type(pin, { delay: 50 });
+    await expect(prompt).toBeHidden();
+}
+
+// #11026: the payment shows in the chat before the backend answers, so one it refused was taken away
+// again without a word, and the composer had let go of it
+test("a transfer refused for a wrong PIN says so, and stays in the composer to send again", async ({
+    users,
+}) => {
+    // their own person: the PIN would be asked for in the other tests
+    const payer = await users.signedIn("payer");
+    const payee = await users.signedIn("payee");
+    await fundIcp(payer, 1);
+    await openDirectChat(payer, (await userIdOf(payee))!);
+    await expect.poll(() => icpBalance(payer)).toBeGreaterThan(0n);
+    const set = await payer.page.evaluate(() =>
+        window.__ocTest!.client.setPinNumber({ kind: "no_verification" }, "123456"),
+    );
+    expect(set.kind).toBe("success");
+    const before = await icpBalance(payee);
+
+    await openSendCrypto(payer);
+    await attachTransfer(payer, "0.1");
+    const staged = payer.page.getByRole("button", { name: "Edit", exact: true });
+    await expect(staged).toBeVisible();
+    await payer.page.getByRole("button", { name: "Send message" }).click();
+    await enterPin(payer, "654321");
+
+    await expect(payer.page.getByText(/Pin incorrect/i).first()).toBeVisible();
+    await expect(staged).toBeVisible();
+    expect(await icpBalance(payee)).toBe(before);
+
+    await payer.page.getByRole("button", { name: "Send message" }).click();
+    await enterPin(payer, "123456");
+    await expect(staged).toBeHidden();
+    await expect.poll(() => icpBalance(payee)).toBe(before + 10_000_000n);
 });

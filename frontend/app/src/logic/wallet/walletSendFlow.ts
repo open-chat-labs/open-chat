@@ -4,7 +4,6 @@
 // from the web's wallet screen (native N10b).
 import type { OpenChat, ResourceKey } from "@client";
 import { sendInDirectChat, type TransferToken } from "../cryptoTransfer/cryptoTransferForm.svelte";
-import type { AddressNetwork } from "@src/utils/cryptoAddress";
 import {
     acceptsAddress,
     ownAccounts,
@@ -71,13 +70,11 @@ export type AddressToken = Parameters<typeof sendNetworks>[0];
 
 /**
  * Whether Send may send a token to an address: never the user's own wallet, nor an account of a
- * MultiUser user id, and only on a network the send can reach (`networks`: walletSend's
- * `sendNetworks` unless a Send reaches fewer). The user's own wallet is worked out once per symbol.
+ * MultiUser user id, and only on a network the send can reach (`sendNetworks`). The user's own wallet is worked out once per symbol.
  */
 export function walletAddressCheck(
     owner: WalletOwner,
     isUserIdAccount: (address: string) => boolean,
-    networks: (token: AddressToken) => AddressNetwork[] = sendNetworks,
 ): (address: string, token: AddressToken) => boolean {
     const bySymbol = new Map<string, string[]>();
     const own = (symbol: string): string[] => {
@@ -89,7 +86,7 @@ export function walletAddressCheck(
         return accounts;
     };
     return (address, token) =>
-        acceptsAddress(address, networks(token), {
+        acceptsAddress(address, sendNetworks(token), {
             ownAccounts: own(token.symbol),
             isUserIdAccount,
         });

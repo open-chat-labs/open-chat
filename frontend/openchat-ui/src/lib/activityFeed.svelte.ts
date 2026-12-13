@@ -7,6 +7,9 @@ import type { Reaction, Tip as ActivityTip } from './components/ReactionChips.sv
 
 export type { ActivityTip };
 
+/** What an entry's event was, by the icon for it. */
+export type ActivityIcon = 'at' | 'emoji' | 'reply' | 'coins' | 'poll' | 'swap';
+
 /** One entry of the feed (ActivityPanel re-exports it). */
 export interface ActivityItem {
   id: string;
@@ -21,6 +24,8 @@ export interface ActivityItem {
   /** The person's own picture, over `color` (which shows while it loads, and without one). */
   avatarUrl?: string;
   kind?: 'user' | 'group';
+  /** The kind of event, on the picture's corner (the web's feed). */
+  icon?: ActivityIcon;
   /** The message's reactions (a reaction's item only), as its chips show them. */
   reactions?: Reaction[];
   /** The tips the message got, a chip per token (a tip's item only). */

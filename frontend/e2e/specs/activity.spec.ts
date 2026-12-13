@@ -61,6 +61,32 @@ test("a mention in a group reaches the mentioned person's feed, under Mentions",
     await expect(feedRow(a, /mentioned you/, tail)).toBeVisible();
 });
 
+test(
+    "an event's chat name opens the chat, and closes the feed",
+    { tag: "@desktop-only" },
+    async ({ pair }) => {
+        const { a, b, idB } = pair;
+        const name = unique("named here");
+        const groupId = await groupOfTwo(a, b, idB, name);
+        const text = unique("look at this");
+        await openGroup(a, groupId);
+        await sendText(a, text);
+        await openGroup(b, groupId);
+        await expectMessage(b, text);
+        await react(b, text, "👍");
+
+        await a.page.goto("/notifications");
+        await feedRow(a, /reacted to your message/, text)
+            .getByRole("button", { name, exact: true })
+            .click();
+        await expectMessage(a, text);
+        // the chat itself, not the message, and the chat list is back where the feed was
+        await expect(a.page).toHaveURL(new RegExp(`/group/${groupId}$`));
+        await expect(a.page.getByRole("button", { name: "Mark all read" })).toHaveCount(0);
+        await expect(a.page.getByPlaceholder("Search conversations")).toBeVisible();
+    },
+);
+
 test("the feed's unread marker shows for a new event, and Mark all read clears it", async ({
     users,
 }) => {

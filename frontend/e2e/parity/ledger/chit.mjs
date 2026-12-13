@@ -92,7 +92,7 @@ export const rows = [
             "components/home/profile/ChitEvents.svelte:109",
             "components_mobile/home/user_profile/ChitRewards.svelte:148",
         ],
-        ...both({ missing: "#11032" }),
+        ...both("CHIT earned other than by the daily claim is on its day in the claim calendar"),
     },
     {
         id: "chit-leaderboard",

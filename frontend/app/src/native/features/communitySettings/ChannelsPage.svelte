@@ -1,7 +1,9 @@
 <!-- A community's Channels (native plan 12's Manage → Channels; the prototype's Channels page): the
      user's channels in it, a # (public) or a lock (private) with Public or Private under the name,
      each opening its Edit channel (the group settings page, `group_settings`), and the pinned Add
-     channel for someone who may make one (Create group for a channel, `new_group` with `channel`).
+     channel for someone who may make one (Create group for a channel, `new_group` with `channel`),
+     with Add embedded channel under it (TODO(design): the prototype has only Add channel; the old
+     mobile app had a button for each).
      No drag grip and no "Drag to change the order members see." (the prototype's): the backend keeps
      no order for a community's channels, so reordering is skipped (decided 2026-12-07). Each row ends
      in a chevron. -->
@@ -65,6 +67,14 @@
                 size="lg"
                 fullWidth
                 onClick={() => context.push({ kind: "new_group", channel: community.id })} />
+            <Button
+                label={$_("communities.embed")}
+                variant="secondary"
+                icon="embed"
+                size="lg"
+                fullWidth
+                onClick={() =>
+                    context.push({ kind: "new_group", channel: community.id, embedded: true })} />
         </div>
     {/if}
 </div>
@@ -167,6 +177,9 @@
 
     .footer {
         flex: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
         padding: 12px var(--space-16) var(--bar-end);
     }
 </style>

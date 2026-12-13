@@ -24,8 +24,11 @@ export type ScreenContext = {
     back: (() => void) | undefined;
     /** Where a screen registers an open sheet or menu, so Android's back closes it first. */
     overlays: Overlays;
-    /** Pushes a screen that has no URL (New chat, a builder) over this one (TabStacks.push). */
-    push: (screen: LocalScreen) => void;
+    /**
+     * Pushes a screen that has no URL (New chat, a builder) over this one (TabStacks.push).
+     * Resolves to whether it was: not if the user went elsewhere while it loaded.
+     */
+    push: (screen: LocalScreen) => Promise<boolean>;
     /**
      * Shows a toast (text, translated) in place of the one showing; with `undo`, it offers Undo,
      * which runs it (an operation of its own keeps the toast, waiting, then saying how it went) (a destructive action, notes §1 Sheets, menus, toasts). Returns what takes it

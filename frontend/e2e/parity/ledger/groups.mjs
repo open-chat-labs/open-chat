@@ -7,6 +7,7 @@ const JOIN_INVITED =
     "someone invited to a private group joins it, and the members see what they send";
 
 const CREATE = "a group made in the app reaches the person invited to it";
+const INVITE_CANCEL = "an invite its sender cancels is gone";
 const RENAME = "a group's new name reaches its members";
 const LEAVE = "someone who leaves a group is gone from it, and from its members";
 const DELETE = "a group its owner deletes is gone from its members' chats";
@@ -165,8 +166,7 @@ export const rows = [
             "components/home/groupdetails/InvitedUser.svelte:46",
             "components_mobile/home/membership/InvitedUser.svelte:20",
         ],
-        desktop: { missing: "#11034" },
-        mobile: { untested: "not yet" },
+        ...both(INVITE_CANCEL),
     },
     {
         id: "group-invite-link",
