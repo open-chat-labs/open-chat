@@ -112,7 +112,9 @@ test("the built-in /poll command opens the poll builder", async ({ pair }) => {
     const { a, b, idB } = pair;
     const groupId = await groupOfTwo(a, b, idB, unique("builtin"));
     await openGroup(a, groupId);
-    await (await offered(a, "/poll", "poll")).click();
+    // Invariant: a command still listed is run by Send, never posted as a message
+    await offered(a, "/poll", "poll");
+    await a.page.getByRole("button", { name: "Send message" }).click();
     await expect(
         a.page
             .getByRole(a.tree === "mobile" ? "region" : "dialog", { name: /poll/i })

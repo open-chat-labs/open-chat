@@ -486,9 +486,10 @@
   let dismissedCommand = $state<string | undefined>(undefined);
   let picking = $state(false);
   const commandText = $derived(editing || voice ? undefined : /^\/.*/.exec(draft)?.[0]);
-  const commandOpen = $derived(
-    focused && commandText !== undefined && commands.length > 0 && !menu && !picking && dismissedCommand !== draft,
+  const commandOffered = $derived(
+    commandText !== undefined && commands.length > 0 && !menu && !picking && dismissedCommand !== draft,
   );
+  const commandOpen = $derived(focused && commandOffered);
   const activeCommand = $derived(Math.min(commandIndex, commands.length - 1));
 
   let reportedCommand: string | undefined = undefined;
@@ -854,7 +855,9 @@
       if (draft.trim()) onSubmitEdit?.(draft.trim());
       return;
     }
-    if (!hasContent || sending) return;
+    if (!hasContent || sending || picking) return;
+    // as Enter does with the list open: a command is run, not posted for everyone to read
+    if (commandOffered) return pickCommand(commands[activeCommand]);
     const text = draft.trim();
     failure = null;
     const result = onSend?.(text);
