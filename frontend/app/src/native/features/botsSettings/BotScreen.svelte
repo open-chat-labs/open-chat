@@ -25,8 +25,8 @@
         botPermissions,
         commandNeeds,
         grantedFromDialog,
-        grantedKeys,
         grantedPermissionLabels,
+        permissionToggles,
         type BotPermissionLabels,
     } from "@src/logic/bots/botPermissions";
     import { swatchFor } from "@src/logic/swatch";
@@ -43,8 +43,8 @@
     const bot = untrack(() => screen.bot);
     const location = untrack(() => screen.location);
 
-    // what it has now, if it's installed here, as the screen opened
-    const installed = untrack(() =>
+    // what it has now, if it's installed here: opened from a message, that can load after the screen
+    const installed = $derived(
         (location.kind === "community" ? $selectedCommunityBotsStore : $selectedChatBotsStore).get(
             bot.id,
         ),
@@ -105,11 +105,12 @@
               : "",
     );
 
-    const toggles = $state<Record<string, boolean>>(
-        untrack(() =>
-            installed !== undefined
-                ? grantedKeys(installed)
-                : Object.fromEntries(permissions.map((p) => [p.key, true])),
+    const changed = $state<Record<string, boolean>>({});
+    const toggles = $derived(
+        permissionToggles(
+            installed,
+            permissions.map((p) => p.key),
+            changed,
         ),
     );
     let busy = $state(false);
@@ -118,7 +119,7 @@
         busy = true;
         const flow = new BotInstall(client, bot, location, installed);
         flow.grantedPermissions = grantedFromDialog(
-            $state.snapshot(toggles),
+            toggles,
             permissionsToGrant(bot.definition, location),
         );
         const outcome = await flow.save();
@@ -198,7 +199,7 @@
                             <SettingsSwitch
                                 label={p.label}
                                 on={toggles[p.key] ?? false}
-                                onChange={(on) => (toggles[p.key] = on)}
+                                onChange={(on) => (changed[p.key] = on)}
                             />
                         {/each}
                     </SettingsGroup>
