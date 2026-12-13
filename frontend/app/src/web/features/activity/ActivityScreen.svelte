@@ -1,6 +1,7 @@
 <!-- The left column's activity feed (region "activity", phase 3d): reactions, mentions, replies, tips
      and the rest on the reader's messages, from the client's activity feed (as the old ActivityFeed
-     loaded it). Opening one goes to its message with the feed still open (?panel=activity); over
+     loaded it). Opening one goes to its message with the feed still open (?panel=activity), and its
+     chat's name to the chat with the feed closed; over
      another page's middle the feed has Back to that page's own panel (ROUTES.md, decision 7). The
      items, their context, the loading and the marks are logic/activity's, shared with the native
      Activity tab. -->
@@ -25,7 +26,13 @@
         activityContext,
         markActivityRead,
     } from "@src/logic/activity/activityFeed.svelte";
-    import { activityId, activityItem, activityLink, readUpTo } from "@src/logic/activity/activityItem";
+    import {
+        activityChatLink,
+        activityId,
+        activityItem,
+        activityLink,
+        readUpTo,
+    } from "@src/logic/activity/activityItem";
     import { navigate } from "@src/utils/navigation";
     import { removeQueryStringParam } from "@src/utils/urls";
     import { getContext, untrack } from "svelte";
@@ -94,6 +101,10 @@
             const event = eventsFor([item.id])[0];
             // a narrow screen shows the message alone
             if (event !== undefined) navigate(activityLink(event, !screen.narrow));
+        }}
+        onOpenChat={(item) => {
+            const event = eventsFor([item.id])[0];
+            if (event !== undefined) navigate(activityChatLink(event));
         }}
         onMarkRead={(ids) => markRead(readUpTo(eventsFor(ids)))}
         onMarkAllRead={() => markRead(activityFeedState.latestTimestamp)}

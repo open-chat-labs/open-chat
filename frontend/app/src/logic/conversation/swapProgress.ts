@@ -1,4 +1,4 @@
-import type { P2PSwapContent, TransactionId } from "@client";
+import { swapLeg, swapTokens, type P2PSwapContent, type TransactionId } from "@client";
 
 /** How far a step of a swap offer's progress got. */
 export type SwapStepStatus = "done" | "doing" | "todo" | "failed";
@@ -103,4 +103,50 @@ export function swapTimeline(
 /** A progress step's words without their links (`[text](url)` to text), for a view that can't show them. */
 export function withoutLinks(text: string): string {
     return text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+}
+
+/** A swap offer's details, ready to show: what it swaps, and its progress step by step. */
+export type SwapOfferDetails = {
+    title: string;
+    steps: { label: string; state: "done" | "active" | "todo" | "failed" }[];
+};
+
+/**
+ * A swap offer's details (who took it, its escrow transfers), as the old trees' P2PSwapProgress,
+ * in the app's language (`text`), its words without the links they have there. Its tokens are the
+ * registry's, not the message's own.
+ */
+export function swapOfferDetails(
+    sender: string,
+    content: P2PSwapContent,
+    ctx: {
+        registry: Parameters<typeof swapTokens>[1];
+        userName: (userId: string) => string;
+        text: (key: string, values?: Record<string, string>) => string;
+    },
+): SwapOfferDetails {
+    const progress = swapProgress(content);
+    const tokens = swapTokens(content, ctx.registry);
+    const leg0 = swapLeg(tokens.token0, content.token0Amount, ctx.text("unknown"));
+    const leg1 = swapLeg(tokens.token1, content.token1Amount, ctx.text("unknown"));
+    const values = {
+        token0: leg0.symbol,
+        token1: leg1.symbol,
+        amount0: leg0.amount,
+        amount1: leg1.amount,
+        user0: ctx.userName(sender),
+        user1: progress.takenBy === undefined ? "" : ctx.userName(progress.takenBy),
+        // the links' targets, dropped with the links
+        token0TxnIn: "",
+        token0TxnOut: "",
+        token1TxnIn: "",
+        token1TxnOut: "",
+    };
+    return {
+        title: ctx.text("p2pSwap.swapTokenTo", values),
+        steps: swapTimeline(progress).map((s) => ({
+            ...s,
+            label: withoutLinks(ctx.text(s.label, values)),
+        })),
+    };
 }

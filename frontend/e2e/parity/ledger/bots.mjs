@@ -166,7 +166,7 @@ export const rows = [
             "components/home/MessageEntry.svelte:444",
             "components_mobile/home/MessageEntry.svelte:687",
         ],
-        ...both(ARGUMENTS),
+        ...both({ untested: "built: core/bots/CommandArgs.svelte (e2e fills in a text one only)" }),
     },
     {
         id: "bot-command-run",
@@ -230,11 +230,19 @@ export const rows = [
         },
     },
     {
-        id: "bot-builtin-commands",
-        capability:
-            "The OpenChat bot's own commands: /diamond, /faq, /poll, /crypto, /gif, /search",
+        id: "bot-builtin-poll",
+        capability: "The OpenChat bot's /poll command opens the poll builder",
         legacy: ["../../openchat-client/src/openchat.ts:15354"],
         ...both("the built-in /poll command opens the poll builder"),
+    },
+    {
+        id: "bot-builtin-commands",
+        capability: "The OpenChat bot's other commands: /diamond, /faq, /crypto, /gif, /search",
+        legacy: ["../../openchat-client/src/openchat.ts:15354"],
+        ...both({
+            untested:
+                "built: logic/bots/builtInCommands.ts (/gif and /search aren't offered, decided 2026-11-19)",
+        }),
     },
     {
         id: "bot-register",

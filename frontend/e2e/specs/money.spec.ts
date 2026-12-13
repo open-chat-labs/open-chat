@@ -325,6 +325,73 @@ test("an address just sent to can be saved by name, as it was sent to", async ({
     expect(saved).toEqual([{ name, account: address }]);
 });
 
+// #11018: the author's own offer has Cancel, anyone else's Accept (both need Diamond members: one to
+// make it, one to accept it)
+test("a swap offer says what accepting it takes, and its author can cancel it", async ({
+    users,
+}) => {
+    const [a, b] = await Promise.all([
+        users.signedIn("a", { diamond: true }),
+        users.signedIn("b", { diamond: true }),
+    ]);
+    const [idA, idB] = await Promise.all([userIdOf(a), userIdOf(b)]);
+    await fundIcp(a, 2);
+    await openDirectChat(b, idA!);
+    await sendText(b, unique("hello"));
+    await openDirectChat(a, idB!);
+    await expect.poll(() => icpBalance(a)).toBeGreaterThan(0n);
+    const before = await icpBalance(a);
+
+    await a.page.getByRole("button", { name: "Add to message" }).click();
+    if (a.tree === "mobile") {
+        const attach = a.page.getByRole("group", { name: "Attach" });
+        await attach.getByRole("button", { name: "Swap" }).click();
+        const builder = a.page.getByRole("region", { name: "Swap offer" });
+        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
+        await builder.getByRole("textbox", { name: "You want" }).fill("10");
+        await builder.getByRole("button", { name: "Attach offer" }).click();
+        await a.page.getByRole("button", { name: "Confirm", exact: true }).click();
+    } else {
+        await a.page.getByRole("menuitem", { name: "Swap crypto" }).click();
+        const builder = a.page.getByRole("dialog", { name: "Create swap offer" });
+        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
+        await builder.getByRole("textbox", { name: "You want" }).fill("10");
+        await builder.getByRole("button", { name: "Attach offer" }).click();
+        await a.page.getByRole("button", { name: "Attach offer" }).click();
+    }
+    await a.page.getByRole("button", { name: "Send message" }).click();
+    await expect.poll(() => icpBalance(a)).toBe(before - 50_000_000n - 30_000n);
+
+    // b has none of the token asked for: told what the accept takes, with nothing to confirm
+    await b.page.getByRole("button", { name: "Accept swap" }).click();
+    const accept = b.page.getByRole(b.tree === "mobile" ? "alertdialog" : "dialog", {
+        name: "Accept",
+    });
+    await expect(accept).toContainText(/You need at least 10/);
+    const confirm = accept.getByRole("button", { name: "Accept", exact: true });
+    if (b.tree === "mobile") await expect(confirm).toHaveCount(0);
+    else await expect(confirm).toHaveAttribute("aria-disabled", "true");
+    await accept.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(accept).toBeHidden();
+
+    // the card opens the offer's details: a's deposit is in escrow, waiting for a taker
+    await b.page.getByRole("button", { name: /0\.50?.*ICP/ }).last().click();
+    const details = b.page.getByRole("dialog", { name: /^Offer to swap 0\.50? ICP/ });
+    await expect(details).toContainText("Waiting to be accepted");
+    await b.page.keyboard.press("Escape");
+    await expect(details).toBeHidden();
+
+    // a cancels: asked first, then what was offered comes back, less the transfer's fee
+    await a.page.getByRole("button", { name: "Cancel offer" }).click();
+    const cancel = a.page.getByRole(a.tree === "mobile" ? "alertdialog" : "dialog", {
+        name: "Cancel this swap offer?",
+    });
+    await cancel.getByRole("button", { name: "Cancel offer" }).click();
+    await expect(cancel).toBeHidden();
+    await expect.poll(() => icpBalance(a)).toBeGreaterThan(before - 100_000n);
+    await expect(b.page.getByRole("button", { name: "Accept swap" })).toHaveCount(0);
+});
+
 async function enterPin(user: User, pin: string) {
     // v3 web's says "Enter your pin number"
     const prompt = user.page.getByRole("dialog", { name: /^Enter your pin/i });

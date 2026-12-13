@@ -71,10 +71,12 @@ describe("picking a command from the composer's list", () => {
         const result = Promise.resolve<BotCommandResult>("failure");
         const picker = picking({ kind: "sent", result });
         const running = vi.fn();
-        expect(
-            await pickComposerCommand(picker, context, [faq, weather], "wb/weather", running),
-        ).toBe(true);
-        expect(picker.pick).toHaveBeenCalledWith(context, [faq, weather], weather);
+        // Invariant: the bot picked gets it, not another with a command of the same name
+        const offered = [faq, { ...weather, botId: "other" }, weather];
+        expect(await pickComposerCommand(picker, context, offered, "wb/weather", running)).toBe(
+            true,
+        );
+        expect(picker.pick).toHaveBeenCalledWith(context, offered, weather);
         expect(running).toHaveBeenCalledWith(result);
     });
 

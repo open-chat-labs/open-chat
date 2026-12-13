@@ -1809,6 +1809,10 @@
 - Used by the app: the web's sign-in and sign-up dialog.
 - Not in the design export: to take back to it.
 
+## 2026-12-13 — NativeAlert: `confirmDisabled` (#11018), by hand
+- `NativeAlert`: `confirmDisabled` (new, false by default): the confirm button waits while the dismiss button still works, unlike `busy`, which holds both. `meta.json` updated.
+- Used by the app: the native swap offer's Accept, while the wallet's balance is read.
+
 ## 2026-12-08 — WalletMain: Send to a saved recipient in an empty wallet (#10904), by hand
 - `WalletMain`: a saved recipient's Send, in a wallet that holds nothing, opened `WalletSend` with no token it could send, which shows only its header: a blank pane. It asks which token instead (Send's picker, "Nothing to pick" in an empty wallet), as Send without a token does, and the token picked opens Send to the recipient's address (so balances still loading lose nothing). A wallet holding anything opens Send as before.
 - `lib/wallet.ts`: `recipientSendOpensForm` (specced), the decision; `pickedFlow` takes the picker's `address` (specced), kept for a Send.
@@ -1828,6 +1832,12 @@
 - Used by the app: every SegmentedTabs in the web and native trees (the chat list's filters, threads, activity, wallet, members, settings rows); the old UIs don't use it.
 - Not in the design export, whose plate doesn't move: to take back to it.
 
+## 2026-12-13: MessageComposer's Send with the command list open
+- `MessageComposer`: Send runs an offered "/" command typed by its name (`lib/typedCommand.ts`, new, specced). It used to post the command's text as a message. Closing the list (Esc) first still sends the text, and so does text that only matches part of a command.
+- No props changed, so `meta.json` is as it was.
+- Used by the app: the web and native conversations' composers; the old UIs have their own, which already held Send back.
+- Not in the design export: to take back to it.
+
 ## 2026-12-13 — ThreadList: a thread held down (#11025), by hand
 - `ThreadList`: a thread's `onLongPress` (new, optional), called with its row: the host opens its own menu on it (native's `LongPressMenu`), in place of `menu`'s kebab and right-click. Without it a row takes no long-press. `groups`' shape only, so `meta.json` is as it was.
 - Used by the app: the native Threads screen (Mark as read, Unfollow).
@@ -1839,3 +1849,10 @@
 - `meta.json` updated (`InviteDialog.onCancelInvite`, `InviteDialog.pending`, `MemberRow.iconLabel`).
 - Used by the app: the web's Invite & share page.
 - Not in the design export: to take back to it.
+
+## 2026-12-13 — Activity: the chat's name opens it, and an icon per kind of event (#11033), by hand
+- `ActivityRow`: `icon` (optional), the kind of event in an accent circle on the picture's corner (`at`, `emoji`, `reply`, `coins`, `poll` or `swap`), hidden from screen readers as the title says it. `onContext` (optional) makes the place's name a link of its own, underlined on hover; its click doesn't reach the row. The picture keeps to the top of the row and its own height. Without either the row is as it was.
+- `ActivityPanel`: `onOpenChat` (optional) opens an item's chat from its name; the item stays unread. `ActivityItem` has an optional `icon`.
+- `meta.json` updated (`ActivityRow.icon`, `ActivityRow.onContext`, `ActivityPanel.onOpenChat`).
+- Used by the app: the web's activity feed. The native Activity tab passes neither (#11013).
+- Not in the design export, which has no icon and no link: to take back to it.
