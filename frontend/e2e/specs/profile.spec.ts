@@ -53,9 +53,7 @@ async function claimChit({ page, tree }: User) {
     } else {
         await page.getByRole("button", { name: "CHIT: today's claim is ready" }).click();
         await page.getByRole("button", { name: /^Claim \d+ CHIT$/ }).click();
-        await expect(
-            page.getByText(/1 day streak|1-day streak|Streak\s*1/i).first(),
-        ).toBeVisible();
+        await expect(page.getByText(/1 day streak|1-day streak|Streak\s*1/i).first()).toBeVisible();
     }
 }
 
@@ -84,7 +82,9 @@ test("with a PIN set, streak insurance asks for it: closed buys nothing, given b
     const buy = page.getByRole("button", {
         name: mobile ? "Buy 1 day · 1 CHAT" : "1 day · pay 1 CHAT",
     });
-    const prompt = page.getByRole("dialog", { name: mobile ? "Enter your PIN" : /^Enter your pin/ });
+    const prompt = page.getByRole("dialog", {
+        name: mobile ? "Enter your PIN" : /^Enter your pin/,
+    });
     // only a streak can be insured; a day is picked to start with
     await claimChit(a);
     if (mobile) await page.getByRole("button", { name: /^No insurance/ }).click();
@@ -95,6 +95,14 @@ test("with a PIN set, streak insurance asks for it: closed buys nothing, given b
     if (mobile) await expect(prompt).toContainText("Buy 1 day · 1 CHAT");
     await page.keyboard.press("Escape");
     await expect(prompt).toBeHidden();
+
+    // invariant 2: a PIN that's refused says so, and buys nothing
+    if (mobile) {
+        await buy.click();
+        await expect(prompt).toBeVisible();
+        await page.keyboard.type("654321");
+        await expect(page.getByText("Pin incorrect - please try again")).toBeVisible();
+    }
 
     await buy.click();
     await expect(prompt).toBeVisible();
@@ -107,7 +115,7 @@ test("with a PIN set, streak insurance asks for it: closed buys nothing, given b
     } else {
         await expect(page.getByRole("dialog", { name: "Streak insurance" })).toBeHidden();
     }
-    // one day's price and the approval's fee: the prompt that was closed took nothing
+    // one day's price and the approval's fee: nothing more for the prompt closed or the PIN refused
     await expect.poll(() => chatBalance(a)).toBe(before - 100_000_000n - 100_000n);
 });
 
