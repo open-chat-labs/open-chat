@@ -81,6 +81,23 @@ export function grantedKeys(granted: GrantedBotPermissions): Record<string, bool
 }
 
 /**
+ * A bot's permissions as switches: all it asks for (`asked`) on until it's installed, then what it
+ * has, with what the user has switched since (`changed`) over either. What it has can arrive with the
+ * chat's details, after the switches show.
+ */
+export function permissionToggles(
+    installed: GrantedBotPermissions | undefined,
+    asked: readonly string[],
+    changed: Record<string, boolean>,
+): Record<string, boolean> {
+    const start =
+        installed === undefined
+            ? Object.fromEntries(asked.map((key) => [key, true]))
+            : grantedKeys(installed);
+    return { ...start, ...changed };
+}
+
+/**
  * What the bot asks for here (its commands' and its autonomous permissions; community permissions
  * only in a community), as BotDialog's `perms` and `permissions`.
  */

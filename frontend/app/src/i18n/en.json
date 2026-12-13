@@ -3350,7 +3350,6 @@
             "insuranceBalance": "Balance",
             "insuranceFull": "Fully covered",
             "insuranceBought": "{count, plural, one {# day of cover added} other {# days of cover added}}",
-            "insurancePinSoon": "Your wallet has a PIN. Buying streak insurance with it comes with the app's PIN screen, which is on its way. Meanwhile you can buy it on oc.app.",
             "challengeSolved": "Challenge solved",
             "solvedIn": "Solved in {time}",
             "nextPuzzle": "Next puzzle in {time}",
