@@ -8,7 +8,9 @@
      transfer in their DM, to an address a withdrawal, over Bitcoin's own network for BTC to a
      Bitcoin address, the ckBTC minter taking its fee from what arrives); its amounts are exact
      ledger units (6b invariants). Not yet to a Solana or EVM address (the web's Send since #10825):
-     the recipient sheet doesn't take one (sendFlowNetworks). A dismissed PIN goes back to the form; a failure says why in a toast. -->
+     the recipient sheet doesn't take one (sendFlowNetworks). The receipt of a send to an address
+     that isn't saved offers Save address, as the web's toast does (SaveAddressSheet;
+     TODO(design): it isn't designed). A dismissed PIN goes back to the form; a failure says why in a toast. -->
 <script lang="ts">
     import {
         allUsersStore,
@@ -53,6 +55,7 @@
         cleanAmount,
         decimalPoint,
         displayValue,
+        offersSave,
         quickAmount,
         sendAvailable,
         sendCheck,
@@ -67,6 +70,7 @@
         type SendTo,
     } from "./flows.adapter";
     import RecipientSheet from "./RecipientSheet.svelte";
+    import SaveAddressSheet from "./SaveAddressSheet.svelte";
     import SummaryRows, { type SummaryRow } from "./SummaryRows.svelte";
     import SupportedTokensSheet from "./SupportedTokensSheet.svelte";
     import { tokenUrl, type WalletFigures } from "./wallet.adapter";
@@ -182,9 +186,10 @@
         max = pick === 100;
     }
 
-    // ---- the sheets: the token and who it goes to, each opened from its field
+    // ---- the sheets: the token and who it goes to, each opened from its field, and the receipt's
+    // Save address
 
-    let sheet = $state<"token" | "recipient" | undefined>();
+    let sheet = $state<"token" | "recipient" | "save" | undefined>();
     useOverlay(
         overlays,
         () => sheet !== undefined,
@@ -243,7 +248,7 @@
     let step = $state<Step>("form");
     let busy = $state(false);
     // the receipt's figures, as they were sent
-    let receipt = $state<{ amount: string; fee: string; to: string; memo: string; person: boolean }>();
+    let receipt = $state<{ amount: string; fee: string; to: string; memo: string; sentTo: SendTo }>();
 
     const failure = (reason: ResourceKey | "pin"): string => {
         const key = reason === "pin" ? pinNumberErrorMessage(pinNumberFailureStore.value) : reason;
@@ -263,7 +268,7 @@
             fee: check.fee === undefined ? "" : amountOf(check.fee),
             to: person ? recipient.name : (recipient.name ?? shortAddress(recipient.address)),
             memo: person ? memo.trim() : "",
-            person,
+            sentTo: recipient,
         };
         busy = true;
         step = "sending";
@@ -333,6 +338,22 @@
     // the receipt shows once the PIN's in: until then the form stays (under the PIN sheet, and
     // while the client gets ready to ask, as a send to a person loads the chat first), its button busy
     const showReceipt = $derived(step === "sent" || (step === "sending" && pinAction.pastPin));
+
+    // what the receipt's send went to, as it was sent, and whether it can still be saved
+    const sentAddress = $derived(
+        receipt?.sentTo.kind === "address" ? receipt.sentTo.address : undefined,
+    );
+    const canSave = $derived(
+        receipt !== undefined &&
+            offersSave(receipt.sentTo, $namedAccountsStore, (a) =>
+                client.isAccountOfMultiUserCanisterUserId(a),
+            ),
+    );
+
+    function addressSaved() {
+        sheet = undefined;
+        context.toast($_("native.walletFlows.addressSaved"));
+    }
 
     function done() {
         if (chosen !== undefined) navigate(tokenUrl(chosen));
@@ -461,16 +482,18 @@
                     ? $_("native.walletFlows.sent", { values: { amount: receipt.amount } })
                     : $_("native.walletFlows.sending")}
                 sub={step === "sent"
-                    ? receipt.person
+                    ? receipt.sentTo.kind === "person"
                         ? $_("native.walletFlows.sentToPerson", { values: { name: receipt.to } })
                         : $_("native.walletFlows.sentToAddress")
                     : $_("native.walletFlows.sendingSub")}
                 busyLabel={$_("native.walletFlows.sending")} />
             <div class="receipt-rows"><SummaryRows rows={receiptRows} /></div>
         </div>
-        <div class="foot receipt-foot" class:two={receipt.person} class:shown={step === "sent"} inert={step !== "sent"}>
-            {#if receipt.person}
+        <div class="foot receipt-foot" class:two={receipt.sentTo.kind === "person" || canSave} class:shown={step === "sent"} inert={step !== "sent"}>
+            {#if receipt.sentTo.kind === "person"}
                 <Button label={$_("native.walletFlows.viewInChat")} variant="secondary" size="lg" fullWidth onClick={viewChat} />
+            {:else if canSave}
+                <Button label={$_("native.walletFlows.saveAddress")} variant="secondary" size="lg" fullWidth onClick={() => (sheet = "save")} />
             {/if}
             <Button label={$_("native.walletFlows.done")} size="lg" fullWidth onClick={done} />
         </div>
@@ -497,6 +520,14 @@
     onPick={pickRecipient}
     onRefused={(message) => context.toast(message)}
     onClose={() => (sheet = undefined)} />
+
+{#if sentAddress !== undefined}
+    <SaveAddressSheet
+        open={sheet === "save"}
+        address={sentAddress}
+        onSaved={addressSaved}
+        onClose={() => (sheet = undefined)} />
+{/if}
 
 <style lang="scss">
     @use "@openchat/ui/src/lib/styles/mixins" as *;
@@ -615,7 +646,7 @@
         align-self: stretch;
     }
 
-    // Done (and View in chat) only once it's sent
+    // Done (and View in chat or Save address) only once it's sent
     .receipt-foot {
         display: grid;
         grid-template-columns: minmax(0, 1fr);

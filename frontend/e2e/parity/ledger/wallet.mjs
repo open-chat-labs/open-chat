@@ -7,6 +7,10 @@
 
 const BALANCE = "ICP sent to someone's wallet shows in it";
 
+const REFRESH =
+    "Refresh in the wallet brings in ICP that's arrived since, for every token or just one";
+const SAVE_ADDRESS = "an address just sent to can be saved by name, as it was sent to";
+
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -45,8 +49,7 @@ export const rows = [
             "components_mobile/home/wallet/WalletToken.svelte:108",
             "components_mobile/home/wallet/OverallBalance.svelte:64",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { missing: "#11022" },
+        ...both(REFRESH),
     },
     {
         id: "wallet-token-page",
@@ -196,8 +199,7 @@ export const rows = [
             "components/home/profile/SendCrypto.svelte:101",
             "components_mobile/home/wallet/SendToAddress.svelte:264",
         ],
-        desktop: { untested: "built: web/features/wallet/WalletMainScreen.svelte (addRecipient)" },
-        mobile: { missing: "#11022" },
+        ...both(SAVE_ADDRESS),
     },
     {
         id: "wallet-recipients",
