@@ -71,10 +71,10 @@ describe("buying streak insurance", () => {
             return Promise.resolve(response);
         }) as never);
         pinNumberRequiredStore.set(true);
-        streakUntil(Date.now() + 60_000);
+        streakUntil(BigInt(Date.now() + 60_000));
     });
 
-    function streakUntil(streakEnds: number) {
+    function streakUntil(streakEnds: bigint) {
         chitStateStore.update((chit) => ({ ...chit, streak: 3, streakEnds }));
     }
 
@@ -84,12 +84,12 @@ describe("buying streak insurance", () => {
         currentUserStore.set(anonymousUser());
         pinNumberRequiredStore.set(undefined);
         pinNumberFailureStore.set(undefined);
-        chitStateStore.update((chit) => ({ ...chit, streak: 0, streakEnds: 0 }));
+        chitStateStore.update((chit) => ({ ...chit, streak: 0, streakEnds: 0n }));
     });
 
     // #11049 invariant 1: the approval's fee would be spent before the backend refused it
     test("with no streak, or one that's ended, the PIN isn't asked for and nothing is sent", async () => {
-        streakUntil(Date.now() - 1);
+        streakUntil(BigInt(Date.now() - 1));
 
         const resp = await client.payForStreakInsurance(2, 300n);
 
