@@ -7993,7 +7993,10 @@ export class OpenChat {
             messageIdIfRetrying !== undefined,
             ogPreviewsPromise,
             hooks,
-            draftAfterSend,
+            // the old UIs (which leave one refused for the rules failed) clear a payment with the rest
+            draftAfterSend === "clear" && rulesRefused !== "fail" && !isTransfer(content)
+                ? "keep_payment"
+                : draftAfterSend,
             undefined,
             rulesRefused,
         );
@@ -8020,9 +8023,8 @@ export class OpenChat {
         mentioned: User[] = [],
         rulesRefused: RulesRefusedSend = "fail",
     ): Promise<SendMessageOutcome> {
-        const newUi = rulesRefused !== "fail";
-        const transfer = attachment !== undefined && isTransfer(attachment);
-        const paying = transfer && newUi;
+        const paying =
+            attachment !== undefined && isTransfer(attachment) && rulesRefused !== "fail";
         const draft = paying ? localUpdates.draftMessages.value.get(messageContext) : undefined;
         const send = async (hooks: SendHooks) => {
             const expanded = await this.#expandTypedMentions(
@@ -8039,7 +8041,7 @@ export class OpenChat {
                 undefined,
                 this.#fetchOgPreviews(expanded.text),
                 hooks,
-                newUi && !transfer ? "keep_payment" : "clear",
+                "clear",
                 rulesRefused,
             );
         };

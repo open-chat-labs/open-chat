@@ -490,6 +490,23 @@ describe("sending from the composer", () => {
             const photoSent = client.sendMessage(context, "look", false, photo, [], "prompt");
             expect(await settled(photoSent)).toEqual({ kind: "posted" });
             expect(drafts.value.get(context)).toEqual({ attachment: transfer });
+
+            // a GIF goes by itself, not through the composer's send
+            const gif = { kind: "giphy_content" } as unknown as MessageContent;
+            void client.sendMessageWithContent(
+                context,
+                gif,
+                false,
+                [],
+                false,
+                undefined,
+                undefined,
+                undefined,
+                "prompt",
+            );
+            await vi.advanceTimersByTimeAsync(0);
+            expect(sent).toHaveLength(3);
+            expect(drafts.value.get(context)).toEqual({ attachment: transfer });
         });
 
         // Invariant: a payment that may have been made is never put back to be sent again. A group
