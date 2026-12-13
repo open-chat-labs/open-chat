@@ -227,7 +227,7 @@
     import { applyShared, sharedHere } from "@src/logic/dailyPuzzle/shareResult";
     import { now, now500 } from "@src/stores/time";
     import { toastStore } from "@src/stores/toast";
-    import { disableTipsFeature } from "@src/utils/features";
+    import { disableP2PSwapFeature, disableTipsFeature } from "@src/utils/features";
     import { getProxyAdjustedBlobUrl, saveFile } from "@src/utils/media";
     import { hiddenMessagesNotice } from "@src/logic/join/previewBar";
     import { navigate } from "@src/utils/navigation";
@@ -1642,7 +1642,7 @@
         };
     }
 
-    // a swap offer's details (who took it, its escrow transfers), followed while they show
+    // a swap offer's details (who took it, its escrow transfers), as it was when opened
     let swapDetailsOf = $state.raw<{ sender: string; content: P2PSwapContent }>();
     const swapDetails = $derived(
         swapDetailsOf === undefined
@@ -1662,7 +1662,8 @@
     const handlers: MessageHandlers = {
         openMedia,
         openUrl: (url) => window.open(url, "_blank", "noopener"),
-        swap: startSwap,
+        // an app store build moves no crypto: an offer's card has no Accept or Cancel there
+        swap: disableP2PSwapFeature ? undefined : startSwap,
         swapDetails: (m, content) => (swapDetailsOf = { sender: m.sender, content }),
         claim,
         claiming: (messageId) => $claimsStore.has(messageId),
