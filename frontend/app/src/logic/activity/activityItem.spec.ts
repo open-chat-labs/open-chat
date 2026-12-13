@@ -1,5 +1,11 @@
 import { customEmojis, type Message, type MessageActivityEvent } from "@client";
-import { activityItem, activityLink, readUpTo, type ActivityContext } from "./activityItem";
+import {
+    activityChatLink,
+    activityItem,
+    activityLink,
+    readUpTo,
+    type ActivityContext,
+} from "./activityItem";
 
 const ctx: ActivityContext = {
     me: "me",
@@ -199,6 +205,22 @@ describe("opening an activity", () => {
             },
         });
         expect(activityLink(inThread)).toBe("/chats/group/g1/2/3?open=true&panel=activity");
+    });
+});
+
+describe("opening an activity's chat", () => {
+    test("goes to the chat, with the feed closed", () => {
+        expect(activityChatLink(event())).toBe("/chats/group/g1");
+    });
+
+    test("goes to the thread it happened in, open", () => {
+        const inThread = event({
+            messageContext: {
+                chatId: { kind: "group_chat", groupId: "g1" },
+                threadRootMessageIndex: 2,
+            },
+        });
+        expect(activityChatLink(inThread)).toBe("/chats/group/g1/2?open=true");
     });
 });
 

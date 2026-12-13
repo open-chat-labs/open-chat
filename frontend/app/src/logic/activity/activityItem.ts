@@ -3,6 +3,7 @@ import {
     messageContextToChatListScope,
     messageContextToString,
     routeForMessage,
+    routeForMessageContext,
     type Message,
     type MessageActivityEvent,
     type MessageContent,
@@ -68,6 +69,17 @@ const TYPES: Record<MessageActivityEvent["activity"], ActivityItem["type"]> = {
     poll_vote: undefined,
 };
 
+// the old feed's icons (ActivityIcon.svelte), by the library's names for them
+const ICONS: Record<MessageActivityEvent["activity"], NonNullable<ActivityItem["icon"]>> = {
+    mention: "at",
+    reaction: "emoji",
+    quote_reply: "reply",
+    tip: "coins",
+    crypto: "coins",
+    p2p_swap_accepted: "swap",
+    poll_vote: "poll",
+};
+
 /** An event's id: its message, where in the chat, and what happened (the old feed's key). */
 export function activityId(event: MessageActivityEvent): string {
     return `${messageContextToString(event.messageContext)}_${event.eventIndex}_${event.activity}`;
@@ -103,6 +115,7 @@ export function activityItem(event: MessageActivityEvent, ctx: ActivityContext):
         color: swatchFor(event.userId ?? id),
         avatarUrl: event.userId === undefined ? undefined : ctx.avatar(event.userId),
         kind: "user",
+        icon: ICONS[event.activity],
         // the message's reactions as its chips in the conversation show them (a custom emoji's image)
         reactions:
             event.activity === "reaction" && message !== undefined
@@ -129,6 +142,18 @@ export function activityLink(event: MessageActivityEvent, keepFeed = true): stri
         event.messageIndex,
     );
     return keepFeed ? `${route}${route.includes("?") ? "&" : "?"}panel=activity` : route;
+}
+
+/**
+ * Where an event's chat name goes: the chat itself, or the thread it happened in, open, with the
+ * feed closed (as the old feed's did).
+ */
+export function activityChatLink(event: MessageActivityEvent): string {
+    return routeForMessageContext(
+        messageContextToChatListScope(event.messageContext).kind,
+        event.messageContext,
+        true,
+    );
 }
 
 function name(userId: string, ctx: ActivityContext): string {

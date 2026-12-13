@@ -21,6 +21,8 @@
   interface Props {
     items: Item[];
     onOpen?: (item: Item) => void;
+    /** Open the item's chat, from its name. The item stays unread. Without it the name is plain text. */
+    onOpenChat?: (item: Item) => void;
     /** Mark these items read (opening one marks it). Rolls back if it rejects. */
     onMarkRead?: (ids: string[]) => Promise<unknown> | void;
     /** "Mark all read"; hidden without it (or onMarkRead). Rolls back if it rejects. */
@@ -30,7 +32,7 @@
     onBack?: () => void;
   }
 
-  let { items, onOpen, onMarkRead, onMarkAllRead, loading = false, onBack }: Props = $props();
+  let { items, onOpen, onOpenChat, onMarkRead, onMarkAllRead, loading = false, onBack }: Props = $props();
   const t = useT();
 
   let tab = $state(0);
@@ -92,9 +94,11 @@
             color={it.color ?? 'violet'}
             avatarUrl={it.avatarUrl}
             kind={it.kind ?? 'user'}
+            icon={it.icon}
             reactions={it.reactions ?? []}
             tips={it.tips ?? []}
             onClick={() => open(it)}
+            onContext={onOpenChat ? () => onOpenChat(it) : undefined}
           />
         </div>
       {/each}

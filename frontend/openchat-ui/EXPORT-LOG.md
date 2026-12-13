@@ -1822,3 +1822,10 @@
 - Checked the other indicator controls: the native `TabBar`, `SettingsSegmented` (SegmentedTabs `sm`, fixed with it), and the profile, wallet and settings choices (`class:on` per item) draw their selection on the item itself, so they follow the direction already.
 - Used by the app: every SegmentedTabs in the web and native trees (the chat list's filters, threads, activity, wallet, members, settings rows); the old UIs don't use it.
 - Not in the design export, whose plate doesn't move: to take back to it.
+
+## 2026-12-13 — Activity: the chat's name opens it, and an icon per kind of event (#11033), by hand
+- `ActivityRow`: `icon` (optional), the kind of event in an accent circle on the picture's corner (`at`, `emoji`, `reply`, `coins`, `poll` or `swap`), hidden from screen readers as the title says it. `onContext` (optional) makes the place's name a link of its own, underlined on hover; its click doesn't reach the row. The picture keeps to the top of the row and its own height. Without either the row is as it was.
+- `ActivityPanel`: `onOpenChat` (optional) opens an item's chat from its name; the item stays unread. `ActivityItem` has an optional `icon`.
+- `meta.json` updated (`ActivityRow.icon`, `ActivityRow.onContext`, `ActivityPanel.onOpenChat`).
+- Used by the app: the web's activity feed. The native Activity tab passes neither (#11013).
+- Not in the design export, which has no icon and no link: to take back to it.
