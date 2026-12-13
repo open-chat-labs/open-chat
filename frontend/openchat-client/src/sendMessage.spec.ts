@@ -478,6 +478,20 @@ describe("sending from the composer", () => {
             expect(drafts.value.get(context)?.attachment).toEqual(prize);
         });
 
+        // Invariant: one put back isn't lost to a send that didn't hold it. Photos picked and a
+        // voice message aren't in the draft, so the payment goes back beside them
+        test("refused for its PIN, stays in the draft when something else is sent", async () => {
+            const result = pay();
+            await vi.advanceTimersByTimeAsync(0);
+            answer(wrongPin);
+            expect(await result).toEqual({ kind: "pin_failed" });
+
+            const photo = { kind: "image_content" } as unknown as AttachmentContent;
+            const photoSent = client.sendMessage(context, "look", false, photo, [], "prompt");
+            expect(await settled(photoSent)).toEqual({ kind: "posted" });
+            expect(drafts.value.get(context)).toEqual({ attachment: transfer });
+        });
+
         // Invariant: a payment that may have been made is never put back to be sent again. A group
         // makes the transfer before it posts the message, so an error doesn't mean it wasn't.
         test.each([

@@ -966,8 +966,8 @@ type SendHooks = {
 
 // What a message posted does to the chat's draft: one sent from it clears it; a forwarded one
 // leaves it for the user to carry on with; a builder's (a poll, a meme), which took only the
-// draft's reply, clears just that.
-type DraftAfterSend = "clear" | "keep" | "clear_reply";
+// draft's reply, clears just that; one that isn't the payment the draft holds clears all but it.
+type DraftAfterSend = "clear" | "keep" | "clear_reply" | "keep_payment";
 
 // A load of a chat's message window (not a thread's)
 type WindowLoad = {
@@ -8020,8 +8020,9 @@ export class OpenChat {
         mentioned: User[] = [],
         rulesRefused: RulesRefusedSend = "fail",
     ): Promise<SendMessageOutcome> {
-        const paying =
-            attachment !== undefined && isTransfer(attachment) && rulesRefused !== "fail";
+        const newUi = rulesRefused !== "fail";
+        const transfer = attachment !== undefined && isTransfer(attachment);
+        const paying = transfer && newUi;
         const draft = paying ? localUpdates.draftMessages.value.get(messageContext) : undefined;
         const send = async (hooks: SendHooks) => {
             const expanded = await this.#expandTypedMentions(
@@ -8038,7 +8039,7 @@ export class OpenChat {
                 undefined,
                 this.#fetchOgPreviews(expanded.text),
                 hooks,
-                "clear",
+                newUi && !transfer ? "keep_payment" : "clear",
                 rulesRefused,
             );
         };
@@ -8507,6 +8508,14 @@ export class OpenChat {
                             localUpdates.draftMessages.setReplyingTo(context, undefined);
                         }
                         break;
+                    case "keep_payment": {
+                        const staged = localUpdates.draftMessages.value.get(context)?.attachment;
+                        localUpdates.draftMessages.delete(context);
+                        if (staged !== undefined && isTransfer(staged)) {
+                            localUpdates.draftMessages.setAttachment(context, staged);
+                        }
+                        break;
+                    }
                     case "keep":
                         break;
                 }
