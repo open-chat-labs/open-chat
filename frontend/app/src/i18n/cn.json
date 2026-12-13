@@ -39,7 +39,8 @@
             "issuerOrigin": "发行人来源",
             "issuerOriginPlaceholder": "输入发行人来源",
             "label": "已验证凭证",
-            "requiredCredential": "所需凭证"
+            "requiredCredential": "所需凭证",
+            "unavailable": "目前无法验证“{credential}”凭证，因此无法满足此要求。"
         },
         "diamondGateInfo": "只有拥有钻石会员资格的用户才能加入",
         "diamondGateInfo2": "为了加入这个{level}，您需要拥有钻石会员资格。",

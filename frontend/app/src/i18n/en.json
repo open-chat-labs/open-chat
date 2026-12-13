@@ -39,7 +39,8 @@
             "issuerOrigin": "Issuer origin",
             "issuerOriginPlaceholder": "Enter the issuer origin",
             "label": "Verified credential",
-            "requiredCredential": "Required credential"
+            "requiredCredential": "Required credential",
+            "unavailable": "The \"{credential}\" credential can't be verified at the moment, so this can't be met."
         },
         "diamondGateInfo": "Only users with Diamond membership will be allowed to join",
         "diamondGateInfo2": "In order to join this {level} you are required to have Diamond membership.",

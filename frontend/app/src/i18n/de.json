@@ -39,7 +39,8 @@
             "issuerOrigin": "Herkunft des Emittenten",
             "issuerOriginPlaceholder": "Geben Sie den Emittentenursprung ein",
             "label": "Verifizierte Anmeldeinformationen",
-            "requiredCredential": "Erforderliche Anmeldeinformationen"
+            "requiredCredential": "Erforderliche Anmeldeinformationen",
+            "unavailable": "Der Nachweis „{credential}“ kann derzeit nicht überprüft werden, daher lässt sich diese Anforderung nicht erfüllen."
         },
         "diamondGateInfo": "Nur Benutzer mit Diamond-Mitgliedschaft können beitreten",
         "diamondGateInfo2": "Um diesem {level} beizutreten, müssen Sie eine Diamond-Mitgliedschaft besitzen.",

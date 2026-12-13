@@ -1843,6 +1843,10 @@
 - Used by the app: the native Threads screen (Mark as read, Unfollow).
 - Not in the design export: the prototype's threads have no row menu.
 
+## 2026-12-13 — JoinGateDialog: a row's action removed (#11024), by hand
+- `Gate.action` and `onAction` are gone, with their button: their one use was verifying a credential, which the backend no longer does. Such a row now only says it can't be met, in its `detail`.
+- `meta.json` updated (`onAction`). Neither was in the design export.
+
 ## 2026-12-13 — InviteDialog: cancel a pending invite (#11034), by hand
 - `InviteDialog`: `onCancelInvite` (optional) puts a close icon, named "Cancel invite", after the PENDING badge on each pending row. Without it the rows are as they were. The host removes the row and says how it went. `pending`'s entries have an `id` (required), the user id it is called with.
 - `MemberRow`: `iconLabel` (optional) names its icon button (`aria-label` and `title`).

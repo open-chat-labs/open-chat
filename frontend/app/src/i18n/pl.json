@@ -39,7 +39,8 @@
             "issuerOrigin": "Pochodzenie emitenta",
             "issuerOriginPlaceholder": "Wprowadź pochodzenie emitenta",
             "label": "Zweryfikowane dane uwierzytelniające",
-            "requiredCredential": "Wymagane poświadczenie"
+            "requiredCredential": "Wymagane poświadczenie",
+            "unavailable": "Obecnie nie można zweryfikować poświadczenia „{credential}”, więc tego wymogu nie da się spełnić."
         },
         "diamondGateInfo": "Tylko użytkownicy z członkostwem Diamentowym będą mogli dołączyć",
         "diamondGateInfo2": "Aby dołączyć do tego {level}, musisz mieć członkostwo Diamentowe.",

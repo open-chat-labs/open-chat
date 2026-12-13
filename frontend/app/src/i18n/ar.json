@@ -39,7 +39,8 @@
             "issuerOrigin": "أصل المصدر",
             "issuerOriginPlaceholder": "أدخل أصل المصدر",
             "label": "تم التحقق من بيانات الاعتماد",
-            "requiredCredential": "المؤهلات المطلوبة"
+            "requiredCredential": "المؤهلات المطلوبة",
+            "unavailable": "لا يمكن حاليًا التحقق من بيانات الاعتماد \"{credential}\"، لذا لا يمكن استيفاء هذا الشرط."
         },
         "diamondGateInfo": "سيتم السماح فقط للمستخدمين الحاصلين على العضوية الماسية بالانضمام",
         "diamondGateInfo2": "لكي تتمكن من الانضمام إلى {level}، يجب أن يكون لديك عضوية Diamond.",

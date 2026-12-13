@@ -39,7 +39,8 @@
             "issuerOrigin": "Origine de l'émetteur",
             "issuerOriginPlaceholder": "Entrez l'origine de l'émetteur",
             "label": "Titre vérifié",
-            "requiredCredential": "Titre requis"
+            "requiredCredential": "Titre requis",
+            "unavailable": "Le justificatif \"{credential}\" ne peut pas être vérifié pour le moment, cette condition ne peut donc pas être remplie."
         },
         "diamondGateInfo": "Seuls les utilisateurs disposant d'un abonnement Diamond seront autorisés à rejoindre",
         "diamondGateInfo2": "Pour rejoindre ce {level}, vous devez être membre Diamond.",
