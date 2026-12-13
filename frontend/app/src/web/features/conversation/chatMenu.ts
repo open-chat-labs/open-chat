@@ -1,5 +1,8 @@
 import {
     allUsersStore,
+    botState,
+    currentUserIdStore,
+    directChatBotsStore,
     i18nKey,
     publish,
     type ChatSummary,
@@ -10,6 +13,7 @@ import {
     type UserLookup,
 } from "@client";
 import { signInFirst } from "@src/logic/auth/guestPass";
+import { installedDirectBot } from "@src/logic/bots/directBotInstall";
 import { chatMenuActions } from "@src/logic/chats/chatMenu";
 import { muteChat } from "@src/logic/chats/muteChat";
 import { canLeave, chatDetailsPermissions } from "@src/logic/groupOrCommunity/detailsPermissions";
@@ -37,6 +41,8 @@ export type ChatMenuInput = {
     community: CommunitySummary | undefined;
     anon: boolean;
     unblockLabel: string;
+    /** The DM's bot is installed for the user (`installedDirectBot`). */
+    botInstalled?: boolean;
     /** `platformModeratorStore`: the moderator's items (freeze, suspend). */
     platformModerator: boolean;
     /** The app's words for a key (the moderator's items). */
@@ -67,8 +73,13 @@ export function chatMenuState(
             canLeave: canLeave(client, chat),
             blocked: chat.kind === "direct_chat" && input.blocked.has(chat.them.userId),
             isBot,
+            botInstalled: input.botInstalled,
         }),
         unblockLabel: input.unblockLabel,
+        botLabels: {
+            permissions: input.translate(i18nKey("bots.manage.review")),
+            remove: input.translate(i18nKey("bots.manage.remove")),
+        },
         canEdit: details?.canEdit ?? false,
         // as the old desktop menu worded it
         inviteLabel:
@@ -171,6 +182,19 @@ export function runChatMenuItem(
                 void block(chat.them.userId, id === "block");
             }
             break;
+        case "bot_permissions":
+        case "remove_bot": {
+            const bot = installedDirectBot(chat, botState.externalBots, directChatBotsStore.value);
+            if (bot !== undefined) {
+                dialogs.open({
+                    kind: "bot",
+                    location: { kind: "direct_chat", userId: currentUserIdStore.value },
+                    bot,
+                    step: id === "remove_bot" ? "remove" : "configure",
+                });
+            }
+            break;
+        }
         case "favourite":
             client.addToFavourites(chat.id);
             break;

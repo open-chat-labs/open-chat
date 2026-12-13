@@ -57,6 +57,7 @@ export { default as UserGroupDialog } from './components/UserGroupDialog.svelte'
 export { default as VideoTile } from './components/VideoTile.svelte';
 export { default as WalletMain } from './components/WalletMain.svelte';
 export { default as WalletPanel } from './components/WalletPanel.svelte';
+export { default as PollVotesList } from './components/PollVotesList.svelte';
 export { default as WalletReceive } from './components/WalletReceive.svelte';
 export { default as WalletRecipients } from './components/WalletRecipients.svelte';
 export { default as WalletSend } from './components/WalletSend.svelte';

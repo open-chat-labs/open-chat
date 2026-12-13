@@ -10,6 +10,17 @@ vi.useFakeTimers();
 const chatId: ChatIdentifier = { kind: "group_chat", groupId: "123456" };
 const communityId: CommunityIdentifier = { kind: "community", communityId: "123456" };
 
+// #11029 invariant 4: a direct chat removed (its bot turned down, or uninstalled) and opened again
+// is there, not hidden by its removal
+test("a direct chat opened again isn't still removed", () => {
+    const dm = () => ({ kind: "direct_chat" as const, userId: "echo" });
+    localUpdates.removeDirectChatBot("echo");
+    localUpdates.addUninitialisedDirectChat(dm());
+    const chats = localUpdates.uninitialisedDirectChats.value;
+    expect(localUpdates.chats.value.apply(chats).has(dm())).toBe(true);
+    localUpdates.removeUninitialisedDirectChat(dm());
+});
+
 function message(): EventWrapper<Message> {
     return {
         index: 1,
@@ -117,9 +128,7 @@ describe("undoing local summary / message updates", () => {
         });
 
         test("setting any field makes it non-empty", () => {
-            const keys = Object.keys(new MessageLocalUpdates()).filter(
-                (k) => k !== "lastUpdated",
-            );
+            const keys = Object.keys(new MessageLocalUpdates()).filter((k) => k !== "lastUpdated");
             // the class initialises every field, so the keys above are the full field list
             expect(keys.length).toBeGreaterThan(10);
             for (const key of keys) {

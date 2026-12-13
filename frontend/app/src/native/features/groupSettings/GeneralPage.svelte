@@ -112,6 +112,9 @@
     const nameBad = $derived(group.name.length > 0 && !nameLengthValid(group.name));
     const descriptionTooLong = $derived(group.description.length > MAX_DESC_LENGTH);
 
+    // a new embedded channel starts with no URL: not wrong until there's one that is
+    const urlBad = $derived(!editor.urlValid && !(creating && group.externalUrl === ""));
+
     function grow(el: HTMLTextAreaElement) {
         el.style.height = "auto";
         el.style.height = `${el.scrollHeight}px`;
@@ -195,7 +198,7 @@
         <!-- an embedded channel's page, which shows in place of its messages -->
         <div class="field-group">
             <div class="label"><ListSectionLabel label={$_("externalContent.name")} /></div>
-            <label class="field" class:warn={!editor.urlValid}>
+            <label class="field" class:warn={urlBad}>
                 <input
                     value={group.externalUrl ?? ""}
                     oninput={(e) => (editor.candidateGroup.externalUrl = e.currentTarget.value)}
@@ -206,7 +209,7 @@
                     autocomplete="off"
                     autocapitalize="off" />
             </label>
-            <span class="note" class:warn={!editor.urlValid}>
+            <span class="note" class:warn={urlBad}>
                 {$_("group.externalUrlWarning")}
             </span>
         </div>

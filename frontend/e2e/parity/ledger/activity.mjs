@@ -9,6 +9,8 @@ const REACTION = "a reaction to someone's message reaches their feed, and opens 
 const MENTION = "a mention in a group reaches the mentioned person's feed, under Mentions";
 const UNREAD = "the feed's unread marker shows for a new event, and Mark all read clears it";
 
+const OPEN_CHAT = "an event's chat name opens the chat, and closes the feed";
+
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -64,7 +66,7 @@ export const rows = [
         id: "activity-open-chat",
         capability: "Open an event's chat from its name",
         legacy: ["components/home/activity/ActivityEvent.svelte:101"],
-        desktop: { missing: "#11033" },
+        desktop: OPEN_CHAT,
         mobile: { missing: "#11013" },
     },
     {
@@ -81,7 +83,10 @@ export const rows = [
         id: "activity-kind-icon",
         capability: "An icon on the event's picture says what kind of event it is",
         legacy: ["components/home/activity/ActivityEvent.svelte:114"],
-        desktop: { missing: "#11033" },
+        desktop: {
+            untested:
+                "built: openchat-ui ActivityRow's `icon`, from logic/activity/activityItem.ts",
+        },
         mobile: { missing: "#11013" },
     },
     {
