@@ -56,9 +56,9 @@ describe("UnfollowedThreads", () => {
     test("a failed unfollow leaves another chat's unfollowed thread hidden", async () => {
         const unfollowed = new UnfollowedThreads();
         const other = preview(1, { kind: "group_chat", groupId: "g2" });
+        const failing = unfollowed.unfollow(answering(false), preview(1));
         await unfollowed.unfollow(answering(true), other);
-        expect(unfollowed.listed([preview(1), other])).toEqual([preview(1)]);
-        await unfollowed.unfollow(answering(false), preview(1));
+        await failing;
         expect(unfollowed.listed([preview(1), other])).toEqual([preview(1)]);
     });
 
