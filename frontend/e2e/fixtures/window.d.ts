@@ -57,6 +57,10 @@ declare global {
                 ): Promise<boolean>;
                 getBotDefinition(endpoint: string): Promise<{ kind: string }>;
                 registerBot(principal: string, bot: Record<string, unknown>): Promise<boolean>;
+                setPinNumber(
+                    verification: { kind: "no_verification" },
+                    newPin: string,
+                ): Promise<{ kind: string }>;
                 refreshAccountBalance(
                     ledger: string,
                     allowCached?: boolean,

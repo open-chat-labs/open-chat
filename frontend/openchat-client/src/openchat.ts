@@ -607,6 +607,7 @@ import { lastOnlineDates } from "./stores/lastOnlineDates";
 import { dailyPuzzleResultsCache } from "./stores/dailyPuzzleResults";
 import { minutesOnlineStore } from "./stores/minutesOnline";
 import { recommendedGroupExclusions } from "./stores/recommendedGroupExclusions";
+import type { DraftMessage } from "./state/draft";
 import { captureRulesAcceptanceStore } from "./stores/rules";
 import { rulesAgreedOnJoiningStore } from "./stores/rulesAgreedOnJoining";
 import { rulesAcceptedInSessionStore } from "./stores/rulesAcceptedInSession";
@@ -8008,6 +8009,8 @@ export class OpenChat {
      * on its way is `busy`. Never rejects. Those mentioned as @username in the text are mentioned,
      * along with those picked from the mention picker (`mentioned`). Refused for the rules once it
      * shows, it does what `rulesRefused` says (`RulesRefusedSend`): the old UIs leave it failed.
+     * A payment from the new UIs settles on the backend's answer, and one that certainly wasn't
+     * made is put back in the draft (`SendMessageOutcome`).
      */
     async sendMessage(
         messageContext: MessageContext,
@@ -8017,7 +8020,10 @@ export class OpenChat {
         mentioned: User[] = [],
         rulesRefused: RulesRefusedSend = "fail",
     ): Promise<SendMessageOutcome> {
-        return this.#postOnce(messageContext, async (hooks) => {
+        const paying =
+            attachment !== undefined && isTransfer(attachment) && rulesRefused !== "fail";
+        const draft = paying ? localUpdates.draftMessages.value.get(messageContext) : undefined;
+        const send = async (hooks: SendHooks) => {
             const expanded = await this.#expandTypedMentions(
                 messageContext,
                 textContent,
@@ -8035,7 +8041,21 @@ export class OpenChat {
                 "clear",
                 rulesRefused,
             );
-        });
+        };
+        const outcome = await this.#postOnce(messageContext, send, paying ? "paid" : "shown");
+        if (draft !== undefined && (outcome.kind === "pin_failed" || outcome.kind === "failed")) {
+            this.#restoreDraft(messageContext, draft);
+        }
+        return outcome;
+    }
+
+    // A draft that posting its message cleared, put back, but for what the user has put in since
+    #restoreDraft(context: MessageContext, draft: DraftMessage) {
+        const now = localUpdates.draftMessages.value.get(context);
+        if (now?.attachment !== undefined || now?.editingEvent !== undefined) return;
+        localUpdates.draftMessages.setAttachment(context, draft.attachment);
+        localUpdates.draftMessages.setTextContent(context, now?.textContent ?? draft.textContent);
+        localUpdates.draftMessages.setReplyingTo(context, now?.replyingTo ?? draft.replyingTo);
     }
 
     /**
@@ -8070,12 +8090,13 @@ export class OpenChat {
     }
 
     // One send at a time from a chat or thread (a second is `busy`), settled as soon as the message
-    // shows in the chat (`shown`), or once the backend has answered (`answered`), or when it's
-    // refused before that. Never rejects.
+    // shows in the chat (`shown`), or once the backend has answered (`answered`, and `paid`, which
+    // tells a payment that may have been made from one that wasn't), or when it's refused before
+    // that. Never rejects.
     async #postOnce(
         messageContext: MessageContext,
         send: (hooks: SendHooks) => Promise<SendMessageResponse>,
-        settleWhen: "shown" | "answered" = "shown",
+        settleWhen: "shown" | "answered" | "paid" = "shown",
     ): Promise<SendMessageOutcome> {
         const key = messageContextToString(messageContext);
         if (this.#sendsBeingPosted.has(key)) return { kind: "busy" };
@@ -8083,8 +8104,18 @@ export class OpenChat {
         try {
             return await new Promise<SendMessageOutcome>((settle) => {
                 let rulesDeclined = false;
+                let posted = false;
+                // Only a PIN refused, or an offline device, means for certain that a payment sent
+                // wasn't made: a group makes the transfer before it posts the message
+                const failed = (resp?: SendMessageResponse): SendMessageOutcome =>
+                    settleWhen !== "paid" || !posted || resp?.kind === "offline"
+                        ? { kind: "failed" }
+                        : resp?.kind === "error" && pinNumberFailureFromError(resp) !== undefined
+                          ? { kind: "pin_failed" }
+                          : { kind: "payment_unconfirmed" };
                 send({
                     posted: () => {
+                        posted = true;
                         if (settleWhen === "shown") settle({ kind: "posted" });
                     },
                     rulesDeclined: () => (rulesDeclined = true),
@@ -8099,13 +8130,13 @@ export class OpenChat {
                                   ? { kind: "throttled" }
                                   : rulesDeclined
                                     ? { kind: "rules_declined" }
-                                    : { kind: "failed" },
+                                    : failed(resp),
                         ),
                     (err) => {
                         // the user dismissed the PIN prompt
                         if (err === "cancelled") return settle({ kind: "pin_cancelled" });
                         this.logError("Unable to send a message", err);
-                        settle({ kind: "failed" });
+                        settle(failed());
                     },
                 );
             });

@@ -25,6 +25,7 @@ vi.mock("@icp-sdk/auth/client", async (importOriginal) => ({
 import { Principal } from "@icp-sdk/core/principal";
 import {
     CommunityMap,
+    ErrorCode,
     ROLE_MEMBER,
     anonymousUser,
     publish,
@@ -34,6 +35,7 @@ import {
     type ChannelSummary,
     type CommunityIdentifier,
     type CommunitySummary,
+    type EnhancedReplyContext,
     type EventWrapper,
     type Member,
     type Message,
@@ -418,6 +420,83 @@ describe("sending from the composer", () => {
                 answer({ kind: "success", timestamp: 1n, messageIndex: 0, eventIndex: 1 });
                 expect(await settled(result)).toEqual({ kind: "posted" });
             });
+        });
+    });
+
+    // #11026: a payment shows in the chat before the backend answers, and a failed one isn't kept
+    // there with Retry
+    describe("a payment, sent by the new UIs", () => {
+        let subscriber: { onResult: (r: unknown) => void; onError: (e: unknown) => void };
+        const reply = { eventIndex: 4 } as unknown as EnhancedReplyContext;
+        const drafts = localUpdates.draftMessages;
+
+        beforeEach(() => {
+            startChatVisit(chatId);
+            vi.spyOn(console, "error").mockImplementation(() => {});
+            vi.spyOn(WorkerAgent.prototype, "stream").mockImplementation(((req: WorkerRequest) => {
+                if (req.kind === "sendMessage") sent.push(req);
+                return { subscribe: (s: typeof subscriber) => (subscriber = s) };
+            }) as never);
+            drafts.setTextContent(context, "lunch");
+            drafts.setAttachment(context, transfer);
+            drafts.setReplyingTo(context, reply);
+        });
+
+        async function pay() {
+            const result = client.sendMessage(context, "lunch", false, transfer, [], "prompt");
+            // shown, but not settled: it isn't known to have been paid
+            expect(await settled(result)).toBe("pending");
+            expect(sent).toHaveLength(1);
+            return result;
+        }
+        const answer = (response: unknown) => {
+            const req = sent[0];
+            subscriber.onResult([response, req.kind === "sendMessage" && req.event.event]);
+        };
+        const wrongPin = { kind: "error", code: ErrorCode.PinIncorrect, message: "0" };
+
+        // Invariant: a payment refused for its PIN goes back into the composer, and says why
+        test("refused for its PIN, is back in the draft", async () => {
+            const result = pay();
+            await vi.advanceTimersByTimeAsync(0);
+            answer(wrongPin);
+            expect(await result).toEqual({ kind: "pin_failed" });
+            expect(drafts.value.get(context)).toEqual({
+                textContent: "lunch",
+                attachment: transfer,
+                replyingTo: reply,
+            });
+        });
+
+        // Invariant: what was attached while it was on its way isn't replaced
+        test("refused for its PIN, leaves what was attached meanwhile", async () => {
+            const result = pay();
+            await vi.advanceTimersByTimeAsync(0);
+            drafts.setAttachment(context, prize);
+            answer(wrongPin);
+            expect(await result).toEqual({ kind: "pin_failed" });
+            expect(drafts.value.get(context)?.attachment).toEqual(prize);
+        });
+
+        // Invariant: a payment that may have been made is never put back to be sent again. A group
+        // makes the transfer before it posts the message, so an error doesn't mean it wasn't.
+        test.each([
+            ["an error", () => answer({ kind: "error", code: ErrorCode.ChatFrozen, message: "" })],
+            ["no answer", () => subscriber.onError(new Error("timed out"))],
+        ])("ending in %s, is unconfirmed and not back in the draft", async (_what, end) => {
+            const result = pay();
+            await vi.advanceTimersByTimeAsync(0);
+            end();
+            expect(await result).toEqual({ kind: "payment_unconfirmed" });
+            expect(drafts.value.get(context)?.attachment).toBeUndefined();
+        });
+
+        test("made, is posted", async () => {
+            const result = pay();
+            await vi.advanceTimersByTimeAsync(0);
+            answer({ kind: "success", timestamp: 1n, messageIndex: 0, eventIndex: 1 });
+            expect(await result).toEqual({ kind: "posted" });
+            expect(drafts.value.get(context)?.attachment).toBeUndefined();
         });
     });
 

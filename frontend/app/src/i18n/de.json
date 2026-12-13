@@ -1312,6 +1312,7 @@
     "errorEditingMessage": "Beim Bearbeiten Ihrer Nachricht ist ein unerwarteter Fehler aufgetreten",
     "errorLoadingChats": "Ihre Chats können nicht geladen werden",
     "errorSearchingForUser": "Bei der Suche nach Benutzern ist ein unerwarteter Fehler aufgetreten",
+    "paymentUnconfirmed": "Es konnte nicht bestätigt werden, ob die Zahlung durchgeführt wurde. Prüfen Sie Ihr Guthaben, bevor Sie es erneut versuchen",
     "errorSendingMessage": "Beim Senden Ihrer Nachricht ist ein unerwarteter Fehler aufgetreten",
     "excessiveLinksNote": "Linkvorschauen werden für Nachrichten mit mehr als 5 Links ausgeblendet.",
     "expand": "Expandieren",
