@@ -175,4 +175,29 @@ describe("a new account", () => {
         // handed out once
         expect(client.takePostLoginJoin()).toBeUndefined();
     });
+
+    // #11068 invariant 1: a bot the user has is never asked about because the server couldn't be
+    // reached to say so
+    test("chats count as caught up only once the user's canister has answered", async () => {
+        answering = false;
+        client.onRegisteredUser(
+            createdUser("newperson", { kind: "success", userId: "u1", icpAccount: "acc" }),
+        );
+        await vi.advanceTimersByTimeAsync(0);
+        const caughtUp = vi.fn();
+        void client.whenChatsCaughtUp().then(caughtUp);
+        const pass = async (response: unknown) => {
+            const asked = updates().at(-1);
+            if (asked === undefined || answer === undefined) throw new Error("no pass started");
+            answer(asked, response);
+            await vi.advanceTimersByTimeAsync(0);
+        };
+
+        await pass("user_not_reached");
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(caughtUp).not.toHaveBeenCalled();
+
+        await pass({ ...anonymousSnapshot, userId: "u1" });
+        expect(caughtUp).toHaveBeenCalled();
+    });
 });

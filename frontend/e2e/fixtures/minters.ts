@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import type { User } from "./users";
 
@@ -16,6 +16,9 @@ export const USDC_LEDGER = "53nhb-haaaa-aaaar-qbn5q-cai";
 
 /** A withdrawal as the app asked its worker for it. The amount is in the ledger's units. */
 export type AskedWithdrawal = Record<string, unknown> & { kind: string; amount?: bigint };
+
+/** Withdrawals' replies, kept back while a test looks at what's shown as one runs. */
+type Held = { __e2eHeld?: (() => void)[] };
 
 type Message = Record<string, unknown> & { kind: string; correlationId: number };
 
@@ -138,7 +141,7 @@ export async function stubMinters(user: User): Promise<void> {
                         super.postMessage(message, ...(rest as [Transferable[]]));
                         return;
                     }
-                    setTimeout(() =>
+                    const reply = () =>
                         this.#handler?.(
                             new MessageEvent("message", {
                                 data: {
@@ -149,8 +152,10 @@ export async function stubMinters(user: User): Promise<void> {
                                     final: true,
                                 },
                             }),
-                        ),
-                    );
+                        );
+                    const { __e2eHeld: held } = window as unknown as Held;
+                    if (held !== undefined && req.kind.startsWith("withdraw")) held.push(reply);
+                    else setTimeout(reply);
                 }
 
                 override get onmessage() {
@@ -185,6 +190,19 @@ export function askedWithdrawals(page: Page): Promise<AskedWithdrawal[]> {
     return page.evaluate(
         () => (window as unknown as { __e2eWithdrawals: AskedWithdrawal[] }).__e2eWithdrawals,
     );
+}
+
+/** Presses the web wallet's `send`: while it runs, it doesn't say it takes seconds (#11108). */
+export async function sendWithNoTime(page: Page, send: Locator): Promise<void> {
+    await page.evaluate(() => {
+        (window as unknown as Held).__e2eHeld = [];
+    });
+    await send.click();
+    await expect(page.getByRole("status").filter({ hasText: /Sending \d/ })).toBeVisible();
+    await expect(page.getByText(/arrives within a few seconds/)).toBeHidden();
+    await page.evaluate(() => {
+        (window as unknown as Held).__e2eHeld?.forEach((reply) => reply());
+    });
 }
 
 /** Opens Send, or mobile's Swap, from the page of `symbol`, a token the wallet holds. */

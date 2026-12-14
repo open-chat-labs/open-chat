@@ -24,6 +24,22 @@ export function installedDirectBot(
     return bot !== undefined && directChatBots.has(bot.id) ? bot : undefined;
 }
 
+/**
+ * Whether a direct chat's bot is installed for the user. "not_loaded": it is, but the app hasn't
+ * loaded the bot itself (`externalBots`), so it can't be managed yet.
+ */
+export type DirectBotStatus = "not_installed" | "not_loaded" | "installed";
+
+export function directBotStatus(
+    chat: ChatSummary,
+    externalBots: Pick<ReadonlyMap<string, ExternalBot>, "get">,
+    directChatBots: Pick<ReadonlyMap<string, unknown>, "has">,
+): DirectBotStatus {
+    if (chat.kind !== "direct_chat" || !directChatBots.has(chat.them.userId))
+        return "not_installed";
+    return directBot(chat, externalBots) === undefined ? "not_loaded" : "installed";
+}
+
 function directBot(
     chat: ChatSummary | undefined,
     externalBots: Pick<ReadonlyMap<string, ExternalBot>, "get">,

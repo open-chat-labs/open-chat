@@ -142,10 +142,11 @@
     import { chatMenuActions } from "@src/logic/chats/chatMenu";
     import {
         DirectBotInstallPrompt,
+        directBotStatus,
         installedDirectBot,
         uninstalledDirectBot,
     } from "@src/logic/bots/directBotInstall";
-    import { removeBotWithUndo } from "../botsSettings/bots.adapter";
+    import { removeDirectBotWithUndo } from "../botsSettings/bots.adapter";
     import {
         callEventProps,
         callLength,
@@ -603,9 +604,10 @@
     const installPrompt = new DirectBotInstallPrompt();
     $effect(() => {
         if (inThread || !context.onTop()) return;
-        if (installPrompt.turnedDown(chatKey, botToInstall)) {
+        const bot = botToInstall;
+        if (installPrompt.turnedDown(chatKey, bot) && bot !== undefined) {
             untrack(() => {
-                client.removePreviewedChat(screen.route.chatId);
+                client.turnDownDirectBot(bot.id);
                 context.back?.();
             });
             return;
@@ -628,7 +630,7 @@
                   canLeave: chat.kind !== "direct_chat" && client.canLeaveGroup(chat.id),
                   blocked: chat.kind === "direct_chat" && $blockedUsersStore.has(chat.them.userId),
                   isBot,
-                  botInstalled: installedBot !== undefined,
+                  bot: directBotStatus(chat, botState.externalBots, $directChatBotsStore),
               }),
     );
 
@@ -798,14 +800,7 @@
                 if (installedBot !== undefined) {
                     const bot = installedBot;
                     context.back?.();
-                    removeBotWithUndo(
-                        client,
-                        context,
-                        { kind: "direct_chat", userId: me },
-                        bot.id,
-                        $_("native.botsSettings.removed", { values: { name: bot.name } }),
-                        chatIdentifierToString(current.id),
-                    );
+                    removeDirectBotWithUndo(client, context, bot, $_);
                 }
                 break;
             case "block":

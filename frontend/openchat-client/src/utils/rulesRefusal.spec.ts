@@ -1,6 +1,14 @@
-import { ErrorCode, type SendMessageResponse } from "@shared";
+import {
+    ErrorCode,
+    type EnhancedReplyContext,
+    type ImageContent,
+    type Message,
+    type MessageContent,
+    type SendMessageResponse,
+} from "@shared";
 import { describe, expect, test } from "vitest";
 import {
+    draftForRulesDeclined,
     nextRulesRefusedResend,
     promptsForRefusedRules,
     resendsOnceRulesAccepted,
@@ -76,5 +84,75 @@ describe("nextRulesRefusedResend", () => {
             m(2, 20, 2),
         );
         expect(nextRulesRefusedResend([m(1, 10, 1)], new Set([1n]))).toBeUndefined();
+    });
+});
+
+describe("draftForRulesDeclined", () => {
+    const reply: EnhancedReplyContext = {
+        kind: "rehydrated_reply_context",
+        content: { kind: "text_content", text: "the question" },
+        senderId: "them",
+        messageId: 7n,
+        messageIndex: 3,
+        eventIndex: 4,
+        edited: false,
+        isThreadRoot: false,
+        sourceContext: { chatId: { kind: "group_chat", groupId: "group" } },
+    };
+    const image: ImageContent = {
+        kind: "image_content",
+        height: 10,
+        width: 10,
+        thumbnailData: "",
+        caption: "a caption",
+        mimeType: "image/png",
+    };
+    const message = (content: MessageContent, extra: Partial<Message> = {}): Message => ({
+        kind: "message",
+        messageId: 1n,
+        messageIndex: 5,
+        sender: "me",
+        content,
+        reactions: [],
+        tips: {},
+        edited: false,
+        forwarded: false,
+        deleted: false,
+        blockLevelMarkdown: false,
+        ogPreviews: [],
+        messagePreviews: [],
+        ...extra,
+    });
+    const text = (body: string, extra: Partial<Message> = {}) =>
+        message({ kind: "text_content", text: body }, extra);
+
+    test("a text message goes back into an empty composer, with its reply", () => {
+        expect(draftForRulesDeclined(undefined, text("hello", { repliesTo: reply }))).toEqual({
+            textContent: "hello",
+            replyingTo: reply,
+        });
+        expect(draftForRulesDeclined({}, text("hello"))).toEqual({
+            textContent: "hello",
+            replyingTo: undefined,
+        });
+        expect(draftForRulesDeclined({ textContent: "  " }, text("hello"))?.textContent).toBe(
+            "hello",
+        );
+    });
+
+    test("not over anything in the composer since", () => {
+        expect(draftForRulesDeclined({ textContent: "next one" }, text("hello"))).toBeUndefined();
+        expect(draftForRulesDeclined({ attachment: image }, text("hello"))).toBeUndefined();
+        expect(draftForRulesDeclined({ replyingTo: reply }, text("hello"))).toBeUndefined();
+        const editingEvent = { event: text("old"), index: 1, timestamp: 1n };
+        expect(draftForRulesDeclined({ editingEvent }, text("hello"))).toBeUndefined();
+    });
+
+    test("only a text message the user wrote", () => {
+        expect(draftForRulesDeclined(undefined, message(image))).toBeUndefined();
+        expect(
+            draftForRulesDeclined(undefined, text("hello", { forwarded: true })),
+        ).toBeUndefined();
+        expect(draftForRulesDeclined(undefined, text("  "))).toBeUndefined();
     });
 });

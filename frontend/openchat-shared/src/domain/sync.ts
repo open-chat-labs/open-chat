@@ -31,3 +31,9 @@ export type SyncSinceResponse = {
     version: number;
     updates: UpdatesResult;
 };
+
+/**
+ * What a `getUpdates` pass ends with when the user's canister didn't answer (or the app is
+ * offline): the user's own chats and bots are still as last cached.
+ */
+export type UserNotReached = "user_not_reached";

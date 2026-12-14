@@ -14,6 +14,21 @@ export function txRefOf(result: unknown): string | null {
   return result && typeof result === 'object' && 'ref' in result && typeof result.ref === 'string' ? result.ref : txIdOf(result);
 }
 
+/** How long Send's receipt says a send over `network` (the request's) takes, while it runs. Only a transfer on an ICP
+ *  ledger takes seconds. Any other goes through a minter: nothing is said, but for Bitcoin's own line. */
+export function sendingNote(network: string): string | undefined {
+  switch (network) {
+    case 'openchat':
+    case 'icp':
+    case 'ckbtc':
+      return 'ui.walletSend.arrivesFast';
+    case 'btc':
+      return 'ui.walletSend.btcSlow';
+    default:
+      return undefined;
+  }
+}
+
 /** Where WalletMain is: its view, and how an open flow was reached. */
 export interface WalletPlace {
   view: 'all' | 'token' | 'send' | 'receive' | 'swap' | 'recipients';

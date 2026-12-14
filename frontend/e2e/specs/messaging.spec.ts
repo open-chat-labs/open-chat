@@ -1,5 +1,6 @@
 import {
     composer,
+    composerText,
     confirmDelete,
     editMessage,
     expectMessage,
@@ -12,9 +13,9 @@ import {
     sendText,
     submit,
 } from "../fixtures/messages";
-import { groupOfTwo } from "../fixtures/groups";
+import { groupOfTwo, setGroupRules } from "../fixtures/groups";
 import { expect, test } from "../fixtures/pair";
-import { userIdOf } from "../fixtures/users";
+import { userIdOf, type User, type Users } from "../fixtures/users";
 import { openDirectChat, openGroup } from "../fixtures/routes";
 
 // Messaging basics (#10550 phase 3): what one person does to a message is what the other sees.
@@ -166,4 +167,101 @@ test("an emoji suggested for the name being typed goes in the message", async ({
     await openDirectChat(b, idA);
     await expect(messageRow(b, tail)).toContainText("\u{1F44D}");
     await expect(messageRow(b, tail)).not.toContainText(":thumbsu");
+});
+
+/** Answers the prompt to accept the chat's rules, `rules`, which a send opened. */
+async function answerRules(user: User, rules: string, answer: "accept" | "reject"): Promise<void> {
+    const prompt = user.page.getByRole("dialog", { name: "Chat rules" });
+    await expect(prompt).toContainText(rules);
+    const reject = user.tree === "desktop" ? "Reject" : "Cancel";
+    await prompt
+        .getByRole("button", { name: answer === "accept" ? "Accept" : reject, exact: true })
+        .click();
+    await expect(prompt).toHaveCount(0);
+}
+
+/** A group whose owner has set rules, which its member accepted by sending `first`. */
+async function groupWithRulesAccepted(users: Users, first: string) {
+    const [owner, member] = await Promise.all([users.signedIn("owner"), users.signedIn("member")]);
+    const groupId = await groupOfTwo(owner, member, (await userIdOf(member))!, unique("rules"));
+    await openGroup(owner, groupId);
+    await expect(composer(owner)).toBeVisible();
+    await setGroupRules(owner, groupId, "Be kind.", true);
+
+    await sendText(member, first);
+    await answerRules(member, "Be kind.", "accept");
+    await expectMessage(owner, first);
+    return { owner, member, groupId };
+}
+
+/** Watches for the message `text` being sent to the group, whatever comes of it. */
+async function watchForSend(user: User, groupId: string, text: string): Promise<() => boolean> {
+    let sent = false;
+    await user.context.route(`**/canister/${groupId}/**`, (route) => {
+        if (route.request().postDataBuffer()?.includes(text)) sent = true;
+        return route.continue();
+    });
+    return () => sent;
+}
+
+// #10900 invariants 1 and 3: the client knows of the new rules here, so it asks before sending, and
+// asks neither a member who has just accepted them nor the owner who saved them
+test("rules changed after a member accepted them are asked for before their next message goes", async ({
+    users,
+}) => {
+    const { owner, member, groupId } = await groupWithRulesAccepted(users, unique("first"));
+    const text = unique("second");
+    const sent = await watchForSend(member, groupId, text);
+    const synced = member.page.waitForResponse(
+        async (r) =>
+            r.url().includes(groupId) &&
+            (await r.body().catch(() => undefined))?.includes("Be brief.") === true,
+        { timeout: 60_000 },
+    );
+    await setGroupRules(owner, groupId, "Be brief.", true);
+    await synced;
+
+    await sendText(member, text);
+    await answerRules(member, "Be brief.", "reject");
+    expect(sent()).toBe(false);
+    expect(await composerText(member)).toBe(text);
+
+    await submit(member);
+    await answerRules(member, "Be brief.", "accept");
+    await expectMessage(owner, text);
+    expect(sent()).toBe(true);
+
+    const third = unique("third");
+    await sendText(member, third);
+    await expectMessage(owner, third);
+    const fromOwner = unique("from the owner");
+    await sendText(owner, fromOwner);
+    await expectMessage(member, fromOwner);
+});
+
+// #10900 invariant 2: the chat's updates are kept from the member, so only the refusal of their
+// message tells them of the new rules
+test("a message refused for rules its sender hadn't heard of goes back in the composer on Reject", async ({
+    users,
+}) => {
+    const first = unique("first");
+    const { owner, member, groupId } = await groupWithRulesAccepted(users, first);
+    const text = unique("second");
+    await member.context.route("**/canister/**", (route) =>
+        route.request().postDataBuffer()?.includes("group_and_community_summary_updates")
+            ? route.fulfill({ status: 400, body: "failed by the test" })
+            : route.continue(),
+    );
+    const sent = await watchForSend(member, groupId, text);
+    await setGroupRules(owner, groupId, "Be brief.", true);
+
+    await replyTo(member, first, text);
+    await answerRules(member, "Be brief.", "reject");
+    expect(sent()).toBe(true);
+    await expect.poll(() => composerText(member)).toBe(text);
+    await expect(member.page.getByRole("status", { name: /^Replying to/ })).toBeVisible();
+
+    await submit(member);
+    await answerRules(member, "Be brief.", "accept");
+    await expect(messageRow(owner, text)).toContainText(first);
 });

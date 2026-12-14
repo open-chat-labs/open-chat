@@ -1,4 +1,5 @@
 import { i18nKey, ROLE_NONE, type ChatSummary, type ResourceKey } from "@client";
+import type { DirectBotStatus } from "@src/logic/bots/directBotInstall";
 import { canDeleteDirectChat } from "@src/utils/directChat";
 import { isEmbeddedChannel } from "@src/utils/externalContent";
 
@@ -17,7 +18,8 @@ export type ChatMenuAction =
 /**
  * A group or channel can be left when the user is a member and the client allows it; a DM with a person can be blocked or
  * unblocked; a DM can be deleted, except the OpenChat bot's. A DM's bot that's installed for the user
- * (`botInstalled`) can have its permissions reviewed or be removed.
+ * (`directBotStatus`) can have its permissions reviewed or be removed, which takes the DM with it:
+ * deleting only the DM would leave the bot installed, so that isn't offered, loaded or not.
  */
 export function chatMenuActions(
     chat: ChatSummary,
@@ -25,16 +27,16 @@ export function chatMenuActions(
         canLeave,
         blocked,
         isBot,
-        botInstalled = false,
-    }: { canLeave: boolean; blocked: boolean; isBot: boolean; botInstalled?: boolean },
+        bot,
+    }: { canLeave: boolean; blocked: boolean; isBot: boolean; bot: DirectBotStatus },
 ): ChatMenuAction[] {
     if (chat.kind !== "direct_chat") {
         // a group previewed but not joined has nothing to leave
         return canLeave && chat.membership.role !== ROLE_NONE ? ["leave"] : [];
     }
     const actions: ChatMenuAction[] = isBot ? [] : [blocked ? "unblock" : "block"];
-    if (botInstalled) actions.push("bot_permissions", "remove_bot");
-    if (canDeleteDirectChat(chat)) actions.push("delete");
+    if (bot === "installed") actions.push("bot_permissions", "remove_bot");
+    if (bot === "not_installed" && canDeleteDirectChat(chat)) actions.push("delete");
     return actions;
 }
 
@@ -51,6 +53,7 @@ export type ChatRowAction =
     | "unarchive"
     | "leave"
     | "delete"
+    | "remove_bot"
     | "remove";
 
 /** What a row's menu depends on besides the chat. */
@@ -64,6 +67,8 @@ export type ChatRowMenuState = {
     canLeave: boolean;
     /** A preview, or a DM with no messages, that can be taken off the list (`canRemoveFromList`). */
     canRemove: boolean;
+    /** Whether the DM's bot is installed for the user (`directBotStatus`). */
+    bot: DirectBotStatus;
 };
 
 /**
@@ -78,8 +83,8 @@ export function chatRowHasMenu(chat: ChatSummary): boolean {
 /**
  * A chat list row's menu, in the native design's order (notes §3.2), on the web too: pin,
  * favourite, mute, mark as read while there's something unread, archive (or un-archive) a DM or a
- * chat the user is in, leave a group or delete a DM (`chatMenuActions`; no block on a row), and
- * remove a preview from the list. An embedded channel has no messages, so nothing to mute or read.
+ * chat the user is in, leave a group, delete a DM or remove its bot (`chatMenuActions`; no block on
+ * a row), and remove a preview from the list. An embedded channel has no messages, so nothing to mute or read.
  */
 export function chatRowMenu(chat: ChatSummary, state: ChatRowMenuState): ChatRowAction[] {
     const embedded = isEmbeddedChannel(chat);
@@ -96,10 +101,12 @@ export function chatRowMenu(chat: ChatSummary, state: ChatRowMenuState): ChatRow
         canLeave: state.canLeave,
         blocked: false,
         isBot: false,
+        bot: state.bot,
     });
     if (leaveOrDelete.includes("leave")) actions.push("leave");
     if (leaveOrDelete.includes("delete")) actions.push("delete");
-    if (state.canRemove) actions.push("remove");
+    if (leaveOrDelete.includes("remove_bot")) actions.push("remove_bot");
+    if (state.canRemove && state.bot === "not_installed") actions.push("remove");
     return actions;
 }
 
@@ -136,6 +143,8 @@ export function chatRowActionLabel(action: ChatRowAction, chat: ChatSummary): Re
             );
         case "delete":
             return i18nKey("deleteChat");
+        case "remove_bot":
+            return i18nKey("bots.manage.remove");
         case "remove":
             return i18nKey("removeChat");
     }

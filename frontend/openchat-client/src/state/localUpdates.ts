@@ -547,7 +547,7 @@ export class GlobalLocalState {
     addGroupPreview(chat: MultiUserChat) {
         // if we recently left the chat it *might* still be in the removed chats local updates
         // so we should remove it from there if it is in there
-        modifyWritable((d) => d.undoRemove(chat.id), this.chats, "never");
+        this.undoRemoveChat(chat.id);
         return addToWritableMap(chat.id, chat, this.#groupChatPreviews, "never");
     }
 
@@ -557,7 +557,7 @@ export class GlobalLocalState {
 
     addUninitialisedDirectChat(chatId: DirectChatIdentifier) {
         // opened again soon after it was removed, its removal mustn't hide it
-        modifyWritable((d) => d.undoRemove(chatId), this.chats, "never");
+        this.undoRemoveChat(chatId);
         this.#uninitialisedDirectChats.update((data) => {
             return data.set(chatId, {
                 kind: "direct_chat",
@@ -617,8 +617,12 @@ export class GlobalLocalState {
         return addToWritableMap(val.id, val, this.previewCommunities, "never");
     }
 
-    removeChat(chatId: ChatIdentifier) {
-        return removeFromWritableLocalMap(chatId, this.chats);
+    removeChat(chatId: ChatIdentifier, timeout?: "never") {
+        return removeFromWritableLocalMap(chatId, this.chats, timeout);
+    }
+
+    undoRemoveChat(chatId: ChatIdentifier): void {
+        modifyWritable((d) => d.undoRemove(chatId), this.chats, "never");
     }
 
     addChat(chat: ChatSummary) {

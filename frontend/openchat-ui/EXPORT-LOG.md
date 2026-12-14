@@ -1847,6 +1847,10 @@
 - Review: the cards (`ManageDialog`, `CreateGroupDialog`) are `isolation: isolate`, the stacking context the kept transform used to give them, so Manage's "Discard changes?" confirm (z 68) stays above its embedded pages (z 70) without a transform.
 - Review: `GroupSettingsDialog`'s Discard, after a photo or cover was picked and saved, goes back to that image (it went back to none, which the next save now sends as a removal).
 - Used by the app: Manage's settings pages, Create, and the group panel (v3 web UI polish, #10819).
+## 2026-12-09 — MessageComposer: text put back in the box without remounting (#10900), by hand
+- `MessageComposer`: new `restore` prop (`{ key, text }`): each new `key` sets the box's text, as an edit's text is set (the host's editor takes it through `setText`), without focusing the field. The host puts back the text of a send the chat refused for its rules once the user turns the rules down. Remounting the composer to start it from the draft again lost what it held outside the draft: a voice take, and the native host's photos and videos picked; the mounted composer keeps them. `ComposerBar` passes it through.
+- `meta.json`: `restore` added to `MessageComposer` and `ComposerBar`.
+- Used by the app: the web conversation's composer and the native one, from the client's `draftRestoredStore` (logic/composer's `composerRestore`, specced). The old UIs don't use it.
 ## 2026-12-13: MessageComposer's Send with the command list open
 - `MessageComposer`: Send runs an offered "/" command typed by its name (`lib/typedCommand.ts`, new, specced). It used to post the command's text as a message. Closing the list (Esc) first still sends the text, and so does text that only matches part of a command.
 - No props changed, so `meta.json` is as it was.
@@ -1937,4 +1941,10 @@
 - After a save that asked members to accept the rules again, the form no longer says it has unsaved changes.
 - `lib/rulesDraft.ts`: new, when the form takes newer rules.
 - Used by the app: the web's Manage.
+- Not in the design export: to take back to it.
+
+## 2026-12-14 — WalletSend: a Solana or EVM send doesn't say it takes seconds (#11108), by hand
+- `WalletSend`: while a send runs, the receipt says "It usually arrives within a few seconds" only for one to a person or on an ICP ledger. Bitcoin keeps its own line. Any other network goes through a minter and has no line. No prop changes.
+- `lib/wallet.ts`: `sendingNote`, the line a network gets.
+- Used by the app: the web's wallet.
 - Not in the design export: to take back to it.

@@ -1,4 +1,11 @@
-import { ErrorCode, type RulesRefusedSend, type SendMessageResponse } from "@shared";
+import {
+    ErrorCode,
+    type EnhancedReplyContext,
+    type Message,
+    type RulesRefusedSend,
+    type SendMessageResponse,
+} from "@shared";
+import type { DraftMessage } from "../state/draft";
 
 /** Whose rules a send was refused for not having accepted: the chat's or its community's. */
 export type RulesRefusal = "chat" | "community";
@@ -57,4 +64,32 @@ export function nextRulesRefusedResend<
         }
     }
     return next;
+}
+
+/**
+ * What the composer's draft becomes when the user turns down the rules a message sent from it was
+ * refused for (#10900): the message's text and its reply, as they were before Send, so it's as if
+ * the send had been turned down before it went. Only a text message (one with something attached,
+ * a poll or a payment stays failed with its Retry), and only into a composer that's still empty:
+ * with anything written, attached, replied to or being edited since, the message stays failed.
+ */
+export function draftForRulesDeclined(
+    draft: DraftMessage | undefined,
+    message: Message,
+): { textContent: string; replyingTo: EnhancedReplyContext | undefined } | undefined {
+    if (message.forwarded || message.content.kind !== "text_content") return undefined;
+    if (message.content.text.trim() === "") return undefined;
+    if (
+        (draft?.textContent ?? "").trim() !== "" ||
+        draft?.attachment !== undefined ||
+        draft?.editingEvent !== undefined ||
+        draft?.replyingTo !== undefined
+    ) {
+        return undefined;
+    }
+    return {
+        textContent: message.content.text,
+        replyingTo:
+            message.repliesTo?.kind === "rehydrated_reply_context" ? message.repliesTo : undefined,
+    };
 }

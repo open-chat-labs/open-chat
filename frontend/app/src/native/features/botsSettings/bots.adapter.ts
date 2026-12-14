@@ -1,7 +1,11 @@
 import {
+    chatIdentifierToString,
+    currentUserIdStore,
     i18nKey,
     type BotInstallationLocation,
     type EnhancedExternalBot,
+    type ExternalBot,
+    type MessageFormatter,
     type MultiUserChatIdentifier,
     type OpenChat,
     type WebhookDetails,
@@ -93,6 +97,23 @@ export function removeBotWithUndo(
             }
         },
         dismiss,
+    );
+}
+
+/** Removes the bot of one of the user's direct chats, and the chat with it, with Undo. */
+export function removeDirectBotWithUndo(
+    client: Pick<OpenChat, "uninstallBot">,
+    context: Pick<ScreenContext, "toast" | "removals">,
+    bot: ExternalBot,
+    formatter: MessageFormatter,
+): void {
+    removeBotWithUndo(
+        client,
+        context,
+        { kind: "direct_chat", userId: currentUserIdStore.value },
+        bot.id,
+        formatter("native.botsSettings.removed", { values: { name: bot.name } }),
+        chatIdentifierToString({ kind: "direct_chat", userId: bot.id }),
     );
 }
 

@@ -1,19 +1,23 @@
 import {
+    botState,
+    directChatBotsStore,
     i18nKey,
     pinChatFailureMessage,
     type ChatSummary,
     type MessageFormatter,
     type OpenChat,
 } from "@client";
+import { installedDirectBot } from "@src/logic/bots/directBotInstall";
 import type { ChatRowAction } from "@src/logic/chats/chatMenu";
 import { toastStore } from "@src/stores/toast";
 import type { ScreenContext } from "../app/screens";
+import { removeDirectBotWithUndo } from "../botsSettings/bots.adapter";
 import { favouriteWithToast, muteWithToast } from "./chatToasts";
 import { removeWithUndo } from "./removeWithUndo";
 
 // What a chat row's long-press menu item does (`chatRowMenu`'s actions), in the Chats tab and for a
 // community's channels in the Communities tab: pin, favourite, mute, mark as read and archive at
-// once with a toast; leave and delete with Undo (the shell's PendingRemovals).
+// once with a toast; leave, delete and remove bot with Undo (the shell's PendingRemovals).
 
 /** The row pressed: its chat, its title (the toasts name it) and its key in PendingRemovals. */
 export type PressedChat = { chat: ChatSummary; title: string; key: string };
@@ -103,6 +107,11 @@ export async function runRowAction(
                 );
             }
             break;
+        case "remove_bot": {
+            const bot = installedDirectBot(chat, botState.externalBots, directChatBotsStore.value);
+            if (bot !== undefined) removeDirectBotWithUndo(client, context, bot, $_);
+            break;
+        }
         case "remove":
             client.removeFromList(chat);
             break;

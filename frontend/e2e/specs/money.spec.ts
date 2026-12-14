@@ -9,6 +9,7 @@ import {
     openWalletSend,
     pickChain,
     sendToAddress,
+    sendWithNoTime,
     stubMinters,
     USDC_LEDGER,
 } from "../fixtures/minters";
@@ -414,7 +415,9 @@ test("SOL to a Solana address asks for that address and amount (withdrawal stubb
     // the ledger's fee twice (the approval and the transfer), and what the minter takes
     await expectNetwork(user, "Solana", "0.002 SOL");
     await expectAddress(user, address);
-    await page.getByRole("button", { name: /^Send 1\.2345 SOL/ }).click();
+    const send = page.getByRole("button", { name: /^Send 1\.2345 SOL/ });
+    if (tree === "desktop") await sendWithNoTime(page, send);
+    else await send.click();
     await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
     // the minter has only accepted it: it's on its way, not delivered (#11056)
     if (tree === "mobile") {
@@ -453,7 +456,9 @@ test("USDC to an EVM address asks for that address, amount and the chain picked 
     await pickChain(user, "Base", "Ethereum");
     await expectNetwork(user, "Base", "1.02 USDC");
     await expectAddress(user, address);
-    await page.getByRole("button", { name: said }).click();
+    const send = page.getByRole("button", { name: said });
+    if (tree === "desktop") await sendWithNoTime(page, send);
+    else await send.click();
     await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
     // the minter has only accepted it: it's on its way, not delivered (#11056)
     if (tree === "mobile") {
