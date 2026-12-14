@@ -24,6 +24,7 @@ import {
     sendAvailable,
     sendChain,
     sendCheck,
+    receiptLine,
     sendCtaLabel,
     sendNetworkName,
     sendRequest,
@@ -161,6 +162,19 @@ describe("Send's route", () => {
         expect(sendNetworkName("address", undefined)).toBeUndefined();
         expect(sendNetworkName("sol", undefined)).toBe("Solana");
         expect(sendNetworkName("one_sec", BASE_NETWORK)).toBe(BASE_NETWORK);
+    });
+
+    // #11056 invariant 1
+    test("the receipt never says a send through a minter has been delivered", () => {
+        for (const route of ["btc", "sol", "one_sec"] as const) {
+            expect(receiptLine(route, false, "")).toBeUndefined();
+            expect(receiptLine(route, true, "")).toEqual({
+                key: "native.walletFlows.onItsWayToAddress",
+            });
+        }
+        expect(receiptLine("address", true, "")).toEqual({
+            key: "native.walletFlows.sentToAddress",
+        });
     });
 });
 

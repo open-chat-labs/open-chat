@@ -3507,6 +3507,7 @@
             "sent": "Надіслано: {amount}",
             "sentToPerson": "{name} отримав(ла) переказ, він у вашому чаті",
             "sentToAddress": "Доставлено на адресу",
+            "onItsWayToAddress": "Прямує на адресу",
             "viewInChat": "Відкрити в чаті",
             "saveAddress": "Зберегти адресу",
             "addressSaved": "Адресу збережено",

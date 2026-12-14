@@ -3507,6 +3507,7 @@
             "sent": "{amount} を送りました",
             "sentToPerson": "{name} が受け取り、チャットに表示されています",
             "sentToAddress": "アドレスに届きました",
+            "onItsWayToAddress": "アドレスに向けて送金中です",
             "viewInChat": "チャットで見る",
             "saveAddress": "アドレスを保存",
             "addressSaved": "アドレスを保存しました",

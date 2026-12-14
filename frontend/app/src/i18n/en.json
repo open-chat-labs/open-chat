@@ -3415,6 +3415,7 @@
             "sent": "{amount} sent",
             "sentToPerson": "{name} received it and it's in your chat",
             "sentToAddress": "Delivered to the address",
+            "onItsWayToAddress": "On its way to the address",
             "viewInChat": "View in chat",
             "saveAddress": "Save address",
             "addressSaved": "Address saved",

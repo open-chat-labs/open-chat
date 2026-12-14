@@ -394,7 +394,7 @@ test("SOL to a Solana address asks for that address and amount (withdrawal stubb
     users,
 }) => {
     const user = await users.signedIn("solana");
-    const { page } = user;
+    const { page, tree } = user;
     await stubMinters(user);
     const address = "vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg";
     // Send's own URL, as a reload opens it: a token held that the wallet doesn't list until its
@@ -416,6 +416,10 @@ test("SOL to a Solana address asks for that address and amount (withdrawal stubb
     await expectAddress(user, address);
     await page.getByRole("button", { name: /^Send 1\.2345 SOL/ }).click();
     await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
+    // the minter has only accepted it: it's on its way, not delivered (#11056)
+    if (tree === "mobile") {
+        await expect(page.getByText("On its way to the address")).toBeVisible();
+    }
 
     expect(await askedWithdrawals(page)).toEqual([
         { kind: "withdrawSol", address, amount: 1_234_500_000n, pin: undefined },
@@ -451,6 +455,10 @@ test("USDC to an EVM address asks for that address, amount and the chain picked 
     await expectAddress(user, address);
     await page.getByRole("button", { name: said }).click();
     await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
+    // the minter has only accepted it: it's on its way, not delivered (#11056)
+    if (tree === "mobile") {
+        await expect(page.getByText("On its way to the address")).toBeVisible();
+    }
     await expect(page.getByText(said).first()).toBeVisible();
 
     expect(await askedWithdrawals(page)).toEqual([
