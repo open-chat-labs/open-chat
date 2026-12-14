@@ -71,7 +71,7 @@
             .filter((part) => part)
             .join(" · "),
     );
-    // the channels someone not in the community can read
+    // the channels someone not in the community can see
     const channels = $derived(community.channels.filter((c) => c.public));
 
     // pushed over Explore (N8a: locations), it goes back there; at the tab's root (a cold link,
@@ -128,7 +128,7 @@
             {#if channels.length > 0}
                 <ChannelsCard
                     label={$_("native.community.preview.channels")}
-                    note={$_(channelsNote(community).key)}
+                    note={$_(channelsNote(community, channels).key)}
                     {channels}
                     onOpen={(id) => navigate(routeForChatIdentifier("community", id))} />
             {/if}

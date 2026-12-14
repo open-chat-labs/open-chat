@@ -77,16 +77,26 @@ describe("the note under a community preview's channels (#11118)", () => {
         amount: 300_000_000n,
         fee: 10_000n,
     };
+    const open = { messagesVisibleToNonMembers: true };
+    const hidden = { messagesVisibleToNonMembers: false };
 
     test("invariant 1: it never offers reading the channels when the backend serves them to members only", () => {
         const membersOnly = "native.community.preview.channelsNoteMembersOnly";
-        expect(channelsNote(previewed(false, { kind: "no_gate" })).key).toBe(membersOnly);
-        expect(channelsNote(previewed(true, payment)).key).toBe(membersOnly);
+        expect(channelsNote(previewed(false, { kind: "no_gate" }), [open]).key).toBe(membersOnly);
+        expect(channelsNote(previewed(true, payment), [open]).key).toBe(membersOnly);
     });
 
-    test("it offers reading them in any other public community", () => {
+    test("invariant 1: it never offers reading the channels when each of them hides its messages from non-members", () => {
+        expect(channelsNote(previewed(true, { kind: "no_gate" }), [hidden, hidden]).key).toBe(
+            "native.community.preview.channelsNoteMembersOnly",
+        );
+    });
+
+    test("it offers reading them in any other public community, if one can be read", () => {
         const readable = "native.community.preview.channelsNote";
-        expect(channelsNote(previewed(true, { kind: "no_gate" })).key).toBe(readable);
-        expect(channelsNote(previewed(true, { kind: "diamond_gate" })).key).toBe(readable);
+        expect(channelsNote(previewed(true, { kind: "no_gate" }), [hidden, open]).key).toBe(
+            readable,
+        );
+        expect(channelsNote(previewed(true, { kind: "diamond_gate" }), [open]).key).toBe(readable);
     });
 });
