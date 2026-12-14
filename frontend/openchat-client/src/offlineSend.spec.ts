@@ -34,6 +34,7 @@ import {
     type GroupChatSummary,
     type Message,
     type EventWrapper,
+    type MessageContext,
     type User,
     type WorkerRequest,
 } from "@shared";
@@ -371,31 +372,75 @@ describe("a message sent without a connection", () => {
             ).toBe(true);
         });
 
-        // Invariant (#10760): a thread whose unread replies are all the user's own doesn't count as
-        // unread, and a later reply by someone else does
-        test("a thread reply sent again but already there is read; a later one by someone else isn't", async () => {
-            const thread = { chatId, threadRootMessageIndex: 3 };
-            void client.sendMessage(thread, "hello", false, undefined, []);
-            await vi.advanceTimersByTimeAsync(0);
-            await fail({ name: "HttpError", message: "Failed to fetch HTTP request: TypeError" });
-            // as if it had been sent after five others
-            const [queued] = localUpdates.failedMessagesForContext(thread);
-            queued.event.messageIndex = 5;
-            void client.retrySendMessage(thread, queued);
-            await vi.advanceTimersByTimeAsync(0);
-            await answer([
+        // Invariant (#10760): someone else's reply counts as unread until it's read, whatever
+        // became of the user's own sends
+        describe("a thread reply sent again but already there", () => {
+            const noResponse = { name: "HttpError", message: "Failed to fetch HTTP request" };
+            const alreadyThere = [
                 { kind: "error", code: ErrorCode.MessageIdAlreadyExists, message: undefined },
                 {} as Message,
-            ]);
-            // the server has what was read before the reply went
-            messagesRead.syncWithServer(
-                chatId,
-                undefined,
-                [{ threadRootMessageIndex: 3, readUpTo: 4 }],
-                undefined,
-            );
-            expect(messagesRead.unreadThreadMessageCount(chatId, 3, 5)).toBe(0);
-            expect(messagesRead.unreadThreadMessageCount(chatId, 3, 6)).toBe(1);
+            ];
+
+            // the chat's summary with the thread's latest reply at this index
+            function threadUpTo(threadRootMessageIndex: number, latest: number) {
+                const chat = group();
+                chat.membership.latestThreads = [
+                    {
+                        threadRootMessageIndex,
+                        lastUpdated: 0n,
+                        latestEventIndex: latest,
+                        latestMessageIndex: latest,
+                    },
+                ];
+                const groups = new ChatMap<GroupChatSummary>();
+                groups.set(chatId, chat);
+                serverGroupChatsStore.set(groups);
+            }
+
+            // the user's reply, after four they've read, whose answer is lost: the backend has it, at 5
+            async function replyWithAnswerLost(threadRootMessageIndex: number) {
+                const thread = { chatId, threadRootMessageIndex };
+                threadUpTo(threadRootMessageIndex, 4);
+                messagesRead.syncWithServer(
+                    chatId,
+                    undefined,
+                    [{ threadRootMessageIndex, readUpTo: 4 }],
+                    undefined,
+                );
+                void client.sendMessage(thread, "hello", false, undefined, []);
+                await vi.advanceTimersByTimeAsync(0);
+                await fail(noResponse);
+                return thread;
+            }
+
+            async function resend(thread: MessageContext): Promise<EventWrapper<Message>> {
+                const [queued] = localUpdates.failedMessagesForContext(thread);
+                void client.retrySendMessage(thread, queued);
+                await vi.advanceTimersByTimeAsync(0);
+                return queued;
+            }
+
+            test("once it's read, a later reply by someone else counts", async () => {
+                const thread = await replyWithAnswerLost(3);
+                const own = await resend(thread);
+                await answer(alreadyThere);
+                client.markMessageRead(thread, 5, own.event.messageId);
+                expect(client.unreadThreadMessageCount(chatId, 3, 5)).toBe(0);
+                expect(client.unreadThreadMessageCount(chatId, 3, 6)).toBe(1);
+            });
+
+            test("with two answers lost, the others' replies since the first still count", async () => {
+                const thread = await replyWithAnswerLost(4);
+                threadUpTo(4, 7);
+                await resend(thread);
+                // now numbered after theirs
+                expect(localUpdates.unconfirmedMessages(thread)[0].event.messageIndex).toBe(8);
+                await fail(noResponse);
+                await resend(thread);
+                await answer(alreadyThere);
+                // 6 and 7, and the user's own 5, whose index the client can't know
+                expect(client.unreadThreadMessageCount(chatId, 4, 7)).toBe(3);
+            });
         });
 
         test("no response three times in a row while online: failed, with Retry", async () => {
