@@ -2115,6 +2115,8 @@ export type ChatMembership = {
     role: ChatPermissionRole;
     mentions: Mention[];
     latestThreads: ThreadSyncDetails[];
+    // How far the user has read threads `latestThreads` doesn't list (yet), by root message index
+    unlistedThreadsRead?: Record<number, number>;
     myMetrics: Metrics;
     notificationsMuted: boolean;
     atEveryoneMuted: boolean;

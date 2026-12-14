@@ -5,6 +5,7 @@ import type {
     CommunityCanisterCommunitySummaryUpdates,
     CommunitySummary,
     Mention,
+    UserCanisterCommunitySummaryUpdates,
 } from "@shared";
 import { mergeCommunityUpdates } from "./community";
 
@@ -87,6 +88,23 @@ describe("mergeCommunityUpdates channel membership", () => {
         expect(
             out[0].channels[0].membership.latestThreads.map((t) => t.threadRootMessageIndex),
         ).toEqual([4]);
+    });
+
+    // The same invariant as for a group (chat.baseline.spec.ts, #10760)
+    test("a thread read before the community lists it is read once it's listed", () => {
+        const userUpdate = {
+            id: communityId,
+            channels: [{ id: channelId, threadsRead: { 9: 1 } }],
+        } as unknown as UserCanisterCommunitySummaryUpdates;
+        const listed = update([]);
+        listed.channelsUpdated[0].membership!.latestThreads = [
+            { threadRootMessageIndex: 9, lastUpdated: 9n, latestEventIndex: 1, latestMessageIndex: 1 },
+        ];
+        const read = mergeCommunityUpdates([community()], [userUpdate], []);
+        const out = mergeCommunityUpdates(read, [], [listed]);
+        expect(
+            out[0].channels[0].membership.latestThreads.find((t) => t.threadRootMessageIndex === 9),
+        ).toMatchObject({ readUpTo: 1 });
     });
 });
 

@@ -8467,6 +8467,9 @@ export class OpenChat {
     #onResentMessageDelivered(context: MessageContext, event: EventWrapper<Message>) {
         const messageId = event.event.messageId;
         localUpdates.deleteUnconfirmed(context, messageId);
+        // Left there, it would hide one of the others' later messages from the unread count. It
+        // isn't marked read: the index it got isn't known, and a guess could mark others' (#10760).
+        messagesRead.removeUnconfirmedMessage(context, messageId);
         localUpdates.deleteFailedMessage(context, messageId);
         this.#onlineTransportFailures.delete(messageId);
         void this.#worker.send({

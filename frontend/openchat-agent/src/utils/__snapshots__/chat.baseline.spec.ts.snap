@@ -107,6 +107,7 @@ exports[`mergeGroupChatUpdates > snapshot of a full merge 1`] = `
       "readByMeUpTo": 4,
       "role": 3,
       "rulesAccepted": false,
+      "unlistedThreadsRead": {},
     },
     "messagesVisibleToNonMembers": false,
     "metrics": {
