@@ -1700,8 +1700,7 @@
     // "Swap 10.0003 ICP for CHAT": all the accept pays, its fees too
     function swapPinChip(asked: Extract<SwapAsked, { action: "accept" }>): PinChip {
         const { symbol, mark, gradient } = tokenRef(asked.token1);
-        const total = client.formatTokens(asked.check.cost.total, asked.token1.decimals);
-        const amount = `${total} ${symbol}`;
+        const amount = asked.pays;
         return {
             text: $_("native.walletFlows.pinSwap", {
                 values: { amount, symbol: asked.token0.symbol },

@@ -65,6 +65,18 @@ describe("a swap offer's accept and cancel", () => {
         expect(flow.question).toBeUndefined();
     });
 
+    // #11083 invariant 1: the confirmation and the PIN prompt (`pays`) say what's taken
+    test("an accept says all of what it takes, and of what it's for", () => {
+        const flow = new SwapOfferFlow(client());
+        const precise = { ...content, token0Amount: 987_654_321n, token1Amount: 123_456_789n };
+        flow.start(context, msg, precise, "accept", bob, registry);
+        expect(flow.question?.message.params).toMatchObject({
+            amount: "1.23516789",
+            amountOther: "9.87654321",
+        });
+        expect(flow.asked).toMatchObject({ pays: "1.23516789 ICP" });
+    });
+
     test("an accept the wallet can't cover says what it needs and can't be confirmed", async () => {
         const c = client(0n);
         const flow = new SwapOfferFlow(c);
