@@ -39,6 +39,7 @@
         type OpenChat,
         type ResourceKey,
     } from "@client";
+    import { unitsInput } from "@openchat/ui/src/lib/amount";
     import WalletMain from "@openchat/ui/src/features/components/WalletMain.svelte";
     import type { ComponentProps } from "svelte";
     import { ReceiveAccount, type ReceiveToken } from "@src/logic/wallet/receiveAccount.svelte";
@@ -65,6 +66,7 @@
         chainRoutes,
         oneSecChains,
         sendCost,
+        sendAll,
         sendMaximum,
         sendMinimum,
         type Minters,
@@ -483,23 +485,31 @@
     // the least Send sends (#10825 invariant 1) and the most (#11055 invariant 1): the plan refuses
     // anything under or over them
     type SendTarget = { token: string; to: string; person: boolean; network: string };
+    const targetRequest = (x: SendTarget) => ({
+        amountText: "",
+        max: false,
+        userId: x.person ? x.to : undefined,
+        to: x.to,
+        network: x.network,
+    });
     const sendLimit =
         (limit: typeof sendMinimum) =>
         (x: SendTarget): number | undefined => {
             const token = enhancedCryptoLookup.value.get(x.token);
             if (token === undefined) return undefined;
-            const request = {
-                amountText: "",
-                max: false,
-                userId: x.person ? x.to : undefined,
-                to: x.to,
-                network: x.network,
-            };
-            const units = limit(request, token, minters(token));
+            const units = limit(targetRequest(x), token, minters(token));
             return units === undefined ? undefined : wholeTokens(units, token.decimals);
         };
     const sendLeast = sendLimit(sendMinimum);
     const sendMost = sendLimit(sendMaximum);
+
+    // what Max sends, to the last figure, as the plan works it out (#11078): Send says it
+    function sendExactMax(x: SendTarget): string | undefined {
+        const token = $enhancedCryptoLookup.get(x.token);
+        if (token === undefined) return undefined;
+        const units = sendAll(targetRequest(x), token, token.balance);
+        return units === undefined ? undefined : unitsInput(units, token.decimals);
+    }
 
     // never the user's own wallet (worked out once per token and user), nor an account of a
     // MultiUser user id, and only on a network the send can reach (the token by its ledger: two
@@ -811,6 +821,7 @@
     chainRoutes={sendRoutes}
     sendMinimum={(x) => sendLeast(x) ?? 0}
     sendMaximum={sendMost}
+    {sendExactMax}
     sendAddressMemo={false}
     onSent={send}
     onMessage={openDm}

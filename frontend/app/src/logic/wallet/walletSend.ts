@@ -217,13 +217,27 @@ export function sendMaximum(
     return oneSecFees(minters.oneSec, token.symbol, to.route.chain)?.maxAmount;
 }
 
+/** What Max sends: all that's left of `balance` after `sendCost`. Undefined for a send that goes nowhere. */
+export function sendAll(
+    request: SendRequest,
+    token: SendToken,
+    balance: bigint,
+): bigint | undefined {
+    const to = destination(request, token);
+    if (to === undefined) return undefined;
+    const cost =
+        to.kind === "person" ? "person" : to.route.kind === "ledger" ? "address" : to.route.kind;
+    const left = balance - sendCost(token, cost);
+    return left > 0n ? left : 0n;
+}
+
 /**
  * The send the form's request makes (6b invariants 2 and 3; #10825 invariant 2): to a person, a
  * transfer in the DM with that user id; to an address, a withdrawal over `destination`'s route. The
  * fee is always the token's ledger fee, never the form's figure. A withdrawal through a minter
  * (Bitcoin, Solana, EVM) is for the amount typed, exactly, and the minter takes its fee from what
- * arrives, as the old WithdrawForm sends it (#10827 invariant 1 for Bitcoin). Max sends what's left
- * after `sendCost`. No plan for nothing to send, for a send that goes nowhere, or for one through a
+ * arrives, as the old WithdrawForm sends it (#10827 invariant 1 for Bitcoin). Max sends
+ * `sendAll`. No plan for nothing to send, for a send that goes nowhere, or for one through a
  * minter that hasn't answered.
  */
 export function sendPlan(
@@ -235,10 +249,8 @@ export function sendPlan(
     const to = destination(request, token);
     const minimum = sendMinimum(request, token, minters);
     if (to === undefined || minimum === undefined) return undefined;
-    const cost =
-        to.kind === "person" ? "person" : to.route.kind === "ledger" ? "address" : to.route.kind;
     const amount = request.max
-        ? balance - sendCost(token, cost)
+        ? (sendAll(request, token, balance) ?? 0n)
         : amountUnits(request.amountText, token.decimals);
     if (amount <= 0n) return undefined;
     if (amount < minimum) return { kind: "too_small", minimum };

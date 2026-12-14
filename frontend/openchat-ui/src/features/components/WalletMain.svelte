@@ -161,6 +161,8 @@
     sendMinimum?: ComponentProps<typeof WalletSend>['minimum'];
     /** Send: the most a send may be (see WalletSend's maximum). */
     sendMaximum?: ComponentProps<typeof WalletSend>['maximum'];
+    /** Send: exactly what Max sends (see WalletSend's exactMax). */
+    sendExactMax?: ComponentProps<typeof WalletSend>['exactMax'];
     sendAddressMemo?: boolean;
     /** Swap: quote and execution (see WalletSwap). */
     onQuote?: ComponentProps<typeof WalletSwap>['onQuote'];
@@ -233,6 +235,7 @@
     chainRoutes,
     sendMinimum,
     sendMaximum,
+    sendExactMax,
     sendAddressMemo = true,
     onQuote,
     onSwap,
@@ -702,6 +705,7 @@
         {chainRoutes}
         minimum={sendMinimum}
         maximum={sendMaximum}
+        exactMax={sendExactMax}
         addressMemo={sendAddressMemo}
       />{/key}{/if}
   {#if view === 'receive'}{#key flowKey}<WalletReceive
