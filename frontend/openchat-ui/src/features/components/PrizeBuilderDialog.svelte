@@ -29,6 +29,7 @@
   import { capAmount, formatUnits, shareUnits, textUnits, unitsInput } from '../../lib/amount';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
+  import { openFocus } from '../../lib/behaviours/openFocus';
   import type { Prize, PrizeDraft, PrizeGateKind } from '../../lib/types';
   import Button from '../../lib/components/Button.svelte';
   import IconButton from '../../lib/components/IconButton.svelte';
@@ -275,10 +276,7 @@
     }
   }
 
-  onMount(() => {
-    const timer = setTimeout(() => amountInput?.focus(), 60);
-    return () => clearTimeout(timer);
-  });
+  onMount(() => openFocus(() => amountInput));
 </script>
 
 <svelte:window bind:innerWidth={vw} />

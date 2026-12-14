@@ -8,6 +8,7 @@
 <script lang="ts">
   import { onDestroy, onMount, untrack } from 'svelte';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
+  import { openFocus } from '../../lib/behaviours/openFocus';
   import type { SwapOffer } from '../../lib/types';
   import type { CryptoToken } from './SendCryptoDialog.svelte';
   import AmountCard from '../../lib/components/AmountCard.svelte';
@@ -71,10 +72,7 @@
   let picker = $state<'give' | 'get' | null>(null);
   let box: HTMLDivElement;
 
-  onMount(() => {
-    const timer = setTimeout(() => box?.querySelector('input')?.focus(), 60);
-    return () => clearTimeout(timer);
-  });
+  onMount(() => openFocus(() => box?.querySelector('input')));
 
   const EMPTY: CryptoToken = { symbol: '', mark: '', gradient: 'var(--overlay-2)', decimals: 0, bal: 0n, fee: 0n, min: 0n, usd: 0, dp: 2 };
   // a token the host no longer lists keeps its symbol (an edited offer's) but has no balance or price
