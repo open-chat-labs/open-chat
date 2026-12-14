@@ -42,6 +42,7 @@ native/
     Router.svelte    registers the shared route table with page.js, runs the shared route effects,
                      and opens what a cold start parked (a call, a deep link, a notification tap)
     locations.ts     where each URL is: its tab and the stack on it
+    missing.svelte.ts  the communities and chats a URL named that the lookup found none of
   shell/
     Shell.svelte     the tabs' roots, the pushed screens and their motion, the tab bar, Back;
                      signed out, the start (features/start); a marketing page opens in the browser
