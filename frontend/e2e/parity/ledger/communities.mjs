@@ -13,6 +13,8 @@ const CREATE_CHANNEL =
     "a channel made in the app's dialog opens once, and pressing Create again makes no second one";
 const CREATE_PHONE =
     "a community made on a phone has the channels named and the rules set, and reaches the person invited";
+const LANGUAGE =
+    "a community's language changed in Manage is still changed after a reload @desktop-only";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -84,9 +86,7 @@ export const rows = [
             "components/home/communities/edit/Details.svelte:78",
             "components_mobile/home/communities/details/CommunitySummary.svelte:138",
         ],
-        desktop: {
-            missing: "#10819",
-        },
+        desktop: LANGUAGE,
         mobile: NOT_YET,
     },
     {

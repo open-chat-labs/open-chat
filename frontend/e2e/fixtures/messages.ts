@@ -117,10 +117,13 @@ export async function forwardTo(user: User, chatName: string): Promise<void> {
 }
 
 // a 16×16 PNG
-const PHOTO = Buffer.from(
+const PHOTO_PNG = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGM4YRRAEmIY1TCqYfhqAADop0oQdRM5SAAAAABJRU5ErkJggg==",
     "base64",
 );
+
+/** A photo for a file picker. */
+export const PHOTO = { name: "photo.png", mimeType: "image/png", buffer: PHOTO_PNG };
 
 /** Sends a photo with `caption` in the open chat, picked through the composer's attach menu. */
 export async function sendPhoto(user: User, caption: string): Promise<void> {
@@ -132,7 +135,7 @@ export async function sendPhoto(user: User, caption: string): Promise<void> {
     } else {
         await page.getByRole("button", { name: "Photos & videos" }).click();
     }
-    await (await chooser).setFiles({ name: "photo.png", mimeType: "image/png", buffer: PHOTO });
+    await (await chooser).setFiles(PHOTO);
     const box = page.getByRole("textbox", { name: /caption/i });
     await box.fill(caption);
     if (user.tree === "desktop") {

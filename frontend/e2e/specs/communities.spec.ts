@@ -394,3 +394,37 @@ test(
         }).toPass({ timeout: 60_000 });
     },
 );
+
+// #10819 invariant 2 (that nothing else is sent is settings.adapter.spec's)
+test(
+    "a community's language changed in Manage is still changed after a reload",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { page } = owner;
+        const communityId = await createCommunity(owner, unique("in French"));
+        const dialog = page.getByRole("dialog");
+        const language = (name: string) => dialog.getByRole("button", { name, exact: true });
+        const openManage = async () => {
+            await page.goto(`/community/${communityId}`);
+            await page.getByRole("button", { name: "More options" }).first().click();
+            await page.getByRole("menuitem", { name: "Edit community" }).click();
+        };
+
+        await openManage();
+        await language("English").click();
+        await dialog.getByPlaceholder("Search languages").fill("fran");
+        await dialog.getByRole("option", { name: "Français" }).click();
+        await dialog.getByRole("button", { name: "Save changes" }).click();
+        await expect(dialog.getByRole("button", { name: "Discard changes" })).toHaveCount(0);
+
+        // a page just loaded can open on what it had cached, from before the save
+        await expect(async () => {
+            await openManage();
+            await expect(language("Français")).toBeVisible({ timeout: 5_000 });
+        }).toPass({ timeout: 60_000 });
+        await dialog.getByRole("button", { name: "Permissions", exact: true }).click();
+        await expect(dialog.getByText("Who can do what", { exact: true })).toBeVisible();
+        await expect(dialog.getByRole("button", { name: "Reset to defaults" })).toHaveCount(0);
+    },
+);
