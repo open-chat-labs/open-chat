@@ -1,7 +1,7 @@
 import { createCommunity, createExternalChannel } from "../fixtures/communities";
 import { expectMessage, sendText } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
-import type { User } from "../fixtures/users";
+import { freshUsername, signUp, type User } from "../fixtures/users";
 
 // Communities and Explore (#10550 phase 3). Making a community needs a Diamond member: specs about
 // something else make theirs through a Diamond member's client.
@@ -96,6 +96,21 @@ test("someone who leaves a community is gone from its members", async ({ users, 
     await owner.page.goto(`/community/${communityId}`);
     await expect(owner.page.getByText(/\b1 member\b/).first()).toBeVisible();
 });
+
+// #11088: the app looks the community up as the guest first, and again as the account they make
+test(
+    "someone who signs up at the URL of a community they can't see is told so",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const communityId = await createCommunity(owner, unique("not for you"), { public: false });
+        const late = await users.add("late");
+        await signUp(late, freshUsername("late"), `/community/${communityId}`);
+        await expect(late.page.getByText("No access", { exact: true })).toBeVisible({
+            timeout: 60_000,
+        });
+    },
+);
 
 test(
     "a community made in the app's dialog opens once, and pressing Create again makes no second one",

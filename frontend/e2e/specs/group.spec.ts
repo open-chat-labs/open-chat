@@ -95,6 +95,9 @@ test("someone who leaves a group is gone from it, and from its members", async (
     const { a, b, idB } = pair;
     const name = unique("leaving");
     const groupId = await groupOfTwo(a, b, idB, name);
+    // A's page has both members before B leaves: until B's join reaches it, it has one too
+    await openGroup(a, groupId);
+    await expect(a.page.getByText(/\b2 members\b/)).toBeVisible();
 
     if (b.tree === "desktop") {
         await b.page.getByRole("main").getByRole("button", { name: "More options" }).click();
@@ -107,8 +110,7 @@ test("someone who leaves a group is gone from it, and from its members", async (
 
     // the header counts the members (a timeline line wouldn't show: a join and a leave close together
     // cancel out, in every tree). B's page is left alone meanwhile: a phone's Leave waits out an Undo
-    await openGroup(a, groupId);
-    await expect(a.page.getByText(/\b1 member\b/)).toBeVisible();
+    await expect(a.page.getByText(/\b1 member\b/)).toBeVisible({ timeout: 60_000 });
 
     await b.page.goto("/");
     await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toBeVisible();
