@@ -395,13 +395,11 @@ export interface ComposerEditorEmojiQuery {
   anchor: { left: number; top: number };
 }
 
-/** What MessageComposer hands its `editor` snippet. */
+/** What MessageComposer hands its `editor` snippet. The text box's least and greatest height (it grows with its text,
+ *  then scrolls) are CSS, as they follow the text size: `--composer-text-min-h` and `--composer-text-max-h`. */
 export interface ComposerEditorArgs {
   /** Translated: the placeholder, which is also the text box's label. */
   placeholder: string;
-  /** The text box's least and greatest height in px (it grows with its text, then scrolls). */
-  minHeight: number;
-  maxHeight: number;
   /** The aria the composer's lists need on the text box (`aria-autocomplete`, `aria-controls`, `aria-activedescendant`). */
   aria: Record<string, string>;
   /** The text as the user changes it (typed, pasted, a mention or emoji put in). */

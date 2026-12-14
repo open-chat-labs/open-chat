@@ -1,5 +1,5 @@
 import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
-import { expectMessage, sendText } from "../fixtures/messages";
+import { composer, expectMessage, sendText } from "../fixtures/messages";
 import { chatBalance, fundChat } from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
 import { poll, postPoll } from "../fixtures/polls";
@@ -239,11 +239,24 @@ test("your own profile card leads to your settings, where the language picked is
     ).toBeVisible();
 });
 
+/** Sets the largest font size in Appearance. */
+async function largestFontSize({ page, tree, username }: User): Promise<void> {
+    await page.goto("/");
+    if (tree === "desktop") {
+        await page.getByRole("button", { name: new RegExp(`@${username}$`) }).click();
+        await page.getByRole("button", { name: "Appearance", exact: true }).click();
+        await page.getByRole("button", { name: /Larger$/ }).click();
+    } else {
+        await page.getByRole("tab", { name: "You" }).click();
+        await page.getByRole("button", { name: /^Appearance/ }).click();
+        await page.getByRole("tab", { name: "Larger" }).click();
+    }
+}
+
 // #10794 invariant 2: the library's text follows the font size setting
 test("a larger font size makes a poll's question larger", async ({ users }) => {
     // their own person: the setting is kept in their browser
     const a = await users.signedIn("a");
-    const { page } = a;
     const groupId = await createPrivateGroup(a, unique("Font size"), []);
     const question = unique("Can you read this?");
     await postPoll(a, groupId, question, ["Yes", "No"]);
@@ -255,16 +268,46 @@ test("a larger font size makes a poll's question larger", async ({ users }) => {
     };
     const before = await fontSize();
 
-    await page.goto("/");
-    if (a.tree === "desktop") {
-        await page.getByRole("button", { name: new RegExp(`@${a.username}$`) }).click();
-        await page.getByRole("button", { name: "Appearance", exact: true }).click();
-        await page.getByRole("button", { name: /Larger$/ }).click();
-    } else {
-        await page.getByRole("tab", { name: "You" }).click();
-        await page.getByRole("button", { name: /^Appearance/ }).click();
-        await page.getByRole("tab", { name: "Larger" }).click();
-    }
+    await largestFontSize(a);
 
     expect(await fontSize()).toBeGreaterThan(before);
+});
+
+// #10956: at the largest font size the composer's lines don't overlap and its first isn't clipped,
+// in the rich-text editor and in the plain text box shown until the editor's code has loaded
+test("the composer's lines are spaced for a larger font size", async ({ users }) => {
+    // their own person: the setting is kept in their browser
+    const a = await users.signedIn("a");
+    const groupId = await createPrivateGroup(a, unique("Composer font size"), []);
+    const editorCode = /\/RichTextEditor(-[\w-]+\.js|\.svelte)(\?.*)?$/;
+    // a draft of several lines, in the text box of this tag
+    const measure = async (tag: "TEXTAREA" | "DIV") => {
+        await openGroup(a, groupId);
+        const box = composer(a);
+        await expect(box).toHaveJSProperty("tagName", tag);
+        await box.fill("several words to wrap ".repeat(7));
+        return box.evaluate((el) => {
+            const { fontSize, lineHeight } = getComputedStyle(el);
+            return {
+                font: parseFloat(fontSize),
+                line: parseFloat(lineHeight),
+                height: el.clientHeight,
+                textHeight: el.scrollHeight,
+            };
+        });
+    };
+    await a.context.route(editorCode, (route) => route.abort());
+    const before = await measure("TEXTAREA");
+
+    await largestFontSize(a);
+
+    const plain = await measure("TEXTAREA");
+    await a.context.unroute(editorCode);
+    const rich = await measure("DIV");
+    for (const larger of [plain, rich]) {
+        expect(larger.font).toBeGreaterThan(before.font);
+        expect(larger.line / larger.font).toBeCloseTo(before.line / before.font, 1);
+        expect(larger.height).toBeGreaterThan(2 * larger.line);
+        expect(larger.textHeight).toBeLessThanOrEqual(larger.height);
+    }
 });
