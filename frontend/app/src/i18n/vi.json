@@ -3507,6 +3507,7 @@
             "sent": "Đã gửi {amount}",
             "sentToPerson": "{name} đã nhận và nó nằm trong cuộc trò chuyện của bạn",
             "sentToAddress": "Đã chuyển đến địa chỉ",
+            "onItsWayToAddress": "Đang trên đường đến địa chỉ",
             "viewInChat": "Xem trong trò chuyện",
             "saveAddress": "Lưu địa chỉ",
             "addressSaved": "Đã lưu địa chỉ",

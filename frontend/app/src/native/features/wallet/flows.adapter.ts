@@ -199,6 +199,25 @@ export function sendNetworkName(route: SendRoute, chain: EvmChain | undefined): 
     }
 }
 
+/**
+ * The line under the receipt's heading. A minter has only accepted a send by the time it's done, so
+ * one through a minter is never said to be delivered, nor, while it sends, to take seconds (no line).
+ */
+export function receiptLine(route: SendRoute, done: boolean, name: string): FlowLabel | undefined {
+    switch (route) {
+        case "btc":
+        case "sol":
+        case "one_sec":
+            return done ? { key: "native.walletFlows.onItsWayToAddress" } : undefined;
+        case "person":
+        case "address":
+            if (!done) return { key: "native.walletFlows.sendingSub" };
+            return route === "person"
+                ? { key: "native.walletFlows.sentToPerson", values: { name } }
+                : { key: "native.walletFlows.sentToAddress" };
+    }
+}
+
 /** The EVM chain an EVM address is sent to on, and shown: the one picked, else the token's first. */
 export function sendChain(
     token: Parameters<typeof oneSecChains>[0],

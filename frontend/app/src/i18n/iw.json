@@ -3507,6 +3507,7 @@
             "sent": "{amount} נשלחו",
             "sentToPerson": "{name} קיבל/ה את זה וזה בצ׳אט שלכם",
             "sentToAddress": "נמסר לכתובת",
+            "onItsWayToAddress": "בדרך לכתובת",
             "viewInChat": "הצגה בצ׳אט",
             "saveAddress": "שמירת כתובת",
             "addressSaved": "הכתובת נשמרה",

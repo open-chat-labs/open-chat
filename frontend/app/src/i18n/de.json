@@ -3507,6 +3507,7 @@
             "sent": "{amount} gesendet",
             "sentToPerson": "{name} hat es erhalten, es steht in eurem Chat",
             "sentToAddress": "An die Adresse zugestellt",
+            "onItsWayToAddress": "Unterwegs zur Adresse",
             "viewInChat": "Im Chat ansehen",
             "saveAddress": "Adresse speichern",
             "addressSaved": "Adresse gespeichert",

@@ -3507,6 +3507,7 @@
             "sent": "Отправлено: {amount}",
             "sentToPerson": "{name} получил(а) перевод, он в вашем чате",
             "sentToAddress": "Доставлено на адрес",
+            "onItsWayToAddress": "В пути к адресу",
             "viewInChat": "Открыть в чате",
             "saveAddress": "Сохранить адрес",
             "addressSaved": "Адрес сохранён",

@@ -3507,6 +3507,7 @@
             "sent": "تم إرسال {amount}",
             "sentToPerson": "استلمه {name} وهو في محادثتكما",
             "sentToAddress": "وصل إلى العنوان",
+            "onItsWayToAddress": "في الطريق إلى العنوان",
             "viewInChat": "عرض في المحادثة",
             "saveAddress": "حفظ العنوان",
             "addressSaved": "تم حفظ العنوان",

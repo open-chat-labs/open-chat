@@ -64,6 +64,7 @@
         displayValue,
         offersSave,
         quickAmount,
+        receiptLine,
         sendAvailable,
         sendCheck,
         sendCtaLabel,
@@ -75,6 +76,7 @@
         tokenFace,
         type QuickPick,
         type SendFlowToken,
+        type SendRoute,
         type SendTo,
     } from "./flows.adapter";
     import RecipientSheet from "./RecipientSheet.svelte";
@@ -288,6 +290,7 @@
         amount: string;
         fee: string;
         to: string;
+        route: SendRoute;
         network: string | undefined;
         memo: string;
         sentTo: SendTo;
@@ -310,6 +313,7 @@
             amount,
             fee: check.fee === undefined ? "" : amountOf(check.fee),
             to: person ? recipient.name : (recipient.name ?? shortAddress(recipient.address)),
+            route,
             network: networkName,
             memo: person ? memo.trim() : "",
             sentTo: recipient,
@@ -412,6 +416,12 @@
         context.finished();
         navigate(routeForChatIdentifier("chats", { kind: "direct_chat", userId: to.userId }), "auto");
     }
+
+    const receiptSub = $derived.by((): string => {
+        if (receipt === undefined) return "";
+        const line = receiptLine(receipt.route, step === "sent", receipt.to);
+        return line === undefined ? "" : $_(line.key, { values: line.values });
+    });
 
     const receiptRows = $derived.by((): SummaryRow[] => {
         if (receipt === undefined) return [];
@@ -538,11 +548,7 @@
                 title={step === "sent"
                     ? $_("native.walletFlows.sent", { values: { amount: receipt.amount } })
                     : $_("native.walletFlows.sending")}
-                sub={step === "sent"
-                    ? receipt.sentTo.kind === "person"
-                        ? $_("native.walletFlows.sentToPerson", { values: { name: receipt.to } })
-                        : $_("native.walletFlows.sentToAddress")
-                    : $_("native.walletFlows.sendingSub")}
+                sub={receiptSub}
                 busyLabel={$_("native.walletFlows.sending")} />
             <div class="receipt-rows"><SummaryRows rows={receiptRows} /></div>
         </div>

@@ -3507,6 +3507,7 @@
             "sent": "{amount} ارسال شد",
             "sentToPerson": "{name} آن را دریافت کرد و در گفتگوی شماست",
             "sentToAddress": "به نشانی رسید",
+            "onItsWayToAddress": "در راه رسیدن به نشانی",
             "viewInChat": "مشاهده در گفتگو",
             "saveAddress": "ذخیره آدرس",
             "addressSaved": "آدرس ذخیره شد",

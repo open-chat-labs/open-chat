@@ -3507,6 +3507,7 @@
             "sent": "{amount} भेजा गया",
             "sentToPerson": "{name} को मिल गया और यह आपकी चैट में है",
             "sentToAddress": "पते पर पहुँचा दिया गया",
+            "onItsWayToAddress": "पते के लिए रवाना हो चुका है",
             "viewInChat": "चैट में देखें",
             "saveAddress": "पता सहेजें",
             "addressSaved": "पता सहेजा गया",

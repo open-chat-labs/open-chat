@@ -3507,6 +3507,7 @@
             "sent": "已发送 {amount}",
             "sentToPerson": "{name} 已收到，记录在你们的聊天中",
             "sentToAddress": "已送达该地址",
+            "onItsWayToAddress": "正在发往该地址",
             "viewInChat": "在聊天中查看",
             "saveAddress": "保存地址",
             "addressSaved": "地址已保存",
