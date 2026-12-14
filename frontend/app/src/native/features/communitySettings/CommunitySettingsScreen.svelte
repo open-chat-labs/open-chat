@@ -72,7 +72,7 @@
 <div class="community-settings">
     {#if ready === "failed"}
         <NativePageHeader title={communityPageTitle(screen.page, t)} onBack={context.back} />
-        <DetailsFailed />
+        <DetailsFailed onRetry={() => client.retryCommunityDetails()} />
     {:else if ready === "not_selected"}
         <NativePageHeader title={communityPageTitle(screen.page, t)} onBack={context.back} />
         <p class="not-selected">{$_("native.communitySettings.rules.notSelected")}</p>

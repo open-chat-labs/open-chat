@@ -400,3 +400,34 @@ test("a public group a Diamond member makes can be found and joined by anyone", 
     await openGroup(owner, groupId);
     await expectMessage(owner, text);
 });
+
+// #11101 invariant 1: the group's rules come with its details, which fail to load here
+test(
+    "Rules says the group's details failed to load, and Retry loads them",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner");
+        const { page } = owner;
+        const groupId = await createGroupWithRules(owner, unique("details fail"), "Be kind.");
+        let failing = true;
+        await owner.context.route(`**/canister/${groupId}/**`, async (route) => {
+            if (failing && route.request().postDataBuffer()?.includes("selected_initial")) {
+                await route.fulfill({ status: 400, body: "failed by the test" });
+            } else {
+                await route.continue();
+            }
+        });
+        await openGroup(owner, groupId);
+        await openGroupDetails(owner);
+        await page.getByRole("button", { name: /^Rules/ }).click();
+
+        // the app tries the query several times before it gives up
+        const retry = page.getByRole("button", { name: "Retry", exact: true });
+        await expect(retry).toBeVisible({ timeout: 60_000 });
+        await expect(page.getByRole("switch", { name: "Enable rules" })).toHaveCount(0);
+
+        failing = false;
+        await retry.click();
+        await expect(page.getByRole("textbox", { name: "Rules" })).toHaveValue("Be kind.");
+    },
+);

@@ -235,7 +235,7 @@
         onBack={back} />
 
     {#if held.kind === "failed"}
-        <DetailsFailed />
+        <DetailsFailed onRetry={() => client.retryCommunityDetails()} />
     {:else}
         <div class="top">
             <div class="label"><ListSectionLabel label={$_("native.groupSettings.name")} /></div>
