@@ -28,6 +28,7 @@ import {
     ROLE_MEMBER,
     ROLE_NONE,
     Stream,
+    subscribe,
     ANON_USER_ID,
     anonymousUser,
     type AccessGate,
@@ -640,7 +641,10 @@ describe("joining a community from one of its channels", () => {
     };
     let client: OpenChat;
 
-    function channel(role: typeof ROLE_MEMBER | typeof ROLE_NONE): ChannelSummary {
+    function channel(
+        role: typeof ROLE_MEMBER | typeof ROLE_NONE,
+        latestEventIndex = 1,
+    ): ChannelSummary {
         return {
             ...group(role, { kind: "locked_gate" }),
             kind: "channel",
@@ -649,18 +653,20 @@ describe("joining a community from one of its channels", () => {
             messagesVisibleToNonMembers: true,
             minVisibleEventIndex: 0,
             minVisibleMessageIndex: 0,
-            latestEventIndex: 1,
+            latestEventIndex,
             lastUpdated: 1n,
         } as unknown as ChannelSummary;
     }
 
-    function open(returned: ChannelSummary[]) {
+    // event 2 is sent after the preview opens
+    function open(returned: ChannelSummary[], isPublic = false) {
         localUpdates.addCommunityPreview({
             ...community(ROLE_NONE),
-            public: false,
+            public: isPublic,
             channels: [channel(ROLE_NONE)],
         });
         vi.spyOn(WorkerAgent.prototype, "send").mockImplementation(((req: WorkerRequest) => {
+            if (req.kind === "getChannelSummary") return Promise.resolve(channel(ROLE_NONE, 2));
             if (req.kind !== "joinCommunity") return new Promise(() => {});
             return Promise.resolve({
                 kind: "success",
@@ -681,11 +687,19 @@ describe("joining a community from one of its channels", () => {
             chatId: channelId,
             open: false,
         });
-        vi.spyOn(WorkerAgent.prototype, "stream").mockImplementation((() => {
+        // the events up to the latest the client knows of
+        vi.spyOn(WorkerAgent.prototype, "stream").mockImplementation(((req: WorkerRequest) => {
+            const latest = req.kind === "chatEvents" ? req.eventIndexRange[1] : 0;
             const resp = {
-                events: [{ index: 1, timestamp: 1n, event: { kind: "group_chat_created" } }],
+                events: [1, 2]
+                    .filter((index) => index <= latest)
+                    .map((index) => ({
+                        index,
+                        timestamp: BigInt(index),
+                        event: { kind: "group_chat_created" },
+                    })),
                 expiredEventRanges: [],
-                latestEventIndex: 1,
+                latestEventIndex: latest,
             };
             return new Stream((resolve) => setTimeout(() => resolve(resp as never, true), 0));
         }) as never);
@@ -703,17 +717,38 @@ describe("joining a community from one of its channels", () => {
     // Invariant 1: joining a community from one of its channels never leaves that channel loading
     test.each([
         ["the user isn't in", []],
-        ["the join brings", [channel(ROLE_MEMBER)]],
-    ])("a channel %s stays open and shows its messages", async (_, returned) => {
-        open(returned);
-        await client.setSelectedChat(channelId);
-        expect(serverEventsStore.value).toEqual([]);
+        ["the join brings", [channel(ROLE_MEMBER, 2)]],
+    ])(
+        "a channel %s stays open and shows its messages, those sent since it was opened too",
+        async (_, returned) => {
+            open(returned);
+            await client.setSelectedChat(channelId);
+            expect(serverEventsStore.value).toEqual([]);
 
-        expect(await client.joinCommunity(community(ROLE_NONE))).toEqual({ kind: "success" });
+            expect(await client.joinCommunity(community(ROLE_NONE))).toEqual({ kind: "success" });
+            await new Promise((r) => setTimeout(r, 10));
+
+            expect(selectedChatSummaryStore.value?.id).toEqual(channelId);
+            expect(serverEventsStore.value.map((e) => e.index)).toEqual([1, 2]);
+        },
+    );
+
+    test("a channel whose messages show already gets those sent since it was opened", async () => {
+        open([], true);
+        // not awaited: it waits for the chat's details, which never come here
+        void client.setSelectedChat(channelId);
         await new Promise((r) => setTimeout(r, 10));
-
-        expect(selectedChatSummaryStore.value?.id).toEqual(channelId);
         expect(serverEventsStore.value.map((e) => e.index)).toEqual([1]);
+        // as the timeline does
+        const unsubscribe = subscribe("chatUpdated", ({ chatId }) =>
+            client.loadNewMessages(chatId),
+        );
+
+        await client.joinCommunity(community(ROLE_NONE));
+        await new Promise((r) => setTimeout(r, 10));
+        unsubscribe();
+
+        expect(serverEventsStore.value.map((e) => e.index)).toEqual([1, 2]);
     });
 });
 

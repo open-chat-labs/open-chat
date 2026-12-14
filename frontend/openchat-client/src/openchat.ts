@@ -15283,15 +15283,7 @@ export class OpenChat {
                             }
                         });
                     });
-                    if (open !== undefined) {
-                        this.#loadChatDetails(selectedChatFor(open.id), open);
-                        if (
-                            !this.maskChatMessages(open) &&
-                            eventIndexesLoaded(open.id).length === 0
-                        ) {
-                            this.loadPreviousMessages(open.id, undefined, true);
-                        }
-                    }
+                    if (open !== undefined) void this.#loadKeptChannel(open);
                 } else {
                     if (resp.kind === "gate_check_failed") {
                         return resp;
@@ -15316,6 +15308,23 @@ export class OpenChat {
         if (channel?.kind !== "channel") return undefined;
         this.#addGroupPreview(channel);
         return channel;
+    }
+
+    // Nothing updates a preview's summary, and events load up to the latest it knows of: one held
+    // from before the join is fetched again, or what was sent since it was opened wouldn't show
+    async #loadKeptChannel(kept: ChannelSummary): Promise<void> {
+        if (isPreviewing(kept)) await this.previewChat(kept.id);
+        const visit = selectedChatFor(kept.id);
+        const channel = allServerChatsStore.value.get(kept.id);
+        if (visit === undefined || channel === undefined) return;
+        this.#loadChatDetails(visit, channel);
+        if (this.maskChatMessages(channel)) return;
+        if (eventIndexesLoaded(kept.id).length === 0) {
+            this.loadPreviousMessages(kept.id, undefined, true);
+        } else {
+            // the timeline loads what's newer than it has, keeping its place
+            publish("chatUpdated", { chatId: kept.id, threadRootMessageIndex: undefined });
+        }
     }
 
     deleteCommunity(id: CommunityIdentifier): Promise<boolean> {
