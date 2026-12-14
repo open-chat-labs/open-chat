@@ -246,6 +246,7 @@ import type {
     DailyPuzzleSubmitResponse,
     PublicDailyPuzzle,
     SyncSinceResponse,
+    UserNotReached,
     LookupMembersResponse,
 } from "@shared";
 import {
@@ -1910,10 +1911,11 @@ export class OpenChatAgent extends EventTarget {
 
     // Fetches the updates since `current`, writes the new state to the cache and returns it
     // (undefined when nothing changed). The UI learns of the changes by pulling from the cache.
+    // `userReached` is whether the user's canister answered.
     private async _getUpdates(
         current: ChatStateFull | undefined,
         initialLoad: boolean,
-    ): Promise<ChatStateFull | undefined> {
+    ): Promise<{ state: ChatStateFull | undefined; userReached: boolean }> {
         const start = performance.now();
         let totalQueryCount = 0;
 
@@ -1960,6 +1962,7 @@ export class OpenChatAgent extends EventTarget {
         let suspensionChanged: boolean | undefined = undefined;
         let latestUserCanisterUpdates: bigint;
         let anyUpdates = false;
+        let userReached = true;
 
         const processAchievementsResponse = (achievementsResponse: ChitEvent[]) => {
             if (achievementsResponse.length > 0) {
@@ -2169,6 +2172,7 @@ export class OpenChatAgent extends EventTarget {
                 }
             } catch (error) {
                 console.error("Failed to get updates from the user's canister", error);
+                userReached = false;
             }
 
             directChats = directChatsAdded.concat(
@@ -2248,7 +2252,7 @@ export class OpenChatAgent extends EventTarget {
             console.debug(
                 `GetUpdates completed with no updates in ${duration}ms. Number of queries: ${totalQueryCount}`,
             );
-            return undefined;
+            return { state: undefined, userReached };
         }
 
         const isGroupCommunityDeleted = (canisterId: string, joined: bigint, removed: string[]) => {
@@ -2403,7 +2407,7 @@ export class OpenChatAgent extends EventTarget {
             `GetUpdates completed in ${duration}ms. Number of queries: ${totalQueryCount}`,
         );
 
-        return state;
+        return { state, userReached };
     }
 
     // Called when this agent instance is replaced or discarded so that background timers do not keep it alive
@@ -2497,7 +2501,7 @@ export class OpenChatAgent extends EventTarget {
         return { success, errors };
     }
 
-    getUpdates(initialLoad: boolean): Stream<SyncSinceResponse | undefined> {
+    getUpdates(initialLoad: boolean): Stream<SyncSinceResponse | UserNotReached | undefined> {
         return Stream.fromAsync(async (resolve, reject) => {
             const userId = this.userClient.userId;
 
@@ -2507,7 +2511,7 @@ export class OpenChatAgent extends EventTarget {
                 // Every pass therefore resolves the whole state it just fetched: that snapshot is
                 // the anonymous session's only channel, so it cannot be limited to the first load.
                 try {
-                    const state = await this._getUpdates(undefined, initialLoad);
+                    const { state } = await this._getUpdates(undefined, initialLoad);
                     resolve(
                         state === undefined ? undefined : this.#snapshot(userId, 0, state),
                         true,
@@ -2527,14 +2531,19 @@ export class OpenChatAgent extends EventTarget {
                 const isOffline = offline();
                 let snapshotSent = false;
                 if (cachedState && initialLoad) {
-                    resolve(this.#snapshot(userId, head, cachedState), isOffline);
+                    resolve(this.#snapshot(userId, head, cachedState), false);
                     snapshotSent = true;
+                    if (isOffline) resolve("user_not_reached", true);
                 }
                 if (!isOffline) {
                     let error: unknown = undefined;
                     let passState: ChatStateFull | undefined = undefined;
+                    let userReached = false;
                     try {
-                        passState = await this._getUpdates(cachedState, initialLoad);
+                        ({ state: passState, userReached } = await this._getUpdates(
+                            cachedState,
+                            initialLoad,
+                        ));
                     } catch (err) {
                         error = err;
                     }
@@ -2545,7 +2554,7 @@ export class OpenChatAgent extends EventTarget {
                     } else if (initialLoad && !snapshotSent) {
                         resolve(await this.#coldSnapshot(userId, head, passState), true);
                     } else {
-                        resolve(undefined, true);
+                        resolve(userReached ? undefined : "user_not_reached", true);
                     }
                 }
             });

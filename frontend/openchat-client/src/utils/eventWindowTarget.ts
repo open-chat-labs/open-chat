@@ -58,19 +58,22 @@ export class CatchUpGate {
         waiters.forEach((w) => w());
     }
 
-    // Resolves once caught up, or after `timeoutMs` at the latest, so that a catch-up that never
-    // settles can't hold a load up for good
-    whenCaughtUp(timeoutMs: number): Promise<void> {
+    // Resolves once caught up, or after `timeoutMs` (if given) at the latest, so that a catch-up
+    // that never settles can't hold a load up for good
+    whenCaughtUp(timeoutMs?: number): Promise<void> {
         if (this.caughtUp) return Promise.resolve();
         return new Promise((resolve) => {
             const waiter = () => {
                 clearTimeout(timer);
                 resolve();
             };
-            const timer = setTimeout(() => {
-                this.#waiters = this.#waiters.filter((w) => w !== waiter);
-                resolve();
-            }, timeoutMs);
+            const timer =
+                timeoutMs === undefined
+                    ? undefined
+                    : setTimeout(() => {
+                          this.#waiters = this.#waiters.filter((w) => w !== waiter);
+                          resolve();
+                      }, timeoutMs);
             this.#waiters.push(waiter);
         });
     }

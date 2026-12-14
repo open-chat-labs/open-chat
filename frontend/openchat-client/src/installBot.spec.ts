@@ -36,6 +36,7 @@ import {
     currentUserStore,
     directChatBotsStore,
     localUpdates,
+    serverDirectChatBotsStore,
     serverDirectChatsStore,
 } from "./state";
 import { userStore } from "./state/users/state";
@@ -130,6 +131,61 @@ describe("installing a bot", () => {
         await client.createDirectChat(dm);
         expect(allChatsStore.value.has(dm)).toBe(true);
         localUpdates.removeUninitialisedDirectChat(dm);
+        serverDirectChatsStore.update((chats) => {
+            chats.delete(dm);
+            return chats;
+        });
+    });
+
+    // #11068 invariant 2: a bot turned down isn't in the chat list, whatever the server still has
+    test("a bot removed, opened again and turned down leaves the list, until it's installed", async () => {
+        vi.useFakeTimers();
+        const dm = { kind: "direct_chat" as const, userId: "echo" };
+        userStore.addUser({ userId: "echo", kind: "bot", username: "echo" } as UserSummary);
+        serverDirectChatsStore.update((chats) =>
+            chats.set(dm, { kind: "direct_chat", id: dm, them: dm } as DirectChatSummary),
+        );
+        serverDirectChatBotsStore.set(new Map([["echo", granted]]));
+        localUpdates.removeDirectChatBot("echo");
+        await client.createDirectChat(dm);
+        client.turnDownDirectBot("echo");
+        expect(allChatsStore.value.has(dm)).toBe(false);
+        // nor once local updates have run out, the server not having been heard from meanwhile
+        vi.advanceTimersByTime(120_000);
+        expect(allChatsStore.value.has(dm)).toBe(false);
+
+        // the server no longer has it, then it's installed on another device
+        serverDirectChatBotsStore.set(new Map());
+        expect(allChatsStore.value.has(dm)).toBe(false);
+        serverDirectChatBotsStore.set(new Map([["echo", granted]]));
+        expect(allChatsStore.value.has(dm)).toBe(true);
+
+        vi.useRealTimers();
+        serverDirectChatBotsStore.set(new Map());
+        serverDirectChatsStore.update((chats) => {
+            chats.delete(dm);
+            return chats;
+        });
+    });
+
+    test("a bot turned down while its removal was on its way is back once that fails", async () => {
+        const dm = { kind: "direct_chat" as const, userId: "echo2" };
+        userStore.addUser({ userId: "echo2", kind: "bot", username: "echo2" } as UserSummary);
+        serverDirectChatsStore.update((chats) =>
+            chats.set(dm, { kind: "direct_chat", id: dm, them: dm } as DirectChatSummary),
+        );
+        serverDirectChatBotsStore.set(new Map([["echo2", granted]]));
+        let refuse!: (removed: boolean) => void;
+        answer = () => new Promise((resolve) => (refuse = resolve));
+
+        const removing = client.uninstallBot({ kind: "direct_chat", userId: "me" }, "echo2");
+        await client.createDirectChat(dm);
+        client.turnDownDirectBot("echo2");
+        refuse(false);
+        await removing;
+        expect(allChatsStore.value.has(dm)).toBe(true);
+
+        serverDirectChatBotsStore.set(new Map());
         serverDirectChatsStore.update((chats) => {
             chats.delete(dm);
             return chats;

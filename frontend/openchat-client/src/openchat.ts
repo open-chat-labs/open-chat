@@ -1124,6 +1124,9 @@ export class OpenChat {
     // (a session's first pass, or the app coming back): until then a summary may be stale. The
     // pass that catches up announces `chatsCaughtUp`.
     readonly #catchUp = new CatchUpGate();
+    // The same, but only a pass the user's canister answered settles it: until one does, each pass
+    // tries again
+    readonly #userCatchUp = new CatchUpGate();
     // The latest message window load of each chat (by its key) still in flight, so that one which
     // waited for the chats to catch up knows whether a newer one has started meanwhile
     readonly #windowLoads = new Map<string, WindowLoad>();
@@ -2126,6 +2129,7 @@ export class OpenChat {
             .send({ kind: "abortInFlightQueries" })
             .catch((err) => console.warn("Unable to abort in-flight queries", err));
         this.#catchUp.owe();
+        this.#userCatchUp.owe();
         // Deferred so that the poller has seen the visibility change first. A hidden app
         // ignores triggers.
         window.setTimeout(() => this.#chatsPoller?.triggerNow(), 0);
@@ -2822,11 +2826,13 @@ export class OpenChat {
     }
 
     // If the user opened the chat again before its removal failed, `createDirectChat` has put an
-    // empty one over the server's, which mustn't go on hiding its messages
+    // empty one over the server's, which mustn't go on hiding its messages; and if they then turned
+    // its bot down (`turnDownDirectBot`), they have the bot after all
     #undoDirectChatRemoval(chatId: DirectChatIdentifier, undo: UndoLocalUpdate): UndoLocalUpdate {
         return () => {
             undo();
             if (serverDirectChatsStore.value.has(chatId)) {
+                localUpdates.undoRemoveChat(chatId);
                 localUpdates.removeUninitialisedDirectChat(chatId);
             }
         };
@@ -5790,6 +5796,27 @@ export class OpenChat {
 
     removeChat(chatId: ChatIdentifier) {
         return localUpdates.removeChat(chatId);
+    }
+
+    /**
+     * Takes the direct chat with a bot the user didn't install off the list, even if the server
+     * still has it. It's back once it's opened again, or the bot is installed on another device:
+     * the server has it, having been without it (it may not have caught up with the bot's removal).
+     */
+    turnDownDirectBot(botId: string): void {
+        if (directChatBotsStore.value.has(botId)) return;
+        const chatId: DirectChatIdentifier = { kind: "direct_chat", userId: botId };
+        localUpdates.removeUninitialisedDirectChat(chatId);
+        const undo = localUpdates.removeChat(chatId, "never");
+        let gone = false;
+        const unsubscribe = serverDirectChatBotsStore.subscribe((installed) => {
+            if (!installed.has(botId)) {
+                gone = true;
+            } else if (gone) {
+                unsubscribe();
+                undo();
+            }
+        });
     }
 
     removeCommunity(id: CommunityIdentifier): void {
@@ -11842,11 +11869,11 @@ export class OpenChat {
     }
 
     /**
-     * Resolves once the chats (and the bots installed) hold what the server has, not only what was
-     * cached when the app last ran; or after a while, if the server can't be reached.
+     * Resolves once the user's chats (and the bots installed) hold what the server has, not only
+     * what was cached when the app last ran: for as long as the server can't be reached, not at all.
      */
     whenChatsCaughtUp(): Promise<void> {
-        return this.#catchUp.whenCaughtUp(CATCH_UP_WAIT_MS);
+        return this.#userCatchUp.whenCaughtUp();
     }
 
     // Runs one pass of the updates loop in the worker. On an initial load the worker answers
@@ -11865,6 +11892,8 @@ export class OpenChat {
         // with what happened while it was away. Taken at the start: a pass already in flight
         // when the app came back may have read the chats before the change it is waiting for.
         const catchUpPass = this.#catchUp.startPass(initialLoad);
+        const userPass = this.#userCatchUp.startPass(initialLoad || !this.#userCatchUp.caughtUp);
+        let userReached = true;
 
         return new Promise<void>((resolve) => {
             // The stream ends without waiting for an async onResult, so the pass is only done
@@ -11882,6 +11911,9 @@ export class OpenChat {
                             publish("chatsCaughtUp");
                         });
                     }
+                    if (userPass !== undefined && userReached) {
+                        this.#syncPuller.settled().then(() => this.#userCatchUp.settle(userPass));
+                    }
                 });
             this.#worker
                 .stream({
@@ -11890,9 +11922,10 @@ export class OpenChat {
                 })
                 .subscribe({
                     onResult: (snapshot) => {
+                        if (snapshot === "user_not_reached") userReached = false;
                         folding = folding
                             .then(async () => {
-                                if (snapshot !== undefined) {
+                                if (snapshot !== undefined && snapshot !== "user_not_reached") {
                                     await this.#syncPuller.seed(
                                         snapshot,
                                         async (updates) => {
@@ -11910,9 +11943,13 @@ export class OpenChat {
                                 }
                                 latestSuccessfulUpdatesLoop.set(Date.now());
                             })
-                            .catch((err) => console.warn("Failed to fold the chats snapshot", err));
+                            .catch((err) => {
+                                userReached = false;
+                                console.warn("Failed to fold the chats snapshot", err);
+                            });
                     },
                     onError: (err) => {
+                        userReached = false;
                         console.warn("getUpdates threw an error: ", err);
                         done();
                     },

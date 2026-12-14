@@ -115,7 +115,7 @@ import type {
     VideoCallPresence,
     WithdrawCryptocurrencyResponse,
 } from "./chat";
-import type { SyncSinceResponse } from "./sync";
+import type { SyncSinceResponse, UserNotReached } from "./sync";
 import type {
     ChitEventsRequest,
     ChitEventsResponse,
@@ -2315,6 +2315,7 @@ export type WorkerResponseInner =
     | SuspendUserResponse
     | UnsuspendUserResponse
     | SyncSinceResponse
+    | UserNotReached
     | BotsResponse
     | DeletedDirectMessageResponse
     | DeletedGroupMessageResponse
@@ -2729,7 +2730,7 @@ export type WorkerResults = ResultsByKind<{
     deleteCryptoAccount: DeleteCryptoAccountResponse;
     tipMessage: TipMessageResponse;
     unpinMessage: UnpinMessageResponse;
-    getUpdates: SyncSinceResponse | undefined;
+    getUpdates: SyncSinceResponse | UserNotReached | undefined;
     syncSince: SyncSinceResponse;
     refreshChat: boolean;
     getBots: BotsResponse;
