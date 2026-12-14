@@ -1085,6 +1085,8 @@ export class OpenChat {
     #communityDetailsLoad:
         | { communityId: CommunityIdentifier; loaded: Promise<boolean | undefined> }
         | undefined;
+    // The community last selected: `settled` once it's in the store, or couldn't be looked up
+    #communitySelection: { id: CommunityIdentifier; settled: Promise<unknown> } | undefined;
     // The changes to the rules agreed to on joining (`#updateRulesAgreed`), the first of them the
     // load from the device's cache as the session starts, made one after another, so each one's
     // answer is the latest; a send needing the rules accepted waits for them (see #sendMessageCommon)
@@ -2497,6 +2499,13 @@ export class OpenChat {
                     .send({ kind: "getChannelSummary", chatId })
                     .then(async (resp) => {
                         if (resp.kind === "channel") {
+                            // The route's community is being looked up too, and says whether the
+                            // channel's events may be asked for (#isPrivatePreview). They're asked
+                            // for as soon as the channel is in the store, so it goes in second
+                            const selection = this.#communitySelection;
+                            if (selection?.id.communityId === chatId.communityId) {
+                                await selection.settled;
+                            }
                             // Channels inherit their parent community's restriction, and for a
                             // non-member the community may not be in the store yet
                             if (appStoreBuild) {
@@ -15017,7 +15026,13 @@ export class OpenChat {
         }
     }
 
-    async setSelectedCommunity(id: CommunityIdentifier): Promise<boolean> {
+    setSelectedCommunity(id: CommunityIdentifier): Promise<boolean> {
+        const selected = this.#selectCommunity(id);
+        this.#communitySelection = { id, settled: selected.catch(() => undefined) };
+        return selected;
+    }
+
+    async #selectCommunity(id: CommunityIdentifier): Promise<boolean> {
         let community = communitiesStore.value.get(id);
         let preview = false;
         if (community !== undefined && communityRestricted(community)) {
