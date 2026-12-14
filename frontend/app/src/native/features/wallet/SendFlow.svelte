@@ -142,8 +142,11 @@
     const networkName = $derived(route === undefined ? undefined : sendNetworkName(route, chain));
     const check = $derived(sendCheck({ token, to, pickedChain, amountText, max, minters }));
 
+    // all of an amount's figures: it's what's being agreed to and sent (#11073)
     const amountOf = (units: bigint) =>
-        token === undefined ? "" : `${formatTokens(units, token.decimals)} ${token.symbol}`;
+        token === undefined
+            ? ""
+            : `${formatTokens(units, token.decimals, undefined, true)} ${token.symbol}`;
 
     // the amount's line: its value, or what's wrong with it
     const note = $derived.by((): { text: string; warn: boolean } => {
