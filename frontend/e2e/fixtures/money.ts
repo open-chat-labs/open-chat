@@ -34,6 +34,8 @@ export function chatBalance(user: User): Promise<bigint> {
 }
 
 async function balanceOf(user: User, ledger: string): Promise<bigint> {
+    // a page just opened has no client yet
+    await user.page.waitForFunction(() => window.__ocTest !== undefined);
     const e8s = await user.page.evaluate(
         async (ledger) =>
             (await window.__ocTest!.client.refreshAccountBalance(ledger, false))?.toString(),

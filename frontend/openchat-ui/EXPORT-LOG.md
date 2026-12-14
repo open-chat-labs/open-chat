@@ -1900,3 +1900,8 @@
 - `MessageComposer`: the attachment chip's label can shrink, with an ellipsis, once its details have no room left. The app now says amounts in full, and a long one pushed Edit and the close button out of view on a phone.
 - Used by the app: both composers.
 - Not in the design export: to take back to it.
+
+## 2026-12-14 — Builder dialogs: opening never takes the focus from a field being filled in (#11084), by hand
+- `SwapOfferDialog`, `SendCryptoDialog`, `PrizeBuilderDialog`, `PollBuilderDialog`, `MemeFighterDialog`: the first field still takes the focus 60ms after opening, but not from another of the dialog's fields, where typing would then land in the first. Shared as `behaviours/openFocus`.
+- Used by the app: the web's builders.
+- Not in the design export: to take back to it.
