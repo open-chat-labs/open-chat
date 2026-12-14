@@ -202,6 +202,7 @@
         type ProfileLinkClickedEvent,
     } from "@src/web-components/profileLink";
     import { SwapOfferFlow, type SwapAsked } from "@src/logic/conversation/swapOffer.svelte";
+    import { contentNow, type OpenedMessage } from "@src/logic/conversation/openedMessage";
     import { swapOfferDetails } from "@src/logic/conversation/swapProgress";
     import { tokenRef } from "@src/logic/builders/payment";
     import { pollVotesList, votePoll } from "@src/logic/conversation/pollVote";
@@ -375,8 +376,8 @@
     });
 
     // a proposals chat's cards count down to their deadlines, and stop offering a vote at them; a
-    // prize's counts down to its end, and stops offering Claim then: its rows' context is made
-    // again on the clock's ticks, and the rows key on the time left
+    // prize's counts down to its end, and stops offering Claim then, as a swap offer's does Accept:
+    // its rows' context is made again on the clock's ticks, and the rows key on the time left
     const clock = new ConversationClock(() => ({
         chat,
         events: inThread ? threadReplyEvents(root, $threadEventsStore) : $eventsStore,
@@ -1621,25 +1622,29 @@
         }
     }
 
-    // a public poll's who-voted list (never an anonymous poll's: pollVoters), its voters' users
-    // loaded as it opens, as the web's
-    let votesOf = $state.raw<{ sender: string; content: PollContent }>();
+    // a public poll's who-voted list (never an anonymous poll's: pollVoters), as the votes are now,
+    // as the web's
+    let votesOf = $state.raw<OpenedMessage<PollContent>>();
     const pollVotes = $derived(
         votesOf === undefined
             ? undefined
-            : pollVotesList(votesOf.content, { me, sender: votesOf.sender }, $allUsersStore),
+            : pollVotesList(
+                  contentNow(votesOf, events, root),
+                  { me, sender: votesOf.sender },
+                  $allUsersStore,
+              ),
     );
+    // its voters' users, loaded as it opens and as votes come in (a string, so that one who can't be
+    // loaded isn't asked for again each time the users change)
+    const votersMissing = $derived(pollVotes?.missing.join());
+    $effect(() => {
+        if (votersMissing) void client.getMissingUsers(votersMissing.split(","));
+    });
     useOverlay(
         overlays,
         () => votesOf !== undefined,
         () => (votesOf = undefined),
     );
-
-    function viewVotes(msg: Message, content: PollContent) {
-        votesOf = { sender: msg.sender, content };
-        const missing = pollVotesList(content, { me, sender: msg.sender }, $allUsersStore).missing;
-        if (missing.length > 0) void client.getMissingUsers(missing);
-    }
 
     async function claim(msg: Message, e: MouseEvent) {
         if (chat === undefined || chat.kind === "direct_chat") return;
@@ -1714,12 +1719,12 @@
         };
     }
 
-    // a swap offer's details (who took it, its escrow transfers), as it was when opened
-    let swapDetailsOf = $state.raw<{ sender: string; content: P2PSwapContent }>();
+    // a swap offer's details (who took it, its escrow transfers), as it is now
+    let swapDetailsOf = $state.raw<OpenedMessage<P2PSwapContent>>();
     const swapDetails = $derived(
         swapDetailsOf === undefined
             ? undefined
-            : swapOfferDetails(swapDetailsOf.sender, swapDetailsOf.content, {
+            : swapOfferDetails(swapDetailsOf.sender, contentNow(swapDetailsOf, events, root), {
                   registry: $cryptoLookup,
                   userName: (userId) => client.displayName($allUsersStore.get(userId)),
                   text: (key, values) => $_(key, { values }),
@@ -1736,11 +1741,12 @@
         openUrl: (url) => window.open(url, "_blank", "noopener"),
         // an app store build moves no crypto: an offer's card has no Accept or Cancel there
         swap: disableP2PSwapFeature ? undefined : startSwap,
-        swapDetails: (m, content) => (swapDetailsOf = { sender: m.sender, content }),
+        swapDetails: ({ sender, messageId }, content) =>
+            (swapDetailsOf = { sender, messageId, content }),
         claim,
         claiming: (messageId) => $claimsStore.has(messageId),
         vote,
-        viewVotes,
+        viewVotes: ({ sender, messageId }, content) => (votesOf = { sender, messageId, content }),
         download,
         voice,
         voteOnProposal: voteProposal,

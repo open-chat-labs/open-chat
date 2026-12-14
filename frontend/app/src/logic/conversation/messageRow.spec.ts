@@ -39,6 +39,7 @@ import {
     type DailyResultView,
     type PlayerProps,
 } from "./messageRow";
+import { RowCache } from "./rowCache";
 
 const ctx: ConversationContext = {
     me: "me",
@@ -1325,6 +1326,42 @@ describe("the conversation's clock", () => {
             nextClockTick(group, [prizeEnding(20 * MINUTE), prizeEnding(5 * MINUTE)], 4 * MINUTE),
         ).toBe(MINUTE);
         expect(nextClockTick(group, [prizeEnding(10 * MINUTE)], 0)).toBe(MINUTE);
+    });
+
+    const offer = (expiresAt: number, status = "p2p_swap_open") =>
+        message({
+            sender: "bob",
+            content: {
+                kind: "p2p_swap_content",
+                token0: { symbol: "ICP", ledger: "icp", decimals: 8, fee: 10_000n },
+                token1: { symbol: "ICP", ledger: "icp", decimals: 8, fee: 10_000n },
+                token0Amount: 1n,
+                token1Amount: 1n,
+                expiresAt: BigInt(expiresAt),
+                status: { kind: status },
+                swapId: 1,
+                token0TxnIn: 1n,
+            },
+        } as unknown as Partial<Message>);
+
+    /** #11046: an offer that's run out offers no Accept. */
+    test("ticks as an open swap offer runs out, so its Accept goes then", () => {
+        expect(nextClockTick(group, [offer(10 * MINUTE)], 0)).toBe(MINUTE);
+        expect(nextClockTick(group, [offer(10 * MINUTE)], 10 * MINUTE - 5)).toBe(5);
+        expect(nextClockTick(group, [offer(10 * MINUTE)], 10 * MINUTE)).toBeUndefined();
+        expect(nextClockTick(group, [offer(10 * MINUTE, "p2p_swap_cancelled")], 0)).toBe(undefined);
+
+        // the row is made again for it
+        const rows = new RowCache();
+        const evt = offer(10 * MINUTE);
+        const live = rows.row("k", evt, "sent", { ...ctx, now: 0 });
+        expect(live.message).toMatchObject({ state: "open", canAct: true, expiresIn: "10m" });
+        expect(rows.row("k", evt, "sent", { ...ctx, now: 1000 })).toBe(live);
+        expect(rows.row("k", evt, "sent", { ...ctx, now: 10 * MINUTE }).message).toMatchObject({
+            state: "expired",
+            canAct: false,
+            expiresIn: "",
+        });
     });
 
     test("stops once nothing counts down", () => {

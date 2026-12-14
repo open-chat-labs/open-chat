@@ -12,9 +12,10 @@ import {
     stubMinters,
     USDC_LEDGER,
 } from "../fixtures/minters";
-import { fundIcp, icpBalance, ICP_LEDGER } from "../fixtures/money";
+import { chatBalance, fundChat, fundIcp, icpBalance, ICP_LEDGER } from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
 import { openDirectChat, openGroup } from "../fixtures/routes";
+import { postSwapOffer } from "../fixtures/swaps";
 import { userIdOf, type User } from "../fixtures/users";
 
 // Tips, prizes, Send crypto and Diamond (#10550 phase 3). The money moves on the suite's replica,
@@ -576,8 +577,6 @@ test("a swap offer says what accepting it takes, and its author can cancel it", 
         .click();
     const details = b.page.getByRole("dialog", { name: /^Offer to swap 0\.50? ICP/ });
     await expect(details).toContainText("Waiting to be accepted");
-    await b.page.keyboard.press("Escape");
-    await expect(details).toBeHidden();
 
     // a cancels: asked first, then what was offered comes back, less the transfer's fee
     await a.page.getByRole("button", { name: "Cancel offer" }).click();
@@ -587,7 +586,88 @@ test("a swap offer says what accepting it takes, and its author can cancel it", 
     await cancel.getByRole("button", { name: "Cancel offer" }).click();
     await expect(cancel).toBeHidden();
     await expect.poll(() => icpBalance(a)).toBeGreaterThan(before - 100_000n);
+    // #11046: the details b has open follow it
+    await expect(details).toContainText("Cancelled");
+    await b.page.keyboard.press("Escape");
+    await expect(details).toBeHidden();
     await expect(b.page.getByRole("button", { name: "Accept swap" })).toHaveCount(0);
+});
+
+/** a, a Diamond member with ICP to offer, and b, one with CHAT to pay for it, in their chat. */
+async function offererAndTaker(users: {
+    signedIn(label: string, options?: { diamond?: boolean }): Promise<User>;
+}) {
+    const [a, b] = await Promise.all([
+        users.signedIn("offerer", { diamond: true }),
+        users.signedIn("taker", { diamond: true }),
+    ]);
+    const [idA, idB] = await Promise.all([userIdOf(a), userIdOf(b)]);
+    await fundIcp(a, 2);
+    await fundChat(b, 5);
+    await openDirectChat(b, idA!);
+    const hello = unique("hello");
+    await sendText(b, hello);
+    await openDirectChat(a, idB!);
+    await expectMessage(a, hello);
+    await expect.poll(() => icpBalance(a)).toBeGreaterThan(0n);
+    await expect.poll(() => chatBalance(b)).toBeGreaterThan(0n);
+    return { a, b, idB: idB! };
+}
+
+// #11046
+test("a swap offer cancelled while it's being accepted says so, and one accepted completes in its open details", async ({
+    users,
+}) => {
+    const { a, b, idB } = await offererAndTaker(users);
+    const acceptSwap = b.page.getByRole("button", { name: "Accept swap" });
+    const accept = b.page.getByRole(b.tree === "mobile" ? "alertdialog" : "dialog", {
+        name: "Accept",
+    });
+    const confirm = accept.getByRole("button", { name: "Accept", exact: true });
+    const before = await chatBalance(b);
+
+    await postSwapOffer(a, idB, 60 * 60 * 1000);
+    await acceptSwap.click();
+    await expect(accept).toContainText("includes 3 transaction fees");
+    await a.page.getByRole("button", { name: "Cancel offer" }).click();
+    const cancel = a.page.getByRole(a.tree === "mobile" ? "alertdialog" : "dialog", {
+        name: "Cancel this swap offer?",
+    });
+    await cancel.getByRole("button", { name: "Cancel offer" }).click();
+    // b's card says it's cancelled, under the question
+    await expect(b.page.getByText("Cancelled", { exact: true }).last()).toBeVisible();
+    await confirm.click();
+    await expect(b.page.getByText("This swap offer has been cancelled").first()).toBeVisible();
+    // it stays until it's closed, over a phone's newest message
+    await b.page.getByRole("button", { name: "Dismiss" }).click();
+    expect(await chatBalance(b)).toBe(before);
+
+    await postSwapOffer(a, idB, 60 * 60 * 1000);
+    // the new offer is in a's chat (the cancelled one has no Cancel), and the newest comes first
+    await expect(a.page.getByRole("button", { name: "Cancel offer" })).toBeVisible();
+    await a.page
+        .getByRole("button", { name: /0\.50?.*ICP/ })
+        .first()
+        .click();
+    const details = a.page.getByRole("dialog", { name: /^Offer to swap 0\.50? ICP/ });
+    await expect(details).toContainText("Waiting to be accepted");
+    await acceptSwap.click();
+    await confirm.click();
+    await expect(details).toContainText("Completed");
+    await expect(details).toContainText(b.username!);
+    // the CHAT asked for, two deposit fees and the approval's
+    await expect.poll(() => chatBalance(b)).toBe(before - 100_000_000n - 300_000n);
+});
+
+// #11046
+test("a swap offer left to run out stops offering Accept", async ({ users }) => {
+    const { a, b, idB } = await offererAndTaker(users);
+    await postSwapOffer(a, idB, 45_000);
+    await expect(b.page.getByRole("button", { name: "Accept swap" })).toBeVisible();
+    await expect(b.page.getByRole("button", { name: "Accept swap" })).toHaveCount(0, {
+        timeout: 60_000,
+    });
+    await expect(b.page.getByText("Expired", { exact: true }).last()).toBeVisible();
 });
 
 async function enterPin(user: User, pin: string) {

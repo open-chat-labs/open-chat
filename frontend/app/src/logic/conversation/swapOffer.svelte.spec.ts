@@ -1,4 +1,4 @@
-import type { P2PSwapContent } from "@client";
+import { ErrorCode, type P2PSwapContent } from "@client";
 import { SwapOfferFlow } from "./swapOffer.svelte";
 
 const token = (symbol: string, fee: bigint) => ({
@@ -55,7 +55,8 @@ describe("a swap offer's accept and cancel", () => {
         expect(c.refreshAccountBalance).toHaveBeenCalledWith("icp");
         expect(flow.question?.message).toMatchObject({
             key: "p2pSwap.confirmAccept",
-            params: { amount: "1.0006", token: "ICP", tokenOther: "CHAT" },
+            // "includes 3 transaction fees": how many, not how much (#11046)
+            params: { amount: "1.0006", token: "ICP", fees: 3, tokenOther: "CHAT" },
         });
         // Invariant: confirmed twice (a double tap), it's paid once
         const [first] = await Promise.all([flow.confirm(), flow.confirm()]);
@@ -110,6 +111,13 @@ describe("a swap offer's accept and cancel", () => {
         flow.start(context, msg, content, "accept", bob, registry);
         await vi.waitFor(() => expect(flow.question?.canConfirm).toBe(true));
         expect((await flow.confirm())?.key).toBe("p2pSwap.unknown_accept_error");
+
+        // the reason, where the answer has one (#11046)
+        const code = ErrorCode.SwapStatusCancelled;
+        c.acceptP2PSwap.mockResolvedValueOnce({ kind: "error", code } as never);
+        flow.start(context, msg, content, "accept", bob, registry);
+        await vi.waitFor(() => expect(flow.question?.canConfirm).toBe(true));
+        expect((await flow.confirm())?.key).toBe("p2pSwap.swap_cancelled");
 
         c.acceptP2PSwap.mockRejectedValueOnce("cancelled");
         flow.start(context, msg, content, "accept", bob, registry);

@@ -144,7 +144,7 @@
                     )
                     .then((resp) => {
                         if (resp.kind !== "success") {
-                            showFailureToast(false);
+                            showFailureToast(false, resp);
                         } else {
                             client.refreshAccountBalance(content.token1.ledger);
                         }
@@ -170,7 +170,7 @@
                 )
                 .then((resp) => {
                     if (resp.kind !== "success") {
-                        showFailureToast(true);
+                        showFailureToast(true, resp);
                     } else {
                         client.refreshAccountBalance(content.token1.ledger);
                     }
@@ -178,13 +178,16 @@
         }
     }
 
-    function showFailureToast(accepting: boolean) {
+    function showFailureToast(
+        accepting: boolean,
+        resp: Parameters<typeof swapFailureMessage>[1],
+    ) {
         if ($pinNumberErrorMessageStore !== undefined) {
             toastStore.showFailureToast(pinNumberErrorMessageStore);
             return;
         }
 
-        toastStore.showFailureToast(swapFailureMessage(accepting));
+        toastStore.showFailureToast(swapFailureMessage(accepting, resp));
     }
 
     function onSwapClick() {

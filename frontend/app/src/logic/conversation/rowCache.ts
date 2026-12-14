@@ -8,6 +8,7 @@ import {
     quoteAuthor,
     quoteText,
     rowSender,
+    swapTimeLeft,
     threadFaces,
     type ConversationContext,
     type DailyResultView,
@@ -20,7 +21,7 @@ import {
  * status, the names in it, its quote's text with the mentions named, its sender's picture, and its
  * thread link's state: whether it's the thread open and its unread replies, whether a deleted
  * message is being undeleted, a proposal's type, the reader's vote on it this session, how long
- * its voting has left and whether it's collapsed, and how long a prize has left: the screen's clock moves those on), so a row stays the same object, and its bubble isn't redone, as users and other chat state update. The screen clears it when the wording, the day or the chat changes.
+ * its voting has left and whether it's collapsed, and how long a prize or an open swap offer has left: the screen's clock moves those on), so a row stays the same object, and its bubble isn't redone, as users and other chat state update. The screen clears it when the wording, the day or the chat changes.
  */
 export class RowCache {
     #rows = new Map<
@@ -63,14 +64,16 @@ export class RowCache {
         const undeleting = msg.content.kind === "deleted_content" && ctx.undeleting(msg.messageId);
         // a proposal's type (the chat's names load late), a vote cast on it this session, how long
         // its voting has left ("" once it's over) and whether it's collapsed; a prize's time left
-        // ("" once it's over, when Claim goes)
+        // ("" once it's over, when Claim goes), and an open swap offer's (when Accept goes)
         const content = msg.content;
         const proposal =
             content.kind === "proposal_content"
                 ? `${ctx.proposalVote(msg.messageId) ?? ""}|${proposalTopicLabel(content, ctx.proposalTopics)}|${proposalVoting(content.proposal.deadline, ctx.now).left}|${ctx.proposalCollapsed(msg)}`
                 : content.kind === "prize_content" || content.kind === "prize_content_initial"
                   ? prizeKey(prizeCountdown(content.endDate, ctx.now))
-                  : "";
+                  : content.kind === "p2p_swap_content"
+                    ? swapTimeLeft(content, ctx.now)
+                    : "";
         // a daily puzzle result's check against the results index landing, and whether it still
         // offers today's puzzle
         const result =
