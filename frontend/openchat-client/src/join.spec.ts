@@ -28,6 +28,7 @@ import {
     ROLE_MEMBER,
     ROLE_NONE,
     Stream,
+    subscribe,
     ANON_USER_ID,
     anonymousUser,
     type AccessGate,
@@ -45,7 +46,9 @@ import {
     currentUserStore,
     identityStateStore,
     routeStore,
+    selectedChatSummaryStore,
     serverCommunitiesStore,
+    serverEventsStore,
     serverGroupChatsStore,
 } from "./state";
 import { communityPreviewOriginStore } from "./stores/previewOrigin";
@@ -628,6 +631,127 @@ describe("joining a chat with games in it", () => {
     });
 });
 
+// #11117: the backend gives a community's member only the channels they're in, so one the join
+// doesn't bring (its own gate is locked, say) isn't in the community the join returns
+describe("joining a community from one of its channels", () => {
+    const channelId = {
+        kind: "channel" as const,
+        communityId: communityId.communityId,
+        channelId: 1,
+    };
+    let client: OpenChat;
+
+    function channel(
+        role: typeof ROLE_MEMBER | typeof ROLE_NONE,
+        latestEventIndex = 1,
+    ): ChannelSummary {
+        return {
+            ...group(role, { kind: "locked_gate" }),
+            kind: "channel",
+            id: channelId,
+            level: "channel",
+            messagesVisibleToNonMembers: true,
+            minVisibleEventIndex: 0,
+            minVisibleMessageIndex: 0,
+            latestEventIndex,
+            lastUpdated: 1n,
+        } as unknown as ChannelSummary;
+    }
+
+    // event 2 is sent after the preview opens
+    function open(returned: ChannelSummary[], isPublic = false) {
+        localUpdates.addCommunityPreview({
+            ...community(ROLE_NONE),
+            public: isPublic,
+            channels: [channel(ROLE_NONE)],
+        });
+        vi.spyOn(WorkerAgent.prototype, "send").mockImplementation(((req: WorkerRequest) => {
+            if (req.kind === "getChannelSummary") return Promise.resolve(channel(ROLE_NONE, 2));
+            if (req.kind !== "joinCommunity") return new Promise(() => {});
+            return Promise.resolve({
+                kind: "success",
+                community: { ...community(ROLE_MEMBER), channels: returned },
+            });
+        }) as never);
+    }
+
+    beforeEach(() => {
+        vi.stubGlobal("Worker", FakeWorker);
+        currentUserStore.set({ ...anonymousUser(), userId: "me" });
+        client = new OpenChat(config());
+        localUpdates.clearAll();
+        routeStore.set({
+            kind: "selected_channel_route",
+            scope: { kind: "community", id: communityId },
+            communityId,
+            chatId: channelId,
+            open: false,
+        });
+        // the events up to the latest the client knows of
+        vi.spyOn(WorkerAgent.prototype, "stream").mockImplementation(((req: WorkerRequest) => {
+            const latest = req.kind === "chatEvents" ? req.eventIndexRange[1] : 0;
+            const resp = {
+                events: [1, 2]
+                    .filter((index) => index <= latest)
+                    .map((index) => ({
+                        index,
+                        timestamp: BigInt(index),
+                        event: { kind: "group_chat_created" },
+                    })),
+                expiredEventRanges: [],
+                latestEventIndex: latest,
+            };
+            return new Stream((resolve) => setTimeout(() => resolve(resp as never, true), 0));
+        }) as never);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        localUpdates.clearAll();
+        currentUserStore.set(anonymousUser());
+        startChatVisit(undefined);
+        routeStore.set({ kind: "home_route", scope: { kind: "chats" } });
+    });
+
+    // Invariant 1: joining a community from one of its channels never leaves that channel loading
+    test.each([
+        ["the user isn't in", []],
+        ["the join brings", [channel(ROLE_MEMBER, 2)]],
+    ])(
+        "a channel %s stays open and shows its messages, those sent since it was opened too",
+        async (_, returned) => {
+            open(returned);
+            await client.setSelectedChat(channelId);
+            expect(serverEventsStore.value).toEqual([]);
+
+            expect(await client.joinCommunity(community(ROLE_NONE))).toEqual({ kind: "success" });
+            await new Promise((r) => setTimeout(r, 10));
+
+            expect(selectedChatSummaryStore.value?.id).toEqual(channelId);
+            expect(serverEventsStore.value.map((e) => e.index)).toEqual([1, 2]);
+        },
+    );
+
+    test("a channel whose messages show already gets those sent since it was opened", async () => {
+        open([], true);
+        // not awaited: it waits for the chat's details, which never come here
+        void client.setSelectedChat(channelId);
+        await new Promise((r) => setTimeout(r, 10));
+        expect(serverEventsStore.value.map((e) => e.index)).toEqual([1]);
+        // as the timeline does
+        const unsubscribe = subscribe("chatUpdated", ({ chatId }) =>
+            client.loadNewMessages(chatId),
+        );
+
+        await client.joinCommunity(community(ROLE_NONE));
+        await new Promise((r) => setTimeout(r, 10));
+        unsubscribe();
+
+        expect(serverEventsStore.value.map((e) => e.index)).toEqual([1, 2]);
+    });
+});
+
 // #10950: the backend gives the channels of a private community, or one with a payment gate, to its
 // members only
 describe("opening a channel of a community", () => {
@@ -794,13 +918,15 @@ describe("opening a channel of a community", () => {
     });
 
     // last, as the community joined stays in the local updates
-    test("joining the community lets the channel's list load its messages", async () => {
+    test("joining the community loads the channel's messages, and lets its list ask for them", async () => {
         const c = withChannel(ROLE_NONE, { public: false });
         await open(c);
 
         expect(await client.joinCommunity(c)).toEqual({ kind: "success" });
-        // the list, shown in the notice's place, asks for what it's missing
-        await client.loadNewMessages(channelId);
+        await settle();
         expect(requested).toEqual(["chatEvents"]);
+        // refused here, so the list, shown in the notice's place, asks for what it's missing
+        await client.loadNewMessages(channelId);
+        expect(requested).toEqual(["chatEvents", "chatEvents"]);
     });
 });

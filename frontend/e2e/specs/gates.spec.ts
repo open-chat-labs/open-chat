@@ -1,6 +1,7 @@
-import { allOf, balanceGate, diamondGate, paymentGate } from "../fixtures/gates";
+import { createChannel, createCommunity } from "../fixtures/communities";
+import { allOf, balanceGate, diamondGate, lockedGate, paymentGate } from "../fixtures/gates";
 import { createPublicGroup } from "../fixtures/groups";
-import { composer } from "../fixtures/messages";
+import { composer, expectMessage, sendText } from "../fixtures/messages";
 import { fundIcp, icpBalance } from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
 import { openGroup } from "../fixtures/routes";
@@ -147,4 +148,36 @@ test("a payment the wallet can't cover, or that leaves a balance gate short, hol
     await joinButton(joiner, name).click();
     await action.click();
     await expect(composer(joiner)).toBeVisible();
+});
+
+// #11117: Join there joins the community alone, which doesn't bring the locked channel with it
+test("joining a private community from its locked channel shows that channel's messages", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { b, idB } = pair;
+    const name = unique("locked inside");
+    const communityId = await createCommunity(owner, name, { public: false, invitees: [idB] });
+    await createChannel(owner, communityId, "vault", {
+        gateConfig: { gate: lockedGate, expiry: undefined },
+        messagesVisibleToNonMembers: true,
+    });
+    const openVault = async (user: User) => {
+        await user.page.goto(`/community/${communityId}`);
+        await user.page
+            .getByRole("button", { name: /^#?\s*vault\b/ })
+            .first()
+            .click();
+    };
+    const text = unique("members only");
+    await openVault(owner);
+    await sendText(owner, text);
+    await expectMessage(owner, text);
+
+    await openVault(b);
+    await expect(b.page.getByText("Private community", { exact: true })).toBeVisible();
+    // the channel's own: on a phone the community's preview, under it, has one too
+    await b.page.getByRole("button", { name: "Join community", exact: true }).last().click();
+    await expectMessage(b, text);
 });

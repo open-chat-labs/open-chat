@@ -15282,6 +15282,7 @@ export class OpenChat {
                     // Make the community appear at the top of the list
                     resp.community.membership.index = nextCommunityIndexStore.value;
                     resp.community.avatar = community.avatar;
+                    const open = this.#keepOpenChannel(resp.community);
                     localUpdates.addCommunity(resp.community);
                     this.#loadCommunityDetails(resp.community);
                     resp.community.channels.forEach((c) => this.#miniApps?.joinedChat(c.id));
@@ -15295,6 +15296,7 @@ export class OpenChat {
                             }
                         });
                     });
+                    if (open !== undefined) void this.#loadKeptChannel(open);
                 } else {
                     if (resp.kind === "gate_check_failed") {
                         return resp;
@@ -15304,6 +15306,38 @@ export class OpenChat {
                 return CommonResponses.success();
             })
             .catch(() => CommonResponses.failure());
+    }
+
+    // Joining a community drops its preview, and its channels with it. The backend returns only
+    // those the user is now in, so the open one is held as a preview of its own: one they aren't
+    // in (its gate is locked, say) for as long as they aren't, one they are until the next chats
+    // update brings it
+    #keepOpenChannel(joined: CommunitySummary): ChannelSummary | undefined {
+        const id = selectedChatIdStore.value;
+        if (id?.kind !== "channel" || id.communityId !== joined.id.communityId) return undefined;
+        const channel =
+            joined.channels.find((c) => chatIdentifiersEqual(c.id, id)) ??
+            allServerChatsStore.value.get(id);
+        if (channel?.kind !== "channel") return undefined;
+        this.#addGroupPreview(channel);
+        return channel;
+    }
+
+    // Nothing updates a preview's summary, and events load up to the latest it knows of: one held
+    // from before the join is fetched again, or what was sent since it was opened wouldn't show
+    async #loadKeptChannel(kept: ChannelSummary): Promise<void> {
+        if (isPreviewing(kept)) await this.previewChat(kept.id);
+        const visit = selectedChatFor(kept.id);
+        const channel = allServerChatsStore.value.get(kept.id);
+        if (visit === undefined || channel === undefined) return;
+        this.#loadChatDetails(visit, channel);
+        if (this.maskChatMessages(channel)) return;
+        if (eventIndexesLoaded(kept.id).length === 0) {
+            this.loadPreviousMessages(kept.id, undefined, true);
+        } else {
+            // the timeline loads what's newer than it has, keeping its place
+            publish("chatUpdated", { chatId: kept.id, threadRootMessageIndex: undefined });
+        }
     }
 
     deleteCommunity(id: CommunityIdentifier): Promise<boolean> {
