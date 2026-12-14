@@ -2977,6 +2977,7 @@
                 "requirements": "参加条件",
                 "channels": "チャンネル",
                 "channelsNote": "公開チャンネルのみ表示しています。参加する前に開いて読めます。",
+                "channelsNoteMembersOnly": "公開チャンネルのみ表示しています。",
                 "met": "達成",
                 "onJoin": "参加時",
                 "notMet": "未達成",

@@ -129,6 +129,12 @@ test("a private community's channel says so to someone invited, and shows its me
     await sendText(owner, text);
     await expectMessage(owner, text);
 
+    if (b.tree === "mobile") {
+        // #11118: the preview lists the channels, but doesn't offer reading them before joining
+        await b.page.goto(`/community/${communityId}`);
+        await expect(b.page.getByRole("button", { name: /^#?\s*general\b/ }).first()).toBeVisible();
+        await expect(b.page.getByText(/read along before you join/)).toHaveCount(0);
+    }
     await openGeneral(b);
     const notice = b.page.getByText("Private community", { exact: true });
     await expect(notice).toBeVisible();

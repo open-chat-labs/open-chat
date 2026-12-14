@@ -261,7 +261,10 @@ export function hiddenMessagesNotice(
     chat: MultiUserChat,
     community: CommunitySummary | undefined,
 ): { title: ResourceKey; body: ResourceKey } | undefined {
-    const byCommunity = communityHidesChannels(chat, community);
+    const byCommunity =
+        chat.kind === "channel" && community?.id.communityId === chat.id.communityId
+            ? communityHidesChannels(community)
+            : undefined;
     if (byCommunity !== undefined) return hiddenNotice(byCommunity === "private", "community");
     if (!client.maskChatMessages(chat)) return undefined;
     return hiddenNotice(!chat.public, chat.level);
@@ -280,23 +283,15 @@ function hiddenNotice(
     };
 }
 
-// Why a channel's community hides its messages from the user, if it does: the backend gives a
+// Why a community hides its channels' messages from the user, if it does: the backend gives a
 // community's channel events to its members only when the community is private or has a payment
 // gate (`get_caller_for_events`: `!is_public || has_payment_gate()`, the top-level gate only),
 // whatever the channel's own settings, and refuses a member whose membership has lapsed. Any other
 // community gate doesn't hide its channels (#10536, invariant 7)
-function communityHidesChannels(
-    chat: MultiUserChat,
-    community: CommunitySummary | undefined,
+export function communityHidesChannels(
+    community: CommunitySummary,
 ): "private" | "paid" | undefined {
-    if (
-        chat.kind !== "channel" ||
-        community === undefined ||
-        community.id.communityId !== chat.id.communityId ||
-        !isPreviewingCommunity(community)
-    ) {
-        return undefined;
-    }
+    if (!isPreviewingCommunity(community)) return undefined;
     if (!community.public) return "private";
     return community.gateConfig.gate.kind === "payment_gate" ? "paid" : undefined;
 }

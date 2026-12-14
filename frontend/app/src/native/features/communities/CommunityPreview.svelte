@@ -29,7 +29,7 @@
     import { joinButton } from "../join/joinBar.adapter";
     import JoinButton from "../join/JoinButton.svelte";
     import ChannelsCard from "./ChannelsCard.svelte";
-    import { requirementCard } from "./communityPreview.adapter";
+    import { channelsNote, requirementCard } from "./communityPreview.adapter";
     import RequirementsCard from "./RequirementsCard.svelte";
 
     type Props = { community: CommunitySummary; context: ScreenContext };
@@ -128,7 +128,7 @@
             {#if channels.length > 0}
                 <ChannelsCard
                     label={$_("native.community.preview.channels")}
-                    note={$_("native.community.preview.channelsNote")}
+                    note={$_(channelsNote(community).key)}
                     {channels}
                     onOpen={(id) => navigate(routeForChatIdentifier("community", id))} />
             {/if}

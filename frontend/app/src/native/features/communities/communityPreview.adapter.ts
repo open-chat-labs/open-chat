@@ -2,6 +2,7 @@ import {
     i18nKey,
     isCompositeGate,
     type AccessGate,
+    type CommunitySummary,
     type EnhancedAccessGate,
     type EnhancedTokenDetails,
     type ReadonlyMap,
@@ -9,6 +10,7 @@ import {
 } from "@client";
 import { gateLeaves, gateShortfalls } from "@src/logic/access/gateEvaluation.svelte";
 import { durationParts, ttlDurationId } from "@src/logic/chats/disappearingMessages";
+import { communityHidesChannels } from "@src/logic/join/previewBar";
 import { sheetRows, type SheetRow, type SheetRowState } from "../join/joinSheet.adapter";
 
 // A community's preview (N8b PR 3, native plan 12 "Preview and join"): the Requirements card, each
@@ -68,4 +70,16 @@ export function requirementCard(
         );
     }
     return { rows, notes };
+}
+
+/**
+ * The note under the preview's channels: it offers reading one before joining only where the
+ * backend serves them to non-members.
+ */
+export function channelsNote(community: CommunitySummary): ResourceKey {
+    return i18nKey(
+        communityHidesChannels(community) === undefined
+            ? "native.community.preview.channelsNote"
+            : "native.community.preview.channelsNoteMembersOnly",
+    );
 }

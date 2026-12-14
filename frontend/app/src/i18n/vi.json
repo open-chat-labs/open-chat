@@ -2977,6 +2977,7 @@
                 "requirements": "Yêu cầu",
                 "channels": "Kênh",
                 "channelsNote": "Chỉ hiển thị các kênh công khai. Mở một kênh để đọc trước khi tham gia.",
+                "channelsNoteMembersOnly": "Chỉ hiển thị các kênh công khai.",
                 "met": "Đã đạt",
                 "onJoin": "Khi tham gia",
                 "notMet": "Chưa đạt",

@@ -1,6 +1,12 @@
-import { type AccessGate, type EnhancedAccessGate, type EnhancedTokenDetails } from "@client";
+import {
+    ROLE_NONE,
+    type AccessGate,
+    type CommunitySummary,
+    type EnhancedAccessGate,
+    type EnhancedTokenDetails,
+} from "@client";
 import { describe, expect, test } from "vitest";
-import { requirementCard } from "./communityPreview.adapter";
+import { channelsNote, requirementCard } from "./communityPreview.adapter";
 
 const icp = "ryjl3-tyaaa-aaaaa-aaaba-cai";
 const tokens = new Map([
@@ -53,5 +59,34 @@ describe("a community's preview (#10375)", () => {
 
         // all of it met, it still lists them
         expect(requirementCard(gate, () => true, tokens, false).rows).toHaveLength(3);
+    });
+});
+
+describe("the note under a community preview's channels (#11118)", () => {
+    const previewed = (isPublic: boolean, gate: AccessGate) =>
+        ({
+            kind: "community",
+            id: { kind: "community", communityId: "c" },
+            public: isPublic,
+            membership: { role: ROLE_NONE, lapsed: false },
+            gateConfig: { gate, expiry: undefined },
+        }) as CommunitySummary;
+    const payment: AccessGate = {
+        kind: "payment_gate",
+        ledgerCanister: icp,
+        amount: 300_000_000n,
+        fee: 10_000n,
+    };
+
+    test("invariant 1: it never offers reading the channels when the backend serves them to members only", () => {
+        const membersOnly = "native.community.preview.channelsNoteMembersOnly";
+        expect(channelsNote(previewed(false, { kind: "no_gate" })).key).toBe(membersOnly);
+        expect(channelsNote(previewed(true, payment)).key).toBe(membersOnly);
+    });
+
+    test("it offers reading them in any other public community", () => {
+        const readable = "native.community.preview.channelsNote";
+        expect(channelsNote(previewed(true, { kind: "no_gate" })).key).toBe(readable);
+        expect(channelsNote(previewed(true, { kind: "diamond_gate" })).key).toBe(readable);
     });
 });
