@@ -820,6 +820,7 @@ import {
     defaultCommunity,
     isCommunityLapsed,
     isPreviewingCommunity,
+    previewHidesChannels,
 } from "./utils/community";
 import { verifyCredential } from "./utils/credentials";
 import { formatTokens, validateTokenInput } from "./utils/cryptoFormatter";
@@ -1084,6 +1085,8 @@ export class OpenChat {
     #communityDetailsLoad:
         | { communityId: CommunityIdentifier; loaded: Promise<boolean | undefined> }
         | undefined;
+    // The community last selected: `settled` once it's in the store, or couldn't be looked up
+    #communitySelection: { id: CommunityIdentifier; settled: Promise<unknown> } | undefined;
     // The changes to the rules agreed to on joining (`#updateRulesAgreed`), the first of them the
     // load from the device's cache as the session starts, made one after another, so each one's
     // answer is the latest; a send needing the rules accepted waits for them (see #sendMessageCommon)
@@ -1661,12 +1664,11 @@ export class OpenChat {
     // Runs once the initial load of a selected chat has settled: if it is still the selected
     // chat and nothing reached the event store, recover it and report what happened.
     //
-    // Four paths through loadPreviousMessages arrive here having loaded nothing AND thrown
+    // Three paths through loadPreviousMessages arrive here having loaded nothing AND thrown
     // nothing, and the original report could not tell them apart:
     //
     //   - the chat is absent from allServerChatsStore (the summary read here comes from
     //     chatSummariesStore, and those two diverge for previews and uninitialised direct chats)
-    //   - it is a private preview
     //   - #previousMessagesCriteria concludes there is nothing left to fetch
     //   - the events stream completes without emitting, so .aggregate falls back to
     //     emptyEventsResponse(), which is a SUCCESS carrying zero events - indistinguishable
@@ -1682,6 +1684,7 @@ export class OpenChat {
             chat.latestEventIndex <= 0 ||
             !chatIdentifiersEqual(chatId, selectedChatIdStore.value) ||
             this.maskChatMessages(chat) ||
+            this.#isPrivatePreview(chat) ||
             serverEventsStore.value.length > 0 ||
             expiredServerEventRanges.value.length > 0
         ) {
@@ -1696,7 +1699,6 @@ export class OpenChat {
             latestEventIndex: chat.latestEventIndex,
             minVisibleEventIndex: this.earliestAvailableEventIndex(chat),
             hasServerChat: serverChat !== undefined,
-            privatePreview: serverChat !== undefined && this.#isPrivatePreview(serverChat),
             earliestLoadedIndex: this.#earliestLoadedIndex(chatId),
         };
 
@@ -2497,6 +2499,13 @@ export class OpenChat {
                     .send({ kind: "getChannelSummary", chatId })
                     .then(async (resp) => {
                         if (resp.kind === "channel") {
+                            // The route's community is being looked up too, and says whether the
+                            // channel's events may be asked for (#isPrivatePreview). They're asked
+                            // for as soon as the channel is in the store, so it goes in second
+                            const selection = this.#communitySelection;
+                            if (selection?.id.communityId === chatId.communityId) {
+                                await selection.settled;
+                            }
                             // Channels inherit their parent community's restriction, and for a
                             // non-member the community may not be in the store yet
                             if (appStoreBuild) {
@@ -5408,7 +5417,14 @@ export class OpenChat {
         return directChatId;
     }
 
+    // Whether the backend won't give the user the chat's events, so there's no use asking for them
     #isPrivatePreview(chat: ChatSummary): boolean {
+        if (chat.kind === "channel") {
+            return this.#communityPredicate(
+                { kind: "community", communityId: chat.id.communityId },
+                previewHidesChannels,
+            );
+        }
         return chat.kind === "group_chat" && chat.membership === undefined && !chat.public;
     }
 
@@ -15010,7 +15026,13 @@ export class OpenChat {
         }
     }
 
-    async setSelectedCommunity(id: CommunityIdentifier): Promise<boolean> {
+    setSelectedCommunity(id: CommunityIdentifier): Promise<boolean> {
+        const selected = this.#selectCommunity(id);
+        this.#communitySelection = { id, settled: selected.catch(() => undefined) };
+        return selected;
+    }
+
+    async #selectCommunity(id: CommunityIdentifier): Promise<boolean> {
         let community = communitiesStore.value.get(id);
         let preview = false;
         if (community !== undefined && communityRestricted(community)) {
@@ -15292,7 +15314,7 @@ export class OpenChat {
             joined.channels.find((c) => chatIdentifiersEqual(c.id, id)) ??
             allServerChatsStore.value.get(id);
         if (channel?.kind !== "channel") return undefined;
-        localUpdates.addGroupPreview(channel);
+        this.#addGroupPreview(channel);
         return channel;
     }
 

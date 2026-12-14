@@ -109,6 +109,20 @@ export function isPrivateCommunityPreview(
     );
 }
 
+/**
+ * Whether the backend refuses the user the events of every channel in the community, whatever the
+ * channel's own settings (`get_caller_for_events`: `!is_public || has_payment_gate()`, the
+ * top-level gate only): they're previewing it, and it's private or has a payment gate.
+ */
+export function previewHidesChannels(
+    community: HasMembershipRole & Pick<AccessControlled, "public" | "gateConfig">,
+): boolean {
+    return (
+        isPreviewingCommunity(community) &&
+        (!community.public || community.gateConfig.gate.kind === "payment_gate")
+    );
+}
+
 export function canDeleteCommunity({ membership }: CommunitySummary): boolean {
     return hasOwnerRights(membership.role);
 }
