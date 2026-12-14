@@ -9,13 +9,16 @@ async function loadPage(browserLanguage = "sv-SE") {
     vi.resetModules();
     vi.spyOn(navigator, "language", "get").mockReturnValue(browserLanguage);
     const { _, isLoading, locale, register } = await import("svelte-i18n");
-    const { hasEditableTranslations, setLocale } = await import("./i18n");
+    const { hasEditableTranslations, menuLocale, setLocale } = await import("./i18n");
+    const { toastStore } = await import("../stores/toast");
     const { rtlStore } = await import("../stores/rtl");
     await vi.waitFor(() => expect(get(locale)).toBeTruthy());
     return {
         setLocale,
         close: () => get(_)("close"),
         locale: () => get(locale),
+        menuLocale: () => get(menuLocale),
+        toast: () => get(toastStore)?.kind,
         isLoading,
         register,
         canEditTranslations: () => hasEditableTranslations(get(locale)),
@@ -134,6 +137,39 @@ test("the last language picked is the app's, whichever loads first", async () =>
 
     expect(page.close()).toBe("quickly");
     expect(localStorage.getItem(configKeys.locale)).toBe("quick");
+});
+
+describe("a language that fails to load", () => {
+    // French, its first load failing as on a dropped connection
+    async function failToLoadFrench() {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const page = await loadPage();
+        await page.setLocale("de");
+        page.register("fr", () => Promise.reject(new TypeError("Failed to fetch")));
+        const picking = page.setLocale("fr");
+        expect(page.menuLocale()).toBe("fr");
+        await picking;
+        return page;
+    }
+
+    test("#11063 invariant 1: it can be picked again without a reload", async () => {
+        const page = await failToLoadFrench();
+        // the menus are back on the app's language: one still on French has no French to pick
+        expect(page.menuLocale()).toBe("de");
+
+        await page.setLocale("fr");
+
+        expect(page.close()).toBe("Fermer");
+        expect(localStorage.getItem(configKeys.locale)).toBe("fr");
+    });
+
+    test("#11063 invariant 2: it isn't the one to start in, and the user is told", async () => {
+        const page = await failToLoadFrench();
+
+        expect(page.locale()).toBe("de");
+        expect(localStorage.getItem(configKeys.locale)).toBe("de");
+        expect(page.toast()).toBe("failure");
+    });
 });
 
 // Whether the user's profile offers the toggle for suggesting corrections to the translations

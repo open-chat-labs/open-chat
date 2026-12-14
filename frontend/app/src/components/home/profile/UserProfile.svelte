@@ -42,6 +42,8 @@
         hasEditableTranslations,
         i18nKey,
         interpolate,
+        languageCode,
+        menuLocale,
         setLocale,
         supportedLanguages,
     } from "../../../i18n/i18n";
@@ -114,7 +116,6 @@
 
     let { user, onCloseProfile, onUnsubscribeNotifications }: Props = $props();
 
-    let selectedLocale = $state(($locale as string).substring(0, 2));
     let view: "global" | "communities" | "chit" = $state("global");
     let selectedCommunityId = $state("");
     let deleting = $state(false);
@@ -184,10 +185,6 @@
         clearCrashLog();
         crashLogText = formatCrashLog();
     }
-
-    $effect(() => {
-        setLocale(selectedLocale);
-    });
 
     let canEditTranslations = $derived(hasEditableTranslations($locale));
     let referredUserIds = $derived(new Set($referralsStore.map((r) => r.userId)));
@@ -407,7 +404,10 @@
                 open={$appearanceSectionOpen}
                 headerText={i18nKey("appearance")}>
                 <Legend label={i18nKey("preferredLanguage")} />
-                <Select bind:value={selectedLocale}>
+                <Select
+                    bind:value={
+                        () => languageCode($menuLocale), (code) => void setLocale(code as string)
+                    }>
                     {#each supportedLanguages as lang}
                         <option value={lang.code}>{lang.name}</option>
                     {/each}
