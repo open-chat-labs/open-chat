@@ -145,11 +145,11 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 24px;
+    min-height: 24px;
     padding: 0 16px;
     box-sizing: border-box;
     pointer-events: none;
-    font: var(--weight-medium) var(--text-xs) / 16px var(--font-sans);
+    font: var(--weight-medium) var(--text-xs) / text-size(16px) var(--font-sans);
     color: var(--accent-bright);
     opacity: 0;
     transform: translateY(8px);
