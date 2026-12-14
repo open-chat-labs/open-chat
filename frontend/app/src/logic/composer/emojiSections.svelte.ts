@@ -82,7 +82,10 @@ export class EmojiSections {
 
     /** `char` was picked: it goes to the front of Recent, which is kept for next time. */
     picked(char: string): void {
-        this.recent = pickedRecently(this.recent, char);
+        // another picker may have picked since this one was made: start from what's kept now
+        const kept =
+            this.#storage === undefined ? this.recent : storedRecent(this.#storage, this.#userId);
+        this.recent = pickedRecently(kept, char);
         if (this.#storage !== undefined) storeRecent(this.#storage, this.#userId, this.recent);
     }
 
