@@ -2,14 +2,15 @@
      pushed without a URL from its details (Manage's rows, the cover's Edit) and its page's menu
      (Invite people): Edit community, Channels (ChannelsPage), User groups (UserGroupsPage), Invite
      and share (Invite people for the community), Access gates, Rules and Permissions
-     (CommunitySettingsEditor, mounted once the community is in, and for Rules its rules), Bots
-     (BotsPage). Stats is still a placeholder (#10373). The community is the user's
-     (communitiesStore) and the selected one, whose rules the pages read; its rules are held while
-     the screen slides out once it isn't selected. -->
+     (CommunitySettingsEditor, mounted once the community is in, and for Rules its rules; an error
+     with Retry shows if those didn't load), Bots (BotsPage). Stats is still a placeholder
+     (#10373). The community is the user's (communitiesStore) and the selected one, whose rules the
+     pages read; its rules are held while the screen slides out once it isn't selected. -->
 <script lang="ts">
     import {
         anonUserStore,
         communitiesStore,
+        selectedCommunityDetailsFailedStore,
         selectedCommunityIdStore,
         selectedCommunityRulesStore,
         type OpenChat,
@@ -28,6 +29,7 @@
     import ChannelsPage from "./ChannelsPage.svelte";
     import CommunityInfoPage from "./CommunityInfoPage.svelte";
     import CommunitySettingsEditor from "./CommunitySettingsEditor.svelte";
+    import DetailsFailed from "./DetailsFailed.svelte";
     import UserGroupsPage from "./UserGroupsPage.svelte";
     import { communityPageTitle, communitySettingsReady } from "./communitySettings.adapter";
 
@@ -46,7 +48,14 @@
     const rules = $derived(heldRules.of(selected, $selectedCommunityRulesStore));
     // the Rules page's draft is made from them, so it waits for them: made without, it would show
     // the default rules, and saving would put those in place of the community's
-    const ready = $derived(communitySettingsReady(screen.page, community, rules));
+    const ready = $derived(
+        communitySettingsReady(
+            screen.page,
+            community,
+            rules,
+            selected && $selectedCommunityDetailsFailedStore,
+        ),
+    );
     // a member who may not change the community sees its channels, rules and gates read only
     // (the details' Info card). That holds for one whose role the permissions let create channels
     // too: they reach no Add channel here. The native plan (12, "Community details") gives members
@@ -59,7 +68,10 @@
 </script>
 
 <div class="community-settings">
-    {#if readOnly && community !== undefined && (screen.page === "channels" || screen.page === "rules" || screen.page === "gates")}
+    {#if ready === "failed"}
+        <NativePageHeader title={communityPageTitle(screen.page, t)} onBack={context.back} />
+        <DetailsFailed />
+    {:else if readOnly && community !== undefined && (screen.page === "channels" || screen.page === "rules" || screen.page === "gates")}
         <CommunityInfoPage {community} {rules} page={screen.page} {context} />
     {:else if screen.page === "bots"}
         {#if community === undefined}
@@ -90,7 +102,7 @@
         {:else}
             <UserGroupsPage {community} {context} />
         {/if}
-    {:else if ready && community !== undefined}
+    {:else if ready === "ready" && community !== undefined}
         <CommunitySettingsEditor {community} {rules} page={screen.page} {context} />
     {:else}
         <!-- the community (for Rules, its rules too) isn't in yet: Back stays -->

@@ -542,6 +542,7 @@ import {
     selectedChatSummaryStore,
     selectedChatUserIdsStore,
     selectedChatWebhooksStore,
+    selectedCommunityDetailsFailedStore,
     selectedCommunityBlockedUsersStore,
     selectedCommunityIdStore,
     selectedCommunityInvitedUsersStore,
@@ -6234,6 +6235,9 @@ export class OpenChat {
             // The details held are already up to date
             return true;
         }
+        if (communityIdentifiersEqual(id, selectedCommunityIdStore.value)) {
+            selectedCommunityDetailsFailedStore.set(false);
+        }
         // If the details are already held the worker only says whether they have changed, rather
         // than sending every member across to be rebuilt into the stores
         const resp: CommunityDetailsResponse = await this.#worker
@@ -6292,11 +6296,34 @@ export class OpenChat {
                         resp.moreMembersAfter,
                     ),
                 );
+                selectedCommunityDetailsFailedStore.set(false);
                 this.#updateUserStoreFromCommunityState();
             }
             return true;
         }
+        if (
+            selectedServerCommunityStore.value === undefined &&
+            communityIdentifiersEqual(id, selectedCommunityIdStore.value)
+        ) {
+            selectedCommunityDetailsFailedStore.set(true);
+        }
         return false;
+    }
+
+    /**
+     * Loads the selected community's details again after loading them failed
+     * (selectedCommunityDetailsFailedStore).
+     */
+    retryCommunityDetails(): void {
+        const community = selectedCommunitySummaryStore.value;
+        if (community !== undefined) this.#startCommunityDetailsLoad(community);
+    }
+
+    #startCommunityDetailsLoad(community: CommunitySummary): void {
+        this.#communityDetailsLoad = {
+            communityId: community.id,
+            loaded: this.#loadCommunityDetails(community),
+        };
     }
 
     // `visit` is the selection the details are loaded for: they go nowhere once it has gone
@@ -14891,10 +14918,7 @@ export class OpenChat {
 
         if (community !== undefined) {
             lastSelectedCommunityIdStore.set(community.id);
-            this.#communityDetailsLoad = {
-                communityId: community.id,
-                loaded: this.#loadCommunityDetails(community),
-            };
+            this.#startCommunityDetailsLoad(community);
         }
 
         return preview;

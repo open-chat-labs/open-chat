@@ -173,6 +173,46 @@ test(
     },
 );
 
+// #10921: the community's details hold its rules and user groups, so without them neither page has
+// anything to show or save
+test(
+    "Rules and User groups say the community's details failed to load, and Retry loads them",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { page } = owner;
+        const communityId = await createCommunity(owner, unique("details fail"));
+        let failing = true;
+        await owner.context.route(`**/canister/${communityId}/**`, async (route) => {
+            if (failing && route.request().postDataBuffer()?.includes("selected_initial")) {
+                await route.fulfill({ status: 400, body: "failed by the test" });
+            } else {
+                await route.continue();
+            }
+        });
+        await page.goto(`/community/${communityId}`);
+        await page.getByRole("button", { name: "Community details" }).click();
+
+        // the app tries the query several times before it gives up
+        const retry = page.getByRole("button", { name: "Retry", exact: true });
+        await page.getByRole("button", { name: /^Rules/ }).click();
+        await expect(retry).toBeVisible({ timeout: 60_000 });
+        await expect(page.getByRole("switch", { name: "Enable rules" })).toHaveCount(0);
+        await page.getByRole("button", { name: "Back", exact: true }).last().click();
+
+        await page.getByRole("button", { name: /^User groups/ }).click();
+        await expect(retry).toBeVisible();
+        await expect(page.getByRole("button", { name: "New user group" })).toHaveCount(0);
+
+        failing = false;
+        await retry.click();
+        await expect(page.getByRole("button", { name: "New user group" })).toBeVisible();
+        await page.getByRole("button", { name: "Back", exact: true }).last().click();
+        await page.getByRole("button", { name: /^Rules/ }).click();
+        await expect(page.getByRole("switch", { name: "Enable rules" })).toBeVisible();
+    },
+);
+
 test(
     "a channel made in the app's dialog opens once, and pressing Create again makes no second one",
     { tag: "@desktop-only" },
