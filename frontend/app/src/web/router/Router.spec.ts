@@ -114,6 +114,16 @@ describe("the web UI's router", () => {
         });
     });
 
+    // the wiring of logic/communities/selectRouteCommunity, which every new tree shares
+    test("Invariant 2 (#11088): looks up a community that isn't there again for the account a guest makes", async () => {
+        currentUserStore.set(anonymousUser());
+        await open("/community/c1");
+        expect(client.setSelectedCommunity).toHaveBeenCalledTimes(1);
+        currentUserStore.set({ ...anonymousUser(), userId: "me" });
+        flushSync();
+        expect(client.setSelectedCommunity).toHaveBeenCalledTimes(2);
+    });
+
     test("sends ?wallet to the wallet's own route", async () => {
         await open("/chats?wallet");
         await vi.waitFor(() => expect(location.pathname).toBe("/wallet"));

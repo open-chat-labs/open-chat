@@ -14,7 +14,6 @@
         chatIdentifiersEqual,
         chatListScopeStore,
         chatsInitialisedStore,
-        communitiesStore,
         communityIdentifiersEqual,
         currentUserChatsLoadedStore,
         currentUserIdStore,
@@ -31,6 +30,7 @@
         type RouteParams,
     } from "@client";
     import { guestRouteAccess } from "@src/logic/auth/guestPass";
+    import { RouteCommunitySelection } from "@src/logic/communities/selectRouteCommunity";
     import { RouteChatSelection, type ChatRoute } from "@src/logic/conversation/selectRouteChat";
     import { navigate } from "@src/utils/navigation";
     import { removeQueryStringParam } from "@src/utils/urls";
@@ -71,23 +71,28 @@
         });
     });
 
-    // Load the selected community
+    // Load the selected community. One that isn't there is looked up again for the account a guest
+    // makes, as the chat is below
+    const communitySelection = new RouteCommunitySelection();
     $effect(() => {
+        void $currentUserIdStore;
         if ($chatsInitialisedStore && $selectedCommunityIdStore !== undefined) {
             const id = $selectedCommunityIdStore;
             untrack(() => loadCommunity(id));
+        } else {
+            communitySelection.reset();
         }
     });
 
     async function loadCommunity(id: CommunityIdentifier) {
-        const preview = await client.setSelectedCommunity(id);
+        const outcome = await communitySelection.select(client, id);
         // a previewed community's first channel has to be selected by hand
-        if (preview && $selectedChatIdStore === undefined) {
+        if (outcome === "previewed" && $selectedChatIdStore === undefined) {
             onPreviewWithoutChat?.();
         }
         // not the user's, and the lookup found none they may see (the client said so: noAccess,
         // restrictedContent)
-        if (communitiesStore.value.get(id) === undefined) {
+        if (outcome === "not_found") {
             onCommunityNotFound?.(id);
         }
     }
