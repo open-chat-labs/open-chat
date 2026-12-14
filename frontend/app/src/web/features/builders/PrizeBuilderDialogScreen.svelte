@@ -36,6 +36,7 @@
         composerPrize,
         prizeChoices,
         prizeDefaults,
+        prizeFundMaximum,
         prizePricing,
     } from "@src/logic/builders/prize";
     import { builderLedger, prizeTokens } from "./builders.adapter";
@@ -88,8 +89,11 @@
     function pricing(token: PrizeToken, amount: bigint, winners: number) {
         const ledger = builderLedger(tokens, token.id ?? token.symbol);
         const details = ledger === undefined ? undefined : $cryptoLookup.get(ledger);
-        if (details === undefined) return { fees: 0n, min: 0n };
-        return prizePricing(details, amount, winners);
+        if (details === undefined) return { fees: 0n, min: 0n, max: 0n };
+        return {
+            ...prizePricing(details, amount, winners),
+            max: prizeFundMaximum(token.bal, winners, details.transferFee),
+        };
     }
 
     function attach(prize: Prize) {

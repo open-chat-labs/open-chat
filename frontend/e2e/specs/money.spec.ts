@@ -107,7 +107,20 @@ test("a prize made in the builder can be claimed by the group's member", async (
     } else {
         await a.page.getByRole("menuitem", { name: "Prize message" }).click();
         const builder = a.page.getByRole("dialog", { name: "Create a prize" });
-        await builder.getByRole("textbox", { name: "Total prize amount" }).fill("0.5");
+        const amount = builder.getByRole("textbox", { name: "Total prize amount" });
+        // #10907: Max and its fees come to the whole balance (5%, and 20 winners' transfer fees,
+        // the fund's own and its approval's), and it's the max the not-enough message gives
+        const balance = Number(await icpBalance(a)) / 1e8;
+        await builder.getByRole("button", { name: "Max", exact: true }).click();
+        await expect(builder.getByRole("button", { name: "Attach prize" })).toBeEnabled();
+        const max = Number(await amount.inputValue());
+        expect(max * 1.05 + 22 * 0.0001).toBeCloseTo(balance, 6);
+        await amount.fill("1000000");
+        const refused = builder.getByText(/Not enough ICP \(max [\d.]+ after fees\)/).first();
+        const shown = /max ([\d.]+)/.exec((await refused.textContent()) ?? "")?.[1];
+        // the message shows as few as two decimals, rounded down
+        expect(Number(shown)).toBeCloseTo(max, 1);
+        await amount.fill("0.5");
         // one winner, so the whole prize is B's (it starts at 20, in random amounts)
         await builder.getByRole("button", { name: /^Winners/ }).click();
         await builder.getByLabel("Number of winners").fill("1");

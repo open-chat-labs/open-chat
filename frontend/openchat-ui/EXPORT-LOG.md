@@ -1884,3 +1884,8 @@
 - `WalletMain`: `sendMaximum` passes it through; `meta.json`.
 - Used by the app: the web wallet's Send, for what oneSec takes to each EVM chain.
 - Not in the design export: to take back to it.
+
+## 2026-12-13 — PrizeBuilderDialog: Max is an amount that can be attached (#10907), by hand
+- `PrizeBuilderDialog`: `pricing` also returns `max`, the most the balance pays for with its fees. Max and the not-enough message use it. They used to take the fees of the amount typed off the balance, so with fees that grow with the amount Max picked one that was then refused. `meta.json` updated.
+- Used by the app: the web's Prize builder.
+- Not in the design export: to take back to it.
