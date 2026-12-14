@@ -3,15 +3,50 @@ import { PendingRemovals } from "@src/logic/chats/pendingRemovals.svelte";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
     botRows,
+    botsPageState,
     checkWebhookName,
     regenerateWebhookUrl,
     removeBotKey,
     removeBotWithUndo,
 } from "./bots.adapter";
+import { detailsState } from "../communitySettings/communitySettings.adapter";
 
 const community = { kind: "community", communityId: "c1" } as const;
 
 describe("Bots and webhooks", () => {
+    // #11105 invariant 1: neither list is shown, so neither says there are none, before it's loaded
+    describe("before the lists have loaded", () => {
+        test("a group's bots wait for its details, and its webhooks with them", () => {
+            expect(botsPageState(undefined, detailsState(true, false, true), true)).toEqual({
+                bots: "failed",
+                webhooks: undefined,
+            });
+            expect(botsPageState(undefined, detailsState(true, false, false), true)).toEqual({
+                bots: "loading",
+                webhooks: undefined,
+            });
+            expect(botsPageState(undefined, detailsState(true, true, false), true)).toEqual({
+                bots: "held",
+                webhooks: "held",
+            });
+        });
+
+        test("a channel's bots wait for its community's details, its webhooks for its own", () => {
+            expect(botsPageState("failed", "held", true)).toEqual({
+                bots: "failed",
+                webhooks: "held",
+            });
+            expect(botsPageState("held", "loading", true)).toEqual({
+                bots: "held",
+                webhooks: "loading",
+            });
+        });
+
+        test("bots installed wait for the list of all bots, which names them", () => {
+            expect(botsPageState(undefined, "held", false).bots).toBe("loading");
+        });
+    });
+
     describe("removing a bot", () => {
         beforeEach(() => vi.useFakeTimers());
         afterEach(() => vi.useRealTimers());

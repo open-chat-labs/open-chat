@@ -172,6 +172,18 @@ export type HeldUserGroups =
     | { kind: "failed" }
     | { kind: "not_selected" };
 
+/**
+ * Whether the client holds a community's or chat's details: only while it's selected, and once
+ * they're in. Until then what comes from them is empty, as it is when there's none of it.
+ */
+export type DetailsState = "held" | "loading" | "failed" | "not_selected";
+
+export function detailsState(selected: boolean, held: boolean, failed: boolean): DetailsState {
+    if (!selected) return "not_selected";
+    if (held) return "held";
+    return failed ? "failed" : "loading";
+}
+
 /** The selected community's user groups, if `community` is it, once its details are in. */
 export function heldUserGroups(
     community: string,
@@ -180,9 +192,8 @@ export function heldUserGroups(
     detailsFailed: boolean,
     groups: Iterable<{ id: number; name: string; members: ReadonlySet<string> }>,
 ): HeldUserGroups {
-    if (selected !== community) return { kind: "not_selected" };
-    if (detailsFor !== community) return { kind: detailsFailed ? "failed" : "loading" };
-    return { kind: "held", groups };
+    const kind = detailsState(selected === community, detailsFor === community, detailsFailed);
+    return kind === "held" ? { kind, groups } : { kind };
 }
 
 /**

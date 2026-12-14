@@ -215,6 +215,13 @@ test(
         await expect(page.getByRole("switch", { name: "Enable rules" })).toHaveCount(0);
         await page.getByRole("button", { name: "Back", exact: true }).last().click();
 
+        // #11105 invariant 1: nor do its bots say there are none
+        await page.getByRole("button", { name: /^Bots and webhooks/ }).click();
+        await expect(page.getByText("Bots", { exact: true })).toBeVisible();
+        await expect(retry).toBeVisible();
+        await expect(page.getByText("No bots yet.")).toHaveCount(0);
+        await page.getByRole("button", { name: "Back", exact: true }).last().click();
+
         await page.getByRole("button", { name: /^User groups/ }).click();
         await expect(retry).toBeVisible();
         await expect(page.getByRole("button", { name: "New user group" })).toHaveCount(0);

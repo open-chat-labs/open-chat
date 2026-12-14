@@ -111,7 +111,7 @@
         <CommunitySettingsEditor {community} {rules} page={screen.page} {context} />
     {:else}
         <!-- the community (for Rules, its rules too) isn't in yet: Back stays -->
-        <NativePageHeader title="" onBack={context.back} />
+        <NativePageHeader title={communityPageTitle(screen.page, t)} onBack={context.back} />
     {/if}
 </div>
 

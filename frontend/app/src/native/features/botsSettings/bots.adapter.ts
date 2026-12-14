@@ -10,6 +10,7 @@ import { grantedPermissionLabels, type BotPermissionLabels } from "@src/logic/bo
 import { toastStore } from "@src/stores/toast";
 import { SvelteMap } from "svelte/reactivity";
 import type { ScreenContext } from "../app/screens";
+import type { DetailsState } from "../communitySettings/communitySettings.adapter";
 
 // Manage → Bots and webhooks (native plan 11, the prototype's page): a group's or community's
 // installed bots, each with what it may do, Permissions and Remove bot (with Undo), and Add a bot;
@@ -19,6 +20,25 @@ import type { ScreenContext } from "../app/screens";
 /** A permission's name as a label: the app's are lower case ("send text messages"). */
 export function sentenceCase(text: string): string {
     return text.charAt(0).toLocaleUpperCase() + text.slice(1);
+}
+
+/**
+ * What the page's lists wait for, so that neither says there are none before they've loaded. A
+ * community's or channel's bots come with the community's details (`community`), a group's bots with
+ * its own (`chat`), and webhooks with the group's or channel's own. A group's two come together, so
+ * its bots say it for both until they're in. `botsKnown` is whether the bots installed can be shown:
+ * their names come from the list of all bots, which loads separately.
+ */
+export function botsPageState(
+    community: DetailsState | undefined,
+    chat: DetailsState | undefined,
+    botsKnown: boolean,
+): { bots: DetailsState; webhooks: DetailsState | undefined } {
+    const bots = community ?? chat ?? "not_selected";
+    return {
+        bots: bots === "held" && !botsKnown ? "loading" : bots,
+        webhooks: community === undefined && chat !== "held" ? undefined : chat,
+    };
 }
 
 /** A bot's key while its removal waits out its Undo (PendingRemovals). */
