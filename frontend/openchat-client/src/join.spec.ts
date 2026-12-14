@@ -39,6 +39,7 @@ import {
 import type { OpenChatConfig } from "./config";
 import { OpenChat } from "./openchat";
 import {
+    chatSummariesStore,
     chatsInitialisedStore,
     chatsLoadedForUserStore,
     currentUserStore,
@@ -634,7 +635,7 @@ describe("opening a channel of a community", () => {
     let logger: OpenChatConfig["logger"];
     let requested: string[];
     // not the one the tests above join, which stays in the local updates
-    const id = { kind: "community" as const, communityId: "ddddd-dd" };
+    const id = { kind: "community" as const, communityId: "dgegb-daaaa-aaaar-arlhq-cai" };
     const channelId = { kind: "channel" as const, communityId: id.communityId, channelId: 1 };
 
     function withChannel(
@@ -660,17 +661,20 @@ describe("opening a channel of a community", () => {
 
     const settle = () => new Promise((r) => setTimeout(r, 10));
 
-    async function open(c: CommunitySummary, messageIndex?: number) {
-        serverCommunitiesStore.set(CommunityMap.fromList([c]));
+    function goToChannel() {
         routeStore.set({
             kind: "selected_channel_route",
             scope: { kind: "community", id },
             chatId: channelId,
-            chatType: "channel",
             communityId: id,
             open: false,
         });
         startChatVisit(channelId);
+    }
+
+    async function open(c: CommunitySummary, messageIndex?: number) {
+        serverCommunitiesStore.set(CommunityMap.fromList([c]));
+        goToChannel();
         // not awaited: it waits for the chat's details, which never come here
         void client.setSelectedChat(channelId, messageIndex);
         await settle();
@@ -735,6 +739,49 @@ describe("opening a channel of a community", () => {
             expect(requested).toContain("chatEvents");
         }
     });
+
+    // a link opened cold looks the community and the channel up at once, in either order
+    test.each([
+        ["invariant 1: a paid", withChannel(ROLE_NONE, { public: true, gate: paymentGate }), []],
+        ["invariant 2: a public", withChannel(ROLE_NONE, { public: true }), ["chatEvents"]],
+    ])(
+        "%s community's channel, looked up before the community is, waits for it",
+        async (_, c, loads) => {
+            const lookups: string[] = [];
+            let communityFound = () => {};
+            vi.mocked(WorkerAgent.prototype.send).mockImplementation(((req: WorkerRequest) => {
+                switch (req.kind) {
+                    case "getChannelSummary":
+                        lookups.push(req.kind);
+                        return Promise.resolve(c.channels[0]);
+                    case "getCommunitySummary":
+                        lookups.push(req.kind);
+                        return new Promise((resolve) => (communityFound = () => resolve(c)));
+                    default:
+                        return new Promise(() => {});
+                }
+            }) as never);
+            vi.spyOn(client, "loadPreviousMessages");
+            goToChannel();
+
+            const previewed = client.setSelectedCommunity(id);
+            void client.setSelectedChat(channelId);
+            await settle();
+            expect(requested).toEqual([]);
+            // nor may a list be shown for the channel yet: it would ask for its events
+            expect(chatSummariesStore.value.has(channelId)).toBe(false);
+
+            communityFound();
+            expect(await previewed).toBe(true);
+            await settle();
+            expect(client.loadPreviousMessages).toHaveBeenCalledTimes(1);
+            expect([...new Set(requested)]).toEqual(loads);
+            expect(lookups).toEqual(["getCommunitySummary", "getChannelSummary"]);
+            if (loads.length === 0) expect(logger.error).not.toHaveBeenCalled();
+
+            client.removeCommunityIfPreviewing(id);
+        },
+    );
 
     test("joining the channel loads the messages its preview didn't", async () => {
         const c = withChannel(ROLE_NONE, { public: false });
