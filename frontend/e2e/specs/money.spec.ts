@@ -638,12 +638,16 @@ test("a swap offer cancelled while it's being accepted says so, and one accepted
     await expect(b.page.getByText("Cancelled", { exact: true }).last()).toBeVisible();
     await confirm.click();
     await expect(b.page.getByText("This swap offer has been cancelled").first()).toBeVisible();
+    // it stays until it's closed, over a phone's newest message
+    await b.page.getByRole("button", { name: "Dismiss" }).click();
     expect(await chatBalance(b)).toBe(before);
 
     await postSwapOffer(a, idB, 60 * 60 * 1000);
+    // the new offer is in a's chat (the cancelled one has no Cancel), and the newest comes first
+    await expect(a.page.getByRole("button", { name: "Cancel offer" })).toBeVisible();
     await a.page
         .getByRole("button", { name: /0\.50?.*ICP/ })
-        .last()
+        .first()
         .click();
     const details = a.page.getByRole("dialog", { name: /^Offer to swap 0\.50? ICP/ });
     await expect(details).toContainText("Waiting to be accepted");
