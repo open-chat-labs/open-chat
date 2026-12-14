@@ -152,4 +152,14 @@ describe("undoing local summary / message updates", () => {
             expect(communitySummaryLocalUpdates.value.get(communityId)).toBeUndefined();
         });
     });
+
+    // #11045: else a newer update, such as another thread's unfollow, goes with the old one's undo
+    test("an undo leaves an entry made since the one it changed", () => {
+        const undoNothing = localUpdates.updateChatProperties(chatId);
+        // its undo drops the empty entry
+        localUpdates.updateArchived(chatId, true)();
+        localUpdates.updateChatFrozen(chatId, true);
+        undoNothing();
+        expect(chatSummaryLocalUpdates.value.get(chatId)?.frozen).toBe(true);
+    });
 });
