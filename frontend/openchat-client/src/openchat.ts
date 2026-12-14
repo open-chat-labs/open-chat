@@ -3444,9 +3444,7 @@ export class OpenChat {
         const threadRootMessageIndex = message.messageIndex;
 
         // Assume it will succeed
-        const undo = localUpdates.markThreadSummaryUpdated(message.messageId, {
-            followedByMe: follow,
-        });
+        const undo = localUpdates.updateThreadFollowed(chatId, message, follow);
 
         const newAchievement = !achievementsStore.value.has("followed_thread");
 
@@ -3469,7 +3467,10 @@ export class OpenChat {
                 }
                 return true;
             })
-            .catch(() => false);
+            .catch(() => {
+                undo();
+                return false;
+            });
     }
 
     applyTranslation = applyTranslation;
@@ -11424,6 +11425,7 @@ export class OpenChat {
 
         withPausedStores(() => {
             this.#updateReadUpToStore(chatsAddedUpdated);
+            chatsAddedUpdated.forEach((c) => localUpdates.unfollowedThreadsSynced(c));
 
             if (chatsResponse.blockedUsers !== undefined) {
                 userStore.setBlockedUsers(chatsResponse.blockedUsers);

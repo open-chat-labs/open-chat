@@ -44,6 +44,14 @@ test("a reply in a thread reaches the message's author, counted on its replies l
     await expect(a.page.getByText(reply)).toBeVisible();
 });
 
+/** A thread's row in the list of threads, not its chat's, whose last message can be the root too. */
+function threadRow(user: User, root: string) {
+    return user.page
+        .getByRole("button")
+        .filter({ hasText: root })
+        .filter({ hasText: /\d repl(y|ies)/ });
+}
+
 test("a thread is marked read, then unfollowed, from its row in the list of threads", async ({
     pair,
 }) => {
@@ -64,11 +72,7 @@ test("a thread is marked read, then unfollowed, from its row in the list of thre
 
     // an answer arrives while the list is showing
     await b.page.goto("/chats?threads");
-    // not the chat's own row, whose last message is the root too (the list is over it on mobile)
-    const row = b.page
-        .getByRole("button")
-        .filter({ hasText: root })
-        .filter({ hasText: /\d repl(y|ies)/ });
+    const row = threadRow(b, root);
     await expect(row).toBeVisible();
     await sendInThread(a, unique("an answer"));
     await expect(row).toContainText("1 new");
@@ -85,4 +89,49 @@ test("a thread is marked read, then unfollowed, from its row in the list of thre
     await expect(b.page.getByRole("menuitem", { name: "Mark as read" })).toHaveCount(0);
     await unfollow.click();
     await expect(row).toHaveCount(0);
+});
+
+// #11045 invariant 1
+test("a thread whose unfollow doesn't get through stays in the list of threads, until one does", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const roots = [unique("a thread to keep"), unique("a thread to drop")];
+    const groupId = await groupOfTwo(a, b, idB, unique("failed unfollow"));
+    await openGroup(a, groupId);
+    for (const root of roots) {
+        await sendText(a, root);
+        // replying follows the thread
+        await openGroup(b, groupId);
+        await expectMessage(b, root);
+        await messageAction(b, root, "thread");
+        await sendInThread(b, unique("a reply"));
+        await expect(
+            messageRow(a, root).getByRole("button", { name: /^Open thread, 1 repl/ }),
+        ).toBeVisible();
+    }
+
+    await b.page.goto("/chats?threads");
+    const [kept, dropped] = roots.map((root) => threadRow(b, root));
+    await expect(kept).toBeVisible();
+    await expect(dropped).toBeVisible();
+    const unfollow = async () => {
+        await dropped.click({ button: "right" });
+        await b.page.getByRole("menuitem", { name: "Unfollow this thread" }).click();
+    };
+
+    const groupCalls = `**/canister/${groupId}/**`;
+    await b.context.route(groupCalls, (route) =>
+        route.request().postDataBuffer()?.includes("unfollow_thread")
+            ? route.abort()
+            : route.continue(),
+    );
+    await unfollow();
+    await expect(b.page.getByText("Unfollow thread failed")).toBeVisible();
+    await expect(dropped).toBeVisible();
+
+    await b.context.unroute(groupCalls);
+    await unfollow();
+    await expect(dropped).toHaveCount(0);
+    await expect(kept).toBeVisible();
 });

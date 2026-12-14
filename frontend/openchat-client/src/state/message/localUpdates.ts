@@ -31,6 +31,7 @@ export class MessageLocalUpdates {
     reactions: LocalReaction[] = [];
     pollVotes: LocalPollVote[] = [];
     threadSummary?: Partial<ThreadSummary>;
+    threadFollowed?: boolean;
     tips: LocalTipsReceived = new Map<string, Map<string, bigint>>();
     hiddenMessageRevealed?: boolean;
     blockLevelMarkdown?: boolean;

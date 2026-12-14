@@ -22,6 +22,8 @@ export class ChatSummaryUpdates {
     gateConfig?: AccessGateConfig;
     eventsTTL?: OptionUpdate<bigint>;
     isPublic?: boolean;
+    /** The message indexes of the roots of the threads unfollowed here (never empty) */
+    unfollowedThreads?: ReadonlySet<number>;
 
     isEmpty(): boolean {
         return Object.values(this).every((v) => v === undefined);

@@ -78,6 +78,15 @@ function emptyUnconfirmed(): UnconfirmedState {
     return new Map<bigint, UnconfirmedMessageEvent>();
 }
 
+// `set` less `items`; undefined once that leaves nothing
+function without(
+    set: ReadonlySet<number> | undefined,
+    items: number[],
+): ReadonlySet<number> | undefined {
+    const left = [...(set ?? [])].filter((i) => !items.includes(i));
+    return left.length > 0 ? new Set(left) : undefined;
+}
+
 type FailedMessageState = Map<bigint, EventWrapper<Message>>;
 type EphemeralState = Map<bigint, EventWrapper<Message>>;
 
@@ -1321,6 +1330,68 @@ export class GlobalLocalState {
             },
             "markThreadSummaryUpdated",
         );
+    }
+
+    /**
+     * A thread followed or unfollowed: its root says so, and one that's unfollowed leaves its
+     * chat's followed threads. One that's followed joins them with the next sync.
+     */
+    updateThreadFollowed(
+        id: ChatIdentifier,
+        { messageId, messageIndex }: Pick<Message, "messageId" | "messageIndex">,
+        followed: boolean,
+    ): UndoLocalUpdate {
+        const undoRoot = this.#modifyMessageUpdates(
+            messageId,
+            (upd) => {
+                upd.threadFollowed = followed;
+                return (upd) => {
+                    upd.threadFollowed = undefined;
+                    return upd;
+                };
+            },
+            "updateThreadFollowed",
+        );
+        const undoChat = this.#modifyChatSummaryUpdates(
+            id,
+            (upd) => {
+                upd.unfollowedThreads = followed
+                    ? without(upd.unfollowedThreads, [messageIndex])
+                    : new Set([...(upd.unfollowedThreads ?? []), messageIndex]);
+                return (upd) => {
+                    upd.unfollowedThreads = without(upd.unfollowedThreads, [messageIndex]);
+                    return upd;
+                };
+            },
+            // by thread, so that undoing one doesn't depend on the chat's others
+            `updateThreadFollowed_${messageIndex}`,
+        );
+        return () => {
+            undoRoot();
+            undoChat();
+        };
+    }
+
+    /**
+     * A sync brought the chat: the unfollowed threads it no longer lists needn't be hidden any
+     * more, so that one followed again (by a mention, or a reply) shows.
+     */
+    unfollowedThreadsSynced(chat: ChatSummary) {
+        const unfollowed = chatSummaryLocalUpdates.value.get(chat.id)?.unfollowedThreads;
+        if (unfollowed === undefined) return;
+        const followed = new Set(
+            chat.membership.latestThreads.map((t) => t.threadRootMessageIndex),
+        );
+        const synced = [...unfollowed].filter((i) => !followed.has(i));
+        if (synced.length === 0) return;
+        chatSummaryLocalUpdates.update((map) => {
+            const upd = map.get(chat.id);
+            if (upd !== undefined) {
+                upd.unfollowedThreads = without(upd.unfollowedThreads, synced);
+                if (upd.isEmpty()) map.delete(chat.id);
+            }
+            return map;
+        });
     }
 
     #markMessageDeletedUndeleted(

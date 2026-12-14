@@ -8,6 +8,7 @@
         allUsersStore,
         chatsInitialisedStore,
         chatSummariesStore,
+        i18nKey,
         messageIndexStore,
         messagesRead,
         numberOfThreadsStore,
@@ -23,7 +24,6 @@
     import ThreadList from "@openchat/ui/src/features/components/ThreadList.svelte";
     import { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
     import { ThreadPreviews } from "@src/logic/threads/threadPreviews.svelte";
-    import { UnfollowedThreads } from "@src/logic/threads/unfollowedThreads.svelte";
     import { threadUnreadCount } from "@src/logic/threads/threadRead";
     import { isRouteThread } from "@src/logic/threads/threadUrl";
     import { typedMentions } from "@src/logic/conversation/typedMentions";
@@ -58,7 +58,6 @@
     $effect(() => () => previews.dispose());
 
     async function load(threadsByChat: typeof $threadsByChatStore) {
-        unfollowed.followedChanged(threadsByChat);
         const failure = await previews.set(threadsByChat);
         if (failure !== undefined) toastStore.showFailureToast(failure);
     }
@@ -93,13 +92,8 @@
         );
     }
 
-    // threads unfollowed here leave the list at once, before the chat's next sync drops them
-    const unfollowed = new UnfollowedThreads();
-
     const threads = $derived(
-        previews.previews.kind === "loaded"
-            ? unfollowed.listed(previews.previews.threads)
-            : [],
+        previews.previews.kind === "loaded" ? previews.previews.threads : [],
     );
 
     function markRead(list: ThreadPreview[]) {
@@ -111,8 +105,9 @@
     }
 
     async function unfollow(thread: ThreadPreview) {
-        const failure = await unfollowed.unfollow(client, thread);
-        if (failure !== undefined) toastStore.showFailureToast(failure);
+        if (!(await client.followThread(thread.chatId, thread.rootMessage.event, false))) {
+            toastStore.showFailureToast(i18nKey("unfollowThreadFailed"));
+        }
     }
 
     const headerMenu = $derived<MenuItem[]>([

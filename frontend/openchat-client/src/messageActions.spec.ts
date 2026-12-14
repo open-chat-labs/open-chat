@@ -45,6 +45,7 @@ import {
 import type { OpenChatConfig } from "./config";
 import { OpenChat } from "./openchat";
 import {
+    allChatsStore,
     currentUserStore,
     localUpdates,
     pinNumberRequiredStore,
@@ -52,6 +53,7 @@ import {
     routeStore,
     serverGroupChatsStore,
 } from "./state";
+import { messageLocalUpdates } from "./state/message/localUpdates";
 import { userStore } from "./state/users/state";
 import { mostRecentStore } from "./stores/throttling";
 import { WorkerAgent } from "./workerAgent";
@@ -199,6 +201,7 @@ describe("the message menu's calls on the client", () => {
     let client: OpenChat;
     let sent: WorkerRequest[];
     let succeed: boolean;
+    let answerFollow: () => Promise<{ kind: string }>;
 
     beforeEach(() => {
         vi.stubGlobal("Worker", FakeWorker);
@@ -224,6 +227,8 @@ describe("the message menu's calls on the client", () => {
                     return Promise.resolve(
                         succeed ? { kind: "success" } : { kind: "error", code: 0 },
                     );
+                case "followThread":
+                    return answerFollow();
                 case "deleteFailedMessage":
                     return Promise.resolve();
                 default:
@@ -264,6 +269,81 @@ describe("the message menu's calls on the client", () => {
     test("a reaction that doesn't go through is a failure", async () => {
         succeed = false;
         expect(await client.toggleReaction(context, message().event, "👍")).toBe("failed");
+    });
+
+    describe("following a thread", () => {
+        const root = (messageIndex: number) =>
+            message({ messageId: BigInt(messageIndex), messageIndex }).event;
+        const followedRoots = () =>
+            allChatsStore.value
+                .get(chatId)
+                ?.membership.latestThreads.map((t) => t.threadRootMessageIndex);
+        // what the root says here over the server's answer
+        const rootSays = (messageIndex: number) =>
+            messageLocalUpdates.value.get(BigInt(messageIndex))?.threadFollowed;
+
+        function following(...roots: number[]): GroupChatSummary {
+            const chat = groupChat();
+            chat.membership.latestThreads = roots.map((threadRootMessageIndex) => ({
+                threadRootMessageIndex,
+                lastUpdated: 1n,
+                latestEventIndex: 1,
+                latestMessageIndex: 1,
+            }));
+            return chat;
+        }
+
+        beforeEach(() => {
+            localUpdates.clearAll();
+            serverGroupChatsStore.set(ChatMap.fromList([following(1, 2)]));
+        });
+
+        // #11045: in the stores, so a list of threads opened again leaves it out too
+        test("an unfollowed thread leaves its chat's followed threads before the call answers", () => {
+            answerFollow = () => new Promise(() => {});
+            void client.followThread(chatId, root(1), false);
+            expect(followedRoots()).toEqual([2]);
+            expect(rootSays(1)).toBe(false);
+        });
+
+        // #11045 invariant 1
+        test.each([
+            ["refused", () => Promise.resolve({ kind: "error" })],
+            ["lost with the connection", () => Promise.reject(new Error("offline"))],
+        ])("a follow or unfollow that's %s leaves the thread as it was", async (_, answer) => {
+            answerFollow = () => Promise.resolve({ kind: "success" });
+            expect(await client.followThread(chatId, root(2), false)).toBe(true);
+
+            answerFollow = answer;
+            expect(await client.followThread(chatId, root(1), false)).toBe(false);
+            expect(rootSays(1)).toBeUndefined();
+            expect(await client.followThread(chatId, root(3), true)).toBe(false);
+            expect(rootSays(3)).toBeUndefined();
+            // the other thread's unfollow stands
+            expect(followedRoots()).toEqual([1]);
+        });
+
+        // #11045 invariant 1
+        test("a reply sent meanwhile doesn't keep a failed unfollow, nor lose its count to it", async () => {
+            answerFollow = () => Promise.reject(new Error("offline"));
+            const unfollowing = client.followThread(chatId, root(1), false);
+            client.markThreadSummaryUpdated(1n, { numberOfReplies: 3 });
+            await unfollowing;
+            expect(rootSays(1)).toBeUndefined();
+            expect(messageLocalUpdates.value.get(1n)?.threadSummary?.numberOfReplies).toBe(3);
+        });
+
+        test("a thread followed again once a sync has dropped it is listed", async () => {
+            answerFollow = () => Promise.resolve({ kind: "success" });
+            await client.followThread(chatId, root(1), false);
+            // a sync from before the unfollow still lists it
+            localUpdates.unfollowedThreadsSynced(following(1, 2));
+            expect(followedRoots()).toEqual([2]);
+            localUpdates.unfollowedThreadsSynced(following(2));
+            // a mention in it follows it again
+            serverGroupChatsStore.set(ChatMap.fromList([following(1, 2)]));
+            expect(followedRoots()).toEqual([1, 2]);
+        });
     });
 
     // invariant 4
