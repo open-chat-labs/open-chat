@@ -2924,6 +2924,8 @@ export class OpenChat {
             .send({ kind: "leaveGroup", chatId })
             .then((resp) => {
                 if (resp.kind === "success") {
+                    // it may be held as a preview since its community was joined (#keepOpenChannel)
+                    localUpdates.removeGroupPreview(chatId);
                     void this.#updateRulesAgreed({
                         kind: "forget",
                         chatKey: chatIdentifierToString(chatId),
@@ -11593,6 +11595,7 @@ export class OpenChat {
         const selectedHeldBeforeFold =
             selectedIdBeforeFold !== undefined &&
             chatSummariesStore.value.has(selectedIdBeforeFold);
+        let kept: ChannelSummary | undefined;
 
         withPausedStores(() => {
             this.#updateReadUpToStore(chatsAddedUpdated);
@@ -11625,6 +11628,8 @@ export class OpenChat {
                         community?.membership !== undefined &&
                         localUpdates.isPreviewingCommunity(community.id)
                     ) {
+                        // a join's chats update can be in before its reply
+                        kept ??= this.#keepOpenChannel(community);
                         localUpdates.removeCommunityPreview(community.id);
                     }
                 }
@@ -11682,6 +11687,7 @@ export class OpenChat {
                 chatsResponse.premiumItems,
             );
         });
+        if (kept !== undefined && isPreviewing(kept)) void this.#loadKeptChannel(kept);
 
         // An archived chat that has unread messages comes out of the archive, whatever the scope.
         // Only the chats in this answer can have gained any
