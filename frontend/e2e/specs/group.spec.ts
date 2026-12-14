@@ -2,7 +2,7 @@ import { expectMessage, sendText } from "../fixtures/messages";
 import { createPrivateGroup, createPublicGroup, groupOfTwo } from "../fixtures/groups";
 import { openGroup } from "../fixtures/routes";
 import { expect, test } from "../fixtures/pair";
-import { userIdOf, type User } from "../fixtures/users";
+import { freshUsername, signUp, userIdOf, type User } from "../fixtures/users";
 
 test("someone invited to a private group joins it, and the members see what they send", async ({
     users,
@@ -242,6 +242,21 @@ test("an invite its sender cancels is gone", async ({ pair }) => {
     await b.page.goto(`/favourite/group/${groupId}`);
     await expect(b.page.getByText(unseen, { exact: true })).toBeVisible();
 });
+
+// #11059: the app looks the group up as the guest first, and again as the account they make
+test(
+    "someone who signs up at the URL of a group they can't see is told so",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner");
+        const groupId = await createPrivateGroup(owner, unique("not for you"), []);
+        const late = await users.add("late");
+        await signUp(late, freshUsername("late"), `/group/${groupId}`);
+        await expect(late.page.getByText("No access", { exact: true })).toBeVisible({
+            timeout: 60_000,
+        });
+    },
+);
 
 test("a public group a Diamond member makes can be found and joined by anyone", async ({
     users,

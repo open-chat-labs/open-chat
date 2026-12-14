@@ -17,6 +17,7 @@
         communitiesStore,
         communityIdentifiersEqual,
         currentUserChatsLoadedStore,
+        currentUserIdStore,
         messageIndexStore,
         OpenChat,
         routeKindStore,
@@ -30,7 +31,7 @@
         type RouteParams,
     } from "@client";
     import { guestRouteAccess } from "@src/logic/auth/guestPass";
-    import { selectRouteChat, type ChatRoute } from "@src/logic/conversation/selectRouteChat";
+    import { RouteChatSelection, type ChatRoute } from "@src/logic/conversation/selectRouteChat";
     import { navigate } from "@src/utils/navigation";
     import { removeQueryStringParam } from "@src/utils/urls";
     import { getContext, untrack } from "svelte";
@@ -122,11 +123,14 @@
         }
     });
 
-    // Select the chat the route names, and again when the client takes a link to one that isn't a
-    // favourite out of the favourites, where the chat's id stays the same
+    // Select the chat the route names. One that isn't there yet is selected again when the client
+    // takes its link out of the favourites, and for the account a guest makes (its chats count as
+    // loaded all along): the chat's id stays the same then
+    const selection = new RouteChatSelection();
     const inFavourites = $derived($chatListScopeStore.kind === "favourite");
     $effect(() => {
         void inFavourites;
+        void $currentUserIdStore;
         if (
             $chatsInitialisedStore &&
             $selectedChatIdStore !== undefined &&
@@ -142,11 +146,13 @@
                     void selectChat(route);
                 }
             });
+        } else {
+            selection.reset();
         }
     });
 
     async function selectChat(route: ChatRoute) {
-        if ((await selectRouteChat(client, route)) === "not_found") {
+        if ((await selection.select(client, route)) === "not_found") {
             onChatNotFound?.(route.chatId);
         }
     }

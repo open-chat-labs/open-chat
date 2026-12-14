@@ -124,7 +124,7 @@ export async function createAccount(user: User, username: string): Promise<void>
     await dialog.getByRole("button", { name: "Continue" }).click();
 }
 
-export async function signUp(user: User, username: string): Promise<void> {
+export async function signUp(user: User, username: string, mobilePath = "/"): Promise<void> {
     const page = user.page;
     if (user.tree === "desktop") {
         await page.goto("/home");
@@ -132,7 +132,7 @@ export async function signUp(user: User, username: string): Promise<void> {
         await createAccount(user, username);
         await page.waitForURL("**/chats**", { timeout: 90_000 });
     } else {
-        await page.goto("/");
+        await page.goto(mobilePath);
         await page.getByRole("button", { name: "Create account" }).click();
         await page.getByRole("textbox", { name: "Username" }).fill(username);
         await expect(page.getByText(`@${username} is available`)).toBeVisible();
