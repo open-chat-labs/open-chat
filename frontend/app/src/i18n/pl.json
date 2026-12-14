@@ -2977,6 +2977,7 @@
                 "requirements": "Wymagania",
                 "channels": "Kanały",
                 "channelsNote": "Widoczne są tylko kanały publiczne. Otwórz jeden, aby poczytać przed dołączeniem.",
+                "channelsNoteMembersOnly": "Widoczne są tylko kanały publiczne.",
                 "met": "Spełnione",
                 "onJoin": "Przy dołączeniu",
                 "notMet": "Niespełnione",

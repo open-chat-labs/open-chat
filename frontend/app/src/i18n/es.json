@@ -2977,6 +2977,7 @@
                 "requirements": "Requisitos",
                 "channels": "Canales",
                 "channelsNote": "Solo se muestran los canales públicos. Abre uno para leer antes de unirte.",
+                "channelsNoteMembersOnly": "Solo se muestran los canales públicos.",
                 "met": "Cumplido",
                 "onJoin": "Al unirte",
                 "notMet": "No cumplido",

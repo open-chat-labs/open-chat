@@ -2977,6 +2977,7 @@
                 "requirements": "加入条件",
                 "channels": "频道",
                 "channelsNote": "仅显示公开频道。加入前可以打开一个先看看。",
+                "channelsNoteMembersOnly": "仅显示公开频道。",
                 "met": "已满足",
                 "onJoin": "加入时",
                 "notMet": "未满足",

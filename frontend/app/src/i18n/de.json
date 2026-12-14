@@ -2977,6 +2977,7 @@
                 "requirements": "Voraussetzungen",
                 "channels": "Kanäle",
                 "channelsNote": "Nur öffentliche Kanäle werden angezeigt. Öffne einen, um vor dem Beitritt mitzulesen.",
+                "channelsNoteMembersOnly": "Nur öffentliche Kanäle werden angezeigt.",
                 "met": "Erfüllt",
                 "onJoin": "Beim Beitritt",
                 "notMet": "Nicht erfüllt",

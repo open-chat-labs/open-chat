@@ -1,7 +1,10 @@
 import {
     i18nKey,
     isCompositeGate,
+    previewHidesChannels,
     type AccessGate,
+    type ChannelSummary,
+    type CommunitySummary,
     type EnhancedAccessGate,
     type EnhancedTokenDetails,
     type ReadonlyMap,
@@ -68,4 +71,19 @@ export function requirementCard(
         );
     }
     return { rows, notes };
+}
+
+/**
+ * The note under the preview's channels (the public ones it lists): it offers reading one before
+ * joining only where the backend serves at least one of them to non-members.
+ */
+export function channelsNote(
+    community: CommunitySummary,
+    listed: Pick<ChannelSummary, "messagesVisibleToNonMembers">[],
+): ResourceKey {
+    return i18nKey(
+        !previewHidesChannels(community) && listed.some((c) => c.messagesVisibleToNonMembers)
+            ? "native.community.preview.channelsNote"
+            : "native.community.preview.channelsNoteMembersOnly",
+    );
 }

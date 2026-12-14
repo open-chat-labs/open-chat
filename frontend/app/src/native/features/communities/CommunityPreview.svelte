@@ -29,7 +29,7 @@
     import { joinButton } from "../join/joinBar.adapter";
     import JoinButton from "../join/JoinButton.svelte";
     import ChannelsCard from "./ChannelsCard.svelte";
-    import { requirementCard } from "./communityPreview.adapter";
+    import { channelsNote, requirementCard } from "./communityPreview.adapter";
     import RequirementsCard from "./RequirementsCard.svelte";
 
     type Props = { community: CommunitySummary; context: ScreenContext };
@@ -71,7 +71,7 @@
             .filter((part) => part)
             .join(" · "),
     );
-    // the channels someone not in the community can read
+    // the channels someone not in the community can see
     const channels = $derived(community.channels.filter((c) => c.public));
 
     // pushed over Explore (N8a: locations), it goes back there; at the tab's root (a cold link,
@@ -128,7 +128,7 @@
             {#if channels.length > 0}
                 <ChannelsCard
                     label={$_("native.community.preview.channels")}
-                    note={$_("native.community.preview.channelsNote")}
+                    note={$_(channelsNote(community, channels).key)}
                     {channels}
                     onOpen={(id) => navigate(routeForChatIdentifier("community", id))} />
             {/if}

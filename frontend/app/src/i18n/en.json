@@ -2885,6 +2885,7 @@
                 "requirements": "Requirements",
                 "channels": "Channels",
                 "channelsNote": "Only public channels are shown. Open one to read along before you join.",
+                "channelsNoteMembersOnly": "Only public channels are shown.",
                 "met": "Met",
                 "onJoin": "On join",
                 "notMet": "Not met",

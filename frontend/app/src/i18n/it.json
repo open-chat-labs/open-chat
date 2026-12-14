@@ -2977,6 +2977,7 @@
                 "requirements": "Requisiti",
                 "channels": "Canali",
                 "channelsNote": "Sono mostrati solo i canali pubblici. Aprine uno per leggere prima di unirti.",
+                "channelsNoteMembersOnly": "Sono mostrati solo i canali pubblici.",
                 "met": "Soddisfatto",
                 "onJoin": "All'adesione",
                 "notMet": "Non soddisfatto",
