@@ -2437,11 +2437,14 @@
     box-shadow: 0 0 0 2px var(--field);
   }
 
+  /* shrinks only once the meta has gone: a long amount mustn't push Edit and the close off the chip */
   .chip-label {
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
     font: var(--weight-bold) 14px/1 var(--font-sans);
     color: var(--ink);
-    white-space: nowrap;
+    @include truncate;
+    @include glyph-room;
   }
 
   /* fee stays inside the chip so the composer keeps its height */
