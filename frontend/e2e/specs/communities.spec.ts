@@ -208,6 +208,11 @@ test(
         await page.goto(`/community/${communityId}`);
         await page.getByRole("button", { name: "Community details" }).click();
 
+        // #11112 invariant 1: the Bots row has no value (it would say None) while the details load,
+        // nor below once they've failed
+        const botsRow = page.getByRole("button", { name: "Bots and webhooks", exact: true });
+        await expect(botsRow).toBeVisible();
+
         // the app tries the query several times before it gives up
         const retry = page.getByRole("button", { name: "Retry", exact: true });
         await page.getByRole("button", { name: /^Rules/ }).click();
@@ -216,7 +221,7 @@ test(
         await page.getByRole("button", { name: "Back", exact: true }).last().click();
 
         // #11105 invariant 1: nor do its bots say there are none
-        await page.getByRole("button", { name: /^Bots and webhooks/ }).click();
+        await botsRow.click();
         await expect(page.getByText("Bots", { exact: true })).toBeVisible();
         await expect(retry).toBeVisible();
         await expect(page.getByText("No bots yet.")).toHaveCount(0);
@@ -230,6 +235,9 @@ test(
         await retry.click();
         await expect(page.getByRole("button", { name: "New user group" })).toBeVisible();
         await page.getByRole("button", { name: "Back", exact: true }).last().click();
+        await expect(
+            page.getByRole("button", { name: /^Bots and webhooks\s*None$/ }),
+        ).toBeVisible();
         await page.getByRole("button", { name: /^Rules/ }).click();
         await expect(page.getByRole("switch", { name: "Enable rules" })).toBeVisible();
     },

@@ -68,7 +68,7 @@
   import { detectNetwork, type AddressNetwork } from '../../lib/networks';
   import { onDestroy, tick } from 'svelte';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
-  import { txRefOf } from '../../lib/wallet';
+  import { sendingNote, txRefOf } from '../../lib/wallet';
   import { PIN_LENGTH } from '../../lib/pinBoxes';
 
   const mask = (n: string) => `var(--icon-${n}) center/contain no-repeat`;
@@ -325,7 +325,7 @@
             : t('ui.walletSend.statusSent', { amount })
           : t('ui.walletSend.statusSending', { amount, name }),
       took: secs ? t('ui.walletSend.took', { time: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` }) : '',
-      slow: r.network === 'btc',
+      note: sendingNote(r.network),
     };
   });
 
@@ -753,8 +753,8 @@
               {#if chatOffered}<span class="done-button" onclick={() => finish(true)} role="button" tabindex="0">{t('ui.walletSend.viewInChat')}</span>{/if}
               <span class="done-button primary" onclick={() => finish(false)} role="button" tabindex="0">{t('ui.common.done')}</span>
             </div>
-          {:else}
-            <span class="sending-note">{t(rc.slow ? 'ui.walletSend.btcSlow' : 'ui.walletSend.arrivesFast')}</span>
+          {:else if rc.note}
+            <span class="sending-note">{t(rc.note)}</span>
           {/if}
         </div>
       </div>

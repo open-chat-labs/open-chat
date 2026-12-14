@@ -16,6 +16,7 @@ import {
   pickedFlow,
   recipientSendOpensForm,
   returnPlace,
+  sendingNote,
   tokenMenuFlows,
   tokenPageActions,
   walletHoldings,
@@ -248,4 +249,15 @@ describe('a token picked for a flow', () => {
   test('always starts afresh: no earlier address', () => {
     expect(pick({ view: 'send', backToRecipients: true }, true, 'send').sendAddr).toBe('');
   });
+});
+
+// #11108 invariant 1
+test('a send through a minter never says it arrives within a few seconds', () => {
+  expect(sendingNote('btc')).toBe('ui.walletSend.btcSlow');
+  // Solana, and an EVM chain, by the ids the app's routes give them
+  expect(sendingNote('sol')).toBeUndefined();
+  expect(sendingNote('Base')).toBeUndefined();
+  // a transfer on the ledger still does
+  expect(sendingNote('openchat')).toBe('ui.walletSend.arrivesFast');
+  expect(sendingNote('icp')).toBe('ui.walletSend.arrivesFast');
 });
