@@ -35,7 +35,8 @@ test("a message sent while someone previews a public group shows without a reloa
 }) => {
     const owner = await users.signedIn("owner", { diamond: true });
     const { b: guest } = pair;
-    const groupId = await createPublicGroup(owner, `e2e ${Date.now().toString(36)}`);
+    const name = `e2e ${Date.now().toString(36)}`;
+    const groupId = await createPublicGroup(owner, name, undefined, true);
     await openGroup(owner, groupId);
     const before = `before ${Date.now().toString(36)}`;
     await sendText(owner, before);

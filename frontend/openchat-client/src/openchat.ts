@@ -2557,8 +2557,7 @@ export class OpenChat {
             open === undefined ||
             open.kind === "direct_chat" ||
             !isPreviewing(open) ||
-            this.maskChatMessages(open) ||
-            this.#isPrivatePreview(open)
+            this.#previewHidesMessages(open)
         ) {
             return;
         }
@@ -2578,8 +2577,14 @@ export class OpenChat {
             return;
         }
         localUpdates.updateGroupPreview(latest);
+        // the latest may say its messages are hidden now
+        if (this.#previewHidesMessages(latest)) return;
         this.#getLatestMessagesBridgedUsers([latest]);
         this.#chatUpdated(open.id, []);
+    }
+
+    #previewHidesMessages(chat: ChatSummary): boolean {
+        return this.maskChatMessages(chat) || this.#isPrivatePreview(chat);
     }
 
     async #getPreviewSummary(chatId: MultiUserChatIdentifier): Promise<MultiUserChat | undefined> {

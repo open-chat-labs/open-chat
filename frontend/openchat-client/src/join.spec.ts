@@ -925,6 +925,21 @@ describe("previewing a chat while messages are sent to it", () => {
         expect(sent).not.toContain("chatEvents");
     });
 
+    test("invariant 2: messages hidden while previewing aren't asked for", async () => {
+        await openGroup();
+        expect(shown()).toEqual([1]);
+        sent = [];
+
+        answer = () =>
+            Promise.resolve({
+                kind: "success",
+                group: preview(2, { messagesVisibleToNonMembers: false }),
+            });
+        await vi.advanceTimersByTimeAsync(INTERVAL);
+        expect(selectedChatSummaryStore.value?.latestEventIndex).toBe(2);
+        expect(sent).not.toContain("chatEvents");
+    });
+
     test("a hidden app asks for nothing until it's back", async () => {
         await openGroup();
         await vi.advanceTimersByTimeAsync(INTERVAL);

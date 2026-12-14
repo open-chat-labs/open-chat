@@ -8,6 +8,7 @@ async function createGroup(
     invitees: string[],
     settings: {
         public?: boolean;
+        messagesVisibleToNonMembers?: boolean;
         permissions?: Record<string, unknown>;
         gateConfig?: Record<string, unknown>;
         rules?: string;
@@ -35,6 +36,7 @@ async function createGroup(
                 ...blank,
                 name,
                 public: settings.public ?? false,
+                messagesVisibleToNonMembers: settings.messagesVisibleToNonMembers ?? false,
                 ...(settings.gateConfig ? { gateConfig: e8s(settings.gateConfig) } : {}),
                 permissions: { ...(blank.permissions as object), ...settings.permissions },
                 ...(settings.rules === undefined
@@ -96,15 +98,17 @@ export async function setGroupRules(
 /**
  * Creates a public group owned by `owner`, a Diamond member, through the owner's client, gated by
  * `gate` if given (its amounts as strings of e8s, since a bigint can't cross into the page: see
- * `gates.ts`).
+ * `gates.ts`). Only its members see its messages, unless `messagesVisibleToNonMembers`.
  */
 export function createPublicGroup(
     owner: User,
     name: string,
     gate?: Record<string, unknown>,
+    messagesVisibleToNonMembers = false,
 ): Promise<string> {
     return createGroup(owner, name, [], {
         public: true,
+        messagesVisibleToNonMembers,
         gateConfig: gate && { gate, expiry: undefined },
     });
 }
