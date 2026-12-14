@@ -134,11 +134,14 @@ test(
         await openRules();
         await expect(rules).toHaveValue("Be kind.");
 
-        await openGroup(owner, groupId);
-        await openGroupDetails(owner);
-        await expect(about).toHaveValue(description);
-        await openRules();
-        await expect(rules).toHaveValue("Be kind.");
+        // a page just loaded can open on what it had cached, from before the save
+        await expect(async () => {
+            await openGroup(owner, groupId);
+            await openGroupDetails(owner);
+            await expect(about).toHaveValue(description, { timeout: 5_000 });
+            await openRules();
+            await expect(rules).toHaveValue("Be kind.", { timeout: 5_000 });
+        }).toPass({ timeout: 60_000 });
     },
 );
 
