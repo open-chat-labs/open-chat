@@ -237,15 +237,112 @@ describe("a preview whose messages are hidden (#10375)", () => {
     const hides = (hidden: boolean) => ({ maskChatMessages: () => hidden });
 
     test("invariant 7: a public chat that hides its messages says members only, never that only an invitation lets you in", () => {
-        const notice = hiddenMessagesNotice(hides(true), { ...channel, public: true });
+        const notice = hiddenMessagesNotice(hides(true), { ...channel, public: true }, undefined);
         expect(notice?.title.key).toBe("group.membersOnly");
         expect(notice?.body.key).toBe("group.membersOnlyInfo");
-        expect(hiddenMessagesNotice(hides(true), { ...group, public: false })?.body.key).toBe(
-            "group.privateGroupInfo",
-        );
+        expect(
+            hiddenMessagesNotice(hides(true), { ...group, public: false }, undefined)?.body.key,
+        ).toBe("group.privateGroupInfo");
     });
 
     test("invariant 7: messages the chat's own settings show need no notice, whatever its gates", () => {
-        expect(hiddenMessagesNotice(hides(false), { ...channel, public: true })).toBeUndefined();
+        expect(
+            hiddenMessagesNotice(hides(false), { ...channel, public: true }, undefined),
+        ).toBeUndefined();
+        // nor do a public community's gates, a payment gate (below) aside: a payment inside a
+        // composite gate doesn't hide them (the backend's `has_payment_gate` is the top level only)
+        const composite: AccessGate = {
+            kind: "composite_gate",
+            gates: [diamond, payment],
+            operator: "or",
+        };
+        for (const gate of [diamond, composite]) {
+            const gated = {
+                ...community(ROLE_NONE),
+                public: true,
+                gateConfig: { gate, expiry: undefined },
+            };
+            expect(
+                hiddenMessagesNotice(hides(false), { ...channel, public: true }, gated),
+            ).toBeUndefined();
+        }
+    });
+});
+
+describe("a channel of a public community with a payment gate, being previewed", () => {
+    const shown = { maskChatMessages: () => false };
+    const paidCommunity = (role: number, lapsed = false): CommunitySummary => ({
+        ...community(role, lapsed),
+        public: true,
+        gateConfig: { gate: payment, expiry: undefined },
+    });
+    const publicChannel = { ...channel, public: true } as MultiUserChat;
+
+    test("invariant 1: it says the community's messages are for members, so the list never waits for messages the backend won't give", () => {
+        const notice = hiddenMessagesNotice(shown, publicChannel, paidCommunity(ROLE_NONE));
+        expect(notice?.title.key).toBe("group.membersOnly");
+        expect(notice?.body.key).toBe("group.membersOnlyInfo");
+        expect(notice?.body.level).toBe("community");
+        // a public community never says only an invitation lets you in
+        expect(notice?.body.key).not.toBe("group.privateGroupInfo");
+        // a lapsed member too
+        expect(
+            hiddenMessagesNotice(shown, publicChannel, paidCommunity(ROLE_MEMBER, true))?.title.key,
+        ).toBe("group.membersOnly");
+    });
+
+    test("a member of the paid community sees the channel's messages", () => {
+        expect(
+            hiddenMessagesNotice(shown, publicChannel, paidCommunity(ROLE_MEMBER)),
+        ).toBeUndefined();
+    });
+});
+
+describe("a channel of a private community being previewed (#10902)", () => {
+    const shown = { maskChatMessages: () => false };
+    const privateCommunity = (role: number, lapsed = false): CommunitySummary => ({
+        ...community(role, lapsed),
+        public: false,
+    });
+    const publicChannel = { ...channel, public: true } as MultiUserChat;
+
+    test("invariant 1: it says the community is private, so the list never waits for messages the backend won't give", () => {
+        const notice = hiddenMessagesNotice(shown, publicChannel, privateCommunity(ROLE_NONE));
+        expect(notice?.title.key).toBe("group.privateGroup");
+        expect(notice?.title.level).toBe("community");
+        expect(notice?.body.key).toBe("group.privateGroupInfo");
+        expect(notice?.body.level).toBe("community");
+        // the channel's own privacy too: it's the community's that keeps the user out
+        expect(
+            hiddenMessagesNotice(
+                { maskChatMessages: () => true },
+                { ...channel, public: false },
+                privateCommunity(ROLE_NONE),
+            )?.title.level,
+        ).toBe("community");
+    });
+
+    test("a lapsed member of a private community is shown the notice too", () => {
+        expect(
+            hiddenMessagesNotice(shown, publicChannel, privateCommunity(ROLE_MEMBER, true)),
+        ).toBeDefined();
+    });
+
+    test("a member of the private community sees the channel's messages", () => {
+        expect(
+            hiddenMessagesNotice(shown, publicChannel, privateCommunity(ROLE_MEMBER)),
+        ).toBeUndefined();
+    });
+
+    test("only the channel's own community counts", () => {
+        const other = {
+            ...privateCommunity(ROLE_NONE),
+            id: { kind: "community", communityId: "other" },
+        } as CommunitySummary;
+        expect(hiddenMessagesNotice(shown, publicChannel, other)).toBeUndefined();
+        // and a group has no community
+        expect(
+            hiddenMessagesNotice(shown, { ...group, public: true }, privateCommunity(ROLE_NONE)),
+        ).toBeUndefined();
     });
 });

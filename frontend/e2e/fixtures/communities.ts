@@ -4,15 +4,16 @@ import type { User } from "./users";
 /**
  * Creates a community owned by `owner`, a Diamond member, through the owner's client, with one
  * public channel, "general": the setup for specs about something else. Its fields are the app's new
- * community's (app/src/stores/community.ts, createCandidateCommunity). `rules` are switched on.
+ * community's (app/src/stores/community.ts, createCandidateCommunity). `rules` are switched on, and
+ * `invitees` (user ids) invited.
  */
 export async function createCommunity(
     owner: User,
     name: string,
-    settings: { public?: boolean; rules?: string } = {},
+    settings: { public?: boolean; rules?: string; invitees?: string[] } = {},
 ): Promise<string> {
-    const asked = { name, public: true, rules: "", ...settings };
-    const outcome = await owner.page.evaluate(async ({ name, public: isPublic, rules }) => {
+    const asked = { name, public: true, rules: "", invitees: [] as string[], ...settings };
+    const outcome = await owner.page.evaluate(async ({ name, public: open, rules, invitees }) => {
         const client = window.__ocTest!.client;
         const ADMIN = 3;
         const OWNER = 4;
@@ -25,7 +26,7 @@ export async function createCommunity(
             avatar: {},
             banner: {},
             gateConfig: { gate: { kind: "no_gate" }, expiry: undefined },
-            public: isPublic,
+            public: open,
             permissions: {
                 changeRoles: ADMIN,
                 updateDetails: ADMIN,
@@ -62,7 +63,7 @@ export async function createCommunity(
         return client.createCommunity(
             { community, rules: { text: rules, enabled: rules !== "" } },
             ["general"],
-            [],
+            invitees,
         );
     }, asked);
     expect(outcome.kind, JSON.stringify(outcome)).toBe("created");

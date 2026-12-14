@@ -62,7 +62,7 @@ test("a community a Diamond member makes can be found in Explore and joined", as
         await b.page.getByRole("button", { name: "Join community", exact: true }).click();
     }
     await b.page
-        .getByRole("button", { name: /^#?general\b/ })
+        .getByRole("button", { name: /^#?\s*general\b/ })
         .first()
         .click();
     const text = unique("hello all");
@@ -70,7 +70,7 @@ test("a community a Diamond member makes can be found in Explore and joined", as
 
     await owner.page.goto(`/community/${communityId}`);
     await owner.page
-        .getByRole("button", { name: /^#?general\b/ })
+        .getByRole("button", { name: /^#?\s*general\b/ })
         .first()
         .click();
     await expectMessage(owner, text);
@@ -95,6 +95,37 @@ test("someone who leaves a community is gone from its members", async ({ users, 
     // the owner's page counts the members (B's is left alone: a phone's Leave waits out an Undo)
     await owner.page.goto(`/community/${communityId}`);
     await expect(owner.page.getByText(/\b1 member\b/).first()).toBeVisible();
+});
+
+// #10902: the backend gives a private community's messages to its members only, so its channel waited
+// for them forever
+test("a private community's channel says so to someone invited, and shows its messages once they join", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { b, idB } = pair;
+    const name = unique("by invitation");
+    const communityId = await createCommunity(owner, name, { public: false, invitees: [idB] });
+    const openGeneral = async (user: User) => {
+        await user.page.goto(`/community/${communityId}`);
+        await user.page
+            .getByRole("button", { name: /^#?\s*general\b/ })
+            .first()
+            .click();
+    };
+    const text = unique("members only");
+    await openGeneral(owner);
+    await sendText(owner, text);
+    await expectMessage(owner, text);
+
+    await openGeneral(b);
+    const notice = b.page.getByText("Private community", { exact: true });
+    await expect(notice).toBeVisible();
+    // the channel's own: on a phone the community's preview, under it, has one too
+    await b.page.getByRole("button", { name: "Join community", exact: true }).last().click();
+    await expectMessage(b, text);
+    await expect(notice).toHaveCount(0);
 });
 
 // #11088: the app looks the community up as the guest first, and again as the account they make
