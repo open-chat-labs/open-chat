@@ -3521,7 +3521,7 @@
   }
 
   .sent-code {
-    font: var(--weight-semibold) 18px/1.2 var(--font-mono);
+    font: var(--weight-semibold) text-size(18px) / 1.2 var(--font-mono);
     letter-spacing: 0.12em;
     user-select: all;
   }

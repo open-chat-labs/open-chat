@@ -755,7 +755,7 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    font: var(--weight-medium) 11.5px/1.3 var(--font-sans);
+    font: var(--weight-medium) var(--text-sm) / 1.3 var(--font-sans);
   }
 
   .event {
