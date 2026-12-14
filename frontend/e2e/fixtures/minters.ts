@@ -10,7 +10,7 @@ import type { User } from "./users";
 // quotes 50 USDC for any amount of SOL.
 
 /** The ckSOL ledger, by which the app knows SOL (LEDGER_CANISTER_CKSOL). */
-const CKSOL_LEDGER = "ls5lp-lqaaa-aaaar-qb5oa-cai";
+export const CKSOL_LEDGER = "ls5lp-lqaaa-aaaar-qb5oa-cai";
 /** The ledger of the stand-in USDC, which oneSec takes to Ethereum, Arbitrum and Base. */
 export const USDC_LEDGER = "53nhb-haaaa-aaaar-qbn5q-cai";
 

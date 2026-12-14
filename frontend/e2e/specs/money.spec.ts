@@ -3,6 +3,7 @@ import { groupOfTwo } from "../fixtures/groups";
 import { expectMessage, messageAction, messageRow, sendText } from "../fixtures/messages";
 import {
     askedWithdrawals,
+    CKSOL_LEDGER,
     expectAddress,
     expectNetwork,
     openWalletSend,
@@ -395,7 +396,9 @@ test("SOL to a Solana address asks for that address and amount (withdrawal stubb
     const { page } = user;
     await stubMinters(user);
     const address = "vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg";
-    await openWalletSend(user, "SOL");
+    // Send's own URL, as a reload opens it: a token held that the wallet doesn't list until its
+    // balance is in opens on it, rather than asking which token (#11074)
+    await page.goto(`/wallet/send?token=${CKSOL_LEDGER}`);
     await sendToAddress(user, address);
     const amount = page.getByRole("textbox", { name: "Amount" });
 
