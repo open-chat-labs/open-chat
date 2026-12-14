@@ -755,6 +755,7 @@ import { searchTermToSend } from "./utils/searchTerm";
 import { joinGroupFailureMessage, postLoginJoin } from "./utils/join";
 import { rulesAgreedOnJoining, rulesToAccept } from "./utils/rulesOnJoining";
 import {
+    acceptedInSession,
     noRulesAccepted,
     rulesAcceptedEarlier,
     rulesAcceptedFor,
@@ -8035,7 +8036,8 @@ export class OpenChat {
     }
 
     // What the selected chat's send accepts because the user agreed to its rules (and its
-    // community's) as they joined, if that covers every set still to be accepted
+    // community's) as they joined, if that covers every set still to be accepted: one accepted by a
+    // send in this session is done (the community's, from another of its channels)
     #rulesAgreedOnJoining(chatId: ChatIdentifier): AcceptedRules | undefined {
         const agreed = rulesAgreedOnJoiningStore.value;
         if (agreed.chats.size === 0 && agreed.communities.size === 0) return undefined;
@@ -8045,12 +8047,12 @@ export class OpenChat {
         return rulesAgreedOnJoining(
             {
                 rules: atSend.chat.rules,
-                accepted: rulesAcceptedNow(atSend.chat),
+                accepted: rulesAcceptedNow(atSend.chat) || acceptedInSession(atSend.chat),
                 agreedOnJoining: agreed.chats.get(chatIdentifierToString(chatId))?.text,
             },
             {
                 rules: atSend.community.rules,
-                accepted: rulesAcceptedNow(atSend.community),
+                accepted: rulesAcceptedNow(atSend.community) || acceptedInSession(atSend.community),
                 agreedOnJoining:
                     community !== undefined
                         ? agreed.communities.get(community.id.communityId)?.text

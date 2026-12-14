@@ -172,10 +172,10 @@ function chatDetails(id: ChannelIdentifier, chatRules: VersionedRules, timestamp
     );
 }
 
-function communityDetails(id: CommunityIdentifier, communityRules: VersionedRules) {
+function communityDetails(id: CommunityIdentifier, communityRules: VersionedRules, timestamp = 0n) {
     return new CommunityDetailsState(
         id,
-        0n,
+        timestamp,
         new Map(),
         new Map(),
         new Set(),
@@ -690,6 +690,55 @@ describe("accepting the rules before sending a message", () => {
 
         expect(rulesPrompt()).toBeUndefined();
         expect(sent[1]).toMatchObject({ kind: "sendMessage", acceptedRules: undefined });
+    });
+
+    test("a community's newer rules accepted on another device aren't asked for once it has synced (#10954)", async () => {
+        setup(true);
+        await forwardToAnotherCommunity();
+        rulesAcceptedInSessionStore.set({
+            chats: new Map(),
+            communities: new Map([[elsewhere.communityId, 1]]),
+        });
+        selectedServerCommunityStore.set(
+            communityDetails(elsewhere, { text: "changed", enabled: true, version: 2 }, 5n),
+        );
+        serverCommunitiesStore.update((m) =>
+            m.set(elsewhere, {
+                ...community(elsewhere, [otherCommunity], true),
+                lastUpdated: 5n,
+            }),
+        );
+
+        void sendAgain();
+        await vi.waitFor(() => expect(sent).toHaveLength(2));
+
+        expect(rulesPrompt()).toBeUndefined();
+        expect(sent[1]).toMatchObject({ kind: "sendMessage", acceptedRules: undefined });
+    });
+
+    test("a community's rules accepted by a send and its channel's agreed to on joining aren't asked for", async () => {
+        setup(true, false);
+        channelRules = rules("the rules of the channel joined");
+        communityRules = rules("the rules there");
+        rulesAcceptedInSessionStore.set({
+            chats: new Map(),
+            communities: new Map([[elsewhere.communityId, 1]]),
+        });
+        recordRulesAgreedOnJoining(
+            "bbbbb-bb_3",
+            "the rules of the channel joined",
+            undefined,
+            undefined,
+        );
+
+        void forwardToAnotherCommunity();
+        await vi.waitFor(() => expect(sent).toHaveLength(1));
+
+        expect(rulesPrompt()).toBeUndefined();
+        expect(sent[0]).toMatchObject({
+            kind: "sendMessage",
+            acceptedRules: { chat: 1, community: 1 },
+        });
     });
 
     test("a community's rules just accepted by a send aren't asked for on joining its channels", async () => {

@@ -67,6 +67,11 @@ export function rulesAcceptedNow(r: RulesAcceptedAtSend): boolean {
     );
 }
 
+/** Whether the rules' current version is one the user accepted in this session. */
+export function acceptedInSession(r: RulesAcceptedAtSend): boolean {
+    return r.acceptedVersion !== undefined && r.acceptedVersion === r.rules?.version;
+}
+
 /** Whether a send needs rules accepted first: either set enabled and not accepted as it is now. */
 export function rulesNeedAccepting(
     chat: RulesAcceptedAtSend,
@@ -86,7 +91,7 @@ export function rulesAcceptedEarlier(
 ): AcceptedRules | undefined {
     const toAccept = [chat, community].filter(stillToAccept);
     if (toAccept.length === 0) return undefined;
-    if (toAccept.some((r) => r.acceptedVersion !== r.rules?.version)) return undefined;
+    if (!toAccept.every(acceptedInSession)) return undefined;
     return {
         chat: chat.rules?.enabled ? chat.rules.version : undefined,
         community: community.rules?.enabled ? community.rules.version : undefined,

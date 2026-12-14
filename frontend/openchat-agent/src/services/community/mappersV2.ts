@@ -451,8 +451,9 @@ export function communityDetailsUpdatesResponse(
                     value.Success.invited_users,
                     (invited_users) => new Set(invited_users.map(principalBytesToString)),
                 ),
-                // when they last changed, as the details in full and a chat's have it, not the time
-                // of the query (`timestamp`), which the community's summary wouldn't catch up with
+                // when they last changed, as the details in full have it, not the time of the query
+                // (`timestamp`, and what `SuccessNoUpdates` gives), which the community's summary
+                // may not catch up with
                 lastUpdated: value.Success.last_updated,
                 userGroups: value.Success.user_groups?.map(userGroupDetails).map(([_, g]) => g) ?? [],
                 userGroupsDeleted: new Set(value.Success.user_groups_deleted),
