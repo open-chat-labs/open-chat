@@ -305,6 +305,7 @@
     import { observeRead } from "@src/core/observeRead";
     import { stickyDateTop } from "@src/core/stickyDateTop";
     import { pollVotesList, votePoll } from "@src/logic/conversation/pollVote";
+    import { contentNow, type OpenedMessage } from "@src/logic/conversation/openedMessage";
     import { swapOfferDetails } from "@src/logic/conversation/swapProgress";
     import PollVotesDialog from "./PollVotesDialog.svelte";
     import SwapDetailsDialog from "./SwapDetailsDialog.svelte";
@@ -406,8 +407,8 @@
     });
 
     // a proposals chat's cards count down to their deadlines, and stop offering a vote at them; a
-    // prize's counts down to its end, and stops offering Claim then: its rows' context is made
-    // again on the clock's ticks, and the rows key on the time left
+    // prize's counts down to its end, and stops offering Claim then, as a swap offer's does Accept:
+    // its rows' context is made again on the clock's ticks, and the rows key on the time left
     const clock = new ConversationClock(() => ({ chat, events }));
 
     // what a prize's requirements ask of the reader; rows are made again when it changes (joining
@@ -1802,11 +1803,13 @@
             openMedia,
             openUrl: (url) => window.open(url, "_blank", "noopener"),
             swap: (m, content, action) => startSwap(where, m, content, action),
-            swapDetails: (m, content) => (swapDetails = { sender: m.sender, content }),
+            swapDetails: ({ sender, messageId }, content) =>
+                (swapDetails = { sender, messageId, content }),
             claim,
             claiming: (messageId) => $claimsStore.has(messageId),
             vote: (m, content, next) => vote(where, m, content, next),
-            viewVotes: (m, content) => viewVotes(m, content),
+            viewVotes: ({ sender, messageId }, content) =>
+                (votesOf = { sender, messageId, content }),
             voteOnProposal: (m, content, adopt) => voteProposal(m, content, adopt),
             openProposal: (content) => window.open(proposalPage(client, content), "_blank", "noopener"),
             proposalSummary: (content) => (proposalSummary = content),
@@ -1841,26 +1844,29 @@
         }
     }
 
-    // a public poll's who-voted list (never an anonymous poll's: pollVoters), its voters' users
-    // loaded as it opens
-    let votesOf = $state<{ sender: string; content: PollContent }>();
+    // a public poll's who-voted list (never an anonymous poll's: pollVoters), as the votes are now
+    let votesOf = $state.raw<OpenedMessage<PollContent>>();
     const pollVotes = $derived(
         votesOf === undefined
             ? undefined
-            : pollVotesList(votesOf.content, { me, sender: votesOf.sender }, $allUsersStore),
+            : pollVotesList(
+                  contentNow(votesOf, events, thread),
+                  { me, sender: votesOf.sender },
+                  $allUsersStore,
+              ),
     );
+    // its voters' users, loaded as it opens and as votes come in (a string, so that one who can't be
+    // loaded isn't asked for again each time the users change)
+    const votersMissing = $derived(pollVotes?.missing.join());
+    $effect(() => {
+        if (votersMissing) void client.getMissingUsers(votersMissing.split(","));
+    });
 
-    function viewVotes(msg: Message, content: PollContent) {
-        votesOf = { sender: msg.sender, content };
-        const missing = pollVotesList(content, { me, sender: msg.sender }, $allUsersStore).missing;
-        if (missing.length > 0) void client.getMissingUsers(missing);
-    }
+    // a swap offer's details (who took it, its escrow transfers), as it is now
+    let swapDetails = $state.raw<OpenedMessage<P2PSwapContent>>();
 
-    // a swap offer's details (who took it, its escrow transfers)
-    let swapDetails = $state<{ sender: string; content: P2PSwapContent }>();
-
-    function swapDetailsText(sender: string, content: P2PSwapContent) {
-        return swapOfferDetails(sender, content, {
+    function swapDetailsText(opened: OpenedMessage<P2PSwapContent>) {
+        return swapOfferDetails(opened.sender, contentNow(opened, events, thread), {
             registry: $cryptoLookup,
             userName: (userId) => client.displayName($allUsersStore.get(userId)),
             text: (key, values) => $_(key, { values }),
@@ -2469,7 +2475,7 @@
     <PollVotesDialog votes={pollVotes} onClose={() => (votesOf = undefined)} />
 {/if}
 {#if swapDetails !== undefined}
-    {@const details = swapDetailsText(swapDetails.sender, swapDetails.content)}
+    {@const details = swapDetailsText(swapDetails)}
     <SwapDetailsDialog
         title={details.title}
         steps={details.steps}
