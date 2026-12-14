@@ -129,6 +129,7 @@
         i18nKey,
         interpolateNewUi,
         languageMenu,
+        menuLocale,
     } from "@src/i18n/i18n";
     import { toastStore } from "@src/stores/toast";
     import { readImageFile, type CropArea } from "@src/utils/imageCrop";
@@ -757,7 +758,7 @@
     const back = $derived(canGoBack() ? goBack : undefined);
 
     // Appearance's language menu (not spread: see below)
-    const language = $derived(languageMenu($locale));
+    const language = $derived(languageMenu($menuLocale));
 </script>
 
 <!-- each prop on its own: a spread that changes (the streak's clock) would take the dialog back to

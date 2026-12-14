@@ -5,8 +5,9 @@ import {
     type ResourceKey,
 } from "@client";
 import { _, getLocaleFromNavigator, init, locale, register, waitLocale } from "svelte-i18n";
-import { get, writable } from "svelte/store";
+import { derived, get, writable } from "svelte/store";
 import { configKeys } from "@shared";
+import { toastStore } from "../stores/toast";
 import { withEnglishFallback } from "./localeFallback";
 import { interpolateWith } from "./levelWords";
 
@@ -144,26 +145,42 @@ export function getStoredLocale(): string {
     return setDialectIfMatchesBrowserLocale(fromStorage);
 }
 
-// the language last picked: one picked before it may still be loading
-let picked: string | undefined = undefined;
+// the language last picked, until it's loaded: one picked before it may still be loading
+const picked = writable<string | undefined>(undefined);
 
+/**
+ * The locale a language menu shows: the one picked while it loads, then the app's. A menu that
+ * kept a pick that failed to load couldn't have it picked again.
+ */
+export const menuLocale = derived([picked, locale], ([$picked, $locale]) => $picked ?? $locale);
+
+/** Switches the app's language. If it can't be loaded the app stays as it was, and says so. */
 export async function setLocale(code: string): Promise<void> {
     code = setDialectIfMatchesBrowserLocale(code);
-    picked = code;
-
-    localStorage.setItem(configKeys.locale, code);
-
-    if (get(locale) !== code) {
+    picked.set(code);
+    try {
         // Loaded before it's set: while `set` waits for a load, svelte-i18n says it's loading, which
         // takes the whole app down, and any dialog and form that was open with it
         await waitLocale(code);
-        if (picked === code) await locale.set(code);
+    } catch (err) {
+        console.error("Locale failed to load", code, err);
+        // svelte-i18n drops the loaders it tried
+        registerLocaleLoaders();
+        if (get(picked) === code) {
+            picked.set(undefined);
+            toastStore.showFailureToast(i18nKey("bots.miniApp.refusals.unavailable"));
+        }
+        return;
     }
+    if (get(picked) !== code) return;
+    localStorage.setItem(configKeys.locale, code);
+    await locale.set(code);
+    picked.set(undefined);
 }
 
 /**
  * What a menu of the app's languages shows and does (the sign-in dialog's, the web profile's), for
- * the app in `current` (svelte-i18n's locale).
+ * the app in `current` (menuLocale).
  */
 export function languageMenu(current: string | null | undefined): {
     languages: { code: string; name: string }[];

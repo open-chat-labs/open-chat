@@ -77,6 +77,41 @@ test(
     },
 );
 
+// #11063 invariants 1 and 2, in the sign-in dialog's menu and Welcome's
+test("a language that fails to load says so, and can be picked again", async ({ users }) => {
+    const { page, context, tree } = await users.add("a");
+    const french = /\/fr(-[\w-]+\.js|\.json)(\?.*)?$/;
+    await context.route(french, (route) => route.abort());
+    const html = page.locator("html");
+    const menu = page.getByRole("dialog").getByRole("combobox");
+
+    if (tree === "desktop") {
+        await page.goto("/communities");
+        await page.getByRole("button", { name: "Sign in" }).first().click();
+        await page.getByRole("button", { name: "Create an account" }).click();
+    } else {
+        await page.goto("/");
+    }
+    const pickFrench = async () => {
+        if (tree === "desktop") {
+            await menu.selectOption("fr");
+        } else {
+            await page.getByRole("button", { name: /^Language/ }).click();
+            await page.getByRole("radio", { name: /Français/ }).click();
+        }
+    };
+
+    await pickFrench();
+    await expect(page.getByText("Something went wrong. Try again.")).toBeVisible();
+    await expect(html).toHaveAttribute("lang", /^en/);
+    // back on English: picking French again is a change
+    if (tree === "desktop") await expect(menu).toHaveValue("en");
+
+    await context.unroute(french);
+    await pickFrench();
+    await expect(html).toHaveAttribute("lang", "fr");
+});
+
 test("someone new signs up with Internet Identity, and signs back in with it on another device @desktop-only", async ({
     users,
 }) => {
