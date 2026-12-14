@@ -376,7 +376,7 @@ test("USDC to an EVM address asks for that address, amount and the chain picked 
     users,
 }) => {
     const user = await users.signedIn("evm");
-    const { page } = user;
+    const { page, tree } = user;
     await stubMinters(user);
     const address = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
     await openWalletSend(user, "USDC");
@@ -390,13 +390,18 @@ test("USDC to an EVM address asks for that address, amount and the chain picked 
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /^Send 50\.01/ })).toBeHidden();
 
-    await amount.fill("12.34");
+    // the web's field takes USDC's two decimals, mobile's all six: either way the button and the
+    // receipt say all of what's typed, which is what's sent (#11073)
+    const [typed, units] = tree === "mobile" ? ["12.345678", 12_345_678n] : ["12.34", 12_340_000n];
+    const said = new RegExp(`\\b${typed.replace(".", "\\.")} USDC`);
+    await amount.fill(typed);
     await expectNetwork(user, "Ethereum", "3.02 USDC");
     await pickChain(user, "Base", "Ethereum");
     await expectNetwork(user, "Base", "1.02 USDC");
     await expectAddress(user, address);
-    await page.getByRole("button", { name: /^Send 12\.34 USDC/ }).click();
+    await page.getByRole("button", { name: said }).click();
     await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
+    await expect(page.getByText(said).first()).toBeVisible();
 
     expect(await askedWithdrawals(page)).toEqual([
         {
@@ -405,7 +410,7 @@ test("USDC to an EVM address asks for that address, amount and the chain picked 
             tokenSymbol: "USDC",
             chain: "Base",
             address,
-            amount: 12_340_000n,
+            amount: units,
             pin: undefined,
         },
     ]);
