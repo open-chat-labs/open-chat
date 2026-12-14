@@ -36,7 +36,6 @@
         type NameCheck,
     } from "@openchat/ui/src/features/components/GroupSettingsDialog.svelte";
     import { CANCELLED } from "@openchat/ui/src/lib/behaviours/optimistic.svelte";
-    import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import type { GroupSettings } from "@openchat/ui/src/lib/types";
