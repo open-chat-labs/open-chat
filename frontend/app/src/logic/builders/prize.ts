@@ -1,6 +1,7 @@
 // A prize from the composer's Prize builder (both trees): its durations, what it costs, and how
 // it's staged in the composer, as the composer's chip shows it and as the builder edits it again.
 import {
+    formatExactTokens,
     generatePrizes,
     ONE_DAY,
     ONE_HOUR,
@@ -14,14 +15,7 @@ import {
 } from "@client";
 import type { Prize, PrizeDraft } from "@openchat/ui/src/lib/types";
 import type { PrizeConfig, PrizeForm } from "@src/logic/prize/prizeForm.svelte";
-import {
-    nearest,
-    tokenAmount,
-    tokenRef,
-    typedAmount,
-    type TokenFacts,
-    type Translate,
-} from "./payment";
+import { nearest, tokenRef, typedAmount, type TokenFacts, type Translate } from "./payment";
 
 /** A prize's durations, in the builders' order, each with its name (its labels' keys). */
 export const PRIZE_DURATIONS: [ms: number, key: string][] = [
@@ -166,7 +160,7 @@ export function composerPrize(
             : []),
     ];
     const short = t(`ui.prizeBuilderDialog.durations.${key}Short`);
-    const amountText = tokenAmount(content.amount, token);
+    const amountText = formatExactTokens(content.amount, token);
     return {
         token: tokenRef(token),
         amount: content.amount,
@@ -180,8 +174,8 @@ export function composerPrize(
         gates: [],
         rules,
         fee: content.fees,
-        feeText: tokenAmount(content.fees, token),
-        totalText: tokenAmount(content.amount + content.fees, token),
+        feeText: formatExactTokens(content.fees, token),
+        totalText: formatExactTokens(content.amount + content.fees, token),
         summary: [
             t("ui.prizeBuilderDialog.summaryWinners", { count: winners }),
             short,

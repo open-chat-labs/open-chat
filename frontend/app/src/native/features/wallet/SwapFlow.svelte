@@ -12,6 +12,7 @@
     import {
         dexName,
         enhancedCryptoLookup,
+        formatExactTokens,
         formatTokens,
         swapMinimumOut,
         SWAP_SLIPPAGE_PCT,
@@ -123,6 +124,7 @@
         }),
     );
 
+    // for what comes back, an estimate; what's paid is said in full (formatExactTokens)
     const amountOf = (units: bigint, token: EnhancedTokenDetails | undefined) =>
         token === undefined ? "" : `${formatTokens(units, token.decimals)} ${token.symbol}`;
 
@@ -231,7 +233,7 @@
         const f = form;
         const q = quote;
         if (progress.kind !== "form" || f === undefined || q === undefined || pay === undefined || get === undefined || payFace === undefined) return;
-        const payAmount = amountOf(f.inToken.draftAmount, pay);
+        const payAmount = formatExactTokens(f.inToken.draftAmount, pay);
         swapping = {
             pay: payAmount,
             get: amountOf(q.amountOut, get),
@@ -318,7 +320,7 @@
             case "swap":
                 return $_("native.walletFlows.swapFor", {
                     values: {
-                        amount: amountOf(amountUnits(amountText, pay?.decimals ?? 8), pay),
+                        amount: pay === undefined ? "" : formatExactTokens(amountUnits(amountText, pay.decimals), pay),
                         out: quote === undefined ? "" : amountOf(quote.amountOut, get),
                     },
                 });

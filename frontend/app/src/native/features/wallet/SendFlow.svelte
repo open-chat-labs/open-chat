@@ -20,6 +20,7 @@
         currentUserStore,
         directChatUsers,
         enhancedCryptoLookup,
+        formatExactTokens,
         formatTokens,
         LEDGER_CANISTER_CKSOL,
         LEDGER_CANISTER_ICP,
@@ -144,9 +145,7 @@
 
     // all of an amount's figures: it's what's being agreed to and sent (#11073)
     const amountOf = (units: bigint) =>
-        token === undefined
-            ? ""
-            : `${formatTokens(units, token.decimals, undefined, true)} ${token.symbol}`;
+        token === undefined ? "" : formatExactTokens(units, token);
 
     // the amount's line: its value, or what's wrong with it
     const note = $derived.by((): { text: string; warn: boolean } => {

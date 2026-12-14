@@ -6,7 +6,8 @@ import type { User } from "./users";
 // IC. `stubMinters` stands in for them where the page talks to its worker: the tokens, what's held of
 // them and the minters' terms are made up, and a withdrawal is recorded and answered there. It never
 // reaches the worker, so nothing is sent to a canister or a chain. The app's own code, up to the
-// request it gives the worker, is what runs.
+// request it gives the worker, is what runs. A swap is stood in for the same way, by an exchange that
+// quotes 50 USDC for any amount of SOL.
 
 /** The ckSOL ledger, by which the app knows SOL (LEDGER_CANISTER_CKSOL). */
 const CKSOL_LEDGER = "ls5lp-lqaaa-aaaar-qb5oa-cai";
@@ -96,6 +97,19 @@ export async function stubMinters(user: User): Promise<void> {
                         const balance = balances[req.ledger as string];
                         return balance === undefined ? undefined : { response: balance };
                     }
+                    case "canSwap":
+                        return { response: new Set([cksol, usdc]) };
+                    case "getTokenSwaps":
+                        return {
+                            response: {
+                                [req.inputTokenLedger === cksol ? usdc : cksol]: ["icpswap"],
+                            },
+                        };
+                    case "getTokenSwapQuote":
+                        return { response: { kind: "quoted", amountOut: 50_000_000n } };
+                    case "swapTokens":
+                        asked.push({ kind: req.kind, amount: req.amountIn });
+                        return { response: { kind: "success", amountOut: 50_000_000n } };
                     case "withdrawSol":
                     case "withdrawViaOneSec":
                     case "withdrawBtc":
@@ -155,6 +169,7 @@ export async function stubMinters(user: User): Promise<void> {
                                       data.requestKind === "updateRegistry"
                                   ) {
                                       data.response[0].tokenDetails.push(...tokens);
+                                      data.response[0].swapProviders = ["icpswap"];
                                   }
                                   handler(ev);
                               };
@@ -172,15 +187,19 @@ export function askedWithdrawals(page: Page): Promise<AskedWithdrawal[]> {
     );
 }
 
-/** Opens Send from the page of `symbol`, a token the wallet holds. */
-export async function openWalletSend({ page }: User, symbol: string): Promise<void> {
+/** Opens Send, or mobile's Swap, from the page of `symbol`, a token the wallet holds. */
+export async function openWalletSend(
+    { page }: User,
+    symbol: string,
+    flow: "Send" | "Swap" = "Send",
+): Promise<void> {
     await page.goto("/wallet");
     // its row, once its balance is in
     const row = page
         .getByRole("button", { name: new RegExp(`\\b${symbol}\\b.*\\b100\\b`) })
         .first();
     await row.click();
-    await page.getByRole("button", { name: `Send ${symbol}`, exact: true }).click();
+    await page.getByRole("button", { name: `${flow} ${symbol}`, exact: true }).click();
 }
 
 /** In the wallet's Send, gives `address` as where it goes. */

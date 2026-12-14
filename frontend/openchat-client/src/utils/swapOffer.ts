@@ -63,7 +63,7 @@ export function swapOfferConfirmation(
 ): ResourceKey {
     const { totalFees, approvalFee } = swapOfferCosts(token.fee);
     return i18nKey("p2pSwap.confirmSend", {
-        amount: formatTokens(amount + totalFees, token.decimals),
+        amount: formatTokens(amount + totalFees, token.decimals, undefined, true),
         token: token.symbol,
         fees: approvalFee > 0n ? 3 : 2,
     });

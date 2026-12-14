@@ -6,6 +6,8 @@
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 const SWAP_FLOW = { untested: "built: native/features/wallet/SwapFlow.svelte (SwapForm)" };
+// the exchange is stubbed: what's shown is what the app asks for, never that it arrives
+const SWAP_RUN = "Swap says all of what it pays (swap stubbed) @mobile-only";
 const OFFER_BUILDER = {
     untested: "built: native/features/builders/SwapOfferBuilder.svelte (SwapOfferForm)",
 };
@@ -75,7 +77,7 @@ export const rows = [
             "components_mobile/home/wallet/SwapCrypto.svelte:288",
         ],
         desktop: { untested: "the local replica has no exchanges" },
-        mobile: SWAP_FLOW,
+        mobile: SWAP_RUN,
     },
     {
         id: "swap-run",
@@ -85,7 +87,7 @@ export const rows = [
             "components_mobile/home/wallet/SwapCrypto.svelte:397",
         ],
         desktop: { untested: "the local replica has no exchanges" },
-        mobile: SWAP_FLOW,
+        mobile: SWAP_RUN,
     },
     {
         id: "swap-restricted",
