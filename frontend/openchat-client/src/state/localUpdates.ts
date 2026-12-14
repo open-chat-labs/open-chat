@@ -551,6 +551,24 @@ export class GlobalLocalState {
         return addToWritableMap(chat.id, chat, this.#groupChatPreviews, "never");
     }
 
+    // Updates the preview wherever it's held, its own or among its previewed community's channels.
+    // One that's no longer held (joined or closed, say) isn't brought back
+    updateGroupPreview(chat: MultiUserChat): void {
+        if (this.#groupChatPreviews.value.has(chat.id)) this.addGroupPreview(chat);
+        if (chat.kind !== "channel") return;
+        const community = this.getPreviewingCommunity({
+            kind: "community",
+            communityId: chat.id.communityId,
+        });
+        if (community === undefined) return;
+        this.addCommunityPreview({
+            ...community,
+            channels: community.channels.map((c) =>
+                c.id.channelId === chat.id.channelId ? chat : c,
+            ),
+        });
+    }
+
     removeGroupPreview(chatId: ChatIdentifier) {
         removeFromWritableMap(chatId, this.#groupChatPreviews, "never");
     }

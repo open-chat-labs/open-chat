@@ -1,5 +1,5 @@
 import { installBot } from "../fixtures/bots";
-import { expectMessage, PHOTO, sendText } from "../fixtures/messages";
+import { expectConfirmed, expectMessage, PHOTO, sendText } from "../fixtures/messages";
 import {
     createGroupWithRules,
     createPrivateGroup,
@@ -26,6 +26,29 @@ test("someone invited to a private group joins it, and the members see what they
 
     await openGroup(owner, groupId);
     await expectMessage(owner, text);
+});
+
+// #11124: nothing else tells someone who isn't in the group about a message sent to it
+test("a message sent while someone previews a public group shows without a reload", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { b: guest } = pair;
+    const name = `e2e ${Date.now().toString(36)}`;
+    const groupId = await createPublicGroup(owner, name, undefined, true);
+    await openGroup(owner, groupId);
+    const before = `before ${Date.now().toString(36)}`;
+    await sendText(owner, before);
+    await expectConfirmed(owner, before);
+
+    await openGroup(guest, groupId);
+    await expectMessage(guest, before);
+    await expect(guest.page.getByRole("button", { name: /^Join/ }).first()).toBeVisible();
+
+    const during = `during ${Date.now().toString(36)}`;
+    await sendText(owner, during);
+    await expectMessage(guest, during);
 });
 
 // #10579 invariant 1: a member who loads a group they belong to sees it as a member, never as a
