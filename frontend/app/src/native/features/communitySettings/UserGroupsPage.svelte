@@ -68,7 +68,7 @@
         {#if view.kind === "loading"}
             <div class="loading"><Spinner /></div>
         {:else if view.kind === "failed"}
-            <DetailsFailed />
+            <DetailsFailed onRetry={() => client.retryCommunityDetails()} />
         {:else}
             <SettingsGroup>
                 {#each rows as row (row.id)}

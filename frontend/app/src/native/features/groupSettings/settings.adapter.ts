@@ -49,15 +49,18 @@ export function pageTitle(page: GroupSettingsPage, channel: boolean, t: Translat
 
 /**
  * Whether a settings page can make its draft: once the chat is in, and for Rules once its rules
- * are too (they come with its details). A Rules draft made without them would hold the default
- * rules, and saving it would put those in place of the group's.
+ * are too (they come with its details; `failed` if those didn't load). A Rules draft made without
+ * them would hold the default rules, and saving it would put those in place of the group's.
  */
 export function settingsReady(
     page: GroupSettingsPage,
     chat: MultiUserChat | undefined,
     rules: VersionedRules | undefined,
-): boolean {
-    return chat !== undefined && (page !== "rules" || rules !== undefined);
+    detailsFailed: boolean,
+): "ready" | "waiting" | "failed" {
+    if (chat === undefined) return "waiting";
+    if (page !== "rules" || rules !== undefined) return "ready";
+    return detailsFailed ? "failed" : "waiting";
 }
 
 // ── access gates ──

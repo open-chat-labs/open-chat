@@ -9,19 +9,23 @@
     import {
         allChatsStore,
         chatIdentifiersEqual,
+        selectedChatDetailsFailedStore,
         selectedChatRulesStore,
         selectedChatSummaryStore,
         selectedCommunityIdStore,
         type MultiUserChat,
+        type OpenChat,
         type VersionedRules,
     } from "@client";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
+    import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import type { NativeScreen } from "../../router/locations";
     import type { ScreenProps } from "../app/screens";
     import Placeholder from "../app/Placeholder.svelte";
     import { HeldWhileLeaving } from "../conversation/heldWhileLeaving";
     import BotsPage from "../botsSettings/BotsPage.svelte";
+    import DetailsFailed from "../communitySettings/DetailsFailed.svelte";
     import { botLocation } from "@src/logic/bots/botProfile";
     import GroupSettingsEditor from "./GroupSettingsEditor.svelte";
     import { pageTitle, settingsReady } from "./settings.adapter";
@@ -29,6 +33,7 @@
     let { screen, context }: ScreenProps<Extract<NativeScreen, { kind: "group_settings" }>> =
         $props();
 
+    const client = getContext<OpenChat>("client");
     const t = (key: string, values?: Record<string, string | number>) => $_(key, { values });
 
     const selected = $derived(
@@ -56,7 +61,9 @@
     const rules = $derived(heldRules.of(selected, $selectedChatRulesStore));
     // the Rules page's draft is made from them, so it waits for them: made without, it would show
     // the default rules, and saving would put those in place of the group's
-    const ready = $derived(settingsReady(screen.page, chat, rules));
+    const ready = $derived(
+        settingsReady(screen.page, chat, rules, selected && $selectedChatDetailsFailedStore),
+    );
 </script>
 
 <div class="group-settings">
@@ -83,7 +90,12 @@
             root={false}
             back={context.back}
             links={[]} />
-    {:else if ready && chat !== undefined}
+    {:else if ready === "failed"}
+        <NativePageHeader
+            title={pageTitle(screen.page, chat?.kind === "channel", t)}
+            onBack={context.back} />
+        <DetailsFailed onRetry={() => client.retryChatDetails()} />
+    {:else if ready === "ready" && chat !== undefined}
         <GroupSettingsEditor {chat} {rules} page={screen.page} {context} />
     {:else}
         <!-- the chat (for Rules, its rules too) isn't in yet (a moment after a cold start): Back stays -->
