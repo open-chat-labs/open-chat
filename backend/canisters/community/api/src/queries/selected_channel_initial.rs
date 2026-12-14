@@ -2,7 +2,8 @@ use oc_error_codes::OCError;
 use serde::{Deserialize, Serialize};
 use ts_export::ts_export;
 use types::{
-    ChannelId, EventIndex, GroupMember, GroupRole, MessageIndex, TimestampMillis, UserId, VersionedRules, WebhookDetails,
+    ChannelId, EventIndex, GroupMember, GroupRole, MessageIndex, PinnedMessage, TimestampMillis, UserId, VersionedRules,
+    WebhookDetails,
 };
 
 #[ts_export(community, selected_channel_initial)]
@@ -13,8 +14,13 @@ pub struct Args {
     // at 1000) in addition to every owner, admin and moderator. The rest can be got from
     // `channel_members`.
     pub max_members: Option<u32>,
+    // The community's invite code, which lets a non-member of a private community read a channel's
+    // details (and so its rules) before joining
+    pub invite_code: Option<u64>,
 }
 
+// Allow the large size difference because essentially all responses are the large variant anyway
+#[expect(clippy::large_enum_variant)]
 #[ts_export(community, selected_channel_initial)]
 #[derive(Serialize, Deserialize, Debug)]
 pub enum Response {
@@ -42,6 +48,11 @@ pub struct SuccessResult {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<MessageIndex>>", optional)]
     pub pinned_messages: Vec<MessageIndex>,
+    // `pinned_messages` in the order they were pinned, with when and by whom, which replaces it
+    // once clients have moved over to it
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<PinnedMessage>>", optional)]
+    pub pinned_messages2: Vec<PinnedMessage>,
     #[serde(default, skip_serializing_if = "VersionedRules::is_empty")]
     #[ts(as = "Option<VersionedRules>", optional)]
     pub chat_rules: VersionedRules,

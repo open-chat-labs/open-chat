@@ -99,6 +99,8 @@
     import Toast from "../Toast.svelte";
     import AcceptRulesModal from "./AcceptRulesModal.svelte";
     import TermsUpdatedModal from "../TermsUpdatedModal.svelte";
+    import { recoveryEmailPrompt } from "@src/logic/auth/recoveryEmail.svelte";
+    import AddRecoveryEmail from "./profile/AddRecoveryEmail.svelte";
     import GateCheckFailed from "./access/AccessGateCheckFailed.svelte";
     import AccessGateEvaluator from "./access/AccessGateEvaluator.svelte";
     import {
@@ -918,6 +920,14 @@
     <Overlay>
         <TermsUpdatedModal />
     </Overlay>
+{/if}
+
+<!-- A recovery email typed when signing up, for its owner to confirm: asked once, after the
+     sign-up's own dialog has gone -->
+{#if recoveryEmailPrompt.email !== undefined && modal.kind === "none" && $currentUserStore.userId !== ANON_USER_ID}
+    <AddRecoveryEmail
+        email={recoveryEmailPrompt.email}
+        onClose={() => (recoveryEmailPrompt.email = undefined)} />
 {/if}
 
 {#if $rulesAcceptanceStore !== undefined}

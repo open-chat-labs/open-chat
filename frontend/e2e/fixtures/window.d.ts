@@ -13,6 +13,12 @@ declare global {
                     cryptoAccount?: string;
                     diamondStatus?: { kind: string };
                 }>;
+                /** Who the user's own wallet belongs to */
+                OcIdentityPrincipal: string;
+                setPinNumber(
+                    verification: { kind: "no_verification" },
+                    newPin: string,
+                ): Promise<{ kind: string }>;
                 diamondMembershipFees(): Promise<{ token: string; lifetime: bigint }[]>;
                 payForDiamondMembership(
                     ledger: string,
@@ -32,6 +38,10 @@ declare global {
                     candidate: Record<string, unknown>,
                     invitees: string[],
                 ): Promise<{ kind: string; chatId?: GroupId }>;
+                updateGroup(
+                    original: Record<string, unknown>,
+                    candidate: Record<string, unknown>,
+                ): Promise<{ kind: string }>;
                 setSelectedChat(chatId: GroupId, ...rest: unknown[]): Promise<void>;
                 isPreviewing(chatId: GroupId): boolean;
                 reportedMessages(userId: string | undefined): Promise<string>;
@@ -40,8 +50,27 @@ declare global {
                     name: string,
                     avatarUrl: string | undefined,
                 ): Promise<{ id: string; secret: string } | undefined>;
+                exploreBots(
+                    searchTerm: string | undefined,
+                    pageIndex: number,
+                    pageSize: number,
+                    location: GroupId,
+                    excludeInstalled: boolean,
+                ): Promise<{ kind: string; matches?: { id: string; name: string }[] }>;
+                installBot(
+                    location: GroupId,
+                    botId: string,
+                    grantedPermissions: {
+                        command: Record<string, string[]>;
+                        autonomous: undefined;
+                    },
+                ): Promise<boolean>;
                 getBotDefinition(endpoint: string): Promise<{ kind: string }>;
                 registerBot(principal: string, bot: Record<string, unknown>): Promise<boolean>;
+                setPinNumber(
+                    verification: { kind: "no_verification" },
+                    newPin: string,
+                ): Promise<{ kind: string }>;
                 refreshAccountBalance(
                     ledger: string,
                     allowCached?: boolean,
@@ -65,6 +94,8 @@ declare global {
                     content: Record<string, unknown>,
                 ): Promise<{ kind: string }>;
                 setUserAvatar(data: Uint8Array, url: string): Promise<bigint | undefined>;
+                setBlockedInDirectChat(userId: string, blocked: boolean): Promise<unknown>;
+                createAccountLinkingCode(): Promise<{ value: string } | undefined>;
             };
         };
         /** The app's last call to `setSelectedChat`, where a spec records it */

@@ -364,6 +364,24 @@ test("a search for people to invite that fails finds nobody", async () => {
     expect(await searchToInvite(client, "group", "ann")).toEqual([[], []]);
 });
 
+// #11034 invariant 1: only someone who may invite can cancel an invite
+test("an invite is cancelled only for someone who may invite", async () => {
+    const id = { kind: "group_chat", groupId: "bbbbb-bb" };
+    let mayInvite = false;
+    const cancelInvites = vi.fn(async () => true);
+    const members = new MemberManagement(
+        { canInviteUsers: () => mayInvite, cancelInvites } as never,
+        { kind: "group_chat", id } as MultiUserChat,
+    );
+
+    expect(await members.cancelInvite("a")).toMatchObject({ kind: "failed" });
+    expect(cancelInvites).not.toHaveBeenCalled();
+
+    mayInvite = true;
+    expect(await members.cancelInvite("a")).toMatchObject({ kind: "success" });
+    expect(cancelInvites).toHaveBeenCalledWith(id, ["a"]);
+});
+
 // The Invite people screen's Pending is `invited`: the people sent show there as soon as they're
 // sent (the client's own invite puts them among the selected chat's invited users at once, as
 // openchat-client's inviteUsers.spec checks), without waiting for the chat's details to reload
@@ -385,7 +403,7 @@ test("the people sent are among the invited at once, for the page that shows the
             new Set(),
             new Set(),
             new Set(["a"]),
-            new Set(),
+            new Map(),
             new Map(),
             new Map(),
             emptyRules(),

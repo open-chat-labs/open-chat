@@ -39,7 +39,8 @@
             "issuerOrigin": "Issuer origin",
             "issuerOriginPlaceholder": "Enter the issuer origin",
             "label": "Verified credential",
-            "requiredCredential": "Required credential"
+            "requiredCredential": "Required credential",
+            "unavailable": "The \"{credential}\" credential can't be verified at the moment, so this can't be met."
         },
         "diamondGateInfo": "Only users with Diamond membership will be allowed to join",
         "diamondGateInfo2": "In order to join this {level} you are required to have Diamond membership.",
@@ -1216,6 +1217,7 @@
         "failedToClaim": "Sorry we were unable to claim your daily CHIT",
         "hideWhenClaimed": "Hide claim CHIT icon ⚡️ after claiming each day",
         "info": "The longer you maintain your streak the more daily CHIT you can claim!",
+        "memeContestWin": "Meme contest win",
         "settings": "CHIT settings",
         "title": "Maintain your streak",
         "utcInfo": "CHIT streaks and claim windows are represented using UTC so you may find it clearer to view your calendar in UTC rather than your local timezone.",
@@ -1285,6 +1287,7 @@
     "errorEditingMessage": "An unexpected error occurred editing your message",
     "errorLoadingChats": "Unable to load your chats",
     "errorSearchingForUser": "An unexpected error occurred when searching for users",
+    "paymentUnconfirmed": "Couldn't confirm whether the payment went through. Check your balance before trying again",
     "errorSendingMessage": "An unexpected error occurred sending your message",
     "excessiveLinksNote": "Link previews are hidden for messages with more than 5 links.",
     "expand": "Expand",
@@ -1514,6 +1517,24 @@
         "linkIdentity": "Link Identity",
         "linkTwoIdentities": "We are now ready to link the two identities together.",
         "mismatch": "This does not match the principal that you are currently signed in with. Are you sure you used the same authentication provider?",
+        "recoveryEmail": {
+            "add": "Add a recovery email",
+            "another": "Another email address",
+            "confirm": "Confirm your recovery email",
+            "confirmWithPasskey": "Confirm with your passkey",
+            "explain": "A recovery email gets you back into your account if you lose the way you sign in. It isn't in use until you follow the link we email to it.",
+            "followed": "Link followed. Now confirm it's you, the way you signed in.",
+            "later": "Later",
+            "linked": "Your recovery email is confirmed. It can get you back into your account.",
+            "linking": "Confirming your recovery email…",
+            "notSaved": "Your email isn't saved and can't be used to recover your account until it's confirmed. You can add a recovery email at any time from your profile.",
+            "oneMethod": "You have only one way to sign in. Lose it and you lose the account.",
+            "sendAgain": "Send it again",
+            "sent": "We've emailed a link to {email}. Follow it, on any device, to confirm the address is yours.",
+            "taken": "That email already signs in to an OpenChat account, so it can't be added here. You can try a different email address now, or later from your profile.",
+            "takenTitle": "That email is already in use",
+            "tryAnother": "Try another"
+        },
         "proceed": "Proceed",
         "signIn_approver": "Sign in with the identity provider that you are currently using",
         "signIn_initiator": "Sign in with the identity provider that you would like to link to your OpenChat account",
@@ -1939,8 +1960,8 @@
         "enterCode": "Enter the verification code",
         "link_expired": "The link is only valid for 5 minutes and has now expired",
         "link_invalid": "The link is invalid",
-        "success": "Success! You are now signed in",
-        "title": "Sign in with email link"
+        "success": "Link confirmed",
+        "title": "Confirm your email link"
     },
     "makeGroupPrivate": "Make group private",
     "makeGroupPrivateFailed": "Failed to make {level} private",
@@ -1979,6 +2000,7 @@
     "messageDeletedByOpenChatBot": "This message was removed by {username} for breaking a [platform rule]({rules}) on {timestamp}",
     "messages": "Messages",
     "messageUrlCopiedToClipboard": "Message url copied to clipboard!",
+    "maximumAmount": "Maximum: {amount} {symbol}",
     "minimumAmount": "Minimum: {amount} {symbol}",
     "minutes": "Minutes",
     "moderator": "moderator",
@@ -2027,6 +2049,8 @@
             "showToken": "Show",
             "tokenHidden": "{symbol} hidden",
             "tokenShown": "{symbol} shown",
+            "refreshBalances": "Refresh balances",
+            "refreshBalance": "Refresh balance",
             "sendSymbol": "Send {symbol}",
             "receiveSymbol": "Receive {symbol}",
             "swapSymbol": "Swap {symbol}",
@@ -2132,7 +2156,9 @@
                 "firstChat": "Start your first chat",
                 "firstChatSub": "Find someone by name or @username",
                 "chit": "Claim your first CHIT",
-                "chitSub": "Points for showing up every day"
+                "chitSub": "Points for showing up every day",
+                "recovery": "Add a recovery email",
+                "recoverySub": "So you can get back in if you lose your passkey"
             }
         },
         "composer": {
@@ -2297,7 +2323,9 @@
                 "unpinning": "Unpinning message…",
                 "emptyTitle": "No pinned messages",
                 "emptyBody": "Long-press a message in the chat and choose Pin to keep it at the top.",
-                "loadFailed": "Couldn't load the pinned messages"
+                "loadFailed": "Couldn't load the pinned messages",
+                "by": "Pinned by {name}",
+                "byYou": "Pinned by you"
             },
             "latestCall": "Go to latest message. A call is in progress"
         },
@@ -2588,7 +2616,11 @@
                 "sendLink": "Email me a sign-in link",
                 "checkEmail": "Open the link we sent to {email}. Check the code in the email matches:",
                 "noSignIn": "None of the ways you sign in work on this phone. Delete your account on the website instead.",
-                "deleting": "Deleting your account…"
+                "deleting": "Deleting your account…",
+                "recoveryCode": "Enter this code on the page it opens:",
+                "sendAgain": "Send it again",
+                "sendRecoveryLink": "Email me the link",
+                "done": "Done"
             },
             "signOut": {
                 "title": "Sign out?",
@@ -2936,6 +2968,27 @@
             "placeholder": "Search {name}",
             "noResultsHint": "Try another channel name."
         },
+        "botsSettings": {
+            "bots": "Bots",
+            "addBot": "Add a bot",
+            "addWebhook": "Add webhook",
+            "permissions": "Permissions",
+            "removed": "{name} removed",
+            "botOptions": "Options for {name}",
+            "copyUrl": "Copy {name} URL",
+            "urlCopied": "Webhook URL copied",
+            "webhooksHelpGroup": "Anything that can send an HTTP request can post into this group through a webhook. Keep the URL private.",
+            "webhooksHelpChannel": "Anything that can send an HTTP request can post into this channel through a webhook. Keep the URL private.",
+            "noBots": "No bots yet.",
+            "noWebhooks": "No webhooks yet.",
+            "openChat": "Open the chat to manage its bots and webhooks.",
+            "openCommunity": "Open the community to manage its bots.",
+            "loadFailed": "Couldn't load the bots",
+            "noneToAdd": "No bots to add here.",
+            "installed": "{name} installed",
+            "updated": "{name}'s permissions saved",
+            "keepPrivate": "The URL holds a secret: anyone who has it can post here. Keep it private."
+        },
         "communitySettings": {
             "edit": "Edit community",
             "photo": "Community photo",
@@ -2962,6 +3015,9 @@
                 "private": "Private",
                 "add": "Add channel",
                 "none": "You aren't in any of its channels yet."
+            },
+            "rules": {
+                "notSelected": "Open the community to see its rules."
             },
             "userGroups": {
                 "intro": "Members can mention a whole group at once, like @builders.",
@@ -3302,8 +3358,8 @@
             "insuranceBuy": "{count, plural, one {Buy # day} other {Buy # days}} · {amount} CHAT",
             "insuranceBalance": "Balance",
             "insuranceFull": "Fully covered",
+            "insuranceNoStreak": "Start a streak first",
             "insuranceBought": "{count, plural, one {# day of cover added} other {# days of cover added}}",
-            "insurancePinSoon": "Your wallet has a PIN. Buying streak insurance with it comes with the app's PIN screen, which is on its way. Meanwhile you can buy it on oc.app.",
             "challengeSolved": "Challenge solved",
             "solvedIn": "Solved in {time}",
             "nextPuzzle": "Next puzzle in {time}",
@@ -3342,6 +3398,7 @@
             "max": "Max",
             "overBalance": "More than your balance",
             "atLeast": "At least {amount}",
+            "atMost": "At most {amount}",
             "messageOptional": "Message · optional",
             "messagePlaceholder": "Add a note for the chat",
             "message": "Message",
@@ -3358,7 +3415,10 @@
             "sent": "{amount} sent",
             "sentToPerson": "{name} received it and it's in your chat",
             "sentToAddress": "Delivered to the address",
+            "onItsWayToAddress": "On its way to the address",
             "viewInChat": "View in chat",
+            "saveAddress": "Save address",
+            "addressSaved": "Address saved",
             "done": "Done",
             "sendFailed": "The tokens couldn't be sent",
             "sendTo": "Send to",

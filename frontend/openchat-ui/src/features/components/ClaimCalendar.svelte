@@ -4,10 +4,11 @@
      nothing on them. A day is claimed (accent-tinted, its CHIT under it), insured (streak insurance spent), missed,
      today or still to come. Hovering or tapping a claimed or insured day pops up its date, the time it was claimed
      (local or UTC) and what it paid. While today's claim is open (claimable), today offers Claim (onClaim, which it
-     waits on).
+     waits on). The user's other CHIT (events: achievements, referrals, purchases …) counts in its day's and month's
+     CHIT and is listed on its day, under the claim, so a day without a claim pops up too if it has any (TODO(design): the design has claims only).
      layout="card" (the native CHIT screen's): the heading (label) and the month with previous / next above a card; a
      day is a square tile, tapping one picks it (today at first, a past month's last day) and a line under the grid
-     says what happened on it, in place of the popover; under that, the month's CHIT, claims and insured days and the
+     says what happened on it, its events listed under that, in place of the popover; under that, the month's CHIT, claims and insured days and the
      Local / UTC toggle. -->
 <script lang="ts" module>
   /** One day of the CHIT claim history (UTC calendar days). */
@@ -25,6 +26,18 @@
     /** Covered by streak insurance instead of a claim. */
     insured?: boolean;
   }
+
+  /** CHIT earned or spent other than by a claim: an achievement, a referral, a purchase … */
+  export interface ClaimCalendarEvent {
+    /** YYYY-MM-DD, as a ClaimDay's. */
+    day: string;
+    /** What it was for (text, in the user's language). */
+    label: string;
+    /** The CHIT earned, or spent (below 0). */
+    amount: number;
+    /** When, ms epoch. */
+    at: number;
+  }
 </script>
 
 <script lang="ts">
@@ -35,6 +48,8 @@
   interface Props {
     /** Claim history (any order). */
     claimHistory?: ClaimDay[];
+    /** The user's CHIT besides the claims, listed on its days in the order given. */
+    events?: ClaimCalendarEvent[];
     /** "Today", ms epoch; defaults to now. */
     today?: number;
     /** When the account was created, ms epoch: the calendar doesn't page back before it, nor count days before it as
@@ -61,6 +76,7 @@
 
   let {
     claimHistory = [],
+    events = [],
     today: todayProp,
     joined: joinedProp,
     claimable = false,
@@ -74,6 +90,7 @@
   }: Props = $props();
 
   const t = useT();
+  const popId = $props.id();
   const i18n = getI18n();
 
   const DAY = 86_400_000;
@@ -113,13 +130,24 @@
   const JOINED_DAY = $derived(joinedProp === undefined ? 0 : dayStart(joinedProp));
   const hist = $derived(Object.fromEntries(claimHistory.map((c) => [c.day, c])) as Record<string, ClaimDay>);
 
+  const eventsByDay = $derived.by(() => {
+    const byDay: Record<string, ClaimCalendarEvent[]> = {};
+    for (const event of events) (byDay[event.day] ??= []).push(event);
+    return byDay;
+  });
+  const eventTime = (at: number) => hhmm(Math.floor((at % DAY) / 60_000) + (utc ? 0 : localOffset(at)));
+  const signed = (amount: number) => t(amount < 0 ? 'ui.claimCalendar.chitAmount' : 'ui.claimCalendar.claimedShort', { amount: fmt(amount) });
+
   type Cell = {
     key: string;
     day: number;
     kind: 'outside' | 'claim' | 'future' | 'insured' | 'claimed' | 'missed';
     today: boolean;
+    /** The day's CHIT, its events' with the claim's. */
     amount?: number;
+    events?: ClaimCalendarEvent[];
     col: number;
+    row: number;
     head?: string;
     lines?: { text: string; tone: 'ink' | 'chit' | 'online' | 'muted' }[];
     title?: string;
@@ -145,10 +173,10 @@
     const cells: Cell[] = [];
     let chit = 0, claimed = 0, insured = 0;
     for (let i = 0; i < 42; i++) {
-      const ts = start + i * DAY, date = new Date(ts), d = date.getUTCDate(), col = i % 7, key = dayKey(ts);
+      const ts = start + i * DAY, date = new Date(ts), d = date.getUTCDate(), col = i % 7, row = Math.floor(i / 7), key = dayKey(ts);
       const isToday = ts === TODAY;
       if (date.getUTCMonth() !== mo) {
-        cells.push({ key, day: d, kind: 'outside', today: false, col });
+        cells.push({ key, day: d, kind: 'outside', today: false, col, row });
         continue;
       }
       const rec = hist[key];
@@ -160,11 +188,12 @@
           kind: 'claim',
           today: true,
           col,
+          row,
           title: t('ui.claimCalendar.claimToday'),
           info: { text: infoLine(ts, t('ui.claimCalendar.readyToClaim')), tone: 'chit' },
         });
       // after today, or before the account was made: nothing to claim, nothing missed
-      else if (ts > TODAY || ts < JOINED_DAY) cells.push({ key, day: d, kind: 'future', today: isToday, col, info: { text: infoLine(ts), tone: 'muted' } });
+      else if (ts > TODAY || ts < JOINED_DAY) cells.push({ key, day: d, kind: 'future', today: isToday, col, row, info: { text: infoLine(ts), tone: 'muted' } });
       else if (rec?.insured) {
         insured++;
         cells.push({
@@ -173,6 +202,7 @@
           kind: 'insured',
           today: isToday,
           col,
+          row,
           head,
           lines: [
             { text: t('ui.claimCalendar.insured'), tone: 'online' },
@@ -196,6 +226,7 @@
           today: isToday,
           amount: rec.amount,
           col,
+          row,
           head,
           lines: [
             ...(time ? [{ text: t('ui.claimCalendar.claimedAt', { time }), tone: 'ink' as const }] : []),
@@ -218,9 +249,22 @@
           kind: 'missed',
           today: isToday,
           col,
+          row,
           title: t('ui.claimCalendar.notClaimed', { day: d, month: dateFmt({ month: 'short' }, ts) }),
           info: { text: infoLine(ts, t('ui.claimCalendar.notClaimedInfo')), tone: 'muted' },
         });
+      const dayEvents = eventsByDay[key];
+      if (dayEvents) {
+        const cell = cells[cells.length - 1];
+        const sum = dayEvents.reduce((n, e) => n + e.amount, 0);
+        chit += sum;
+        cell.events = dayEvents;
+        cell.amount = (cell.amount ?? 0) + sum;
+        // a day with nothing else to say pops up for them, headed by its date
+        cell.head = head;
+        cell.lines ??= [];
+        if (cell.kind === 'missed') cell.title = undefined;
+      }
     }
     // layout "card": picked at first, today in today's month and the last day in a past one
     const lastDay = view === total ? dayKey(TODAY) : dayKey(Date.UTC(y, mo + 1, 0));
@@ -237,8 +281,12 @@
     };
   });
 
+  // with events a popover can be long: it opens down from a top row, or where it wouldn't fit above, so what's above the
+  // calendar can't cut it off (what's below scrolls); today's Claim has its tooltip above
+  const opensBelow = (cell: Cell) => cell.events !== undefined && (cell.row < 3 || cell.events.length > 8 || cell.kind === 'claim');
+
   const pickedKey = $derived(picked ?? calendar.lastDay);
-  const pickedInfo = $derived(calendar.cells.find((c) => c.key === pickedKey)?.info);
+  const pickedCell = $derived(calendar.cells.find((c) => c.key === pickedKey));
 
   // layout "card": a tap on today's Claim claims it, any other day it picks
   function pick(cell: Cell) {
@@ -264,19 +312,32 @@
   }
 </script>
 
+{#snippet eventList(list: ClaimCalendarEvent[])}
+  <span class="events">
+    {#each list as event}
+      <span class="event">
+        <span class="event-time">{eventTime(event.at)}</span>
+        <span class="event-label">{event.label}</span>
+        <span class="event-amount" class:spent={event.amount < 0}>{signed(event.amount)}</span>
+      </span>
+    {/each}
+  </span>
+{/snippet}
+
 {#snippet dayInner(cell: Cell)}
   <span class="day-num">{cell.day}</span>
   <span class="day-amount"
     >{#if cell.kind === 'insured'}<span class="day-shield"></span>{/if}{cell.kind === 'claim'
       ? t(claiming ? 'ui.claimCalendar.claiming' : 'ui.claimCalendar.claim')
-      : cell.kind === 'claimed'
-        ? fmt(cell.amount ?? 0)
+      : cell.amount != null
+        ? fmt(cell.amount)
         : ''}</span
   >
   {#if cell.lines && openDay === cell.key}
-    <div class="pop" class:start={cell.col === 0} class:end={cell.col === 6} role="tooltip">
+    <div id="{popId}-{cell.key}" class="pop" class:start={cell.col === 0} class:end={cell.col === 6} class:below={opensBelow(cell)} role="tooltip">
       <span class="pop-head">{cell.head}</span>
       {#each cell.lines as line}<span class="pop-line {line.tone}">{line.text}</span>{/each}
+      {#if cell.events}{@render eventList(cell.events)}{/if}
     </div>
   {/if}
 {/snippet}
@@ -332,17 +393,20 @@
               ><span class="tile-num">{cell.day}</span><span class="tile-sub"
                 >{cell.kind === 'claim'
                   ? t(claiming ? 'ui.claimCalendar.claiming' : 'ui.claimCalendar.claim')
-                  : cell.kind === 'claimed'
-                    ? fmt(cell.amount ?? 0)
-                    : cell.kind === 'insured'
-                      ? '✓'
+                  : cell.kind === 'insured'
+                    ? '✓'
+                    : cell.amount != null
+                      ? fmt(cell.amount)
                       : ''}</span
               ></button
             >
           {/if}
         {/each}
       </div>
-      <div class="card-info {pickedInfo?.tone ?? 'muted'}" aria-live="polite">{pickedInfo?.text ?? ''}</div>
+      <div class="card-info {pickedCell?.info?.tone ?? 'muted'}" aria-live="polite">
+        <span>{pickedCell?.info?.text ?? ''}</span>
+        {#if pickedCell?.events}{@render eventList(pickedCell.events)}{/if}
+      </div>
       <div class="card-foot">
         <span
           ><Translate key="ui.claimCalendar.chitAmount"
@@ -410,11 +474,12 @@
             class:claiming={cell.kind === 'claim' && claiming}
             onpointerdown={(e) => (lastPointer = e.pointerType)}
             onclick={cell.kind === 'claim' ? claim : (e) => tapped(e, cell.key)}
-            onpointerenter={cell.lines ? (e) => e.pointerType === 'mouse' && (openDay = cell.key) : undefined}
-            onpointerleave={cell.lines ? (e) => e.pointerType === 'mouse' && openDay === cell.key && (openDay = null) : undefined}
-            onblur={cell.lines ? () => openDay === cell.key && (openDay = null) : undefined}
+            onpointerenter={(e) => e.pointerType === 'mouse' && (openDay = cell.key)}
+            onpointerleave={(e) => e.pointerType === 'mouse' && openDay === cell.key && (openDay = null)}
+            onblur={() => openDay === cell.key && (openDay = null)}
             aria-label={cell.title ?? cell.head}
             aria-expanded={cell.lines ? openDay === cell.key : undefined}
+            aria-describedby={cell.lines && openDay === cell.key ? `${popId}-${cell.key}` : undefined}
             aria-disabled={cell.kind === 'claim' && claiming ? true : undefined}
             title={cell.title}>{@render dayInner(cell)}</button
           >
@@ -618,6 +683,10 @@
     --day-ink: var(--ink-3);
   }
 
+  button.day.missed {
+    cursor: pointer;
+  }
+
   .day.insured {
     --day-ink: var(--ink);
     --day-amount: var(--status-online);
@@ -663,7 +732,7 @@
     inset-inline-start: 50%;
     transform: translateX(-50%);
     width: max-content;
-    max-width: 240px;
+    max-width: 300px;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -675,6 +744,46 @@
       0 12px 32px rgba(0, 0, 0, 0.5);
     pointer-events: none;
     text-align: start;
+  }
+
+  .pop.below {
+    bottom: auto;
+    top: calc(100% + 6px);
+  }
+
+  .events {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font: var(--weight-medium) 11.5px/1.3 var(--font-sans);
+  }
+
+  .event {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .event-time {
+    flex: none;
+    font-family: var(--font-mono);
+    color: var(--ink-3);
+  }
+
+  .event-label {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+  }
+
+  .event-amount {
+    flex: none;
+    color: var(--status-chit);
+
+    &.spent {
+      color: var(--ink-3);
+    }
   }
 
   .pop.start {
@@ -867,7 +976,9 @@
 
   .card-info {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
     min-height: 40px;
     padding: 8px 10px;
     box-sizing: border-box;
@@ -889,6 +1000,10 @@
 
     &.muted {
       color: var(--ink-3);
+    }
+
+    .events {
+      font: var(--weight-medium) text-size(12.5px) / 1.35 var(--font-sans);
     }
   }
 

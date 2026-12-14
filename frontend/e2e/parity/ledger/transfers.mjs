@@ -4,12 +4,13 @@
 // their own. Which message types a member may send is in the permissions ledger. Legacy refs are
 // under frontend/app/src.
 
-const DM = "ICP sent in a direct chat reaches the other person's wallet @desktop-only";
+const DM = "ICP sent in a direct chat reaches the other person's wallet";
+const THREAD =
+    "ICP sent to a group member from a thread reaches their wallet, in the thread @mobile-only";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
-// native N9 builds the "+" builders; until then Send crypto pushes a screen with nothing in it
-const NO_BUILDER = "Send crypto opens a placeholder until N9 (#10376)";
+const BUILDER = { untested: "built: native/features/builders/SendCryptoBuilder.svelte" };
 
 export const rows = [
     {
@@ -20,7 +21,7 @@ export const rows = [
             "components_mobile/home/CustomMessageTrigger.svelte:215",
         ],
         desktop: DM,
-        mobile: { missing: NO_BUILDER },
+        mobile: DM,
     },
     {
         id: "transfer-dm",
@@ -30,7 +31,7 @@ export const rows = [
             "components_mobile/home/CryptoTransferBuilder.svelte:41",
         ],
         desktop: DM,
-        mobile: { missing: NO_BUILDER },
+        mobile: DM,
     },
     {
         id: "transfer-group",
@@ -42,7 +43,7 @@ export const rows = [
             "logic/cryptoTransfer/cryptoTransferForm.svelte.ts:21",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_BUILDER },
+        mobile: THREAD,
     },
     {
         id: "transfer-token",
@@ -52,8 +53,8 @@ export const rows = [
             "components_mobile/home/CryptoTransferBuilder.svelte:64",
             "components/home/CurrentChat.svelte:198",
         ],
-        desktop: { untested: "not yet (offers only tokens held, one per symbol, #10813, #10812)" },
-        mobile: { missing: NO_BUILDER },
+        desktop: { missing: "#11013" },
+        mobile: BUILDER,
     },
     {
         id: "transfer-limits",
@@ -65,7 +66,7 @@ export const rows = [
             "logic/wallet/transferForm.svelte.ts:108",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_BUILDER },
+        mobile: BUILDER,
     },
     {
         id: "transfer-warning",
@@ -75,21 +76,23 @@ export const rows = [
             untested:
                 "not yet (a note in the dialog, no Confirm step: the old desktop asked to confirm)",
         },
-        mobile: { missing: NO_BUILDER },
+        mobile: BUILDER,
     },
     {
         id: "transfer-caption",
         capability: "Add a message to the transfer",
         legacy: ["components/home/CryptoTransferBuilder.svelte:195"],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_BUILDER },
+        mobile: {
+            untested: "built: the composer's text is its caption (logic/composer sendComposed)",
+        },
     },
     {
         id: "transfer-top-up",
         capability: "Holding none of the token, Send crypto shows where to deposit it",
         legacy: ["components/home/CryptoTransferBuilder.svelte:162"],
-        desktop: { missing: "with no token held the dialog lists none (#10813)" },
-        mobile: { missing: NO_BUILDER },
+        desktop: { untested: "built: web/features/builders/NoTokensDialog.svelte (Receive)" },
+        mobile: { untested: "built: native/features/builders/NoTokens.svelte (Receive)" },
     },
     {
         id: "transfer-external-wallet",
@@ -98,8 +101,8 @@ export const rows = [
             "components/home/CryptoTransferBuilder.svelte:140",
             "components_mobile/home/CryptoTransferBuilder.svelte:73",
         ],
-        desktop: { missing: "pays from the OpenChat wallet only; no design (GAPS.md)" },
-        mobile: { missing: NO_BUILDER },
+        desktop: { missing: "#10978" },
+        mobile: { missing: "#10978" },
     },
     {
         id: "transfer-shown",
@@ -119,8 +122,9 @@ export const rows = [
             "components/home/CryptoTransferBuilder.svelte:100",
             "components_mobile/home/CryptoTransferBuilder.svelte:101",
         ],
-        desktop: { untested: "not yet (needs a send made to fail)" },
-        mobile: { missing: NO_BUILDER },
+        ...both(
+            "a transfer refused for a wrong PIN says so, and stays in the composer to send again",
+        ),
     },
     {
         id: "transfer-crypto-command",
@@ -129,10 +133,7 @@ export const rows = [
             "components/home/CurrentChat.svelte:196",
             "components_mobile/home/CurrentChat.svelte:144",
         ],
-        desktop: {
-            missing: "/crypto opens the dialog empty (decided 2026-11-19; difference to record)",
-        },
-        mobile: { missing: NO_BUILDER },
+        ...both({ missing: "#11013" }),
     },
     {
         id: "transfer-thread",
@@ -142,6 +143,6 @@ export const rows = [
             "components_mobile/home/thread/Thread.svelte:306",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_BUILDER },
+        mobile: THREAD,
     },
 ];

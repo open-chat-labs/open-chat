@@ -50,6 +50,15 @@ function markerOffset(ms: number, here: number): number | undefined {
         .reduce((best, o) => (Math.abs(o - here) < Math.abs(best - here) ? o : best));
 }
 
+/** Whether a CHIT event is a day's claim, or what kept the day without one: the calendar's days. */
+export function isClaimEvent(kind: ChitEvent["reason"]["kind"]): boolean {
+    return kind === "daily_claim" || isMarker(kind);
+}
+
+function isMarker(kind: ChitEvent["reason"]["kind"]): boolean {
+    return kind === "daily_claim_reinstated" || kind === "streak_insurance_claim";
+}
+
 type DayEvent = { kind: ChitEvent["reason"]["kind"]; ms: number; amount: number };
 
 /**
@@ -73,11 +82,9 @@ export function claimDays(
     events: ChitEvent[],
     offsetMinutes: OffsetMinutes = browserOffset,
 ): ClaimDay[] {
-    const isMarker = (kind: ChitEvent["reason"]["kind"]) =>
-        kind === "daily_claim_reinstated" || kind === "streak_insurance_claim";
     const items = [...events]
         .sort((a, b) => (a.timestamp < b.timestamp ? -1 : 1))
-        .filter(({ reason }) => reason.kind === "daily_claim" || isMarker(reason.kind))
+        .filter(({ reason }) => isClaimEvent(reason.kind))
         .map(({ reason, timestamp, amount }) => {
             const kind = reason.kind;
             const ms = Number(timestamp);

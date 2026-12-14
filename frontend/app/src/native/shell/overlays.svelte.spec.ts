@@ -1,5 +1,5 @@
 import { flushSync } from "svelte";
-import { Overlays, useOverlay } from "./overlays.svelte";
+import { Overlays, useOverlay, useOverlayIn } from "./overlays.svelte";
 
 describe("what's open over the screens", () => {
     test("closes the one opened last first", () => {
@@ -74,5 +74,29 @@ describe("what's open over the screens", () => {
         flushSync();
         cleanup();
         expect(overlays.any).toBe(false);
+    });
+
+    // Invariant 4 (#11047): nothing that isn't on screen takes a back press
+    test("closes one as the part of the screen it's in goes, and back isn't used up", () => {
+        const overlays = new Overlays();
+        const sheet = $state({ open: true, composer: true });
+        const cleanup = $effect.root(() => {
+            useOverlayIn(
+                overlays,
+                () => sheet.composer,
+                () => sheet.open,
+                () => (sheet.open = false),
+            );
+        });
+        flushSync();
+        expect(overlays.any).toBe(true);
+        sheet.composer = false;
+        flushSync();
+        expect(overlays.closeTop()).toBe(false);
+        // the composer back, the sheet stays closed
+        sheet.composer = true;
+        flushSync();
+        expect(sheet.open).toBe(false);
+        cleanup();
     });
 });

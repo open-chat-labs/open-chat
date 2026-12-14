@@ -1,5 +1,6 @@
 import {
     FIND_MEMBERS_DELAY_MS,
+    pinNumberFailureStore,
     ScreenWidth,
     type AttachmentContent,
     type ChatSummary,
@@ -496,6 +497,22 @@ describe("sending what the composer holds", () => {
                 await sendComposed(client({ kind }), chat, { chatId: chat.id }, "hi", none, all),
             ).toEqual({ kind: "declined" });
         }
+    });
+
+    // #11026
+    test("says why a payment was refused for its PIN, and that one unconfirmed may have gone", async () => {
+        pinNumberFailureStore.set({ kind: "pin_incorrect", nextRetryAt: 0n });
+        const send = (kind: "pin_failed" | "payment_unconfirmed") =>
+            sendComposed(client({ kind }), chat, { chatId: chat.id }, "hi", none, all);
+        expect(await send("pin_failed")).toMatchObject({
+            kind: "refused",
+            notice: { key: "pinNumber.pinIncorrect" },
+        });
+        expect(await send("payment_unconfirmed")).toMatchObject({
+            kind: "posted",
+            notice: { key: "paymentUnconfirmed" },
+        });
+        pinNumberFailureStore.set(undefined);
     });
 
     test("a GIF picked and attached goes with Send, the text its caption, to the chat or thread", async () => {

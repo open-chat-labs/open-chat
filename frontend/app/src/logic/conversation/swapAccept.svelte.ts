@@ -13,7 +13,7 @@ export type SwapAcceptFunds = "checking" | "short" | "covered" | "unknown";
 export class SwapAcceptCheck {
     #client: Pick<OpenChat, "refreshAccountBalance">;
     #ledger: string;
-    readonly cost: { fees: bigint; total: bigint };
+    readonly cost: ReturnType<typeof swapAcceptCost>;
     funds = $state<SwapAcceptFunds>("checking");
 
     /** `amount` and `fee` are the offer's token1's, on `ledger`. */

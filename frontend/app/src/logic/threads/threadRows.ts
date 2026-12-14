@@ -65,6 +65,7 @@ export type ThreadListRow = {
     selected?: boolean;
     onOpen?: () => void;
     menu?: MenuItem[];
+    onLongPress?: (row: HTMLElement) => void;
 };
 
 /** A chat's threads in the list (ThreadList's `groups`). */
@@ -96,14 +97,25 @@ export type ThreadListContext = Pick<
     chatAvatar?: (chat: ChatSummary) => string | undefined;
     /** A thread's row menu, given its unread replies; without it the rows have none. */
     menu?: (thread: ThreadPreview, unread: number) => MenuItem[];
+    /** A thread's row held down (the native list's menu), given its unread replies. */
+    longPress?: (thread: ThreadPreview, unread: number, row: HTMLElement) => void;
 };
+
+/** What a thread's row menu can do. */
+export type ThreadRowAction = "mark_read" | "unfollow";
+
+/** A thread's row menu, in the web's list and the native one: mark read only with unread replies. */
+export function threadRowMenu(unread: number): ThreadRowAction[] {
+    return unread > 0 ? ["mark_read", "unfollow"] : ["unfollow"];
+}
 
 // a group's or channel's mark: the design's rounded square
 const CHAT_RADIUS = "11px";
 
 /**
  * The threads the list shows, each with its chat: those whose chat is a group or channel still in
- * the list (`chat`). A thread whose chat isn't (left since) isn't listed.
+ * the list (`chat`), and still followed there. A thread just unfollowed isn't listed, though its
+ * preview is there until the previews are loaded again.
  */
 export function listedThreads(
     threads: readonly ThreadPreview[],
@@ -112,7 +124,9 @@ export function listedThreads(
     const listed: { thread: ThreadPreview; chat: MultiUserChat }[] = [];
     for (const thread of threads) {
         const c = chat(thread.chatId);
-        if (c !== undefined && c.kind !== "direct_chat") listed.push({ thread, chat: c });
+        if (c === undefined || c.kind === "direct_chat") continue;
+        if (followedThread(c, thread.rootMessage.event.messageIndex) === undefined) continue;
+        listed.push({ thread, chat: c });
     }
     return listed;
 }
@@ -137,14 +151,14 @@ export function markListedThreadsRead(
 /**
  * The followed threads, a group per chat in the order their threads come (`client.threadPreviews`
  * orders them), each thread its root (who wrote it, when, its text with its mentions as the @names
- * typed) with its reply count and unread replies. A thread whose chat isn't in the list (left
- * since) isn't shown.
+ * typed) with its reply count and unread replies. Only those still listed show (`listedThreads`).
  */
 export function threadListGroups(
     threads: ThreadPreview[],
     ctx: ThreadListContext,
 ): ThreadListGroup[] {
     const groups = new Map<string, ThreadListGroup>();
+    const longPress = ctx.longPress;
     for (const { thread, chat } of listedThreads(threads, ctx.chat)) {
         const key = chatIdentifierToString(chat.id);
         let group = groups.get(key);
@@ -170,6 +184,8 @@ export function threadListGroups(
             selected: ctx.selected(thread),
             onOpen: () => ctx.open(thread),
             menu: ctx.menu?.(thread, unread),
+            onLongPress:
+                longPress === undefined ? undefined : (row) => longPress(thread, unread, row),
         });
     }
     return [...groups.values()];

@@ -39,7 +39,8 @@
             "issuerOrigin": "Pochodzenie emitenta",
             "issuerOriginPlaceholder": "Wprowadź pochodzenie emitenta",
             "label": "Zweryfikowane dane uwierzytelniające",
-            "requiredCredential": "Wymagane poświadczenie"
+            "requiredCredential": "Wymagane poświadczenie",
+            "unavailable": "Obecnie nie można zweryfikować poświadczenia „{credential}”, więc tego wymogu nie da się spełnić."
         },
         "diamondGateInfo": "Tylko użytkownicy z członkostwem Diamentowym będą mogli dołączyć",
         "diamondGateInfo2": "Aby dołączyć do tego {level}, musisz mieć członkostwo Diamentowe.",
@@ -1243,6 +1244,7 @@
         "failedToClaim": "Przepraszamy, nie udało nam się odebrać Twojego dziennego CHIT",
         "hideWhenClaimed": "Ukryj ikonę CHIT ⚡️ po odebraniu każdego dnia",
         "info": "Im dłużej utrzymasz swoją passę, tym więcej codziennych CHITów możesz odebrać!",
+        "memeContestWin": "Wygrany konkurs memów",
         "settings": "Ustawienia CHIT",
         "title": "Utrzymaj swoją passę",
         "utcInfo": "Smugi CHIT i okna roszczeń są reprezentowane przy użyciu czasu UTC, dzięki czemu przeglądanie kalendarza w formacie UTC może być wyraźniejsze, a nie lokalnej strefy czasowej.",
@@ -1312,6 +1314,7 @@
     "errorEditingMessage": "Wystąpił nieoczekiwany błąd podczas edytowania Twojej wiadomości",
     "errorLoadingChats": "Nie można wczytać Twoich czatów",
     "errorSearchingForUser": "Wystąpił nieoczekiwany błąd podczas wyszukiwania użytkowników",
+    "paymentUnconfirmed": "Nie udało się potwierdzić, czy płatność została zrealizowana. Sprawdź saldo, zanim spróbujesz ponownie",
     "errorSendingMessage": "Wystąpił nieoczekiwany błąd podczas wysyłania Twojej wiadomości",
     "excessiveLinksNote": "Podgląd linków jest ukryty w przypadku wiadomości zawierających więcej niż 5 linków.",
     "expand": "Zwiększać",
@@ -1540,6 +1543,24 @@
         "linkIdentity": "Tożsamość łącza",
         "linkTwoIdentities": "Jesteśmy teraz gotowi połączyć ze sobą obie tożsamości.",
         "mismatch": "To nie jest zgodne z podmiotem zabezpieczeń, za pomocą którego jesteś aktualnie zalogowany. Czy na pewno korzystałeś z usług tego samego dostawcy uwierzytelniania?",
+        "recoveryEmail": {
+            "add": "Dodaj e-mail odzyskiwania",
+            "another": "Inny adres e-mail",
+            "confirm": "Potwierdź e-mail odzyskiwania",
+            "confirmWithPasskey": "Potwierdź kluczem dostępu",
+            "explain": "E-mail odzyskiwania pozwala wrócić na konto, jeśli stracisz swój sposób logowania. Zacznie działać dopiero, gdy otworzysz link, który na niego wyślemy.",
+            "followed": "Link otwarty. Teraz potwierdź, że to ty, tak samo jak przy logowaniu.",
+            "later": "Później",
+            "linked": "Twój e-mail odzyskiwania jest potwierdzony. Pozwoli ci wrócić na konto.",
+            "linking": "Potwierdzanie e-maila do odzyskiwania…",
+            "notSaved": "Twój e-mail nie jest zapisany i nie może posłużyć do odzyskania konta, dopóki go nie potwierdzisz. E-mail do odzyskiwania możesz dodać w dowolnej chwili w swoim profilu.",
+            "oneMethod": "Masz tylko jeden sposób logowania. Jeśli go stracisz, stracisz konto.",
+            "sendAgain": "Wyślij ponownie",
+            "sent": "Wysłaliśmy link na {email}. Otwórz go na dowolnym urządzeniu, aby potwierdzić, że adres należy do ciebie.",
+            "taken": "Ten e-mail służy już do logowania na konto OpenChat, więc nie można go tu dodać. Możesz spróbować innego adresu teraz albo później w swoim profilu.",
+            "takenTitle": "Ten e-mail jest już używany",
+            "tryAnother": "Spróbuj innego"
+        },
         "proceed": "Przystępować",
         "signIn_approver": "Zaloguj się przy użyciu aktualnie używanego dostawcy tożsamości",
         "signIn_initiator": "Zaloguj się przy użyciu dostawcy tożsamości, którego chcesz połączyć ze swoim kontem OpenChat",
@@ -1955,8 +1976,8 @@
         "enterCode": "Wpisz kod weryfikacyjny",
         "link_expired": "Link jest ważny tylko przez 5 minut i już wygasł",
         "link_invalid": "Link jest nieprawidłowy",
-        "success": "Powodzenie! Jesteś teraz zalogowany",
-        "title": "Zaloguj się za pomocą łącza e-mail"
+        "success": "Link potwierdzony",
+        "title": "Potwierdź link z e-maila"
     },
     "makeGroupPrivate": "Ustaw grupę jako prywatną",
     "makeGroupPrivateFailed": "Nie udało się ustawić domeny {level} jako prywatnej",
@@ -1995,6 +2016,7 @@
     "messageDeletedByOpenChatBot": "Ta wiadomość została najpierw zgłoszona przez użytkownika OpenChat, następnie wysłana do [Modclub]({modclub}), gdzie zdecydowano, że wiadomość złamała [zasadę platformy]({rules}), a ostatecznie usunięta przez {username} w dniu {xyz }",
     "messages": "Wiadomości",
     "messageUrlCopiedToClipboard": "Adres URL wiadomości skopiowany do schowka!",
+    "maximumAmount": "Maksimum: {amount} {symbol}",
     "minimumAmount": "Minimum: {amount} {symbol}",
     "minutes": "Minuty",
     "moderationReport": {
@@ -2119,6 +2141,8 @@
             "showToken": "Pokaż",
             "tokenHidden": "Ukryto {symbol}",
             "tokenShown": "Pokazano {symbol}",
+            "refreshBalances": "Odśwież salda",
+            "refreshBalance": "Odśwież saldo",
             "sendSymbol": "Wyślij {symbol}",
             "receiveSymbol": "Odbierz {symbol}",
             "swapSymbol": "Wymień {symbol}",
@@ -2224,7 +2248,9 @@
                 "firstChat": "Rozpocznij pierwszy czat",
                 "firstChatSub": "Znajdź kogoś po imieniu lub @nazwie użytkownika",
                 "chit": "Odbierz swój pierwszy CHIT",
-                "chitSub": "Punkty za codzienne wizyty"
+                "chitSub": "Punkty za codzienne wizyty",
+                "recovery": "Dodaj e-mail odzyskiwania",
+                "recoverySub": "Żeby wrócić na konto, jeśli stracisz klucz dostępu"
             }
         },
         "composer": {
@@ -2389,7 +2415,9 @@
                 "unpinning": "Odpinanie wiadomości…",
                 "emptyTitle": "Brak przypiętych wiadomości",
                 "emptyBody": "Przytrzymaj wiadomość w czacie i wybierz Przypnij, aby została na górze.",
-                "loadFailed": "Nie udało się wczytać przypiętych wiadomości"
+                "loadFailed": "Nie udało się wczytać przypiętych wiadomości",
+                "by": "Przypięte przez {name}",
+                "byYou": "Przypięte przez Ciebie"
             },
             "latestCall": "Przejdź do ostatniej wiadomości. Trwa rozmowa"
         },
@@ -2680,7 +2708,11 @@
                 "sendLink": "Wyślij mi link do logowania",
                 "checkEmail": "Otwórz link, który wysłaliśmy na {email}. Sprawdź, czy kod w e-mailu się zgadza:",
                 "noSignIn": "Żaden z twoich sposobów logowania nie działa na tym telefonie. Usuń konto na stronie internetowej.",
-                "deleting": "Usuwanie konta…"
+                "deleting": "Usuwanie konta…",
+                "recoveryCode": "Wpisz ten kod na stronie, która się otworzy:",
+                "sendAgain": "Wyślij ponownie",
+                "sendRecoveryLink": "Wyślij mi link",
+                "done": "Gotowe"
             },
             "signOut": {
                 "title": "Wylogować się?",
@@ -3028,6 +3060,27 @@
             "placeholder": "Szukaj w {name}",
             "noResultsHint": "Spróbuj innej nazwy kanału."
         },
+        "botsSettings": {
+            "bots": "Boty",
+            "addBot": "Dodaj bota",
+            "addWebhook": "Dodaj webhook",
+            "permissions": "Uprawnienia",
+            "removed": "Usunięto {name}",
+            "botOptions": "Opcje dla {name}",
+            "copyUrl": "Kopiuj URL {name}",
+            "urlCopied": "Skopiowano URL webhooka",
+            "webhooksHelpGroup": "Wszystko, co potrafi wysłać żądanie HTTP, może publikować w tej grupie przez webhook. Zachowaj URL w tajemnicy.",
+            "webhooksHelpChannel": "Wszystko, co potrafi wysłać żądanie HTTP, może publikować na tym kanale przez webhook. Zachowaj URL w tajemnicy.",
+            "noBots": "Brak botów.",
+            "noWebhooks": "Brak webhooków.",
+            "openChat": "Otwórz czat, aby zarządzać jego botami i webhookami.",
+            "openCommunity": "Otwórz społeczność, aby zarządzać jej botami.",
+            "loadFailed": "Nie udało się wczytać botów",
+            "noneToAdd": "Brak botów do dodania.",
+            "installed": "Zainstalowano {name}",
+            "updated": "Zapisano uprawnienia {name}",
+            "keepPrivate": "URL zawiera sekret: każdy, kto go ma, może tu publikować. Zachowaj go w tajemnicy."
+        },
         "communitySettings": {
             "edit": "Edytuj społeczność",
             "photo": "Zdjęcie społeczności",
@@ -3054,6 +3107,9 @@
                 "private": "Prywatny",
                 "add": "Dodaj kanał",
                 "none": "Nie jesteś jeszcze w żadnym z jej kanałów."
+            },
+            "rules": {
+                "notSelected": "Otwórz społeczność, aby zobaczyć jej zasady."
             },
             "userGroups": {
                 "intro": "Członkowie mogą wspomnieć całą grupę naraz, np. @builders.",
@@ -3394,8 +3450,8 @@
             "insuranceBuy": "{count, plural, one {Kup # dzień} few {Kup # dni} many {Kup # dni} other {Kup # dnia}} · {amount} CHAT",
             "insuranceBalance": "Saldo",
             "insuranceFull": "Pełna ochrona",
+            "insuranceNoStreak": "Najpierw zacznij serię",
             "insuranceBought": "{count, plural, one {Dodano # dzień ochrony} few {Dodano # dni ochrony} many {Dodano # dni ochrony} other {Dodano # dnia ochrony}}",
-            "insurancePinSoon": "Twój portfel ma PIN. Zakup ubezpieczenia serii z PIN-em pojawi się wraz z ekranem PIN aplikacji, który jest w drodze. Do tego czasu możesz je kupić na oc.app.",
             "challengeSolved": "Wyzwanie rozwiązane",
             "solvedIn": "Rozwiązano w {time}",
             "nextPuzzle": "Następna łamigłówka za {time}",
@@ -3434,6 +3490,7 @@
             "max": "Maks.",
             "overBalance": "Więcej niż saldo",
             "atLeast": "Co najmniej {amount}",
+            "atMost": "Co najwyżej {amount}",
             "messageOptional": "Wiadomość · opcjonalnie",
             "messagePlaceholder": "Dodaj notatkę do czatu",
             "message": "Wiadomość",
@@ -3450,7 +3507,10 @@
             "sent": "Wysłano {amount}",
             "sentToPerson": "{name} to otrzymał(a), jest w waszym czacie",
             "sentToAddress": "Dostarczono na adres",
+            "onItsWayToAddress": "W drodze na adres",
             "viewInChat": "Zobacz w czacie",
+            "saveAddress": "Zapisz adres",
+            "addressSaved": "Adres zapisany",
             "done": "Gotowe",
             "sendFailed": "Nie udało się wysłać tokenów",
             "sendTo": "Wyślij do",

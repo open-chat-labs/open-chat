@@ -28,6 +28,9 @@ export type PageAuth = Pick<
   | 'email'
   | 'referrer'
   | 'passkeySignup'
+  | 'languages'
+  | 'language'
+  | 'onLanguage'
 > & {
   /** The page's dialog is opening (Sign in, Create account): the host reads what it shows then. */
   onOpen?: () => void;

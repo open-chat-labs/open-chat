@@ -1,4 +1,5 @@
 use crate::env::ENV;
+use crate::utils::now_millis;
 use crate::{CanisterIds, TestEnv, User, client};
 use local_user_index_canister::group_and_community_summary_updates_v2::{SummaryUpdatesArgs, SummaryUpdatesResponse};
 use pocket_ic::PocketIc;
@@ -89,10 +90,14 @@ fn community_and_channel_details_last_updated_only_move_on_when_their_details_ch
 
     let user1 = client::register_diamond_user(env, canister_ids, *controller);
     let user2 = client::register_user(env, canister_ids);
+    let before_created = now_millis(env);
     let community_id = client::user::happy_path::create_community(env, &user1, &random_string(), true, vec![random_string()]);
     let channel_id = client::community::happy_path::create_channel(env, user1.principal, community_id, true, random_string());
 
     let summary = client::community::happy_path::summary(env, user1.principal, community_id);
+    // Invariant (#10838): a community summary carries the community's creation date, through the
+    // LocalUserIndex too (below)
+    assert!(summary.date_created >= before_created && summary.date_created <= summary.details_last_updated);
     let channel = summary.channels.iter().find(|c| c.channel_id == channel_id).unwrap();
     assert!(summary.details_last_updated > 0);
     assert!(channel.details_last_updated > 0);
@@ -141,6 +146,7 @@ fn community_and_channel_details_last_updated_only_move_on_when_their_details_ch
         r,
         SummaryUpdatesResponse::SuccessCommunity(s)
             if Some(s.details_last_updated) == updates.details_last_updated
+                && s.date_created == summary.date_created
                 && s.channels.iter().any(|c| c.channel_id == channel_id
                     && Some(c.details_last_updated) == channel_updates.details_last_updated)
     )));

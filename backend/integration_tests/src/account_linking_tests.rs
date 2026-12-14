@@ -3,14 +3,16 @@ use crate::env::ENV;
 use crate::utils::now_millis;
 use crate::{TestEnv, client};
 use constants::DAY_IN_MS;
+use identity_canister::WebAuthnKey;
 use identity_canister::check_auth_principal_v2::Response as CheckAuthPrincipalResponse;
 use identity_canister::create_account_linking_code::Response as CreateAccountLinkingCodeResponse;
 use identity_canister::finalise_account_linking_with_code::Response as FinaliseAccountLinkingWithCodeResponse;
 use identity_canister::verify_account_linking_code::Response as VerifyAccountLinkingCodeResponse;
+use oc_error_codes::OCErrorCode;
 use rand::random;
 use std::ops::Deref;
 use std::time::Duration;
-use testing::rng::{random_internet_identity_principal, random_principal};
+use testing::rng::{random_internet_identity_principal, random_principal, random_webauthn_principal};
 use types::Empty;
 
 #[test]
@@ -85,8 +87,31 @@ fn test_account_linking_create_link_code() {
     // ---- Finalise account linking ----
     //
 
-    // Initialise new identity
-    let (new_principal, new_pub_key) = random_internet_identity_principal();
+    // A sign-in that isn't a passkey is refused, and leaves the code to be used
+    let (other_principal, other_pub_key) = random_internet_identity_principal();
+    let refused_response = client::identity::finalise_account_linking_with_code(
+        env,
+        temp_key_principal,
+        canister_ids.identity,
+        &identity_canister::finalise_account_linking_with_code::Args {
+            principal: other_principal,
+            public_key: other_pub_key,
+            session_key: random::<[u8; 32]>().to_vec(),
+            max_time_to_live: None,
+            webauthn_key: None,
+        },
+    );
+    assert!(matches!(
+        refused_response,
+        FinaliseAccountLinkingWithCodeResponse::Error(e) if e.matches_code(OCErrorCode::InvalidPublicKey)
+    ));
+    assert_eq!(
+        client::identity::happy_path::auth_principals(env, user_auth.auth_principal(), canister_ids.identity).len(),
+        1
+    );
+
+    // Initialise new identity: the passkey made on the device given the code
+    let (new_principal, new_pub_key) = random_webauthn_principal();
     let session_key = random::<[u8; 32]>().to_vec();
 
     let finalise_response = client::identity::finalise_account_linking_with_code(
@@ -95,10 +120,16 @@ fn test_account_linking_create_link_code() {
         canister_ids.identity,
         &identity_canister::finalise_account_linking_with_code::Args {
             principal: new_principal,
-            public_key: new_pub_key,
+            public_key: new_pub_key.clone(),
             session_key,
             max_time_to_live: None,
-            webauthn_key: None,
+            webauthn_key: Some(WebAuthnKey {
+                public_key: new_pub_key,
+                credential_id: random::<[u8; 32]>().to_vec(),
+                origin: "oc.app".to_string(),
+                cross_platform: false,
+                aaguid: [0; 16],
+            }),
         },
     );
 

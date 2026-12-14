@@ -104,8 +104,8 @@ export const rows = [
         ],
         desktop: NOT_YET,
         mobile: {
-            missing:
-                "not offered: a locked gate already set shows only to be taken off (the plan has none)",
+            untested:
+                "built: native/features/groupSettings/GatesPage.svelte (settings.adapter.ts SWITCH_GATES' locked_gate)",
         },
     },
     {
@@ -113,8 +113,9 @@ export const rows = [
         capability: "Gate on a verified credential (old desktop only)",
         legacy: ["components/home/access/LeafGateBuilder.svelte:388"],
         ...both({
-            missing:
-                "not offered (the design retired credential gates): one already set shows, to take off",
+            difference:
+                "credential gates aren't offered: the backend verifies none; one already set shows, to take off",
+            decided: "Julian 2026-12-13",
         }),
     },
     {
@@ -170,7 +171,10 @@ export const rows = [
             "components_mobile/home/groupdetails/GroupDetails.svelte:312",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "a group's gates show only to owners and admins, under Manage" },
+        mobile: {
+            untested:
+                "built: native/features/details/GroupDetails.svelte (RequirementsCard, read only, for those Manage isn't for)",
+        },
     },
 
     // ── meeting gates ──
@@ -202,11 +206,10 @@ export const rows = [
             "components_mobile/home/access/DiamondGateEvaluator.svelte:13",
         ],
         desktop: {
-            untested: "not yet (Get Diamond swaps to the Diamond dialog; Join again after: #10815)",
+            untested:
+                "not yet (Get Diamond hands off to Diamond; its back arrow returns to the join)",
         },
-        mobile: {
-            missing: "buying isn't built: Get Diamond opens Diamond, which points to oc.app",
-        },
+        mobile: { missing: "#10994" },
     },
     {
         id: "gate-join-pay",
@@ -227,8 +230,9 @@ export const rows = [
             "components_mobile/home/access/PaymentGateEvaluator.svelte:68",
             "components_mobile/home/access/BalanceGateEvaluator.svelte:35",
         ],
-        desktop: NOT_YET,
-        mobile: { untested: "not yet (no Get ICP or wallet address: #10378)" },
+        ...both(
+            "a payment the wallet can't cover, or that leaves a balance gate short, holds the join until topped up",
+        ),
     },
     {
         id: "gate-join-balance",
@@ -259,7 +263,11 @@ export const rows = [
         id: "gate-join-credential",
         capability: "Join a credential-gated chat, verifying the credential with Internet Identity",
         legacy: ["components/home/access/CredentialGateEvaluator.svelte:43"],
-        ...both({ missing: "a credential can't be verified: it shows unmet (#10815)" }),
+        ...both({
+            difference:
+                "the requirement says it can't be met and offers no Verify: the backend verifies no credential",
+            decided: "Julian 2026-12-13",
+        }),
     },
     {
         id: "gate-join-any",
@@ -292,7 +300,7 @@ export const rows = [
             "components/home/Home.svelte:906",
             "components_mobile/home/PreviewFooter.svelte:95",
         ],
-        ...both({ untested: 'not yet (says "Access gate not met", not which: #10815)' }),
+        ...both({ untested: "not yet" }),
     },
     {
         id: "gate-locked-join",

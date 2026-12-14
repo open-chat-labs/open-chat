@@ -30,6 +30,7 @@ function inputs(over: Partial<GettingStartedInputs> = {}): GettingStartedInputs 
         // OpenChatBot's welcome: a chat, but not one the user sent anything in
         chats: () => [chat("openchat_bot")],
         chit: { maxStreak: 0 },
+        signInMethods: 1,
         ...over,
     };
 }
@@ -73,6 +74,7 @@ describe("getting started card", () => {
                 { id: "photo", done: false },
                 { id: "first_chat", done: false },
                 { id: "chit", done: false },
+                { id: "recovery", done: false },
             ],
             done: 0,
             allDone: false,
@@ -88,7 +90,20 @@ describe("getting started card", () => {
             gettingStarted(
                 inputs({ hasPhoto: () => true, chats: () => [chat("me")], chit: { maxStreak: 1 } }),
             ),
-        ).toMatchObject({ done: 3, allDone: true });
+        ).toMatchObject({ done: 3, allDone: false });
+
+        // a second way to sign in is the recovery step; not known yet counts as not done
+        expect(gettingStarted(inputs({ signInMethods: undefined }))).toMatchObject({ done: 0 });
+        expect(
+            gettingStarted(
+                inputs({
+                    hasPhoto: () => true,
+                    chats: () => [chat("me")],
+                    chit: { maxStreak: 1 },
+                    signInMethods: 2,
+                }),
+            ),
+        ).toMatchObject({ done: 4, allDone: true });
 
         // a new account's blobUrl is its identicon: only a saved or just-uploaded photo counts
         expect(hasOwnPhoto({ blobUrl: "/identicon/me" } as Parameters<typeof hasOwnPhoto>[0])).toBe(

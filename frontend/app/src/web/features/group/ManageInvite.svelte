@@ -92,7 +92,8 @@
 
     // invited, not joined yet
     const pending = $derived(
-        people(usersFromIds($allUsersStore, members.invited)).map(({ name, handle, color }) => ({
+        people(usersFromIds($allUsersStore, members.invited)).map(({ id, name, handle, color }) => ({
+            id,
             title: name,
             handle,
             color,
@@ -117,6 +118,10 @@
     async function invite(userIds: string[]) {
         const outcome = await members.inviteUsers(userIds);
         if (outcome.kind === "failed") throw new Error("not invited");
+    }
+
+    async function cancelInvite(userId: string) {
+        toastStore.showOutcome(await members.cancelInvite(userId));
     }
 
     async function add(userIds: string[]) {
@@ -156,6 +161,7 @@
     inChannel={target.kind === "channel" ? [...$selectedChatMembersStore.keys()] : []}
     people={[]}
     {pending}
+    onCancelInvite={members.canUninvite() ? cancelInvite : undefined}
     onSearch={search}
     onInvite={invite}
     onAdd={add}

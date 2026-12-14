@@ -15,6 +15,7 @@
         conversionLedgers,
         currentUserIdStore,
         exchangeRatesLookupStore,
+        formatExactTokens,
         formatTokens,
         lastCryptoSent,
         selectedChatMembersStore,
@@ -136,7 +137,7 @@
     const receiver = $derived(form?.receiver);
     const direct = chat?.kind === "direct_chat";
 
-    const amountOf = (units: bigint) => `${formatTokens(units, decimals)} ${symbol}`;
+    const amountOf = (units: bigint) => formatExactTokens(units, { decimals, symbol });
 
     function amountTyped(text: string) {
         amountText = text;

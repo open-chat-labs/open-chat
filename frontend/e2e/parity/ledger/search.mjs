@@ -37,7 +37,10 @@ export const rows = [
         id: "search-channels",
         capability: "In a community, find channels you haven't joined",
         legacy: ["components/home/communities/details/BrowseChannels.svelte:50"],
-        desktop: { missing: "not carried over: browsing channels needs a design (#10818)" },
+        desktop: {
+            untested:
+                "built: web/features/chats/ChatsScreen.svelte (logic/communities/foundChannels.svelte.ts, otherChannels)",
+        },
         mobile: { untested: "not yet (the community details' Search)" },
     },
     {
@@ -47,7 +50,10 @@ export const rows = [
             "components/home/CurrentChatMenu.svelte:333",
             "components_mobile/home/CurrentChatMenu.svelte:151",
         ],
-        desktop: { missing: "not built (ConversationScreen's TODO(4b))" },
+        desktop: {
+            untested:
+                "built: web/features/conversation/ConversationScreen.svelte (logic/conversation/chatSearch.svelte.ts)",
+        },
         mobile: IN_CHAT,
     },
     {
@@ -57,7 +63,7 @@ export const rows = [
             "components/home/CurrentChatSearchHeader.svelte:111",
             "components_mobile/home/CurrentChatSearchHeader.svelte:109",
         ],
-        desktop: { missing: "no search in the conversation" },
+        desktop: { missing: "#11004" },
         mobile: { untested: "not yet (no @ picker; a typed @name still searches)" },
     },
     {

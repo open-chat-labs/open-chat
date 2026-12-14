@@ -5,7 +5,7 @@
      the keypad (the kit's PinPad). The sixth digit answers the request (PinAnswer, the web
      prompt's); closing it (×, the veil, a drag, Android's back) declines it, and the client gives
      the transfer up. A wrong PIN shows on the screen that started the transfer, as on the web.
-     TODO(design): no "I've forgotten my PIN" (the design has none; GAPS.md). -->
+     TODO(design): no "I've forgotten my PIN" (the design has none; #10998). -->
 <script lang="ts">
     import { pinNumberResolverStore } from "@client";
     import TokenAvatar from "@openchat/ui/src/lib/components/TokenAvatar.svelte";

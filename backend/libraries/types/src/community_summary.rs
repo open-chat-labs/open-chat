@@ -20,6 +20,10 @@ pub struct CommunityCanisterCommunitySummary {
     #[serde(default, skip_serializing_if = "is_default")]
     #[ts(as = "Option<TimestampMillis>", optional)]
     pub details_last_updated: TimestampMillis,
+    // Not set by canisters which predate it
+    #[serde(default, skip_serializing_if = "is_default")]
+    #[ts(as = "Option<TimestampMillis>", optional)]
+    pub date_created: TimestampMillis,
     pub name: String,
     pub description: String,
     pub avatar_id: Option<u128>,

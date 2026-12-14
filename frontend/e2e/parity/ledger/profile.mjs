@@ -6,8 +6,11 @@
 
 const NAME = "a new display name reaches the people you chat with";
 
+const OWN_CARD =
+    "your own profile card leads to your settings, where the language picked is kept";
+
 const SUSPEND =
-    "someone a moderator suspends can't send, and is told their account is suspended @desktop-only";
+    "someone a moderator suspends can't send, is told why, and can ask for a human review @desktop-only";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -76,7 +79,10 @@ export const rows = [
             "components_mobile/home/Home.svelte:175",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "no profile-clicked listener: a sender or mention opens nothing" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationScreen.svelte (profile-clicked opens details/ProfileSheet)",
+        },
     },
     {
         id: "profile-open-from-dm",
@@ -96,8 +102,8 @@ export const rows = [
             "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:195",
             "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:70",
         ],
-        desktop: { missing: "no badges, and only the online dot (#10810)" },
-        mobile: { missing: "no badges; last online only in a DM's header" },
+        desktop: { untested: "built: web/features/user/UserDialogScreen.svelte (userBadges)" },
+        mobile: { missing: "#11031" },
     },
     {
         id: "profile-message",
@@ -125,7 +131,10 @@ export const rows = [
             "components_mobile/home/profile/ViewUserProfileModal.svelte:136",
         ],
         desktop: SUSPEND,
-        mobile: { missing: "no native screen for it (#10842)" },
+        mobile: {
+            untested:
+                "built: native/features/details/Members.svelte (ProfileSheet's Suspend user); not from a message's profile sheet",
+        },
     },
     {
         id: "profile-own-card",
@@ -134,8 +143,7 @@ export const rows = [
             "components/home/profile/ViewUserProfileModal.svelte:150",
             "components_mobile/home/profile/ViewUserProfileModal.svelte:116",
         ],
-        desktop: { missing: "your own card has no way to your profile (#10810)" },
-        mobile: { missing: "your own profile sheet has no way to the You tab" },
+        ...both(OWN_CARD),
     },
     {
         id: "profile-stats",
@@ -145,7 +153,7 @@ export const rows = [
             "components_mobile/home/user_profile/UserProfileSummary.svelte:90",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "no stats on the You tab" },
+        mobile: { missing: "#10834" },
     },
     {
         id: "profile-copy-user-id",
@@ -160,8 +168,8 @@ export const rows = [
         id: "profile-voting-hotkey",
         capability: "Copy your voting hotkey, to add to a neuron",
         legacy: ["components/home/profile/UserProfile.svelte:594"],
-        desktop: { missing: "not shown" },
-        mobile: { missing: "not shown; v2 had none either" },
+        desktop: { missing: "#11013" },
+        mobile: { missing: "#11013" },
     },
     {
         id: "profile-referral",
@@ -177,8 +185,8 @@ export const rows = [
         id: "profile-referred",
         capability: "See the people who joined with your referral link",
         legacy: ["components/home/profile/UserProfile.svelte:445"],
-        desktop: { missing: "no referred users (GAPS.md)" },
-        mobile: { missing: "not built; v2 had none either" },
+        desktop: { missing: "#10987" },
+        mobile: { missing: "#10987" },
     },
     {
         id: "profile-theme",
@@ -193,8 +201,8 @@ export const rows = [
         id: "profile-named-theme",
         capability: "Pick which named theme light and dark each use",
         legacy: ["components/home/profile/ThemeSelector.svelte:68"],
-        desktop: { missing: "no named light and dark themes (GAPS.md)" },
-        mobile: { missing: "no named themes; v2 had none either" },
+        desktop: { missing: "#10987" },
+        mobile: { missing: "#10987" },
     },
     {
         id: "profile-font-size",
@@ -212,8 +220,7 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:410",
             "components_mobile/home/user_profile/Appearance.svelte:82",
         ],
-        desktop: { missing: "no language row (#10824)" },
-        mobile: { missing: "only Welcome's language sheet, before signing in" },
+        ...both(OWN_CARD),
     },
     {
         id: "profile-keys",
@@ -223,9 +230,7 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:457",
         ],
         desktop: { untested: "not yet" },
-        mobile: {
-            missing: "doesn't apply to touch; v2 had none either (difference to decide)",
-        },
+        mobile: { missing: "#11013" },
     },
     {
         id: "profile-notifications",
@@ -282,15 +287,15 @@ export const rows = [
         id: "profile-signin-link",
         capability: "Link another way to sign in, or unlink one",
         legacy: ["components/home/profile/LinkedAuthAccounts.svelte:42"],
-        desktop: { untested: "not yet; passkey and Internet Identity only (GAPS.md)" },
-        mobile: { missing: "read only; linking is on the website for now (#10834)" },
+        desktop: { missing: "#11005" },
+        mobile: { missing: "#10834" },
     },
     {
         id: "profile-link-device",
         capability: "Get a code to sign in to this account on another device",
         legacy: ["components/home/profile/UserProfile.svelte:647"],
         desktop: { untested: "not yet" },
-        mobile: { missing: "not built; v2 had none either (difference to decide)" },
+        mobile: { missing: "#11013" },
     },
     {
         id: "profile-bridged",
@@ -299,8 +304,8 @@ export const rows = [
             "components/home/profile/BridgedAccounts.svelte:104",
             "components_mobile/home/user_profile/LinkedAccounts.svelte:119",
         ],
-        desktop: { missing: "no Discord / Telegram rows (GAPS.md)" },
-        mobile: { missing: "not built" },
+        desktop: { missing: "#10987" },
+        mobile: { missing: "#10987" },
     },
     {
         id: "profile-storage",
@@ -334,7 +339,7 @@ export const rows = [
             "components_mobile/home/user_profile/About.svelte:106",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "no version or About pages on the You tab" },
+        mobile: { missing: "#10834" },
     },
     {
         id: "profile-delete-account",

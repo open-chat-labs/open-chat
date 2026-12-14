@@ -2,12 +2,17 @@ import { expect } from "@playwright/test";
 import type { User } from "./users";
 
 /**
- * Creates a public community owned by `owner`, a Diamond member, through the owner's client, with
- * one channel, "general": the setup for specs about something else. Its fields are the app's new
- * community's (app/src/stores/community.ts, createCandidateCommunity).
+ * Creates a community owned by `owner`, a Diamond member, through the owner's client, with one
+ * public channel, "general": the setup for specs about something else. Its fields are the app's new
+ * community's (app/src/stores/community.ts, createCandidateCommunity). `rules` are switched on.
  */
-export async function createCommunity(owner: User, name: string): Promise<string> {
-    const outcome = await owner.page.evaluate(async (name) => {
+export async function createCommunity(
+    owner: User,
+    name: string,
+    settings: { public?: boolean; rules?: string } = {},
+): Promise<string> {
+    const asked = { name, public: true, rules: "", ...settings };
+    const outcome = await owner.page.evaluate(async ({ name, public: isPublic, rules }) => {
         const client = window.__ocTest!.client;
         const ADMIN = 3;
         const OWNER = 4;
@@ -20,7 +25,7 @@ export async function createCommunity(owner: User, name: string): Promise<string
             avatar: {},
             banner: {},
             gateConfig: { gate: { kind: "no_gate" }, expiry: undefined },
-            public: true,
+            public: isPublic,
             permissions: {
                 changeRoles: ADMIN,
                 updateDetails: ADMIN,
@@ -55,11 +60,11 @@ export async function createCommunity(owner: User, name: string): Promise<string
             moderationFlags: 0,
         };
         return client.createCommunity(
-            { community, rules: { text: "", enabled: false } },
+            { community, rules: { text: rules, enabled: rules !== "" } },
             ["general"],
             [],
         );
-    }, name);
+    }, asked);
     expect(outcome.kind, JSON.stringify(outcome)).toBe("created");
     return outcome.id!.communityId;
 }

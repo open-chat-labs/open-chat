@@ -199,7 +199,7 @@ export function botConfigProps(config: BotClientConfigData) {
     };
 }
 
-// the sign-in methods the dialog has a place for; Ethereum, Solana and NFID have none (GAPS.md)
+// the sign-in methods the dialog has a place for; Ethereum, Solana and NFID have none (#11005)
 const SIGNIN_TYPES: Partial<Record<AuthProvider, SigninMethod["type"]>> = {
     [AuthProvider.PASSKEY]: "passkey",
     [AuthProvider.II]: "ii",

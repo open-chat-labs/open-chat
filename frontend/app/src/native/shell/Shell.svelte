@@ -86,6 +86,7 @@
     import { listenForSystemBack } from "./systemBack";
     import { openOnWeb, websiteOpener } from "./onWeb";
     import { popOut, pushIn, TAB_BAR_HIDE_MS, underneathMs } from "./motion";
+    import { providePushScreen } from "./pushScreen";
     import { Overlays, useOverlay } from "./overlays.svelte";
     import { tabBarTabs } from "./tabBar.adapter";
     import { TabBarHides } from "./tabBarHides.svelte";
@@ -104,6 +105,7 @@
     import { ToastFloors } from "./toastFloors.svelte";
     import Toasts from "./Toasts.svelte";
     import PinSheet from "./PinSheet.svelte";
+    import RecoveryEmailPrompt from "./RecoveryEmailPrompt.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -267,18 +269,20 @@
     }
 
     // A screen with no URL is pushed once its chunk is in, as one with a URL is, over the screen
-    // that's showing then: one the user has left meanwhile isn't
-    async function push(screen: LocalScreen) {
+    // that's showing then: one the user has left meanwhile isn't (the screens under it may have been
+    // worked out again, as a link opening the app does)
+    async function push(screen: LocalScreen): Promise<boolean> {
         if (!screenModules.ready([screen.kind])) {
-            const steps = stacks.steps;
+            const top = topKey();
             try {
                 await screenModules.load(screen.kind);
             } catch (err) {
                 console.warn("Couldn't load a screen", err);
             }
-            if (stacks.steps !== steps) return;
+            if (topKey() !== top) return false;
         }
         stacks.push(screen);
+        return true;
     }
 
     // every screen's chunk, loaded while nothing else is going on, the tabs' roots first
@@ -625,11 +629,12 @@
 
     const shared = {
         overlays,
-        push: (screen: LocalScreen) => void push(screen),
+        push,
         toast: showToast,
         pendingToast: showPendingToast,
         removals,
     };
+    providePushScreen(shared.push);
     type HostContext = Omit<ScreenContext, "toastFloor" | "onTop" | "hideTabBar" | "finished">;
     const rootContext: HostContext = { back: undefined, ...shared };
     const pushedContext: HostContext = { back, ...shared };
@@ -776,7 +781,7 @@
             <TabBar {tabs} selected={stacks.tab} onSelect={selectTab} />
         </div>
 
-        <!-- TODO(design): the native plan has no offline indicator (#10564; GAPS.md) -->
+        <!-- TODO(design): the native plan has no offline indicator (#10564, #11006) -->
         <div class="offline-strip">
             <OfflineStrip
                 shown={offline.shown}
@@ -796,6 +801,8 @@
         <FullScreenRingAlert {overlays} />
         <!-- the client's PIN prompt, over whatever asked for it (N10b) -->
         <PinSheet {overlays} />
+        <!-- the recovery email a sign-up typed, to confirm -->
+        <RecoveryEmailPrompt {overlays} />
     </div>
 {:else if location.area === "signed_out"}
     <div class="outside">

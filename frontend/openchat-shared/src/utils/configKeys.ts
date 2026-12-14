@@ -51,6 +51,8 @@ export const configKeys = {
     exploreGroupsDismissed: "openchat_discover_hot_groups_dismissed",
     // the native Chats screen's Getting started card, closed: one key per user (`_<userId>`)
     gettingStartedClosed: "openchat_getting_started_closed",
+    // the recovery email typed when signing up, until its owner confirms it: one key per user (`_<userId>`)
+    recoveryEmailToConfirm: "openchat_recovery_email_to_confirm",
     communityVisibilitySection: "openchat_community_visibility_section",
     communityRulesSection: "openchat_community_rules_section",
     communityPermissionSection: "openchat_community_permission_section",

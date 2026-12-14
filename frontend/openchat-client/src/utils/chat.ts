@@ -2140,6 +2140,14 @@ function mergeLocalUpdates(
         };
     }
 
+    const threadFollow = localUpdates?.threadFollows.at(-1);
+    if (threadFollow !== undefined) {
+        message.thread = {
+            ...(message.thread ?? defaultThreadSummary()),
+            followedByMe: threadFollow.followed,
+        };
+    }
+
     if (
         message.repliesTo?.kind === "rehydrated_reply_context" &&
         (replyContextLocalUpdates !== undefined ||

@@ -2,8 +2,10 @@
      embedded, on UpdateGroupState or UpdateCommunityState, as the old editors were. It stays
      mounted while the user moves between those pages, so they share one draft. The parts the
      viewer's role can't change are read-only, and someone who can't edit it gets its About page
-     (`access`). A change that has to be confirmed (renaming a
-     verified group, changing who can see it) asks first; declining keeps the edits to change. -->
+     (`access`). The rules come with the chat's or community's details: until those load, the Rules
+     page says so, and a save of the rest leaves the rules alone. Newer ones take their place until
+     the user edits them. A change that has to be confirmed (renaming a verified group, changing who
+     can see it) asks first; declining keeps the edits to change. -->
 <script lang="ts">
     import {
         candidateGroupFromChat,
@@ -15,7 +17,9 @@
         nervousSystemLookup,
         publish,
         roleAsText,
+        selectedChatDetailsFailedStore,
         selectedChatRulesStore,
+        selectedCommunityDetailsFailedStore,
         selectedCommunityRulesStore,
         selectedCommunitySummaryStore,
         type CommunitySummary,
@@ -24,12 +28,15 @@
         type MultiUserChat,
         type OpenChat,
         type ResourceKey,
+        type VersionedRules,
     } from "@client";
     import GroupSettingsDialog, {
         type NameCheck,
     } from "@openchat/ui/src/features/components/GroupSettingsDialog.svelte";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
+    import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
+    import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import type { GroupSettings } from "@openchat/ui/src/lib/types";
     import { i18nKey, interpolateNewUi } from "@i18n/i18n";
     import { muteChat } from "@src/logic/chats/muteChat";
@@ -87,7 +94,10 @@
     // it, and a successful one moves it on
     type Editor = {
         level: Level;
-        value: GroupSettings;
+        // the settings as they were opened, or last saved
+        settings: () => GroupSettings;
+        // the rules as they are now, for a save of them to be measured against
+        rulesLoaded: (rules: VersionedRules) => void;
         nameLength: [min: number, max: number];
         isPublic: () => boolean;
         // saves the dialog's settings, with any images picked cropped
@@ -100,12 +110,31 @@
     const content = (image: CroppedImage | undefined) =>
         image && { blobUrl: image.url, blobData: image.data, blobReference: undefined };
 
+    // The latest rules, kept if the details go; undefined until they load (a chat or community that
+    // never set any has empty ones)
+    let latestRules: VersionedRules | undefined;
+    const rules = $derived(
+        (latestRules =
+            (target.kind === "community" ? $selectedCommunityRulesStore : $selectedChatRulesStore) ??
+            latestRules),
+    );
+    // on their own, so that details coming in with the same rules don't fill the form again
+    const rulesEnabled = $derived(rules?.enabled);
+    const rulesText = $derived(rules?.text);
+    const rulesFailed = $derived(
+        target.kind === "community"
+            ? $selectedCommunityDetailsFailedStore
+            : $selectedChatDetailsFailedStore,
+    );
+
     function chatEditor(chat: MultiUserChat, lookups: GateLookups): Editor {
         const editor = new UpdateGroupState();
-        editor.initialise(candidateGroupFromChat(chat, $selectedChatRulesStore));
+        editor.initialise(candidateGroupFromChat(chat, rules));
         return {
             level: chat.level,
-            value: groupSettings(editor.original, lookups),
+            settings: () => groupSettings(editor.original, lookups),
+            rulesLoaded: (rules) =>
+                editor.initialise({ ...editor.original, rules: { ...rules, newVersion: false } }),
             nameLength: [MIN_NAME_LENGTH, MAX_NAME_LENGTH],
             isPublic: () => editor.candidate.public,
             save: (all, images) => {
@@ -126,11 +155,12 @@
 
     function communityEditor(community: CommunitySummary, lookups: GateLookups): Editor {
         const editor = new UpdateCommunityState();
-        editor.initialise(community, $selectedCommunityRulesStore ?? defaultChatRules("community"));
+        editor.initialise(community, rules ?? defaultChatRules("community"));
         const original = () => ({ community: editor.original, rules: editor.originalRules });
         return {
             level: "community",
-            value: communitySettings(original(), lookups),
+            settings: () => communitySettings(original(), lookups),
+            rulesLoaded: (rules) => editor.initialise(editor.original, rules),
             nameLength: [MIN_COMMUNITY_NAME, MAX_COMMUNITY_NAME],
             isPublic: () => editor.candidate.public,
             save: (all, images) => {
@@ -157,6 +187,14 @@
             ? communityEditor(target, lookups)
             : chatEditor(target, lookups),
     );
+    // what the dialog edits: worked out again, with the rules, when they load or change
+    const value = $derived.by((): GroupSettings => {
+        const loaded =
+            rulesEnabled === undefined || rulesText === undefined
+                ? null
+                : { enabled: rulesEnabled, text: rulesText };
+        return { ...untrack(editor.settings), rules: loaded };
+    });
     const addMembers = $derived(
         target.kind !== "community" && showsAddMembers(target, $selectedCommunitySummaryStore),
     );
@@ -211,6 +249,8 @@
             all.info.coverFile ? cropCentred(all.info.coverFile, BANNER_SIZE) : undefined,
         ]);
 
+        // null if they weren't edited
+        if (all.rules !== null && rules !== undefined) editor.rulesLoaded(rules);
         let outcome = await editor.save(all, { avatar, banner });
         while (outcome.kind === "needs_confirmation") {
             outcome = await editor.answer(await confirm(outcome.confirmation));
@@ -232,9 +272,9 @@
 
     // rules switched off aren't in force, so the About page doesn't count them
     const aboutValue = $derived(
-        editor.value.rules.enabled
-            ? editor.value
-            : { ...editor.value, rules: { enabled: false, text: "" } },
+        value.rules?.enabled === false
+            ? { ...value, rules: { enabled: false, text: "" } }
+            : value,
     );
 
     // a community is muted when every one of its channels is (as the old community menu had it)
@@ -274,9 +314,25 @@
     }
 </script>
 
+{#snippet rulesPending()}
+    {#if rulesFailed}
+        <EmptyState
+            preset="error"
+            title={$_("unexpectedError")}
+            body={$_("regionLoadFailed")}
+            actionLabel="ui.common.retry"
+            actionHandler={() =>
+                target.kind === "community"
+                    ? client.retryCommunityDetails()
+                    : client.retryChatDetails()} />
+    {:else}
+        <Spinner delay={300} />
+    {/if}
+{/snippet}
+
 {#if access.kind === "edit"}
     <GroupSettingsDialog
-        value={editor.value}
+        {value}
         noun={target.level}
         embedded
         {section}
@@ -290,6 +346,7 @@
         onSave={save}
         {onDirtyChange}
         {onClose}
+        {rulesPending}
     />
 {:else}
     <GroupSettingsDialog
@@ -307,6 +364,7 @@
         onFavouriteChange={target.kind === "community" ? undefined : favourite}
         {onOpenRules}
         {onClose}
+        {rulesPending}
     />
 {/if}
 

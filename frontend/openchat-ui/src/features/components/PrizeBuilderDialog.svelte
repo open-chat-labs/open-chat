@@ -29,6 +29,7 @@
   import { capAmount, formatUnits, shareUnits, textUnits, unitsInput } from '../../lib/amount';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
+  import { openFocus } from '../../lib/behaviours/openFocus';
   import type { Prize, PrizeDraft, PrizeGateKind } from '../../lib/types';
   import Button from '../../lib/components/Button.svelte';
   import IconButton from '../../lib/components/IconButton.svelte';
@@ -87,9 +88,9 @@
      *  the most that can be excluded. */
     exclusions?: { search: (query: string) => Promise<{ id: string; name: string }[]>; nameOf: (id: string) => string; max: number };
     /** The host's prices for `amount` (in the token's smallest unit) among `winners`: every fee on top of the
-     *  amount, and the least the amount can be, in the same units. Without it a fee per winner plus one for the
-     *  fund, and `minPer` a winner. */
-    pricing?: (token: PrizeToken, amount: bigint, winners: number) => { fees: bigint; min: bigint };
+     *  amount, the least the amount can be, and the most the balance pays for with the fees that amount has, in
+     *  the same units. Without it a fee per winner plus one for the fund, and `minPer` a winner. */
+    pricing?: (token: PrizeToken, amount: bigint, winners: number) => { fees: bigint; min: bigint; max: bigint };
     onAttach?: (prize: Prize) => void;
     onClose?: () => void;
   }
@@ -133,7 +134,7 @@
   const priced = $derived(pricing?.(T, a, Math.max(w, 1)));
   const fee = $derived(priced ? priced.fees : T.fee * BigInt(Math.max(w, 1) + 1));
   const min = $derived(priced ? priced.min : T.minPer * BigInt(Math.max(w, 1)));
-  const max = $derived(T.bal > fee ? T.bal - fee : 0n);
+  const max = $derived(priced ? priced.max : T.bal > fee ? T.bal - fee : 0n);
   const F = (units: bigint) => fmt(units, T);
   const pickAmount = (p: Pick, n: number) => t(PICKS[p].amount, { count: n, n: PICKS[p].short(n) });
   // why Attach is disabled: a resource key under ui.prizeBuilderDialog ('' = ready)
@@ -275,10 +276,7 @@
     }
   }
 
-  onMount(() => {
-    const timer = setTimeout(() => amountInput?.focus(), 60);
-    return () => clearTimeout(timer);
-  });
+  onMount(() => openFocus(() => amountInput));
 </script>
 
 <svelte:window bind:innerWidth={vw} />

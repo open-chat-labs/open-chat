@@ -5,6 +5,7 @@ import {
     MAX_MENTION_CANDIDATES_SHOWN,
     mentionCandidates,
     mentionsAsTyped,
+    pinNumberFailureStore,
     ScreenWidth,
     stripLinkDisabledMarker,
     type AttachFileOutcome,
@@ -25,6 +26,7 @@ import {
     type UserSummary,
 } from "@client";
 import { i18nKey } from "@src/i18n/i18n";
+import { pinNumberErrorMessage } from "@src/stores/pinNumber";
 import { detectMarkdown } from "@src/utils/detectMarkdown";
 
 // The message entry's decisions, shared by every tree: why a message can't be sent, when the
@@ -415,12 +417,13 @@ export function mentionsFor(
     client: Pick<OpenChat, "getUserLookupForMentions">,
     query: string,
     me: string,
+    usersOnly = false,
 ): UserOrUserGroup[] {
     return mentionCandidates(Object.values(client.getUserLookupForMentions()), query, {
         me,
         mentionSelf: false,
         supportsUserGroups: true,
-        usersOnly: false,
+        usersOnly,
         keepUserOrder: false,
     }).slice(0, MAX_MENTION_CANDIDATES_SHOWN);
 }
@@ -545,10 +548,14 @@ export function entryPlaceholder(state: {
  * composer keeps the draft and says nothing; or refused before it was (`reason` says why, for the
  * log), when the composer keeps the draft and says it couldn't send.
  */
-export type ComposedSend =
+export type ComposedSend = (
     | { kind: "posted" }
     | { kind: "declined" }
-    | { kind: "refused"; reason: string };
+    | { kind: "refused"; reason: string }
+) & {
+    /** What to tell the user about a payment that failed, for the view to show. */
+    notice?: ResourceKey;
+};
 
 function composedSend(outcome: SendMessageOutcome): ComposedSend {
     switch (outcome.kind) {
@@ -557,6 +564,15 @@ function composedSend(outcome: SendMessageOutcome): ComposedSend {
         case "rules_declined":
         case "pin_cancelled":
             return { kind: "declined" };
+        case "pin_failed":
+            return {
+                kind: "refused",
+                reason: outcome.kind,
+                notice: pinNumberErrorMessage(pinNumberFailureStore.value),
+            };
+        case "payment_unconfirmed":
+            // it may have been made, so the composer lets go of it as if it had
+            return { kind: "posted", notice: i18nKey("paymentUnconfirmed") };
         default:
             return { kind: "refused", reason: outcome.kind };
     }

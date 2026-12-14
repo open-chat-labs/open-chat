@@ -6,9 +6,12 @@
      then the receipt, "Sending…" then sent, with View in chat for a person and Done, which lands
      on the token's page. The send is the web's (logic/wallet/walletSendFlow: to a person a
      transfer in their DM, to an address a withdrawal, over Bitcoin's own network for BTC to a
-     Bitcoin address, the ckBTC minter taking its fee from what arrives); its amounts are exact
-     ledger units (6b invariants). Not yet to a Solana or EVM address (the web's Send since #10825):
-     the recipient sheet doesn't take one (sendFlowNetworks). A dismissed PIN goes back to the form; a failure says why in a toast. -->
+     Bitcoin address, Solana's for SOL to a Solana address, or the EVM chain picked for a oneSec
+     token to an EVM address, the minter taking its fee from what arrives); its amounts are exact
+     ledger units (6b invariants). An EVM address the token can reach on several chains has a
+     Network choice under it, the first picked, as on the web (TODO(design): it isn't designed). The receipt of a send to an address
+     that isn't saved offers Save address, as the web's toast does (SaveAddressSheet;
+     TODO(design): it isn't designed). A dismissed PIN goes back to the form; a failure says why in a toast. -->
 <script lang="ts">
     import {
         allUsersStore,
@@ -17,26 +20,32 @@
         currentUserStore,
         directChatUsers,
         enhancedCryptoLookup,
+        formatExactTokens,
         formatTokens,
         LEDGER_CANISTER_CKSOL,
         LEDGER_CANISTER_ICP,
+        namedAccountsLoadedStore,
         namedAccountsStore,
         pinNumberFailureStore,
         pinNumberRequiredStore,
         routeForChatIdentifier,
         serverDirectChatsStore,
+        type EvmChain,
         type OpenChat,
         type ResourceKey,
     } from "@client";
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import ListSectionLabel from "@openchat/ui/src/lib/components/ListSectionLabel.svelte";
+    import SegmentedTabs from "@openchat/ui/src/lib/components/SegmentedTabs.svelte";
     import TokenAvatar from "@openchat/ui/src/lib/components/TokenAvatar.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import { i18nKey, interpolateNewUi } from "@src/i18n/i18n";
     import { swatchFor } from "@src/logic/swatch";
     import { BtcWithdrawalFees } from "@src/logic/wallet/btcWithdrawalFees.svelte";
+    import { MinterAnswer } from "@src/logic/wallet/minterAnswer.svelte";
     import { sendContacts, walletRecipients } from "@src/logic/wallet/walletFlows";
+    import { oneSecChains, type Minters } from "@src/logic/wallet/walletSend";
     import { sendFromWallet, walletAddressCheck } from "@src/logic/wallet/walletSendFlow";
     import { pinNumberErrorMessage } from "@src/stores/pinNumber";
     import { navigate } from "@src/utils/navigation";
@@ -53,20 +62,25 @@
         cleanAmount,
         decimalPoint,
         displayValue,
+        offersSave,
         quickAmount,
+        receiptLine,
         sendAvailable,
         sendCheck,
         sendCtaLabel,
-        sendFlowNetworks,
-        sendNetwork,
+        sendChain,
+        sendNetworkName,
+        sendRequest,
         sendRoute,
         shortAddress,
         tokenFace,
-        type FlowToken,
         type QuickPick,
+        type SendFlowToken,
+        type SendRoute,
         type SendTo,
     } from "./flows.adapter";
     import RecipientSheet from "./RecipientSheet.svelte";
+    import SaveAddressSheet from "./SaveAddressSheet.svelte";
     import SummaryRows, { type SummaryRow } from "./SummaryRows.svelte";
     import SupportedTokensSheet from "./SupportedTokensSheet.svelte";
     import { tokenUrl, type WalletFigures } from "./wallet.adapter";
@@ -91,16 +105,7 @@
 
     const face = $derived(tokenFace(figures, chosen));
     const details = $derived(chosen === undefined ? undefined : $enhancedCryptoLookup.get(chosen));
-    const token = $derived.by((): FlowToken | undefined =>
-        details === undefined
-            ? undefined
-            : {
-                  symbol: details.symbol,
-                  decimals: details.decimals,
-                  transferFee: details.transferFee,
-                  balance: details.balance,
-              },
-    );
+    const token = $derived<SendFlowToken | undefined>(details);
 
     // a Bitcoin send's minter fee and minimum, while BTC is the token
     const btcFees = new BtcWithdrawalFees((amount) => client.getCkbtcMinterWithdrawalInfo(amount));
@@ -111,11 +116,39 @@
         return () => btcFees.stop();
     });
 
-    const check = $derived(sendCheck({ token, to, amountText, max, btc: btcFees.current }));
-    const route = $derived(token === undefined || to === undefined ? undefined : sendRoute(token.symbol, to));
+    // the ckSOL minter's minimum and fee, and oneSec's fees, while the token is one that goes
+    // through them
+    const solFees = new MinterAnswer(() => client.getCksolMinterWithdrawalInfo());
+    const sendingSol = $derived(details?.ledger === LEDGER_CANISTER_CKSOL);
+    $effect(() => {
+        if (!sendingSol) return;
+        untrack(() => solFees.start());
+        return () => solFees.stop();
+    });
+    const oneSecFees = new MinterAnswer(() => client.oneSecGetTransferFees());
+    const chains = $derived(details === undefined ? [] : oneSecChains(details));
+    const sendingOneSec = $derived(chains.length > 0);
+    $effect(() => {
+        if (!sendingOneSec) return;
+        untrack(() => oneSecFees.start());
+        return () => oneSecFees.stop();
+    });
 
+    const minters = $derived<Minters>({
+        btc: btcFees.current,
+        sol: solFees.current,
+        oneSec: oneSecFees.current,
+    });
+
+    const route = $derived(token === undefined || to === undefined ? undefined : sendRoute(token, to));
+    let pickedChain = $state<EvmChain>();
+    const chain = $derived(details === undefined ? undefined : sendChain(details, pickedChain));
+    const networkName = $derived(route === undefined ? undefined : sendNetworkName(route, chain));
+    const check = $derived(sendCheck({ token, to, pickedChain, amountText, max, minters }));
+
+    // all of an amount's figures: it's what's being agreed to and sent (#11073)
     const amountOf = (units: bigint) =>
-        token === undefined ? "" : `${formatTokens(units, token.decimals)} ${token.symbol}`;
+        token === undefined ? "" : formatExactTokens(units, token);
 
     // the amount's line: its value, or what's wrong with it
     const note = $derived.by((): { text: string; warn: boolean } => {
@@ -128,6 +161,11 @@
             case "too_small":
                 return {
                     text: $_("native.walletFlows.atLeast", { values: { amount: amountOf(check.cta.minimum) } }),
+                    warn: true,
+                };
+            case "too_large":
+                return {
+                    text: $_("native.walletFlows.atMost", { values: { amount: amountOf(check.cta.maximum) } }),
                     warn: true,
                 };
             default: {
@@ -156,7 +194,11 @@
         return $_(label.key, { values: label.values });
     });
 
+    const networkRow = (name: string | undefined): SummaryRow[] =>
+        name === undefined ? [] : [{ label: $_("native.walletFlows.network"), value: name }];
+
     const rows = $derived.by((): SummaryRow[] => [
+        ...networkRow(networkName),
         {
             label: $_("native.walletFlows.networkFee"),
             value: check.fee === undefined ? "—" : amountOf(check.fee),
@@ -177,14 +219,15 @@
 
     function quick(pick: QuickPick) {
         if (token === undefined || route === undefined) return;
-        if (route === "btc" && btcFees.current === undefined) return;
+        if (check.cta.kind === "waiting_fee") return;
         amountText = quickAmount(sendAvailable(token, route), pick, token.decimals);
         max = pick === 100;
     }
 
-    // ---- the sheets: the token and who it goes to, each opened from its field
+    // ---- the sheets: the token and who it goes to, each opened from its field, and the receipt's
+    // Save address
 
-    let sheet = $state<"token" | "recipient" | undefined>();
+    let sheet = $state<"token" | "recipient" | "save" | undefined>();
     useOverlay(
         overlays,
         () => sheet !== undefined,
@@ -199,7 +242,6 @@
                 principal: () => client.OcIdentityPrincipal,
             },
             (a) => client.isAccountOfMultiUserCanisterUserId(a),
-            sendFlowNetworks,
         ),
     );
     const takesAddress = (address: string) => details !== undefined && checkAddress(address, details);
@@ -222,6 +264,7 @@
         sheet = undefined;
         if (id === chosen) return;
         chosen = id;
+        pickedChain = undefined;
         amountText = "";
         max = false;
         // an address the new token can't reach is dropped
@@ -243,7 +286,15 @@
     let step = $state<Step>("form");
     let busy = $state(false);
     // the receipt's figures, as they were sent
-    let receipt = $state<{ amount: string; fee: string; to: string; memo: string; person: boolean }>();
+    let receipt = $state<{
+        amount: string;
+        fee: string;
+        to: string;
+        route: SendRoute;
+        network: string | undefined;
+        memo: string;
+        sentTo: SendTo;
+    }>();
 
     const failure = (reason: ResourceKey | "pin"): string => {
         const key = reason === "pin" ? pinNumberErrorMessage(pinNumberFailureStore.value) : reason;
@@ -262,8 +313,10 @@
             amount,
             fee: check.fee === undefined ? "" : amountOf(check.fee),
             to: person ? recipient.name : (recipient.name ?? shortAddress(recipient.address)),
+            route,
+            network: networkName,
             memo: person ? memo.trim() : "",
-            person,
+            sentTo: recipient,
         };
         busy = true;
         step = "sending";
@@ -282,15 +335,8 @@
                 client,
                 details,
                 details.balance,
-                {
-                    amountText,
-                    max,
-                    userId: person ? recipient.userId : undefined,
-                    to: person ? recipient.userId : recipient.address,
-                    network: sendNetwork(route),
-                    memo: person ? memo.trim() : undefined,
-                },
-                { btc: details.symbol === BTC_SYMBOL ? btcFees.current : undefined },
+                sendRequest({ token: details, to: recipient, pickedChain, amountText, max, memo }),
+                minters,
             ),
             pinNumberRequiredStore.value !== false,
         );
@@ -316,6 +362,12 @@
                     ),
                 );
                 return;
+            case "too_large":
+                step = "form";
+                context.toast(
+                    $_("native.walletFlows.atMost", { values: { amount: amountOf(outcome.maximum) } }),
+                );
+                return;
             case "failed":
                 step = "form";
                 context.toast(
@@ -334,6 +386,24 @@
     // while the client gets ready to ask, as a send to a person loads the chat first), its button busy
     const showReceipt = $derived(step === "sent" || (step === "sending" && pinAction.pastPin));
 
+    // what the receipt's send went to, as it was sent, and whether it can still be saved
+    const sentAddress = $derived(
+        receipt?.sentTo.kind === "address" ? receipt.sentTo.address : undefined,
+    );
+    const canSave = $derived(
+        receipt !== undefined &&
+            offersSave(
+                receipt.sentTo,
+                $namedAccountsLoadedStore ? $namedAccountsStore : undefined,
+                (a) => client.isAccountOfMultiUserCanisterUserId(a),
+            ),
+    );
+
+    function addressSaved() {
+        sheet = undefined;
+        context.toast($_("native.walletFlows.addressSaved"));
+    }
+
     function done() {
         if (chosen !== undefined) navigate(tokenUrl(chosen));
     }
@@ -347,10 +417,17 @@
         navigate(routeForChatIdentifier("chats", { kind: "direct_chat", userId: to.userId }), "auto");
     }
 
+    const receiptSub = $derived.by((): string => {
+        if (receipt === undefined) return "";
+        const line = receiptLine(receipt.route, step === "sent", receipt.to);
+        return line === undefined ? "" : $_(line.key, { values: line.values });
+    });
+
     const receiptRows = $derived.by((): SummaryRow[] => {
         if (receipt === undefined) return [];
         const rows: SummaryRow[] = [
             { label: $_("native.walletFlows.to"), value: receipt.to },
+            ...networkRow(receipt.network),
             { label: $_("native.walletFlows.amount"), value: receipt.amount },
             { label: $_("native.walletFlows.networkFee"), value: receipt.fee },
         ];
@@ -416,6 +493,17 @@
                 </FlowPicker>
             </section>
 
+            {#if route === "one_sec" && chains.length > 1}
+                <section role="group" aria-label={$_("native.walletFlows.network")}>
+                    <div class="label"><ListSectionLabel label={$_("native.walletFlows.network")} /></div>
+                    <SegmentedTabs
+                        labels={chains}
+                        selectedIndex={chains.findIndex((c) => c === chain)}
+                        dotOnLast={false}
+                        onSelect={(i) => (pickedChain = chains[i])} />
+                </section>
+            {/if}
+
             <section>
                 <div class="label"><ListSectionLabel label={$_("native.walletFlows.amount")} /></div>
                 <AmountCard
@@ -460,17 +548,15 @@
                 title={step === "sent"
                     ? $_("native.walletFlows.sent", { values: { amount: receipt.amount } })
                     : $_("native.walletFlows.sending")}
-                sub={step === "sent"
-                    ? receipt.person
-                        ? $_("native.walletFlows.sentToPerson", { values: { name: receipt.to } })
-                        : $_("native.walletFlows.sentToAddress")
-                    : $_("native.walletFlows.sendingSub")}
+                sub={receiptSub}
                 busyLabel={$_("native.walletFlows.sending")} />
             <div class="receipt-rows"><SummaryRows rows={receiptRows} /></div>
         </div>
-        <div class="foot receipt-foot" class:two={receipt.person} class:shown={step === "sent"} inert={step !== "sent"}>
-            {#if receipt.person}
+        <div class="foot receipt-foot" class:two={receipt.sentTo.kind === "person" || canSave} class:shown={step === "sent"} inert={step !== "sent"}>
+            {#if receipt.sentTo.kind === "person"}
                 <Button label={$_("native.walletFlows.viewInChat")} variant="secondary" size="lg" fullWidth onClick={viewChat} />
+            {:else if canSave}
+                <Button label={$_("native.walletFlows.saveAddress")} variant="secondary" size="lg" fullWidth onClick={() => (sheet = "save")} />
             {/if}
             <Button label={$_("native.walletFlows.done")} size="lg" fullWidth onClick={done} />
         </div>
@@ -497,6 +583,14 @@
     onPick={pickRecipient}
     onRefused={(message) => context.toast(message)}
     onClose={() => (sheet = undefined)} />
+
+{#if sentAddress !== undefined}
+    <SaveAddressSheet
+        open={sheet === "save"}
+        address={sentAddress}
+        onSaved={addressSaved}
+        onClose={() => (sheet = undefined)} />
+{/if}
 
 <style lang="scss">
     @use "@openchat/ui/src/lib/styles/mixins" as *;
@@ -615,7 +709,7 @@
         align-self: stretch;
     }
 
-    // Done (and View in chat) only once it's sent
+    // Done (and View in chat or Save address) only once it's sent
     .receipt-foot {
         display: grid;
         grid-template-columns: minmax(0, 1fr);

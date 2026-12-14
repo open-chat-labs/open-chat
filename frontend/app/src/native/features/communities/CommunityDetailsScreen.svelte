@@ -6,8 +6,7 @@
      - the avatar, the name and "Public · 1,248 members";
      - the tiles Invite (for those who may invite: communityInviteAccess), Search (its channels,
        CommunitySearchScreen) and Mute / Unmute;
-     - About (the description, then its language; when it was created isn't sent to the client:
-       TODO, #10838);
+     - About (the description, then its language and when it was created);
      - Members (MembersRow: "Members" over "N members", a few faces) to the Members screen (plan 10) and, for a regular member,
        Channels, Rules and Access gates, read only;
      - Manage for those whose role meets "Update community", each row with what it holds (Channels, User groups, Invite and
@@ -36,6 +35,7 @@
         selectedCommunityRulesStore,
         sortedCommunitiesStore,
         ownUserAvatarUrl,
+        toDayString,
         type OpenChat,
     } from "@client";
     import { supportedLanguagesByCode } from "@i18n/i18n";
@@ -59,7 +59,7 @@
     import { swatchFor } from "@src/logic/swatch";
     import { shareLink } from "@src/utils/share";
     import { getContext, onMount, untrack } from "svelte";
-    import { _ } from "svelte-i18n";
+    import { _, locale } from "svelte-i18n";
     import type { NativeScreen } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenProps } from "../app/screens";
@@ -111,6 +111,12 @@
             ? undefined
             : (supportedLanguagesByCode[community.primaryLanguage]?.name ??
                   community.primaryLanguage),
+    );
+    // as a group's About says it; none from a canister that doesn't send it
+    const created = $derived(
+        community?.dateCreated === undefined
+            ? undefined
+            : toDayString(new Date(Number(community.dateCreated)), $locale ?? "en"),
     );
 
     // ---- who sees what (the app's checks: detailsPermissions, communityInviteAccess)
@@ -363,17 +369,25 @@
             <div class="content">
                 <DetailTiles {tiles} {onTile} />
 
-                {#if community.description !== "" || language !== undefined}
+                {#if community.description !== "" || language !== undefined || created !== undefined}
                     <div class="card about">
                         {#if community.description !== ""}
                             <TextRow text={community.description} />
                         {/if}
-                        {#if language !== undefined}
+                        {#if language !== undefined || created !== undefined}
                             <div class="facts" class:first={community.description === ""}>
-                                <span class="fact">
-                                    <span class="fact-label">{$_("native.communityDetails.language")}</span>
-                                    <span class="fact-value">{language}</span>
-                                </span>
+                                {#if language !== undefined}
+                                    <span class="fact">
+                                        <span class="fact-label">{$_("native.communityDetails.language")}</span>
+                                        <span class="fact-value">{language}</span>
+                                    </span>
+                                {/if}
+                                {#if created !== undefined}
+                                    <span class="fact">
+                                        <span class="fact-label">{$_("native.details.created")}</span>
+                                        <span class="fact-value">{created}</span>
+                                    </span>
+                                {/if}
                             </div>
                         {/if}
                     </div>

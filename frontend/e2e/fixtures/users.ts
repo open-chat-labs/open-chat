@@ -119,11 +119,12 @@ export function freshUsername(prefix: string): string {
 export async function createAccount(user: User, username: string): Promise<void> {
     const dialog = user.page.getByRole("dialog", { name: "Create your account" });
     await dialog.getByPlaceholder("Choose a username").fill(username);
-    await expect(dialog.getByRole("status")).toHaveText("Available");
+    // the dialog has another status, which announces that the account is being created
+    await expect(dialog.getByRole("status").filter({ hasText: /^\s*Available\s*$/ })).toBeVisible();
     await dialog.getByRole("button", { name: "Continue" }).click();
 }
 
-export async function signUp(user: User, username: string): Promise<void> {
+export async function signUp(user: User, username: string, mobilePath = "/"): Promise<void> {
     const page = user.page;
     if (user.tree === "desktop") {
         await page.goto("/home");
@@ -131,7 +132,7 @@ export async function signUp(user: User, username: string): Promise<void> {
         await createAccount(user, username);
         await page.waitForURL("**/chats**", { timeout: 90_000 });
     } else {
-        await page.goto("/");
+        await page.goto(mobilePath);
         await page.getByRole("button", { name: "Create account" }).click();
         await page.getByRole("textbox", { name: "Username" }).fill(username);
         await expect(page.getByText(`@${username} is available`)).toBeVisible();

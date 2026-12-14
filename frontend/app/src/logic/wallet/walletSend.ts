@@ -61,12 +61,13 @@ export type SendRequest = {
 /**
  * The send to make: a transfer in the DM with a person (`sendInDirectChat`, which pays the ledger's
  * fee), or a withdrawal to an address paying `fee`. `too_small`: under the least a send may be
- * (`sendMinimum`), so nothing is sent.
+ * (`sendMinimum`), so nothing is sent. `too_large`: over the most (`sendMaximum`), the same.
  */
 export type SendPlan =
     | { kind: "transfer"; userId: string; amount: bigint }
     | { kind: "withdraw"; to: string; route: WithdrawalRoute; amount: bigint; fee: bigint }
-    | { kind: "too_small"; minimum: bigint };
+    | { kind: "too_small"; minimum: bigint }
+    | { kind: "too_large"; maximum: bigint };
 
 /**
  * The least a transfer to a person may be, as the old in-chat transfer has it
@@ -130,7 +131,9 @@ export function oneSecFees(
 
 /** What oneSec takes from `amount` on the way: its transfer fee (an estimate) and its share. */
 export function oneSecNetworkFee(fees: OneSecTransferFees, amount: bigint): bigint {
-    return fees.latestTransferFee + (amount * BigInt(100 * fees.protocolFeePercent)) / 10000n;
+    // rounded: a percentage is a float, which needn't be whole however it's scaled (#11055)
+    const millionths = BigInt(Math.round(fees.protocolFeePercent * 1_000_000));
+    return fees.latestTransferFee + (amount * millionths) / 100_000_000n;
 }
 
 type Destination =
@@ -200,12 +203,41 @@ export function sendMinimum(
 }
 
 /**
+ * The most a send may be, in what the user types (#11055: Send shows it before it can be confirmed,
+ * and `sendPlan` refuses anything over it): what oneSec takes to the chain. Undefined for a route
+ * with none, and while oneSec hasn't answered, when `sendMinimum` is undefined too.
+ */
+export function sendMaximum(
+    request: SendRequest,
+    token: SendToken,
+    minters: Minters,
+): bigint | undefined {
+    const to = destination(request, token);
+    if (to?.kind !== "address" || to.route.kind !== "one_sec") return undefined;
+    return oneSecFees(minters.oneSec, token.symbol, to.route.chain)?.maxAmount;
+}
+
+/** What Max sends: all that's left of `balance` after `sendCost`. Undefined for a send that goes nowhere. */
+export function sendAll(
+    request: SendRequest,
+    token: SendToken,
+    balance: bigint,
+): bigint | undefined {
+    const to = destination(request, token);
+    if (to === undefined) return undefined;
+    const cost =
+        to.kind === "person" ? "person" : to.route.kind === "ledger" ? "address" : to.route.kind;
+    const left = balance - sendCost(token, cost);
+    return left > 0n ? left : 0n;
+}
+
+/**
  * The send the form's request makes (6b invariants 2 and 3; #10825 invariant 2): to a person, a
  * transfer in the DM with that user id; to an address, a withdrawal over `destination`'s route. The
  * fee is always the token's ledger fee, never the form's figure. A withdrawal through a minter
  * (Bitcoin, Solana, EVM) is for the amount typed, exactly, and the minter takes its fee from what
- * arrives, as the old WithdrawForm sends it (#10827 invariant 1 for Bitcoin). Max sends what's left
- * after `sendCost`. No plan for nothing to send, for a send that goes nowhere, or for one through a
+ * arrives, as the old WithdrawForm sends it (#10827 invariant 1 for Bitcoin). Max sends
+ * `sendAll`. No plan for nothing to send, for a send that goes nowhere, or for one through a
  * minter that hasn't answered.
  */
 export function sendPlan(
@@ -217,13 +249,13 @@ export function sendPlan(
     const to = destination(request, token);
     const minimum = sendMinimum(request, token, minters);
     if (to === undefined || minimum === undefined) return undefined;
-    const cost =
-        to.kind === "person" ? "person" : to.route.kind === "ledger" ? "address" : to.route.kind;
     const amount = request.max
-        ? balance - sendCost(token, cost)
+        ? (sendAll(request, token, balance) ?? 0n)
         : amountUnits(request.amountText, token.decimals);
     if (amount <= 0n) return undefined;
     if (amount < minimum) return { kind: "too_small", minimum };
+    const maximum = sendMaximum(request, token, minters);
+    if (maximum !== undefined && amount > maximum) return { kind: "too_large", maximum };
     if (to.kind === "person") return { kind: "transfer", userId: to.userId, amount };
     return {
         kind: "withdraw",

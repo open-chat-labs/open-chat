@@ -86,7 +86,8 @@ export function userIdsFromEvents(events: EventWrapper<ChatEvent>[]): Partitione
                     userIds.add(e.event.content.transaction.recipient);
                 } else if (
                     e.event.content.kind === "p2p_swap_content" &&
-                    e.event.content.status.kind === "p2p_swap_accepted"
+                    (e.event.content.status.kind === "p2p_swap_accepted" ||
+                        e.event.content.status.kind === "p2p_swap_completed")
                 ) {
                     userIds.add(e.event.content.status.acceptedBy);
                 } else if (

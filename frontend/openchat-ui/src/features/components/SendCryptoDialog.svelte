@@ -45,6 +45,7 @@
   import { capAmount, formatUnits, fromUnits, shareUnits, textUnits, unitsInput } from '../../lib/amount';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
+  import { openFocus } from '../../lib/behaviours/openFocus';
   import type { Transfer } from '../../lib/types';
   import Button from '../../lib/components/Button.svelte';
   import IconButton from '../../lib/components/IconButton.svelte';
@@ -94,10 +95,7 @@
   let amountInput: HTMLInputElement;
   let searchInput = $state<HTMLInputElement>();
 
-  onMount(() => {
-    const t = setTimeout(() => amountInput?.focus(), 60);
-    return () => clearTimeout(t);
-  });
+  onMount(() => openFocus(() => amountInput));
 
   // an edited transfer keeps its token; one the host no longer lists can't be sent until another is picked
   const T = $derived(

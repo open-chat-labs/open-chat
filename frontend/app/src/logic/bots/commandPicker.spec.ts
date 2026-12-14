@@ -103,11 +103,13 @@ describe("a bot command typed in the composer", () => {
     test("one with nothing to ask runs at once, and the picking's over", async () => {
         const { picker, offered, client } = setUp();
         picker.typed("/po");
-        const pick = await picker.pick(context, offered(), offered()[0]);
+        // Invariant: it runs in the thread it was picked in, not the thread's chat
+        const thread = { ...context, threadRootMessageIndex: 3 };
+        const pick = await picker.pick(thread, offered(), offered()[0]);
         expect(pick.kind).toBe("sent");
         if (pick.kind === "sent") expect(await pick.result).toBe("success");
         expect(client.executeBotCommand).toHaveBeenCalledWith(
-            expect.objectContaining({ kind: "chat_scope", chatId: context.chatId }),
+            expect.objectContaining({ kind: "chat_scope", ...thread }),
             { kind: "internal_bot", command: { name: "poll", arguments: [] } },
         );
         expect(offered()).toEqual([]);

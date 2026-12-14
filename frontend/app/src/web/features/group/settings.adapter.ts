@@ -12,6 +12,7 @@ import {
     type DataContent,
     type MessagePermissions,
     type ResourceKey,
+    type UpdatedRules,
 } from "@client";
 import { durationMs } from "@openchat/ui/src/features/components/GroupSettingsDialog.svelte";
 import type {
@@ -117,8 +118,16 @@ function messagePermissions(value: Record<string, GroupRole | "inherit">): Messa
 
 // The dialog saves rules switched off without their text, and switched on, trimmed. The group keeps
 // its text through both, as the old editors did, so only a real edit is a change.
-function rulesText(saved: GroupSettings["rules"], original: string): string {
-    return !saved.enabled || saved.text === original.trim() ? original : saved.text;
+// Rules that hadn't loaded (null) weren't shown, so they're kept whole.
+function savedRules(saved: GroupSettings["rules"], original: UpdatedRules): UpdatedRules {
+    if (saved === null) return original;
+    const { enabled, text, newVersion } = saved;
+    return {
+        ...original,
+        enabled,
+        text: !enabled || text === original.text.trim() ? original.text : text,
+        newVersion: newVersion ?? false,
+    };
 }
 
 /** A group's or channel's permissions as GroupSettingsDialog and GroupPanel show them. */
@@ -206,12 +215,7 @@ export function candidateFromSettings(
             original.gateConfig,
             gates,
         ),
-        rules: {
-            ...original.rules,
-            enabled: all.rules.enabled,
-            text: rulesText(all.rules, original.rules.text),
-            newVersion: all.rules.newVersion ?? false,
-        },
+        rules: savedRules(all.rules, original.rules),
         permissions,
     };
 }
@@ -364,12 +368,7 @@ export function candidateCommunityFromSettings(
                     : gateConfig(all.gates, community.gateConfig, lookups),
             permissions,
         },
-        rules: {
-            ...original.rules,
-            enabled: all.rules.enabled,
-            text: rulesText(all.rules, original.rules.text),
-            newVersion: all.rules.newVersion ?? false,
-        },
+        rules: savedRules(all.rules, original.rules),
     };
 }
 

@@ -841,12 +841,17 @@ export class CommunityClient
         );
     }
 
-    // As for the community's: `selected_channel_initial` answers anyone who can see the channel
+    // As for the community's: `selected_channel_initial` answers anyone who can see the channel,
+    // which in a private community takes the community's invite code
     getChannelRulesBeforeJoining(chatId: ChannelIdentifier): Promise<RulesBeforeJoiningResponse> {
         return this.query(
             chatId.communityId,
             "selected_channel_initial",
-            { channel_id: toBigInt32(chatId.channelId), max_members: 0 },
+            {
+                channel_id: toBigInt32(chatId.channelId),
+                max_members: 0,
+                invite_code: this.inviteCode(chatId.communityId),
+            },
             (resp) => mapResult(resp, (value) => rulesBeforeJoining(value.chat_rules)),
             CommunitySelectedChannelInitialArgs,
             CommunitySelectedChannelInitialResponse,

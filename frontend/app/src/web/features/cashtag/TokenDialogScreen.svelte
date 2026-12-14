@@ -52,7 +52,7 @@
 </script>
 
 {#if token !== undefined}
-    <!-- TODO(design): no token price card in the design (GAPS.md) -->
+    <!-- TODO(design): no token price card in the design (#11006) -->
     <DialogShell title={token.name} width={400} height="auto" {onClose}>
         <div class="token">
             {#if token.logo !== undefined}
