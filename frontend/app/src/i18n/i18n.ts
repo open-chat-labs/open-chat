@@ -1,9 +1,4 @@
-import {
-    type InterpolationValues,
-    type Level,
-    type MessageFormatter,
-    type ResourceKey,
-} from "@client";
+import type { InterpolationValues, Level, MessageFormatter, ResourceKey } from "@client";
 import { _, getLocaleFromNavigator, init, locale, register, waitLocale } from "svelte-i18n";
 import { derived, get, writable } from "svelte/store";
 import { configKeys } from "@shared";
