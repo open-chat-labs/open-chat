@@ -53,23 +53,32 @@ test("a message sent while someone previews a public group shows without a reloa
 
 // #10579 invariant 1: a member who loads a group they belong to sees it as a member, never as a
 // preview. A group joined just before a reload may not be in the cached chat list the page starts
-// from, so the page previews it while the chat list's updates bring it in. Holding the preview's
-// own request back until they have makes sure its answer comes in last.
+// from, so the page previews it while the chat list's updates bring it in. The race is forced: the
+// updates are kept from the page until it reloads, then held until it has asked for the preview,
+// whose answer is held until they're in.
 test("a group joined just before a reload opens as a member, not a preview", async ({ users }) => {
     const [owner, guest] = await Promise.all([users.signedIn("owner"), users.signedIn("guest")]);
     const guestId = await userIdOf(guest);
-    const groupId = await groupOfTwo(owner, guest, guestId!, `e2e ${Date.now().toString(36)}`);
 
+    let reloading = false;
+    let releaseUpdates!: () => void;
+    const updatesReleased = new Promise<void>((resolve) => (releaseUpdates = resolve));
     let releasePreview!: () => void;
     const previewReleased = new Promise<void>((resolve) => (releasePreview = resolve));
     let held = 0;
-    await guest.context.route(`**/canister/${groupId}/**`, async (route) => {
-        if (route.request().postDataBuffer()?.includes("public_summary")) {
+    await guest.context.route("**/canister/**", async (route) => {
+        const body = route.request().postDataBuffer();
+        if (body?.includes("updates_msgpack")) {
+            if (!reloading) return route.abort();
+            await updatesReleased;
+        } else if (reloading && body?.includes("public_summary")) {
             held++;
             await previewReleased;
         }
         await route.continue();
     });
+    const groupId = await groupOfTwo(owner, guest, guestId!, `e2e ${Date.now().toString(36)}`);
+
     // Keeps the app's last call to open the chat the URL names, so the test can wait for it
     await guest.page.addInitScript(() => {
         let hook: Window["__ocTest"];
@@ -83,13 +92,17 @@ test("a group joined just before a reload opens as a member, not a preview", asy
             },
         });
     });
+    reloading = true;
     await openGroup(guest, groupId);
+    await expect.poll(() => held).toBeGreaterThan(0);
+    releaseUpdates();
 
-    // the chat list's updates have brought the group in, with the guest a member
-    await expect(guest.page.getByRole("textbox", { name: /message/i })).toBeVisible();
-    // the race was forced: the preview's request was held back (renaming the method, or the page
-    // no longer previewing the group, would otherwise leave this passing without testing anything)
-    expect(held).toBeGreaterThan(0);
+    // the chat list's updates have brought the group in, with the guest a member. The loading
+    // skeleton's composer, which is inert, is there before they have
+    const composer = guest.page
+        .getByRole("textbox", { name: /message/i })
+        .and(guest.page.locator(":not([inert] *)"));
+    await expect(composer).toBeVisible();
     releasePreview();
     await guest.page.evaluate(() => window.__ocSelecting);
 
@@ -98,7 +111,7 @@ test("a group joined just before a reload opens as a member, not a preview", asy
         groupId,
     );
     expect(previewing).toBe(false);
-    await expect(guest.page.getByRole("textbox", { name: /message/i })).toBeVisible();
+    await expect(composer).toBeVisible();
 });
 
 const unique = (label: string) =>

@@ -567,6 +567,48 @@ describe("cancelling a preview", () => {
     });
 });
 
+describe("a preview answered after the chat list has brought the chat in", () => {
+    beforeEach(() => {
+        vi.stubGlobal("Worker", FakeWorker);
+        localUpdates.clearAll();
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        localUpdates.clearAll();
+        serverGroupChatsStore.set(new ChatMap<GroupChatSummary>());
+        routeStore.set({ kind: "home_route", scope: { kind: "chats" } });
+    });
+
+    // #10579 invariant 1: a group the user has joined never stays shown as a preview once their
+    // chats have loaded, wherever they've gone while the preview was in flight
+    test.each([
+        ["still among their chats", { kind: "chats" as const }],
+        ["now in a community", { kind: "community" as const, id: communityId }],
+    ])("a joined group isn't shown as a preview: the user is %s", async (_, scope) => {
+        const client = new OpenChat(config());
+        let answer!: (resp: unknown) => void;
+        vi.spyOn(WorkerAgent.prototype, "send").mockImplementation(
+            ((req: WorkerRequest) =>
+                new Promise((resolve) => {
+                    if (req.kind === "getPublicGroupSummary") answer = resolve;
+                })) as never,
+        );
+        routeStore.set({ kind: "home_route", scope: { kind: "chats" } });
+
+        const previewed = client.previewChat(chatId);
+        const joined = group(ROLE_MEMBER);
+        serverGroupChatsStore.set(new ChatMap<GroupChatSummary>().set(joined.id, joined));
+        routeStore.set({ kind: "home_route", scope });
+        answer({ kind: "success", group: group(ROLE_NONE) });
+        await previewed;
+
+        routeStore.set({ kind: "home_route", scope: { kind: "chats" } });
+        expect(client.isPreviewing(chatId)).toBe(false);
+    });
+});
+
 describe("a payment gate's split", () => {
     // 8b invariant 8: the owner and treasury shares of a payment gate sum to its amount, for any
     // amount

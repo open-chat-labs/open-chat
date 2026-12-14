@@ -2541,9 +2541,10 @@ export class OpenChat {
 
     // The chat list's updates can bring the chat in, with the user a member, while its preview is
     // in flight: a group joined just before a reload, say. A preview takes precedence over the
-    // server's summary, and nothing would remove it, so the member would be shown a preview (#10579)
+    // server's summary, and nothing would remove it, so the member would be shown a preview (#10579).
+    // Looked up in every scope: the user may have gone to another meanwhile
     #addGroupPreview(chat: MultiUserChat): void {
-        const held = chatSummariesStore.value.get(chat.id);
+        const held = allChatsStore.value.get(chat.id);
         if (held !== undefined && !isPreviewing(held)) return;
         localUpdates.addGroupPreview(chat);
     }
@@ -8525,6 +8526,9 @@ export class OpenChat {
     #onResentMessageDelivered(context: MessageContext, event: EventWrapper<Message>) {
         const messageId = event.event.messageId;
         localUpdates.deleteUnconfirmed(context, messageId);
+        // Left there, it would hide one of the others' later messages from the unread count. It
+        // isn't marked read: the index it got isn't known, and a guess could mark others' (#10760).
+        messagesRead.removeUnconfirmedMessage(context, messageId);
         localUpdates.deleteFailedMessage(context, messageId);
         this.#onlineTransportFailures.delete(messageId);
         void this.#worker.send({
