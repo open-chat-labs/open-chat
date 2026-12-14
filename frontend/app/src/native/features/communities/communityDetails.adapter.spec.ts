@@ -116,7 +116,12 @@ describe("the Info rows", () => {
     test("rules are counted by their lines, none while they're off", () => {
         expect(rulesCount({ enabled: true, text: "- one\n\n- two\n  \n- three" })).toBe(3);
         expect(rulesCount({ enabled: false, text: "- one" })).toBe(0);
-        expect(rulesCount(undefined)).toBe(0);
+    });
+
+    // as #11112 invariant 1, for the rules
+    test("Rules has no value until the rules have loaded", () => {
+        const rows = infoRows({ channels: 3, rules: rulesCount(undefined), gates: 0 }, t);
+        expect(rows.find((r) => r.page === "rules")?.value).toBe("");
     });
 
     test("Channels, Rules and Access gates with what they hold", () => {
@@ -130,6 +135,7 @@ describe("the Info rows", () => {
 
 describe("Manage's values", () => {
     const state: ManageState = {
+        details: "held",
         channels: 4,
         userGroups: 0,
         link: undefined,
@@ -156,6 +162,17 @@ describe("Manage's values", () => {
         });
         expect(manageMeta("bots", state, t)?.value).toBe('native.communityDetails.botsCount {"count":2}');
         expect(manageMeta("stats", state, t)).toBeUndefined();
+    });
+
+    // #11112 invariant 1: a community's details never say it has no bots before its bots have
+    // loaded; nor that its rules are off
+    test("Bots and Rules have no value until the community's details are held", () => {
+        const empty = { ...state, bots: 0 };
+        for (const details of ["loading", "failed", "not_selected"] as const) {
+            expect(manageMeta("bots", { ...empty, details }, t), details).toBeUndefined();
+            expect(manageMeta("rules", { ...empty, details }, t), details).toBeUndefined();
+        }
+        expect(manageMeta("bots", empty, t)?.value).toBe("native.communityDetails.none");
     });
 
     test("the invite link once it's known", () => {
