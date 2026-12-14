@@ -119,23 +119,17 @@ test("a group its owner deletes is gone from its members' chats", async ({ pair 
     const { a, b, idB } = pair;
     const name = unique("deleting");
     const groupId = await groupOfTwo(a, b, idB, name);
-    await openGroup(a, groupId);
+    // B's list has it before it's deleted: one that hasn't loaded yet doesn't show it either
+    await b.page.goto("/");
+    await expect(chatRow(b, name)).toBeVisible({ timeout: 60_000 });
 
+    await openGroup(a, groupId);
     await openGroupDetails(a);
-    if (a.tree === "desktop") {
-        await a.page.getByRole("button", { name: "Delete group" }).click();
-        await a.page.getByPlaceholder(name).fill(name);
-        await a.page
-            .getByRole("dialog")
-            .getByRole("button", { name: "Delete", exact: true })
-            .click();
-    } else {
-        await a.page.getByRole("button", { name: "Delete group" }).click();
-    }
+    await a.page.getByRole("button", { name: "Delete group" }).click();
+    await a.page.getByPlaceholder(name).fill(name);
+    await a.page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
 
     // A's page is left alone: a phone's Delete waits out an Undo
-    await b.page.goto("/");
-    await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toBeVisible();
     await expect(chatRow(b, name)).toHaveCount(0, { timeout: 60_000 });
 });
 
