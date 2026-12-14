@@ -655,10 +655,11 @@ export class GlobalLocalState {
     addCommunity(val: CommunitySummary) {
         this.removeCommunityPreview(val.id);
         addToWritableLocalMap(val.id, val, this.communities);
-        this.chats.update((map) => {
-            val.channels.forEach((c) => map.addOrUpdate(c.id, c));
-            return map;
-        });
+        // undone in time, as the community is: a channel left would be back once its removal is
+        modifyWritable((map) => {
+            const undos = val.channels.map((c) => map.addOrUpdate(c.id, c));
+            return () => undos.forEach((undo) => undo());
+        }, this.chats);
     }
 
     get messageActivityFeedReadUpTo() {
