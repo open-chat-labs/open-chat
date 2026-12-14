@@ -794,6 +794,202 @@ describe("joining a community from one of its channels", () => {
     });
 });
 
+// #11119
+describe("joining a community from a channel, with the chats updates around it", () => {
+    const channelId = {
+        kind: "channel" as const,
+        communityId: communityId.communityId,
+        channelId: 1,
+    };
+    let client: OpenChat;
+    let worker: FakeWorker;
+    let version: number;
+    let serverCommunity: CommunitySummary;
+    let joined: (resp: unknown) => void;
+    let invalidated: number;
+    let unsubscribe: () => void;
+
+    const settle = () => vi.advanceTimersByTimeAsync(10);
+
+    function channel(
+        role: typeof ROLE_MEMBER | typeof ROLE_NONE,
+        latestEventIndex = 1,
+    ): ChannelSummary {
+        return {
+            ...group(role),
+            kind: "channel",
+            id: channelId,
+            level: "channel",
+            messagesVisibleToNonMembers: true,
+            minVisibleEventIndex: 0,
+            minVisibleMessageIndex: 0,
+            latestEventIndex,
+            lastUpdated: 1n,
+        } as unknown as ChannelSummary;
+    }
+
+    function memberOf(channels: ChannelSummary[]): CommunitySummary {
+        return { ...community(ROLE_MEMBER), userGroups: new Map(), channels };
+    }
+
+    // the worker announces that its cache has changed, and the client pulls what did
+    async function chatsUpdate(c: CommunitySummary) {
+        serverCommunity = c;
+        const event = { subkind: "sync_head", userId: "me", version: ++version };
+        worker.onmessage?.({ data: { kind: "worker_event", event } } as MessageEvent);
+        await settle();
+    }
+
+    beforeEach(async () => {
+        vi.useFakeTimers();
+        vi.spyOn(console, "debug").mockImplementation(() => {});
+        worker = new FakeWorker();
+        vi.stubGlobal(
+            "Worker",
+            vi.fn(function () {
+                return worker;
+            }),
+        );
+        currentUserStore.set({ ...anonymousUser(), userId: "me" });
+        localUpdates.clearAll();
+        version = 0;
+        invalidated = 0;
+        unsubscribe = subscribe("selectedChatInvalid", () => invalidated++);
+        vi.spyOn(WorkerAgent.prototype, "stream").mockImplementation(((req: WorkerRequest) => {
+            if (req.kind === "getUpdates") {
+                // seeds the sync cursor; the fold stops at once at a suspension change
+                const updates = { suspensionChanged: false };
+                return new Stream((resolve) =>
+                    setTimeout(() => resolve({ userId: "me", version, updates } as never, true), 0),
+                );
+            }
+            if (req.kind !== "chatEvents") return new Stream(() => {});
+            const latest = req.eventIndexRange[1];
+            const events = [1, 2]
+                .filter((index) => index <= latest)
+                .map((index) => ({
+                    index,
+                    timestamp: BigInt(index),
+                    event: { kind: "group_chat_created" },
+                }));
+            const resp = { events, expiredEventRanges: [], latestEventIndex: latest };
+            return new Stream((resolve) => setTimeout(() => resolve(resp as never, true), 0));
+        }) as never);
+        vi.spyOn(WorkerAgent.prototype, "send").mockImplementation(((req: WorkerRequest) => {
+            switch (req.kind) {
+                case "joinCommunity":
+                    return new Promise((resolve) => (joined = resolve));
+                case "leaveGroup":
+                    return Promise.resolve({ kind: "success" });
+                case "getChannelSummary":
+                    return Promise.resolve(channel(ROLE_NONE, 2));
+                case "getUsers":
+                    return Promise.resolve({ users: [], deletedUserIds: new Set() });
+                case "syncSince":
+                    return Promise.resolve({
+                        userId: "me",
+                        version,
+                        updates: {
+                            directChatsAddedUpdated: [],
+                            directChatsRemoved: [],
+                            groupsAddedUpdated: [],
+                            groupsRemoved: [],
+                            communitiesAddedUpdated: [serverCommunity],
+                            communitiesRemoved: [],
+                            updatedEvents: new Map(),
+                            newAchievements: [],
+                        },
+                    });
+                default:
+                    return new Promise(() => {});
+            }
+        }) as never);
+
+        client = new OpenChat(config());
+        client.resumeEventLoop();
+        await settle();
+        client.pauseEventLoop();
+
+        localUpdates.addCommunityPreview({
+            ...community(ROLE_NONE),
+            public: true,
+            channels: [channel(ROLE_NONE)],
+        });
+        routeStore.set({
+            kind: "selected_channel_route",
+            scope: { kind: "community", id: communityId },
+            communityId,
+            chatId: channelId,
+            open: false,
+        });
+        // not awaited: it waits for the chat's details, which never come here
+        void client.setSelectedChat(channelId);
+        await settle();
+    });
+
+    afterEach(() => {
+        unsubscribe();
+        vi.clearAllTimers();
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        localUpdates.clearAll();
+        currentUserStore.set(anonymousUser());
+        serverCommunitiesStore.set(new CommunityMap<CommunitySummary>());
+        startChatVisit(undefined);
+        routeStore.set({ kind: "home_route", scope: { kind: "chats" } });
+    });
+
+    // Invariant 1: a channel that's open while its community is joined stays open until the user
+    // leaves it. The backend tells the user's canister of the join as it replies, so a chats
+    // update can reach the client before the reply does
+    test.each([
+        ["the user isn't in", [], ROLE_NONE],
+        ["the join brings", [channel(ROLE_MEMBER, 2)], ROLE_MEMBER],
+    ])("a channel %s stays open when a chats update beats the reply", async (_, channels, role) => {
+        // as the timeline does
+        const stopTimeline = subscribe("chatUpdated", ({ chatId }) =>
+            client.loadNewMessages(chatId),
+        );
+        const joining = client.joinCommunity(community(ROLE_NONE));
+        await chatsUpdate(memberOf(channels));
+
+        expect(invalidated).toBe(0);
+        expect(selectedChatSummaryStore.value?.membership.role).toBe(role);
+
+        joined({ kind: "success", community: memberOf(channels) });
+        expect(await joining).toEqual({ kind: "success" });
+        await chatsUpdate(memberOf(channels));
+        stopTimeline();
+
+        expect(invalidated).toBe(0);
+        expect(selectedChatSummaryStore.value?.membership.role).toBe(role);
+        expect(serverEventsStore.value.map((e) => e.index)).toEqual([1, 2]);
+    });
+
+    // Invariant 2: a channel the user has left isn't in the list afterwards, even once the local
+    // updates of the join and of leaving have run out (a minute each)
+    test.each([
+        ["before", false],
+        ["after", true],
+    ])("a channel left %s the first chats update doesn't come back", async (_, updated) => {
+        const member = memberOf([channel(ROLE_MEMBER, 2)]);
+        const joining = client.joinCommunity(community(ROLE_NONE));
+        await settle();
+        joined({ kind: "success", community: member });
+        await joining;
+        if (updated) await chatsUpdate(member);
+        expect(chatSummariesStore.value.has(channelId)).toBe(true);
+
+        expect(await client.leaveGroup(channelId)).toBe("success");
+        await chatsUpdate(memberOf([]));
+        expect(chatSummariesStore.value.has(channelId)).toBe(false);
+
+        await vi.advanceTimersByTimeAsync(2 * 60_000);
+        expect(chatSummariesStore.value.has(channelId)).toBe(false);
+    });
+});
+
 // #10950: the backend gives the channels of a private community, or one with a payment gate, to its
 // members only
 describe("opening a channel of a community", () => {
