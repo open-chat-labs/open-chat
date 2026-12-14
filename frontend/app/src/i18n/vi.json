@@ -3108,6 +3108,9 @@
                 "add": "Thêm kênh",
                 "none": "Bạn chưa tham gia kênh nào của cộng đồng này."
             },
+            "rules": {
+                "notSelected": "Mở cộng đồng để xem quy tắc của nó."
+            },
             "userGroups": {
                 "intro": "Thành viên có thể nhắc đến cả một nhóm cùng lúc, như @builders.",
                 "notSelected": "Mở cộng đồng để xem ai trong các nhóm của nó hoặc để thay đổi chúng.",

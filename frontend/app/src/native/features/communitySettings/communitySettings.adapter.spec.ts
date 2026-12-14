@@ -42,17 +42,36 @@ describe("community settings pages", () => {
 
     test("a page waits for the community, and Rules for its rules too", () => {
         const rules = { enabled: true, text: "Be kind", version: 1 };
-        expect(communitySettingsReady("edit", undefined, rules, false)).toBe("waiting");
-        expect(communitySettingsReady("edit", community(), undefined, false)).toBe("ready");
-        expect(communitySettingsReady("rules", community(), undefined, false)).toBe("waiting");
-        expect(communitySettingsReady("rules", community(), rules, false)).toBe("ready");
+        expect(communitySettingsReady("edit", undefined, rules, true, false)).toBe("waiting");
+        expect(communitySettingsReady("edit", community(), undefined, true, false)).toBe("ready");
+        expect(communitySettingsReady("rules", community(), undefined, true, false)).toBe(
+            "waiting",
+        );
+        expect(communitySettingsReady("rules", community(), rules, true, false)).toBe("ready");
     });
 
     // #10921 invariants 1 and 3: Rules says its details failed to load, and makes no draft
     test("Rules says so when the community's details, which hold them, failed to load", () => {
-        expect(communitySettingsReady("rules", community(), undefined, true)).toBe("failed");
+        expect(communitySettingsReady("rules", community(), undefined, true, true)).toBe("failed");
         // the other pages don't need them
-        expect(communitySettingsReady("edit", community(), undefined, true)).toBe("ready");
+        expect(communitySettingsReady("edit", community(), undefined, true, true)).toBe("ready");
+    });
+
+    // #11095 invariant 1: Rules never waits for a load that isn't happening: only the selected
+    // community's details, which hold them, load
+    test("Rules doesn't wait for the rules of a community that isn't selected", () => {
+        const rules = { enabled: true, text: "Be kind", version: 1 };
+        expect(communitySettingsReady("rules", community(), undefined, false, false)).toBe(
+            "not_selected",
+        );
+        // the selected one's failure isn't this one's
+        expect(communitySettingsReady("rules", community(), undefined, false, true)).toBe(
+            "not_selected",
+        );
+        // those held as the screen slides out still show
+        expect(communitySettingsReady("rules", community(), rules, false, false)).toBe("ready");
+        // the other pages don't need them
+        expect(communitySettingsReady("edit", community(), undefined, false, false)).toBe("ready");
     });
 });
 

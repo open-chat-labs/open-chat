@@ -3108,6 +3108,9 @@
                 "add": "Kanal hinzufügen",
                 "none": "Du bist noch in keinem seiner Kanäle."
             },
+            "rules": {
+                "notSelected": "Öffne die Community, um ihre Regeln zu sehen."
+            },
             "userGroups": {
                 "intro": "Mitglieder können eine ganze Gruppe auf einmal erwähnen, z. B. @builders.",
                 "notSelected": "Öffne die Community, um zu sehen, wer in ihren Gruppen ist, oder um sie zu ändern.",
