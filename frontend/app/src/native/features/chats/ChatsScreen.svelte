@@ -1,7 +1,7 @@
 <!-- The Chats tab's root (native design notes §3.2): the title row with the CHIT button and the
      kebab (New group, Mark all as read), the search field that lifts into a search, the compact
      filter, and the chats, pinned first. A row opens its conversation; a long-press opens its menu
-     (Pin, Favourite, Mute, Mark as read, Archive, Leave group / Delete chat, the destructive ones
+     (Pin, Favourite, Mute, Mark as read, Archive, Leave group / Delete chat / Remove bot, the destructive ones
      with Undo). The search has the whole window: the tab bar slides down while it's open
      (context.hideTabBar). The FAB opens New chat, and fades out while the list scrolls down. It lists the
      scope it's the root of (Chats, or Favourites), whatever the route's scope is while another tab
@@ -16,6 +16,7 @@
         unconfirmedStore,
         allUsersStore,
         anonUserStore,
+        botState,
         bridgedUsersStore,
         byContext as typersByContext,
         canRemoveFromList,
@@ -27,6 +28,7 @@
         communitiesStore,
         currentUserIdStore,
         currentUserStore,
+        directChatBotsStore,
         favouritesStore,
         latestSuccessfulUpdatesLoop,
         messagesRead,
@@ -57,6 +59,7 @@
     import { Presence } from "@openchat/ui/src/native/presence.svelte";
     import Markdown from "@src/core/Markdown.svelte";
     import { chatWithRoute } from "@src/logic/appEvents/appEvents";
+    import { installedDirectBot } from "@src/logic/bots/directBotInstall";
     import { chatRowActionLabel, chatRowMenu, type ChatRowAction } from "@src/logic/chats/chatMenu";
     import {
         CHAT_LIST_FILTERS,
@@ -344,6 +347,8 @@
             unread: row.unreadCount,
             canLeave: chat.kind !== "direct_chat" && client.canLeaveGroup(chat.id),
             canRemove: canRemoveFromList(chat, community),
+            botInstalled:
+                installedDirectBot(chat, botState.externalBots, $directChatBotsStore) !== undefined,
         });
     });
 

@@ -617,8 +617,8 @@ export class GlobalLocalState {
         return addToWritableMap(val.id, val, this.previewCommunities, "never");
     }
 
-    removeChat(chatId: ChatIdentifier) {
-        return removeFromWritableLocalMap(chatId, this.chats);
+    removeChat(chatId: ChatIdentifier, timeout?: "never") {
+        return removeFromWritableLocalMap(chatId, this.chats, timeout);
     }
 
     addChat(chat: ChatSummary) {

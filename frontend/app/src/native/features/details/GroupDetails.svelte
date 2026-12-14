@@ -184,6 +184,7 @@
             canLeave: client.canLeaveGroup(chat.id),
             blocked: false,
             isBot: false,
+            botInstalled: false,
         }).includes("leave"),
     );
 

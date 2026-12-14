@@ -73,7 +73,7 @@ export function chatMenuState(
             canLeave: canLeave(client, chat),
             blocked: chat.kind === "direct_chat" && input.blocked.has(chat.them.userId),
             isBot,
-            botInstalled: input.botInstalled,
+            botInstalled: input.botInstalled ?? false,
         }),
         unblockLabel: input.unblockLabel,
         botLabels: {

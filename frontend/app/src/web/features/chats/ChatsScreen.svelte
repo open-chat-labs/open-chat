@@ -7,11 +7,13 @@
         chatRowHasMenu,
         type ChatRowAction,
     } from "@src/logic/chats/chatMenu";
+    import { installedDirectBot } from "@src/logic/bots/directBotInstall";
     import { muteChat } from "@src/logic/chats/muteChat";
     import { swatchFor } from "@src/logic/swatch";
     import { signInFirst } from "@src/logic/auth/guestPass";
     import {
         allUsersStore,
+        botState,
         bridgedUsersStore,
         canRemoveFromList,
         chatIdentifierToString,
@@ -20,6 +22,7 @@
         chatSummariesListStore,
         chatSummariesStore,
         currentUserIdStore,
+        directChatBotsStore,
         failedMessagesStore,
         queuedMessagesStore,
         unconfirmedStore,
@@ -67,6 +70,7 @@
     import { getContext, onDestroy, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { LeftRegion, ScreenProps } from "../app/screens";
+    import { runChatMenuItem } from "../conversation/chatMenu";
     import { communityMenuItems, pickCommunityMenuItem } from "./communityMenu";
     import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
     import {
@@ -352,6 +356,8 @@
             unread: row.unreadCount,
             canLeave: chat.kind !== "direct_chat" && client.canLeaveGroup(chat.id),
             canRemove: canRemoveFromList(chat, chat.kind === "channel" ? community : undefined),
+            botInstalled:
+                installedDirectBot(chat, botState.externalBots, $directChatBotsStore) !== undefined,
         });
         return actions.map((action) => menuItem(action, chat, row));
     }
@@ -380,6 +386,20 @@
             case "leave":
             case "delete":
                 return { label, variant: "danger", onSelect: () => leaveOrDelete(chat, row.title) };
+            case "remove_bot":
+                return {
+                    label,
+                    variant: "danger",
+                    onSelect: () =>
+                        runChatMenuItem(action, {
+                            client,
+                            chat,
+                            title: row.title,
+                            dialogs: screen.dialogs,
+                            formatter: $_,
+                            pendingToasts,
+                        }),
+                };
             case "remove":
                 return { label, onSelect: () => client.removeFromList(chat) };
         }

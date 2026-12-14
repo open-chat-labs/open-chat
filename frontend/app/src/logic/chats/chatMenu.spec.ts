@@ -6,7 +6,7 @@ function dm(userId: string): ChatSummary {
     return { kind: "direct_chat", id: { kind: "direct_chat", userId } } as ChatSummary;
 }
 
-const person = { canLeave: false, blocked: false, isBot: false };
+const person = { canLeave: false, blocked: false, isBot: false, botInstalled: false };
 
 describe("chatMenuActions", () => {
     // 4b invariant 4: the OpenChat bot's DM is never offered for deletion, whether or not the
@@ -28,12 +28,12 @@ describe("chatMenuActions", () => {
     });
 
     // #11029 invariant 2: the user can always see and take back what they gave a bot
+    // #11068 invariant 3: an installed bot's DM isn't offered for deletion, which would leave the bot
     test("offers an installed bot's permissions and its removal, in its DM only", () => {
         const bot = { ...person, isBot: true };
         expect(chatMenuActions(dm("echo"), { ...bot, botInstalled: true })).toEqual([
             "bot_permissions",
             "remove_bot",
-            "delete",
         ]);
         expect(chatMenuActions(dm("echo"), bot)).toEqual(["delete"]);
     });
@@ -61,7 +61,14 @@ describe("chatRowMenu", () => {
             id: { kind: "group_chat", groupId: "g" },
             membership: { ...membership, role, archived },
         }) as ChatSummary;
-    const state = { pinned: false, favourite: false, unread: 0, canLeave: true, canRemove: false };
+    const state = {
+        pinned: false,
+        favourite: false,
+        unread: 0,
+        canLeave: true,
+        canRemove: false,
+        botInstalled: false,
+    };
 
     test("a DM: pin, favourite, mute, archive and delete, in the design's order", () => {
         expect(chatRowMenu(directChat, state)).toEqual([
@@ -71,6 +78,14 @@ describe("chatRowMenu", () => {
             "archive",
             "delete",
         ]);
+    });
+
+    // #11068 invariant 3
+    test("an installed bot's DM offers Remove bot, and no other way to take the chat off", () => {
+        const actions = chatRowMenu(directChat, { ...state, canRemove: true, botInstalled: true });
+        expect(actions).toContain("remove_bot");
+        expect(actions).not.toContain("delete");
+        expect(actions).not.toContain("remove");
     });
 
     test("a group the user is in: the same, with leave in place of delete", () => {

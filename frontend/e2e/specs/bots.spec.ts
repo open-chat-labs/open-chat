@@ -203,11 +203,14 @@ test("a bot's direct chat asks which permissions to give it, reviews them and re
         exact: true,
     });
     const sendText = a.page.getByRole("switch", { name: /send text messages/i });
-    const chatMenu = async (item: string) => {
+    const openChatMenu = async () => {
         const kebab = mobile
             ? a.page.getByRole("button", { name: /^(Chat|More) options$/ })
             : a.page.getByRole("main").getByRole("button", { name: "More options" });
         await kebab.click();
+    };
+    const chatMenu = async (item: string) => {
+        await openChatMenu();
         await a.page.getByRole("menuitem", { name: item }).click();
     };
     // desktop's dialog starts on the bot's details
@@ -215,16 +218,21 @@ test("a bot's direct chat asks which permissions to give it, reviews them and re
         if (!mobile) await a.page.getByRole("button", { name: "Choose permissions" }).click();
     };
 
+    const turnDown = async () => {
+        await permissions();
+        await expect(sendText).toBeVisible();
+        await a.page
+            .getByRole("button", { name: mobile ? "Back" : "Close", exact: true })
+            .last()
+            .click();
+        await expect(sendText).toHaveCount(0);
+        await expect(a.page).not.toHaveURL(new RegExp(bot));
+        await expect(a.page.getByText("EchoBot", { exact: true })).toHaveCount(0);
+    };
+
     // turned down, the chat goes
     await openDirectChat(a, bot);
-    await permissions();
-    await expect(sendText).toBeVisible();
-    await a.page
-        .getByRole("button", { name: mobile ? "Back" : "Close", exact: true })
-        .last()
-        .click();
-    await expect(sendText).toHaveCount(0);
-    await expect(a.page).not.toHaveURL(new RegExp(bot));
+    await turnDown();
 
     // asked again the next time, and installed with what's switched on: not what it starts with
     // (all on on mobile, all off on desktop)
@@ -248,7 +256,11 @@ test("a bot's direct chat asks which permissions to give it, reviews them and re
         .click();
     await expect(sendText).toHaveCount(0);
 
-    await chatMenu("Remove bot");
+    // deleting the chat would leave the bot, so only removing it is offered
+    await openChatMenu();
+    await expect(a.page.getByRole("menuitem", { name: "Remove bot" })).toBeVisible();
+    await expect(a.page.getByRole("menuitem", { name: "Delete chat" })).toHaveCount(0);
+    await a.page.getByRole("menuitem", { name: "Remove bot" }).click();
     if (!mobile)
         await a.page
             .getByRole("button", { name: /^Remove/ })
@@ -257,10 +269,9 @@ test("a bot's direct chat asks which permissions to give it, reviews them and re
     await expect(a.page).not.toHaveURL(new RegExp(bot));
     // mobile's is sent once its Undo has gone
     await expect(a.page.getByRole("button", { name: "Undo" })).toHaveCount(0);
-    // gone, so it's asked about again
+    // gone, so it's asked about again, and turned down the chat goes again
     await goToDirectChat(a, bot);
-    await permissions();
-    await expect(sendText).toBeVisible();
+    await turnDown();
 });
 
 test("a message posted to a group's webhook reaches its members under the webhook's name", async ({

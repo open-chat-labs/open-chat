@@ -1,5 +1,5 @@
 <!-- A DM's details (native plan 10, Design Notes §3.6): the cover with back, favourite and the kebab
-     (Delete chat, the one thing the conversation's menu has that isn't here already); the other
+     (Delete chat, or Remove bot for an installed bot's, as the conversation's menu); the other
      person's avatar, name and @username; the tiles Call / Search / Mute (a bot's only tile, Search,
      goes on the cover); About (their bio, member
      since, the CHIT they've earned); This chat (disappearing messages, the library's TimedToggle:
@@ -11,10 +11,12 @@
     import {
         allUsersStore,
         blockedUsersStore,
+        botState,
         buildUserBackgroundUrl,
         chatIdentifierToString,
         chatIdentifiersEqual,
         chatListScopeStore,
+        directChatBotsStore,
         favouritesStore,
         publish,
         querystringStore,
@@ -29,6 +31,7 @@
     import AnchoredMenu from "@openchat/ui/src/native/AnchoredMenu.svelte";
     import SettingsAction from "@openchat/ui/src/native/SettingsAction.svelte";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
+    import { installedDirectBot } from "@src/logic/bots/directBotInstall";
     import { dmDisappearingAllowed } from "@src/logic/chats/chatDisappearing.svelte";
     import { chatMenuActions } from "@src/logic/chats/chatMenu";
     import { senderColor } from "@src/logic/conversation/messageRow";
@@ -41,6 +44,7 @@
     import { afterChatRemoved } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenContext } from "../app/screens";
+    import { removeDirectBotWithUndo } from "../botsSettings/bots.adapter";
     import { blockWithToast, favouriteWithToast, muteWithToast } from "../chats/chatToasts";
     import { removeWithUndo } from "../chats/removeWithUndo";
     import { requestSearch } from "../conversation/searchRequests";
@@ -108,10 +112,18 @@
               ).chit,
     );
 
-    // ---- the cover's kebab: Delete chat
+    // ---- the cover's kebab: Delete chat, or Remove bot
 
-    const canDelete = $derived(
-        chatMenuActions(chat, { canLeave: false, blocked, isBot }).includes("delete"),
+    const installedBot = $derived(
+        installedDirectBot(chat, botState.externalBots, $directChatBotsStore),
+    );
+    const removal = $derived(
+        chatMenuActions(chat, {
+            canLeave: false,
+            blocked,
+            isBot,
+            botInstalled: installedBot !== undefined,
+        }).find((action) => action === "delete" || action === "remove_bot"),
     );
     let menuAnchor = $state<HTMLElement | null>(null);
     useOverlay(
@@ -122,8 +134,13 @@
 
     // back to the list, where the chat has gone (or the activity feed it was opened from:
     // afterChatRemoved), with Undo (as the conversation's menu does)
-    function deleteChat() {
+    function removeChat() {
+        const bot = installedBot;
         navigate(afterChatRemoved($chatListScopeStore, $querystringStore), "dismiss");
+        if (bot !== undefined) {
+            removeDirectBotWithUndo(client, context, bot, $_);
+            return;
+        }
         removeWithUndo(
             client,
             context,
@@ -218,7 +235,7 @@
         onBack={context.back}
         onSearch={coverSearch ? () => onTile("search") : undefined}
         onFavourite={toggleFavourite}
-        onMore={canDelete ? (anchor) => (menuAnchor = anchor) : undefined} />
+        onMore={removal !== undefined ? (anchor) => (menuAnchor = anchor) : undefined} />
 
     <div class="content">
         {#if !coverSearch}
@@ -271,14 +288,18 @@
     anchor={menuAnchor}
     items={[
         {
-            id: "delete",
-            label: $_("native.conversation.menu.delete"),
+            id: removal ?? "delete",
+            label: $_(
+                removal === "remove_bot"
+                    ? "bots.manage.remove"
+                    : "native.conversation.menu.delete",
+            ),
             icon: "trash",
             danger: true,
         },
     ]}
     label={$_("native.conversation.options")}
-    onSelect={deleteChat}
+    onSelect={removeChat}
     onClose={() => (menuAnchor = null)} />
 
 <style lang="scss">
