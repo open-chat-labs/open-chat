@@ -429,10 +429,10 @@
   function grow() {
     const el = input;
     if (!el) return;
-    el.style.height = '22px';
-    const h = el.scrollHeight - 14;
-    el.style.height = `${Math.min(h, 160)}px`;
-    el.style.overflowY = h > 160 ? 'auto' : 'hidden';
+    // back to its one line, then as tall as its text, which the CSS caps (both follow --text-scale)
+    el.style.height = '';
+    el.style.height = `${el.scrollHeight - 14}px`;
+    el.style.overflowY = el.scrollHeight > el.clientHeight ? 'auto' : 'hidden';
   }
 
   // the draft set from outside the text box (an edit's text, emptied after a send): the host's editor takes it too
@@ -1305,11 +1305,9 @@
     }
   }
 
-  // what the host's editor is given: the textarea's placeholder, sizes, aria and keys
+  // what the host's editor is given: the textarea's placeholder, aria and keys (its sizes are .input-wrap's)
   const editorArgs: ComposerEditorArgs = $derived({
     placeholder: t(att ? attachedPlaceholder : placeholder),
-    minHeight: 22,
-    maxHeight: 160,
     aria: {
       ...(onMentionQuery || onCommandQuery || onEmojiQuery ? { 'aria-autocomplete': 'list' } : {}),
       ...(commandOpen
@@ -2529,6 +2527,10 @@
   }
 
   .input-wrap {
+    // the text box's least and greatest height, the textarea's and the host's editor's: one line, and 160px of text.
+    // Larger text gets a taller box, but no more than 30% of the screen where that's over 160px
+    --composer-text-min-h: #{text-size(22px)};
+    --composer-text-max-h: clamp(160px, #{text-size(160px)}, 30dvh);
     flex: 1;
     min-width: 0;
     display: flex;
@@ -2540,8 +2542,8 @@
   textarea {
     flex: 1;
     min-width: 0;
-    height: 22px;
-    max-height: 160px;
+    height: var(--composer-text-min-h);
+    max-height: var(--composer-text-max-h);
     padding: 7px 0;
     box-sizing: content-box;
     border: 0;
@@ -2549,7 +2551,7 @@
     resize: none;
     overflow-y: hidden;
     background: transparent;
-    font: var(--weight-regular) var(--text-base) / 22px var(--font-sans);
+    font: var(--weight-regular) var(--text-base) / text-size(22px) var(--font-sans);
     color: var(--ink);
 
     // a chat that takes no text (textDisabled): the placeholder says so

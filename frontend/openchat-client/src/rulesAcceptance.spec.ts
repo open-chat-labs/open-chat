@@ -157,10 +157,10 @@ function community(id: CommunityIdentifier, channels: ChannelIdentifier[], rules
     } as unknown as CommunitySummary;
 }
 
-function chatDetails(id: ChannelIdentifier, chatRules: VersionedRules) {
+function chatDetails(id: ChannelIdentifier, chatRules: VersionedRules, timestamp = 0n) {
     return new ChatDetailsState(
         id,
-        0n,
+        timestamp,
         new Map(),
         new Set(),
         new Set(),
@@ -172,10 +172,10 @@ function chatDetails(id: ChannelIdentifier, chatRules: VersionedRules) {
     );
 }
 
-function communityDetails(id: CommunityIdentifier, communityRules: VersionedRules) {
+function communityDetails(id: CommunityIdentifier, communityRules: VersionedRules, timestamp = 0n) {
     return new CommunityDetailsState(
         id,
-        0n,
+        timestamp,
         new Map(),
         new Map(),
         new Set(),
@@ -277,6 +277,8 @@ describe("accepting the rules before sending a message", () => {
                     );
                 case "getUsers":
                     return Promise.resolve({ users: [], deletedUserIds: new Set() });
+                case "updateRulesAgreedOnJoining":
+                    return Promise.resolve(rulesAgreedOnJoiningStore.value);
                 default:
                     return new Promise(() => {});
             }
@@ -296,6 +298,8 @@ describe("accepting the rules before sending a message", () => {
         // a new visit to whatever is selected, which starts with no events
         startChatVisit(selectedChatIdStore.value);
         localUpdates.draftMessages.delete({ chatId: otherCommunity });
+        // rules marked as still to accept by a refused send
+        localUpdates.clearAll();
     });
 
     function setup(communityRulesAccepted: boolean, otherCommunityRulesAccepted = true) {
@@ -585,6 +589,14 @@ describe("accepting the rules before sending a message", () => {
         expect((await second).kind).toBe("failure");
     });
 
+    const sendSucceeded: SendMessageResponse = {
+        kind: "success",
+        timestamp: 1n,
+        messageIndex: 1,
+        eventIndex: 1,
+        expiresAt: undefined,
+    };
+
     const refused: SendMessageResponse = {
         kind: "error",
         code: ErrorCode.ChatRulesNotAccepted,
@@ -608,7 +620,7 @@ describe("accepting the rules before sending a message", () => {
         // version 1 accepted
         await acceptAndSend();
         // the first send went, and the membership says they're accepted
-        localUpdates.updateChatRulesAccepted(otherCommunity, true);
+        syncChannel(true, 1n);
         // the rules have changed to version 2, which the client hasn't seen: the next send, which
         // carries none, is refused
         sendResponse = refused;
@@ -621,6 +633,138 @@ describe("accepting the rules before sending a message", () => {
         rulesPrompt()?.resolve(false);
 
         expect((await third).kind).toBe("failure");
+    });
+
+    // The channel's summary as the sync brings it, as of `lastUpdated`
+    function syncChannel(rulesAccepted: boolean, lastUpdated: bigint) {
+        serverCommunitiesStore.update((m) => {
+            const synced = community(elsewhere, [otherCommunity], true);
+            const [c] = synced.channels;
+            synced.channels = [
+                { ...c, lastUpdated, membership: { ...c.membership, rulesAccepted } },
+            ];
+            m.set(elsewhere, synced);
+            return m;
+        });
+    }
+
+    // Version 1 accepted by a send that went, then the details bring version 2, as of 5
+    async function acceptedThenChanged() {
+        sendResponse = sendSucceeded;
+        await acceptAndSend();
+        // its outcome is handled
+        await new Promise((r) => setTimeout(r, 0));
+        currentChatVisit()?.setDetails(
+            chatDetails(otherCommunity, { text: "changed", enabled: true, version: 2 }, 5n),
+        );
+    }
+
+    test.each([
+        { title: "the sync says they need accepting", rulesAccepted: false, lastUpdated: 5n },
+        {
+            title: "the membership is from before the new rules",
+            rulesAccepted: true,
+            lastUpdated: 4n,
+        },
+    ])(
+        "newer rules than the ones a send accepted are asked for before sending: $title (#10900)",
+        async ({ rulesAccepted, lastUpdated }) => {
+            await acceptedThenChanged();
+            syncChannel(rulesAccepted, lastUpdated);
+
+            const second = sendAgain();
+            await vi.waitFor(() => expect(rulesPrompt()).toBeDefined());
+            expect(sent).toHaveLength(1);
+            rulesPrompt()?.resolve(false);
+
+            expect((await second).kind).toBe("failure");
+        },
+    );
+
+    test("newer rules accepted on another device aren't asked for once the chat has synced (#10954)", async () => {
+        await acceptedThenChanged();
+        syncChannel(true, 5n);
+
+        void sendAgain();
+        await vi.waitFor(() => expect(sent).toHaveLength(2));
+
+        expect(rulesPrompt()).toBeUndefined();
+        expect(sent[1]).toMatchObject({ kind: "sendMessage", acceptedRules: undefined });
+    });
+
+    test("a community's newer rules accepted on another device aren't asked for once it has synced (#10954)", async () => {
+        setup(true);
+        await forwardToAnotherCommunity();
+        rulesAcceptedInSessionStore.set({
+            chats: new Map(),
+            communities: new Map([[elsewhere.communityId, 1]]),
+        });
+        selectedServerCommunityStore.set(
+            communityDetails(elsewhere, { text: "changed", enabled: true, version: 2 }, 5n),
+        );
+        serverCommunitiesStore.update((m) =>
+            m.set(elsewhere, {
+                ...community(elsewhere, [otherCommunity], true),
+                lastUpdated: 5n,
+            }),
+        );
+
+        void sendAgain();
+        await vi.waitFor(() => expect(sent).toHaveLength(2));
+
+        expect(rulesPrompt()).toBeUndefined();
+        expect(sent[1]).toMatchObject({ kind: "sendMessage", acceptedRules: undefined });
+    });
+
+    test("a community's rules accepted by a send and its channel's agreed to on joining aren't asked for", async () => {
+        setup(true, false);
+        channelRules = rules("the rules of the channel joined");
+        communityRules = rules("the rules there");
+        rulesAcceptedInSessionStore.set({
+            chats: new Map(),
+            communities: new Map([[elsewhere.communityId, 1]]),
+        });
+        recordRulesAgreedOnJoining(
+            "bbbbb-bb_3",
+            "the rules of the channel joined",
+            undefined,
+            undefined,
+        );
+
+        void forwardToAnotherCommunity();
+        await vi.waitFor(() => expect(sent).toHaveLength(1));
+
+        expect(rulesPrompt()).toBeUndefined();
+        expect(sent[0]).toMatchObject({
+            kind: "sendMessage",
+            acceptedRules: { chat: 1, community: 1 },
+        });
+    });
+
+    test("a community's rules just accepted by a send aren't asked for on joining its channels", async () => {
+        setup(false);
+        rulesAcceptedInSessionStore.set({
+            chats: new Map(),
+            communities: new Map([[here.communityId, 1]]),
+        });
+        const [target] = community(here, [channel(here, 9)], false).channels;
+        const send = vi.mocked(WorkerAgent.prototype.send);
+        const inner = send.getMockImplementation();
+        send.mockImplementation(((req: WorkerRequest) =>
+            req.kind === "getRulesBeforeJoining"
+                ? Promise.resolve({
+                      kind: "success",
+                      text: req.id.kind === "community" ? "the rules here" : undefined,
+                  })
+                : inner?.(req)) as never);
+
+        expect(await client.rulesToAcceptBeforeJoining(target)).toBeUndefined();
+
+        // changed since
+        selectedServerCommunityStore.set(
+            communityDetails(here, { text: "changed", enabled: true, version: 2 }),
+        );
+        expect((await client.rulesToAcceptBeforeJoining(target))?.community).toBeDefined();
     });
 
     test("leaving and joining again asks for the rules again", async () => {

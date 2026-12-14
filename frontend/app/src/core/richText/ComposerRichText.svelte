@@ -74,10 +74,7 @@
     });
 </script>
 
-<div
-    class="composer-rich-text"
-    style:--composer-text-min-h="{args.minHeight}px"
-    style:--composer-text-max-h="{args.maxHeight}px">
+<div class="composer-rich-text">
     <Editor
         bind:this={editor}
         placeholder={args.placeholder}
@@ -106,7 +103,7 @@
 
 <style lang="scss">
     // the composer's text box as the textarea it stands in for draws it (MessageComposer), its type
-    // following the interface size (--text-base)
+    // following the interface size (--text-base), its least and greatest height the composer's
     .composer-rich-text {
         flex: 1;
         min-width: 0;

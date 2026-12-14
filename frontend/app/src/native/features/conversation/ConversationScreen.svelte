@@ -2928,11 +2928,11 @@
         display: flex;
         align-items: center;
         gap: var(--space-8);
-        height: 24px;
+        height: text-size(24px);
         padding: 0 var(--space-16);
         background: var(--surface-0);
         color: var(--accent-bright);
-        font: var(--weight-medium) text-size(12px) / 16px var(--font-sans);
+        font: var(--weight-medium) text-size(12px) / text-size(16px) var(--font-sans);
         pointer-events: none;
         opacity: 0;
         transform: translateY(8px);

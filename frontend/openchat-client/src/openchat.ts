@@ -755,11 +755,13 @@ import { searchTermToSend } from "./utils/searchTerm";
 import { joinGroupFailureMessage, postLoginJoin } from "./utils/join";
 import { rulesAgreedOnJoining, rulesToAccept } from "./utils/rulesOnJoining";
 import {
+    acceptedInSession,
     noRulesAccepted,
     rulesAcceptedEarlier,
     rulesAcceptedFor,
     rulesAcceptedNow,
     rulesNeedAccepting,
+    syncedSinceRules,
     withCommunityRulesAccepted,
     withoutChat,
     withoutCommunity,
@@ -3178,10 +3180,18 @@ export class OpenChat {
                   : undefined;
         const community =
             communityId !== undefined ? communitiesStore.value.get(communityId) : undefined;
+        // accepted by a send in another of its channels, which its membership may not show yet
+        const acceptedVersion =
+            communityId !== undefined &&
+            selectedServerCommunityStore.value?.communityId.communityId === communityId.communityId
+                ? rulesAcceptedInSessionStore.value.communities.get(communityId.communityId)
+                : undefined;
         const communityAccepted =
             community !== undefined &&
             !isPreviewingCommunity(community) &&
-            community.membership.rulesAccepted;
+            (community.membership.rulesAccepted ||
+                (acceptedVersion !== undefined &&
+                    acceptedVersion === selectedCommunityRulesStore.value?.version));
         const chatAccepted =
             target.kind !== "community" &&
             (allChatsStore.value.get(target.id)?.membership.rulesAccepted ?? false);
@@ -7133,7 +7143,12 @@ export class OpenChat {
         let acceptedRules: AcceptedRules | undefined = rulesAcceptedBefore;
         if (acceptedRules === undefined && this.#rulesNeedAccepting(chatId)) {
             // what was agreed to on joining comes from the device's cache as the session starts
-            if (this.#rulesAgreedPending > 0) await this.#rulesAgreedUpdates;
+            if (
+                this.#rulesAgreedPending > 0 &&
+                this.#rulesAcceptedInSession(chatId) === undefined
+            ) {
+                await this.#rulesAgreedUpdates;
+            }
             // rules the user accepted already in this session (on a send still on its way, whose
             // acceptance the chat's membership doesn't show yet), or agreed to as they joined, are
             // accepted without asking again
@@ -7363,7 +7378,10 @@ export class OpenChat {
                             } else if (resp.code === ErrorCode.ChatRulesNotAccepted) {
                                 localUpdates.updateChatRulesAccepted(chat.id, false);
                             } else if (resp.code === ErrorCode.CommunityRulesNotAccepted) {
-                                this.#markCommunityRulesAcceptedLocally(false);
+                                const communityId = selectedCommunitySummaryStore.value?.id;
+                                if (communityId !== undefined) {
+                                    localUpdates.updateCommunityRulesAccepted(communityId, false);
+                                }
                             }
 
                             const refusal = rulesRefusal(resp);
@@ -7465,13 +7483,6 @@ export class OpenChat {
                 if (messageEvent.event.repliesTo !== undefined) {
                     // double counting here which I think is OK since we are limited to string events
                     trackEvent("replied_to_message");
-                }
-
-                if (acceptedRules?.chat !== undefined) {
-                    localUpdates.updateChatRulesAccepted(chat.id, true);
-                }
-                if (acceptedRules?.community !== undefined) {
-                    this.#markCommunityRulesAcceptedLocally(true);
                 }
 
                 // Sent again, it took the time it went: the failed messages written after it are
@@ -7838,8 +7849,6 @@ export class OpenChat {
             atSend.community.accepted,
         );
 
-        // a version accepted in this session older than the current one isn't accepted, whatever
-        // the membership says (#10900)
         return rulesNeedAccepting(atSend.chat, atSend.community);
     }
 
@@ -7858,11 +7867,13 @@ export class OpenChat {
                 rules: selectedChatRulesStore.value,
                 accepted: chat.membership?.rulesAccepted ?? false,
                 acceptedVersion: accepted.chat,
+                synced: syncedSinceRules(chat, selectedServerChatStore.value),
             },
             community: {
                 rules: selectedCommunityRulesStore.value,
                 accepted: community?.membership?.rulesAccepted ?? false,
                 acceptedVersion: accepted.community,
+                synced: syncedSinceRules(community, selectedServerCommunityStore.value),
             },
         };
     }
@@ -8041,7 +8052,8 @@ export class OpenChat {
     }
 
     // What the selected chat's send accepts because the user agreed to its rules (and its
-    // community's) as they joined, if that covers every set still to be accepted
+    // community's) as they joined, if that covers every set still to be accepted: one accepted by a
+    // send in this session is done (the community's, from another of its channels)
     #rulesAgreedOnJoining(chatId: ChatIdentifier): AcceptedRules | undefined {
         const agreed = rulesAgreedOnJoiningStore.value;
         if (agreed.chats.size === 0 && agreed.communities.size === 0) return undefined;
@@ -8051,12 +8063,12 @@ export class OpenChat {
         return rulesAgreedOnJoining(
             {
                 rules: atSend.chat.rules,
-                accepted: rulesAcceptedNow(atSend.chat),
+                accepted: rulesAcceptedNow(atSend.chat) || acceptedInSession(atSend.chat),
                 agreedOnJoining: agreed.chats.get(chatIdentifierToString(chatId))?.text,
             },
             {
                 rules: atSend.community.rules,
-                accepted: rulesAcceptedNow(atSend.community),
+                accepted: rulesAcceptedNow(atSend.community) || acceptedInSession(atSend.community),
                 agreedOnJoining:
                     community !== undefined
                         ? agreed.communities.get(community.id.communityId)?.text
@@ -8075,13 +8087,6 @@ export class OpenChat {
         const communityRulesText = communityRulesEnabled ? communityRules?.text : "";
         const lineBreak = chatRulesEnabled && communityRulesEnabled ? "\n" : "";
         return chatRulesText + lineBreak + communityRulesText;
-    }
-
-    #markCommunityRulesAcceptedLocally(rulesAccepted: boolean) {
-        const selectedCommunityId = selectedCommunitySummaryStore.value?.id;
-        if (selectedCommunityId !== undefined) {
-            localUpdates.updateCommunityRulesAccepted(selectedCommunityId, rulesAccepted);
-        }
     }
 
     eventExpiry(chat: ChatSummary, timestamp: number): number | undefined {
@@ -8509,7 +8514,10 @@ export class OpenChat {
         if (waitedForRules) {
             // deleted meanwhile
             if (!localUpdates.isQueued(context, messageId)) return "sent";
-            if (this.#rulesNeedAccepting(context.chatId)) {
+            if (
+                this.#rulesNeedAccepting(context.chatId) &&
+                this.#rulesAcceptedInSession(context.chatId) === undefined
+            ) {
                 if (offline()) return "queued";
                 // failed for the rules: sent by itself once they're accepted
                 this.#rulesRefusedFailures.set(messageId, {
@@ -8530,7 +8538,12 @@ export class OpenChat {
             acceptedRules === undefined &&
             this.#rulesNeedAccepting(context.chatId)
         ) {
-            if (this.#rulesAgreedPending > 0) await this.#rulesAgreedUpdates;
+            if (
+                this.#rulesAgreedPending > 0 &&
+                this.#rulesAcceptedInSession(context.chatId) === undefined
+            ) {
+                await this.#rulesAgreedUpdates;
+            }
             acceptedRules =
                 this.#rulesAcceptedInSession(context.chatId) ??
                 this.#rulesAgreedOnJoining(context.chatId);

@@ -1955,3 +1955,12 @@
 - `lib/wallet.ts`: `sendingNote`, the line a network gets.
 - Used by the app: the web's wallet.
 - Not in the design export: to take back to it.
+
+## 2026-12-14 — Line heights follow the font size setting (#10956), by hand
+- `MessageComposer`: the text box's line height was 22px whatever `--text-scale`, so large text's lines overlapped. It's now 22px times the scale, as are its one-line height and its 160px limit. Larger text's limit stops at 30% of the screen's height where that's over 160px.
+- `ComposerEditorArgs`: `minHeight` and `maxHeight` (px) removed. The host's editor takes the same limits from CSS: `--composer-text-min-h` and `--composer-text-max-h`, set around it.
+- `ComposerBar`: the typing strip's 16px line height follows the scale, and the strip can grow past 24px.
+- At the default size nothing changes.
+- Left as they were: the counts in `DataTable` and `SectionNav`, numbers in 20px circles. At the web's largest, 1.25, they're 14.4px on a 20px line, which fits.
+- Used by the app: both composers.
+- Not in the design export: to take back to it.

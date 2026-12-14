@@ -62,6 +62,17 @@ export async function messageAction(
 }
 
 /**
+ * Waits for the backend to have confirmed the message `text`, which it shows by offering a reply.
+ * The message showing, for its sender or anyone else, doesn't say so: it can come straight from the
+ * sender's device while its send is still on its way, or about to be refused.
+ */
+export async function expectConfirmed(user: User, text: string): Promise<void> {
+    await openMessageMenu(user, text, menuItem(user, "reply"));
+    await user.page.keyboard.press("Escape");
+    await expect(messageMenu(user)).toHaveCount(0);
+}
+
+/**
  * Adds (or, `remove`, takes back) one of the menu's quick reactions to the open chat's message
  * `text`.
  */
