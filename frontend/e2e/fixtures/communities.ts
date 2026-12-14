@@ -71,19 +71,19 @@ export async function createCommunity(
 }
 
 /**
- * Adds a public channel to `owner`'s community that shows `externalUrl` in place of messages,
+ * Adds a public channel to `owner`'s community, with any other `settings` of a candidate's,
  * through the owner's client. Returns its channel id.
  */
-export async function createExternalChannel(
+export async function createChannel(
     owner: User,
     communityId: string,
     name: string,
-    externalUrl: string,
+    settings: Record<string, unknown> = {},
 ): Promise<number> {
     const outcome = await owner.page.evaluate(
-        async ({ communityId, name, externalUrl }) => {
+        async ({ communityId, name, settings }) => {
             const client = window.__ocTest!.client;
-            const blank = client.createCandidateGroup("group", true)!;
+            const blank = client.createCandidateGroup("group", false)!;
             return client.createGroup(
                 {
                     ...blank,
@@ -91,13 +91,23 @@ export async function createExternalChannel(
                     level: "channel" as const,
                     name,
                     public: true,
-                    externalUrl,
+                    ...settings,
                 },
                 [],
             );
         },
-        { communityId, name, externalUrl },
+        { communityId, name, settings },
     );
     expect(outcome.kind, JSON.stringify(outcome)).toBe("created");
     return outcome.chatId!.channelId;
+}
+
+/** As `createChannel`, one that shows `externalUrl` in place of messages. */
+export function createExternalChannel(
+    owner: User,
+    communityId: string,
+    name: string,
+    externalUrl: string,
+): Promise<number> {
+    return createChannel(owner, communityId, name, { externalUrl });
 }

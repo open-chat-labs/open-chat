@@ -7,6 +7,9 @@ const ICP_FEE = "10000";
 
 export const diamondGate = { kind: "diamond_gate" };
 
+/** No one can join. */
+export const lockedGate = { kind: "locked_gate" };
+
 /** Pay `icp` to join. */
 export const paymentGate = (icp: number) => ({
     kind: "payment_gate",

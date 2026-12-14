@@ -29,7 +29,9 @@ import {
     ROLE_NONE,
     ANON_USER_ID,
     anonymousUser,
+    Stream,
     type AccessGate,
+    type ChannelSummary,
     type CommunitySummary,
     type GroupChatSummary,
     type WorkerRequest,
@@ -41,11 +43,15 @@ import {
     chatsLoadedForUserStore,
     currentUserStore,
     identityStateStore,
+    routeStore,
+    selectedChatSummaryStore,
     serverCommunitiesStore,
+    serverEventsStore,
     serverGroupChatsStore,
 } from "./state";
 import { communityPreviewOriginStore } from "./stores/previewOrigin";
 import { localUpdates } from "./state/localUpdates";
+import { startChatVisit } from "./state/selectedChat";
 import { paymentGateSplit } from "./utils/accessGates";
 import { postLoginJoin } from "./utils/join";
 import { MiniAppService } from "./utils/miniAppService";
@@ -620,5 +626,100 @@ describe("joining a chat with games in it", () => {
 
         await client.joinCommunity(community(ROLE_NONE));
         expect(joinedChat).toHaveBeenCalledWith(channelId);
+    });
+});
+
+// #11117: the backend gives a community's member only the channels they're in, so one the join
+// doesn't bring (its own gate is locked, say) isn't in the community the join returns
+describe("joining a community from one of its channels", () => {
+    const channelId = {
+        kind: "channel" as const,
+        communityId: communityId.communityId,
+        channelId: 1,
+    };
+    let client: OpenChat;
+    let joined: boolean;
+
+    function channel(role: typeof ROLE_MEMBER | typeof ROLE_NONE): ChannelSummary {
+        return {
+            ...group(role, { kind: "locked_gate" }),
+            kind: "channel",
+            id: channelId,
+            level: "channel",
+            messagesVisibleToNonMembers: true,
+            minVisibleEventIndex: 0,
+            minVisibleMessageIndex: 0,
+            latestEventIndex: 1,
+            lastUpdated: 1n,
+        } as unknown as ChannelSummary;
+    }
+
+    function open(returned: ChannelSummary[]) {
+        localUpdates.addCommunityPreview({
+            ...community(ROLE_NONE),
+            channels: [channel(ROLE_NONE)],
+        });
+        vi.spyOn(WorkerAgent.prototype, "send").mockImplementation(((req: WorkerRequest) => {
+            if (req.kind !== "joinCommunity") return new Promise(() => {});
+            joined = true;
+            return Promise.resolve({
+                kind: "success",
+                community: { ...community(ROLE_MEMBER), channels: returned },
+            });
+        }) as never);
+    }
+
+    beforeEach(() => {
+        vi.stubGlobal("Worker", FakeWorker);
+        currentUserStore.set({ ...anonymousUser(), userId: "me" });
+        client = new OpenChat(config());
+        joined = false;
+        localUpdates.clearAll();
+        routeStore.set({
+            kind: "selected_channel_route",
+            scope: { kind: "community", id: communityId },
+            communityId,
+            chatId: channelId,
+            open: false,
+        });
+        // its messages are for the community's members only
+        vi.spyOn(WorkerAgent.prototype, "stream").mockImplementation((() => {
+            const resp = {
+                events: [{ index: 1, timestamp: 1n, event: { kind: "group_chat_created" } }],
+                expiredEventRanges: [],
+                latestEventIndex: 1,
+            };
+            const refused = !joined;
+            return new Stream((resolve, reject) =>
+                setTimeout(() => (refused ? reject("refused") : resolve(resp as never, true)), 0),
+            );
+        }) as never);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        localUpdates.clearAll();
+        currentUserStore.set(anonymousUser());
+        startChatVisit(undefined);
+        routeStore.set({ kind: "home_route", scope: { kind: "chats" } });
+    });
+
+    // Invariant 1: joining a community from one of its channels never leaves that channel loading
+    test.each([
+        ["the user isn't in", [], true],
+        ["the user isn't in, whose messages weren't asked for before", [], false],
+        ["the join brings", [channel(ROLE_MEMBER)], true],
+    ])("a channel %s stays open and shows its messages", async (_, returned, selected) => {
+        open(returned);
+        if (selected) await client.setSelectedChat(channelId);
+        await new Promise((r) => setTimeout(r, 10));
+        expect(serverEventsStore.value).toEqual([]);
+
+        expect(await client.joinCommunity(community(ROLE_NONE))).toEqual({ kind: "success" });
+        await new Promise((r) => setTimeout(r, 10));
+
+        expect(selectedChatSummaryStore.value?.id).toEqual(channelId);
+        expect(serverEventsStore.value.map((e) => e.index)).toEqual([1]);
     });
 });
