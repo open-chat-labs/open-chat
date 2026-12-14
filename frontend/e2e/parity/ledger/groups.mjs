@@ -15,6 +15,9 @@ const PUBLIC = "a public group a Diamond member makes can be found and joined by
 
 const FREEZE = "a group a moderator freezes is frozen for its members @desktop-only";
 
+const ACCEPT_RULES =
+    "rules changed after a member accepted them are asked for before their next message goes";
+
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -82,7 +85,7 @@ export const rows = [
             "components/home/AcceptRulesModal.svelte:20",
             "components_mobile/home/AcceptRulesModal.svelte:20",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(ACCEPT_RULES),
     },
     {
         id: "group-edit",

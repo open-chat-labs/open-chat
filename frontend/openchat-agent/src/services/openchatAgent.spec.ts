@@ -2551,3 +2551,58 @@ describe("OpenChatAgent streams whose setup fails", () => {
         expect(error).toBe(failure);
     });
 });
+
+// #11068 invariant 1: the bots a user has are only known for sure once their canister has answered,
+// so a pass that didn't reach it says so
+describe("OpenChatAgent loading the chats when the user's canister may not answer", () => {
+    async function finalResult(userClient: object, initialLoad = false): Promise<unknown> {
+        const canister = ICP_LEDGER;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const agent: any = new OpenChatAgent(new AnonymousIdentity(), "", {
+            icUrl: "http://localhost",
+            logger: { error: vi.fn(), debug: vi.fn(), warn: vi.fn(), log: vi.fn() },
+            onlineCanister: canister,
+            userIndexCanister: canister,
+            groupIndexCanister: canister,
+            notificationsCanister: canister,
+            registryCanister: canister,
+            identityCanister: canister,
+        } as never);
+        agent._chatsDb = {
+            getSyncHead: () => Promise.resolve(1),
+            getCachedChats: () =>
+                Promise.resolve({
+                    directChats: [],
+                    groupChats: [],
+                    communities: [],
+                    achievements: new Set(),
+                }),
+        };
+        agent._userClient = { userId: "me", ...userClient };
+        return new Promise((resolve, reject) =>
+            (agent.getUpdates(initialLoad) as Stream<unknown>).subscribe({
+                onResult: (value, final) => final && resolve(value),
+                onError: reject,
+            }),
+        );
+    }
+
+    afterEach(() => vi.restoreAllMocks());
+
+    test("says so only when it didn't", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+        expect(
+            await finalResult({ getUpdates: () => Promise.reject(new Error("Failed to fetch")) }),
+        ).toBe("user_not_reached");
+        expect(
+            await finalResult({
+                getUpdates: () => Promise.resolve({ kind: "success_no_updates" }),
+            }),
+        ).toBeUndefined();
+    });
+
+    test("says so when the app starts offline, with only its cached chats", async () => {
+        vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+        expect(await finalResult({}, true)).toBe("user_not_reached");
+    });
+});

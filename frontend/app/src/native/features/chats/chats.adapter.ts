@@ -81,10 +81,15 @@ const ROW_ICONS: Record<ChatRowAction, string> = {
     unarchive: "eye",
     leave: "exit",
     delete: "trash",
+    remove_bot: "trash",
     remove: "close",
 };
 
-const DANGER: ReadonlySet<ChatRowAction> = new Set<ChatRowAction>(["leave", "delete"]);
+const DANGER: ReadonlySet<ChatRowAction> = new Set<ChatRowAction>([
+    "leave",
+    "delete",
+    "remove_bot",
+]);
 
 /**
  * A row's long-press menu (LongPressMenu): its items (`chatRowMenu`) with the design's icons, the

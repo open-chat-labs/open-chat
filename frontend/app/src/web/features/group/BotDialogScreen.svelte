@@ -6,10 +6,12 @@
     import {
         allUsersStore,
         anonUserStore,
+        chatIdentifiersEqual,
         chatListScopeStore,
         directChatBotsStore,
         permissionsToGrant,
         routeForScope,
+        selectedChatIdStore,
         selectedChatSummaryStore,
         selectedCommunitySummaryStore,
         selectedChatBotsStore,
@@ -118,8 +120,13 @@
     // messages (#10721)
     function close() {
         if (location.kind === "direct_chat" && installed === undefined) {
-            client.removePreviewedChat({ kind: "direct_chat", userId: bot.id });
-            navigate(routeForScope($chatListScopeStore));
+            client.turnDownDirectBot(bot.id);
+            // removed from its row in the list, another chat may be open
+            if (
+                chatIdentifiersEqual($selectedChatIdStore, { kind: "direct_chat", userId: bot.id })
+            ) {
+                navigate(routeForScope($chatListScopeStore));
+            }
         }
         onClose();
     }

@@ -13,7 +13,7 @@ import {
     type UserLookup,
 } from "@client";
 import { signInFirst } from "@src/logic/auth/guestPass";
-import { installedDirectBot } from "@src/logic/bots/directBotInstall";
+import { installedDirectBot, type DirectBotStatus } from "@src/logic/bots/directBotInstall";
 import { chatMenuActions } from "@src/logic/chats/chatMenu";
 import { muteChat } from "@src/logic/chats/muteChat";
 import { canLeave, chatDetailsPermissions } from "@src/logic/groupOrCommunity/detailsPermissions";
@@ -41,8 +41,8 @@ export type ChatMenuInput = {
     community: CommunitySummary | undefined;
     anon: boolean;
     unblockLabel: string;
-    /** The DM's bot is installed for the user (`installedDirectBot`). */
-    botInstalled?: boolean;
+    /** Whether the DM's bot is installed for the user (`directBotStatus`). */
+    bot?: DirectBotStatus;
     /** `platformModeratorStore`: the moderator's items (freeze, suspend). */
     platformModerator: boolean;
     /** The app's words for a key (the moderator's items). */
@@ -73,7 +73,7 @@ export function chatMenuState(
             canLeave: canLeave(client, chat),
             blocked: chat.kind === "direct_chat" && input.blocked.has(chat.them.userId),
             isBot,
-            botInstalled: input.botInstalled,
+            bot: input.bot ?? "not_installed",
         }),
         unblockLabel: input.unblockLabel,
         botLabels: {

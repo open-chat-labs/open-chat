@@ -70,6 +70,7 @@
         block,
         preview,
         draft,
+        restore,
         typingNames,
         notice,
         ephemeral,
@@ -130,6 +131,9 @@
         preview: ComponentProps<typeof CommunityPreviewBar> | undefined;
         // the chat's draft, read once when the composer mounts
         draft: string;
+        // text put back in the box, the composer mounted (a send turned down after it went:
+        // logic/composer's composerRestore)
+        restore?: { key: number; text: string };
         // the others in this chat who are typing
         typingNames: string[];
         // shown over the composer: the throttle countdown, a video being prepared
@@ -359,6 +363,7 @@
     <div class="entry" onpaste={paste}>
         <ComposerBar
             {text}
+            {restore}
             {typingNames}
             bannerText={notice?.text ?? ephemeral?.title ?? ""}
             bannerTone={notice?.tone ?? "info"}

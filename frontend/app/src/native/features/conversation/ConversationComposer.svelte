@@ -25,6 +25,7 @@
         currentUserIdStore,
         customEmojis,
         directChatBotsStore,
+        draftRestoredStore,
         exchangeRatesLookupStore,
         isDiamondStore,
         localUpdates,
@@ -105,6 +106,7 @@
         composerAttachment,
         composerContext,
         composerMention,
+        composerRestore,
         composerStartText,
     } from "@src/logic/composer/composerProps";
     import { stagedPrize } from "@src/logic/builders/prize";
@@ -969,6 +971,7 @@
         <MessageComposer
             bind:this={composer}
             text={composerStartText(draft)}
+            restore={composerRestore($draftRestoredStore, context)}
             {placeholder}
             {textDisabled}
             enterSends={$enterSend}

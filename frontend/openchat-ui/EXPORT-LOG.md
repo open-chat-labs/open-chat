@@ -1839,6 +1839,10 @@
 - `tokens.css`: `--bp-*` (1280–2500px), `--panel-list-*` and `--panel-info-*` (325–550px) removed. Nothing read them, and they contradicted the app shell (`app/src/web/shell/layout.ts`: 768 / 1501 / 1876px, and Shell's container queries for the columns' widths). The docs' Layout section, which drew its ladder from them, now lists the layout tokens that remain, read live, and says where the breakpoints live.
 - No props changed, so `meta.json` is as it was.
 - Used by the app: the web and native trees (both set `--text-scale`); the old UIs don't use these components.
+## 2026-12-09 — MessageComposer: text put back in the box without remounting (#10900), by hand
+- `MessageComposer`: new `restore` prop (`{ key, text }`): each new `key` sets the box's text, as an edit's text is set (the host's editor takes it through `setText`), without focusing the field. The host puts back the text of a send the chat refused for its rules once the user turns the rules down. Remounting the composer to start it from the draft again lost what it held outside the draft: a voice take, and the native host's photos and videos picked; the mounted composer keeps them. `ComposerBar` passes it through.
+- `meta.json`: `restore` added to `MessageComposer` and `ComposerBar`.
+- Used by the app: the web conversation's composer and the native one, from the client's `draftRestoredStore` (logic/composer's `composerRestore`, specced). The old UIs don't use it.
 ## 2026-12-13: MessageComposer's Send with the command list open
 - `MessageComposer`: Send runs an offered "/" command typed by its name (`lib/typedCommand.ts`, new, specced). It used to post the command's text as a message. Closing the list (Esc) first still sends the text, and so does text that only matches part of a command.
 - No props changed, so `meta.json` is as it was.
