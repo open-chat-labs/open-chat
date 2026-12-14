@@ -59,11 +59,6 @@ export type TokenFacts = Pick<
     "symbol" | "ledger" | "decimals" | "transferFee"
 >;
 
-/** An amount in a token, as the composer's chip says it: "1.5 ICP". */
-export function tokenAmount(amount: bigint, token: TokenFacts): string {
-    return `${formatTokens(amount, token.decimals)} ${token.symbol}`;
-}
-
 /** An amount as a builder's field holds it: its digits with a "." (no grouping), in full. */
 export function typedAmount(amount: bigint, decimals: number): string {
     return formatTokens(amount, decimals, ".", true);

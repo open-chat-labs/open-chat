@@ -117,6 +117,16 @@ describe("a prize in the builder", () => {
         expect(composerPrize(prize(2, "random", [0.2, 0.7]), icp, t, "equal")?.even).toBe(false);
     });
 
+    // #11082: what the chip and the PIN prompt say is what's sent
+    test("staged, says all of its fund and of what it takes", () => {
+        const amount = 123_456_789n;
+        const fees = 1_234_567n;
+        expect(composerPrize({ ...content, amount, fees }, icp, t)).toMatchObject({
+            amountText: "1.23456789 ICP",
+            totalText: "1.24691356 ICP",
+        });
+    });
+
     test("staged, shows its fund, winners, duration and restrictions, and what it costs", () => {
         expect(composerPrize(content, icp, t)).toMatchObject({
             amountText: "2.29 ICP",

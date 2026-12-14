@@ -1895,3 +1895,8 @@
 - `WalletMain`: `sendExactMax` passes it through; `meta.json`.
 - Used by the app: the web wallet's Send.
 - Not in the design export: to take back to it.
+
+## 2026-12-14 — MessageComposer: a long amount keeps the chip's buttons (#11082), by hand
+- `MessageComposer`: the attachment chip's label can shrink, with an ellipsis, once its details have no room left. The app now says amounts in full, and a long one pushed Edit and the close button out of view on a phone.
+- Used by the app: both composers.
+- Not in the design export: to take back to it.

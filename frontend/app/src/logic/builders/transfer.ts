@@ -1,6 +1,7 @@
 // A transfer from Send crypto, staged in the composer (both trees): as the composer's chip shows it
 // and as the builder edits it again.
 import {
+    formatExactTokens,
     LEDGER_CANISTER_ICP,
     walletApprovalFee,
     type AttachmentContent,
@@ -12,7 +13,6 @@ import { formatConvertedValue } from "@src/logic/wallet/walletState.svelte";
 import { wholeTokens } from "@src/logic/wallet/walletTokens";
 import {
     cryptoMember,
-    tokenAmount,
     tokenRef,
     typedAmount,
     type CryptoMember,
@@ -41,7 +41,7 @@ export function composerTransfer(
         recipient === undefined
             ? { id: transfer.recipient, name: transfer.recipient, handle: "" }
             : cryptoMember(recipient);
-    const amountText = tokenAmount(transfer.amountE8s, token);
+    const amountText = formatExactTokens(transfer.amountE8s, token);
     return {
         type: "transfer",
         token: tokenRef(token),
@@ -51,8 +51,8 @@ export function composerTransfer(
         usdText,
         recipient: { id: member.id, name: member.name, handle: member.handle },
         fee,
-        feeText: tokenAmount(fee, token),
-        totalText: tokenAmount(transfer.amountE8s + fee, token),
+        feeText: formatExactTokens(fee, token),
+        totalText: formatExactTokens(transfer.amountE8s + fee, token),
         title: amountText,
         summary: t("ui.sendCryptoDialog.summary", { handle: member.handle, usd: usdText }),
         draft: {

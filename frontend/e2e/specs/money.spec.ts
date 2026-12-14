@@ -93,6 +93,11 @@ test("a prize made in the builder can be claimed by the group's member", async (
             .getByRole("button", { name: "Prize" })
             .click();
         const builder = a.page.getByRole("region", { name: "Prize" });
+        // the button says all of what's attached (#11082)
+        await builder.getByRole("textbox", { name: "Total prize" }).fill("1.2345678");
+        await expect(
+            builder.getByRole("button", { name: "Attach 1.2345678 ICP prize" }),
+        ).toBeVisible();
         await builder.getByRole("textbox", { name: "Total prize" }).fill("0.5");
         // one winner, so the whole prize is B's (it starts at 20)
         await builder.getByRole("textbox", { name: "Number of winners" }).fill("1");
@@ -215,6 +220,16 @@ test("ICP sent in a direct chat reaches the other person's wallet", async ({ pai
     const before = await icpBalance(b);
 
     await openSendCrypto(a);
+    if (a.tree === "mobile") {
+        // the button says all of what's attached, and so does what's confirmed (#11082)
+        await sendCrypto(a).getByRole("textbox", { name: "Amount" }).fill("0.12345678");
+        await sendCrypto(a)
+            .getByRole("button", { name: /^Attach 0\.12345678 ICP for / })
+            .click();
+        const confirm = a.page.getByRole("alertdialog");
+        await expect(confirm).toContainText("0.12345678 ICP");
+        await confirm.getByRole("button", { name: "Cancel", exact: true }).click();
+    }
     await attachTransfer(a, "0.2");
     if (a.tree === "mobile") {
         // back in the chat, the attach panel has gone; N9 invariant 5: the chip's Edit opens the
@@ -417,7 +432,9 @@ test("USDC to an EVM address asks for that address, amount and the chain picked 
 });
 
 // #11078: Max sends all that's left after the fees, to the last figure, and says so
-test("Max in the wallet's Send says exactly what it sends (withdrawal stubbed)", async ({ users }) => {
+test("Max in the wallet's Send says exactly what it sends (withdrawal stubbed)", async ({
+    users,
+}) => {
     const user = await users.signedIn("max");
     const { page } = user;
     await stubMinters(user);
@@ -441,6 +458,32 @@ test("Max in the wallet's Send says exactly what it sends (withdrawal stubbed)",
     expect(await askedWithdrawals(page)).toMatchObject([
         { kind: "withdrawSol", amount: 100_123_450_000n },
     ]);
+});
+
+// #11082: the button and the result say all of what's paid, which is what's swapped
+test("Swap says all of what it pays (swap stubbed) @mobile-only", async ({ users }) => {
+    const user = await users.signedIn("swapper");
+    const { page } = user;
+    await stubMinters(user);
+    // where the user is decides whether they can swap
+    await user.context.route("https://api.ip.sb/geoip", (route) =>
+        route.fulfill({ json: { country_code: "CH" } }),
+    );
+    await openWalletSend(user, "SOL", "Swap");
+    await page.getByRole("button", { name: "You get", exact: true }).click();
+    await page
+        .getByRole("dialog", { name: "You get" })
+        .getByRole("button", { name: /USDC/ })
+        .click();
+    await page.getByRole("textbox", { name: "Amount to pay" }).fill("1.23456789");
+    await page.getByRole("button", { name: "Get quote" }).click();
+    // the stand-ins have no dollar price, which is asked about first
+    await page.getByRole("checkbox", { name: "I understand, swap anyway" }).check();
+    await page.getByRole("button", { name: /^Swap 1\.23456789 SOL for 50(\.00)? USDC$/ }).click();
+    await expect(page.getByText("Swap complete")).toBeVisible();
+    await expect(page.getByText(/^1\.23456789 SOL → /)).toBeVisible();
+
+    expect(await askedWithdrawals(page)).toEqual([{ kind: "swapTokens", amount: 1_234_567_890n }]);
 });
 
 // #11018: the author's own offer has Cancel, anyone else's Accept (both need Diamond members: one to

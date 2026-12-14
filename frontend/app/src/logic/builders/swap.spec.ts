@@ -59,8 +59,8 @@ describe("a swap offer in the builder", () => {
         expect(validateTokenInput(offer.draft.amt, 8).amount).toBe(129_000_000n);
     });
 
-    // N9 invariant 5 (#10376): Edit reads back what's staged, not the chip's rounded amounts
-    test("is edited from what it holds in full, past what the chip shows", () => {
+    // N9 invariant 5 (#10376): Edit reads back what's staged; #11082: so do the chip and the PIN prompt
+    test("is shown and edited with all of its amounts", () => {
         const precise = newSwapOfferContent({
             token0: { ledger: "icp-ledger", symbol: "ICP", fee: 10_000n, decimals: 8 },
             token1: { ledger: "chat-ledger", symbol: "CHAT", fee: 10_000n, decimals: 8 },
@@ -70,6 +70,8 @@ describe("a swap offer in the builder", () => {
         });
         if (precise === undefined) throw new Error("no offer");
         const offer = composerSwapOffer(precise, icp, chat, { give: 5, get: 1 }, t);
+        expect(offer.title).toBe("1.23456789 ICP → 9.87654321 CHAT");
+        expect(offer.summary).toContain('"amount":"1.23486789"');
         expect(validateTokenInput(offer.draft.amt, 8).amount).toBe(123_456_789n);
         expect(validateTokenInput(offer.draft.want, 8).amount).toBe(987_654_321n);
     });
