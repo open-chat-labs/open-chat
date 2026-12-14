@@ -536,6 +536,7 @@ import {
     routeStore,
     selectedAuthProviderStore,
     selectedChatBlockedUsersStore,
+    selectedChatDetailsFailedStore,
     selectedChatIdStore,
     selectedChatInvitedUsersStore,
     selectedChatMembersStore,
@@ -6334,8 +6335,17 @@ export class OpenChat {
         serverChat: ChatSummary,
         fromCanister = false,
     ): Promise<boolean> {
-        if (get(offlineStore) || visit === undefined) {
+        if (visit === undefined) return false;
+        // Cleared by details coming in or a retry, not by each sync's own try
+        // (#chatDetailsBehind), so that the failure doesn't come and go
+        const failed = () => {
+            if (visit.current && selectedServerChatStore.value === undefined) {
+                selectedChatDetailsFailedStore.set(true);
+            }
             return false;
+        };
+        if (get(offlineStore)) {
+            return serverChat.kind === "direct_chat" ? false : failed();
         }
         switch (serverChat.kind) {
             case "group_chat":
@@ -6428,15 +6438,30 @@ export class OpenChat {
                             resp.moreMembersAfter,
                         ),
                     );
+                    selectedChatDetailsFailedStore.set(false);
                     // Not awaited, since a forwarded message may be waiting for the details
                     void this.#updateUserStoreFromEvents(visit, serverChat.id, []);
                     return true;
                 }
-                return false;
+                return failed();
             case "direct_chat":
                 visit.setDetails(undefined);
                 return true;
         }
+    }
+
+    /**
+     * Loads the selected chat's details again after loading them failed
+     * (selectedChatDetailsFailedStore).
+     */
+    retryChatDetails(): void {
+        const chat = selectedServerChatSummaryStore.value;
+        if (chat === undefined) return;
+        selectedChatDetailsFailedStore.set(false);
+        this.#chatDetailsLoad = {
+            chatId: chat.id,
+            loaded: this.#loadChatDetails(selectedChatFor(chat.id), chat),
+        };
     }
 
     achievementLogo(id: number): string {

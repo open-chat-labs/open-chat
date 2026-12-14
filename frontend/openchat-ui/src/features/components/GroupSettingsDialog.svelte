@@ -6,7 +6,9 @@
      after saving, and Cancel becomes "Discard changes". embedded + readOnly: Overview turns into an About page and the
      other pages show their values as plain On/Off facts. readOnly also works as a modal (no editing, no Save).
      Save awaits onSave and can't be dismissed while pending. While the form is clean, a new `value` from the host
-     re-seeds it (another admin's change, a late load); once edited, the user's draft wins until saved or discarded. -->
+     re-seeds it (another admin's change, a late load); once edited, the user's draft wins until saved or discarded.
+     value.rules null: the rules haven't loaded. The Rules page shows `rulesPending` in their place, Save hands back null
+     for them, and once a value has them they're filled in, under an edited draft too. -->
 <script lang="ts" module>
   import { durationMs as idMs } from '../../lib/durations';
   import { embedUrlOk } from '../../lib/embedUrl';
@@ -51,7 +53,7 @@
   import { Optimistic } from '../../lib/behaviours/optimistic.svelte';
   import { useT } from '../../lib/i18n';
   import { durationText } from '../../lib/i18n';
-  import { onDestroy, untrack } from 'svelte';
+  import { onDestroy, untrack, type Snippet } from 'svelte';
   import type { AccessGatesState, GroupSettings } from '../../lib/types';
   import AccessGates, { type GateAsset } from './AccessGates.svelte';
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
@@ -192,6 +194,8 @@
     /** Is this name free? Checked when the name is changed (debounced); a taken or invalid name blocks Save. */
     checkName?: (name: string) => Promise<NameCheck>;
     onOpenRules?: () => void;
+    /** The Rules page while `value.rules` is null: the host's loading or failed state. */
+    rulesPending?: Snippet;
   }
 
   let {
@@ -224,6 +228,7 @@
     onFavouriteChange,
     checkName,
     onOpenRules,
+    rulesPending,
   }: Props = $props();
   const t = useT();
 
@@ -273,14 +278,24 @@
   let rulesText = $state('');
   let savedRulesText = '';
   let savedRulesOn = false;
+  let rulesLoaded = $state(true);
   let rulesNewVersion = $state(false);
   let perms = $state<Perms>(defaultPerms(false));
   let threadsOverride = $state(false);
 
+  function seedRules(v: GroupSettings['rules'] | undefined) {
+    const rules: Partial<NonNullable<GroupSettings['rules']>> = v ?? {};
+    rulesLoaded = v !== null;
+    rulesOn = rules.enabled !== undefined ? !!rules.enabled : !!(rules.text || '').trim();
+    rulesText = rules.text || '';
+    savedRulesText = rulesText;
+    savedRulesOn = rulesOn;
+    rulesNewVersion = false;
+  }
+
   function seed(v: Partial<GroupSettings>) {
     const info = v.info ?? ({} as Partial<GroupSettings['info']>);
     const set = v.settings ?? ({} as Partial<GroupSettings['settings']>);
-    const rules = v.rules ?? ({} as Partial<GroupSettings['rules']>);
     const p = v.permissions ?? null;
     name = info.name || '';
     about = info.about || '';
@@ -297,11 +312,7 @@
     disappearOn = !!set.disappearOn;
     after = set.after || '12 hours';
     gates = v.gates || null;
-    rulesOn = rules.enabled !== undefined ? !!rules.enabled : !!(rules.text || '').trim();
-    rulesText = rules.text || '';
-    savedRulesText = rulesText;
-    savedRulesOn = rulesOn;
-    rulesNewVersion = false;
+    seedRules(v.rules);
     perms = {
       general: { ...base.general, ...(p?.general ?? {}) },
       messages: { ...base.messages, ...(p?.messages ?? {}) },
@@ -315,14 +326,21 @@
   let initial = $state(JSON.stringify(untrack(snapshot)));
   const savedName = $derived((JSON.parse(initial) as { name: string }).name);
 
-  // a new `value` re-seeds a clean form; an edited draft is kept (its Save is a deliberate overwrite)
+  // a new `value` re-seeds a clean form; an edited draft is kept (its Save is a deliberate overwrite), and gets only the
+  // rules it was waiting for
   let seededFrom = untrack(() => value);
   $effect.pre(() => {
     const v = value;
     untrack(() => {
       if (v === seededFrom) return;
       seededFrom = v;
-      if (dirty || saving) return;
+      if (dirty || saving) {
+        if (!rulesLoaded && v?.rules) {
+          seedRules(v.rules);
+          initial = JSON.stringify({ ...JSON.parse(initial), rulesOn, rulesText });
+        }
+        return;
+      }
       seed(v ?? {});
       initial = JSON.stringify(snapshot());
       nameState = null;
@@ -524,7 +542,7 @@
       info: { name: name.trim(), about, ...(url === null ? {} : { url: url.trim() }), color, coverKey, coverUrl: coverFile ? null : coverUrl, avatar: avatarFile ? '' : avatar, avatarFile, coverFile },
       settings: { isPublic, history, disappearOn, after, afterMs: disappearOn ? durationMs(after) : null },
       gates,
-      rules: { enabled: rulesOn, text: rulesOn ? rulesText.trim() : '', newVersion: rulesChanged && rulesNewVersion },
+      rules: rulesLoaded ? { enabled: rulesOn, text: rulesOn ? rulesText.trim() : '', newVersion: rulesChanged && rulesNewVersion } : null,
       permissions: {
         general: { ...perms.general },
         messages: { ...perms.messages },
@@ -535,10 +553,15 @@
     // a rejection keeps the edits and the unsaved-changes guard as they were (flow.failed shows the error)
     if (!result.ok) return;
     // the saved draft becomes the new baseline (only once the host confirms), so the form reads clean again
-    initial = JSON.stringify(saved);
-    savedRulesText = rulesOn ? rulesText : '';
-    savedRulesOn = rulesOn;
-    rulesNewVersion = false;
+    if (all.rules === null) {
+      // rules that loaded while it was saving weren't in the save: they're as they were seeded
+      initial = JSON.stringify({ ...saved, rulesOn: savedRulesOn, rulesText: savedRulesText });
+    } else {
+      initial = JSON.stringify(saved);
+      savedRulesText = rulesOn ? rulesText : '';
+      savedRulesOn = rulesOn;
+      rulesNewVersion = false;
+    }
     submitted = false;
     // a modal leaves on success (the shared dialog contract); embedded stays open
     if (!embedded) flow.leave(onCancel);
@@ -926,7 +949,9 @@
           </div>
         {/if}
 
-        {#if tabIdx === 2}
+        {#if tabIdx === 2 && !rulesLoaded}
+          <div class="page rules-pending">{@render rulesPending?.()}</div>
+        {:else if tabIdx === 2}
           <div class="page tall">
             <div class="column huge-gap">
               <div class="switch-line">
@@ -1418,6 +1443,10 @@
     flex-direction: column;
     align-items: center;
     padding: var(--space-22) var(--space-18) var(--space-32);
+  }
+
+  .page.rules-pending {
+    justify-content: center;
   }
 
   .page.tall {

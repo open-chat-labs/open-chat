@@ -1,5 +1,10 @@
 import { expectMessage, sendText } from "../fixtures/messages";
-import { createPrivateGroup, createPublicGroup, groupOfTwo } from "../fixtures/groups";
+import {
+    createGroupWithRules,
+    createPrivateGroup,
+    createPublicGroup,
+    groupOfTwo,
+} from "../fixtures/groups";
 import { openGroup } from "../fixtures/routes";
 import { expect, test } from "../fixtures/pair";
 import { freshUsername, signUp, userIdOf, type User } from "../fixtures/users";
@@ -90,6 +95,52 @@ async function openGroupDetails(user: User) {
         await user.page.getByRole("button", { name: "Group details" }).click();
     }
 }
+
+// #11094 invariant 1: the group's rules come with its details, which are held back here
+test(
+    "saving in Manage before the group's rules load leaves them as they were",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner");
+        const { page } = owner;
+        const name = unique("slow rules");
+        const description = `${name}, edited`;
+        const groupId = await createGroupWithRules(owner, name, "Be kind.");
+        const dialog = page.getByRole("dialog");
+        const rules = dialog.getByPlaceholder("Anything members should know before they join");
+        const about = dialog.getByPlaceholder("Tell people what your group is about");
+        const openRules = () => dialog.getByRole("button", { name: "Rules", exact: true }).click();
+
+        let releaseDetails!: () => void;
+        const detailsReleased = new Promise<void>((resolve) => (releaseDetails = resolve));
+        await owner.context.route(`**/canister/${groupId}/**`, async (route) => {
+            if (route.request().postDataBuffer()?.includes("selected_initial")) {
+                await detailsReleased;
+            }
+            await route.continue();
+        });
+        await openGroup(owner, groupId);
+        await openGroupDetails(owner);
+        await openRules();
+        await expect(dialog.getByRole("status", { name: /^Loading/ })).toBeVisible();
+        await expect(dialog.getByRole("switch", { name: /^Enable rules/ })).toHaveCount(0);
+        await dialog.getByRole("button", { name: "Overview", exact: true }).click();
+        await about.fill(description);
+        await dialog.getByRole("button", { name: "Save changes" }).click();
+        await expect(dialog.getByRole("button", { name: "Discard changes" })).toHaveCount(0);
+
+        // they come in to the dialog still open
+        releaseDetails();
+        await openRules();
+        await expect(rules).toHaveValue("Be kind.");
+
+        await openGroup(owner, groupId);
+        await openGroupDetails(owner);
+        await expect(about).toHaveValue(description);
+        await openRules();
+        await expect(rules).toHaveValue("Be kind.");
+    },
+);
 
 test("someone who leaves a group is gone from it, and from its members", async ({ pair }) => {
     const { a, b, idB } = pair;

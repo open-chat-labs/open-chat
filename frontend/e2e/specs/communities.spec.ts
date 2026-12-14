@@ -228,6 +228,57 @@ test(
     },
 );
 
+// #11094 invariant 1: Manage opened before the rules load doesn't offer them to edit, and once they
+// do, an edit of them and one made before are both saved
+test(
+    "a community's rules can't be edited in Manage until they load, and aren't replaced",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { page } = owner;
+        const name = unique("rules fail");
+        const communityId = await createCommunity(owner, name, { rules: "Be kind." });
+        const description = `${name}, edited`;
+        const dialog = page.getByRole("dialog");
+        const rules = dialog.getByPlaceholder("Anything members should know before they join");
+        const about = dialog.getByPlaceholder("Tell people what your community is about");
+        const openManage = async () => {
+            await page.goto(`/community/${communityId}`);
+            await page.getByRole("button", { name: "More options" }).first().click();
+            await page.getByRole("menuitem", { name: "Edit community" }).click();
+        };
+        const openRules = () => dialog.getByRole("button", { name: "Rules", exact: true }).click();
+
+        let failing = true;
+        await owner.context.route(`**/canister/${communityId}/**`, async (route) => {
+            if (failing && route.request().postDataBuffer()?.includes("selected_initial")) {
+                await route.fulfill({ status: 400, body: "failed by the test" });
+            } else {
+                await route.continue();
+            }
+        });
+        await openManage();
+        await about.fill(description);
+        await openRules();
+        // the app tries the query several times before it gives up
+        const retry = dialog.getByRole("button", { name: "Retry", exact: true });
+        await expect(retry).toBeVisible({ timeout: 60_000 });
+        await expect(dialog.getByRole("switch", { name: /^Enable rules/ })).toHaveCount(0);
+
+        failing = false;
+        await retry.click();
+        await expect(rules).toHaveValue("Be kind.");
+        await rules.fill("Be kind. Be brief.");
+        await dialog.getByRole("button", { name: "Save changes" }).click();
+        await expect(dialog.getByRole("button", { name: "Discard changes" })).toHaveCount(0);
+
+        await openManage();
+        await expect(about).toHaveValue(description);
+        await openRules();
+        await expect(rules).toHaveValue("Be kind. Be brief.");
+    },
+);
+
 test(
     "a channel made in the app's dialog opens once, and pressing Create again makes no second one",
     { tag: "@desktop-only" },

@@ -4,15 +4,15 @@ import type { User } from "./users";
 /**
  * Creates a community owned by `owner`, a Diamond member, through the owner's client, with one
  * public channel, "general": the setup for specs about something else. Its fields are the app's new
- * community's (app/src/stores/community.ts, createCandidateCommunity).
+ * community's (app/src/stores/community.ts, createCandidateCommunity). `rules` are switched on.
  */
 export async function createCommunity(
     owner: User,
     name: string,
-    settings: { public: boolean } = { public: true },
+    settings: { public?: boolean; rules?: string } = {},
 ): Promise<string> {
-    const asked = { name, ...settings };
-    const outcome = await owner.page.evaluate(async ({ name, public: isPublic }) => {
+    const asked = { name, public: true, rules: "", ...settings };
+    const outcome = await owner.page.evaluate(async ({ name, public: isPublic, rules }) => {
         const client = window.__ocTest!.client;
         const ADMIN = 3;
         const OWNER = 4;
@@ -60,7 +60,7 @@ export async function createCommunity(
             moderationFlags: 0,
         };
         return client.createCommunity(
-            { community, rules: { text: "", enabled: false } },
+            { community, rules: { text: rules, enabled: rules !== "" } },
             ["general"],
             [],
         );

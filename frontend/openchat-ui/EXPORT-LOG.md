@@ -1910,3 +1910,9 @@
 - `WalletMain`: `recipientsLoaded` (optional, true by default). While it's false, the toast after a send to an address offers View instead of Save address, because the address may already be saved. `meta.json`.
 - Used by the app: the web wallet.
 - Not in the design export: to take back to it.
+
+## 2026-12-14 — GroupSettingsDialog: rules that haven't loaded can't be edited or saved (#11094), by hand
+- `GroupSettingsDialog`: `value.rules` can be null, for rules that haven't loaded. The Rules page then shows the host's `rulesPending` (optional) in place of the editor, and `onSave` gets null for the rules. Once a `value` has them they're filled in, even if the rest of the form has been edited. `meta.json`.
+- `GroupSettings`: `rules` is nullable.
+- Used by the app: the web's Manage.
+- Not in the design export: to take back to it.
