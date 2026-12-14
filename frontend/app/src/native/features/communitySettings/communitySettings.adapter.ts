@@ -40,17 +40,20 @@ export function communityPageTitle(page: CommunitySettingsPage, t: Translate): s
 /**
  * Whether a page on the community's draft can make it: once the community is in, and for Rules
  * once its rules are too (they come as it's selected; `failed` if its details, which hold them,
- * didn't load). A Rules draft made without them would hold the default rules, and saving it would
- * put those in place of the community's.
+ * didn't load, and `not_selected` if it isn't selected, so nothing loads them). A Rules
+ * draft made without them would hold the default rules, and saving it would put those in place of
+ * the community's.
  */
 export function communitySettingsReady(
     page: CommunitySettingsPage,
     community: CommunitySummary | undefined,
     rules: VersionedRules | undefined,
+    selected: boolean,
     detailsFailed: boolean,
-): "ready" | "waiting" | "failed" {
+): "ready" | "waiting" | "failed" | "not_selected" {
     if (community === undefined) return "waiting";
     if (page !== "rules" || rules !== undefined) return "ready";
+    if (!selected) return "not_selected";
     return detailsFailed ? "failed" : "waiting";
 }
 

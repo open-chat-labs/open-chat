@@ -3016,6 +3016,9 @@
                 "add": "Add channel",
                 "none": "You aren't in any of its channels yet."
             },
+            "rules": {
+                "notSelected": "Open the community to see its rules."
+            },
             "userGroups": {
                 "intro": "Members can mention a whole group at once, like @builders.",
                 "notSelected": "Open the community to see who's in its groups or to change them.",

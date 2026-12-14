@@ -3108,6 +3108,9 @@
                 "add": "Ajouter une chaîne",
                 "none": "Vous n'êtes encore dans aucune de ses chaînes."
             },
+            "rules": {
+                "notSelected": "Ouvrez la communauté pour voir ses règles."
+            },
             "userGroups": {
                 "intro": "Les membres peuvent mentionner tout un groupe d'un coup, comme @builders.",
                 "notSelected": "Ouvrez la communauté pour voir qui est dans ses groupes ou pour les modifier.",

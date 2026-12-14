@@ -228,6 +228,27 @@ test(
     },
 );
 
+// #11095: only the open community's rules are loaded, so another's are never waited for
+test(
+    "Rules says to open a community that isn't the open one",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { page } = owner;
+        const open = await createCommunity(owner, unique("open one"));
+        const other = unique("other one");
+        await createCommunity(owner, other);
+        await page.goto(`/community/${open}`);
+
+        // a right click opens the switcher's long-press menu
+        await page.getByRole("button", { name: other, exact: true }).click({ button: "right" });
+        await page.getByRole("menuitem", { name: "Manage", exact: true }).click();
+        await page.getByRole("button", { name: /^Rules/ }).click();
+        await expect(page.getByText("Open the community to see its rules.")).toBeVisible();
+        await expect(page.getByRole("switch", { name: "Enable rules" })).toHaveCount(0);
+    },
+);
+
 test(
     "a channel made in the app's dialog opens once, and pressing Create again makes no second one",
     { tag: "@desktop-only" },

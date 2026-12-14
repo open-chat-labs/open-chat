@@ -3108,6 +3108,9 @@
                 "add": "添加频道",
                 "none": "你还没有加入它的任何频道。"
             },
+            "rules": {
+                "notSelected": "打开该社区即可查看其规则。"
+            },
             "userGroups": {
                 "intro": "成员可以一次提及整个组，例如 @builders。",
                 "notSelected": "打开该社区即可查看其群组中的成员或进行更改。",
