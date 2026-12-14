@@ -285,8 +285,9 @@ export interface GroupSettings {
   /** `after` is the duration label ("12 hours"); `afterMs` the same in milliseconds (onSave only). */
   settings: { isPublic: boolean; history: boolean; disappearOn: boolean; after: string; afterMs?: number | null };
   gates: AccessGatesState | null;
-  /** newVersion: the text changed and members must accept the rules again (onSave only). */
-  rules: { enabled: boolean; text: string; newVersion?: boolean };
+  /** newVersion: the text changed and members must accept the rules again (onSave only). null: not loaded yet, so a
+   *  save must leave them as they are. */
+  rules: { enabled: boolean; text: string; newVersion?: boolean } | null;
   permissions: {
     /** Lowest role allowed per action (roles, edit, invite, …). */
     general: Record<string, GroupRole>;

@@ -692,10 +692,15 @@ export const selectedThreadIdStore = writable<ThreadIdentifier | undefined>(
     messageContextsEqual,
 );
 
+// The selected chat's details failed to load, and none are held, until a later load gets them or a
+// retry (OpenChat.retryChatDetails) starts.
+export const selectedChatDetailsFailedStore = writable<boolean>(false);
+
 // Whenever the selectedChatIdStore value changes the first thing we do is start a new visit, which
 // clears the related stores
 selectedChatIdStore.subscribe((chatId) => {
     startChatVisit(chatId);
+    selectedChatDetailsFailedStore.set(false);
     selectedThreadIdStore.set(undefined);
 });
 

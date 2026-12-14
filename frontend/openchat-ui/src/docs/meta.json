@@ -15001,6 +15001,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "rulesPending",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The Rules page while `value.rules` is null: the host's loading or failed state."
       }
     ],
     "group": "features"

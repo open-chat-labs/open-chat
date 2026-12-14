@@ -10,6 +10,7 @@ async function createGroup(
         public?: boolean;
         permissions?: Record<string, unknown>;
         gateConfig?: Record<string, unknown>;
+        rules?: string;
     },
 ): Promise<string> {
     const outcome = await owner.page.evaluate(
@@ -36,6 +37,9 @@ async function createGroup(
                 public: settings.public ?? false,
                 ...(settings.gateConfig ? { gateConfig: e8s(settings.gateConfig) } : {}),
                 permissions: { ...(blank.permissions as object), ...settings.permissions },
+                ...(settings.rules === undefined
+                    ? {}
+                    : { rules: { text: settings.rules, enabled: true, newVersion: false } }),
             };
             return client.createGroup(candidate, invitees);
         },
@@ -56,6 +60,11 @@ export function createPrivateGroup(
     permissions: Record<string, unknown> = {},
 ): Promise<string> {
     return createGroup(owner, name, invitees, { permissions });
+}
+
+/** Creates a private group owned by `owner` with `rules` switched on, through the owner's client. */
+export function createGroupWithRules(owner: User, name: string, rules: string): Promise<string> {
+    return createGroup(owner, name, [], { rules });
 }
 
 /**

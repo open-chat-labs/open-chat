@@ -50,6 +50,7 @@ import { OpenChat } from "./openchat";
 import {
     currentUserStore,
     routeStore,
+    selectedChatDetailsFailedStore,
     selectedChatMembersStore,
     selectedCommunityMembersStore,
     selectedServerChatStore,
@@ -413,6 +414,23 @@ describe("loading the selected chat's details", () => {
         expect(requests).toHaveLength(1);
         expect(requests[0].detailsSyncedUpTo).toBeUndefined();
         expect([...selectedChatMembersStore.value.keys()]).toEqual(["a", "b"]);
+        expect(selectedServerChatStore.value?.timestamp).toBe(10n);
+    });
+
+    // #11094: the rules come with the details, so Manage has to know they aren't coming
+    test("details that fail to load say so, and trying again loads them", async () => {
+        responses.push({ kind: "failure" });
+        await load();
+        expect(selectedChatDetailsFailedStore.value).toBe(true);
+        expect(selectedServerChatStore.value).toBeUndefined();
+
+        responses.push(chatDetails(10n, [member("a")]));
+        client.retryChatDetails();
+        // loading again, not failed
+        expect(selectedChatDetailsFailedStore.value).toBe(false);
+        await new Promise((r) => setTimeout(r, 0));
+
+        expect(selectedChatDetailsFailedStore.value).toBe(false);
         expect(selectedServerChatStore.value?.timestamp).toBe(10n);
     });
 
