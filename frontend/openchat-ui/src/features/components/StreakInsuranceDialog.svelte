@@ -12,7 +12,7 @@
   const fmt = (n: number) => n.toLocaleString(i18n.locale ?? 'en');
 
   interface Props {
-    /** Current streak, in days. */
+    /** Current streak, in days; with none there's nothing to insure, so Pay is off and says so. */
     streak: number;
     /** Days of cover bought so far. */
     insured?: number;
@@ -56,7 +56,7 @@
   const shown = $derived(STEPS.slice(windowStart, windowStart + WINDOW).map((price, k) => ({ price, i: windowStart + k })));
   const affordable = $derived(total <= balance);
   // nothing to pay with when the host can't take the purchase
-  const canPay = $derived(qty > 0 && affordable && !!onBuy);
+  const canPay = $derived(streak > 0 && qty > 0 && affordable && !!onBuy);
 
   const summaryTitle = $derived(qty > 0 ? t('ui.streakInsuranceDialog.adding', { days: days(qty) }) : t(room === 0 ? 'ui.streakInsuranceDialog.coverFull' : 'ui.streakInsuranceDialog.tapToAddCover'));
   const summaryHint = $derived(
@@ -68,7 +68,7 @@
         ? t('ui.streakInsuranceDialog.usedSoFar', { days: days(used) })
         : t('ui.streakInsuranceDialog.hintDefault'),
   );
-  const payLabel = $derived(room === 0 ? t('ui.streakInsuranceDialog.fullyCovered') : qty === 0 ? t('ui.streakInsuranceDialog.pickADay') : t('ui.streakInsuranceDialog.pay', { days: days(qty), amount: fmt(total) }));
+  const payLabel = $derived(room === 0 ? t('ui.streakInsuranceDialog.fullyCovered') : streak === 0 ? t('ui.streakInsuranceDialog.noStreak') : qty === 0 ? t('ui.streakInsuranceDialog.pickADay') : t('ui.streakInsuranceDialog.pay', { days: days(qty), amount: fmt(total) }));
 
   // busy / leaving / the exit: the shared dialog contract (lib/behaviours/dialog.svelte.ts). A purchase in flight
   // can't be dismissed: its result (charged or failed) must be seen.

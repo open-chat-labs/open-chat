@@ -24,8 +24,11 @@ export type ScreenContext = {
     back: (() => void) | undefined;
     /** Where a screen registers an open sheet or menu, so Android's back closes it first. */
     overlays: Overlays;
-    /** Pushes a screen that has no URL (New chat, a builder) over this one (TabStacks.push). */
-    push: (screen: LocalScreen) => void;
+    /**
+     * Pushes a screen that has no URL (New chat, a builder) over this one (TabStacks.push).
+     * Resolves to whether it was: not if the user went elsewhere while it loaded.
+     */
+    push: (screen: LocalScreen) => Promise<boolean>;
     /**
      * Shows a toast (text, translated) in place of the one showing; with `undo`, it offers Undo,
      * which runs it (an operation of its own keeps the toast, waiting, then saying how it went) (a destructive action, notes §1 Sheets, menus, toasts). Returns what takes it
@@ -203,6 +206,11 @@ export const screens: Screens = {
 
     // a community's user group, made or changed, from its User groups page (N7)
     user_group: () => import("../communitySettings/UserGroupScreen.svelte"),
+
+    // Manage → Bots and webhooks' Add a bot, a bot to install or change, and a webhook (N7)
+    bot_add: () => import("../botsSettings/BotAddScreen.svelte"),
+    bot: () => import("../botsSettings/BotScreen.svelte"),
+    webhook: () => import("../botsSettings/WebhookScreen.svelte"),
 
     // Create community, from the Communities switcher's sheet (N8b)
     new_community: () => import("../communitySettings/NewCommunityScreen.svelte"),

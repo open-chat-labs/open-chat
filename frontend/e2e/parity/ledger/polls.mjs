@@ -2,15 +2,10 @@
 // in the old trees and the new. Who may post a poll is a permission, so it's tested with the roles
 // and permissions area. Legacy refs are under frontend/app/src.
 
-// the native builders (poll, prize, …) are placeholders until N9 (#10376): the attach panel's Poll
-// tile opens an empty screen
-const NO_NATIVE_BUILDER = { missing: "no poll builder yet: N9 (#10376)" };
-
-const BUILDER =
-    "a poll made in the builder reaches the group with its question, answers and rules @desktop-only";
+const BUILDER = "a poll made in the builder reaches the group with its question, answers and rules";
 const VOTE = "a vote reaches the poll's author, and so does changing it";
-const RULES =
-    "the builder holds a poll back until it has a question and two different answers @desktop-only";
+const RULES = "the builder holds a poll back until it has a question and two different answers";
+const NATIVE_BUILDER = "native/features/builders/PollBuilder.svelte";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -24,8 +19,7 @@ export const rows = [
             "components_mobile/home/CustomMessageTrigger.svelte:205",
             "components_mobile/home/PollBuilder.svelte:178",
         ],
-        desktop: BUILDER,
-        mobile: NO_NATIVE_BUILDER,
+        ...both(BUILDER),
     },
     {
         id: "poll-question",
@@ -35,8 +29,7 @@ export const rows = [
             "components_mobile/home/PollBuilder.svelte:72",
             "components_mobile/home/PollBuilder.svelte:233",
         ],
-        desktop: BUILDER,
-        mobile: NO_NATIVE_BUILDER,
+        ...both(BUILDER),
     },
     {
         id: "poll-answers",
@@ -49,15 +42,14 @@ export const rows = [
             "components_mobile/home/PollBuilder.svelte:73",
             "components_mobile/home/PollBuilder.svelte:131",
         ],
-        desktop: RULES,
-        mobile: NO_NATIVE_BUILDER,
+        ...both(RULES),
     },
     {
         id: "poll-reorder",
         capability: "Reorder the answers by dragging them",
         legacy: ["components_mobile/home/PollBuilder.svelte:255"],
         desktop: { untested: "not yet" },
-        mobile: NO_NATIVE_BUILDER,
+        mobile: { untested: `built: ${NATIVE_BUILDER} (SortableInputList)` },
     },
     {
         id: "poll-settings",
@@ -68,7 +60,9 @@ export const rows = [
             "components_mobile/home/PollBuilder.svelte:342",
         ],
         desktop: { untested: "the builder spec checks only multiple answers" },
-        mobile: NO_NATIVE_BUILDER,
+        mobile: {
+            untested: `built: ${NATIVE_BUILDER}'s Settings sheet (the builder spec checks only multiple answers)`,
+        },
     },
     {
         id: "poll-duration",
@@ -78,16 +72,13 @@ export const rows = [
             "components_mobile/home/PollBuilder.svelte:219",
         ],
         desktop: { untested: "not yet" },
-        mobile: NO_NATIVE_BUILDER,
+        mobile: { untested: `built: ${NATIVE_BUILDER} (POLL_DURATIONS)` },
     },
     {
         id: "poll-no-end",
         capability: "Post a poll that never ends",
         legacy: ["components/home/PollBuilder.svelte:258"],
-        desktop: {
-            missing: "every duration ends, 1 hour to 1 month (the old mobile had none either)",
-        },
-        mobile: NO_NATIVE_BUILDER,
+        ...both({ missing: "#11013" }),
     },
     {
         id: "poll-vote",
@@ -127,7 +118,8 @@ export const rows = [
             "components/home/PollAnswer.svelte:83",
             "components_mobile/home/PollContent.svelte:192",
         ],
-        ...both({ missing: "no voters' avatars or View votes list yet (#10807)" }),
+        desktop: "a public poll's View votes lists who voted for each answer",
+        mobile: "a public poll's View votes lists who voted for each answer",
     },
     {
         id: "poll-ending",
@@ -147,7 +139,7 @@ export const rows = [
             "components_mobile/home/thread/Thread.svelte:396",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "votes in a thread work, but there's no poll builder yet: N9 (#10376)" },
+        mobile: { untested: `built: ${NATIVE_BUILDER}, pushed over the thread too` },
     },
     {
         id: "poll-permission",

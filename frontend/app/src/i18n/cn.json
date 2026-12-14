@@ -39,7 +39,8 @@
             "issuerOrigin": "发行人来源",
             "issuerOriginPlaceholder": "输入发行人来源",
             "label": "已验证凭证",
-            "requiredCredential": "所需凭证"
+            "requiredCredential": "所需凭证",
+            "unavailable": "目前无法验证“{credential}”凭证，因此无法满足此要求。"
         },
         "diamondGateInfo": "只有拥有钻石会员资格的用户才能加入",
         "diamondGateInfo2": "为了加入这个{level}，您需要拥有钻石会员资格。",
@@ -1243,6 +1244,7 @@
         "failedToClaim": "抱歉，我们无法领取您的每日 CHIT",
         "hideWhenClaimed": "每天领取后隐藏领取 CHIT 图标⚡️",
         "info": "您维持连续记录的时间越长，您每天可领取的 CHIT 就越多！",
+        "memeContestWin": "表情包大赛获胜",
         "settings": "CHIT 设置",
         "title": "保持连胜",
         "utcInfo": "CHIT 连续性和领取窗口使用 UTC 表示，因此您可能会发现以 UTC 而不是当地时区查看日历更清楚。",
@@ -1312,6 +1314,7 @@
     "errorEditingMessage": "未知错误，编辑消息失败",
     "errorLoadingChats": "无法加载您的聊天",
     "errorSearchingForUser": "未知错误，搜索用户失败",
+    "paymentUnconfirmed": "无法确认付款是否成功。请先查看余额，再重试",
     "errorSendingMessage": "未知错误，发送消息失败",
     "excessiveLinksNote": "对于超过 5 个链接的邮件，链接预览会隐藏。",
     "expand": "展示",
@@ -1542,13 +1545,21 @@
         "mismatch": "这与您当前登录的主体不匹配。您确定使用了相同的身份验证提供程序吗？",
         "recoveryEmail": {
             "add": "添加恢复邮箱",
+            "another": "其他邮箱地址",
             "confirm": "确认你的恢复邮箱",
             "confirmWithPasskey": "使用通行密钥确认",
             "explain": "如果你失去了登录方式，恢复邮箱可以帮你找回帐户。在你打开我们发送到该邮箱的链接之前，它不会生效。",
             "followed": "链接已打开。现在请用你登录时的方式确认是你本人。",
+            "later": "稍后",
             "linked": "你的恢复邮箱已确认，可以用它找回帐户。",
+            "linking": "正在确认您的恢复邮箱…",
+            "notSaved": "您的邮箱尚未保存，确认之前无法用于恢复账户。您可以随时在个人资料中添加恢复邮箱。",
             "oneMethod": "你只有一种登录方式。一旦失去它，帐户也就没了。",
-            "sent": "我们已向 {email} 发送了一个链接。在任意设备上打开它，以确认这个地址是你的。"
+            "sendAgain": "重新发送",
+            "sent": "我们已向 {email} 发送了一个链接。在任意设备上打开它，以确认这个地址是你的。",
+            "taken": "该邮箱已用于登录某个 OpenChat 账户，无法在此添加。您可以现在换一个邮箱，也可以稍后在个人资料中添加。",
+            "takenTitle": "该邮箱已被使用",
+            "tryAnother": "换一个"
         },
         "proceed": "继续",
         "signIn_approver": "使用您当前正在使用的身份提供商登录",
@@ -1966,7 +1977,7 @@
         "link_expired": "该链接有效期仅为 5 分钟，现已过期",
         "link_invalid": "链接无效",
         "success": "链接已确认",
-        "title": "使用电子邮件链接登录"
+        "title": "确认您的邮件链接"
     },
     "makeGroupPrivate": "将群聊设为私有",
     "makeGroupPrivateFailed": "无法将 {level} 设为私有",
@@ -2005,6 +2016,7 @@
     "messageDeletedByOpenChatBot": "此消息首先由 OpenChat 用户报告，然后发送到 [Modclub]({modclub})，在那里，该消息被判定违反了 [平台规则]({rules})，最后被 {username} 在 {timestamp} 上删除}",
     "messages": "消息",
     "messageUrlCopiedToClipboard": "消息网址已复制到剪贴板！",
+    "maximumAmount": "最大值：{amount} {symbol}",
     "minimumAmount": "最小值：{amount} {symbol}",
     "minutes": "分钟",
     "moderationReport": {
@@ -2129,6 +2141,8 @@
             "showToken": "显示",
             "tokenHidden": "已隐藏 {symbol}",
             "tokenShown": "已显示 {symbol}",
+            "refreshBalances": "刷新余额",
+            "refreshBalance": "刷新余额",
             "sendSymbol": "发送 {symbol}",
             "receiveSymbol": "接收 {symbol}",
             "swapSymbol": "兑换 {symbol}",
@@ -2401,7 +2415,9 @@
                 "unpinning": "正在取消置顶…",
                 "emptyTitle": "没有置顶消息",
                 "emptyBody": "在聊天中长按一条消息并选择“固定”，即可将其保持在顶部。",
-                "loadFailed": "无法加载置顶消息"
+                "loadFailed": "无法加载置顶消息",
+                "by": "由 {name} 置顶",
+                "byYou": "由您置顶"
             },
             "latestCall": "转到最新消息。通话进行中"
         },
@@ -3044,6 +3060,27 @@
             "placeholder": "搜索 {name}",
             "noResultsHint": "试试其他频道名称。"
         },
+        "botsSettings": {
+            "bots": "机器人",
+            "addBot": "添加机器人",
+            "addWebhook": "添加 Webhook",
+            "permissions": "权限",
+            "removed": "已移除 {name}",
+            "botOptions": "{name} 的选项",
+            "copyUrl": "复制 {name} 的 URL",
+            "urlCopied": "已复制 Webhook URL",
+            "webhooksHelpGroup": "任何能发送 HTTP 请求的东西都可以通过 Webhook 在此群组中发帖。请妥善保管该 URL。",
+            "webhooksHelpChannel": "任何能发送 HTTP 请求的东西都可以通过 Webhook 在此频道中发帖。请妥善保管该 URL。",
+            "noBots": "还没有机器人。",
+            "noWebhooks": "还没有 Webhook。",
+            "openChat": "打开聊天以管理其机器人和 Webhook。",
+            "openCommunity": "打开社区以管理其机器人。",
+            "loadFailed": "无法加载机器人",
+            "noneToAdd": "这里没有可添加的机器人。",
+            "installed": "已安装 {name}",
+            "updated": "已保存 {name} 的权限",
+            "keepPrivate": "该 URL 包含密钥：任何拥有它的人都能在这里发帖。请妥善保管。"
+        },
         "communitySettings": {
             "edit": "编辑社区",
             "photo": "社区照片",
@@ -3070,6 +3107,9 @@
                 "private": "私密",
                 "add": "添加频道",
                 "none": "你还没有加入它的任何频道。"
+            },
+            "rules": {
+                "notSelected": "打开该社区即可查看其规则。"
             },
             "userGroups": {
                 "intro": "成员可以一次提及整个组，例如 @builders。",
@@ -3410,8 +3450,8 @@
             "insuranceBuy": "购买 {count} 天 · {amount} CHAT",
             "insuranceBalance": "余额",
             "insuranceFull": "已全部保障",
+            "insuranceNoStreak": "请先开始连续签到",
             "insuranceBought": "已增加 {count} 天保障",
-            "insurancePinSoon": "你的钱包设置了 PIN。使用 PIN 购买连续保险将随应用的 PIN 界面一起推出，即将上线。在此之前，你可以在 oc.app 上购买。",
             "challengeSolved": "挑战完成",
             "solvedIn": "用时 {time} 解出",
             "nextPuzzle": "下一个谜题：{time} 后",
@@ -3450,6 +3490,7 @@
             "max": "最大",
             "overBalance": "超过你的余额",
             "atLeast": "至少 {amount}",
+            "atMost": "最多 {amount}",
             "messageOptional": "留言 · 可选",
             "messagePlaceholder": "为聊天添加备注",
             "message": "留言",
@@ -3466,7 +3507,10 @@
             "sent": "已发送 {amount}",
             "sentToPerson": "{name} 已收到，记录在你们的聊天中",
             "sentToAddress": "已送达该地址",
+            "onItsWayToAddress": "正在发往该地址",
             "viewInChat": "在聊天中查看",
+            "saveAddress": "保存地址",
+            "addressSaved": "地址已保存",
             "done": "完成",
             "sendFailed": "无法发送代币",
             "sendTo": "发送给",

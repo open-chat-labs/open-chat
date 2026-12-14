@@ -35,7 +35,6 @@ web/
   App.svelte     root: styles, behaviours, i18n bridge, theme on <html>, the client
   ROUTES.md      every URL and what each column shows for it
   DATA.md        where each screen's data and actions come from in the app
-  GAPS.md        what needs design or a product decision
   PLAN.md        the work left: what has to come first, and a pool of workstreams to claim
   router/        the router (page.js registration, web-only route effects) and what each route
                  shows (regions.ts)

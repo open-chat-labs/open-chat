@@ -105,6 +105,8 @@ export type LocalDialog =
           /** Where it is, or would be, installed: a group, a community (a channel's bots are its community's), or the user's direct chats. */
           location: BotInstallationLocation;
           bot: ExternalBotLike;
+          /** The step it opens on, when not the bot's details. */
+          step?: "configure" | "remove";
       }
     | {
           kind: "webhook";

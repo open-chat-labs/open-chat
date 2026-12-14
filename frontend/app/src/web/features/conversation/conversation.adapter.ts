@@ -28,6 +28,8 @@ export type HeaderMenuState = {
     actions: ChatMenuAction[];
     /** "Unblock user", which the library has no words for. */
     unblockLabel: string;
+    /** A DM's bot's items, in the app's words. */
+    botLabels: { permissions: string; remove: string };
     /** Someone who can edit the group or channel: "Manage", else its details. */
     canEdit: boolean;
     /**
@@ -110,13 +112,28 @@ export function headerMenuItems(state: HeaderMenuState): HeaderMenuItem[] {
 
 /**
  * A proposals chat's "Filter proposals" (id "proposalFilters"), which opens its filters in the right
- * column, as the old desktop header's filter button did. A preview has it too: its menu is otherwise
- * only a moderator's items. TODO(design): the design has no filters entry.
+ * column, as the old desktop header's filter button did. A preview has it too (`readonlyMenuItems`).
+ * TODO(design): the design has no filters entry.
  */
 export function proposalFiltersItem(state: HeaderMenuState): HeaderMenuItem[] {
     return state.proposalFilters === undefined
         ? []
         : [{ id: "proposalFilters", label: state.proposalFilters, mask: icon("list") }];
+}
+
+/**
+ * The header's menu on a read-only chat (a preview, or a suspended user's): a group's or channel's
+ * Copy link, as the design's preview mode keeps it (`convMenuItems`), a proposals chat's filters
+ * and a platform moderator's items. Nothing that needs the user to be in the chat.
+ */
+export function readonlyMenuItems(state: HeaderMenuState): HeaderMenuItem[] {
+    return [
+        ...proposalFiltersItem(state),
+        ...(state.kind === "user"
+            ? []
+            : [{ id: "copyUrl", label: K + "copyUrl", mask: icon("link") }]),
+        ...moderationMenuItems(state),
+    ];
 }
 
 const MODERATION_ICONS: Record<ModeratorChatAction, string> = {
@@ -128,9 +145,8 @@ const MODERATION_ICONS: Record<ModeratorChatAction, string> = {
 
 /**
  * A platform moderator's items, the old desktop menu's (freeze or unfreeze a group, suspend or
- * unsuspend the person in a DM), and all the header offers on a group preview, whose menu is
- * otherwise hidden (the old preview footer's Freeze button; a channel's community is frozen from
- * the community's header menu instead). TODO(design): the design has no moderator
+ * unsuspend the person in a DM), a preview's too (`readonlyMenuItems`; the old preview footer's
+ * Freeze button; a channel's community is frozen from the community's header menu instead). TODO(design): the design has no moderator
  * items; they go at the end of the menu, freezing and suspending as danger items.
  */
 export function moderationMenuItems(state: HeaderMenuState): HeaderMenuItem[] {
@@ -178,6 +194,15 @@ function actionItem(action: ChatMenuAction, state: HeaderMenuState): HeaderMenuI
             return { id: "block", label: K + "blockUser", mask: icon("ban"), variant: "danger" };
         case "unblock":
             return { id: "unblock", label: state.unblockLabel, mask: icon("ban") };
+        case "bot_permissions":
+            return { id: action, label: state.botLabels.permissions, mask: icon("shield") };
+        case "remove_bot":
+            return {
+                id: action,
+                label: state.botLabels.remove,
+                mask: icon("trash"),
+                variant: "danger",
+            };
     }
 }
 

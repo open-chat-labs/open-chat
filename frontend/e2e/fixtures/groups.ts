@@ -10,6 +10,7 @@ async function createGroup(
         public?: boolean;
         permissions?: Record<string, unknown>;
         gateConfig?: Record<string, unknown>;
+        rules?: string;
     },
 ): Promise<string> {
     const outcome = await owner.page.evaluate(
@@ -36,6 +37,9 @@ async function createGroup(
                 public: settings.public ?? false,
                 ...(settings.gateConfig ? { gateConfig: e8s(settings.gateConfig) } : {}),
                 permissions: { ...(blank.permissions as object), ...settings.permissions },
+                ...(settings.rules === undefined
+                    ? {}
+                    : { rules: { text: settings.rules, enabled: true, newVersion: false } }),
             };
             return client.createGroup(candidate, invitees);
         },
@@ -56,6 +60,29 @@ export function createPrivateGroup(
     permissions: Record<string, unknown> = {},
 ): Promise<string> {
     return createGroup(owner, name, invitees, { permissions });
+}
+
+/** Creates a private group owned by `owner` with `rules` switched on, through the owner's client. */
+export function createGroupWithRules(owner: User, name: string, rules: string): Promise<string> {
+    return createGroup(owner, name, [], { rules });
+}
+
+/** Switches the group's `rules` on, through the client of `admin`, one of its admins. */
+export async function setGroupRules(admin: User, groupId: string, rules: string): Promise<void> {
+    const outcome = await admin.page.evaluate(
+        ({ groupId, rules }) => {
+            const client = window.__ocTest!.client;
+            // only what differs between the two is sent
+            const original = {
+                ...client.createCandidateGroup("group", false),
+                id: { kind: "group_chat", groupId },
+            };
+            const changed = { text: rules, enabled: true, newVersion: false };
+            return client.updateGroup(original, { ...original, rules: changed });
+        },
+        { groupId, rules },
+    );
+    expect(outcome.kind, JSON.stringify(outcome)).toBe("success");
 }
 
 /**

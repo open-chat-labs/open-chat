@@ -78,13 +78,15 @@ export type InsuranceQuote = {
 /**
  * The cover held, the days to add and what they cost, as StreakInsuranceDialog works them out:
  * `prices` are streakInsuranceDialogPrices' (one a position, their number the most that can be
- * held), `balance` streakInsuranceBalance's (CHAT that can be spent).
+ * held), `balance` streakInsuranceBalance's (CHAT that can be spent), `streak` the current streak:
+ * with none there's nothing to insure, and the backend refuses it.
  */
 export function insuranceQuote(
     prices: readonly number[],
     { daysInsured, daysMissed }: StreakInsurance,
     picked: number,
     balance: number,
+    streak: number,
 ): InsuranceQuote {
     const held = Math.min(Math.max(daysInsured - daysMissed, 0), prices.length);
     const room = prices.length - held;
@@ -101,7 +103,7 @@ export function insuranceQuote(
         days,
         total,
         affordable,
-        canBuy: days > 0 && affordable,
+        canBuy: streak > 0 && days > 0 && affordable,
         ladder,
     };
 }

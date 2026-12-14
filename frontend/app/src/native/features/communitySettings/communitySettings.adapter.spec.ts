@@ -42,10 +42,36 @@ describe("community settings pages", () => {
 
     test("a page waits for the community, and Rules for its rules too", () => {
         const rules = { enabled: true, text: "Be kind", version: 1 };
-        expect(communitySettingsReady("edit", undefined, rules)).toBe(false);
-        expect(communitySettingsReady("edit", community(), undefined)).toBe(true);
-        expect(communitySettingsReady("rules", community(), undefined)).toBe(false);
-        expect(communitySettingsReady("rules", community(), rules)).toBe(true);
+        expect(communitySettingsReady("edit", undefined, rules, true, false)).toBe("waiting");
+        expect(communitySettingsReady("edit", community(), undefined, true, false)).toBe("ready");
+        expect(communitySettingsReady("rules", community(), undefined, true, false)).toBe(
+            "waiting",
+        );
+        expect(communitySettingsReady("rules", community(), rules, true, false)).toBe("ready");
+    });
+
+    // #10921 invariants 1 and 3: Rules says its details failed to load, and makes no draft
+    test("Rules says so when the community's details, which hold them, failed to load", () => {
+        expect(communitySettingsReady("rules", community(), undefined, true, true)).toBe("failed");
+        // the other pages don't need them
+        expect(communitySettingsReady("edit", community(), undefined, true, true)).toBe("ready");
+    });
+
+    // #11095 invariant 1: Rules never waits for a load that isn't happening: only the selected
+    // community's details, which hold them, load
+    test("Rules doesn't wait for the rules of a community that isn't selected", () => {
+        const rules = { enabled: true, text: "Be kind", version: 1 };
+        expect(communitySettingsReady("rules", community(), undefined, false, false)).toBe(
+            "not_selected",
+        );
+        // the selected one's failure isn't this one's
+        expect(communitySettingsReady("rules", community(), undefined, false, true)).toBe(
+            "not_selected",
+        );
+        // those held as the screen slides out still show
+        expect(communitySettingsReady("rules", community(), rules, false, false)).toBe("ready");
+        // the other pages don't need them
+        expect(communitySettingsReady("edit", community(), undefined, false, false)).toBe("ready");
     });
 });
 
@@ -138,13 +164,23 @@ describe("user groups", () => {
     const held = { kind: "held" as const, groups };
 
     test("the selected community's, once its details are in", () => {
-        expect(heldUserGroups("c1", "c1", "c1", groups)).toEqual(held);
-        expect(heldUserGroups("c1", "c1", undefined, groups)).toEqual({ kind: "loading" });
-        expect(heldUserGroups("c1", "c1", "c2", groups)).toEqual({ kind: "loading" });
-        expect(heldUserGroups("c1", "c2", "c2", groups)).toEqual({ kind: "not_selected" });
-        expect(heldUserGroups("c1", undefined, undefined, groups)).toEqual({
+        expect(heldUserGroups("c1", "c1", "c1", false, groups)).toEqual(held);
+        expect(heldUserGroups("c1", "c1", undefined, false, groups)).toEqual({ kind: "loading" });
+        expect(heldUserGroups("c1", "c1", "c2", false, groups)).toEqual({ kind: "loading" });
+        expect(heldUserGroups("c1", "c2", "c2", false, groups)).toEqual({ kind: "not_selected" });
+        expect(heldUserGroups("c1", undefined, undefined, false, groups)).toEqual({
             kind: "not_selected",
         });
+    });
+
+    // #10921 invariants 1 and 3: the pages say the details failed to load, with no group to open,
+    // make or save
+    test("failed when the selected community's details didn't load", () => {
+        const failed = heldUserGroups("c1", "c1", undefined, true, []);
+        expect(failed).toEqual({ kind: "failed" });
+        expect(userGroupsView({ userGroups: summaries }, failed, true)).toEqual({ kind: "failed" });
+        // another community's failure isn't this one's
+        expect(heldUserGroups("c1", "c2", undefined, true, [])).toEqual({ kind: "not_selected" });
     });
 
     test("the selected community's, held in full, open, and may be made by those who may", () => {

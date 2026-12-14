@@ -85,7 +85,7 @@ export const rows = [
             "components_mobile/home/communities/details/CommunitySummary.svelte:138",
         ],
         desktop: {
-            untested: "not yet (the language can't be changed, #10819)",
+            missing: "#10819",
         },
         mobile: NOT_YET,
     },
@@ -106,8 +106,8 @@ export const rows = [
             "components/home/communities/details/CommunityDetails.svelte:127",
             "components_mobile/home/communities/details/CommunitySummary.svelte:243",
         ],
-        desktop: { missing: "no Stats page: waits on data the backend doesn't keep (GAPS.md)" },
-        mobile: { missing: "Manage's Stats is a placeholder (GAPS.md)" },
+        desktop: { missing: "#11011" },
+        mobile: { missing: "#11011" },
     },
     {
         id: "explore-browse",
@@ -127,8 +127,13 @@ export const rows = [
             "components/home/communities/explore/CommunityCard.svelte:51",
             "components_mobile/home/communities/explore/CommunityCard.svelte:60",
         ],
-        desktop: { missing: "no place for the labels in the design (#10829)" },
-        mobile: { missing: "Explore's rows have no labels" },
+        desktop: {
+            untested:
+                "built: web/features/explore/explore.adapter.ts (communityFlagLabels, as badges)",
+        },
+        mobile: {
+            untested: "built: native/features/explore/ExploreRowView.svelte (communityFlagLabels)",
+        },
     },
     {
         id: "explore-preview",
@@ -198,7 +203,10 @@ export const rows = [
             "components_mobile/home/communities/details/CommunitySummary.svelte:260",
         ],
         desktop: CREATE_CHANNEL,
-        mobile: { missing: "no New channel; Manage's Channels is a placeholder (#10373)" },
+        mobile: {
+            untested:
+                "built: native/features/communitySettings/ChannelsPage.svelte's Add channel → groupSettings/NewGroupScreen.svelte (people added after, from Invite people)",
+        },
     },
     {
         id: "community-channel-embed",
@@ -208,8 +216,7 @@ export const rows = [
             "components_mobile/home/communities/CommunityMenu.svelte:97",
             "components_mobile/home/communities/details/CommunitySummary.svelte:283",
         ],
-        desktop: NOT_YET,
-        mobile: { missing: "no way to create a channel (#10373)" },
+        ...both("an embedded channel can be made once it has an https page, and shows that page"),
     },
     {
         id: "community-channel-external-view",
@@ -228,7 +235,10 @@ export const rows = [
             "components_mobile/home/communities/CommunityMenu.svelte:116",
             "components_mobile/home/communities/OtherChannels.svelte:58",
         ],
-        desktop: { missing: "Channels lists only the user's own (#10818)" },
+        desktop: {
+            untested:
+                "built: web/features/chats/ChatsScreen.svelte's Other channels (logic/communities/otherChannels.ts)",
+        },
         mobile: NOT_YET,
     },
     {
@@ -297,7 +307,10 @@ export const rows = [
             "components_mobile/home/communities/details/EditUserGroup.svelte:144",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "Manage's User groups is a placeholder (#10373)" },
+        mobile: {
+            untested:
+                "built: native/features/communitySettings/UserGroupsPage.svelte, UserGroupScreen.svelte",
+        },
     },
     {
         id: "community-display-name",
@@ -327,7 +340,10 @@ export const rows = [
             "components_mobile/home/communities/details/CommunitySummary.svelte:184",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "not offered; only each channel's own @everyone mute" },
+        mobile: {
+            untested:
+                "built: native/features/communities/CommunityHome.svelte's menu (Mute @everyone)",
+        },
     },
     {
         id: "community-mark-read",
@@ -355,7 +371,10 @@ export const rows = [
             "components/home/nav/LeftNav.svelte:91",
             "components_mobile/home/communities_sheet/CommunitiesList.svelte:60",
         ],
-        desktop: { missing: "the rail's communities can't be reordered (DATA.md)" },
+        desktop: {
+            untested:
+                "built: web/features/app/AppScreen.svelte (drag or Move up / down; rail/rail.adapter.ts communitiesInOrder)",
+        },
         mobile: NOT_YET,
     },
     {
@@ -366,6 +385,6 @@ export const rows = [
             "components_mobile/home/communities/CommunityMenu.svelte:138",
         ],
         desktop: { untested: "not yet (needs a platform moderator)" },
-        mobile: { missing: "no moderator freeze in the native tree" },
+        mobile: { missing: "#11014" },
     },
 ];

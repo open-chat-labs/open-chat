@@ -1,8 +1,16 @@
+import { installBot } from "../fixtures/bots";
 import { expectMessage, sendText } from "../fixtures/messages";
-import { createPrivateGroup, createPublicGroup, groupOfTwo } from "../fixtures/groups";
+import {
+    createGroupWithRules,
+    createPrivateGroup,
+    createPublicGroup,
+    groupOfTwo,
+    setGroupRules,
+} from "../fixtures/groups";
 import { openGroup } from "../fixtures/routes";
 import { expect, test } from "../fixtures/pair";
-import { userIdOf, type User } from "../fixtures/users";
+import { freshUsername, signUp, userIdOf, type User } from "../fixtures/users";
+import { registerWebhook } from "../fixtures/webhooks";
 
 test("someone invited to a private group joins it, and the members see what they send", async ({
     users,
@@ -91,10 +99,124 @@ async function openGroupDetails(user: User) {
     }
 }
 
+// #11094 invariant 1: the group's rules come with its details, which are held back here
+test(
+    "saving in Manage before the group's rules load leaves them as they were",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner");
+        const { page } = owner;
+        const name = unique("slow rules");
+        const description = `${name}, edited`;
+        const groupId = await createGroupWithRules(owner, name, "Be kind.");
+        const dialog = page.getByRole("dialog");
+        const rules = dialog.getByPlaceholder("Anything members should know before they join");
+        const about = dialog.getByPlaceholder("Tell people what your group is about");
+        const openRules = () => dialog.getByRole("button", { name: "Rules", exact: true }).click();
+
+        let releaseDetails!: () => void;
+        const detailsReleased = new Promise<void>((resolve) => (releaseDetails = resolve));
+        await owner.context.route(`**/canister/${groupId}/**`, async (route) => {
+            if (route.request().postDataBuffer()?.includes("selected_initial")) {
+                await detailsReleased;
+            }
+            await route.continue();
+        });
+        await openGroup(owner, groupId);
+        await openGroupDetails(owner);
+        await openRules();
+        await expect(dialog.getByRole("status", { name: /^Loading/ })).toBeVisible();
+        await expect(dialog.getByRole("switch", { name: /^Enable rules/ })).toHaveCount(0);
+        await dialog.getByRole("button", { name: "Overview", exact: true }).click();
+        await about.fill(description);
+        await dialog.getByRole("button", { name: "Save changes" }).click();
+        await expect(dialog.getByRole("button", { name: "Discard changes" })).toHaveCount(0);
+
+        // they come in to the dialog still open
+        releaseDetails();
+        await openRules();
+        await expect(rules).toHaveValue("Be kind.");
+
+        // a page just loaded can open on what it had cached, from before the save
+        await expect(async () => {
+            await openGroup(owner, groupId);
+            await openGroupDetails(owner);
+            await expect(about).toHaveValue(description, { timeout: 5_000 });
+            await openRules();
+            await expect(rules).toHaveValue("Be kind.", { timeout: 5_000 });
+        }).toPass({ timeout: 60_000 });
+    },
+);
+
+const MEMBER = 1;
+const ADMIN = 3;
+
+// #11100 invariant 1: rules another admin changes while Manage is open are the ones it shows and
+// saves against, and the owner's other edits stay
+test(
+    "rules another admin changes while Manage is open replace the ones it shows",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const [owner, admin] = await Promise.all([
+            users.signedIn("owner"),
+            users.signedIn("admin"),
+        ]);
+        const { page } = owner;
+        const name = unique("newer rules");
+        const description = `${name}, edited`;
+        const adminId = (await userIdOf(admin))!;
+        const groupId = await groupOfTwo(owner, admin, adminId, name);
+        const promoted = await page.evaluate(
+            ({ groupId, adminId, ADMIN, MEMBER }) =>
+                window.__ocTest!.client.changeRole(
+                    { kind: "group_chat", groupId },
+                    adminId,
+                    ADMIN,
+                    MEMBER,
+                ),
+            { groupId, adminId, ADMIN, MEMBER },
+        );
+        expect(promoted).toBe(true);
+        await setGroupRules(admin, groupId, "Be kind.");
+
+        const dialog = page.getByRole("dialog");
+        const rules = dialog.getByPlaceholder("Anything members should know before they join");
+        const about = dialog.getByPlaceholder("Tell people what your group is about");
+        const openRules = () => dialog.getByRole("button", { name: "Rules", exact: true }).click();
+
+        await openGroup(owner, groupId);
+        await openGroupDetails(owner);
+        await about.fill(description);
+        await openRules();
+        // the other admin's rules come with a later sync of the chats
+        await expect(rules).toHaveValue("Be kind.", { timeout: 60_000 });
+        await setGroupRules(admin, groupId, "Be kind. Be brief.");
+        await expect(rules).toHaveValue("Be kind. Be brief.", { timeout: 60_000 });
+
+        // the rules it showed before are now a change to save
+        await rules.fill("Be kind.");
+        await dialog.getByRole("button", { name: "Save changes" }).click();
+        await expect(dialog.getByRole("button", { name: "Discard changes" })).toHaveCount(0);
+        await expect(rules).toHaveValue("Be kind.");
+
+        // a page just loaded can open on what it had cached, from before the save
+        await expect(async () => {
+            await openGroup(owner, groupId);
+            await openGroupDetails(owner);
+            await expect(about).toHaveValue(description, { timeout: 5_000 });
+            await openRules();
+            await expect(rules).toHaveValue("Be kind.", { timeout: 5_000 });
+        }).toPass({ timeout: 60_000 });
+    },
+);
+
 test("someone who leaves a group is gone from it, and from its members", async ({ pair }) => {
     const { a, b, idB } = pair;
     const name = unique("leaving");
     const groupId = await groupOfTwo(a, b, idB, name);
+    // A's page has both members before B leaves: until B's join reaches it, it has one too
+    await openGroup(a, groupId);
+    await expect(a.page.getByText(/\b2 members\b/)).toBeVisible();
 
     if (b.tree === "desktop") {
         await b.page.getByRole("main").getByRole("button", { name: "More options" }).click();
@@ -107,8 +229,7 @@ test("someone who leaves a group is gone from it, and from its members", async (
 
     // the header counts the members (a timeline line wouldn't show: a join and a leave close together
     // cancel out, in every tree). B's page is left alone meanwhile: a phone's Leave waits out an Undo
-    await openGroup(a, groupId);
-    await expect(a.page.getByText(/\b1 member\b/)).toBeVisible();
+    await expect(a.page.getByText(/\b1 member\b/)).toBeVisible({ timeout: 60_000 });
 
     await b.page.goto("/");
     await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toBeVisible();
@@ -119,23 +240,17 @@ test("a group its owner deletes is gone from its members' chats", async ({ pair 
     const { a, b, idB } = pair;
     const name = unique("deleting");
     const groupId = await groupOfTwo(a, b, idB, name);
-    await openGroup(a, groupId);
+    // B's list has it before it's deleted: one that hasn't loaded yet doesn't show it either
+    await b.page.goto("/");
+    await expect(chatRow(b, name)).toBeVisible({ timeout: 60_000 });
 
+    await openGroup(a, groupId);
     await openGroupDetails(a);
-    if (a.tree === "desktop") {
-        await a.page.getByRole("button", { name: "Delete group" }).click();
-        await a.page.getByPlaceholder(name).fill(name);
-        await a.page
-            .getByRole("dialog")
-            .getByRole("button", { name: "Delete", exact: true })
-            .click();
-    } else {
-        await a.page.getByRole("button", { name: "Delete group" }).click();
-    }
+    await a.page.getByRole("button", { name: "Delete group" }).click();
+    await a.page.getByPlaceholder(name).fill(name);
+    await a.page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
 
     // A's page is left alone: a phone's Delete waits out an Undo
-    await b.page.goto("/");
-    await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toBeVisible();
     await expect(chatRow(b, name)).toHaveCount(0, { timeout: 60_000 });
 });
 
@@ -192,6 +307,108 @@ test("a group made in the app reaches the person invited to it", async ({ pair }
     await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toContainText(name);
 });
 
+test("an invite its sender cancels is gone", async ({ pair }) => {
+    const { a, b, idB, nameB } = pair;
+    const groupId = await createPrivateGroup(a, unique("uninvited"), [idB]);
+    await openGroup(b, groupId);
+    await expect(b.page.getByRole("button", { name: /^Join/ }).first()).toBeVisible();
+
+    await openGroup(a, groupId);
+    await openGroupDetails(a);
+    if (a.tree === "desktop") {
+        const dialog = a.page.getByRole("dialog");
+        await dialog.getByRole("button", { name: "Invite & share" }).click();
+        await expect(dialog.getByText("PENDING · 1")).toBeVisible();
+        await dialog
+            .getByRole("button", { name: new RegExp(nameB) })
+            .getByRole("button", { name: "Cancel invite" })
+            .click();
+        await expect(a.page.getByText("Invite cancelled")).toBeVisible();
+        await expect(dialog.getByText(/^PENDING/)).toHaveCount(0);
+    } else {
+        await a.page.getByRole("button", { name: "Invite", exact: true }).click();
+        await expect(a.page.getByText("Pending · 1")).toBeVisible();
+        // sent once the Undo has gone
+        const sent = a.page.waitForResponse((r) =>
+            Boolean(r.request().postDataBuffer()?.includes("cancel_invites")),
+        );
+        await a.page.getByRole("button", { name: "Cancel", exact: true }).click();
+        await expect(a.page.getByText(/^Pending/)).toHaveCount(0);
+        await sent;
+        // the group, loaded afresh, offers them as someone to invite
+        await expect(async () => {
+            await openGroup(a, groupId);
+            await openGroupDetails(a);
+            await a.page.getByRole("button", { name: "Invite", exact: true }).click();
+            await a.page.getByPlaceholder("Search name or @username").fill(nameB);
+            await expect(a.page.getByRole("checkbox", { name: new RegExp(nameB) })).toBeVisible({
+                timeout: 10_000,
+            });
+        }).toPass({ timeout: 60_000 });
+    }
+
+    // for them it's a group they can't see, let alone join, and the app says so (#11059)
+    const unseen = b.tree === "desktop" ? "Page not found" : "No access";
+    await expect(async () => {
+        await openGroup(b, groupId);
+        await expect(b.page.getByText(unseen, { exact: true })).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
+    // a link to it among the favourites goes on to the same
+    await b.page.goto(`/favourite/group/${groupId}`);
+    await expect(b.page.getByText(unseen, { exact: true })).toBeVisible();
+});
+
+// #11059: the app looks the group up as the guest first, and again as the account they make
+test(
+    "someone who signs up at the URL of a group they can't see is told so",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner");
+        const groupId = await createPrivateGroup(owner, unique("not for you"), []);
+        const late = await users.add("late");
+        await signUp(late, freshUsername("late"), `/group/${groupId}`);
+        await expect(late.page.getByText("No access", { exact: true })).toBeVisible({
+            timeout: 60_000,
+        });
+    },
+);
+
+// #11105 invariant 1: the group's bots and webhooks come with its details, which fail to load here
+test(
+    "Bots and webhooks says the group's details failed to load, not that there are none",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner");
+        const { page } = owner;
+        const groupId = await createPrivateGroup(owner, unique("bots fail"), []);
+        await installBot(owner, groupId, "EchoBot");
+        const hook = `hook_${Date.now().toString(36)}`; // webhook names are 3 to 15 characters
+        await registerWebhook(owner, groupId, hook);
+        let failing = true;
+        await owner.context.route(`**/canister/${groupId}/**`, async (route) => {
+            if (failing && route.request().postDataBuffer()?.includes("selected_initial")) {
+                await route.fulfill({ status: 400, body: "failed by the test" });
+            } else {
+                await route.continue();
+            }
+        });
+        await openGroup(owner, groupId);
+        await openGroupDetails(owner);
+        await page.getByRole("button", { name: /^Bots and webhooks/ }).click();
+
+        // the app tries the query several times before it gives up
+        const retry = page.getByRole("button", { name: "Retry", exact: true });
+        await expect(retry).toBeVisible({ timeout: 60_000 });
+        await expect(page.getByText("No bots yet.")).toHaveCount(0);
+        await expect(page.getByText("No webhooks yet.")).toHaveCount(0);
+
+        failing = false;
+        await retry.click();
+        await expect(page.getByRole("button", { name: "Options for EchoBot" })).toBeVisible();
+        await expect(page.getByRole("button", { name: new RegExp(`^${hook}`) })).toBeVisible();
+    },
+);
+
 test("a public group a Diamond member makes can be found and joined by anyone", async ({
     users,
     pair,
@@ -221,3 +438,34 @@ test("a public group a Diamond member makes can be found and joined by anyone", 
     await openGroup(owner, groupId);
     await expectMessage(owner, text);
 });
+
+// #11101 invariant 1: the group's rules come with its details, which fail to load here
+test(
+    "Rules says the group's details failed to load, and Retry loads them",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner");
+        const { page } = owner;
+        const groupId = await createGroupWithRules(owner, unique("details fail"), "Be kind.");
+        let failing = true;
+        await owner.context.route(`**/canister/${groupId}/**`, async (route) => {
+            if (failing && route.request().postDataBuffer()?.includes("selected_initial")) {
+                await route.fulfill({ status: 400, body: "failed by the test" });
+            } else {
+                await route.continue();
+            }
+        });
+        await openGroup(owner, groupId);
+        await openGroupDetails(owner);
+        await page.getByRole("button", { name: /^Rules/ }).click();
+
+        // the app tries the query several times before it gives up
+        const retry = page.getByRole("button", { name: "Retry", exact: true });
+        await expect(retry).toBeVisible({ timeout: 60_000 });
+        await expect(page.getByRole("switch", { name: "Enable rules" })).toHaveCount(0);
+
+        failing = false;
+        await retry.click();
+        await expect(page.getByRole("textbox", { name: "Rules" })).toHaveValue("Be kind.");
+    },
+);

@@ -712,7 +712,7 @@
 - `ToastQueue.showPending(message)`: a toast for an action still on its way (a block, whose Undo only works once it's in). It shows at once, in place of the one showing, with a small loader in place of its buttons, and stays until the action settles: `done(undo?)` gives the loader way to Undo (with `undo`) and the close, and starts the usual time (5s with Undo, 2.6s without); `failed()` takes it down. Settling does nothing to a toast that has taken its place, and Undo does nothing while it's pending. `NativeToast` has `pending`. Spec'd.
 - `Toasts` (native): a pending toast shows the trash icon, as one with Undo does, and `UndoToast`'s loader.
 - `UndoToast`: `busy`, a 16px `Spinner` in place of the action and the dismiss. `meta.json` updated (and Toasts' description).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it (#11006 lists it).
 
 ## 2026-11-07 — a reply's quote goes to its message (native N5b testing, #10369), by hand
 - `ChatBubble`: `onQuote`, the reply quote tapped (or Enter / Space on it): the quote is a button then, and the host goes to the quoted message. Without it the quote is only shown, as before. `meta.json` updated.
@@ -720,7 +720,7 @@
 
 ## 2026-11-07 — native: a toast tracks its operation to the end (native N5b testing, #10369), by hand
 - `ToastQueue`: a toast waiting on an operation never times out; once the operation is done it shows its result with a fresh timer (5s with Undo, 2.6s without). `PendingToast.done({ message, undo })` changes the toast in place (the same `id`, so it doesn't play in again) to its result's words. Undo can run an operation of its own (`AsyncUndo`: `pending` words and `run`, resolving to the result's words, or nothing when it failed): the toast stays, waiting with the loader, then says how it went, or goes. A plain function Undo dismisses at once, as before. Spec'd (the timing rules).
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it (#11006 lists it).
 
 ## 2026-11-07 — pass 7: inverted toasts, ported by hand
 - From the 2026-11-07 export (`pass-7-2026-11-07`: `UndoToast` from source hash `38a11686`, tokens from `a7be4345`); its `UndoToast.logic.js` and manifest not taken.
@@ -768,7 +768,7 @@
 
 ## 2026-11-08 — DiamondContent on a page (9a, #10132), by hand
 - `DiamondContent`: without `onClose` there's no ×, Maybe later or Done (a page has nothing to close). `onStartUpgrade`: Upgrade, and a timed member's Extend, hand over to the host instead of going on to the plans, and show without `onUpgrade`. The app's `/diamond` page can't take the payment itself (no PIN prompt outside the app), so it sends the person to sign in, or to the app's Diamond dialog. `meta.json` updated; Features › Wallet dialogs has a frame with it on a page.
-- Not in the design export: to go back to it (the app's `GAPS.md` lists it).
+- Not in the design export: to go back to it (#11006 lists it).
 
 ## 2026-11-09 — Learn: the contents list as a bar on a phone, and the chosen section for the host's address (9a, #10132), by hand
 - `Learn`: where a doc is one column (860px and below) its contents list is no longer above the doc but a bar under the header, as wide as the page, naming the section being read (its number and title; "On this page" before the first one). Tapping it opens the whole list over the doc, with a scrim; choosing a section, the scrim, the bar again or Escape closes it. The sections are read from (and jumped to) below the header and the bar. The list's sub-sections now open as the reader comes to them at every width.
@@ -929,7 +929,7 @@
 - `ChatListPanel`: while there's a query the filter tabs push out and the search tabs push in: a window one row tall over a track of the two rows, which moves up a row (the filters up and away, the search tabs up after them) over 400ms (`--ease-standard`), and back as the search is cleared, the filter's pick kept; the row out of view is `inert` and hidden once the push is over. None of it moves under reduced motion. The 2026-11-10 fold-away is gone. The search tabs are All results / Chats / People (`SegmentedTabs`, the filters' style; "All results", not "All", so the swap from the filters' All shows), each with its result count (`counts`); All's is every result, Chats' and People's added up. All shows a Chats section (its first 5) and a People section (its first 3), each headed with its label and total and ending in "+N more chats" / "+N more people" (an accent text button) that switches to that tab; Chats and People list every result of their kind, unheaded; the results fade in as a search starts and as the tab changes. A new search after the field is cleared starts on All. New prop `people` (`Row[]`: the people and bots a search found; filtered by title like `rows` without `onSearch`). Without `showTabs` the search tabs show alone while searching. Strings `ui.chatListPanel.searchTabs.{all,chats,people}`, `moreChats`, `morePeople`.
 - `lib/searchTabs.ts` (new, spec'd): `SEARCH_TABS`, `ALL_TAB_CAPS` (5 chats, 3 people), `searchTabCounts` / `searchTabBadges`, `searchSections` (each tab's sections, capped for All, with what's left for "+N more").
 - `SegmentedTabs`: the selected tab's plate slides to the picked tab, everywhere the bar is used (`--duration-slow`, `--ease-out`, width as well as place; none under reduced motion); the picked tab's hover stays off it. The plate follows the picked tab's measured box (a `ResizeObserver` on the tabs), so the tabs keep their widths and a long label still widens its tab; until it's measured, or while the bar is hidden, the picked tab draws its own plate as before. The export's plate doesn't move.
-- Messages, web plan 04's fourth tab, isn't built (no search across chats; the app's `GAPS.md`, "Message search across chats", has what a search of the messages on the device would take).
+- Messages, web plan 04's fourth tab, isn't built (no search across chats; #10979 has what a search of the messages on the device would take).
 - `meta.json` (`ChatListPanel.people`, `query`'s doc); the docs' chat list pattern has sample people (`patternPeople`).
 - Not in the design export: built from web plan 04, to go back to it. The 2026-11-03 export's grouped search ("Still to port") is the reference for the exact look if it comes back. TODO(design): the badges' style, the push's easing, the plate's slide and the look of "+N more …".
 
@@ -1135,7 +1135,7 @@
 
 ## 2026-11-20 — OfflineStrip: the app's offline notice across the top (#10564), by hand
 - `OfflineStrip` (new): a slim full-width notice for the app being offline, the offline `Banner`'s tone and icon (`--status-chit` / `--status-chit-soft` over `--surface-1`, `--icon-offline`), its text centred and wrapping to a second line rather than losing its end (at least 28px, `--text-sm` medium). Its height is the host's `--offline-strip` (0 closed), which the host sets on the root from the bindable `height` (the strip's height open) and keeps its frame clear of. The component registers `--offline-strip` as a `<length>` (`@property`) and transitions it on `<html>` over 0.2s (`--ease-out`; none with reduced motion), so the strip and the host's frame open and close together. The host positions it. Its `role="status"` text is always in the page, set only while `shown`, so screen readers announce it. Used by the native shell (under the status bar, its screens' `--safe-top` moved down) and the web app (above the whole app, its frame moved down). `meta.json` (new entry).
-- Not in the design export: no design has an offline indicator (the app's `GAPS.md`, TODO(design)).
+- Not in the design export: no design has an offline indicator (#11006, TODO(design)).
 
 ## 2026-11-21 — one-line labels no longer clip descenders and accents, by hand
 - Cause: a label cut with an ellipsis (`truncate`: `overflow: hidden`) clips at its padding box, which is its line box; at `line-height: 1` (1.1) that is shorter than Plus Jakarta Sans' glyphs (about 1.3), so the bottom of g / p / y (about 1px at 13.5px) and the top of accents (ą, ế, Ś: up to 2px) were cut off. Seen on every `Button` (the ghost "Sign out").
@@ -1809,11 +1809,20 @@
 - Used by the app: the web's sign-in and sign-up dialog.
 - Not in the design export: to take back to it.
 
+## 2026-12-13 — NativeAlert: `confirmDisabled` (#11018), by hand
+- `NativeAlert`: `confirmDisabled` (new, false by default): the confirm button waits while the dismiss button still works, unlike `busy`, which holds both. `meta.json` updated.
+- Used by the app: the native swap offer's Accept, while the wallet's balance is read.
+
 ## 2026-12-08 — WalletMain: Send to a saved recipient in an empty wallet (#10904), by hand
 - `WalletMain`: a saved recipient's Send, in a wallet that holds nothing, opened `WalletSend` with no token it could send, which shows only its header: a blank pane. It asks which token instead (Send's picker, "Nothing to pick" in an empty wallet), as Send without a token does, and the token picked opens Send to the recipient's address (so balances still loading lose nothing). A wallet holding anything opens Send as before.
 - `lib/wallet.ts`: `recipientSendOpensForm` (specced), the decision; `pickedFlow` takes the picker's `address` (specced), kept for a Send.
 - No props changed, so `meta.json` is as it was.
 - Used by the app: the web wallet's Recipients (v3 web UI polish, #10904; the app's `/wallet/send?token=` for a token you hold none of gets the same picker).
+- Not in the design export: to take back to it.
+
+## 2026-12-13 — PollVotesList (new, #11023), by hand
+- `PollVotesList`: a public poll's who-voted list (the question, then each answer's share, count and voters as `MemberRow`s). It was inline in the app's web dialog; moved here as it was so the native sheet draws the same list.
+- Used by the app: the web's View votes dialog and the native View votes sheet.
 - Not in the design export: to take back to it.
 
 ## 2026-12-08 — SegmentedTabs: the plate follows the inline direction (#10923), by hand
@@ -1837,4 +1846,94 @@
 - Tested by the user: `ManageDialog` and `CreateGroupDialog` no longer keep their card's opening transform once it has played (`oc-dlg-in` fills `backwards`, not `both`): the kept transform made the card the box their fixed popovers are placed in, so Manage's role picker landed offset by the card's position and clipped by it (on a wide window, out of sight). A pill that follows the default (tone `inherited`) shared its class with the threads-follow box, which drew it as a tall dashed column: that box is `.threads-follow` now, in both dialogs. The photo button's hover lays the overlay over its own surface (it went see-through over the photo). `LanguageSelect`'s list is a fixed overlay under the field, or above it without room, and closes on a scroll or resize: it no longer grows or scrolls the form.
 - Review: the cards (`ManageDialog`, `CreateGroupDialog`) are `isolation: isolate`, the stacking context the kept transform used to give them, so Manage's "Discard changes?" confirm (z 68) stays above its embedded pages (z 70) without a transform.
 - Used by the app: Manage's settings pages, Create, and the group panel (v3 web UI polish, #10819).
+## 2026-12-13: MessageComposer's Send with the command list open
+- `MessageComposer`: Send runs an offered "/" command typed by its name (`lib/typedCommand.ts`, new, specced). It used to post the command's text as a message. Closing the list (Esc) first still sends the text, and so does text that only matches part of a command.
+- No props changed, so `meta.json` is as it was.
+- Used by the app: the web and native conversations' composers; the old UIs have their own, which already held Send back.
+- Not in the design export: to take back to it.
+
+## 2026-12-13 — ThreadList: a thread held down (#11025), by hand
+- `ThreadList`: a thread's `onLongPress` (new, optional), called with its row: the host opens its own menu on it (native's `LongPressMenu`), in place of `menu`'s kebab and right-click. Without it a row takes no long-press. `groups`' shape only, so `meta.json` is as it was.
+- Used by the app: the native Threads screen (Mark as read, Unfollow).
+- Not in the design export: the prototype's threads have no row menu.
+
+## 2026-12-13 — JoinGateDialog: a row's action removed (#11024), by hand
+- `Gate.action` and `onAction` are gone, with their button: their one use was verifying a credential, which the backend no longer does. Such a row now only says it can't be met, in its `detail`.
+- `meta.json` updated (`onAction`). Neither was in the design export.
+
+## 2026-12-13 — InviteDialog: cancel a pending invite (#11034), by hand
+- `InviteDialog`: `onCancelInvite` (optional) puts a close icon, named "Cancel invite", after the PENDING badge on each pending row. Without it the rows are as they were. The host removes the row and says how it went. `pending`'s entries have an `id` (required), the user id it is called with.
+- `MemberRow`: `iconLabel` (optional) names its icon button (`aria-label` and `title`).
+- `meta.json` updated (`InviteDialog.onCancelInvite`, `InviteDialog.pending`, `MemberRow.iconLabel`).
+- Used by the app: the web's Invite & share page.
+- Not in the design export: to take back to it.
+
+## 2026-12-13 — Activity: the chat's name opens it, and an icon per kind of event (#11033), by hand
+- `ActivityRow`: `icon` (optional), the kind of event in an accent circle on the picture's corner (`at`, `emoji`, `reply`, `coins`, `poll` or `swap`), hidden from screen readers as the title says it. `onContext` (optional) makes the place's name a link of its own, underlined on hover; its click doesn't reach the row. The picture keeps to the top of the row and its own height. Without either the row is as it was.
+- `ActivityPanel`: `onOpenChat` (optional) opens an item's chat from its name; the item stays unread. `ActivityItem` has an optional `icon`.
+- `meta.json` updated (`ActivityRow.icon`, `ActivityRow.onContext`, `ActivityPanel.onOpenChat`).
+- Used by the app: the web's activity feed. The native Activity tab passes neither (#11013).
+- Not in the design export, which has no icon and no link: to take back to it.
+
+## 2026-12-13 — AuthDialog: pick the app's language (#11036), by hand
+- `AuthDialog`: `languages`, `language` and `onLanguage` (optional), as `ProfileDialog`'s: a menu at the foot of every step, the browser's own list of the host's languages. Without `onLanguage` there's none. What's typed stays when one is picked.
+- `PageAuth` (Landing and Learn's `auth`) takes the same three.
+- `meta.json` updated (`AuthDialog.languages`, `AuthDialog.language`, `AuthDialog.onLanguage`).
+- Used by the app: the web's sign-in and sign-up, in the app and on the marketing pages, and the page an email link opens.
+- Not in the design export: to take back to it.
+
+## 2026-12-13 — ClaimCalendar: every CHIT event on its day (#11032), by hand
+- `ClaimCalendar`: `events` (optional, `ClaimCalendarEvent[]`), the user's CHIT besides the claims (achievements, referrals, puzzles, purchases). A day's CHIT and the month's count them, and each is listed on its day with its time and amount: in the popover, or under the picked day's line in the "card" layout. A day with no claim pops up if it has any. The popover of a day with events opens down from the top three weeks, or where it's too long to fit above. Without `events` nothing changes.
+- `ClaimHistoryDialog`: `events`, passed to the calendar. `meta.json` and the samples updated.
+- Used by the app: the web's claim history, and the native CHIT screen.
+- Not in the design export: to take back to it.
+
+## 2026-12-13 — StreakInsuranceDialog: nothing to insure with no streak (#11049), by hand
+- `StreakInsuranceDialog`: with a `streak` of 0, Pay is off and says "Start a streak first" (`ui.streakInsuranceDialog.noStreak`, new). It used to offer a purchase the backend refuses. The prop's doc says so; `meta.json` updated.
+- Used by the app: the web's Streak insurance dialog.
+- Not in the design export: to take back to it.
+
+## 2026-12-13 — WalletSend: the most a send may be (#11055), by hand
+- `WalletSend`: `maximum` (optional), the counterpart of `minimum`. Over it the amount turns red and says the most you can send, and Send can't be confirmed. New string `ui.walletSend.maximumAmount`; `meta.json`.
+- `WalletMain`: `sendMaximum` passes it through; `meta.json`.
+- Used by the app: the web wallet's Send, for what oneSec takes to each EVM chain.
+- Not in the design export: to take back to it.
+
+## 2026-12-13 — PrizeBuilderDialog: Max is an amount that can be attached (#10907), by hand
+- `PrizeBuilderDialog`: `pricing` also returns `max`, the most the balance pays for with its fees. Max and the not-enough message use it. They used to take the fees of the amount typed off the balance, so with fees that grow with the amount Max picked one that was then refused. `meta.json` updated.
+- Used by the app: the web's Prize builder.
+- Not in the design export: to take back to it.
+
+## 2026-12-14 — WalletSend: Max says exactly what it sends (#11078), by hand
+- `WalletSend`: `exactMax` (optional), what Max sends, to the last figure. The amount, button, PIN step, summary and receipt say all of it. They used to round it down to the token's shown decimals while the host sent the whole balance. Typed amounts and the other chips are as they were. `meta.json`.
+- `WalletMain`: `sendExactMax` passes it through; `meta.json`.
+- Used by the app: the web wallet's Send.
+- Not in the design export: to take back to it.
+
+## 2026-12-14 — MessageComposer: a long amount keeps the chip's buttons (#11082), by hand
+- `MessageComposer`: the attachment chip's label can shrink, with an ellipsis, once its details have no room left. The app now says amounts in full, and a long one pushed Edit and the close button out of view on a phone.
+- Used by the app: both composers.
+- Not in the design export: to take back to it.
+
+## 2026-12-14 — Builder dialogs: opening never takes the focus from a field being filled in (#11084), by hand
+- `SwapOfferDialog`, `SendCryptoDialog`, `PrizeBuilderDialog`, `PollBuilderDialog`, `MemeFighterDialog`: the first field still takes the focus 60ms after opening, but not from another of the dialog's fields, where typing would then land in the first. Shared as `behaviours/openFocus`.
+- Used by the app: the web's builders.
+- Not in the design export: to take back to it.
+
+## 2026-12-14 — WalletMain: no Save address until the recipients have loaded (#11058), by hand
+- `WalletMain`: `recipientsLoaded` (optional, true by default). While it's false, the toast after a send to an address offers View instead of Save address, because the address may already be saved. `meta.json`.
+- Used by the app: the web wallet.
+- Not in the design export: to take back to it.
+
+## 2026-12-14 — GroupSettingsDialog: rules that haven't loaded can't be edited or saved (#11094), by hand
+- `GroupSettingsDialog`: `value.rules` can be null, for rules that haven't loaded. The Rules page then shows the host's `rulesPending` (optional) in place of the editor, and `onSave` gets null for the rules. Once a `value` has them they're filled in, even if the rest of the form has been edited. `meta.json`.
+- `GroupSettings`: `rules` is nullable.
+- Used by the app: the web's Manage.
+- Not in the design export: to take back to it.
+
+## 2026-12-14 — GroupSettingsDialog: newer rules fill the form until they're edited (#11100), by hand
+- `GroupSettingsDialog`: rules in a new `value` replace the ones shown even if the rest of the form has been edited, unless the user has edited the rules. `onSave` gets null for rules that weren't edited. No prop changes.
+- After a save that asked members to accept the rules again, the form no longer says it has unsaved changes.
+- `lib/rulesDraft.ts`: new, when the form takes newer rules.
+- Used by the app: the web's Manage.
 - Not in the design export: to take back to it.

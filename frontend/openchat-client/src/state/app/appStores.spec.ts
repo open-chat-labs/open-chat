@@ -202,7 +202,7 @@ describe("app state", () => {
                     new Set(),
                     new Set(["a", "b", "c"]),
                     new Set(),
-                    new Set(),
+                    new Map(),
                     new Map(),
                     new Map(),
                     emptyRules(),

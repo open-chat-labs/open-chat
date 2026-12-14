@@ -59,7 +59,7 @@ function detailsLoaded() {
             new Set(),
             new Set(),
             new Set(),
-            new Set(),
+            new Map(),
             new Map(),
             webhooks,
         ),

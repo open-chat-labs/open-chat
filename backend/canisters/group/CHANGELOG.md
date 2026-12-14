@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+### Added
+
+- Record who pinned each message, and return each pin's time and pinner (`pinned_messages2` in `selected_initial`, `pinned_messages_added2` in `selected_updates_v2`) ([#10969](https://github.com/open-chat-labs/open-chat/pull/10969))
+
 ## [[2.0.2253](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2253-group)] - 2026-12-08
 
 ### Changed

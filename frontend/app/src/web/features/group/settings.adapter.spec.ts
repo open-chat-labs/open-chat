@@ -77,7 +77,7 @@ function savedUnchanged(value: GroupSettings): GroupSettings {
             afterMs: settings.disappearOn ? durationMs(settings.after) : null,
         },
         // rules switched off are saved without their text, and switched on, trimmed
-        rules: {
+        rules: value.rules && {
             enabled: value.rules.enabled,
             text: value.rules.enabled ? value.rules.text.trim() : "",
             newVersion: false,
@@ -114,6 +114,18 @@ describe("group settings adapter", () => {
         expect(changes.name).toBe("Ramblers");
         expect(changes.permissions?.pinMessages).toBe(1);
         expect(Object.keys(changes).sort()).toEqual(["name", "permissions"]);
+    });
+
+    // #11094 invariant 1: the dialog hands back null for rules that hadn't loaded, and the group as
+    // it was then holds the default rules in their place, which mustn't be sent
+    test("rules that hadn't loaded aren't sent with other edits", () => {
+        const original = group({ rules: { ...defaultChatRules("group"), newVersion: false } });
+        const saved = savedUnchanged({ ...groupSettings(original, lookups), rules: null });
+        saved.info.name = "Ramblers";
+
+        const changes = groupChanges(original, candidateFromSettings(saved, original, lookups));
+
+        expect(changes).toEqual({ name: "Ramblers" });
     });
 
     // an embedded channel's page can be changed in Manage, as in the old editors

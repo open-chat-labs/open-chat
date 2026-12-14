@@ -1,7 +1,11 @@
 import {
+    ErrorCode,
     i18nKey,
     walletApprovalFee,
+    type AcceptP2PSwapResponse,
+    type CancelP2PSwapResponse,
     type CryptocurrencyDetails,
+    type MessageContent,
     type P2PSwapContent,
     type P2PSwapStatus,
     type ReadonlyMap,
@@ -206,19 +210,63 @@ export function swapActions(
 }
 
 /**
- * What accepting a swap offer takes from the reader's wallet: the amount asked, plus two fees (the
- * deposit into escrow and paying it out) and the approval fee. The fee is token1's as the registry
- * has it (`swapTokens`), which is also what the wallet approves before the deposit.
+ * Why a message's swap offer can't be accepted any more, as the error the backend would give: it's
+ * taken, cancelled, deleted, or has run out (`now` in ms). Undefined while it's open, and for
+ * content that doesn't say (a message hidden as its sender is blocked).
  */
-export function swapAcceptCost(amount: bigint, fee: bigint): { fees: bigint; total: bigint } {
-    const fees = 2n * fee + walletApprovalFee(fee);
-    return { fees, total: amount + fees };
+export function swapClosed(content: MessageContent, now: number): ErrorCode | undefined {
+    if (content.kind === "deleted_content") return ErrorCode.SwapNotFound;
+    if (content.kind !== "p2p_swap_content") return undefined;
+    switch (content.status.kind) {
+        case "p2p_swap_open":
+            return now < Number(content.expiresAt) ? undefined : ErrorCode.SwapStatusExpired;
+        case "p2p_swap_reserved":
+            return ErrorCode.SwapStatusReserved;
+        case "p2p_swap_accepted":
+            return ErrorCode.SwapStatusAccepted;
+        case "p2p_swap_completed":
+            return ErrorCode.SwapStatusCompleted;
+        case "p2p_swap_cancelled":
+            return ErrorCode.SwapStatusCancelled;
+        case "p2p_swap_expired":
+            return ErrorCode.SwapStatusExpired;
+    }
 }
 
 /**
- * A failed accept or cancel, as a toast says it. The responses carry only a generic error, so it
- * can't say more than which one failed.
+ * What accepting a swap offer takes from the reader's wallet: the amount asked, plus two fees (the
+ * deposit into escrow and paying it out) and the approval fee, if there is one. The fee is token1's
+ * as the registry has it (`swapTokens`), which is also what the wallet approves before the deposit.
  */
-export function swapFailureMessage(accepting: boolean): ResourceKey {
+export function swapAcceptCost(
+    amount: bigint,
+    fee: bigint,
+): { fees: bigint; feeCount: number; total: bigint } {
+    const approvalFee = walletApprovalFee(fee);
+    const fees = 2n * fee + approvalFee;
+    return { fees, feeCount: approvalFee > 0n ? 3 : 2, total: amount + fees };
+}
+
+/** A failed accept or cancel, as a toast says it: why, where the response says, else which failed. */
+export function swapFailureMessage(
+    accepting: boolean,
+    resp: AcceptP2PSwapResponse | CancelP2PSwapResponse,
+): ResourceKey {
+    if (resp.kind === "error") {
+        switch (resp.code) {
+            case ErrorCode.SwapStatusCancelled:
+                return i18nKey("p2pSwap.swap_cancelled");
+            case ErrorCode.SwapStatusExpired:
+                return i18nKey("p2pSwap.swap_expired");
+            case ErrorCode.SwapStatusReserved:
+            case ErrorCode.SwapStatusAccepted:
+            case ErrorCode.SwapStatusCompleted:
+                return i18nKey("p2pSwap.already_accepted");
+            case ErrorCode.SwapNotFound:
+                return i18nKey("p2pSwap.swap_not_found");
+            case ErrorCode.InsufficientFunds:
+                if (accepting) return i18nKey("p2pSwap.insufficient_funds");
+        }
+    }
     return i18nKey(accepting ? "p2pSwap.unknown_accept_error" : "p2pSwap.unknown_cancel_error");
 }

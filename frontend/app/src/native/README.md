@@ -42,6 +42,7 @@ native/
     Router.svelte    registers the shared route table with page.js, runs the shared route effects,
                      and opens what a cold start parked (a call, a deep link, a notification tap)
     locations.ts     where each URL is: its tab and the stack on it
+    missing.svelte.ts  the communities and chats a URL named that the lookup found none of
   shell/
     Shell.svelte     the tabs' roots, the pushed screens and their motion, the tab bar, Back;
                      signed out, the start (features/start); a marketing page opens in the browser
@@ -60,6 +61,8 @@ native/
                      on the kit's PinPad; its chip ("Send 25 ICP to Julian") is what the screen
                      starting the transfer says (pinAction.svelte.ts, which also says when that
                      transfer is past its PIN)
+    pushScreen.ts    pushes a screen with no URL over the one showing, from a component that isn't
+                     handed the screen's context (a join's sheet)
   features/      one folder per screen/feature, as in src/web:
     app/screens.ts   which screen shows for each kind; a new screen sets its entry there
     app/screenModules.ts   the screens' chunks, loaded once and kept, preloaded while idle
@@ -146,7 +149,7 @@ native/
                      (TokenScreen, /wallet/:ledger); Send, Receive and Swap (N10b:
                      WalletFlowScreen at /wallet/send|receive|swap, ?token= from a token's page:
                      SendFlow, ReceiveFlow, SwapFlow, the token sheet (SupportedTokensSheet with a
-                     flow's tokens), the recipient sheet, their rules in flows.adapter); none in an
+                     flow's tokens), the recipient sheet, Save address after a send, their rules in flows.adapter); none in an
                      app store build (screens.ts, locations.ts' `wallet`)
     you/             the You tab (N12): its root, Edit profile, Diamond, and the settings pages
                      (SettingsScreen and settings/: Appearance, Notifications, Chats, Communities,

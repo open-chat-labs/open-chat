@@ -2,7 +2,7 @@
      profile (name, username and bio, saved as the old UI's forms save them, app/src/logic/profile),
      stats, CHIT, chats & calls, communities, sign-in methods, appearance, storage, bots, linking a
      device, deleting the account, inviting, About and log out; Diamond opens ?diamond. What the
-     dialog has that the app doesn't is in #10824 and GAPS.md. -->
+     dialog has that the app doesn't is in #10824, #10987 and #11005. -->
 <script lang="ts">
     import {
         achievementList,
@@ -128,9 +128,8 @@
     import {
         i18nKey,
         interpolateNewUi,
-        languageCode,
-        setLocale,
-        supportedLanguages,
+        languageMenu,
+        menuLocale,
     } from "@src/i18n/i18n";
     import { toastStore } from "@src/stores/toast";
     import { readImageFile, type CropArea } from "@src/utils/imageCrop";
@@ -571,17 +570,20 @@
     });
 
     // adding an email (logic/auth/recoveryEmail): a link is emailed to it and waited on; once it's
-    // followed, the user signs in again the way this session did, which links it. Cancel in the
+    // followed, a session signed in with a passkey links it there and then. Any other is left
+    // to confirm: the user signs in again the way this session did, which links it. Cancel in the
     // dialog (`signal`) gives it up at any point before that, quietly.
     async function linkEmail(
         email: string,
         onSent: (code: string) => void,
         signal: AbortSignal,
     ): Promise<SigninMethod> {
-        const flow = new RecoveryEmailLinking(client, () => {
+        // linked, or found to be another account's: either way it's no longer offered
+        const settled = () => {
             forgetRecoveryEmail(userId);
             emailToConfirm = undefined;
-        });
+        };
+        const flow = new RecoveryEmailLinking(client, settled, settled);
         const current = linked.find((p) => p.isCurrentIdentity)?.provider;
         let confirming: Promise<boolean> | undefined;
         let asking: SigningInAgain | undefined;
@@ -596,29 +598,33 @@
         try {
             await flow.send(email);
             if (signal.aborted) throw CANCELLED;
-            if (flow.stage.kind !== "confirm") {
+            // (the stage as it is now: send has moved it on)
+            const followed = flow.stage as RecoveryEmailStage;
+            if (followed.kind !== "confirm" && followed.kind !== "linked") {
                 throw failure(flow.error ?? i18nKey("loginDialog.failedToSendEmail"));
             }
-            let confirmed = false;
-            try {
-                const signedIn = signInAgain(
-                    $_("identity.recoveryEmail.followed"),
-                    async (approver) => {
-                        if (signal.aborted) return;
-                        confirming = flow.confirm(approver);
-                        confirmed = await confirming;
-                        // not this session's sign-in: the user can try again
-                        if (!confirmed && flow.stage.kind === "confirm") return flow.error;
-                    },
-                    current ?? selectedAuthProviderStore.value,
-                );
-                asking = signingInAgain;
-                await signedIn;
-            } catch {
-                // given up: quietly, unless the link had started by then; that goes on regardless,
-                // so its outcome is seen through (confirm never rejects)
-                if (confirming === undefined) throw CANCELLED;
-                confirmed = await confirming;
+            let confirmed = followed.kind === "linked";
+            if (!confirmed) {
+                try {
+                    const signedIn = signInAgain(
+                        $_("identity.recoveryEmail.followed"),
+                        async (approver) => {
+                            if (signal.aborted) return;
+                            confirming = flow.confirm(approver);
+                            confirmed = await confirming;
+                            // not this session's sign-in: the user can try again
+                            if (!confirmed && flow.stage.kind === "confirm") return flow.error;
+                        },
+                        current ?? selectedAuthProviderStore.value,
+                    );
+                    asking = signingInAgain;
+                    await signedIn;
+                } catch {
+                    // given up: quietly, unless the link had started by then; that goes on regardless,
+                    // so its outcome is seen through (confirm never rejects)
+                    if (confirming === undefined) throw CANCELLED;
+                    confirmed = await confirming;
+                }
             }
             if (!confirmed) throw failure(flow.error ?? i18nKey("identity.failure.link"));
         } catch (err) {
@@ -750,6 +756,9 @@
 
     // opened from another dialog (the CHIT dialog's settings): its back arrow returns to it
     const back = $derived(canGoBack() ? goBack : undefined);
+
+    // Appearance's language menu (not spread: see below)
+    const language = $derived(languageMenu($menuLocale));
 </script>
 
 <!-- each prop on its own: a spread that changes (the streak's clock) would take the dialog back to
@@ -792,10 +801,10 @@
     themePref={themePrefOf($themeType)}
     accentPref={$accentStore}
     fontSize={fontSizeOf($fontScaleStore)}
-    languages={supportedLanguages}
-    language={languageCode($locale)}
+    languages={language.languages}
+    language={language.language}
+    onLanguage={language.onLanguage}
     languageTitle={$_("preferredLanguageCaps")}
-    onLanguage={(code) => void setLocale(code)}
     siteSwitchText={mobileSite
         ? {
               title: $_("layoutSwitch.toMobileSite"),

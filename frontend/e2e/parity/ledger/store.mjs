@@ -60,7 +60,8 @@ export const rows = [
         legacy: ["components_mobile/home/PrizeContent.svelte:347"],
         desktop: DESKTOP,
         mobile: {
-            missing: "Claim prize is offered and claims: disableClaimPrizeFeature is unused",
+            untested:
+                "built: logic/conversation/messageRow.ts (canClaim off with disableClaimPrizeFeature)",
         },
     },
     {
@@ -182,6 +183,6 @@ export const rows = [
             "components_mobile/NativeUpgradeBanner.svelte:78",
         ],
         desktop: DESKTOP,
-        mobile: { missing: "no update notice yet (N15)" },
+        mobile: { missing: "#10383" },
     },
 ];

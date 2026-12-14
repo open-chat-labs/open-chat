@@ -7,6 +7,7 @@ const JOIN_INVITED =
     "someone invited to a private group joins it, and the members see what they send";
 
 const CREATE = "a group made in the app reaches the person invited to it";
+const INVITE_CANCEL = "an invite its sender cancels is gone";
 const RENAME = "a group's new name reaches its members";
 const LEAVE = "someone who leaves a group is gone from it, and from its members";
 const DELETE = "a group its owner deletes is gone from its members' chats";
@@ -51,8 +52,8 @@ export const rows = [
         id: "group-preview-non-members",
         capability: "Let non-members see a public group's messages",
         legacy: ["components/home/VisibilityControl.svelte:184"],
-        desktop: { missing: "only an embedded channel offers it; v2 had none either" },
-        mobile: { missing: "not offered; v2 had none either" },
+        desktop: { missing: "#11013" },
+        mobile: { missing: "#11013" },
     },
     {
         id: "group-disappearing",
@@ -108,10 +109,8 @@ export const rows = [
             "components/home/groupdetails/GroupDetailsBody.svelte:193",
             "components_mobile/home/groupdetails/GroupDetails.svelte:334",
         ],
-        desktop: {
-            missing: "no Stats page: waits on data the backend doesn't keep (GAPS.md)",
-        },
-        mobile: { missing: "Manage's Stats is a placeholder, an open question (GAPS.md)" },
+        desktop: { missing: "#11011" },
+        mobile: { missing: "#11011" },
     },
     {
         id: "group-members",
@@ -167,10 +166,7 @@ export const rows = [
             "components/home/groupdetails/InvitedUser.svelte:46",
             "components_mobile/home/membership/InvitedUser.svelte:20",
         ],
-        desktop: {
-            missing: "the invited aren't listed, so an invite can't be cancelled (#10821)",
-        },
-        mobile: { untested: "not yet" },
+        ...both(INVITE_CANCEL),
     },
     {
         id: "group-invite-link",
@@ -181,7 +177,7 @@ export const rows = [
             "components_mobile/home/membership/Share.svelte:59",
             "components_mobile/home/membership/Share.svelte:83",
         ],
-        desktop: { untested: "not yet (reset doesn't ask first, #10821)" },
+        desktop: { untested: "not yet" },
         mobile: { untested: "not yet" },
     },
     {
@@ -241,9 +237,7 @@ export const rows = [
             "components_mobile/home/PreviewFooter.svelte:60",
         ],
         desktop: { untested: "not yet" },
-        mobile: {
-            missing: "the join bar has no Back; the row's Remove doesn't decline the invite",
-        },
+        mobile: { untested: "built: native/features/join/JoinBar.svelte (Decline)" },
     },
     {
         id: "group-leave",
@@ -274,7 +268,9 @@ export const rows = [
             "components_mobile/home/groupdetails/GroupDetails.svelte:353",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "not built" },
+        mobile: {
+            untested: "built: native/features/details/MoveGroup.svelte (Convert to community)",
+        },
     },
     {
         id: "group-import",
@@ -284,7 +280,9 @@ export const rows = [
             "components_mobile/home/groupdetails/GroupDetails.svelte:379",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "not built" },
+        mobile: {
+            untested: "built: native/features/details/MoveGroup.svelte (Import into community)",
+        },
     },
     {
         id: "group-favourite",
@@ -342,6 +340,6 @@ export const rows = [
             "components_mobile/home/CurrentChatMenu.svelte:194",
         ],
         desktop: FREEZE,
-        mobile: { missing: "no moderator freeze in the native tree" },
+        mobile: { missing: "#11014" },
     },
 ];

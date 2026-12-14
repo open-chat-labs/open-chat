@@ -27,6 +27,7 @@
         formatTokens,
         LEDGER_CANISTER_CKSOL,
         LEDGER_CANISTER_ICP,
+        namedAccountsLoadedStore,
         namedAccountsStore,
         routeForChatIdentifier,
         serverDirectChatsStore,
@@ -34,13 +35,12 @@
         swappableTokensStore,
         walletConfigStore,
         walletTokensSorted,
-        type CksolMinterWithdrawalInfo,
         type EnhancedTokenDetails,
         type NamedAccount,
-        type OneSecTransferFees,
         type OpenChat,
         type ResourceKey,
     } from "@client";
+    import { unitsInput } from "@openchat/ui/src/lib/amount";
     import WalletMain from "@openchat/ui/src/features/components/WalletMain.svelte";
     import type { ComponentProps } from "svelte";
     import { ReceiveAccount, type ReceiveToken } from "@src/logic/wallet/receiveAccount.svelte";
@@ -56,10 +56,10 @@
         RecipientDraft,
     } from "@openchat/ui/src/features/components/WalletRecipients.svelte";
     import {
+        addRecipient,
         checkRecipientAddress,
         checkRecipientName,
         recipientAddressError,
-        recipientToAdd,
         RECIPIENT_NAME_MAX,
     } from "@src/logic/wallet/addressBook";
     import { recipientToSave } from "@src/utils/savedRecipient";
@@ -67,11 +67,14 @@
         chainRoutes,
         oneSecChains,
         sendCost,
+        sendAll,
+        sendMaximum,
         sendMinimum,
         type Minters,
     } from "@src/logic/wallet/walletSend";
     import { sendFromWallet, walletAddressCheck } from "@src/logic/wallet/walletSendFlow";
     import { BtcWithdrawalFees } from "@src/logic/wallet/btcWithdrawalFees.svelte";
+    import { MinterAnswer } from "@src/logic/wallet/minterAnswer.svelte";
     import type { AddressNetwork } from "@src/utils/cryptoAddress";
     import { pinNumberErrorMessageStore } from "@src/stores/pinNumber";
     import { sharedLinkText } from "../share/share.adapter";
@@ -152,10 +155,12 @@
 
     // the balances of the tokens the wallet lists, asked for as the page opens (the panel asks for
     // the same: the client shares the request, or answers from a recent one); the page waits for
-    // them, so it never shows the welcome, an empty list or a balance of 0 while they're coming
+    // them, so it never shows the welcome, an empty list or a balance of 0 while they're coming.
+    // The token the URL names is one of them: the wallet may not list it until its balance is in
     let balancesKnown = $state(false);
     $effect(() => {
         const ledgers = $walletTokensSorted.map((t) => t.ledger);
+        if (ledger !== undefined && $cryptoLookup.has(ledger)) ledgers.push(ledger);
         if (balancesKnown || $cryptoLookup.size === 0) return;
         untrack(async () => {
             await Promise.all(ledgers.map((l) => client.refreshAccountBalance(l, true)));
@@ -428,9 +433,9 @@
     });
 
     // the ckSOL minter's minimum and fee, and oneSec's fees, asked each time Send opens while a
-    // token that goes through them is held; an answer counts only while Send stays open
-    let solWithdrawal = $state<CksolMinterWithdrawalInfo>();
-    let oneSecFees = $state<OneSecTransferFees[]>();
+    // token that goes through them is held
+    const solWithdrawal = new MinterAnswer(() => client.getCksolMinterWithdrawalInfo());
+    const oneSecFees = new MinterAnswer(() => client.oneSecGetTransferFees());
     const sendingSol = $derived(
         sending && ($enhancedCryptoLookup.get(LEDGER_CANISTER_CKSOL)?.balance ?? 0n) > 0n,
     );
@@ -440,45 +445,23 @@
                 (t) => t.balance > 0n && oneSecChains(t).length > 0,
             ),
     );
-    function askWhileSending<T>(
-        ask: () => Promise<T>,
-        answer: (value: T | undefined) => void,
-    ): () => void {
-        let open = true;
-        untrack(async () => {
-            try {
-                const value = await ask();
-                if (open) answer(value);
-            } catch (err) {
-                console.warn("Send couldn't get a minter's withdrawal fees", err);
-            }
-        });
-        return () => {
-            open = false;
-            answer(undefined);
-        };
-    }
     $effect(() => {
         if (!sendingSol) return;
-        return askWhileSending(
-            () => client.getCksolMinterWithdrawalInfo(),
-            (info) => (solWithdrawal = info),
-        );
+        untrack(() => solWithdrawal.start());
+        return () => solWithdrawal.stop();
     });
     $effect(() => {
         if (!sendingOneSec) return;
-        return askWhileSending(
-            () => client.oneSecGetTransferFees(),
-            (fees) => (oneSecFees = fees),
-        );
+        untrack(() => oneSecFees.start());
+        return () => oneSecFees.stop();
     });
 
     // what the minters a token's send could go through have said
     function minters(token: EnhancedTokenDetails): Minters {
         return {
             btc: token.symbol === BTC_SYMBOL ? btcWithdrawal : undefined,
-            sol: solWithdrawal,
-            oneSec: oneSecFees,
+            sol: solWithdrawal.current,
+            oneSec: oneSecFees.current,
         };
     }
 
@@ -502,24 +485,33 @@
         }));
     }
 
-    // the least Send sends (#10825 invariant 1): the minimum the plan refuses anything under
-    function sendMinimumFor(x: {
-        token: string;
-        to: string;
-        person: boolean;
-        network: string;
-    }): number {
-        const token = enhancedCryptoLookup.value.get(x.token);
-        if (token === undefined) return 0;
-        const request = {
-            amountText: "",
-            max: false,
-            userId: x.person ? x.to : undefined,
-            to: x.to,
-            network: x.network,
+    // the least Send sends (#10825 invariant 1) and the most (#11055 invariant 1): the plan refuses
+    // anything under or over them
+    type SendTarget = { token: string; to: string; person: boolean; network: string };
+    const targetRequest = (x: SendTarget) => ({
+        amountText: "",
+        max: false,
+        userId: x.person ? x.to : undefined,
+        to: x.to,
+        network: x.network,
+    });
+    const sendLimit =
+        (limit: typeof sendMinimum) =>
+        (x: SendTarget): number | undefined => {
+            const token = enhancedCryptoLookup.value.get(x.token);
+            if (token === undefined) return undefined;
+            const units = limit(targetRequest(x), token, minters(token));
+            return units === undefined ? undefined : wholeTokens(units, token.decimals);
         };
-        const minimum = sendMinimum(request, token, minters(token));
-        return minimum === undefined ? 0 : wholeTokens(minimum, token.decimals);
+    const sendLeast = sendLimit(sendMinimum);
+    const sendMost = sendLimit(sendMaximum);
+
+    // what Max sends, to the last figure, as the plan works it out (#11078): Send says it
+    function sendExactMax(x: SendTarget): string | undefined {
+        const token = $enhancedCryptoLookup.get(x.token);
+        if (token === undefined) return undefined;
+        const units = sendAll(targetRequest(x), token, token.balance);
+        return units === undefined ? undefined : unitsInput(units, token.decimals);
     }
 
     // never the user's own wallet (worked out once per token and user), nor an account of a
@@ -575,6 +567,13 @@
                 );
                 throw new Error("under the minimum");
             }
+            case "too_large": {
+                const amount = formatTokens(answer.maximum, token.decimals);
+                toastStore.showFailureToast(
+                    i18nKey("maximumAmount", { amount, symbol: token.symbol }),
+                );
+                throw new Error("over the maximum");
+            }
             case "sent": {
                 const blockIndex = answer.blockIndex;
                 if (blockIndex !== undefined && hasTransactionHistory(token)) {
@@ -627,10 +626,12 @@
     }
 
     // also Send's "Save address" for one just sent to: saved as it was sent to (#10825 invariant 3)
-    async function addRecipient(draft: RecipientDraft): Promise<Recipient> {
-        const account = recipientToAdd(draft, $namedAccountsStore, isUserIdAccount);
-        if (account === undefined) throw new Error("not a recipient to save");
-        await saveAccount(account);
+    async function saveNewRecipient(draft: RecipientDraft): Promise<Recipient> {
+        const outcome = await addRecipient(client, draft);
+        if (outcome.kind === "failed") {
+            throw new Error(`recipient not saved: ${outcome.reason.key}`);
+        }
+        const { account } = outcome;
         return { id: account.account, name: account.name, address: account.account };
     }
 
@@ -821,7 +822,9 @@
     sendHostPin
     {checkAddress}
     chainRoutes={sendRoutes}
-    sendMinimum={sendMinimumFor}
+    sendMinimum={(x) => sendLeast(x) ?? 0}
+    sendMaximum={sendMost}
+    {sendExactMax}
     sendAddressMemo={false}
     onSent={send}
     onMessage={openDm}
@@ -829,7 +832,8 @@
     onPickSaved={pickSaved}
     onScanQr={scanQr}
     recipients={walletRecipients($namedAccountsStore, recipientLedgers)}
-    onAddRecipient={addRecipient}
+    recipientsLoaded={$namedAccountsLoadedStore}
+    onAddRecipient={saveNewRecipient}
     onUpdateRecipient={renameRecipient}
     onRemoveRecipient={removeRecipient}
     recipientOptions={{

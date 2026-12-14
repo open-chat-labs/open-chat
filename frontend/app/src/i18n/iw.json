@@ -39,7 +39,8 @@
             "issuerOrigin": "מקור המנפיק",
             "issuerOriginPlaceholder": "הזן את מקור המנפיק",
             "label": "אישור מאומת",
-            "requiredCredential": "אישור נדרש"
+            "requiredCredential": "אישור נדרש",
+            "unavailable": "לא ניתן כרגע לאמת את האישור \"{credential}\", ולכן לא ניתן לעמוד בדרישה הזו."
         },
         "diamondGateInfo": "רק משתמשים עם חברות Diamond יורשו להצטרף",
         "diamondGateInfo2": "כדי להצטרף ל-{level} הזה אתה נדרש להיות חבר ב-Diamond.",
@@ -1243,6 +1244,7 @@
         "failedToClaim": "מצטערים שלא הצלחנו לתבוע את ה-CHIT היומי שלך",
         "hideWhenClaimed": "הסתר את סמל הטענה CHIT ⚡️ לאחר התביעה בכל יום",
         "info": "ככל שתשמור על הרצף שלך זמן רב יותר, כך תוכל לתבוע יותר CHIT יומי!",
+        "memeContestWin": "זכייה בתחרות הממים",
         "settings": "הגדרות CHIT",
         "title": "שמור על הרצף שלך",
         "utcInfo": "פסי CHIT וחלונות תביעה מיוצגים באמצעות UTC כך שייתכן שיהיה ברור יותר להציג את היומן שלך ב-UTC ולא באזור הזמן המקומי שלך.",
@@ -1312,6 +1314,7 @@
     "errorEditingMessage": "אירעה שגיאה בלתי צפויה בעריכת ההודעה שלך",
     "errorLoadingChats": "לא ניתן לטעון את הצ'אטים שלך",
     "errorSearchingForUser": "אירעה שגיאה בלתי צפויה בעת חיפוש משתמשים",
+    "paymentUnconfirmed": "לא ניתן לאשר אם התשלום בוצע. בדקו את היתרה לפני שתנסו שוב",
     "errorSendingMessage": "אירעה שגיאה בלתי צפויה בשליחת ההודעה שלך",
     "excessiveLinksNote": "תצוגות מקדימות של קישורים מוסתרות עבור הודעות עם יותר מ-5 קישורים.",
     "expand": "לְהַרְחִיב",
@@ -1542,13 +1545,21 @@
         "mismatch": "זה לא תואם למנהל שאיתו אתה מחובר כעת. האם אתה בטוח שהשתמשת באותו ספק אימות?",
         "recoveryEmail": {
             "add": "הוספת אימייל לשחזור",
+            "another": "אימייל אחר",
             "confirm": "אישור אימייל השחזור",
             "confirmWithPasskey": "אישור עם מפתח הגישה",
             "explain": "אימייל לשחזור מחזיר אותך לחשבון אם דרך ההתחברות שלך אבדה. הוא לא בשימוש עד שפותחים את הקישור שנשלח אליו.",
             "followed": "הקישור נפתח. עכשיו צריך לאשר שזה את/ה, באותה דרך שבה התחברת.",
+            "later": "מאוחר יותר",
             "linked": "אימייל השחזור אושר. הוא יכול להחזיר אותך לחשבון.",
+            "linking": "מאשרים את האימייל לשחזור…",
+            "notSaved": "כתובת האימייל שלך לא נשמרה ולא ניתן להשתמש בה לשחזור החשבון עד שתאושר. אפשר להוסיף אימייל לשחזור בכל עת מהפרופיל.",
             "oneMethod": "יש לך רק דרך התחברות אחת. אם היא תאבד, החשבון יאבד איתה.",
-            "sent": "שלחנו קישור אל {email}. פתח/י אותו, בכל מכשיר, כדי לאשר שהכתובת שלך."
+            "sendAgain": "שליחה חוזרת",
+            "sent": "שלחנו קישור אל {email}. פתח/י אותו, בכל מכשיר, כדי לאשר שהכתובת שלך.",
+            "taken": "האימייל הזה כבר משמש לכניסה לחשבון OpenChat, ולכן אי אפשר להוסיף אותו כאן. אפשר לנסות אימייל אחר עכשיו, או מאוחר יותר מהפרופיל.",
+            "takenTitle": "האימייל הזה כבר בשימוש",
+            "tryAnother": "לנסות אחר"
         },
         "proceed": "להמשיך",
         "signIn_approver": "היכנס עם ספק הזהות שבו אתה משתמש כעת",
@@ -1966,7 +1977,7 @@
         "link_expired": "הקישור תקף ל-5 דקות בלבד וכעת פג תוקפו",
         "link_invalid": "הקישור לא חוקי",
         "success": "הקישור אושר",
-        "title": "היכנס עם קישור דוא\"ל"
+        "title": "אישור הקישור מהאימייל"
     },
     "makeGroupPrivate": "הפוך את הקבוצה לפרטית",
     "makeGroupPrivateFailed": "הפיכת {level} לפרטי נכשלה",
@@ -2005,6 +2016,7 @@
     "messageDeletedByOpenChatBot": "הודעה זו דווחה לראשונה על ידי משתמש OpenChat, לאחר מכן נשלחה אל [Modclub]({modclub}), שם הוחלט שההודעה מפרה [כלל פלטפורמה]({rules}), ולבסוף נמחקה על ידי {username} ב-{xyz }",
     "messages": "הודעות",
     "messageUrlCopiedToClipboard": "כתובת האתר של ההודעה הועתקה ללוח!",
+    "maximumAmount": "מקסימום: {amount} {symbol}",
     "minimumAmount": "מינימום: {amount} {symbol}",
     "minutes": "דקות",
     "moderationReport": {
@@ -2129,6 +2141,8 @@
             "showToken": "הצגה",
             "tokenHidden": "{symbol} הוסתר",
             "tokenShown": "{symbol} מוצג",
+            "refreshBalances": "רענון יתרות",
+            "refreshBalance": "רענון יתרה",
             "sendSymbol": "שלח {symbol}",
             "receiveSymbol": "קבל {symbol}",
             "swapSymbol": "החלף {symbol}",
@@ -2401,7 +2415,9 @@
                 "unpinning": "מבטל את הצמדת ההודעה…",
                 "emptyTitle": "אין הודעות מוצמדות",
                 "emptyBody": "לחצו לחיצה ארוכה על הודעה בצ'אט ובחרו הצמדה כדי להשאיר אותה למעלה.",
-                "loadFailed": "לא ניתן לטעון את ההודעות המוצמדות"
+                "loadFailed": "לא ניתן לטעון את ההודעות המוצמדות",
+                "by": "הוצמד על ידי {name}",
+                "byYou": "הוצמד על ידך"
             },
             "latestCall": "מעבר להודעה האחרונה. שיחה מתקיימת"
         },
@@ -3044,6 +3060,27 @@
             "placeholder": "חיפוש ב{name}",
             "noResultsHint": "נסה שם ערוץ אחר."
         },
+        "botsSettings": {
+            "bots": "בוטים",
+            "addBot": "הוספת בוט",
+            "addWebhook": "הוספת Webhook",
+            "permissions": "הרשאות",
+            "removed": "{name} הוסר",
+            "botOptions": "אפשרויות עבור {name}",
+            "copyUrl": "העתקת הכתובת של {name}",
+            "urlCopied": "כתובת ה-Webhook הועתקה",
+            "webhooksHelpGroup": "כל מה שיכול לשלוח בקשת HTTP יכול לפרסם בקבוצה הזו דרך Webhook. שמרו את הכתובת בסוד.",
+            "webhooksHelpChannel": "כל מה שיכול לשלוח בקשת HTTP יכול לפרסם בערוץ הזה דרך Webhook. שמרו את הכתובת בסוד.",
+            "noBots": "אין בוטים עדיין.",
+            "noWebhooks": "אין Webhooks עדיין.",
+            "openChat": "פתחו את הצ'אט כדי לנהל את הבוטים וה-Webhooks שלו.",
+            "openCommunity": "פתחו את הקהילה כדי לנהל את הבוטים שלה.",
+            "loadFailed": "לא ניתן לטעון את הבוטים",
+            "noneToAdd": "אין כאן בוטים להוספה.",
+            "installed": "{name} הותקן",
+            "updated": "ההרשאות של {name} נשמרו",
+            "keepPrivate": "הכתובת מכילה סוד: כל מי שיש לו אותה יכול לפרסם כאן. שמרו אותה בסוד."
+        },
         "communitySettings": {
             "edit": "עריכת הקהילה",
             "photo": "תמונת הקהילה",
@@ -3070,6 +3107,9 @@
                 "private": "פרטי",
                 "add": "הוספת ערוץ",
                 "none": "עדיין אינך באף אחד מהערוצים שלה."
+            },
+            "rules": {
+                "notSelected": "פתחו את הקהילה כדי לראות את הכללים שלה."
             },
             "userGroups": {
                 "intro": "חברים יכולים לאזכר קבוצה שלמה בבת אחת, למשל ‎@builders.",
@@ -3410,8 +3450,8 @@
             "insuranceBuy": "{count, plural, one {לקנות יום אחד} other {לקנות # ימים}} · {amount} CHAT",
             "insuranceBalance": "יתרה",
             "insuranceFull": "מכוסה במלואו",
+            "insuranceNoStreak": "יש להתחיל רצף קודם",
             "insuranceBought": "{count, plural, one {נוסף יום כיסוי אחד} other {נוספו # ימי כיסוי}}",
-            "insurancePinSoon": "לארנק שלך יש PIN. קניית ביטוח רצף איתו תגיע עם מסך ה-PIN של האפליקציה, שבדרך. בינתיים אפשר לקנות אותו ב-oc.app.",
             "challengeSolved": "האתגר נפתר",
             "solvedIn": "נפתר תוך {time}",
             "nextPuzzle": "החידה הבאה בעוד {time}",
@@ -3450,6 +3490,7 @@
             "max": "מקסימום",
             "overBalance": "יותר מהיתרה שלך",
             "atLeast": "לפחות {amount}",
+            "atMost": "לכל היותר {amount}",
             "messageOptional": "הודעה · לא חובה",
             "messagePlaceholder": "הוספת הערה לצ׳אט",
             "message": "הודעה",
@@ -3466,7 +3507,10 @@
             "sent": "{amount} נשלחו",
             "sentToPerson": "{name} קיבל/ה את זה וזה בצ׳אט שלכם",
             "sentToAddress": "נמסר לכתובת",
+            "onItsWayToAddress": "בדרך לכתובת",
             "viewInChat": "הצגה בצ׳אט",
+            "saveAddress": "שמירת כתובת",
+            "addressSaved": "הכתובת נשמרה",
             "done": "סיום",
             "sendFailed": "לא ניתן היה לשלוח את הטוקנים",
             "sendTo": "שליחה אל",

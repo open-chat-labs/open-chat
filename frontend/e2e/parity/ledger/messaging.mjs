@@ -93,9 +93,7 @@ export const rows = [
         capability: "Double-click a message: edit your own, reply to someone else's",
         legacy: ["components/home/ChatMessage.svelte:295"],
         desktop: { untested: "not yet" },
-        mobile: {
-            missing: "no double-click on a phone; v2 had none either (difference to decide)",
-        },
+        mobile: { missing: "#11013" },
     },
     {
         id: "msg-react",
@@ -164,7 +162,7 @@ export const rows = [
         id: "msg-auto-translate",
         capability: "Auto-translate banner for a chat in another language",
         legacy: ["components/home/CurrentChat.svelte:463"],
-        ...both({ missing: "no auto-translate banner (v2 had none either)" }),
+        ...both({ missing: "#11013" }),
     },
     {
         id: "msg-retry",
@@ -221,7 +219,7 @@ export const rows = [
             "components/home/MessageEntry.svelte:521",
             "components_mobile/home/MessageEntry.svelte:841",
         ],
-        ...both({ missing: "not built" }),
+        ...both("an emoji suggested for the name being typed goes in the message"),
     },
     {
         id: "msg-gif",
@@ -258,7 +256,7 @@ export const rows = [
         capability: "Drop a file on the conversation",
         legacy: ["components/home/DropTarget.svelte"],
         desktop: { untested: "not yet" },
-        mobile: { missing: "no drop on a phone; v2 had none either (difference to decide)" },
+        mobile: { missing: "#11013" },
     },
     {
         id: "msg-voice",
@@ -291,7 +289,7 @@ export const rows = [
             "components/home/TimeAndTicks.svelte:78",
             "components_mobile/home/message/MessageMetadata.svelte:50",
         ],
-        desktop: { untested: "not yet (no tick on voice or file messages, #10803)" },
+        desktop: { untested: "not yet" },
         mobile: { untested: "not yet" },
     },
     {
@@ -304,8 +302,8 @@ export const rows = [
         id: "msg-download",
         capability: "Download a message's media from its menu",
         legacy: ["components_mobile/home/ChatMessageOptions.svelte:660"],
-        desktop: { missing: "files download from their card; no menu item for media" },
-        mobile: { missing: "files download; no menu item for media" },
+        desktop: { missing: "#11013" },
+        mobile: { missing: "#11013" },
     },
     {
         id: "msg-throttle",

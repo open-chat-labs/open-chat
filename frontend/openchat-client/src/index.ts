@@ -48,6 +48,7 @@ export {
     subrangesCover,
     TimelineGrouper,
     userCanDeleteMessage,
+    findMessageById,
     type GroupAvatarLookups,
 } from "./utils/chat";
 export { formatClock, formatDuration } from "./utils/time";

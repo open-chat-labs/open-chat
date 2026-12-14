@@ -23,6 +23,7 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
+  import { openFocus } from '../../lib/behaviours/openFocus';
   import Button from '../../lib/components/Button.svelte';
   import IconButton from '../../lib/components/IconButton.svelte';
   import { useT } from '../../lib/i18n';
@@ -213,8 +214,7 @@
 
   onMount(() => {
     document.fonts?.load('48px Anton').then(() => fontsReady++).catch(() => {});
-    const t = setTimeout(() => box.querySelector('input')?.focus(), 60);
-    return () => clearTimeout(t);
+    return openFocus(() => box?.querySelector('input'));
   });
 </script>
 

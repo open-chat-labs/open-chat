@@ -6,7 +6,8 @@
      tokens (its sheet). With nothing held: Receive leads, Send and Swap wait for funds, the welcome
      card, and the first supported tokens under View all. Send, Receive and Swap open their flows'
      URLs (N10b's screens). In a manual wallet a token's long-press menu hides it from the list, or
-     shows it again from the Supported tokens sheet. Never in an app store build: no tab, and /wallet doesn't route here. -->
+     shows it again from the Supported tokens sheet. The header's Refresh fetches every balance
+     again, the total's spinner showing while it does (TODO(design): Refresh isn't designed). Never in an app store build: no tab, and /wallet doesn't route here. -->
 <script lang="ts">
     import {
         conversionLedgers,
@@ -239,13 +240,26 @@
 {/snippet}
 
 <div class="wallet">
-    <NativePageHeader title={$_("native.wallet.title")} size="lg" />
+    <NativePageHeader
+        title={$_("native.wallet.title")}
+        size="lg"
+        actions={[
+            {
+                icon: "refresh",
+                label: $_("native.wallet.refreshBalances"),
+                onClick: () => void balances.refreshNow(),
+            },
+        ]} />
 
     <div class="scroll">
         <div class="total-block">
             <span class="label">
                 {$_("native.wallet.totalBalance")}
-                {#if !settled}<Spinner size={11} delay={400} />{/if}
+                {#if balances.refreshing}
+                    <Spinner size={11} />
+                {:else if !settled}
+                    <Spinner size={11} delay={400} />
+                {/if}
             </span>
             <div class="total-line">
                 <button

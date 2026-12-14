@@ -54,12 +54,15 @@ const ICONS: Record<HeaderMenuAction, string> = {
     delete: "trash",
     block: "ban",
     unblock: "ban",
+    bot_permissions: "shield",
+    remove_bot: "trash",
 };
 
 const DANGER: ReadonlySet<HeaderMenuAction> = new Set<HeaderMenuAction>([
     "leave",
     "delete",
     "block",
+    "remove_bot",
 ]);
 
 /**

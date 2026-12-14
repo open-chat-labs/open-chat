@@ -61,7 +61,7 @@
             session.media.streamOf,
         ),
     );
-    // a broadcast host's requests to speak (TODO(design): the minimal controls, GAPS.md)
+    // a broadcast host's requests to speak (TODO(design): the minimal controls, #11006)
     const requests = $derived(call?.accessRequests ?? []);
     const requestCards = $derived(speakRequestCards(requests, $allUsersStore, faceOf));
     const stage = $derived(callStage(view.people, view.self, video, $_("native.call.you")));

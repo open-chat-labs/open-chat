@@ -1,8 +1,13 @@
 <script lang="ts">
-    import { i18nKey, setLocale, supportedLanguages } from "@src/i18n/i18n";
+    import {
+        i18nKey,
+        languageCode,
+        menuLocale,
+        setLocale,
+        supportedLanguagesByCode,
+    } from "@src/i18n/i18n";
     import { setThemeV2Appearance, themeV2Appearance } from "@src/theme/themeV2";
     import { Body, BodySmall, Chip, Container, Row, type ThemeAppearance } from "component-lib";
-    import { locale } from "svelte-i18n";
     import Translatable from "@shared_components/Translatable.svelte";
     import LanguageSelector from "../LanguageSelector.svelte";
     import SlidingPageContent from "../SlidingPageContent.svelte";
@@ -18,12 +23,7 @@
         light: "Light",
     };
 
-    const selectedLocale = $state(($locale as string).substring(0, 2));
-    let selectedLanguage = $state(supportedLanguages.find((l) => l.code === selectedLocale));
-
-    $effect(() => {
-        setLocale(selectedLanguage?.code ?? "en");
-    });
+    const selectedLanguage = $derived(supportedLanguagesByCode[languageCode($menuLocale)]);
 </script>
 
 <SlidingPageContent title={i18nKey("Appearance")} subtitle={i18nKey("General options")}>
@@ -78,7 +78,7 @@
 
             <LanguageSelector
                 selected={selectedLanguage}
-                onSelect={(lang) => (selectedLanguage = lang)}
+                onSelect={(lang) => void setLocale(lang.code)}
                 placeholder={"Choose your preferred language"}>
                 {#snippet subtext()}
                     <Translatable

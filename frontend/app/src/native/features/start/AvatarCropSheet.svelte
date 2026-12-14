@@ -38,7 +38,7 @@
     }
 </script>
 
-<!-- TODO(design): no crop step in the native design; GAPS.md -->
+<!-- TODO(design): no crop step in the native design; #10993 -->
 <BottomSheet
     {open}
     {onClose}

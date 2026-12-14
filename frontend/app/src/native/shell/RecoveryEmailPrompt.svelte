@@ -1,7 +1,7 @@
 <!-- The recovery email a sign-up typed, asked to be confirmed once the account's made
      (recoveryEmailPrompt): the sheet over the first screen, for the shell's life, as the signed-out
-     screens are gone by then. Closing it clears the prompt, so it's offered once; You → Account
-     offers it after that. -->
+     screens are gone by then. It can be left for later, which says the address isn't in use yet.
+     Closing it clears the prompt, so it's offered once; You → Account offers it after that. -->
 <script lang="ts">
     import { recoveryEmailPrompt } from "@src/logic/auth/recoveryEmail.svelte";
     import RecoveryEmailSheet from "../features/you/settings/RecoveryEmailSheet.svelte";
@@ -21,4 +21,4 @@
     }
 </script>
 
-<RecoveryEmailSheet {overlays} open={email !== undefined} {email} onClose={close} />
+<RecoveryEmailSheet {overlays} open={email !== undefined} {email} later onClose={close} />

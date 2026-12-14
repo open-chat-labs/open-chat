@@ -5,9 +5,9 @@ import {
     type LeafGate,
     type PaymentGate,
 } from "@client";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { GateEvaluation } from "../access/gateEvaluation.svelte";
-import { otherRequirement, recordGateChoice, verifyCredential } from "./joinGate";
+import { otherRequirement, recordGateChoice } from "./joinGate";
 
 const icp = "ryjl3-tyaaa-aaaaa-aaaba-cai";
 const chat = "2ouva-viaaa-aaaaq-aaamq-cai";
@@ -274,7 +274,8 @@ describe("payments on one ledger", () => {
     });
 });
 
-describe("a credential the join asks for", () => {
+// The backend verifies no credential at present (check_verified_credential_gate)
+describe("a credential the join asks for (#11024)", () => {
     const credential: LeafGate = {
         kind: "credential_gate",
         credential: {
@@ -284,48 +285,29 @@ describe("a credential the join asks for", () => {
             credentialType: "t",
         },
     };
+    const choice = { paid: [], neuronConfirmed: true };
 
-    function verifier(principal: string | undefined, jwt: string | undefined) {
-        return {
-            getLinkedIIPrincipal: vi.fn(() => Promise.resolve(principal)),
-            verifyAccessGate: vi.fn(() => Promise.resolve(jwt)),
-        };
-    }
-
-    function choose(evaluation: GateEvaluation) {
-        return recordGateChoice(evaluation, { paid: [], neuronConfirmed: false }, fee);
-    }
-
-    // #10815 invariant 3: a join to a chat with a credential gate isn't sent until the credential
-    // has been verified
-    test("isn't sent until the credential has been verified", async () => {
+    test("invariant 1: can't be met, says so, and no join is sent for it", () => {
         const evaluation = new GateEvaluation(client, [enhanced(credential)]);
-        const leaf = () => evaluation.leaves[0];
-        expect(choose(evaluation)).toMatchObject({ kind: "incomplete" });
 
-        expect(await verifyCredential(verifier(undefined, "jwt"), evaluation, leaf())).toEqual({
-            kind: "no_internet_identity",
+        expect(otherRequirement(evaluation.leaves[0]).detail).toEqual({
+            kind: "resource_key",
+            key: "access.credential.unavailable",
+            params: { credential: "Verified" },
+            level: undefined,
+            lowercase: false,
         });
-        expect(choose(evaluation)).toMatchObject({ kind: "incomplete" });
+        expect(recordGateChoice(evaluation, choice, fee)).toMatchObject({ kind: "incomplete" });
+    });
 
-        expect(await verifyCredential(verifier("ii", undefined), evaluation, leaf())).toEqual({
-            kind: "failed",
-        });
-        expect(choose(evaluation)).toMatchObject({ kind: "incomplete" });
+    test("invariant 2: doesn't stop a join by another of an 'any' gate's requirements", () => {
+        const evaluation = new GateEvaluation(client, [
+            enhanced({ kind: "composite_gate", operator: "or", gates: [credential, neuron] }),
+        ]);
 
-        const verified = verifier("ii", "jwt");
-        expect(await verifyCredential(verified, evaluation, leaf())).toEqual({ kind: "verified" });
-        expect(verified.verifyAccessGate).toHaveBeenCalledWith(
-            expect.objectContaining({ kind: "credential_gate" }),
-            "ii",
-        );
-        expect(choose(evaluation)).toEqual({
+        expect(recordGateChoice(evaluation, choice, fee)).toMatchObject({
             kind: "ready",
-            gateCheck: {
-                credentials: ["jwt"],
-                paymentApprovals: new Map(),
-                compositeGateIndex: undefined,
-            },
+            gateCheck: { credentials: [], compositeGateIndex: 1 },
         });
     });
 });

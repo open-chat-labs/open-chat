@@ -2,7 +2,7 @@
      sheet"): a bottom sheet with their avatar, name and @username, About (bio, member since, CHIT
      earned: the web's user card's facts, filled in as their profile loads, logic/profile's
      ProfileCardData), and the web's user card's actions: Message, which opens your DM with them
-     (not on your own), and Block or Unblock where the card offers it here (ProfileCardBlock: in the
+     (on your own, Profile instead, which opens the You tab), and Block or Unblock where the card offers it here (ProfileCardBlock: in the
      group, for a role that may block; in a channel, its community's), and for a platform moderator
      Suspend user (SuspendSheet, opened by the host) or Un-suspend user (profileModeratorAction). -->
 <script lang="ts" module>
@@ -33,6 +33,7 @@
         ProfileCardData,
     } from "@src/logic/profile/profileCardData.svelte";
     import { disableChit } from "@src/stores/settings";
+    import { navigate } from "@src/utils/navigation";
     import { getContext, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import FactRow from "./FactRow.svelte";
@@ -114,6 +115,12 @@
                   $disableChit,
               ).chit,
     );
+
+    /** From your own: the You tab, with your profile and settings. */
+    function openYou() {
+        onClose();
+        navigate("/profile_summary");
+    }
 </script>
 
 <BottomSheet open={person !== undefined} {onClose} label={shown?.name ?? ""}>
@@ -146,7 +153,14 @@
                 </SettingsGroup>
             {/if}
 
-            {#if !shown.isMe && !isBot}
+            {#if shown.isMe}
+                <Button
+                    label={$_("profile.label")}
+                    icon="person"
+                    size="lg"
+                    fullWidth
+                    onClick={openYou} />
+            {:else if !isBot}
                 <Button
                     label={$_("native.details.members.message")}
                     icon="chat"

@@ -39,7 +39,8 @@
             "issuerOrigin": "Nguồn gốc tổ chức phát hành",
             "issuerOriginPlaceholder": "Nhập nguồn gốc tổ chức phát hành",
             "label": "Thông tin xác thực đã được xác minh",
-            "requiredCredential": "Thông tin xác thực bắt buộc"
+            "requiredCredential": "Thông tin xác thực bắt buộc",
+            "unavailable": "Hiện không thể xác minh thông tin xác thực \"{credential}\", nên không thể đáp ứng yêu cầu này."
         },
         "diamondGateInfo": "Chỉ những người dùng có tư cách thành viên Kim cương mới được phép tham gia",
         "diamondGateInfo2": "Để tham gia {level} này, bạn bắt buộc phải có tư cách thành viên Kim cương.",
@@ -1243,6 +1244,7 @@
         "failedToClaim": "Xin lỗi chúng tôi không thể yêu cầu CHIT hàng ngày của bạn",
         "hideWhenClaimed": "Ẩn biểu tượng CHIT yêu cầu ⚡️ sau khi yêu cầu mỗi ngày",
         "info": "Bạn duy trì chuỗi của mình càng lâu thì bạn càng có thể yêu cầu nhiều CHIT hàng ngày hơn!",
+        "memeContestWin": "Thắng cuộc thi meme",
         "settings": "Cài đặt CHIT",
         "title": "Duy trì thành tích của bạn",
         "utcInfo": "Các chuỗi CHIT và khoảng thời gian xác nhận quyền sở hữu được thể hiện bằng UTC nên bạn có thể thấy lịch của mình theo UTC rõ ràng hơn thay vì múi giờ địa phương.",
@@ -1312,6 +1314,7 @@
     "errorEditingMessage": "Đã xảy ra sự cố khi chỉnh sửa tin nhắn của bạn. Xin vui lòng thông cảm",
     "errorLoadingChats": "Không thể tải thông tin cuộc trò chuyện",
     "errorSearchingForUser": "Đã xảy ra sự cố khi tìm kiếm người dùng. Xin vui lòng thông cảm",
+    "paymentUnconfirmed": "Không thể xác nhận khoản thanh toán đã thành công hay chưa. Hãy kiểm tra số dư trước khi thử lại",
     "errorSendingMessage": "Đã xảy sự cố khi gửi tin nhắn của bạn. Xin vui lòng thông cảm",
     "excessiveLinksNote": "Bản xem trước liên kết bị ẩn đối với các thư có hơn 5 liên kết.",
     "expand": "Mở rộng",
@@ -1542,13 +1545,21 @@
         "mismatch": "Điều này không khớp với số tiền gốc mà bạn hiện đang đăng nhập. Bạn có chắc chắn mình đã sử dụng cùng một nhà cung cấp xác thực không?",
         "recoveryEmail": {
             "add": "Thêm email khôi phục",
+            "another": "Email khác",
             "confirm": "Xác nhận email khôi phục của bạn",
             "confirmWithPasskey": "Xác nhận bằng khóa truy cập",
             "explain": "Email khôi phục giúp bạn vào lại tài khoản nếu bạn mất cách đăng nhập. Email này chưa được dùng cho đến khi bạn mở liên kết chúng tôi gửi đến đó.",
             "followed": "Đã mở liên kết. Giờ hãy xác nhận đó là bạn, bằng cách bạn đã đăng nhập.",
+            "later": "Để sau",
             "linked": "Email khôi phục của bạn đã được xác nhận. Bạn có thể dùng nó để vào lại tài khoản.",
+            "linking": "Đang xác nhận email khôi phục…",
+            "notSaved": "Email của bạn chưa được lưu và không thể dùng để khôi phục tài khoản cho đến khi được xác nhận. Bạn có thể thêm email khôi phục bất cứ lúc nào từ hồ sơ của mình.",
             "oneMethod": "Bạn chỉ có một cách đăng nhập. Mất nó là mất tài khoản.",
-            "sent": "Chúng tôi đã gửi một liên kết đến {email}. Hãy mở liên kết trên bất kỳ thiết bị nào để xác nhận địa chỉ này là của bạn."
+            "sendAgain": "Gửi lại",
+            "sent": "Chúng tôi đã gửi một liên kết đến {email}. Hãy mở liên kết trên bất kỳ thiết bị nào để xác nhận địa chỉ này là của bạn.",
+            "taken": "Email này đã được dùng để đăng nhập vào một tài khoản OpenChat nên không thể thêm ở đây. Bạn có thể thử email khác ngay bây giờ, hoặc sau này từ hồ sơ của mình.",
+            "takenTitle": "Email này đã được sử dụng",
+            "tryAnother": "Thử email khác"
         },
         "proceed": "Tiếp tục",
         "signIn_approver": "Đăng nhập bằng nhà cung cấp danh tính mà bạn hiện đang sử dụng",
@@ -1966,7 +1977,7 @@
         "link_expired": "Link chỉ có hiệu lực trong 5 phút và hiện đã hết hạn",
         "link_invalid": "Liên kết không hợp lệ",
         "success": "Đã xác nhận liên kết",
-        "title": "Đăng nhập bằng liên kết email"
+        "title": "Xác nhận liên kết email"
     },
     "makeGroupPrivate": "Đặt nhóm ở chế độ riêng tư",
     "makeGroupPrivateFailed": "Không thể đặt {level} ở chế độ riêng tư",
@@ -2005,6 +2016,7 @@
     "messageDeletedByOpenChatBot": "Tin nhắn này lần đầu tiên được báo cáo bởi một người dùng OpenChat, sau đó được gửi đến [Modclub]({modclub}), nơi người ta quyết định rằng tin nhắn này đã vi phạm [quy tắc nền tảng]({rules}) và cuối cùng bị xóa bởi {username} trên {xyz }",
     "messages": "Tin nhắn",
     "messageUrlCopiedToClipboard": "Đã sao chép url tin nhắn vào khay nhớ tạm!",
+    "maximumAmount": "Tối đa: {amount} {symbol}",
     "minimumAmount": "Tối thiểu: {amount} {symbol}",
     "minutes": "Phút",
     "moderationReport": {
@@ -2129,6 +2141,8 @@
             "showToken": "Hiện",
             "tokenHidden": "Đã ẩn {symbol}",
             "tokenShown": "Đã hiện {symbol}",
+            "refreshBalances": "Làm mới số dư",
+            "refreshBalance": "Làm mới số dư",
             "sendSymbol": "Gửi {symbol}",
             "receiveSymbol": "Nhận {symbol}",
             "swapSymbol": "Hoán đổi {symbol}",
@@ -2401,7 +2415,9 @@
                 "unpinning": "Đang bỏ ghim tin nhắn…",
                 "emptyTitle": "Không có tin nhắn đã ghim",
                 "emptyBody": "Nhấn giữ một tin nhắn trong cuộc trò chuyện và chọn Ghim để giữ nó ở trên cùng.",
-                "loadFailed": "Không thể tải các tin nhắn đã ghim"
+                "loadFailed": "Không thể tải các tin nhắn đã ghim",
+                "by": "Được ghim bởi {name}",
+                "byYou": "Được ghim bởi bạn"
             },
             "latestCall": "Đi đến tin nhắn mới nhất. Đang có cuộc gọi"
         },
@@ -3044,6 +3060,27 @@
             "placeholder": "Tìm trong {name}",
             "noResultsHint": "Thử tên kênh khác."
         },
+        "botsSettings": {
+            "bots": "Bot",
+            "addBot": "Thêm bot",
+            "addWebhook": "Thêm webhook",
+            "permissions": "Quyền",
+            "removed": "Đã xóa {name}",
+            "botOptions": "Tùy chọn cho {name}",
+            "copyUrl": "Sao chép URL của {name}",
+            "urlCopied": "Đã sao chép URL webhook",
+            "webhooksHelpGroup": "Bất cứ thứ gì gửi được yêu cầu HTTP đều có thể đăng vào nhóm này qua webhook. Hãy giữ URL ở chế độ riêng tư.",
+            "webhooksHelpChannel": "Bất cứ thứ gì gửi được yêu cầu HTTP đều có thể đăng vào kênh này qua webhook. Hãy giữ URL ở chế độ riêng tư.",
+            "noBots": "Chưa có bot nào.",
+            "noWebhooks": "Chưa có webhook nào.",
+            "openChat": "Mở cuộc trò chuyện để quản lý bot và webhook của nó.",
+            "openCommunity": "Mở cộng đồng để quản lý bot của nó.",
+            "loadFailed": "Không tải được các bot",
+            "noneToAdd": "Không có bot nào để thêm ở đây.",
+            "installed": "Đã cài đặt {name}",
+            "updated": "Đã lưu quyền của {name}",
+            "keepPrivate": "URL chứa một mã bí mật: ai có nó đều có thể đăng ở đây. Hãy giữ riêng tư."
+        },
         "communitySettings": {
             "edit": "Chỉnh sửa cộng đồng",
             "photo": "Ảnh cộng đồng",
@@ -3070,6 +3107,9 @@
                 "private": "Riêng tư",
                 "add": "Thêm kênh",
                 "none": "Bạn chưa tham gia kênh nào của cộng đồng này."
+            },
+            "rules": {
+                "notSelected": "Mở cộng đồng để xem quy tắc của nó."
             },
             "userGroups": {
                 "intro": "Thành viên có thể nhắc đến cả một nhóm cùng lúc, như @builders.",
@@ -3410,8 +3450,8 @@
             "insuranceBuy": "Mua {count} ngày · {amount} CHAT",
             "insuranceBalance": "Số dư",
             "insuranceFull": "Đã bảo hiểm đầy đủ",
+            "insuranceNoStreak": "Hãy bắt đầu chuỗi ngày trước",
             "insuranceBought": "Đã thêm {count} ngày bảo hiểm",
-            "insurancePinSoon": "Ví của bạn có mã PIN. Việc mua bảo hiểm chuỗi bằng mã PIN sẽ có cùng màn hình PIN của ứng dụng, sắp ra mắt. Trong lúc chờ, bạn có thể mua trên oc.app.",
             "challengeSolved": "Đã giải thử thách",
             "solvedIn": "Giải trong {time}",
             "nextPuzzle": "Câu đố tiếp theo sau {time}",
@@ -3450,6 +3490,7 @@
             "max": "Tối đa",
             "overBalance": "Vượt quá số dư",
             "atLeast": "Ít nhất {amount}",
+            "atMost": "Nhiều nhất {amount}",
             "messageOptional": "Tin nhắn · không bắt buộc",
             "messagePlaceholder": "Thêm ghi chú cho cuộc trò chuyện",
             "message": "Tin nhắn",
@@ -3466,7 +3507,10 @@
             "sent": "Đã gửi {amount}",
             "sentToPerson": "{name} đã nhận và nó nằm trong cuộc trò chuyện của bạn",
             "sentToAddress": "Đã chuyển đến địa chỉ",
+            "onItsWayToAddress": "Đang trên đường đến địa chỉ",
             "viewInChat": "Xem trong trò chuyện",
+            "saveAddress": "Lưu địa chỉ",
+            "addressSaved": "Đã lưu địa chỉ",
             "done": "Xong",
             "sendFailed": "Không gửi được token",
             "sendTo": "Gửi đến",

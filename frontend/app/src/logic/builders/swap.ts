@@ -38,7 +38,7 @@ function swapSide(token: TokenFacts, amount: bigint, price: number | undefined):
     const usd = price === undefined ? 0 : wholeTokens(amount, token.decimals) * price;
     return {
         ...tokenRef(token),
-        amount: formatTokens(amount, token.decimals),
+        amount: formatTokens(amount, token.decimals, undefined, true),
         usd: price === undefined ? "" : `≈ ${formatConvertedValue("usd", usd)}`,
     };
 }
@@ -65,6 +65,8 @@ export function composerSwapOffer(
     const lock = formatTokens(
         content.token0Amount + swapOfferCosts(give.transferFee).totalFees,
         give.decimals,
+        undefined,
+        true,
     );
     const short = t("ui.swapOfferDialog.durationShort", { count, unit });
     const label = t(unit === "h" ? "ui.duration.hours" : "ui.duration.days", { count });

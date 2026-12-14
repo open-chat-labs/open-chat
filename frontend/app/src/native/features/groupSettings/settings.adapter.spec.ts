@@ -586,10 +586,18 @@ describe("what a save would change", () => {
     test("the Rules page waits for the rules; the others only for the chat", () => {
         const chat = {} as MultiUserChat;
         const rules = { text: "", enabled: false, version: 0 };
-        expect(settingsReady("rules", chat, undefined)).toBe(false);
-        expect(settingsReady("rules", chat, rules)).toBe(true);
-        expect(settingsReady("edit", chat, undefined)).toBe(true);
-        expect(settingsReady("edit", undefined, rules)).toBe(false);
+        expect(settingsReady("rules", chat, undefined, false)).toBe("waiting");
+        expect(settingsReady("rules", chat, rules, false)).toBe("ready");
+        expect(settingsReady("edit", chat, undefined, false)).toBe("ready");
+        expect(settingsReady("edit", undefined, rules, false)).toBe("waiting");
+    });
+
+    // #11101 invariant 1: Rules says the chat's details, which hold them, failed to load
+    test("Rules says so when the chat's details failed to load", () => {
+        const chat = {} as MultiUserChat;
+        expect(settingsReady("rules", chat, undefined, true)).toBe("failed");
+        // the other pages don't need them
+        expect(settingsReady("edit", chat, undefined, true)).toBe("ready");
     });
 });
 

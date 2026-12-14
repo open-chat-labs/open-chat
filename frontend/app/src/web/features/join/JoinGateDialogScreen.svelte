@@ -6,7 +6,7 @@
      leaves once joined; while the join doesn't go through (the PIN dismissed, the approval or the join failed) it
      stays, with a toast saying why, and "Pay and join" records the user's choice again. A gate the backend found
      unmet starts the requirements again, with the one it named not met (`refusal`) until "Check again" or Diamond.
-     A credential is verified with its issuer from its row (logic/join verifyCredential). Closing drops the join.
+     Closing drops the join.
      "Get Diamond" hands over to the Diamond dialog, whose back arrow hands back to this one, the evaluation as it
      was and the Diamond row re-evaluated. -->
 <script lang="ts">
@@ -20,9 +20,7 @@
         type OpenChat,
         type ResourceKey,
     } from "@client";
-    import JoinGateDialog, {
-        type Gate,
-    } from "@openchat/ui/src/features/components/JoinGateDialog.svelte";
+    import JoinGateDialog from "@openchat/ui/src/features/components/JoinGateDialog.svelte";
     import { interpolateNewUi } from "@i18n/i18n";
     import {
         GateEvaluation,
@@ -30,7 +28,7 @@
     } from "@src/logic/access/gateEvaluation.svelte";
     import { dropJoin, joinFailure, submitGates } from "@src/logic/join/joinFlow.svelte";
     import { toastStore } from "@src/stores/toast";
-    import { recordGateChoice, verifyCredential } from "@src/logic/join/joinGate";
+    import { recordGateChoice } from "@src/logic/join/joinGate";
     import { userWalletAddress } from "@src/logic/wallet/receiveAddress";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
@@ -152,27 +150,6 @@
         return refreshed;
     }
 
-    // a credential's row: verified with its issuer, the row then met, or a toast saying why not
-    async function verify(gate: Gate): Promise<void> {
-        const leaf = evaluation.leaves.find((l) => String(l.originalIndex) === gate.id);
-        if (leaf?.kind !== "credential_gate") return;
-        const outcome = await verifyCredential(client, evaluation, leaf);
-        if (outcome.kind === "no_internet_identity") {
-            toastStore.showFailureToast(
-                i18nKey("identity.credentialWarning", { name: leaf.credential.credentialName }),
-            );
-        } else if (outcome.kind === "failed") {
-            toastStore.showFailureToast(
-                i18nKey(
-                    "access.credential.credentialCheckFailed",
-                    { credential: leaf.credential.credentialName },
-                    leaf.level,
-                    true,
-                ),
-            );
-        }
-    }
-
     // Diamond in this dialog's place; its back arrow hands back to this evaluation
     function getDiamond() {
         dialogs.handOff(dialog, { kind: "join_diamond", back: { ...dialog, evaluation } }, "scrim");
@@ -193,7 +170,6 @@
             recheckDays={gateProps.recheckDays}
             ownerShare={PAYMENT_GATE_OWNER_PERCENT / 100}
             onGetDiamond={getDiamond}
-            onAction={verify}
             onJoin={join}
             onRecheck={refreshBalances}
             onClose={() => close(shown)}

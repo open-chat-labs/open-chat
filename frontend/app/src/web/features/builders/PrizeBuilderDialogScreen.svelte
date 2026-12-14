@@ -6,7 +6,7 @@
      `prizeCosts`' (the fund's transfer and its approval, a transfer fee per winner and OpenChat's
      5%), shown through the dialog's `pricing`; the fund is split by `newPrizeContent`. Opened
      again from the composer's chip, it edits the staged prize. Someone who holds no tokens gets an
-     empty state with a way to Receive instead. Pays from the OpenChat wallet only (GAPS: no
+     empty state with a way to Receive instead. Pays from the OpenChat wallet only (#10978: no
      external wallet picker). -->
 <script lang="ts">
     import {
@@ -36,6 +36,7 @@
         composerPrize,
         prizeChoices,
         prizeDefaults,
+        prizeFundMaximum,
         prizePricing,
     } from "@src/logic/builders/prize";
     import { builderLedger, prizeTokens } from "./builders.adapter";
@@ -88,8 +89,11 @@
     function pricing(token: PrizeToken, amount: bigint, winners: number) {
         const ledger = builderLedger(tokens, token.id ?? token.symbol);
         const details = ledger === undefined ? undefined : $cryptoLookup.get(ledger);
-        if (details === undefined) return { fees: 0n, min: 0n };
-        return prizePricing(details, amount, winners);
+        if (details === undefined) return { fees: 0n, min: 0n, max: 0n };
+        return {
+            ...prizePricing(details, amount, winners),
+            max: prizeFundMaximum(token.bal, winners, details.transferFee),
+        };
     }
 
     function attach(prize: Prize) {

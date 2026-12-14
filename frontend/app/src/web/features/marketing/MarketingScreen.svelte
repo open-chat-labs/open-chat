@@ -26,7 +26,12 @@
     import type { PageMode } from "@openchat/ui/src/pages/types";
     import { showsCseaChecklist } from "@src/logic/moderation/cseaChecklist.svelte";
     import { currentThemeMode, themeType } from "@theme/themes";
-    import { interpolateNewUi, supportedLanguagesByCode } from "@i18n/i18n";
+    import {
+        interpolateNewUi,
+        languageMenu,
+        menuLocale,
+        supportedLanguagesByCode,
+    } from "@i18n/i18n";
     import { navigate } from "@src/utils/navigation";
     import {
         ANDROID_APK_URL,
@@ -108,6 +113,7 @@
     const onOpen = () => opening();
     const pageAuth = $derived({
         ...dialog.props($querystringStore.getAll("auth"), last),
+        ...languageMenu($menuLocale),
         onOpen,
         onRequestEmailLink,
         onCancelEmailLink,
@@ -327,7 +333,11 @@
         onEnterApp={enterApp}
         {signedIn} />
     {#if linkQuery !== undefined}
-        <AuthDialog kind="link" {onLinkCode} onClose={() => (linkQuery = undefined)} />
+        <AuthDialog
+            kind="link"
+            {...languageMenu($menuLocale)}
+            {onLinkCode}
+            onClose={() => (linkQuery = undefined)} />
     {/if}
 {:else if learn !== undefined && learnContent !== undefined}
     <Learn

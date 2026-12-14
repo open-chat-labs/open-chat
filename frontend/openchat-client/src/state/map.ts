@@ -46,7 +46,9 @@ export class LocalMap<K, V> {
 
     // This is very rarely needed - you probably don't need this
     undoRemove(key: K) {
-        this.#queue = this.#queue.filter((m) => !(m.kind === "remove" && m.key === key));
+        const same = this.serialiser ?? ((k: K) => k);
+        const removed = same(key);
+        this.#queue = this.#queue.filter((m) => !(m.kind === "remove" && same(m.key) === removed));
         return () => {};
     }
 

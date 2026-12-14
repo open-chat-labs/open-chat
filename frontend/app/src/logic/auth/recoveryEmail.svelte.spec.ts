@@ -17,6 +17,8 @@ async function signIn(root: ECDSAKeyIdentity, provider: AuthProvider): Promise<L
     return { key, delegation, provider };
 }
 
+const webAuthnKey = { publicKey: new Uint8Array([1]), credentialId: new Uint8Array([2]) };
+
 async function setup() {
     const session = await ECDSAKeyIdentity.generate();
     const emailed = await signIn(await ECDSAKeyIdentity.generate(), AuthProvider.EMAIL);
@@ -37,6 +39,10 @@ async function setup() {
             followed,
         })),
         reSignInWithCurrentWebAuthnIdentity: vi.fn(),
+        // the session's kept passkey sign-in: none unless the test gives one
+        sessionPasskeySignIn: vi.fn(
+            async (): Promise<Required<Omit<LinkingIdentity, "provider">> | undefined> => undefined,
+        ),
     };
     const onLinked = vi.fn();
     const linking = new RecoveryEmailLinking(client, onLinked);
@@ -95,6 +101,82 @@ describe("a recovery email", () => {
 
         expect(client.linkIdentities).toHaveBeenCalledTimes(1);
         expect(linking.stage.kind).toBe("linked");
+        expect(onLinked).toHaveBeenCalledTimes(1);
+    });
+
+    test("is linked as soon as its link is followed when the session signed in with a passkey", async () => {
+        const { client, linking, onLinked, session, followLink } = await setup();
+        client.sessionPasskeySignIn.mockResolvedValue({
+            ...(await signIn(session, AuthProvider.PASSKEY)),
+            webAuthnKey,
+        });
+        const sending = linking.send("a@b.com");
+        await vi.waitFor(() => expect(linking.stage.kind).toBe("sent"));
+        expect(client.linkIdentities).not.toHaveBeenCalled();
+
+        followLink();
+        await sending;
+
+        expect(client.linkIdentities).toHaveBeenCalledTimes(1);
+        expect(client.reSignInWithCurrentWebAuthnIdentity).not.toHaveBeenCalled();
+        expect(linking.stage.kind).toBe("linked");
+        expect(onLinked).toHaveBeenCalledTimes(1);
+    });
+
+    test("is not linked by a kept passkey sign-in that isn't the account's own", async () => {
+        const { client, linking, onLinked, followLink } = await setup();
+        client.sessionPasskeySignIn.mockResolvedValue({
+            ...(await signIn(await ECDSAKeyIdentity.generate(), AuthProvider.PASSKEY)),
+            webAuthnKey,
+        });
+        const sending = linking.send("a@b.com");
+        followLink();
+        await sending;
+
+        expect(client.linkIdentities).not.toHaveBeenCalled();
+        expect(onLinked).not.toHaveBeenCalled();
+        expect(linking.stage.kind).toBe("confirm");
+    });
+
+    test("that already signs in to an account says so, stops, and is no longer remembered", async () => {
+        const { client, onLinked, session, followLink } = await setup();
+        const onTaken = vi.fn();
+        const linking = new RecoveryEmailLinking(client, onLinked, onTaken);
+        client.linkIdentities.mockResolvedValue("already_registered" as never);
+        const sending = linking.send("a@b.com");
+        followLink();
+        await sending;
+
+        expect(await linking.confirm(await signIn(session, AuthProvider.PASSKEY))).toBe(false);
+
+        expect(linking.stage.kind).toBe("taken");
+        expect(linking.done).toBe(true);
+        expect(linking.error?.key).toBe("identity.recoveryEmail.taken");
+        expect(onTaken).toHaveBeenCalledTimes(1);
+        expect(onLinked).not.toHaveBeenCalled();
+    });
+
+    test("another address can be tried in place of one that's taken, and is linked", async () => {
+        const { client, linking, onLinked, session, followLink } = await setup();
+        client.sessionPasskeySignIn.mockResolvedValue({
+            ...(await signIn(session, AuthProvider.PASSKEY)),
+            webAuthnKey,
+        });
+        client.linkIdentities.mockResolvedValueOnce("already_registered" as never);
+        const first = linking.send("a@b.com");
+        followLink();
+        await first;
+        expect(linking.stage.kind).toBe("taken");
+
+        await linking.send("c@d.com");
+
+        expect(client.requestEmailLinkToLink).toHaveBeenLastCalledWith(
+            "c@d.com",
+            expect.anything(),
+            expect.anything(),
+        );
+        expect(linking.stage.kind).toBe("linked");
+        expect(linking.error).toBeUndefined();
         expect(onLinked).toHaveBeenCalledTimes(1);
     });
 
