@@ -31,6 +31,7 @@
   import { SKELETON_DELAY_MS } from '../../lib/components/skeleton';
   import TileButtons from '../../lib/components/TileButtons.svelte';
   import { cssUrl } from '../../lib/cssUrl';
+  import { changedPermissions, generalPermissionRows, startingPermissions } from '../../lib/groupPermissions';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
 
   type MemberColor = ComponentProps<typeof MemberRow>['color'];
@@ -305,6 +306,12 @@
     botsPart?: '' | 'bots' | 'webhooks';
     userGroups?: UserGroup[];
     permissions?: Permissions;
+    /** The permissions a new one gets, which the Permissions row counts changes against (a community's are its
+     *  own). Without them, the library's own (lib/groupPermissions). */
+    permissionDefaults?: Permissions;
+    /** Counts the Add members permission among the changed ones, as GroupSettingsDialog's `addMembers` shows its row
+     *  (a channel whose members can be added, not only invited). */
+    addMembers?: boolean;
     gateState?: GateState | null;
     /** Tokens (ledger canister ids) and nervous systems (governance canister ids), to name the assets in gate rules. */
     gateTokens?: GateAsset[];
@@ -414,6 +421,8 @@
     botsPart = '',
     userGroups = [],
     permissions,
+    permissionDefaults,
+    addMembers = false,
     gateState = null,
     gateTokens = [],
     gateSystems = [],
@@ -864,11 +873,16 @@
   );
   // the most-asked question first ("can members invite?"), then how far the set has been tuned
   const permHint = $derived.by(() => {
-    const changed =
-      PERM_GENERAL.filter((x) => perms.general[x.key] !== x.def).length +
-      PERM_CONTENT.filter((c) => perms.messages[c.key] !== INHERIT).length +
-      (perms.messages.default !== 'member' ? 1 : 0) +
-      (perms.threads ? 1 : 0);
+    // the rows and defaults GroupSettingsDialog's Permissions page counts with (lib/groupPermissions), so both agree
+    const community = scope === 'community';
+    const rows = generalPermissionRows(community ? 'community' : 'group', addMembers);
+    const start = startingPermissions(
+      rows.map((p) => ({ key: p.key, def: (community && p.communityDef) || p.def })),
+      permissionDefaults,
+    );
+    const defaults = { general: start.general, messages: start.messages, threads: permissionDefaults?.threads ?? null };
+    const counts = changedPermissions(perms, defaults, rows.map((p) => p.key));
+    const changed = counts.general + counts.messages + counts.threads;
     const invite = perms.general.invite;
     const who = t('ui.groupPanel.canInvite', { role: PERM_ROLES.some((r) => r.key === invite) ? invite : 'admin' });
     return t('ui.groupPanel.permHint', { who, changed });

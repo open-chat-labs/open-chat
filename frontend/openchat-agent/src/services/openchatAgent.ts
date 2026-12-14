@@ -1194,7 +1194,7 @@ export class OpenChatAgent extends EventTarget {
         desc?: string,
         rules?: UpdatedRules,
         permissions?: OptionalChatPermissions,
-        avatar?: Uint8Array,
+        avatar?: OptionUpdate<Uint8Array>,
         eventsTimeToLive?: OptionUpdate<bigint>,
         gateConfig?: AccessGateConfig,
         isPublic?: boolean,

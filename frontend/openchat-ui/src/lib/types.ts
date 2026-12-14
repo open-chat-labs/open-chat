@@ -281,6 +281,8 @@ export interface GroupSettings {
     coverFile?: File | null;
     /** An embedded channel's page, shown in place of its messages; absent for anything else. */
     url?: string;
+    /** A community's primary language (its code), picked from the dialog's `languages`; absent for anything else. */
+    language?: string;
   };
   /** `after` is the duration label ("12 hours"); `afterMs` the same in milliseconds (onSave only). */
   settings: { isPublic: boolean; history: boolean; disappearOn: boolean; after: string; afterMs?: number | null };

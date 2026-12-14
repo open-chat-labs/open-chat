@@ -46,6 +46,7 @@
         candidateFromCreate,
         communityPermissionsValue,
         createGatesProblem,
+        defaultPermissionsValue,
     } from "./settings.adapter";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "create_group" }>> = $props();
@@ -168,6 +169,7 @@
     languages={communityLanguages}
     defaultLanguage={($locale ?? "en").split("-")[0]}
     communityDefaults={communityPermissionsValue(newCommunity().permissions).general}
+    groupDefaults={defaultPermissionsValue("group")}
     {checkName}
     onCreate={create}
     onCancel={onClose}

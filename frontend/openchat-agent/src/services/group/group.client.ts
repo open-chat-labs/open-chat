@@ -55,7 +55,7 @@ import type {
     VideoCallPresence,
     LookupMembersResponse,
 } from "@shared";
-import { getContentAsText, MAX_EVENTS, MAX_MESSAGES, MEMBERS_PAGE_SIZE, random32 } from "@shared";
+import { getContentAsText, MAX_EVENTS, MAX_MESSAGES, MEMBERS_PAGE_SIZE } from "@shared";
 import type { AgentConfig } from "../../config";
 import {
     ActiveProposalTalliesResponse,
@@ -135,6 +135,7 @@ import {
 import { type ChatsDb } from "../../utils/chatsDb";
 import { addMembersToCachedGroupDetails, loadGroupDetails } from "../../utils/details";
 import {
+    apiImage,
     apiOptionUpdateV2,
     identity,
     mapOptional,
@@ -455,7 +456,7 @@ export class GroupClient
         description?: string,
         rules?: UpdatedRules,
         permissions?: OptionalChatPermissions,
-        avatar?: Uint8Array,
+        avatar?: OptionUpdate<Uint8Array>,
         eventsTimeToLiveMs?: OptionUpdate<bigint>,
         gateConfig?: AccessGateConfig,
         isPublic?: boolean,
@@ -468,16 +469,7 @@ export class GroupClient
                 name,
                 description,
                 public: isPublic,
-                avatar:
-                    avatar === undefined
-                        ? "NoChange"
-                        : {
-                              SetToSome: {
-                                  id: BigInt(random32()),
-                                  mime_type: "image/jpg",
-                                  data: avatar,
-                              },
-                          },
+                avatar: apiOptionUpdateV2(apiImage, avatar),
                 permissions_v2: mapOptional(permissions, apiOptionalGroupPermissions),
                 rules: mapOptional(rules, apiUpdatedRules),
                 events_ttl: apiOptionUpdateV2(identity, eventsTimeToLiveMs),

@@ -1,5 +1,5 @@
 import { installBot } from "../fixtures/bots";
-import { expectMessage, sendText } from "../fixtures/messages";
+import { expectMessage, PHOTO, sendText } from "../fixtures/messages";
 import {
     createGroupWithRules,
     createPrivateGroup,
@@ -207,6 +207,62 @@ test(
             await openRules();
             await expect(rules).toHaveValue("Be kind.", { timeout: 5_000 });
         }).toPass({ timeout: 60_000 });
+    },
+);
+
+// #10819 invariants 1 and 3: a photo goes only when it's removed, and a new group's permissions
+// show as the defaults
+test(
+    "a group's photo set in Manage stays until it's removed there",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner");
+        const { page } = owner;
+        const name = unique("photo");
+        const groupId = await createPrivateGroup(owner, name, []);
+        const dialog = page.getByRole("dialog");
+        const about = dialog.getByPlaceholder("Tell people what your group is about");
+        const removePhoto = dialog.getByRole("button", { name: "Remove photo", exact: true });
+        const discard = dialog.getByRole("button", { name: "Discard changes" });
+        const pickPhoto = async () => {
+            await dialog.locator('input[type="file"]').setInputFiles(PHOTO);
+            const crop = page.getByRole("dialog", { name: "Crop image" });
+            await crop.getByRole("button", { name: "Apply", exact: true }).click();
+            await expect(crop).toHaveCount(0);
+            await expect(discard).toBeVisible();
+        };
+        const save = async (description: string) => {
+            await about.fill(description);
+            await dialog.getByRole("button", { name: "Save changes" }).click();
+            await expect(discard).toHaveCount(0);
+        };
+        // a page just loaded can open on what it had cached, from before the save
+        const expectSaved = (description: string, photos: number) =>
+            expect(async () => {
+                await openGroup(owner, groupId);
+                await openGroupDetails(owner);
+                await expect(about).toHaveValue(description, { timeout: 5_000 });
+                await expect(removePhoto).toHaveCount(photos, { timeout: 5_000 });
+            }).toPass({ timeout: 60_000 });
+
+        await openGroup(owner, groupId);
+        await openGroupDetails(owner);
+        await dialog.getByRole("button", { name: "Permissions", exact: true }).click();
+        await expect(dialog.getByText("Who can do what", { exact: true })).toBeVisible();
+        await expect(dialog.getByRole("button", { name: "Reset to defaults" })).toHaveCount(0);
+        await dialog.getByRole("button", { name: "Overview", exact: true }).click();
+
+        await pickPhoto();
+        await save(`${name}, with a photo`);
+        // another picked and given up leaves the one saved, which the next save doesn't remove
+        await pickPhoto();
+        await discard.click();
+        await save(`${name}, still with a photo`);
+        await expectSaved(`${name}, still with a photo`, 1);
+
+        await removePhoto.click();
+        await save(`${name}, without a photo`);
+        await expectSaved(`${name}, without a photo`, 0);
     },
 );
 

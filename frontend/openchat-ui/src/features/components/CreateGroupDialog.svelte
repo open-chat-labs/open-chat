@@ -29,7 +29,8 @@
 <script lang="ts">
   import { embedUrlOk } from '../../lib/embedUrl';
   import { onDestroy, untrack } from 'svelte';
-  import type { AccessGatesState, CreateGroupResult, GroupRole, MenuItem } from '../../lib/types';
+  import type { AccessGatesState, CreateGroupResult, GroupRole, GroupSettings, MenuItem } from '../../lib/types';
+  import { changedPermissions, startingPermissions } from '../../lib/groupPermissions';
   import AccessGates, { type GateAsset } from './AccessGates.svelte';
   import Field from '../../lib/components/Field.svelte';
   import Menu from '../../lib/components/Menu.svelte';
@@ -41,7 +42,7 @@
   import { modal } from '../../lib/behaviours/modal';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import { useT } from '../../lib/i18n';
-  import { LANGUAGES, languageFlag } from '../../lib/languages';
+  import LanguageSelect from './LanguageSelect.svelte';
   import Translate from '../../lib/components/Translate.svelte';
   import { cssUrl } from '../../lib/cssUrl';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
@@ -128,14 +129,11 @@
   ];
   const INHERIT = 'inherit';
 
+  // what a new one starts with: the host's defaults for its kind where it gives them (lib/groupPermissions, as
+  // GroupSettingsDialog's "Reset to defaults"), else the built-in ones
   function defaultPerms(community: boolean): Perms {
-    const o: Perms = { general: {}, messages: { default: 'member' }, threads: { default: 'member' } };
-    PERMS.forEach((p) => (o.general[p.key] = (community && communityDefaults?.[p.key]) || permDef(p, community)));
-    CONTENT.forEach((c) => {
-      o.messages[c.key] = INHERIT;
-      o.threads[c.key] = INHERIT;
-    });
-    return o;
+    const rows = PERMS.map((p) => ({ key: p.key, def: permDef(p, community) }));
+    return startingPermissions(rows, community ? { general: communityDefaults } : groupDefaults);
   }
 
   const mask = (icon: string) => `var(--icon-${icon}) center/contain no-repeat`;
@@ -176,6 +174,9 @@
     /** Create it. The dialog closes when this resolves; a rejection keeps it open with an error. */
     /** Communities: the host's default general permissions, in place of the built-in ones (which are all admin). */
     communityDefaults?: Record<string, GroupRole>;
+    /** Groups and channels: the host's default permissions (general, message and thread roles), in place of the
+     *  built-in ones, so a new one starts at what its settings later count changes against. */
+    groupDefaults?: GroupSettings['permissions'];
     onCreate?: (group: CreateGroupResult) => Promise<unknown> | void;
     onCancel?: () => void;
   }
@@ -199,6 +200,7 @@
     languages: languagesProp,
     defaultLanguage = 'en',
     communityDefaults,
+    groupDefaults,
     onCreate,
     onCancel,
   }: Props = $props();
@@ -250,15 +252,8 @@
   let chanEditValue = $state('');
   let chanMenu = $state<number | null>(null);
   let chanTried = $state(false);
-  // without the host's list, the library's; codes are what reach the host
-  const languageList = $derived<{ code: string; label: string; flag?: string }[]>(languagesProp?.length ? languagesProp : LANGUAGES);
-  const flagOf = (l: { code: string; flag?: string }) => l.flag ?? languageFlag(l.code);
+  // a community's language, by code (LanguageSelect)
   let lang = $state(untrack(() => defaultLanguage));
-  const langPicked = $derived(languageList.find((l) => l.code === lang));
-  const langLabel = $derived(langPicked?.label ?? lang);
-  const langFlag = $derived(langPicked ? flagOf(langPicked) : languageFlag(lang));
-  let langOpen = $state(false);
-  let langQuery = $state('');
   // every kind starts private, as the hints say
   let publicOn = $state(false);
   let disappearOn = $state(false);
@@ -356,11 +351,18 @@
   const gatesOk = $derived(gates?.complete !== false);
   const gatesBad = $derived(!gatesOk && submitted);
   const permList = $derived(PERMS.filter((x) => (!x.only || x.only === kind) && !(isComm && x.notCommunity)));
-  const generalChanged = $derived(permList.filter((p) => perms.general[p.key] !== ((isComm && communityDefaults?.[p.key]) || permDef(p, isComm))).length);
-  const msgExceptions = $derived(CONTENT.filter((c) => perms.messages[c.key] !== INHERIT).length);
-  const thrExceptions = $derived(CONTENT.filter((c) => perms.threads[c.key] !== INHERIT).length);
-  const msgChanged = $derived(generalChanged + msgExceptions + (perms.messages.default !== 'member' ? 1 : 0));
-  const permsChanged = $derived(msgChanged + (threadsOverride ? 1 + (perms.threads.default !== 'member' ? 1 : 0) + thrExceptions : 0));
+  // counted against what it started with (lib/groupPermissions, as GroupSettingsDialog counts)
+  const startedWith = $derived(defaultPerms(isComm));
+  const changed = $derived(
+    changedPermissions(
+      { general: perms.general, messages: perms.messages, threads: threadsOverride ? perms.threads : null },
+      { general: startedWith.general, messages: startedWith.messages, threads: null },
+      permList.map((p) => p.key),
+    ),
+  );
+  const generalChanged = $derived(changed.general);
+  const msgChanged = $derived(changed.general + changed.messages);
+  const permsChanged = $derived(msgChanged + changed.threads);
 
   // disclosure: Basic is the first tabs. It opens revealed if anything advanced already has a value,
   // and reveals itself when the group is made public — that is exactly when gates stop being exotic
@@ -454,8 +456,6 @@
       },
     },
   ];
-
-  const languages = $derived(languageList.filter((l) => !langQuery.trim() || l.label.toLowerCase().includes(langQuery.trim().toLowerCase())));
 
   // the details tab's switches differ per kind
   type Switch = { title: string; hint: string; on: boolean; set: (v: boolean) => void; disabled?: boolean; locked?: boolean; timed?: boolean };
@@ -831,49 +831,7 @@
               </div>
 
               {#if isComm}
-                <div class="field-block language">
-                  <span class="field-label">{t(CG + 'language')}</span>
-                  <div
-                    class="input-box select"
-                    class:open={langOpen}
-                    onclick={() => {
-                      langOpen = !langOpen;
-                      langQuery = '';
-                    }}
-                    role="button"
-                    tabindex="0"
-                  >
-                    <span class="lang-flag" aria-hidden="true">{langFlag}</span>
-                    <span class="select-value">{langLabel}</span>
-                    <span class="select-chevron" class:open={langOpen}></span>
-                  </div>
-                  <span class="hint">{t(CG + 'languageHint')}</span>
-                  {#if langOpen}
-                    <div class="catcher" onclick={() => (langOpen = false)} role="presentation"></div>
-                    <div class="dropdown">
-                      <div class="cell flex-none"><Field placeholder={t(CG + 'searchLanguages')} value={langQuery} onInput={(e) => (langQuery = e.currentTarget.value)} onClear={() => (langQuery = '')} showShortcut={false} /></div>
-                      <div class="dropdown-list">
-                        {#each languages as l (l.code)}
-                          <div
-                            class="option"
-                            class:selected={l.code === lang}
-                            onclick={() => {
-                              lang = l.code;
-                              langOpen = false;
-                            }}
-                            tabindex="0"
-                            role="option"
-                            aria-selected={l.code === lang}
-                          >
-                            <span class="option-flag" aria-hidden="true">{flagOf(l)}</span>
-                            <span class="option-label">{l.label}</span>
-                            <span class="option-check"></span>
-                          </div>
-                        {/each}
-                      </div>
-                    </div>
-                  {/if}
-                </div>
+                <LanguageSelect value={lang} languages={languagesProp} onChange={(code) => (lang = code)} />
               {/if}
 
               {#if isEmb}
@@ -1242,7 +1200,7 @@
             <div class="cell" class:hidden={isComm}>
               <SegmentedTabs
                 labels={[CG + 'permissions.general', CG + 'permissions.messages', CG + 'permissions.threads']}
-                counts={[generalChanged || null, msgExceptions || null, threadsOverride ? thrExceptions || null : null]}
+                counts={[generalChanged || null, changed.messages || null, changed.threads || null]}
                 selectedIndex={permSub}
                 dotIndexes={[]}
                 onSelect={(i) => {
@@ -1307,7 +1265,7 @@
             {/if}
 
             {#if permSub === 2 && !threadsOverride}
-              <div class="inherited">
+              <div class="threads-follow">
                 <span class="inherited-title">{t(CG + 'permissions.inheritedTitle')}</span>
                 <span class="inherited-hint">{t(CG + 'permissions.inheritedHint')}</span>
               </div>
@@ -1376,7 +1334,12 @@
       inset 0 0 0 1px var(--line-2),
       var(--shadow-modal);
     overflow: hidden;
-    animation: oc-dlg-in var(--duration-slow) var(--ease-out) both;
+    // not kept once it has played: a transform left on the card makes it the box its fixed popovers (the role
+    // picker, the language list) are placed in, offset by the card's position and clipped by it
+    animation: oc-dlg-in var(--duration-slow) var(--ease-out) backwards;
+    // its own stacking context, which the kept transform used to give it: its layers (Manage's discard confirm) stay
+    // above its pages' (z 70) without a transform
+    isolation: isolate;
   }
 
   .root.closing {
@@ -1734,8 +1697,9 @@
     cursor: pointer;
   }
 
+  // the overlay over the button's own surface: on its own it's see-through, over the photo
   .photo-pick:hover {
-    background: var(--overlay-2);
+    background: linear-gradient(var(--overlay-2), var(--overlay-2)), var(--surface-2);
   }
 
   .photo-text {
@@ -1784,22 +1748,6 @@
     flex-direction: column;
     gap: var(--space-8);
     min-width: 0;
-  }
-
-  .lang-flag {
-    flex: none;
-    font: 400 19px/1 var(--font-sans);
-  }
-
-  .option-flag {
-    flex: none;
-    width: 22px;
-    text-align: center;
-    font: 400 17px/1 var(--font-sans);
-  }
-
-  .field-block.language {
-    position: relative;
   }
 
   .field-label-row {
@@ -1896,109 +1844,10 @@
     color: var(--status-danger);
   }
 
-  .select {
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .select.open {
-    box-shadow: inset 0 0 0 1px var(--accent);
-  }
-
-  .select-value {
-    flex: 1;
-    min-width: 0;
-    font: var(--weight-semibold) var(--text-base) / 1.3 var(--font-sans);
-    color: var(--ink);
-  }
-
-  .select-chevron {
-    flex: none;
-    width: 16px;
-    height: 16px;
-    background: var(--ink-3);
-    mask: var(--icon-chevron-down) center/contain no-repeat;
-  }
-
-  .select-chevron.open {
-    transform: rotate(180deg);
-  }
-
   .catcher {
     position: fixed;
     inset: 0;
     z-index: 19;
-  }
-
-  .dropdown {
-    position: absolute;
-    inset-inline: 0;
-    top: 84px;
-    z-index: 20;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-6);
-    max-height: 300px;
-    padding: var(--space-8);
-    box-sizing: border-box;
-    border-radius: var(--radius-lg);
-    background: var(--surface-2);
-    box-shadow:
-      inset 0 0 0 1px var(--line-2),
-      var(--shadow-panel);
-  }
-
-  .dropdown-list {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .option {
-    display: flex;
-    align-items: center;
-    gap: var(--space-10);
-    min-height: 40px;
-    padding: 0 var(--space-12);
-    border-radius: var(--radius-sm);
-    background: transparent;
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .option.selected {
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
-  }
-
-  .option:hover {
-    background: var(--overlay-1);
-  }
-
-  .option-label {
-    flex: 1;
-    min-width: 0;
-    font: var(--weight-medium) var(--text-md) / 1 var(--font-sans);
-    color: var(--ink);
-  }
-
-  .selected .option-label {
-    color: var(--accent-bright);
-  }
-
-  .option-check {
-    flex: none;
-    width: 15px;
-    height: 15px;
-    background: var(--accent);
-    mask: var(--icon-check) center/contain no-repeat;
-    opacity: 0;
-  }
-
-  .selected .option-check {
-    opacity: 1;
   }
 
   .list-block {
@@ -2703,7 +2552,8 @@
     mask: var(--icon-chevron-down) center/contain no-repeat;
   }
 
-  .inherited {
+  // not `.inherited`: that is also the tone of a permission pill that follows the default
+  .threads-follow {
     display: flex;
     flex-direction: column;
     align-items: center;

@@ -37,7 +37,11 @@
     import { gateAssets } from "../access/gates.adapter";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
     import { invitePerson } from "./group.adapter";
-    import { candidateFromCreate, createGatesProblem } from "./settings.adapter";
+    import {
+        candidateFromCreate,
+        createGatesProblem,
+        defaultPermissionsValue,
+    } from "./settings.adapter";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "new_channel" }>> = $props();
 
@@ -142,6 +146,7 @@
         isDiamond={$isDiamondStore}
         onUpgrade={() => publish("upgrade")}
         {...assets}
+        groupDefaults={defaultPermissionsValue("channel")}
         {checkName}
         onCreate={create}
         onCancel={onClose}
