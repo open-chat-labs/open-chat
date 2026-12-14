@@ -31,23 +31,45 @@ export type RulesAcceptedAtSend = {
     rules: VersionedRules | undefined;
     accepted: boolean;
     acceptedVersion: number | undefined;
+    /** Whether `accepted` was synced at least as late as `rules` (`syncedSinceRules`). */
+    synced?: boolean;
 };
 
 /**
+ * Whether a chat's (or community's) summary, which says whether its rules are accepted, is at least
+ * as recent as its details, which hold the rules. The summary was taken after every change up to its
+ * `lastUpdated`, so if that reaches the details' timestamp, it's of these rules, or newer ones, that
+ * it says they're accepted.
+ */
+export function syncedSinceRules(
+    summary: { lastUpdated: bigint } | undefined,
+    details: { timestamp: bigint } | undefined,
+): boolean {
+    return (
+        summary !== undefined && details !== undefined && summary.lastUpdated >= details.timestamp
+    );
+}
+
+/**
  * Whether these rules are accepted as they are now. The chat's (or community's) membership says
- * whether they are, but for a while it can say so of a version the owner has since replaced: after
- * a send that carried them the client marks them accepted itself for a minute (until the chat's
- * sync says so), and that mark stood over the sync's word that a new version needs accepting, so
- * the next send went without asking and was refused (#10900). A version accepted in this session
- * older than the rules' current one isn't the one to accept, whatever the membership says.
+ * whether they are, but it comes with the summary and the rules with the details, each loaded on
+ * its own. Details newer than the summary can hold a new version while the membership still says
+ * the one accepted in this session is accepted: that one isn't enough (#10900). Once the summary has
+ * caught up the membership is right, even if the new version was accepted on another device (#10954).
  */
 export function rulesAcceptedNow(r: RulesAcceptedAtSend): boolean {
     if (!r.accepted) return false;
     return (
         r.rules === undefined ||
         r.acceptedVersion === undefined ||
+        r.synced === true ||
         r.acceptedVersion >= r.rules.version
     );
+}
+
+/** Whether the rules' current version is one the user accepted in this session. */
+export function acceptedInSession(r: RulesAcceptedAtSend): boolean {
+    return r.acceptedVersion !== undefined && r.acceptedVersion === r.rules?.version;
 }
 
 /** Whether a send needs rules accepted first: either set enabled and not accepted as it is now. */
@@ -69,7 +91,7 @@ export function rulesAcceptedEarlier(
 ): AcceptedRules | undefined {
     const toAccept = [chat, community].filter(stillToAccept);
     if (toAccept.length === 0) return undefined;
-    if (toAccept.some((r) => r.acceptedVersion !== r.rules?.version)) return undefined;
+    if (!toAccept.every(acceptedInSession)) return undefined;
     return {
         chat: chat.rules?.enabled ? chat.rules.version : undefined,
         community: community.rules?.enabled ? community.rules.version : undefined,

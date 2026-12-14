@@ -3,6 +3,7 @@ import {
     composerText,
     confirmDelete,
     editMessage,
+    expectConfirmed,
     expectMessage,
     forwardTo,
     messageAction,
@@ -190,6 +191,8 @@ async function groupWithRulesAccepted(users: Users, first: string) {
 
     await sendText(member, first);
     await answerRules(member, "Be kind.", "accept");
+    // the owner can see it before it's delivered, and new rules saved then would have it refused
+    await expectConfirmed(member, first);
     await expectMessage(owner, first);
     return { owner, member, groupId };
 }
