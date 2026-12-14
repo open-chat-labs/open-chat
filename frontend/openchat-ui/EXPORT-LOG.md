@@ -1923,3 +1923,9 @@
 - `lib/rulesDraft.ts`: new, when the form takes newer rules.
 - Used by the app: the web's Manage.
 - Not in the design export: to take back to it.
+
+## 2026-12-14 — WalletSend: a Solana or EVM send doesn't say it takes seconds (#11108), by hand
+- `WalletSend`: while a send runs, the receipt says "It usually arrives within a few seconds" only for one to a person or on an ICP ledger. Bitcoin keeps its own line. Any other network goes through a minter and has no line. No prop changes.
+- `lib/wallet.ts`: `sendingNote`, the line a network gets.
+- Used by the app: the web's wallet.
+- Not in the design export: to take back to it.
