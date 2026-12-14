@@ -6,7 +6,7 @@ import {
     type ProposalVoteOutcome,
 } from "@client";
 import { describe, expect, test, vi } from "vitest";
-import { proposalPage, proposalVoteResult, voteOnProposal } from "./proposalVote";
+import { proposalPage, proposalPayload, proposalVoteResult, voteOnProposal } from "./proposalVote";
 
 const content = (kind: "nns" | "sns") =>
     ({
@@ -89,6 +89,25 @@ describe("a proposal's page", () => {
         );
         expect(proposalPage(client, content("sns"))).toBe(
             "https://dashboard.internetcomputer.org/sns/root/proposal/5",
+        );
+    });
+});
+
+describe("a proposal's payload", () => {
+    const withPayload = (payloadTextRendering: string | undefined) =>
+        ({ proposal: { payloadTextRendering } }) as ProposalContent;
+
+    test("is left out when missing, empty or a motion's bare template", () => {
+        expect(proposalPayload(withPayload(undefined))).toBeUndefined();
+        expect(proposalPayload(withPayload(""))).toBeUndefined();
+        expect(
+            proposalPayload(withPayload("# Motion Proposal:\n## Motion Text:\n\n")),
+        ).toBeUndefined();
+    });
+
+    test("is shown when it says anything", () => {
+        expect(proposalPayload(withPayload("## Upgrade\nwasm hash abc"))).toBe(
+            "## Upgrade\nwasm hash abc",
         );
     });
 });

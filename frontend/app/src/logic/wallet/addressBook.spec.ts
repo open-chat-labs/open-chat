@@ -1,5 +1,7 @@
-import { describe, expect, test } from "vitest";
+import { ErrorCode, type NamedAccount, type SaveCryptoAccountResponse } from "@client";
+import { describe, expect, test, vi } from "vitest";
 import {
+    addRecipient,
     checkRecipientAddress,
     checkRecipientName,
     recipientAddressError,
@@ -84,5 +86,71 @@ describe("adding a recipient", () => {
         expect(
             recipientToAdd(draft("2vxsx-fae", "exchange"), saved, isUserIdAccount),
         ).toBeUndefined();
+    });
+});
+
+describe("saving a recipient", () => {
+    const address = "So11111111111111111111111111111111111111112";
+
+    function setup(...answers: SaveCryptoAccountResponse[]) {
+        const saveCryptoAccount = vi.fn(
+            async (_account: NamedAccount): Promise<SaveCryptoAccountResponse> =>
+                answers.shift() ?? { kind: "success" },
+        );
+        return {
+            saveCryptoAccount,
+            client: {
+                loadSavedCryptoAccounts: async (): Promise<NamedAccount[] | undefined> => saved,
+                saveCryptoAccount,
+                isAccountOfMultiUserCanisterUserId: isUserIdAccount,
+            },
+        };
+    }
+
+    test("#10825 invariant 3: it's saved as it was sent to, and a failed save can be tried again", async () => {
+        // the connection failed, then it was refused for something other than its name
+        const { client, saveCryptoAccount } = setup(
+            { kind: "failure" },
+            { kind: "error", code: ErrorCode.InitiatorSuspended, message: undefined },
+        );
+        const draft = { name: " Mine ", address: ` ${address} ` };
+        const saveFailed = { kind: "failed", reason: { key: "addressBook.saveFailed" } };
+        expect(await addRecipient(client, draft)).toMatchObject(saveFailed);
+        expect(await addRecipient(client, draft)).toMatchObject(saveFailed);
+        const account = { name: "Mine", account: address };
+        expect(await addRecipient(client, draft)).toEqual({ kind: "saved", account });
+        expect(saveCryptoAccount.mock.calls).toEqual([[account], [account], [account]]);
+    });
+
+    test("a taken name says so, whether this device knows of it or only the canister does", async () => {
+        const taken = { kind: "failed", reason: { key: "addressBook.nameTaken" } };
+        const { client, saveCryptoAccount } = setup({
+            kind: "error",
+            code: ErrorCode.NameTaken,
+            message: undefined,
+        });
+        expect(await addRecipient(client, { name: "exchange", address })).toMatchObject(taken);
+        expect(saveCryptoAccount).not.toHaveBeenCalled();
+        expect(await addRecipient(client, { name: "Mine", address })).toMatchObject(taken);
+    });
+
+    test("#11058 invariant 2: an address already saved isn't saved again, which would rename it", async () => {
+        const { client, saveCryptoAccount } = setup();
+        const draft = { name: "Mine", address: saved[0].account };
+        expect(await addRecipient(client, draft)).toMatchObject({
+            kind: "failed",
+            reason: { key: "addressBook.alreadySaved" },
+        });
+        expect(saveCryptoAccount).not.toHaveBeenCalled();
+    });
+
+    test("#11058 invariant 2: nothing is saved when the address book doesn't load", async () => {
+        const { client, saveCryptoAccount } = setup();
+        client.loadSavedCryptoAccounts = async () => undefined;
+        expect(await addRecipient(client, { name: "Mine", address })).toMatchObject({
+            kind: "failed",
+            reason: { key: "addressBook.saveFailed" },
+        });
+        expect(saveCryptoAccount).not.toHaveBeenCalled();
     });
 });

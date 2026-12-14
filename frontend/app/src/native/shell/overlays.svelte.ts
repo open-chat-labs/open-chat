@@ -58,6 +58,23 @@ export function useOverlay(
 }
 
 /**
+ * As `useOverlay`, for a sheet in a part of the screen that can go while it's open (the composer,
+ * when the chat is blocked): it closes as that part goes, so it can't take a back press unseen, nor
+ * come back with that part.
+ */
+export function useOverlayIn(
+    overlays: Overlays,
+    partShown: () => boolean,
+    isOpen: () => boolean,
+    close: () => void,
+): void {
+    useOverlay(overlays, isOpen, close);
+    $effect(() => {
+        if (isOpen() && !partShown()) untrack(close);
+    });
+}
+
+/**
  * For kit rows that keep their menu inside (SettingsValue's `onMenuChange`): the callback to hand
  * them, which keeps the open menu's close registered while it's open. One for a page's rows, as
  * only one menu is open at a time. Call it while a component initialises.

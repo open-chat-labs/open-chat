@@ -42,8 +42,8 @@ export function threadReplyEvents(
 /**
  * Whether the reader follows the thread: as its root's thread summary says, which a follow or an
  * unfollow updates at once (`followThread`), else as the chat's followed threads say
- * (`threadsFollowedByMeStore`, which only changes with the next sync) for a thread with no summary
- * yet.
+ * (`threadsFollowedByMeStore`, which a follow only changes with the next sync) for a thread with no
+ * summary yet.
  */
 export function followsThread(
     root: Pick<Message, "messageIndex" | "thread">,

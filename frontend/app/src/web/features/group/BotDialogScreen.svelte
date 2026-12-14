@@ -25,7 +25,7 @@
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
-    import { botPermissions, commandNeeds, grantedFromDialog, grantedKeys } from "./bot.adapter";
+    import { botPermissions, commandNeeds, grantedFromDialog, grantedKeys } from "@src/logic/bots/botPermissions";
     import { swatchFor } from "@src/logic/swatch";
     import { navigate } from "@src/utils/navigation";
 
@@ -118,7 +118,7 @@
     // messages (#10721)
     function close() {
         if (location.kind === "direct_chat" && installed === undefined) {
-            client.removeChat({ kind: "direct_chat", userId: bot.id });
+            client.removePreviewedChat({ kind: "direct_chat", userId: bot.id });
             navigate(routeForScope($chatListScopeStore));
         }
         onClose();
@@ -137,6 +137,7 @@
     permissions={permissions.permissions}
     groupName={place}
     {installLabel}
+    initialStep={dialog.step}
     installed={installed !== undefined}
     {canManage}
     onInstall={save}

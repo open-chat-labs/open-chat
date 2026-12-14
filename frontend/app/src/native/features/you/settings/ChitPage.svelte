@@ -2,7 +2,7 @@
      off, and with it on, achievement alerts and hiding the CHIT button once today's claim is made;
      with it off, what that means. The same settings as the web's profile and the old UIs keep, in
      this browser (disableChit, chitPopup, hideChitIcon). The design's daily puzzle choice (Hidden /
-     Show / Show + remind) isn't a setting the app has yet (GAPS.md). -->
+     Show / Show + remind) isn't a setting the app has yet (#10986). -->
 <script lang="ts">
     import { chitStateStore } from "@client";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";

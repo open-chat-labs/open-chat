@@ -1160,8 +1160,8 @@ function pollMessage(
  * ends (`minYesPercentageOfTotal`) and to pass at once (`minYesPercentageOfExercised`), how long
  * voting has left, and the reader's vote (cast this session, else the proposal's own). Adopt and
  * Reject until its deadline, whatever its outcome (`proposalVoting`), while the reader hasn't voted
- * and the chat isn't read-only, as the old cards. Its summary and payload are on its page
- * (Proposal details), not on the card.
+ * and the chat isn't read-only, as the old cards. Its summary and payload open from the card (Read
+ * summary, the screen's dialog or sheet), and in full on its page (Proposal details).
  */
 function proposalMessage(
     msg: Message,
@@ -1309,9 +1309,10 @@ function swapMessage(
     const zero = leg(token0, content.token0Amount);
     const one = leg(token1, content.token1Amount);
     const status = content.status.kind;
+    const expiresIn = swapTimeLeft(content, ctx.now);
     const state =
         status === "p2p_swap_open"
-            ? ctx.now < Number(content.expiresAt)
+            ? expiresIn !== ""
                 ? "open"
                 : "expired"
             : status === "p2p_swap_cancelled"
@@ -1331,12 +1332,25 @@ function swapMessage(
         give: mine ? zero : one,
         get: mine ? one : zero,
         state,
-        expiresIn: state === "open" ? timeLeft(Number(content.expiresAt) - ctx.now) : "",
+        expiresIn,
         doneText: ctx.text(i18nKey(doneKey)),
         caption: content.caption ?? "",
         canAct: (canAccept || canCancel) && !sending,
         sending,
     };
+}
+
+/**
+ * How long an open swap offer has left ("3d", "5h", "12m"; "" once it's run out or is no longer
+ * open). Rows key on it (`RowCache`) and the conversation's clock ticks while it runs
+ * (`nextClockTick`), so its countdown keeps up and Accept and Cancel go as it runs out.
+ */
+export function swapTimeLeft(
+    content: Pick<P2PSwapContent, "status" | "expiresAt">,
+    now: number,
+): string {
+    const left = Number(content.expiresAt) - now;
+    return content.status.kind === "p2p_swap_open" && left > 0 ? timeLeft(left) : "";
 }
 
 /** A swap offer still being sent, as it will land: open, for as long as it was given from now. */
@@ -1372,8 +1386,9 @@ export const PROPOSAL_CLOCK_MS = 60_000;
 
 /**
  * How long until a conversation's rows' context is next made again (ms), for its cards' clocks:
- * every minute (`PROPOSAL_CLOCK_MS`) in a proposals chat or while one of its prizes runs, and
- * sooner when a prize ends sooner, so Claim goes as it ends; none while nothing counts down.
+ * every minute (`PROPOSAL_CLOCK_MS`) in a proposals chat or while one of its prizes or open swap
+ * offers runs, and sooner when one ends sooner, so Claim or Accept goes as it ends; none while
+ * nothing counts down.
  */
 export function nextClockTick(
     chat: ChatSummary | undefined,
@@ -1383,12 +1398,23 @@ export function nextClockTick(
     let next = hasProposals(chat) ? PROPOSAL_CLOCK_MS : undefined;
     for (const evt of events) {
         if (evt.event.kind !== "message") continue;
-        const content = evt.event.content;
-        if (content.kind !== "prize_content" && content.kind !== "prize_content_initial") continue;
-        const left = Number(content.endDate) - now;
+        const end = countsDownTo(evt.event.content);
+        if (end === undefined) continue;
+        const left = Number(end) - now;
         if (left > 0) next = Math.min(next ?? PROPOSAL_CLOCK_MS, left);
     }
     return next;
+}
+
+/** When a prize ends, or an open swap offer runs out. */
+function countsDownTo(content: MessageContent): bigint | undefined {
+    switch (content.kind) {
+        case "prize_content":
+        case "prize_content_initial":
+            return content.endDate;
+        case "p2p_swap_content":
+            return content.status.kind === "p2p_swap_open" ? content.expiresAt : undefined;
+    }
 }
 
 /** Whether a chat is a proposals chat, whose cards count down to their deadlines (`proposalVoting`). */

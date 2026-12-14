@@ -15,6 +15,7 @@
 <script lang="ts">
   import { onDestroy, onMount, untrack } from 'svelte';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
+  import { OPEN_FOCUS_MS, openFocus } from '../../lib/behaviours/openFocus';
   import Button from '../../lib/components/Button.svelte';
   import IconButton from '../../lib/components/IconButton.svelte';
   import PollMessage from '../../lib/components/PollMessage.svelte';
@@ -168,12 +169,11 @@
       vw = window.innerWidth;
     };
     window.addEventListener('resize', resize);
-    const focusTimer = setTimeout(() => {
-      resize();
-      box.querySelector('textarea')?.focus();
-    }, 60);
+    const sizeTimer = setTimeout(resize, OPEN_FOCUS_MS);
+    const cancelFocus = openFocus(() => box?.querySelector('textarea'));
     return () => {
-      clearTimeout(focusTimer);
+      clearTimeout(sizeTimer);
+      cancelFocus();
       window.removeEventListener('resize', resize);
     };
   });

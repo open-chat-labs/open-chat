@@ -1,0 +1,166 @@
+import {
+    chatIdentifierToString,
+    type AcceptedRules,
+    type ChatIdentifier,
+    type VersionedRules,
+} from "@shared";
+import type { RulesRefusal } from "./rulesRefusal";
+
+// The versions of a chat's rules (and its community's) the user has accepted in this session
+// (`rulesAcceptedInSessionStore`). A chat's membership says the rules are accepted only once a send
+// carrying them has gone and the chat's next sync brings it, so a send in the meantime (a second
+// message while the first is on its way) found them still to be accepted and asked again (#10899).
+// It carries the versions accepted already instead, as the first send did. A newer version than
+// the one accepted is still asked about, and leaving or joining again starts afresh.
+
+/**
+ * The versions of the rules accepted in this session: each chat's (by chatIdentifierToString), and
+ * each community's (by its id), which covers all of its channels.
+ */
+export type RulesAcceptedInSession = {
+    chats: ReadonlyMap<string, number>;
+    communities: ReadonlyMap<string, number>;
+};
+
+export function noRulesAccepted(): RulesAcceptedInSession {
+    return { chats: new Map(), communities: new Map() };
+}
+
+/** One set of rules as a send finds them, and the version of them accepted in this session. */
+export type RulesAcceptedAtSend = {
+    rules: VersionedRules | undefined;
+    accepted: boolean;
+    acceptedVersion: number | undefined;
+};
+
+/**
+ * What a send accepts because the user accepted these rules in this session: the version of each
+ * set that's enabled, as the pre-send prompt's acceptance has, if every set still to be accepted is
+ * one accepted in this session at its current version. Otherwise none, and the user is asked.
+ */
+export function rulesAcceptedEarlier(
+    chat: RulesAcceptedAtSend,
+    community: RulesAcceptedAtSend,
+): AcceptedRules | undefined {
+    const toAccept = [chat, community].filter((r) => (r.rules?.enabled ?? false) && !r.accepted);
+    if (toAccept.length === 0) return undefined;
+    if (toAccept.some((r) => r.acceptedVersion !== r.rules?.version)) return undefined;
+    return {
+        chat: chat.rules?.enabled ? chat.rules.version : undefined,
+        community: community.rules?.enabled ? community.rules.version : undefined,
+    };
+}
+
+/**
+ * The versions of the rules of `chatId` (and of its community, a channel's) accepted in this
+ * session, as a send carries them.
+ */
+export function rulesAcceptedFor(
+    state: RulesAcceptedInSession,
+    chatId: ChatIdentifier,
+): AcceptedRules {
+    const communityId = communityIdOf(chatId);
+    return {
+        chat: state.chats.get(chatIdentifierToString(chatId)),
+        community: communityId === undefined ? undefined : state.communities.get(communityId),
+    };
+}
+
+/**
+ * The rules a send to `chatId` carries, accepted: the chat's, and its community's (a channel's).
+ * The latest version accepted is kept: a queued message going with the version accepted when it
+ * was written doesn't take the place of a newer one accepted since.
+ */
+export function withRulesAccepted(
+    state: RulesAcceptedInSession,
+    chatId: ChatIdentifier,
+    accepted: AcceptedRules,
+): RulesAcceptedInSession {
+    const communityId = communityIdOf(chatId);
+    return {
+        chats: withLatest(state.chats, chatIdentifierToString(chatId), accepted.chat),
+        communities:
+            communityId === undefined
+                ? state.communities
+                : withLatest(state.communities, communityId, accepted.community),
+    };
+}
+
+/**
+ * A send to `chatId` was refused for the rules (`refusal`): the version it carried, or (carrying
+ * none) the one recorded as it started, is no longer the one to accept, so it's forgotten. A newer
+ * version accepted since stays.
+ */
+export function withoutRefusedRules(
+    state: RulesAcceptedInSession,
+    refusal: RulesRefusal,
+    chatId: ChatIdentifier,
+    refused: AcceptedRules,
+): RulesAcceptedInSession {
+    switch (refusal) {
+        case "chat": {
+            const chats = withoutVersion(state.chats, chatIdentifierToString(chatId), refused.chat);
+            return chats === state.chats ? state : { ...state, chats };
+        }
+        case "community": {
+            const communityId = communityIdOf(chatId);
+            if (communityId === undefined) return state;
+            const communities = withoutVersion(state.communities, communityId, refused.community);
+            return communities === state.communities ? state : { ...state, communities };
+        }
+    }
+}
+
+/** The user left (or joins again) a group or channel: its rules are asked for afresh. */
+export function withoutChat(
+    state: RulesAcceptedInSession,
+    chatId: ChatIdentifier,
+): RulesAcceptedInSession {
+    const key = chatIdentifierToString(chatId);
+    if (!state.chats.has(key)) return state;
+    const chats = new Map(state.chats);
+    chats.delete(key);
+    return { ...state, chats };
+}
+
+/**
+ * The user left (or joins again) a community: its rules, and those of its channels, are asked for
+ * afresh.
+ */
+export function withoutCommunity(
+    state: RulesAcceptedInSession,
+    communityId: string,
+): RulesAcceptedInSession {
+    // a channel's key (chatIdentifierToString) is its community's id, "_" and the channel's
+    const prefix = `${communityId}_`;
+    const chats = new Map([...state.chats].filter(([key]) => !key.startsWith(prefix)));
+    const communities = new Map(state.communities);
+    communities.delete(communityId);
+    return { chats, communities };
+}
+
+function withLatest(
+    versions: ReadonlyMap<string, number>,
+    key: string,
+    version: number | undefined,
+): ReadonlyMap<string, number> {
+    if (version === undefined) return versions;
+    const kept = versions.get(key);
+    if (kept !== undefined && kept >= version) return versions;
+    return new Map(versions).set(key, version);
+}
+
+function withoutVersion(
+    versions: ReadonlyMap<string, number>,
+    key: string,
+    version: number | undefined,
+): ReadonlyMap<string, number> {
+    if (version === undefined || versions.get(key) !== version) return versions;
+    const without = new Map(versions);
+    without.delete(key);
+    return without;
+}
+
+function communityIdOf(chatId: ChatIdentifier): string | undefined {
+    return chatId.kind === "channel" ? chatId.communityId : undefined;
+}

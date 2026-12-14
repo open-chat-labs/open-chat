@@ -7,7 +7,7 @@
      device (`communityFiltersStore`), which a URL without `lang` opens on. The results and their
      scroll position outlive the screen (`communitySearchState`): coming back shows them again, and
      searches only when there are none or they answer another query. Featured and Popular are cut
-     from the one ranking the backend has, so a change of sort asks for nothing (GAPS.md). A
+     from the one ranking the backend has, so a change of sort asks for nothing (#11008). A
      community the viewer hasn't joined opens as a preview, whose cancel comes back here. A guest's
      Create community carries on after signing in in AppScreen, wherever they are by then. -->
 <script lang="ts">

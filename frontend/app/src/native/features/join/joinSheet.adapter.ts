@@ -70,6 +70,8 @@ export type SheetRow = {
     confirmable: boolean;
     /** Diamond isn't met: the row offers Get Diamond. */
     getDiamond: boolean;
+    /** short: the token to top up, for the row's Receive. */
+    receive?: { ledger: string; symbol: string };
     /** pay: what Join pays, for its label. */
     payment?: { amount: string; symbol: string };
 };
@@ -78,6 +80,7 @@ function tokenRow(
     leaf: Extract<EvaluatedLeafGate, { kind: "payment_gate" | "token_balance_gate" }>,
     token: EnhancedTokenDetails,
     shortfalls: ReadonlyMap<number, bigint>,
+    store: boolean,
 ): SheetRow {
     const pay = leaf.kind === "payment_gate";
     const needed = pay ? leaf.amount : leaf.minBalance;
@@ -106,6 +109,10 @@ function tokenRow(
         icon: pay ? "wallet" : "coins",
         confirmable: false,
         getDiamond: false,
+        receive:
+            state === "short" && !store
+                ? { ledger: leaf.ledgerCanister, symbol: token.symbol }
+                : undefined,
         payment: pay ? values : undefined,
     };
 }
@@ -115,8 +122,8 @@ function tokenRow(
  * payment or balance is short when it's in `shortfalls` (GateEvaluation's: the payments on a
  * ledger counted together, and a balance after them). A requirement the backend refused the join
  * for (the leaf's `refused`) isn't met, saying so. A store build (`appStoreBuild`) moves no crypto and sells no
- * Diamond, as v2's store build: a payment can't be met in it, and a Diamond row doesn't offer Get
- * Diamond.
+ * Diamond, as v2's store build: a payment can't be met in it, a Diamond row doesn't offer Get
+ * Diamond, and a balance that's short doesn't offer Receive.
  */
 export function sheetRows(
     leaves: EvaluatedLeafGate[],
@@ -141,7 +148,7 @@ export function sheetRows(
             // falls through
             case "token_balance_gate": {
                 const token = tokens.get(leaf.ledgerCanister);
-                if (token !== undefined) return tokenRow(leaf, token, shortfalls);
+                if (token !== undefined) return tokenRow(leaf, token, shortfalls, store);
                 break;
             }
             case "neuron_gate": {
@@ -186,8 +193,8 @@ export function sheetRows(
                 };
             }
         }
-        // a requirement only the app can check (CHIT, a credential …), or a payment on a ledger
-        // the registry doesn't carry, which is offered no payment
+        // a requirement only the app can check (CHIT, a referral …), a credential (which can't be
+        // met), or a payment on a ledger the registry doesn't carry, which is offered no payment
         const requirement = otherRequirement(leaf);
         return {
             ...base,

@@ -3166,6 +3166,132 @@ fn creating_a_community_requires_diamond_membership_in_a_multi_user_canister() {
     assert!(community_ids(&initial_state(env, alice, canister_id)).contains(&result.community_id));
 }
 
+// The user's record of a community holds a channel only once something in it is marked read, or the
+// user joined it through the LocalUserIndex. A community's creator has read nothing in its default
+// channel, yet can archive it (#10903).
+#[test]
+fn a_channel_never_read_can_be_archived_and_unarchived() {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        platform_operator,
+        ..
+    } = wrapper.env();
+
+    let local_user_index = client::user_index::happy_path::user_registration_canister(env, canister_ids.user_index);
+    let canister_id =
+        client::user_index::happy_path::create_multi_user_canister(env, *platform_operator, canister_ids, local_user_index);
+    let (alice, alice_id) = create_user(env, canister_ids, local_user_index, canister_id);
+    diamond_membership_payment_received(env, local_user_index, canister_id, alice_id);
+    let response = client::user::create_community(
+        env,
+        alice,
+        canister_id,
+        &multi_user_canister::create_community::Args {
+            is_public: false,
+            name: random_string(),
+            description: random_string(),
+            avatar: None,
+            banner: None,
+            history_visible_to_new_joiners: false,
+            permissions: None,
+            rules: Default::default(),
+            gate_config: None,
+            default_channels: vec!["general".to_string()],
+            default_channel_rules: None,
+            primary_language: "en".to_string(),
+        },
+    );
+    let multi_user_canister::create_community::Response::Success(result) = response else {
+        panic!("{response:?}");
+    };
+    let community_id = result.community_id;
+    let channel_id = client::community::happy_path::summary(env, alice, community_id).channels[0].channel_id;
+    let community_summary = |env: &PocketIc| {
+        initial_state(env, alice, canister_id)
+            .communities
+            .summaries
+            .into_iter()
+            .find(|c| c.community_id == community_id)
+            .unwrap()
+    };
+    assert!(community_summary(env).channels.is_empty());
+
+    let archive_unarchive = |env: &mut PocketIc, to_archive: Vec<Chat>, to_unarchive: Vec<Chat>| {
+        client::user::archive_unarchive_chats(
+            env,
+            alice,
+            canister_id,
+            &multi_user_canister::archive_unarchive_chats::Args {
+                to_archive,
+                to_unarchive,
+            },
+        )
+    };
+    let channel = Chat::Channel(community_id, channel_id);
+    let channel_archived = |updates: multi_user_canister::updates::SuccessResult| {
+        let community = updates
+            .communities
+            .updated
+            .into_iter()
+            .find(|c| c.community_id == community_id)
+            .unwrap();
+        community
+            .channels
+            .into_iter()
+            .find(|c| c.channel_id == channel_id)
+            .unwrap()
+            .archived
+    };
+
+    // Archiving the channel adds it to Alice's record of the community
+    let since = now_millis(env);
+    env.advance_time(Duration::from_millis(1));
+    let response = archive_unarchive(env, vec![channel], Vec::new());
+    assert!(
+        matches!(response, multi_user_canister::archive_unarchive_chats::Response::Success),
+        "{response:?}"
+    );
+    assert_eq!(channel_archived(updates(env, alice, canister_id, since).unwrap()), Some(true));
+    let channels = community_summary(env).channels;
+    assert_eq!(channels.len(), 1);
+    assert!(channels[0].channel_id == channel_id && channels[0].archived);
+
+    // And unarchiving it takes it out of the archive
+    let since = now_millis(env);
+    env.advance_time(Duration::from_millis(1));
+    let response = archive_unarchive(env, Vec::new(), vec![channel]);
+    assert!(
+        matches!(response, multi_user_canister::archive_unarchive_chats::Response::Success),
+        "{response:?}"
+    );
+    assert_eq!(
+        channel_archived(updates(env, alice, canister_id, since).unwrap()),
+        Some(false)
+    );
+    assert!(!community_summary(env).channels[0].archived);
+
+    // Unarchiving a channel the record doesn't hold succeeds without adding it, since it isn't
+    // archived. A channel in a community Alice isn't in is still not found.
+    let since = now_millis(env);
+    env.advance_time(Duration::from_millis(1));
+    let unrecorded = Chat::Channel(community_id, 999u32.into());
+    let response = archive_unarchive(env, Vec::new(), vec![unrecorded]);
+    assert!(
+        matches!(response, multi_user_canister::archive_unarchive_chats::Response::Success),
+        "{response:?}"
+    );
+    assert!(updates(env, alice, canister_id, since).is_none());
+    assert_eq!(community_summary(env).channels.len(), 1);
+    let elsewhere = Chat::Channel(random_principal().into(), channel_id);
+    let response = archive_unarchive(env, vec![elsewhere], Vec::new());
+    assert!(
+        matches!(&response, multi_user_canister::archive_unarchive_chats::Response::Error(e) if e.matches_code(OCErrorCode::NoChange)),
+        "{response:?}"
+    );
+}
+
 #[test]
 fn local_user_index_events_update_the_state_each_user_holds() {
     let mut wrapper = ENV.deref().get();

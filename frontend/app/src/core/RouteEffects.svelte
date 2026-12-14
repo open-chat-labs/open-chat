@@ -6,15 +6,17 @@
      selected (the web selects its default chat), `onRoute` for each route once the chats are in
      and the shared handling hasn't redirected it (the web's ?profile and ?share),
      `onGuestSignIn` when a guest goes to a page that needs an account (the web's guest pass), and
-     `onCommunityNotFound` when the URL's community can't be found (the native page's not found). -->
+     `onCommunityNotFound` and `onChatNotFound` when the URL's community or chat can't be found (the
+     native pages' no access). -->
 <script lang="ts">
     import {
         anonUserStore,
         chatIdentifiersEqual,
+        chatListScopeStore,
         chatsInitialisedStore,
-        communitiesStore,
         communityIdentifiersEqual,
         currentUserChatsLoadedStore,
+        currentUserIdStore,
         messageIndexStore,
         OpenChat,
         routeKindStore,
@@ -28,6 +30,8 @@
         type RouteParams,
     } from "@client";
     import { guestRouteAccess } from "@src/logic/auth/guestPass";
+    import { RouteCommunitySelection } from "@src/logic/communities/selectRouteCommunity";
+    import { RouteChatSelection, type ChatRoute } from "@src/logic/conversation/selectRouteChat";
     import { navigate } from "@src/utils/navigation";
     import { removeQueryStringParam } from "@src/utils/urls";
     import { getContext, untrack } from "svelte";
@@ -37,11 +41,14 @@
         onRoute,
         onGuestSignIn,
         onCommunityNotFound,
+        onChatNotFound,
     }: {
         onPreviewWithoutChat?: () => void;
         // the URL's community isn't the user's and couldn't be looked up (private and not
         // invited, or not there)
         onCommunityNotFound?: (id: CommunityIdentifier) => void;
+        // nor could the URL's chat
+        onChatNotFound?: (id: ChatIdentifier) => void;
         onRoute?: (route: RouteParams) => void;
         // a guest went to a page that needs an account (guestRouteAccess); the URL is still its
         onGuestSignIn?: () => void;
@@ -64,23 +71,28 @@
         });
     });
 
-    // Load the selected community
+    // Load the selected community. One that isn't there is looked up again for the account a guest
+    // makes, as the chat is below
+    const communitySelection = new RouteCommunitySelection();
     $effect(() => {
+        void $currentUserIdStore;
         if ($chatsInitialisedStore && $selectedCommunityIdStore !== undefined) {
             const id = $selectedCommunityIdStore;
             untrack(() => loadCommunity(id));
+        } else {
+            communitySelection.reset();
         }
     });
 
     async function loadCommunity(id: CommunityIdentifier) {
-        const preview = await client.setSelectedCommunity(id);
+        const outcome = await communitySelection.select(client, id);
         // a previewed community's first channel has to be selected by hand
-        if (preview && $selectedChatIdStore === undefined) {
+        if (outcome === "previewed" && $selectedChatIdStore === undefined) {
             onPreviewWithoutChat?.();
         }
         // not the user's, and the lookup found none they may see (the client said so: noAccess,
         // restrictedContent)
-        if (communitiesStore.value.get(id) === undefined) {
+        if (outcome === "not_found") {
             onCommunityNotFound?.(id);
         }
     }
@@ -116,8 +128,14 @@
         }
     });
 
-    // Select the chat the route names
+    // Select the chat the route names. One that isn't there yet is selected again when the client
+    // takes its link out of the favourites, and for the account a guest makes (its chats count as
+    // loaded all along): the chat's id stays the same then
+    const selection = new RouteChatSelection();
+    const inFavourites = $derived($chatListScopeStore.kind === "favourite");
     $effect(() => {
+        void inFavourites;
+        void $currentUserIdStore;
         if (
             $chatsInitialisedStore &&
             $selectedChatIdStore !== undefined &&
@@ -130,14 +148,19 @@
                     route.kind === "selected_channel_route" ||
                     route.kind === "global_chat_selected_route"
                 ) {
-                    const id = $selectedChatIdStore;
-                    if (id !== undefined) {
-                        client.setSelectedChat(id, route.messageIndex, route.threadMessageIndex);
-                    }
+                    void selectChat(route);
                 }
             });
+        } else {
+            selection.reset();
         }
     });
+
+    async function selectChat(route: ChatRoute) {
+        if ((await selection.select(client, route)) === "not_found") {
+            onChatNotFound?.(route.chatId);
+        }
+    }
 
     // Home.svelte's route change handling, once the current user's own chats are in: a new
     // account's chats count as loaded all along (the anonymous session's stand in until its own

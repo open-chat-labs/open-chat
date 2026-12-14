@@ -8,7 +8,7 @@
      SKELETON_DELAY_MS, announced once as "Loading…"); pass 0 for the streak. -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import ClaimCalendar, { type ClaimDay } from './ClaimCalendar.svelte';
+  import ClaimCalendar, { type ClaimCalendarEvent, type ClaimDay } from './ClaimCalendar.svelte';
   import { modal } from '../../lib/behaviours/modal';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import { useT } from '../../lib/i18n';
@@ -18,6 +18,8 @@
     streak: number;
     /** Claim history for the calendar (any order). */
     claimHistory?: ClaimDay[];
+    /** The user's CHIT besides the claims, listed on the calendar's days. */
+    events?: ClaimCalendarEvent[];
     /** "Today" for the calendar, ms epoch; defaults to now. */
     today?: number;
     /** When the account was created, ms epoch: the calendar doesn't page back before it. */
@@ -48,6 +50,7 @@
   let {
     streak,
     claimHistory = [],
+    events = [],
     today,
     joined,
     claimable = false,
@@ -118,7 +121,7 @@
     {:else}
     <div class="body">
       <div class="calendar">
-        <ClaimCalendar {claimHistory} {today} {joined} {claimable} {utc} {utcOffsetMinutes} onClaim={claim} {onUtcChange} />
+        <ClaimCalendar {claimHistory} {events} {today} {joined} {claimable} {utc} {utcOffsetMinutes} onClaim={claim} {onUtcChange} />
         {#if flow.failed}<span class="error" role="alert">{t('ui.claimHistoryDialog.claimFailed')}</span>{/if}
       </div>
 

@@ -10,6 +10,7 @@
     import page from "page";
     import { type Component, getContext, onMount, tick, untrack } from "svelte";
     import Home from "./home/HomeRoute.svelte";
+    import EmailLinkPage from "./EmailLinkPage.svelte";
     import NotFound from "./NotFound.svelte";
 
     const client = getContext<OpenChat>("client");
@@ -214,6 +215,12 @@
             parsePathParams(() => ({ kind: "home_route", scope: { kind: "none" } })),
             track,
             () => (route = Home),
+        );
+        // the page an emailed link opens (the landing pages' /home, which this tree doesn't have)
+        page(
+            "/home",
+            parsePathParams(() => ({ kind: "home_route", scope: { kind: "none" } })),
+            () => (route = EmailLinkPage),
         );
         // legacy route
         page(

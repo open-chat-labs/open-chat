@@ -43,6 +43,15 @@ describe("the emoji a picker offers", () => {
         expect(new EmojiSections("me", storage, source()).recent).toEqual(["🎉", "🦊"]);
     });
 
+    test("keep every pick, whichever picker it was made in", () => {
+        const storage = memory({ [KEY]: JSON.stringify(["🦊", "🎉"]) });
+        const panel = new EmojiSections("me", storage, source());
+        const suggestions = new EmojiSections("me", storage, source());
+        panel.picked("🥳");
+        suggestions.picked("🐱");
+        expect(JSON.parse(storage.kept.get(KEY) ?? "[]")).toEqual(["🐱", "🥳", "🦊", "🎉"]);
+    });
+
     describe("given no storage of their own", () => {
         afterEach(() => {
             vi.restoreAllMocks();

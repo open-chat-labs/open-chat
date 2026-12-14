@@ -18,6 +18,8 @@ import {
     ownAccounts,
     sendAnswer,
     sendCost,
+    oneSecNetworkFee,
+    sendMaximum,
     sendMinimum,
     sendNetworks,
     sendPlan,
@@ -279,6 +281,40 @@ describe("where a send goes", () => {
         }
         // an IC address over the ledger has none
         expect(sendMinimum(request({ to: "abc" }), chat, minters)).toBe(0n);
+    });
+
+    test("#11055 invariant 1: over the most oneSec takes to the chain picked, nothing is planned to send", () => {
+        const answered = {
+            oneSec: [
+                { ...oneSecFee(ETHEREUM_NETWORK, 1n), maxAmount: 50_000_000n },
+                { ...oneSecFee(BASE_NETWORK, 1n), maxAmount: 20_000_000n },
+            ],
+        };
+        const base = request({ to: EVM, network: BASE_NETWORK });
+        const plan = (over: Partial<typeof base>) =>
+            sendPlan({ ...base, ...over }, usdc, 30_000_000n, answered);
+        const refused = { kind: "too_large", maximum: 20_000_000n };
+        expect(sendMaximum(base, usdc, answered)).toBe(20_000_000n);
+        expect(plan({ amountText: "20" })).toMatchObject({ kind: "withdraw" });
+        expect(plan({ amountText: "20.000001" })).toEqual(refused);
+        expect(plan({ max: true })).toEqual(refused);
+        expect(plan({ amountText: "20.000001", network: ETHEREUM_NETWORK })).toMatchObject({
+            kind: "withdraw",
+        });
+        // the other routes have none
+        expect(sendMaximum(request({ to: SOLANA }), cksol, minters)).toBeUndefined();
+    });
+
+    test("#11055 invariant 2: any percentage gives oneSec's fee", () => {
+        const fee = (protocolFeePercent: number) =>
+            oneSecNetworkFee(
+                { ...oneSecFee(BASE_NETWORK, 1n), protocolFeePercent },
+                1_000_000_000n,
+            ) - 300_000n;
+        expect(fee(0)).toBe(0n);
+        expect(fee(0.07)).toBe(700_000n);
+        expect(fee(0.125)).toBe(1_250_000n);
+        expect(fee(1 / 3)).toBe(3_333_330n);
     });
 
     test("the routes Send offers for a Solana or EVM address, priced once the minter has answered", () => {

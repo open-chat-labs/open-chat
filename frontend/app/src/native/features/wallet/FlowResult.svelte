@@ -65,6 +65,8 @@
     }
 
     .sub {
+        /* keeps its height with nothing to say yet, so nothing moves once it has */
+        min-height: 1.4em;
         font: var(--weight-medium) text-size(14px) / 1.4 var(--font-sans);
         color: var(--ink-3);
     }

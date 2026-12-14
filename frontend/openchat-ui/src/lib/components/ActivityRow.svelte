@@ -2,13 +2,15 @@
      Channels and groups read as squircles, people as circles.
      By hand (web L3, TODO(design)): `avatarUrl`, the person's picture over the colour, and `tips`, a tip's chips (the
      token's logo and the total, as ReactionChips' tips) before the reactions, the first four then "+N". Its reactions
-     are ReactionChips' (by hand, 2026-12-03), each drawn by ReactionGlyph, so a custom emoji is its image. -->
+     are ReactionChips' (by hand, 2026-12-03), each drawn by ReactionGlyph, so a custom emoji is its image.
+     By hand (#11033, TODO(design)): `icon`, the kind of event on the picture's corner, and `onContext`, which makes the
+     place a link of its own. -->
 <script lang="ts">
   import Avatar from './Avatar.svelte';
   import ReactionGlyph from './ReactionGlyph.svelte';
   import type { Reaction } from './ReactionChips.svelte';
   import { useT } from '../i18n';
-  import { foldTips, type ActivityTip } from '../activityFeed.svelte';
+  import { foldTips, type ActivityIcon, type ActivityTip } from '../activityFeed.svelte';
 
   interface Props {
     title: string;
@@ -21,22 +23,36 @@
     /** The person's own picture, over `color` (which shows while it loads, and without one). */
     avatarUrl?: string;
     kind?: 'user' | 'group';
+    /** The kind of event, on the picture's corner. The title says it too, so it isn't read out. */
+    icon?: ActivityIcon;
     reactions?: Reaction[];
     /** The tips the message got, a chip per token before the reactions: the first four, then "+N". */
     tips?: ActivityTip[];
     onClick?: () => void;
+    /** Opens where it happened, from its name. Without it the name is plain text, part of the row. */
+    onContext?: () => void;
   }
 
-  let { title, context, preview = '', time, unread = false, color = 'violet', avatarUrl, kind = 'user', reactions = [], tips = [], onClick }: Props = $props();
+  let { title, context, preview = '', time, unread = false, color = 'violet', avatarUrl, kind = 'user', icon, reactions = [], tips = [], onClick, onContext }: Props = $props();
   const t = useT();
   const tipChips = $derived(foldTips(tips));
+
+  // the name sits inside the row: a click on it doesn't also reach the row's onClick
+  function openContext(e: MouseEvent) {
+    e.stopPropagation();
+    onContext?.();
+  }
 </script>
 
 <div class="row" onclick={onClick} role="button" tabindex="0">
-  <div class="avatar"><Avatar size={36} shape={kind === 'group' ? 'squircle' : 'circle'} {color} url={avatarUrl} online={false} /></div>
+  <div class="avatar"><Avatar size={36} shape={kind === 'group' ? 'squircle' : 'circle'} {color} url={avatarUrl} online={false} />{#if icon}<span class="kind" aria-hidden="true"><span class="kind-icon" style:mask="var(--icon-{icon}) center/contain no-repeat"></span></span>{/if}</div>
   <div class="main">
     <span class="title">{title}</span>
-    <span class="context">{context}</span>
+    {#if onContext && context}
+      <span class="context link" onclick={openContext} role="button" tabindex="0">{context}</span>
+    {:else}
+      <span class="context">{context}</span>
+    {/if}
     {#if preview}
       <span class="preview">{preview}</span>
     {/if}
@@ -87,8 +103,28 @@
   }
 
   .avatar {
+    position: relative;
     flex: none;
+    align-self: flex-start;
     display: flex;
+  }
+
+  .kind {
+    position: absolute;
+    inset-inline-end: -4px;
+    inset-block-end: -4px;
+    @include flex-center;
+    width: 18px;
+    height: 18px;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    box-shadow: 0 0 0 2px var(--surface-1);
+  }
+
+  .kind-icon {
+    width: 11px;
+    height: 11px;
+    background: var(--on-accent);
   }
 
   .main {
@@ -116,6 +152,16 @@
   .context {
     font: var(--weight-medium) var(--text-sm) / 1.3 var(--font-sans);
     color: var(--accent);
+
+    &.link {
+      align-self: flex-start;
+      max-width: 100%;
+      cursor: pointer;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
   }
 
   .preview {

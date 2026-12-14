@@ -2,7 +2,7 @@
      profile (name, username and bio, saved as the old UI's forms save them, app/src/logic/profile),
      stats, CHIT, chats & calls, communities, sign-in methods, appearance, storage, bots, linking a
      device, deleting the account, inviting, About and log out; Diamond opens ?diamond. What the
-     dialog has that the app doesn't is in #10824 and GAPS.md. -->
+     dialog has that the app doesn't is in #10824, #10987 and #11005. -->
 <script lang="ts">
     import {
         achievementList,
@@ -76,7 +76,7 @@
     import { Ringtone, selectedRingtone } from "@src/stores/video";
     import { blobUrlPattern } from "@src/utils/openchatClient";
     import { themeType } from "@theme/themes";
-    import { getContext, onDestroy, onMount } from "svelte";
+    import { getContext, onDestroy, onMount, untrack } from "svelte";
     import { SvelteMap } from "svelte/reactivity";
     import { _, locale } from "svelte-i18n";
     import { accentOf, accentStore } from "@theme/accent";
@@ -116,14 +116,20 @@
         type LinkingIdentity,
         type LinkOutcome,
     } from "@src/logic/auth/identityLinking.svelte";
+    import {
+        forgetRecoveryEmail,
+        hasOneSignInMethod,
+        RecoveryEmailLinking,
+        type RecoveryEmailStage,
+        recoveryEmailToConfirm,
+    } from "@src/logic/auth/recoveryEmail.svelte";
     import { shareLink } from "@src/utils/share";
     import { websiteVersion } from "@src/utils/openchatClient";
     import {
         i18nKey,
         interpolateNewUi,
-        languageCode,
-        setLocale,
-        supportedLanguages,
+        languageMenu,
+        menuLocale,
     } from "@src/i18n/i18n";
     import { toastStore } from "@src/stores/toast";
     import { readImageFile, type CropArea } from "@src/utils/imageCrop";
@@ -542,7 +548,7 @@
     // (unlisted), until the list has it
     async function linkedMethod(
         initiator: LinkingIdentity,
-        type: "passkey" | "ii",
+        type: "passkey" | "ii" | "email",
     ): Promise<SigninMethod> {
         await refreshSigninMethods();
         const entry = linkedAs(linked, initiator);
@@ -551,6 +557,86 @@
         const id = linkingPrincipal(initiator);
         unlisted.set(id, initiator);
         return { type, id, title: $_(`ui.profileDialog.signin.${type}`) };
+    }
+
+    // the email being added: the address typed when signing up on this device, to start with, and
+    // the emailed link being waited on, with the dialog's `onSent` for the code its page asks for
+    let emailToConfirm = $state(recoveryEmailToConfirm($currentUserIdStore));
+    let emailLink = $state<{ flow: RecoveryEmailLinking; onSent: (code: string) => void }>();
+    $effect(() => {
+        const link = emailLink;
+        const stage = link?.flow.stage;
+        if (link !== undefined && stage?.kind === "sent") untrack(() => link.onSent(stage.code));
+    });
+
+    // adding an email (logic/auth/recoveryEmail): a link is emailed to it and waited on; once it's
+    // followed, a session signed in with a passkey links it there and then. Any other is left
+    // to confirm: the user signs in again the way this session did, which links it. Cancel in the
+    // dialog (`signal`) gives it up at any point before that, quietly.
+    async function linkEmail(
+        email: string,
+        onSent: (code: string) => void,
+        signal: AbortSignal,
+    ): Promise<SigninMethod> {
+        // linked, or found to be another account's: either way it's no longer offered
+        const settled = () => {
+            forgetRecoveryEmail(userId);
+            emailToConfirm = undefined;
+        };
+        const flow = new RecoveryEmailLinking(client, settled, settled);
+        const current = linked.find((p) => p.isCurrentIdentity)?.provider;
+        let confirming: Promise<boolean> | undefined;
+        let asking: SigningInAgain | undefined;
+        signal.addEventListener("abort", () => {
+            flow.cancel();
+            // the sign-in asked for to confirm it, unless something else's has taken its place
+            if (confirming === undefined && asking !== undefined && signingInAgain === asking) {
+                asking.giveUp();
+            }
+        });
+        emailLink = { flow, onSent };
+        try {
+            await flow.send(email);
+            if (signal.aborted) throw CANCELLED;
+            // (the stage as it is now: send has moved it on)
+            const followed = flow.stage as RecoveryEmailStage;
+            if (followed.kind !== "confirm" && followed.kind !== "linked") {
+                throw failure(flow.error ?? i18nKey("loginDialog.failedToSendEmail"));
+            }
+            let confirmed = followed.kind === "linked";
+            if (!confirmed) {
+                try {
+                    const signedIn = signInAgain(
+                        $_("identity.recoveryEmail.followed"),
+                        async (approver) => {
+                            if (signal.aborted) return;
+                            confirming = flow.confirm(approver);
+                            confirmed = await confirming;
+                            // not this session's sign-in: the user can try again
+                            if (!confirmed && flow.stage.kind === "confirm") return flow.error;
+                        },
+                        current ?? selectedAuthProviderStore.value,
+                    );
+                    asking = signingInAgain;
+                    await signedIn;
+                } catch {
+                    // given up: quietly, unless the link had started by then; that goes on regardless,
+                    // so its outcome is seen through (confirm never rejects)
+                    if (confirming === undefined) throw CANCELLED;
+                    confirmed = await confirming;
+                }
+            }
+            if (!confirmed) throw failure(flow.error ?? i18nKey("identity.failure.link"));
+        } catch (err) {
+            flow.cancel();
+            throw err;
+        } finally {
+            if (emailLink?.flow === flow) emailLink = undefined;
+        }
+        // (the stage as it is now: the checks above saw it before it was confirmed)
+        const after = flow.stage as RecoveryEmailStage;
+        if (after.kind !== "linked") throw failure(i18nKey("identity.failure.link"));
+        return linkedMethod(after.initiator, "email");
     }
 
     // the new method's sign-in, undefined when it didn't go through; a dismissed passkey prompt
@@ -670,6 +756,9 @@
 
     // opened from another dialog (the CHIT dialog's settings): its back arrow returns to it
     const back = $derived(canGoBack() ? goBack : undefined);
+
+    // Appearance's language menu (not spread: see below)
+    const language = $derived(languageMenu($menuLocale));
 </script>
 
 <!-- each prop on its own: a spread that changes (the streak's clock) would take the dialog back to
@@ -712,10 +801,10 @@
     themePref={themePrefOf($themeType)}
     accentPref={$accentStore}
     fontSize={fontSizeOf($fontScaleStore)}
-    languages={supportedLanguages}
-    language={languageCode($locale)}
+    languages={language.languages}
+    language={language.language}
+    onLanguage={language.onLanguage}
     languageTitle={$_("preferredLanguageCaps")}
-    onLanguage={(code) => void setLocale(code)}
     siteSwitchText={mobileSite
         ? {
               title: $_("layoutSwitch.toMobileSite"),
@@ -754,6 +843,9 @@
     onSectionChange={sectionShown}
     {signinMethods}
     onLinkMethod={readOnly ? undefined : linkMethod}
+    onLinkEmail={readOnly ? undefined : linkEmail}
+    emailToLink={emailToConfirm}
+    oneSigninMethod={hasOneSignInMethod(linked)}
     onUnlinkMethod={unlinkMethod}
     onRequestLinkCode={client.accountLinkingCodeEnabled() ? requestLinkCode : undefined}
     onDeleteAccount={readOnly ? undefined : deleteAccountAfterSignIn}>

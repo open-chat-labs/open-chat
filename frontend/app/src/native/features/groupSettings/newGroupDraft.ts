@@ -51,8 +51,8 @@ export const newCommunityDraft = communities.newest;
  * own blank channel is in the community the chat list shows, but New channel can be pushed from
  * the Channels page of another (a community opened from the switcher's long-press), so the channel
  * is put in `community` here: its id, its level, a channel's default rules in place of a
- * group's, and the visibility it starts with (`isPublic`, `newChannelVisibility`). Undefined if
- * there's no blank to start from.
+ * group's, and the visibility it starts with (`isPublic`, `newChannelVisibility`). An embedded
+ * channel's blank has the URL the client's has. Undefined if there's no blank to start from.
  */
 export function newChannelCandidate(
     blank: CandidateGroupChat | undefined,

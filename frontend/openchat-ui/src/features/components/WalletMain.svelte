@@ -141,6 +141,8 @@
     receivable?: ReceivableToken[];
     /** Saved recipients, and their host-side add / edit / remove (see WalletRecipients). */
     recipients?: Recipient[];
+    /** Whether `recipients` has loaded: until then, the toast after a send doesn't offer to save the address. */
+    recipientsLoaded?: boolean;
     onAddRecipient?: (r: RecipientDraft) => Promise<Recipient>;
     onUpdateRecipient?: (r: Recipient) => Promise<unknown> | void;
     onRemoveRecipient?: (id: string) => Promise<unknown> | void;
@@ -159,6 +161,10 @@
      *  note (see WalletSend's chainRoutes, minimum and addressMemo). */
     chainRoutes?: ComponentProps<typeof WalletSend>['chainRoutes'];
     sendMinimum?: ComponentProps<typeof WalletSend>['minimum'];
+    /** Send: the most a send may be (see WalletSend's maximum). */
+    sendMaximum?: ComponentProps<typeof WalletSend>['maximum'];
+    /** Send: exactly what Max sends (see WalletSend's exactMax). */
+    sendExactMax?: ComponentProps<typeof WalletSend>['exactMax'];
     sendAddressMemo?: boolean;
     /** Swap: quote and execution (see WalletSwap). */
     onQuote?: ComponentProps<typeof WalletSwap>['onQuote'];
@@ -218,6 +224,7 @@
     activity = [],
     receivable = [],
     recipients = [],
+    recipientsLoaded = true,
     onAddRecipient,
     onUpdateRecipient,
     onRemoveRecipient,
@@ -230,6 +237,8 @@
     checkAddress,
     chainRoutes,
     sendMinimum,
+    sendMaximum,
+    sendExactMax,
     sendAddressMemo = true,
     onQuote,
     onSwap,
@@ -467,7 +476,7 @@
     }
     const userId = x.person ? (x.userId ?? null) : null;
     // an address that isn't saved yet: the toast offers to save it, on Recipients' add form, as it was sent to
-    const unsaved = !x.person && !!onAddRecipient && !!x.to && !recipients.some((r) => r.address === x.to);
+    const unsaved = !x.person && recipientsLoaded && !!onAddRecipient && !!x.to && !recipients.some((r) => r.address === x.to);
     showToast({
       message,
       tone: 'success',
@@ -698,6 +707,8 @@
         {checkAddress}
         {chainRoutes}
         minimum={sendMinimum}
+        maximum={sendMaximum}
+        exactMax={sendExactMax}
         addressMemo={sendAddressMemo}
       />{/key}{/if}
   {#if view === 'receive'}{#key flowKey}<WalletReceive

@@ -31,6 +31,7 @@ fn selected_channel_updates_impl(args: Args, state: &RuntimeState) -> OCResult<R
         let args = community_canister::selected_channel_initial::Args {
             channel_id: args.channel_id,
             max_members: Some(max_members),
+            invite_code: None,
         };
         return selected_channel_initial_impl(args, state).map(SuccessSnapshot);
     }

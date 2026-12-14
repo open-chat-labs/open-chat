@@ -5,7 +5,9 @@
      proposal can also be adopted (not yet executed) or failed (adopted, but its execution failed).
      By hand (2026-12-03, #10803): the stamp is MessageStamp, with a revealed deleted message's bin (`revealed`, `deletedBy`,
      `deletedAt`). No tick: a proposal is never the viewer's own (it has no `side`).
-     By hand (#10809): `collapsed` folds it to one line (its outcome and title), which `onExpand` opens again. -->
+     By hand (#10809): `collapsed` folds it to one line (its outcome and title), which `onExpand` opens again.
+     By hand (2026-12-11): `onSummary` adds Read summary just above Proposal details, styled as it is but with a chevron,
+     so the reader can read what they're voting on without leaving the app. -->
 <script lang="ts">
   import { useT } from '../i18n';
   import MessageStamp from './MessageStamp.svelte';
@@ -46,6 +48,8 @@
     expandLabel?: string;
     onVote?: (side: Vote) => void;
     onDetails?: () => void;
+    /** Read summary pressed: the host shows the proposal's summary. None leaves the card without it. */
+    onSummary?: () => void;
     /** The folded card pressed: open it. */
     onExpand?: () => void;
   }
@@ -72,6 +76,7 @@
     expandLabel,
     onVote,
     onDetails,
+    onSummary,
     onExpand,
   }: Props = $props();
   const t = useT();
@@ -187,6 +192,9 @@
         <span class="vote adopt" onclick={() => cast('adopt')} onkeydown={keys(() => cast('adopt'))} role="button" tabindex="0"><span class="vote-icon check"></span>{t('ui.proposalMessage.adopt')}</span>
         <span class="vote reject" onclick={() => cast('reject')} onkeydown={keys(() => cast('reject'))} role="button" tabindex="0"><span class="vote-icon cross"></span>{t('ui.proposalMessage.reject')}</span>
       </div>
+    {/if}
+    {#if onSummary}
+      <span class="details" onclick={onSummary} onkeydown={keys(onSummary)} role="button" tabindex="0">{t('ui.proposalMessage.summary')}<span class="chevron"></span></span>
     {/if}
     <span class="details" onclick={onDetails} onkeydown={keys(() => onDetails?.())} role="button" tabindex="0">{t('ui.proposalMessage.details')}<span class="external"></span></span>
   </div>
@@ -472,6 +480,10 @@
     font: 600 12.5px/1 var(--font-sans);
     color: var(--ink-2);
     cursor: pointer;
+  }
+
+  .chevron {
+    @include icon(chevron-right, 12px, $flex: null);
   }
 
   .external {

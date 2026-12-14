@@ -2,7 +2,8 @@ use oc_error_codes::OCError;
 use serde::{Deserialize, Serialize};
 use ts_export::ts_export;
 use types::{
-    EventIndex, GroupMember, InstalledBotDetails, MessageIndex, TimestampMillis, UserId, VersionedRules, WebhookDetails,
+    EventIndex, GroupMember, InstalledBotDetails, MessageIndex, PinnedMessage, TimestampMillis, UserId, VersionedRules,
+    WebhookDetails,
 };
 
 #[ts_export(group, selected_initial)]
@@ -48,6 +49,11 @@ pub struct SuccessResult {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<MessageIndex>>", optional)]
     pub pinned_messages: Vec<MessageIndex>,
+    // `pinned_messages` in the order they were pinned, with when and by whom, which replaces it
+    // once clients have moved over to it
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<PinnedMessage>>", optional)]
+    pub pinned_messages2: Vec<PinnedMessage>,
     #[serde(default, skip_serializing_if = "VersionedRules::is_empty")]
     #[ts(as = "Option<VersionedRules>", optional)]
     pub chat_rules: VersionedRules,

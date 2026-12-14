@@ -14,7 +14,7 @@ fn selected_channel_initial(args: Args) -> Response {
 
 pub(crate) fn selected_channel_initial_impl(args: Args, state: &RuntimeState) -> OCResult<SuccessResult> {
     let caller = state.env.caller();
-    state.data.verify_is_accessible(caller, None)?;
+    state.data.verify_is_accessible(caller, args.invite_code)?;
 
     let channel = state.data.channels.get_or_err(&args.channel_id)?;
     let user_id = state.data.members.lookup_user_id(caller);
@@ -41,6 +41,7 @@ pub(crate) fn selected_channel_initial_impl(args: Args, state: &RuntimeState) ->
         blocked_users: chat.members.blocked(),
         invited_users: chat.invited_users.user_ids().copied().collect(),
         pinned_messages: chat.pinned_messages(min_visible_message_index),
+        pinned_messages2: chat.pinned_messages2(min_visible_message_index),
         chat_rules: chat.rules.value.clone().into(),
         webhooks: chat.webhooks(),
     })

@@ -13,7 +13,7 @@ import { trimLeadingAtSymbol } from "@src/utils/user";
 import type { TermResults } from "./termSearch.svelte";
 
 // Searching from the chat list (native design notes §3.2): the user's chats that match, and people
-// found on OpenChat who aren't a chat yet. Message search across chats is still to come (GAPS).
+// found on OpenChat who aren't a chat yet. Message search across chats is still to come (#10979).
 
 /** What the search looks for: the text without spaces at either end or a leading @, lower case. */
 export function searchTerm(query: string): string {

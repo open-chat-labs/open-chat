@@ -1,6 +1,9 @@
 import { configKeys } from "@shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+// The store's real module alone: loading all of @client can outlast the test timeout in a full run
+vi.mock("@client", () => import("@client/state/localStorageStore"));
+
 async function load() {
     vi.resetModules();
     return import("./colours");

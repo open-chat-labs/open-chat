@@ -1,4 +1,5 @@
-<!-- The CHIT claim calendar (?chit=calendar; 8e, #10130), ClaimHistoryDialog: every daily claim, month by month,
+<!-- The CHIT claim calendar (?chit=calendar; 8e, #10130), ClaimHistoryDialog: every daily claim and the rest of
+     the user's CHIT (achievements, referrals, puzzles, purchases), month by month,
      opened from the CHIT dialog ("View claim calendar") or the profile's CHIT section ("Claim history"), whose back
      arrow returns to the one that opened it. Claiming here is the CHIT dialog's claim, with its Local / UTC
      preference (the old UI's `utcMode`), and the streak insurance under it opens in its place. -->
@@ -19,8 +20,11 @@
     import { disableChit, utcMode } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
     import { getContext, onMount } from "svelte";
+    import { _ } from "svelte-i18n";
     import type { DialogProps, LinkedDialog } from "../app/dialogs";
     import { behindDialog, canGoBack, goBack, openFromDialog } from "../app/linkedDialogs.svelte";
+    import { interpolateNewUi } from "@src/i18n/i18n";
+    import { calendarEvents } from "@src/logic/chit/chitEvents";
     import { calendarDay } from "@src/logic/chit/claimDays";
     import { ClaimHistory } from "@src/logic/chit/claimHistory.svelte";
     import { chitDialogProps } from "./chit.adapter";
@@ -62,6 +66,7 @@
     // once and reloads the history whatever the answer
     const history = new ClaimHistory(client, joined);
     onMount(() => history.load());
+    const events = $derived(calendarEvents(history.events, (key) => interpolateNewUi($_, key)));
 
     // opened from another dialog: its back arrow returns to it, named for it
     const back = $derived(canGoBack() ? goBack : undefined);
@@ -80,6 +85,7 @@
         loading={chit === undefined}
         streak={chit?.streak ?? 0}
         claimHistory={history.days}
+        {events}
         today={calendarDay($now500)}
         joined={calendarDay(joined)}
         {claimable}

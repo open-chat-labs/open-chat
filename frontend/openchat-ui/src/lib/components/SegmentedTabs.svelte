@@ -7,6 +7,7 @@
   import { useT } from '../i18n';
   import { rove } from '../behaviours/rove';
   import { tabsFit } from '../tabsFit';
+  import { platePlace, type PlatePlace } from '../tabPlate';
 
   interface Props {
     /** Tab labels: resource keys (or literal text). */
@@ -34,15 +35,19 @@
 
   // the plate follows the picked tab's box, measured, so tabs keep their widths (a long label still widens its tab).
   // Until it's measured (or while the bar is hidden) the picked tab draws its own plate; the slide starts after the first place.
+  // Kept from the bar's inline start (lib/tabPlate), so it stays under its tab when the direction flips after it was
+  // measured: nothing resizes then, so nothing measures it again.
   const tabEls: HTMLElement[] = $state([]);
-  let place = $state<{ x: number; w: number } | null>(null);
+  let bar = $state<HTMLElement>();
+  let place = $state<PlatePlace | null>(null);
   let moving = $state(false);
 
   $effect(() => {
     const el = tabEls[active];
-    if (!el) return;
+    const box = bar;
+    if (!el || !box) return;
     const measure = () => {
-      place = el.offsetWidth ? { x: el.offsetLeft, w: el.offsetWidth } : null;
+      place = platePlace(el, box.clientWidth, getComputedStyle(box).direction === 'rtl');
     };
     measure();
     // a tab's offset moves when any tab or the bar resizes (a count appears, the bar's width changes); none in jsdom
@@ -61,7 +66,6 @@
   // tight when the labels don't all fit on one line at their full widths (long or translated labels, a narrow phone):
   // the tabs then shrink with their content, a label ending in an ellipsis, rather than spilling out of the bar. Read
   // from the parts' full widths (a clipped label's scrollWidth is still its whole text), so it reads the same either way.
-  let bar = $state<HTMLElement>();
   let tight = $state(false);
 
   $effect(() => {
@@ -98,7 +102,7 @@
 <div class="wrap">
   <div class="tabs" class:sm={size === 'sm'} class:tight bind:this={bar} role="tablist" onkeydown={keyNav}>
     {#if place}
-      <div class="plate sliding" class:moving aria-hidden="true" style:width="{place.w}px" style:transform="translateX({place.x}px)"></div>
+      <div class="plate sliding" class:moving aria-hidden="true" style:width="{place.width}px" style:inset-inline-start="{place.start}px"></div>
     {/if}
     {#each labels as label, i}
       {@const selected = i === active}
@@ -184,15 +188,17 @@
       inset 0 0 0 1px var(--line-2);
   }
 
-  // placed from the bar's padding edge by the picked tab's offset (offsetLeft is physical, so RTL needs nothing more)
+  // placed from the bar's inline-start padding edge (inset-inline-start, set inline), so it follows the direction
   .plate.sliding {
-    inset: var(--tabs-pad) auto var(--tabs-pad) 0;
+    inset-block: var(--tabs-pad);
+    inset-inline-end: auto;
   }
 
   .plate.moving {
     // TODO(design): the slide's timing; the design export has no moving plate
+    // a flip of direction doesn't slide: left and right swap between a length and auto, which don't interpolate
     transition:
-      transform var(--duration-slow) var(--ease-out),
+      inset-inline-start var(--duration-slow) var(--ease-out),
       width var(--duration-slow) var(--ease-out);
 
     @include reduced-motion {

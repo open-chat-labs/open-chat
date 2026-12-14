@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+### Changed
+
+- Linking a device with a code only accepts a passkey as the device's sign-in ([#10965](https://github.com/open-chat-labs/open-chat/pull/10965))
+
+## [[2.0.2255](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2255-identity)] - 2026-12-10
+
+### Added
+
+- Add `email_principals_never_used` to the metrics ([#10948](https://github.com/open-chat-labs/open-chat/pull/10948))
+
+### Changed
+
+- An email given when registering is no longer linked to the account by the Identity canister ([#10948](https://github.com/open-chat-labs/open-chat/pull/10948))
+
 ## [[2.0.2251](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2251-identity)] - 2026-12-08
 
 ### Changed

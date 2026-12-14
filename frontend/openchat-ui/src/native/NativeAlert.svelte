@@ -26,6 +26,8 @@
     danger?: boolean;
     /** The action is under way: the buttons wait. */
     busy?: boolean;
+    /** The action can't be taken yet (what it depends on is still loading): only the confirm button waits. */
+    confirmDisabled?: boolean;
     /** Resource key (or literal text): a checkbox above the buttons ("Don't ask again"). None without it. */
     checkLabel?: string;
     /** The checkbox's state (the host's, as it reads it on confirm). */
@@ -44,6 +46,7 @@
     cancelLabel = 'ui.common.cancel',
     danger = false,
     busy = false,
+    confirmDisabled = false,
     checkLabel,
     checked = false,
     onCheck,
@@ -101,7 +104,7 @@
       <div class="buttons">
         <button type="button" class="button cancel" disabled={busy} onclick={dismiss}>{t(cancelLabel)}</button>
         {#if confirmLabel !== undefined}
-          <button type="button" class="button confirm" class:danger disabled={busy} onclick={() => onConfirm?.()}>{t(confirmLabel)}</button>
+          <button type="button" class="button confirm" class:danger disabled={busy || confirmDisabled} onclick={() => onConfirm?.()}>{t(confirmLabel)}</button>
         {/if}
       </div>
     </div>

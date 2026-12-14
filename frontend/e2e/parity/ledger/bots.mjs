@@ -6,16 +6,19 @@
 // under frontend/app/src.
 
 const COMMAND = "a bot added to a group answers its command, for everyone in it @desktop-only";
+const ARGUMENTS = "a bot's command asks for the arguments it wasn't given, then runs for everyone";
 const POSTED = "a message posted to a group's webhook reaches its members under the webhook's name";
+const BOT_DM = "a bot's direct chat asks which permissions to give it, reviews them and removes it";
+const PROFILE =
+    "a bot's name on its message opens its profile, which only an owner can change it from";
 const REGISTERED = "a webhook registered in Manage posts what's sent to its URL @desktop-only";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 const NOT_YET = { untested: "not yet" };
-const NATIVE_PLACEHOLDER = "Manage's Bots and webhooks is a placeholder (#10373)";
-const NO_NATIVE_COMMANDS = "no command picker in the composer";
-const NO_REGISTER =
-    "not built; /register_bot and the others aren't offered until it is (GAPS.md, 2026-11-19)";
+const NATIVE_BOTS_PAGE = {
+    untested: "built: native/features/botsSettings (BotsPage, BotScreen, WebhookScreen)",
+};
 
 export const rows = [
     {
@@ -25,16 +28,14 @@ export const rows = [
             "components_mobile/home/communities/explore/Explore.svelte:320",
             "components_mobile/home/communities/explore/Explore.svelte:381",
         ],
-        desktop: {
-            missing: "Explore lists communities only; Manage's Bots offers the first 20",
-        },
-        mobile: { missing: "Explore lists communities only" },
+        desktop: { missing: "#11016" },
+        mobile: { missing: "#11016" },
     },
     {
         id: "bot-explore-unpublished",
         capability: "Show unpublished bots in the directory (for a bot's developer)",
         legacy: ["components_mobile/home/communities/explore/BotFilters.svelte:20"],
-        ...both({ missing: "no bot directory to filter" }),
+        ...both({ missing: "#11016" }),
     },
     {
         id: "bot-details",
@@ -45,7 +46,7 @@ export const rows = [
             "components_mobile/bots/BotDetailsPage.svelte:292",
         ],
         desktop: { untested: "not yet (Manage's Bots, BotDialog)" },
-        mobile: { missing: NATIVE_PLACEHOLDER },
+        mobile: NATIVE_BOTS_PAGE,
     },
     {
         id: "bot-profile-from-message",
@@ -54,7 +55,7 @@ export const rows = [
             "components/home/ChatMessage.svelte:502",
             "components_mobile/home/ChatMessage.svelte:304",
         ],
-        ...both({ missing: "the name opens a person's profile card, with no commands" }),
+        ...both(PROFILE),
     },
     {
         id: "bot-installed-list",
@@ -64,7 +65,7 @@ export const rows = [
             "components_mobile/home/groupdetails/GroupDetails.svelte:303",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "the details list no bots; Manage's page is a placeholder (#10373)" },
+        mobile: NATIVE_BOTS_PAGE,
     },
     {
         id: "bot-install-group",
@@ -75,7 +76,7 @@ export const rows = [
             "components_mobile/home/SlidingModals.svelte:860",
         ],
         desktop: COMMAND,
-        mobile: { missing: NATIVE_PLACEHOLDER },
+        mobile: NATIVE_BOTS_PAGE,
     },
     {
         id: "bot-install-community",
@@ -85,7 +86,7 @@ export const rows = [
             "components_mobile/home/communities/details/CommunitySummary.svelte:217",
         ],
         desktop: NOT_YET,
-        mobile: { missing: NATIVE_PLACEHOLDER },
+        mobile: NATIVE_BOTS_PAGE,
     },
     {
         id: "bot-install-autonomous",
@@ -95,7 +96,7 @@ export const rows = [
             "components_mobile/bots/install/BotInstaller.svelte:206",
         ],
         desktop: { untested: "not yet (BotDialog's Autonomous permissions)" },
-        mobile: { missing: NATIVE_PLACEHOLDER },
+        mobile: NATIVE_BOTS_PAGE,
     },
     {
         id: "bot-permissions-change",
@@ -105,7 +106,7 @@ export const rows = [
             "components_mobile/bots/BotDetailsPage.svelte:229",
         ],
         desktop: NOT_YET,
-        mobile: { missing: NATIVE_PLACEHOLDER },
+        mobile: NATIVE_BOTS_PAGE,
     },
     {
         id: "bot-remove",
@@ -116,7 +117,7 @@ export const rows = [
             "components_mobile/bots/BotDetailsPage.svelte:235",
         ],
         desktop: NOT_YET,
-        mobile: { missing: NATIVE_PLACEHOLDER },
+        mobile: NATIVE_BOTS_PAGE,
     },
     {
         id: "bot-dm-install",
@@ -126,10 +127,7 @@ export const rows = [
             "components/home/MiddlePanel.svelte:127",
             "components_mobile/home/MiddlePanel.svelte:37",
         ],
-        ...both({
-            missing:
-                'no install step for a bot\'s direct chat (GAPS.md, "Bots for developers, and bots on native")',
-        }),
+        ...both(BOT_DM),
     },
     {
         id: "bot-dm-manage",
@@ -139,7 +137,7 @@ export const rows = [
             "components/bots/DirectChatHeader.svelte:137",
             "components_mobile/bots/DirectChatHeader.svelte:106",
         ],
-        ...both({ missing: "the bot DM's menu has neither (not in GAPS.md)" }),
+        ...both(BOT_DM),
     },
     {
         id: "bot-dm-message",
@@ -158,7 +156,7 @@ export const rows = [
             "components_mobile/home/MessageEntry.svelte:695",
         ],
         desktop: COMMAND,
-        mobile: { missing: NO_NATIVE_COMMANDS },
+        mobile: ARGUMENTS,
     },
     {
         id: "bot-command-args",
@@ -168,8 +166,7 @@ export const rows = [
             "components/home/MessageEntry.svelte:444",
             "components_mobile/home/MessageEntry.svelte:687",
         ],
-        desktop: { untested: "not yet (BotCommandDialog)" },
-        mobile: { missing: NO_NATIVE_COMMANDS },
+        ...both({ untested: "built: core/bots/CommandArgs.svelte (e2e fills in a text one only)" }),
     },
     {
         id: "bot-command-run",
@@ -179,7 +176,7 @@ export const rows = [
             "components_mobile/bots/CommandSelector.svelte:85",
         ],
         desktop: COMMAND,
-        mobile: { missing: NO_NATIVE_COMMANDS },
+        mobile: ARGUMENTS,
     },
     {
         id: "bot-command-context",
@@ -188,7 +185,7 @@ export const rows = [
             "components/home/ChatMessage.svelte:560",
             "components_mobile/home/ChatMessage.svelte:823",
         ],
-        ...both({ missing: "not shown (#10805)" }),
+        ...both({ missing: "#11013" }),
     },
     {
         id: "bot-badge",
@@ -197,14 +194,27 @@ export const rows = [
             "components/home/ChatMessage.svelte:642",
             "components_mobile/home/message/MessageBubble.svelte:260",
         ],
-        ...both({ missing: "no badge on a bot's messages" }),
+        desktop: {
+            untested:
+                "built: web/features/conversation/MessageArea.svelte (logic/conversation/messageRow.ts sentByBot)",
+        },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationScreen.svelte (logic/conversation/messageRow.ts sentByBot)",
+        },
     },
     {
         id: "bot-ephemeral",
         capability: "A bot's private reply shows above the composer for a minute",
         legacy: ["components/home/Footer.svelte:187", "components_mobile/home/Footer.svelte:143"],
-        desktop: { missing: "nothing subscribes to ephemeralMessage (#10805)" },
-        mobile: { missing: "nothing subscribes to ephemeralMessage" },
+        desktop: {
+            untested:
+                "built: web/features/conversation/MessageArea.svelte (logic/conversation/ephemeralReply.svelte.ts)",
+        },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationComposer.svelte (logic/conversation/ephemeralReply.svelte.ts)",
+        },
     },
     {
         id: "bot-command-failure",
@@ -214,15 +224,25 @@ export const rows = [
             "components_mobile/bots/CommandSelector.svelte:95",
         ],
         desktop: NOT_YET,
-        mobile: { missing: NO_NATIVE_COMMANDS },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationComposer.svelte (botCommandFailure)",
+        },
+    },
+    {
+        id: "bot-builtin-poll",
+        capability: "The OpenChat bot's /poll command opens the poll builder",
+        legacy: ["../../openchat-client/src/openchat.ts:15354"],
+        ...both("the built-in /poll command opens the poll builder"),
     },
     {
         id: "bot-builtin-commands",
-        capability:
-            "The OpenChat bot's own commands: /diamond, /faq, /poll, /crypto, /gif, /search",
+        capability: "The OpenChat bot's other commands: /diamond, /faq, /crypto, /gif, /search",
         legacy: ["../../openchat-client/src/openchat.ts:15354"],
-        desktop: { untested: "not yet (/gif and /search aren't offered, decided 2026-11-19)" },
-        mobile: { missing: NO_NATIVE_COMMANDS },
+        ...both({
+            untested:
+                "built: logic/bots/builtInCommands.ts (/gif and /search aren't offered, decided 2026-11-19)",
+        }),
     },
     {
         id: "bot-register",
@@ -232,7 +252,7 @@ export const rows = [
             "components_mobile/bots/BotBuilderModal.svelte:46",
             "components/home/Home.svelte:820",
         ],
-        ...both({ missing: NO_REGISTER }),
+        ...both({ missing: "#10984" }),
     },
     {
         id: "bot-update",
@@ -241,7 +261,7 @@ export const rows = [
             "components/home/Home.svelte:822",
             "components_mobile/home/SlidingModals.svelte:629",
         ],
-        ...both({ missing: NO_REGISTER }),
+        ...both({ missing: "#10984" }),
     },
     {
         id: "bot-unregister",
@@ -250,7 +270,7 @@ export const rows = [
             "components/home/Home.svelte:824",
             "components_mobile/home/SlidingModals.svelte:635",
         ],
-        ...both({ missing: NO_REGISTER }),
+        ...both({ missing: "#10984" }),
     },
     {
         id: "bot-proposal",
@@ -259,10 +279,7 @@ export const rows = [
             "components/home/proposal/MakeProposalModal.svelte:253",
             "components_mobile/home/proposal/MakeProposalModal.svelte:252",
         ],
-        ...both({
-            missing:
-                'no way to make a proposal (GAPS.md, "Bots for developers, and bots on native")',
-        }),
+        ...both({ missing: "#10984" }),
     },
     {
         id: "webhook-register",
@@ -274,7 +291,7 @@ export const rows = [
             "components_mobile/home/SlidingModals.svelte:827",
         ],
         desktop: REGISTERED,
-        mobile: { missing: NATIVE_PLACEHOLDER },
+        mobile: NATIVE_BOTS_PAGE,
     },
     {
         id: "webhook-url",
@@ -284,7 +301,7 @@ export const rows = [
             "components_mobile/bots/WebhookModal.svelte:186",
         ],
         desktop: REGISTERED,
-        mobile: { missing: NATIVE_PLACEHOLDER },
+        mobile: NATIVE_BOTS_PAGE,
     },
     {
         id: "webhook-post",
@@ -304,7 +321,7 @@ export const rows = [
             "components_mobile/bots/WebhookMember.svelte:60",
         ],
         desktop: NOT_YET,
-        mobile: { missing: NATIVE_PLACEHOLDER },
+        mobile: NATIVE_BOTS_PAGE,
     },
     {
         id: "webhook-regenerate",
@@ -314,7 +331,7 @@ export const rows = [
             "components_mobile/bots/WebhookMember.svelte:85",
         ],
         desktop: NOT_YET,
-        mobile: { missing: NATIVE_PLACEHOLDER },
+        mobile: NATIVE_BOTS_PAGE,
     },
     {
         id: "webhook-delete",
@@ -324,6 +341,6 @@ export const rows = [
             "components_mobile/bots/WebhookMember.svelte:88",
         ],
         desktop: NOT_YET,
-        mobile: { missing: NATIVE_PLACEHOLDER },
+        mobile: NATIVE_BOTS_PAGE,
     },
 ];

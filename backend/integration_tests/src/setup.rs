@@ -455,7 +455,11 @@ fn install_canisters(env: &mut PocketIc, controller: Principal) -> CanisterIds {
         event_store_init_args,
     );
 
-    let sign_in_with_email_init_args = sign_in_with_email_test_utils::default_init_args();
+    // the identity canister is whitelisted, as it is in production
+    let mut sign_in_with_email_init_args = sign_in_with_email_test_utils::default_init_args();
+    if let sign_in_with_email_canister::InitOrUpgradeArgs::Init(args) = &mut sign_in_with_email_init_args {
+        args.whitelisted_principals = vec![identity_canister_id];
+    }
     install_canister(
         env,
         controller,

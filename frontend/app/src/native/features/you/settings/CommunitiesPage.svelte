@@ -48,7 +48,7 @@
 </script>
 
 {#if communities.length === 0}
-    <!-- nothing to name yet: where to find a community (the design has no empty state: GAPS.md) -->
+    <!-- nothing to name yet: where to find a community (the design has no empty state: #11006) -->
     <div class="empty">
         <EmptyState
             preset="no-members"

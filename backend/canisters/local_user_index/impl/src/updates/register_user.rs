@@ -195,7 +195,7 @@ fn prepare(args: &Args, state: &mut RuntimeState) -> Result<PrepareOk, Response>
             }),
         ]
     } else {
-        welcome_messages()
+        welcome_messages(args.email.is_some())
             .into_iter()
             .map(|t| MessageContentInitial::Text(TextContent { text: t }))
             .collect()
@@ -256,7 +256,7 @@ fn commit(
     }
 }
 
-fn welcome_messages() -> Vec<String> {
+fn welcome_messages(gave_email: bool) -> Vec<String> {
     const WELCOME_MESSAGES: &[&str] = &[
         "Welcome to OpenChat!",
         "I am the OpenChat bot. I will send you messages to let you know about events that don't belong to any other chat, \
@@ -266,8 +266,17 @@ fn welcome_messages() -> Vec<String> {
             part in governance, request new features, report bugs or just chat.",
         "To discover more communities click the \"Explore communities\" icon near the bottom of the navigation bar or [follow this link](/communities).",
     ];
+    // An email given when registering isn't in use until its owner confirms it
+    const RECOVERY_EMAIL_TO_ADD: &str = "If you ever lose the way you sign in, a recovery email gets you back into your \
+        account. You can add one from your profile, under the ways you sign in.";
+    const RECOVERY_EMAIL_TO_CONFIRM: &str = "The recovery email you gave isn't in use until you confirm it. You can do \
+        that from your profile, under the ways you sign in.";
 
-    WELCOME_MESSAGES.iter().map(|t| t.to_string()).collect()
+    WELCOME_MESSAGES
+        .iter()
+        .chain([if gave_email { &RECOVERY_EMAIL_TO_CONFIRM } else { &RECOVERY_EMAIL_TO_ADD }])
+        .map(|t| t.to_string())
+        .collect()
 }
 
 fn validate_public_key(caller: Principal, public_key: &[u8], identity_canister_id: CanisterId) -> Result<bool, String> {

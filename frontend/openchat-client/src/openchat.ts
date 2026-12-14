@@ -285,6 +285,7 @@ import {
     type OneSecTransferFees,
     type OptionUpdate,
     type P2PSwapContent,
+    type P2PSwapContentInitial,
     type PartitionedUserIds,
     type PayForDiamondMembershipResponse,
     type PayForPremiumItemResponse,
@@ -444,7 +445,7 @@ import {
     type RulesRefusal,
 } from "./utils/rulesRefusal";
 import { isCsamReport } from "./utils/report";
-import { swapPayment } from "./utils/swaps";
+import { swapClosed, swapPayment } from "./utils/swaps";
 import {
     failedCopy,
     keepsLaterMessagesBelow,
@@ -508,6 +509,7 @@ import {
     messageActivitySummaryStore,
     messageFiltersStore,
     moderationFlagsEnabledStore,
+    namedAccountsLoadedStore,
     namedAccountsStore,
     navOpen,
     nervousSystemLookup,
@@ -534,6 +536,7 @@ import {
     routeStore,
     selectedAuthProviderStore,
     selectedChatBlockedUsersStore,
+    selectedChatDetailsFailedStore,
     selectedChatIdStore,
     selectedChatInvitedUsersStore,
     selectedChatMembersStore,
@@ -541,6 +544,7 @@ import {
     selectedChatSummaryStore,
     selectedChatUserIdsStore,
     selectedChatWebhooksStore,
+    selectedCommunityDetailsFailedStore,
     selectedCommunityBlockedUsersStore,
     selectedCommunityIdStore,
     selectedCommunityInvitedUsersStore,
@@ -607,8 +611,10 @@ import { lastOnlineDates } from "./stores/lastOnlineDates";
 import { dailyPuzzleResultsCache } from "./stores/dailyPuzzleResults";
 import { minutesOnlineStore } from "./stores/minutesOnline";
 import { recommendedGroupExclusions } from "./stores/recommendedGroupExclusions";
+import type { DraftMessage } from "./state/draft";
 import { captureRulesAcceptanceStore } from "./stores/rules";
 import { rulesAgreedOnJoiningStore } from "./stores/rulesAgreedOnJoining";
+import { rulesAcceptedInSessionStore } from "./stores/rulesAcceptedInSession";
 import { groupCreation } from "./utils/groupCreation";
 import { CatchUpGate, eventWindowTarget } from "./utils/eventWindowTarget";
 import {
@@ -634,7 +640,7 @@ import {
     createAndroidWebAuthnPasskeyIdentity,
 } from "./utils/androidWebAuthn";
 import { dataToBlobUrl } from "./utils/blob";
-import { allChitEvents, newestFirstChitEvents } from "./utils/chit";
+import { allChitEvents, currentStreak, newestFirstChitEvents } from "./utils/chit";
 import {
     appStoreBuild,
     chatRestricted,
@@ -746,6 +752,15 @@ import { chatsInScope } from "./utils/chatList";
 import { searchTermToSend } from "./utils/searchTerm";
 import { joinGroupFailureMessage, postLoginJoin } from "./utils/join";
 import { rulesAgreedOnJoining, rulesToAccept } from "./utils/rulesOnJoining";
+import {
+    noRulesAccepted,
+    rulesAcceptedEarlier,
+    rulesAcceptedFor,
+    withoutChat,
+    withoutCommunity,
+    withoutRefusedRules,
+    withRulesAccepted,
+} from "./utils/rulesAccepted";
 import { communityPreviewOriginStore, type CommunityPreviewFrom } from "./stores/previewOrigin";
 import { currentTip, tipResult } from "./utils/tip";
 import { cryptoTransferResult } from "./utils/cryptoTransfer";
@@ -955,8 +970,8 @@ type SendHooks = {
 
 // What a message posted does to the chat's draft: one sent from it clears it; a forwarded one
 // leaves it for the user to carry on with; a builder's (a poll, a meme), which took only the
-// draft's reply, clears just that.
-type DraftAfterSend = "clear" | "keep" | "clear_reply";
+// draft's reply, clears just that; one that isn't the payment the draft holds clears all but it.
+type DraftAfterSend = "clear" | "keep" | "clear_reply" | "keep_payment";
 
 // A load of a chat's message window (not a thread's)
 type WindowLoad = {
@@ -1015,6 +1030,11 @@ const SIGN_IN_BY_EMAIL: EmailLink = { identity: "take", category: "registration"
 const REAUTH_BY_EMAIL: EmailLink = { identity: "leave", category: "account_linking" };
 // the identity a followed link signs in, or undefined once it's given up
 type EmailLinkFollowed = { key: ECDSAKeyIdentity; delegation: DelegationChain } | undefined;
+/** Asking for an emailed link to an address to add as a way to sign in (requestEmailLinkToLink). */
+type EmailLinkToLinkRequest =
+    | { kind: "sent"; code: string; followed: Promise<EmailLinkFollowed> }
+    | { kind: "failed"; reason: ResourceKey }
+    | { kind: "cancelled" };
 
 // An identity the user signed in again with (reAuthenticate)
 type ReAuthIdentity = {
@@ -2296,6 +2316,7 @@ export class OpenChat {
         this.#onlineWaits.abort();
         this.#offlineSendQueue?.stop();
         this.#rulesRefusedFailures.clear();
+        rulesAcceptedInSessionStore.set(noRulesAccepted());
         this.#onlineTransportFailures.clear();
         this.#resendsInFlight.clear();
         // Run any registered pre-logout tasks (e.g. push-token cleanup) while
@@ -2567,7 +2588,7 @@ export class OpenChat {
      * Archives a chat. If it's the open chat, goes off it first: on a wide layout to the scope's
      * next chat, on a narrow one (`narrow`: the view shows one column, as a phone's) to the list.
      */
-    archiveChat(chatId: ChatIdentifier, narrow: boolean): Promise<boolean> {
+    async archiveChat(chatId: ChatIdentifier, narrow: boolean): Promise<boolean> {
         // Read first: archiving a chat with unread messages un-archives it again
         const chat = chatSummariesStore.value.get(chatId);
         if (chat !== undefined) {
@@ -2592,18 +2613,26 @@ export class OpenChat {
                 ),
             );
         }
-        return this.#worker
-            .send({ kind: "archiveChat", chatId })
-            .then((resp) => {
-                if (resp.kind !== "success") {
-                    undo();
-                }
-                return resp.kind === "success";
-            })
-            .catch(() => {
+        try {
+            // Until the multi_user canister has #10936, the user's record of a community holds a
+            // channel only once a read in it has reached the server, or the user joined it through
+            // the local user index: not a channel they created, or were added to by the community.
+            // Archiving one it doesn't record fails there, so the read marked above goes first
+            // rather than at the tracker's next turn (#10903); an empty channel has no read to
+            // send. Once #10936 is released archiving succeeds without the read, and this only
+            // orders the read before the archive, at the cost of a round trip (#10937).
+            if (chatId.kind === "channel") {
+                await messagesRead.sendNow();
+            }
+            const resp = await this.#worker.send({ kind: "archiveChat", chatId });
+            if (resp.kind !== "success") {
                 undo();
-                return false;
-            });
+            }
+            return resp.kind === "success";
+        } catch {
+            undo();
+            return false;
+        }
     }
 
     // One request for all of them, shown unarchived at once and put back together if it fails
@@ -2792,8 +2821,19 @@ export class OpenChat {
             .catch(() => false);
     }
 
+    // If the user opened the chat again before its removal failed, `createDirectChat` has put an
+    // empty one over the server's, which mustn't go on hiding its messages
+    #undoDirectChatRemoval(chatId: DirectChatIdentifier, undo: UndoLocalUpdate): UndoLocalUpdate {
+        return () => {
+            undo();
+            if (serverDirectChatsStore.value.has(chatId)) {
+                localUpdates.removeUninitialisedDirectChat(chatId);
+            }
+        };
+    }
+
     deleteDirectChat(chatId: DirectChatIdentifier, blockUser: boolean): Promise<boolean> {
-        const undo = localUpdates.removeChat(chatId);
+        const undo = this.#undoDirectChatRemoval(chatId, localUpdates.removeChat(chatId));
         return this.#worker
             .send({ kind: "deleteDirectChat", userId: chatId.userId, blockUser })
             .then((success) => {
@@ -2866,6 +2906,7 @@ export class OpenChat {
                         chatKey: chatIdentifierToString(chatId),
                         communityId: undefined,
                     });
+                    rulesAcceptedInSessionStore.update((s) => withoutChat(s, chatId));
                     return "success";
                 } else {
                     undo();
@@ -3222,6 +3263,8 @@ export class OpenChat {
             case "success":
                 this.#gateApprovalsUsed(this.#gateCanisterId(chat));
                 this.#miniApps?.joinedChat(chat.id);
+                // a new membership (after being removed, say): its rules are asked for afresh
+                rulesAcceptedInSessionStore.update((s) => withoutChat(s, chat.id));
                 if (agreedRules !== undefined) {
                     void this.#updateRulesAgreed({
                         kind: "agreed",
@@ -3405,9 +3448,7 @@ export class OpenChat {
         const threadRootMessageIndex = message.messageIndex;
 
         // Assume it will succeed
-        const undo = localUpdates.markThreadSummaryUpdated(message.messageId, {
-            followedByMe: follow,
-        });
+        const undo = localUpdates.updateThreadFollowed(chatId, message, follow);
 
         const newAchievement = !achievementsStore.value.has("followed_thread");
 
@@ -3430,7 +3471,10 @@ export class OpenChat {
                 }
                 return true;
             })
-            .catch(() => false);
+            .catch(() => {
+                undo();
+                return false;
+            });
     }
 
     applyTranslation = applyTranslation;
@@ -5322,7 +5366,11 @@ export class OpenChat {
         }
         // The placeholder would shadow the real chat in allServerChatsStore, making it appear empty.
         // This must be checked after the await above, since the chat may have arrived in the meantime.
-        if (!serverDirectChatsStore.value.has(directChatId)) {
+        // One the user has just removed is opened afresh, though the server may still have it.
+        if (
+            !serverDirectChatsStore.value.has(directChatId) ||
+            !allChatsStore.value.has(directChatId)
+        ) {
             localUpdates.addUninitialisedDirectChat(directChatId);
         }
         return directChatId;
@@ -6189,6 +6237,9 @@ export class OpenChat {
             // The details held are already up to date
             return true;
         }
+        if (communityIdentifiersEqual(id, selectedCommunityIdStore.value)) {
+            selectedCommunityDetailsFailedStore.set(false);
+        }
         // If the details are already held the worker only says whether they have changed, rather
         // than sending every member across to be rebuilt into the stores
         const resp: CommunityDetailsResponse = await this.#worker
@@ -6247,11 +6298,34 @@ export class OpenChat {
                         resp.moreMembersAfter,
                     ),
                 );
+                selectedCommunityDetailsFailedStore.set(false);
                 this.#updateUserStoreFromCommunityState();
             }
             return true;
         }
+        if (
+            selectedServerCommunityStore.value === undefined &&
+            communityIdentifiersEqual(id, selectedCommunityIdStore.value)
+        ) {
+            selectedCommunityDetailsFailedStore.set(true);
+        }
         return false;
+    }
+
+    /**
+     * Loads the selected community's details again after loading them failed
+     * (selectedCommunityDetailsFailedStore).
+     */
+    retryCommunityDetails(): void {
+        const community = selectedCommunitySummaryStore.value;
+        if (community !== undefined) this.#startCommunityDetailsLoad(community);
+    }
+
+    #startCommunityDetailsLoad(community: CommunitySummary): void {
+        this.#communityDetailsLoad = {
+            communityId: community.id,
+            loaded: this.#loadCommunityDetails(community),
+        };
     }
 
     // `visit` is the selection the details are loaded for: they go nowhere once it has gone
@@ -6261,8 +6335,17 @@ export class OpenChat {
         serverChat: ChatSummary,
         fromCanister = false,
     ): Promise<boolean> {
-        if (get(offlineStore) || visit === undefined) {
+        if (visit === undefined) return false;
+        // Cleared by details coming in or a retry, not by each sync's own try
+        // (#chatDetailsBehind), so that the failure doesn't come and go
+        const failed = () => {
+            if (visit.current && selectedServerChatStore.value === undefined) {
+                selectedChatDetailsFailedStore.set(true);
+            }
             return false;
+        };
+        if (get(offlineStore)) {
+            return serverChat.kind === "direct_chat" ? false : failed();
         }
         switch (serverChat.kind) {
             case "group_chat":
@@ -6355,15 +6438,30 @@ export class OpenChat {
                             resp.moreMembersAfter,
                         ),
                     );
+                    selectedChatDetailsFailedStore.set(false);
                     // Not awaited, since a forwarded message may be waiting for the details
                     void this.#updateUserStoreFromEvents(visit, serverChat.id, []);
                     return true;
                 }
-                return false;
+                return failed();
             case "direct_chat":
                 visit.setDetails(undefined);
                 return true;
         }
+    }
+
+    /**
+     * Loads the selected chat's details again after loading them failed
+     * (selectedChatDetailsFailedStore).
+     */
+    retryChatDetails(): void {
+        const chat = selectedServerChatSummaryStore.value;
+        if (chat === undefined) return;
+        selectedChatDetailsFailedStore.set(false);
+        this.#chatDetailsLoad = {
+            chatId: chat.id,
+            loaded: this.#loadChatDetails(selectedChatFor(chat.id), chat),
+        };
     }
 
     achievementLogo(id: number): string {
@@ -6979,17 +7077,30 @@ export class OpenChat {
             return CommonResponses.offline();
         }
 
+        // The versions of the rules accepted in this session as it starts: refused for the rules
+        // while carrying none (the membership said they were accepted), these are out of date
+        const acceptedAtStart = rulesAcceptedFor(rulesAcceptedInSessionStore.value, chatId);
         let acceptedRules: AcceptedRules | undefined = rulesAcceptedBefore;
         if (acceptedRules === undefined && this.#rulesNeedAccepting(chatId)) {
             // what was agreed to on joining comes from the device's cache as the session starts
             if (this.#rulesAgreedPending > 0) await this.#rulesAgreedUpdates;
-            // rules the user agreed to as they joined are accepted without asking again
+            // rules the user accepted already in this session (on a send still on its way, whose
+            // acceptance the chat's membership doesn't show yet), or agreed to as they joined, are
+            // accepted without asking again
             acceptedRules =
-                this.#rulesAgreedOnJoining(chatId) ?? (await this.#promptForRuleAcceptance(chatId));
+                this.#rulesAcceptedInSession(chatId) ??
+                this.#rulesAgreedOnJoining(chatId) ??
+                (await this.#promptForRuleAcceptance(chatId));
             if (acceptedRules === undefined) {
                 hooks?.rulesDeclined();
                 return CommonResponses.failure();
             }
+        }
+        // Accepted, they're not asked about again by the chat's next sends, which carry them too,
+        // until its membership says they're accepted (#10899)
+        if (acceptedRules !== undefined) {
+            const accepted = acceptedRules;
+            rulesAcceptedInSessionStore.update((s) => withRulesAccepted(s, chatId, accepted));
         }
 
         let pin: string | undefined = undefined;
@@ -7205,6 +7316,16 @@ export class OpenChat {
                                 this.#markCommunityRulesAcceptedLocally(false);
                             }
 
+                            const refusal = rulesRefusal(resp);
+                            // the version it carried (or, carrying none, the one recorded as it
+                            // started) is no longer the one to accept
+                            if (refusal !== undefined) {
+                                const refused = acceptedRules ?? acceptedAtStart;
+                                rulesAcceptedInSessionStore.update((s) =>
+                                    withoutRefusedRules(s, refusal, chatId, refused),
+                                );
+                            }
+
                             this.#onSendMessageFailure(
                                 chatId,
                                 msg.messageId,
@@ -7214,7 +7335,6 @@ export class OpenChat {
                                 resp,
                             );
 
-                            const refusal = rulesRefusal(resp);
                             if (
                                 refusal !== undefined &&
                                 canRetry &&
@@ -7799,6 +7919,28 @@ export class OpenChat {
         return this.#rulesAgreedUpdates;
     }
 
+    // What the selected chat's send accepts because the user accepted its rules (and its
+    // community's) in this session at their current versions, if that covers every set still to
+    // be accepted: a send gone with them that the chat's membership doesn't show yet
+    #rulesAcceptedInSession(chatId: ChatIdentifier): AcceptedRules | undefined {
+        const chat = selectedChatSummaryStore.value;
+        if (chat === undefined || !chatIdentifiersEqual(chat.id, chatId)) return undefined;
+        const community = selectedCommunitySummaryStore.value;
+        const accepted = rulesAcceptedFor(rulesAcceptedInSessionStore.value, chatId);
+        return rulesAcceptedEarlier(
+            {
+                rules: selectedChatRulesStore.value,
+                accepted: chat.membership?.rulesAccepted ?? false,
+                acceptedVersion: accepted.chat,
+            },
+            {
+                rules: selectedCommunityRulesStore.value,
+                accepted: community?.membership?.rulesAccepted ?? false,
+                acceptedVersion: accepted.community,
+            },
+        );
+    }
+
     // What the selected chat's send accepts because the user agreed to its rules (and its
     // community's) as they joined, if that covers every set still to be accepted
     #rulesAgreedOnJoining(chatId: ChatIdentifier): AcceptedRules | undefined {
@@ -7921,7 +8063,10 @@ export class OpenChat {
             messageIdIfRetrying !== undefined,
             ogPreviewsPromise,
             hooks,
-            draftAfterSend,
+            // the old UIs (which leave one refused for the rules failed) clear a payment with the rest
+            draftAfterSend === "clear" && rulesRefused !== "fail" && !isTransfer(content)
+                ? "keep_payment"
+                : draftAfterSend,
             undefined,
             rulesRefused,
         );
@@ -7937,6 +8082,8 @@ export class OpenChat {
      * on its way is `busy`. Never rejects. Those mentioned as @username in the text are mentioned,
      * along with those picked from the mention picker (`mentioned`). Refused for the rules once it
      * shows, it does what `rulesRefused` says (`RulesRefusedSend`): the old UIs leave it failed.
+     * A payment from the new UIs settles on the backend's answer, and one that certainly wasn't
+     * made is put back in the draft (`SendMessageOutcome`).
      */
     async sendMessage(
         messageContext: MessageContext,
@@ -7946,7 +8093,10 @@ export class OpenChat {
         mentioned: User[] = [],
         rulesRefused: RulesRefusedSend = "fail",
     ): Promise<SendMessageOutcome> {
-        return this.#postOnce(messageContext, async (hooks) => {
+        const paying =
+            attachment !== undefined && isTransfer(attachment) && rulesRefused !== "fail";
+        const draft = paying ? localUpdates.draftMessages.value.get(messageContext) : undefined;
+        const send = async (hooks: SendHooks) => {
             const expanded = await this.#expandTypedMentions(
                 messageContext,
                 textContent,
@@ -7964,7 +8114,21 @@ export class OpenChat {
                 "clear",
                 rulesRefused,
             );
-        });
+        };
+        const outcome = await this.#postOnce(messageContext, send, paying ? "paid" : "shown");
+        if (draft !== undefined && (outcome.kind === "pin_failed" || outcome.kind === "failed")) {
+            this.#restoreDraft(messageContext, draft);
+        }
+        return outcome;
+    }
+
+    // A draft that posting its message cleared, put back, but for what the user has put in since
+    #restoreDraft(context: MessageContext, draft: DraftMessage) {
+        const now = localUpdates.draftMessages.value.get(context);
+        if (now?.attachment !== undefined || now?.editingEvent !== undefined) return;
+        localUpdates.draftMessages.setAttachment(context, draft.attachment);
+        localUpdates.draftMessages.setTextContent(context, now?.textContent ?? draft.textContent);
+        localUpdates.draftMessages.setReplyingTo(context, now?.replyingTo ?? draft.replyingTo);
     }
 
     /**
@@ -7999,12 +8163,13 @@ export class OpenChat {
     }
 
     // One send at a time from a chat or thread (a second is `busy`), settled as soon as the message
-    // shows in the chat (`shown`), or once the backend has answered (`answered`), or when it's
-    // refused before that. Never rejects.
+    // shows in the chat (`shown`), or once the backend has answered (`answered`, and `paid`, which
+    // tells a payment that may have been made from one that wasn't), or when it's refused before
+    // that. Never rejects.
     async #postOnce(
         messageContext: MessageContext,
         send: (hooks: SendHooks) => Promise<SendMessageResponse>,
-        settleWhen: "shown" | "answered" = "shown",
+        settleWhen: "shown" | "answered" | "paid" = "shown",
     ): Promise<SendMessageOutcome> {
         const key = messageContextToString(messageContext);
         if (this.#sendsBeingPosted.has(key)) return { kind: "busy" };
@@ -8012,8 +8177,18 @@ export class OpenChat {
         try {
             return await new Promise<SendMessageOutcome>((settle) => {
                 let rulesDeclined = false;
+                let posted = false;
+                // Only a PIN refused, or an offline device, means for certain that a payment sent
+                // wasn't made: a group makes the transfer before it posts the message
+                const failed = (resp?: SendMessageResponse): SendMessageOutcome =>
+                    settleWhen !== "paid" || !posted || resp?.kind === "offline"
+                        ? { kind: "failed" }
+                        : resp?.kind === "error" && pinNumberFailureFromError(resp) !== undefined
+                          ? { kind: "pin_failed" }
+                          : { kind: "payment_unconfirmed" };
                 send({
                     posted: () => {
+                        posted = true;
                         if (settleWhen === "shown") settle({ kind: "posted" });
                     },
                     rulesDeclined: () => (rulesDeclined = true),
@@ -8028,13 +8203,13 @@ export class OpenChat {
                                   ? { kind: "throttled" }
                                   : rulesDeclined
                                     ? { kind: "rules_declined" }
-                                    : { kind: "failed" },
+                                    : failed(resp),
                         ),
                     (err) => {
                         // the user dismissed the PIN prompt
                         if (err === "cancelled") return settle({ kind: "pin_cancelled" });
                         this.logError("Unable to send a message", err);
-                        settle({ kind: "failed" });
+                        settle(failed());
                     },
                 );
             });
@@ -8248,7 +8423,8 @@ export class OpenChat {
         }
         // The rules accepted for it, kept on the device with it; without those (it was queued
         // where none were needed, or kept by a version that didn't keep them), rules the user
-        // agreed to as they joined the chat still count (the new UIs' "Agree and join")
+        // accepted in this session, or agreed to as they joined the chat (the new UIs' "Agree and
+        // join"), still count
         let acceptedRules = extras?.acceptedRules;
         if (
             !waitedForRules &&
@@ -8256,7 +8432,9 @@ export class OpenChat {
             this.#rulesNeedAccepting(context.chatId)
         ) {
             if (this.#rulesAgreedPending > 0) await this.#rulesAgreedUpdates;
-            acceptedRules = this.#rulesAgreedOnJoining(context.chatId);
+            acceptedRules =
+                this.#rulesAcceptedInSession(context.chatId) ??
+                this.#rulesAgreedOnJoining(context.chatId);
             // deleted meanwhile
             if (!localUpdates.isQueued(context, messageId)) return "sent";
         }
@@ -8402,6 +8580,14 @@ export class OpenChat {
                             localUpdates.draftMessages.setReplyingTo(context, undefined);
                         }
                         break;
+                    case "keep_payment": {
+                        const staged = localUpdates.draftMessages.value.get(context)?.attachment;
+                        localUpdates.draftMessages.delete(context);
+                        if (staged !== undefined && isTransfer(staged)) {
+                            localUpdates.draftMessages.setAttachment(context, staged);
+                        }
+                        break;
+                    }
                     case "keep":
                         break;
                 }
@@ -11293,6 +11479,7 @@ export class OpenChat {
 
         withPausedStores(() => {
             this.#updateReadUpToStore(chatsAddedUpdated);
+            chatsAddedUpdated.forEach((c) => localUpdates.unfollowedThreadsSynced(c));
 
             if (chatsResponse.blockedUsers !== undefined) {
                 userStore.setBlockedUsers(chatsResponse.blockedUsers);
@@ -11541,6 +11728,18 @@ export class OpenChat {
                 return map;
             });
         }
+        // Left elsewhere, or removed or blocked: the rules accepted there are asked for afresh
+        if (groupsRemoved.length > 0 || communitiesRemoved.length > 0) {
+            rulesAcceptedInSessionStore.update((s) => {
+                for (const groupId of groupsRemoved) {
+                    s = withoutChat(s, { kind: "group_chat", groupId });
+                }
+                for (const communityId of communitiesRemoved) {
+                    s = withoutCommunity(s, communityId);
+                }
+                return s;
+            });
+        }
         if (communitiesAddedUpdated.length > 0 || communitiesRemoved.length > 0) {
             serverCommunitiesStore.update((map) => {
                 for (const community of communitiesAddedUpdated) {
@@ -11640,6 +11839,14 @@ export class OpenChat {
         tick().then(() => {
             if (generation === this.#syncPuller.generation) chatsLoadedForUserStore.set(userId);
         });
+    }
+
+    /**
+     * Resolves once the chats (and the bots installed) hold what the server has, not only what was
+     * cached when the app last ran; or after a while, if the server can't be reached.
+     */
+    whenChatsCaughtUp(): Promise<void> {
+        return this.#catchUp.whenCaughtUp(CATCH_UP_WAIT_MS);
     }
 
     // Runs one pass of the updates loop in the worker. On an initial load the worker answers
@@ -11874,12 +12081,14 @@ export class OpenChat {
     }
 
     // Accepting pays the amount in the swap's message, in the token as the registry has it, and
-    // only when the offer is one that can be accepted (`swapPayment`)
+    // only when the offer is one that can be accepted (`swapPayment`) and, as far as this client
+    // knows, is still open (`swapClosed`): looked at again once the PIN is given, as it may have
+    // been taken or cancelled, or have run out, while the PIN was asked for
     async acceptP2PSwap(
         chatId: ChatIdentifier,
         threadRootMessageIndex: number | undefined,
         messageId: bigint,
-        content: Pick<P2PSwapContent, "token0" | "token1" | "token1Amount">,
+        content: P2PSwapContent | P2PSwapContentInitial,
         fromAccount?: string,
     ): Promise<AcceptP2PSwapResponse> {
         const payment = swapPayment(content, cryptoLookup.value);
@@ -11888,10 +12097,25 @@ export class OpenChat {
         }
         const { token1, token1Amount } = payment;
 
+        const refusal = (): AcceptP2PSwapResponse | undefined => {
+            const current =
+                findMessageById(messageId, eventsStore.value) ??
+                findMessageById(messageId, threadEventsStore.value);
+            const code = swapClosed(current?.event.content ?? content, Date.now());
+            return code === undefined ? undefined : { kind: "error", code, message: undefined };
+        };
+
+        // an earlier accept's wrong PIN isn't why this one fails
+        pinNumberFailureStore.set(undefined);
+        let refused = refusal();
+        if (refused !== undefined) return refused;
+
         let pin: string | undefined = undefined;
 
         if (pinNumberRequiredStore.value) {
             pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
+            refused = refusal();
+            if (refused !== undefined) return refused;
         }
 
         const undo = localUpdates.setP2PSwapStatus(messageId, {
@@ -12572,8 +12796,11 @@ export class OpenChat {
         return cryptoTransferResult(resp);
     }
 
-    /** Loads the user's saved accounts into `namedAccountsStore` (kept as it was if they fail to load). */
-    async loadSavedCryptoAccounts(): Promise<NamedAccount[]> {
+    /**
+     * Loads the user's saved accounts into `namedAccountsStore`. If they fail to load, it's kept as
+     * it was and nothing is returned.
+     */
+    async loadSavedCryptoAccounts(): Promise<NamedAccount[] | undefined> {
         // a save or delete made while this was loading isn't in what it brings back: load again,
         // so the store gets the whole list with it
         const version = this.#namedAccountsVersion;
@@ -12581,9 +12808,10 @@ export class OpenChat {
             const accounts = await this.#worker.send({ kind: "loadSavedCryptoAccounts" });
             if (version !== this.#namedAccountsVersion) return this.loadSavedCryptoAccounts();
             namedAccountsStore.set(accounts);
+            namedAccountsLoadedStore.set(true);
             return accounts;
         } catch {
-            return namedAccountsStore.value;
+            return undefined;
         }
     }
 
@@ -14080,6 +14308,22 @@ export class OpenChat {
         );
     }
 
+    /**
+     * The passkey sign-in this session was made with, as kept since: its key and delegation, and
+     * the passkey's key. Undefined when the session signed in another way, or nothing is kept.
+     */
+    async sessionPasskeySignIn(): Promise<
+        { key: ECDSAKeyIdentity; delegation: DelegationChain; webAuthnKey: WebAuthnKey } | undefined
+    > {
+        const stored = await this.#authIdentityStorage.getKeyAndChain();
+        if (stored === undefined) return undefined;
+        // a session has a passkey's key only when a passkey made it. Not told by the kept
+        // delegation: a sign-up's is from a temporary key, standing in for the new passkey
+        const webAuthnKey =
+            this.#webAuthnKey ?? (await this.#worker.send({ kind: "currentUserWebAuthnKey" }));
+        return webAuthnKey === undefined ? undefined : { ...stored, webAuthnKey };
+    }
+
     async reSignInWithCurrentWebAuthnIdentity(): Promise<
         [ECDSAKeyIdentity, DelegationChain, WebAuthnKey]
     > {
@@ -14176,9 +14420,13 @@ export class OpenChat {
         });
     }
 
+    // `assumeIdentity`: whether the browser the link is followed in takes the identity it signs in
+    // (handleMagicLink), as a sign-in does. A link asked for to confirm something leaves no
+    // session for that page to take, so following it in this browser leaves this session as it is.
     async generateMagicLink(
         email: string,
         sessionKey: ECDSAKeyIdentity,
+        assumeIdentity = true,
     ): Promise<GenerateMagicLinkResponse> {
         const sessionKeyDer = toDer(sessionKey);
 
@@ -14196,7 +14444,7 @@ export class OpenChat {
                     }) as GenerateMagicLinkResponse,
             );
 
-        if (resp.kind === "success") {
+        if (resp.kind === "success" && assumeIdentity) {
             await storeEmailSignInSession(this.#authIdentityStorage.storage, {
                 key: sessionKey,
                 email,
@@ -14268,6 +14516,20 @@ export class OpenChat {
     }
 
     /**
+     * Emails a link to an address to add as a way to sign in and, once it's sent, waits for it to
+     * be followed, as requestEmailReAuthentication. `followed` settles with the sign-in the link
+     * made, for linking to the account (logic/auth/identityLinking), or undefined once it's given
+     * up. This browser never takes that identity.
+     */
+    async requestEmailLinkToLink(
+        email: string,
+        signal?: AbortSignal,
+        onCheckFailed?: () => void,
+    ): Promise<EmailLinkToLinkRequest> {
+        return this.#requestEmailLink(email, REAUTH_BY_EMAIL, signal, onCheckFailed);
+    }
+
+    /**
      * Emails a sign-in link and checks every second whether it has been followed. `followed`
      * settles with the identity it signs in (taken by this browser only for `"take"`), or
      * undefined once `signal` gives it up. A failed check goes to `onCheckFailed` and the checking
@@ -14286,7 +14548,7 @@ export class OpenChat {
         const sessionKey = await ECDSAKeyIdentity.generate();
         let resp: GenerateMagicLinkResponse | { kind: "unexpected_error" };
         try {
-            resp = await this.generateMagicLink(email, sessionKey);
+            resp = await this.generateMagicLink(email, sessionKey, link.identity === "take");
         } catch (err) {
             console.warn("generateMagicLink error", err);
             resp = { kind: "unexpected_error" };
@@ -14699,10 +14961,7 @@ export class OpenChat {
 
         if (community !== undefined) {
             lastSelectedCommunityIdStore.set(community.id);
-            this.#communityDetailsLoad = {
-                communityId: community.id,
-                loaded: this.#loadCommunityDetails(community),
-            };
+            this.#startCommunityDetailsLoad(community);
         }
 
         return preview;
@@ -14844,6 +15103,10 @@ export class OpenChat {
         if (resp.kind === "success") {
             this.#gateApprovalsUsed(this.#gateCanisterId(community));
             this.#dropPreviewOrigin(community.id);
+            // a new membership (after being removed, say): its rules are asked for afresh
+            rulesAcceptedInSessionStore.update((s) =>
+                withoutCommunity(s, community.id.communityId),
+            );
             if (agreedRules?.community !== undefined) {
                 void this.#updateRulesAgreed({
                     kind: "agreed",
@@ -14946,6 +15209,7 @@ export class OpenChat {
                         kind: "forget_community",
                         communityId: id.communityId,
                     });
+                    rulesAcceptedInSessionStore.update((s) => withoutCommunity(s, id.communityId));
                 }
                 return resp.kind === "success";
             })
@@ -15687,6 +15951,7 @@ export class OpenChat {
         botId: string,
         grantedPermissions: GrantedBotPermissions,
     ): Promise<boolean> {
+        const undo = this.#installBotLocally(id, botId, grantedPermissions);
         return this.#worker
             .send({
                 kind: "updateInstalledBot",
@@ -15694,7 +15959,12 @@ export class OpenChat {
                 botId,
                 grantedPermissions,
             })
+            .then((updated) => {
+                if (!updated) undo();
+                return updated;
+            })
             .catch((err) => {
+                undo();
                 this.#logger.error("Error adding bot to group or community", err);
                 return false;
             });
@@ -15707,7 +15977,10 @@ export class OpenChat {
             case "group_chat":
                 return localUpdates.removeBotFromChat(id, botId);
             case "direct_chat":
-                return localUpdates.removeDirectChatBot(botId);
+                return this.#undoDirectChatRemoval(
+                    { kind: "direct_chat", userId: botId },
+                    localUpdates.removeDirectChatBot(botId),
+                );
         }
     }
 
@@ -16104,6 +16377,7 @@ export class OpenChat {
         initiatorWebAuthnKey: WebAuthnKey | undefined,
         approverKey: ECDSAKeyIdentity,
         approverDelegation: DelegationChain,
+        approverWebAuthnKey?: WebAuthnKey,
     ): Promise<LinkIdentitiesResponse> {
         return this.#worker.send({
             kind: "linkIdentities",
@@ -16113,6 +16387,7 @@ export class OpenChat {
             initiatorWebAuthnKey,
             approverKey: approverKey.getKeyPair(),
             approverDelegation: approverDelegation.toJSON(),
+            approverWebAuthnKey,
         });
     }
 
@@ -16491,6 +16766,11 @@ export class OpenChat {
         additionalDays: number,
         expectedPrice: bigint,
     ): Promise<PayForStreakInsuranceResponse> {
+        // the backend refuses it, but only after the CHAT approval has spent its fee
+        if (currentStreak(chitStateStore.value, Date.now()) === 0) {
+            return { kind: "error", code: ErrorCode.NoActiveStreak, message: undefined };
+        }
+
         let pin: string | undefined = undefined;
         if (pinNumberRequiredStore.value) {
             pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
@@ -16511,6 +16791,11 @@ export class OpenChat {
             .then((resp) => {
                 if (resp.kind === "success") {
                     localUpdates.updateStreakInsurance(local);
+                } else if (resp.kind === "error") {
+                    const pinNumberFailure = pinNumberFailureFromError(resp);
+                    if (pinNumberFailure !== undefined) {
+                        pinNumberFailureStore.set(pinNumberFailure);
+                    }
                 }
                 return resp;
             })

@@ -3410,6 +3410,7 @@ export type CommunitySelectedChannelInitialArgs = Static<
 export const CommunitySelectedChannelInitialArgs = /* @__PURE__ */ Type.Object({
     channel_id: ChannelId,
     max_members: Type.Optional(Type.Number()),
+    invite_code: Type.Optional(Type.BigInt()),
 });
 
 export type CommunityInviteCodeSuccessResult = Static<typeof CommunityInviteCodeSuccessResult>;
@@ -5643,6 +5644,13 @@ export const BotActionCommunityDetails = /* @__PURE__ */ Type.Object({
     community_id: CommunityId,
 });
 
+export type PinnedMessage = Static<typeof PinnedMessage>;
+export const PinnedMessage = /* @__PURE__ */ Type.Object({
+    message_index: MessageIndex,
+    timestamp: Type.BigInt(),
+    pinned_by: Type.Optional(UserId),
+});
+
 export type BotRemoved = Static<typeof BotRemoved>;
 export const BotRemoved = /* @__PURE__ */ Type.Object({
     user_id: UserId,
@@ -6470,6 +6478,7 @@ export const SelectedGroupUpdates = /* @__PURE__ */ Type.Object({
     invited_users: Type.Optional(Type.Array(UserId)),
     pinned_messages_added: Type.Optional(Type.Array(MessageIndex)),
     pinned_messages_removed: Type.Optional(Type.Array(MessageIndex)),
+    pinned_messages_added2: Type.Optional(Type.Array(PinnedMessage)),
     chat_rules: Type.Optional(VersionedRules),
 });
 
@@ -7408,6 +7417,7 @@ export const CommunitySelectedChannelInitialSuccessResult = /* @__PURE__ */ Type
     blocked_users: Type.Optional(Type.Array(UserId)),
     invited_users: Type.Optional(Type.Array(UserId)),
     pinned_messages: Type.Optional(Type.Array(MessageIndex)),
+    pinned_messages2: Type.Optional(Type.Array(PinnedMessage)),
     chat_rules: Type.Optional(VersionedRules),
     webhooks: Type.Optional(Type.Array(WebhookDetails)),
 });
@@ -7687,6 +7697,7 @@ export const GroupSelectedInitialSuccessResult = /* @__PURE__ */ Type.Object({
     blocked_users: Type.Optional(Type.Array(UserId)),
     invited_users: Type.Optional(Type.Array(UserId)),
     pinned_messages: Type.Optional(Type.Array(MessageIndex)),
+    pinned_messages2: Type.Optional(Type.Array(PinnedMessage)),
     chat_rules: Type.Optional(VersionedRules),
 });
 
@@ -10801,6 +10812,7 @@ export const CommunityCanisterCommunitySummary = /* @__PURE__ */ Type.Object({
     local_user_index_canister_id: TSPrincipal,
     last_updated: Type.BigInt(),
     details_last_updated: Type.Optional(Type.BigInt()),
+    date_created: Type.Optional(Type.BigInt()),
     name: Type.String(),
     description: Type.String(),
     avatar_id: Type.Optional(Type.BigInt()),

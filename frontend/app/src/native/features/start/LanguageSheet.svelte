@@ -1,5 +1,5 @@
 <!-- The app's languages with search (native design notes §3.1, §3.8), each row its flag, own name, English name and
-     code. One language (Welcome's: the one in use ticked; picking one switches to it, setLocale, and closes the
+     code. One language (Welcome's and You's Appearance: the one in use ticked; picking one switches to it, setLocale, and closes the
      sheet) or several (Explore's: each a checkbox, with the sheet's buttons under them, `footer`). -->
 <script lang="ts">
     import Field from "@openchat/ui/src/lib/components/Field.svelte";
