@@ -1,6 +1,7 @@
 import Identicon from "identicon.js";
 import md5 from "md5";
 import type {
+    ChatMembership,
     CommunityCanisterCommunitySummaryUpdates,
     CommunityDetails,
     CommunityDetailsUpdates,
@@ -16,7 +17,6 @@ import type {
     Mention,
     Metrics,
     PinDetails,
-    ThreadSyncDetails,
     UpdatedEvent,
     UserCanisterGroupChatSummary,
     UserCanisterGroupChatSummaryUpdates,
@@ -308,8 +308,8 @@ export function mergeGroupChatUpdates(
                         ? c.membership.mentions
                         : mergeMentions(g?.membership?.mentions ?? [], c.membership.mentions),
                 role: g?.membership?.myRole ?? c.membership.role,
-                latestThreads: mergeThreads(
-                    c.membership.latestThreads,
+                ...mergeThreads(
+                    c.membership,
                     g?.membership?.latestThreads ?? [],
                     g?.membership?.unfollowedThreads ?? [],
                     u?.threadsRead ?? {},
@@ -378,8 +378,8 @@ export function mergeGroupChats(
             eventsTtlLastUpdated: g.eventsTtlLastUpdated,
             membership: {
                 ...g.membership,
-                latestThreads: mergeThreads(
-                    [],
+                ...mergeThreads(
+                    undefined,
                     g.membership.latestThreads,
                     [],
                     u?.threadsRead ?? {},
@@ -418,14 +418,21 @@ export function mergeMentions(incoming: Mention[], existing: Mention[]): Mention
     return merged;
 }
 
-function mergeThreads(
-    current: ThreadSyncDetails[],
+/**
+ * The user's canister reports how far a thread is read once, when that changes. That can be before
+ * the group (or community) has listed the thread, as they're asked separately: after the user's
+ * first reply in it, say. So the position is kept until the thread is listed. Dropped, the user's
+ * own reply counted as unread until they next read the thread (#10760).
+ */
+export function mergeThreads(
+    current: Pick<ChatMembership, "latestThreads" | "unlistedThreadsRead"> | undefined,
     groupCanisterUpdates: GroupCanisterThreadDetails[],
     groupCanisterUnfollowedThreads: number[],
     readUpToUpdates: Record<number, number>,
-): ThreadSyncDetails[] {
+): Pick<ChatMembership, "latestThreads" | "unlistedThreadsRead"> {
+    const currentThreads = current?.latestThreads ?? [];
     const unfollowed = new Set(groupCanisterUnfollowedThreads);
-    const initial = current.filter((t) => !unfollowed.has(t.threadRootMessageIndex));
+    const initial = currentThreads.filter((t) => !unfollowed.has(t.threadRootMessageIndex));
     const threadsRecord = toRecord(initial, (t) => t.threadRootMessageIndex);
 
     for (const groupUpdate of groupCanisterUpdates) {
@@ -435,12 +442,21 @@ function mergeThreads(
         };
     }
 
-    return Object.values(threadsRecord).map((t) => {
-        const readUpToUpdate = readUpToUpdates[t.threadRootMessageIndex];
-        return readUpToUpdate !== undefined && readUpToUpdate > (t.readUpTo ?? -1)
-            ? { ...t, readUpTo: readUpToUpdate }
-            : t;
+    const read: Record<number, number> = { ...current?.unlistedThreadsRead };
+    for (const t of currentThreads) {
+        if (t.readUpTo !== undefined) read[t.threadRootMessageIndex] = t.readUpTo;
+    }
+    for (const [key, readUpTo] of Object.entries(readUpToUpdates)) {
+        const root = Number(key);
+        read[root] = Math.max(read[root] ?? -1, readUpTo);
+    }
+
+    const latestThreads = Object.values(threadsRecord).map((t) => {
+        const readUpTo = read[t.threadRootMessageIndex];
+        delete read[t.threadRootMessageIndex];
+        return readUpTo === t.readUpTo ? t : { ...t, readUpTo };
     });
+    return { latestThreads, unlistedThreadsRead: read };
 }
 
 export function getUpdatedEvents(

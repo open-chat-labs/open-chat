@@ -7370,7 +7370,11 @@ export class OpenChat {
                         ) {
                             // Sent again, but it had gone the first time (the reply was lost):
                             // delivered, not failed. The chat's next update brings it.
-                            this.#onResentMessageDelivered(messageContext, messageEvent);
+                            this.#onResentMessageDelivered(
+                                messageContext,
+                                messageId,
+                                (failedCopy ?? messageEvent).event.messageIndex,
+                            );
                         } else if (resp.kind === "error") {
                             const pinNumberFailure = pinNumberFailureFromError(resp);
                             if (pinNumberFailure !== undefined) {
@@ -8463,9 +8467,12 @@ export class OpenChat {
 
     // A message sent again that the backend already had: the failed copy goes, from the device
     // too, with no failure shown. The chat's next update brings the message.
-    #onResentMessageDelivered(context: MessageContext, event: EventWrapper<Message>) {
-        const messageId = event.event.messageId;
+    // `messageIndex`: the index it was first sent with, the earliest it can have got. It's marked
+    // read, as the user's own: a thread's summary doesn't say who sent its latest reply, so nothing
+    // else would (#10760).
+    #onResentMessageDelivered(context: MessageContext, messageId: bigint, messageIndex: number) {
         localUpdates.deleteUnconfirmed(context, messageId);
+        messagesRead.confirmMessage(context, messageIndex, messageId, true);
         localUpdates.deleteFailedMessage(context, messageId);
         this.#onlineTransportFailures.delete(messageId);
         void this.#worker.send({

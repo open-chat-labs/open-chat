@@ -39,7 +39,7 @@ import {
 } from "@shared";
 import type { OpenChatConfig } from "./config";
 import { OpenChat } from "./openchat";
-import { currentUserStore, localUpdates, serverGroupChatsStore } from "./state";
+import { currentUserStore, localUpdates, messagesRead, serverGroupChatsStore } from "./state";
 import { mostRecentStore } from "./stores/throttling";
 import { OfflineSendQueue } from "./utils/offlineSendQueue";
 import { WorkerAgent } from "./workerAgent";
@@ -369,6 +369,33 @@ describe("a message sent without a connection", () => {
             expect(
                 requests.some((r) => r.kind === "deleteFailedMessage" && r.messageId === id),
             ).toBe(true);
+        });
+
+        // Invariant (#10760): a thread whose unread replies are all the user's own doesn't count as
+        // unread, and a later reply by someone else does
+        test("a thread reply sent again but already there is read; a later one by someone else isn't", async () => {
+            const thread = { chatId, threadRootMessageIndex: 3 };
+            void client.sendMessage(thread, "hello", false, undefined, []);
+            await vi.advanceTimersByTimeAsync(0);
+            await fail({ name: "HttpError", message: "Failed to fetch HTTP request: TypeError" });
+            // as if it had been sent after five others
+            const [queued] = localUpdates.failedMessagesForContext(thread);
+            queued.event.messageIndex = 5;
+            void client.retrySendMessage(thread, queued);
+            await vi.advanceTimersByTimeAsync(0);
+            await answer([
+                { kind: "error", code: ErrorCode.MessageIdAlreadyExists, message: undefined },
+                {} as Message,
+            ]);
+            // the server has what was read before the reply went
+            messagesRead.syncWithServer(
+                chatId,
+                undefined,
+                [{ threadRootMessageIndex: 3, readUpTo: 4 }],
+                undefined,
+            );
+            expect(messagesRead.unreadThreadMessageCount(chatId, 3, 5)).toBe(0);
+            expect(messagesRead.unreadThreadMessageCount(chatId, 3, 6)).toBe(1);
         });
 
         test("no response three times in a row while online: failed, with Retry", async () => {
