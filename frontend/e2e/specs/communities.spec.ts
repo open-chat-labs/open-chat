@@ -62,7 +62,7 @@ test("a community a Diamond member makes can be found in Explore and joined", as
         await b.page.getByRole("button", { name: "Join community", exact: true }).click();
     }
     await b.page
-        .getByRole("button", { name: /^#?general\b/ })
+        .getByRole("button", { name: /^#?\s*general\b/ })
         .first()
         .click();
     const text = unique("hello all");
@@ -70,7 +70,7 @@ test("a community a Diamond member makes can be found in Explore and joined", as
 
     await owner.page.goto(`/community/${communityId}`);
     await owner.page
-        .getByRole("button", { name: /^#?general\b/ })
+        .getByRole("button", { name: /^#?\s*general\b/ })
         .first()
         .click();
     await expectMessage(owner, text);
@@ -110,7 +110,7 @@ test("a private community's channel says so to someone invited, and shows its me
     const openGeneral = async (user: User) => {
         await user.page.goto(`/community/${communityId}`);
         await user.page
-            .getByRole("button", { name: /^#?general\b/ })
+            .getByRole("button", { name: /^#?\s*general\b/ })
             .first()
             .click();
     };
