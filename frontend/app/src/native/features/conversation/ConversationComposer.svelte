@@ -145,7 +145,7 @@
     import { _ } from "svelte-i18n";
     import type { NativeOs } from "../../platform";
     import type { BuilderStart } from "../../router/locations";
-    import { useOverlay, type Overlays } from "../../shell/overlays.svelte";
+    import { useOverlayIn, type Overlays } from "../../shell/overlays.svelte";
     import { pinAction, type PinChip } from "../../shell/pinAction.svelte";
     import { holdBuilderHost } from "../builders/builderHost";
     import JoinBar from "../join/JoinBar.svelte";
@@ -258,8 +258,9 @@
 
     // a suspended user's suspension notice, from the banner (#10716)
     let suspensionOpen = $state(false);
-    useOverlay(
+    useOverlayIn(
         untrack(() => overlays),
+        () => blocked?.suspension === true,
         () => suspensionOpen,
         () => (suspensionOpen = false),
     );
@@ -437,8 +438,9 @@
     // TODO(design): neither is in the design
     const commandPicker = new CommandPicker(client);
     $effect(() => () => commandPicker.cancel());
-    useOverlay(
+    useOverlayIn(
         untrack(() => overlays),
+        () => blocked === undefined,
         () => commandPicker.form !== undefined,
         () => commandPicker.cancel(),
     );
@@ -738,8 +740,9 @@
     // goes by the reaction sheet's rule (pickedReaction): locked, it's offered, never used
     const emojiPacks = $derived(customEmojiPacks(customEmojis, $premiumItemsStore));
     let buyingEmoji = $state<{ emoji: CustomPick; item: PremiumItem; suggested: boolean }>();
-    useOverlay(
+    useOverlayIn(
         untrack(() => overlays),
+        () => blocked === undefined,
         () => buyingEmoji !== undefined,
         () => (buyingEmoji = undefined),
     );

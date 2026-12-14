@@ -163,6 +163,34 @@ test("the built-in /poll command opens the poll builder", async ({ pair }) => {
     await expect(a.page.getByText("/poll", { exact: true })).toHaveCount(0);
 });
 
+// #11047 invariant 4: the sheet is closed, not just out of sight, so it can't take Android's back
+// (only the app has that; its part is tested in native/shell/overlays.svelte.spec.ts)
+test("blocking someone closes the command form open in their chat, for good @mobile-only", async ({
+    pair,
+}) => {
+    const { a, idB } = pair;
+    await openDirectChat(a, idB);
+    await (await offered(a, "/faq", "faq")).click();
+    const form = a.page.getByRole("dialog", { name: "/faq" });
+    await expect(form).toBeVisible();
+
+    // as from another device: the sheet covers the chat's own menu
+    const block = (blocked: boolean) =>
+        a.page.evaluate(
+            ({ idB, blocked }) => window.__ocTest!.client.setBlockedInDirectChat(idB, blocked),
+            { idB, blocked },
+        );
+    await block(true);
+    await expect(form).toHaveCount(0);
+    await expect(composer(a)).toHaveCount(0);
+
+    await block(false);
+    await expect(composer(a)).toBeVisible();
+    await expect(form).toHaveCount(0);
+    // the pair's other tests start from an empty draft
+    await composer(a).fill("");
+});
+
 // #11029
 test("a bot's direct chat asks which permissions to give it, reviews them and removes it", async ({
     pair,

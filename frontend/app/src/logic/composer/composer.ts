@@ -417,12 +417,13 @@ export function mentionsFor(
     client: Pick<OpenChat, "getUserLookupForMentions">,
     query: string,
     me: string,
+    usersOnly = false,
 ): UserOrUserGroup[] {
     return mentionCandidates(Object.values(client.getUserLookupForMentions()), query, {
         me,
         mentionSelf: false,
         supportsUserGroups: true,
-        usersOnly: false,
+        usersOnly,
         keepUserOrder: false,
     }).slice(0, MAX_MENTION_CANDIDATES_SHOWN);
 }
