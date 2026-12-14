@@ -122,7 +122,8 @@ test("a private community's channel says so to someone invited, and shows its me
     await openGeneral(b);
     const notice = b.page.getByText("Private community", { exact: true });
     await expect(notice).toBeVisible();
-    await b.page.getByRole("button", { name: "Join community", exact: true }).click();
+    // the channel's own: on a phone the community's preview, under it, has one too
+    await b.page.getByRole("button", { name: "Join community", exact: true }).last().click();
     await expectMessage(b, text);
     await expect(notice).toHaveCount(0);
 });
