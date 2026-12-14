@@ -11,11 +11,9 @@ const SWAP_RUN = "Swap says all of what it pays (swap stubbed) @mobile-only";
 const OFFER_BUILDER = {
     untested: "built: native/features/builders/SwapOfferBuilder.svelte (SwapOfferForm)",
 };
-// a real accept needs a second token with a balance on the suite's replica, which only has ICP
-const ACCEPT = {
-    untested:
-        "built: logic/conversation/swapOffer.svelte.ts (specced; e2e covers an accept the wallet can't cover)",
-};
+const ACCEPT =
+    "a swap offer cancelled while it's being accepted says so, and one accepted completes in its open details";
+const EXPIRED = "a swap offer left to run out stops offering Accept";
 const CANCEL = "a swap offer says what accepting it takes, and its author can cancel it";
 const OFFER =
     "a swap offer made in the builder takes what's offered, with its fees, once it's sent";
@@ -193,7 +191,7 @@ export const rows = [
             "components/home/P2PSwapContent.svelte:106",
             "components_mobile/home/P2PSwapContent.svelte:90",
         ],
-        ...both({ untested: "not yet (needs an offer left to run out)" }),
+        ...both(EXPIRED),
     },
     {
         id: "swap-offer-taken",
@@ -202,10 +200,7 @@ export const rows = [
             "components/home/P2PSwapContent.svelte:118",
             "components_mobile/home/P2PSwapContent.svelte:249",
         ],
-        ...both({
-            untested:
-                "built: logic/conversation/swapProgress.ts (the web's SwapDetailsDialog, native's SwapDetailsSheet)",
-        }),
+        ...both(ACCEPT),
     },
     {
         id: "swap-offer-details",
@@ -214,9 +209,6 @@ export const rows = [
             "components/home/P2PSwapContent.svelte:234",
             "components_mobile/home/P2PSwapContent.svelte:202",
         ],
-        ...both({
-            untested:
-                "built: logic/conversation/swapProgress.ts (e2e opens the details of an offer not taken yet, without its transfers)",
-        }),
+        ...both(ACCEPT),
     },
 ];

@@ -140,6 +140,11 @@ test("a public poll's View votes lists who voted for each answer", async ({ pair
     await expect(votes.getByRole("region", { name: "Autumn" })).toContainText(nameB);
     await expect(votes.getByRole("region", { name: "Spring" })).not.toContainText(nameB);
 
+    // #11046: a vote cast while the list is open shows in it
+    await pollAnswer(b, question, "Spring").click();
+    await expect(votes.getByRole("region", { name: "Spring" })).toContainText(nameB);
+    await expect(votes.getByRole("region", { name: "Autumn" })).not.toContainText(nameB);
+
     await a.page.keyboard.press("Escape");
     await expect(votes).toBeHidden();
 });
