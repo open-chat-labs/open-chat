@@ -6,6 +6,7 @@ import {
     rulesAcceptedFor,
     rulesAcceptedNow,
     rulesNeedAccepting,
+    syncedSinceRules,
     withCommunityRulesAccepted,
     withoutChat,
     withoutCommunity,
@@ -105,10 +106,22 @@ describe("rulesAcceptedNow", () => {
     });
 
     test("not when the version accepted in this session has been replaced since (#10900)", () => {
-        // the membership's word is the client's own, from the send that accepted version 3
+        // the rules were loaded after the membership was last synced
         expect(rulesAcceptedNow({ rules: rules(4), accepted: true, acceptedVersion: 3 })).toBe(
             false,
         );
+    });
+
+    test("a newer version accepted on another device, once the chat has synced (#10954)", () => {
+        const r = { rules: rules(4), accepted: true, acceptedVersion: 3 };
+        expect(rulesAcceptedNow({ ...r, synced: true })).toBe(true);
+        expect(rulesAcceptedNow({ ...r, accepted: false, synced: true })).toBe(false);
+    });
+
+    test("synced: the summary is at least as recent as the details", () => {
+        expect(syncedSinceRules({ lastUpdated: 5n }, { timestamp: 5n })).toBe(true);
+        expect(syncedSinceRules({ lastUpdated: 4n }, { timestamp: 5n })).toBe(false);
+        expect(syncedSinceRules({ lastUpdated: 4n }, undefined)).toBe(false);
     });
 
     test("the membership saying they're not accepted is the answer", () => {
@@ -150,7 +163,7 @@ describe("rulesNeedAccepting", () => {
         ).toBe(true);
     });
 
-    test("a new version since the one accepted in this session, whatever the membership says", () => {
+    test("a new version since the one accepted in this session, the membership not synced since", () => {
         expect(
             rulesNeedAccepting({ rules: rules(4), accepted: true, acceptedVersion: 3 }, none),
         ).toBe(true);
