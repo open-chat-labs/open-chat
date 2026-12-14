@@ -246,8 +246,10 @@
     import { _, locale } from "svelte-i18n";
     import { reactedWith } from "@src/utils/emojis";
     import { DIAMOND_SCREEN, type BuilderStart, type NativeScreen } from "../../router/locations";
+    import { missingChats } from "../../router/missing.svelte";
     import { useOverlay } from "../../shell/overlays.svelte";
     import { pinAction, type PinChip } from "../../shell/pinAction.svelte";
+    import NoAccess from "../app/NoAccess.svelte";
     import type { ScreenProps } from "../app/screens";
     import { blockWithToast, favouriteWithToast, muteWithToast } from "../chats/chatToasts";
     import { removeWithUndo } from "../chats/removeWithUndo";
@@ -314,6 +316,8 @@
     );
     const heldChat = new HeldWhileLeaving<ChatSummary | undefined>(undefined);
     const chat = $derived(heldChat.of(selected, $selectedChatSummaryStore));
+    // the lookup found no such chat, or none the user can see
+    const missing = $derived(chat === undefined && missingChats.has(screen.route.chatId));
     const me = $derived($currentUserIdStore);
     const direct = $derived(chat?.kind === "direct_chat");
     const chatKey = $derived(chat && chatIdentifierToString(chat.id));
@@ -1853,7 +1857,9 @@
 
 <!-- data-chat-surface: in native light, the off-white chat with white bubbles (tokens.css) -->
 <div class="conversation" data-chat-surface {@attach followCovered} {@attach profileClicks}>
-    {#if inThread}
+    {#if missing}
+        <!-- no header: the no access page below has its own Back -->
+    {:else if inThread}
         <!-- the thread's header: "Thread" over the chat's name, with the platform's back (the
              panel's own is left out) -->
         <NativePageHeader
@@ -2338,6 +2344,8 @@
             />
         </div>
         {@render composerArea()}
+    {:else if missing}
+        <NoAccess onBack={context.back} />
     {:else if chat === undefined}
         <div class="messages"><div class="waiting"><Spinner size={20} /></div></div>
     {:else if inThread}

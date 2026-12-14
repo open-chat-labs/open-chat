@@ -210,11 +210,6 @@ test("an invite its sender cancels is gone", async ({ pair }) => {
             .click();
         await expect(a.page.getByText("Invite cancelled")).toBeVisible();
         await expect(dialog.getByText(/^PENDING/)).toHaveCount(0);
-        // for them it's a group they can't see, let alone join
-        await expect(async () => {
-            await openGroup(b, groupId);
-            await expect(b.page.getByText("Page not found")).toBeVisible({ timeout: 10_000 });
-        }).toPass({ timeout: 60_000 });
     } else {
         await a.page.getByRole("button", { name: "Invite", exact: true }).click();
         await expect(a.page.getByText("Pending · 1")).toBeVisible();
@@ -236,6 +231,16 @@ test("an invite its sender cancels is gone", async ({ pair }) => {
             });
         }).toPass({ timeout: 60_000 });
     }
+
+    // for them it's a group they can't see, let alone join, and the app says so (#11059)
+    const unseen = b.tree === "desktop" ? "Page not found" : "No access";
+    await expect(async () => {
+        await openGroup(b, groupId);
+        await expect(b.page.getByText(unseen, { exact: true })).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
+    // a link to it among the favourites goes on to the same
+    await b.page.goto(`/favourite/group/${groupId}`);
+    await expect(b.page.getByText(unseen, { exact: true })).toBeVisible();
 });
 
 test("a public group a Diamond member makes can be found and joined by anyone", async ({

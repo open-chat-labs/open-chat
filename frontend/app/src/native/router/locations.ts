@@ -14,6 +14,7 @@ import {
 } from "@client";
 import type { ComposerBuilder } from "@src/logic/composer/composer";
 import type { ExploreShelfKey } from "../features/explore/explore.adapter";
+import type { ChatRoute } from "@src/logic/conversation/selectRouteChat";
 import { isLandingPageRoute } from "@src/utils/urls";
 
 // Where each URL is in the native tree (native design notes §1 Structure): which of the five tabs,
@@ -25,12 +26,6 @@ import { isLandingPageRoute } from "@src/utils/urls";
 
 export const NATIVE_TABS = ["chats", "communities", "wallet", "activity", "you"] as const;
 export type NativeTabId = (typeof NATIVE_TABS)[number];
-
-/** A route that names a chat: a DM or group (global), or a channel. */
-export type ChatRoute = Extract<
-    RouteParams,
-    { kind: "global_chat_selected_route" | "selected_channel_route" }
->;
 
 type WalletFlow = Extract<WalletRoute, { view: "send" | "receive" | "swap" }>;
 
