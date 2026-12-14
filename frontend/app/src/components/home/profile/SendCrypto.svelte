@@ -3,6 +3,7 @@
         enhancedCryptoLookup,
         iconSize,
         mobileWidth,
+        namedAccountsStore,
         type NamedAccount,
         type OpenChat,
         type ResourceKey,
@@ -58,7 +59,7 @@
     let errorMessage = $derived(error !== undefined ? error : $pinNumberErrorMessageStore);
 
     onMount(async () => {
-        accounts = await client.loadSavedCryptoAccounts();
+        accounts = (await client.loadSavedCryptoAccounts()) ?? namedAccountsStore.value;
     });
 
     function saveAccount() {

@@ -1905,3 +1905,8 @@
 - `SwapOfferDialog`, `SendCryptoDialog`, `PrizeBuilderDialog`, `PollBuilderDialog`, `MemeFighterDialog`: the first field still takes the focus 60ms after opening, but not from another of the dialog's fields, where typing would then land in the first. Shared as `behaviours/openFocus`.
 - Used by the app: the web's builders.
 - Not in the design export: to take back to it.
+
+## 2026-12-14 — WalletMain: no Save address until the recipients have loaded (#11058), by hand
+- `WalletMain`: `recipientsLoaded` (optional, true by default). While it's false, the toast after a send to an address offers View instead of Save address, because the address may already be saved. `meta.json`.
+- Used by the app: the web wallet.
+- Not in the design export: to take back to it.

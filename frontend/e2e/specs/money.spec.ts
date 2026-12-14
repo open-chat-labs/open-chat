@@ -1,3 +1,4 @@
+import { failAddressBook } from "../fixtures/addressBook";
 import { groupOfTwo } from "../fixtures/groups";
 import { expectMessage, messageAction, messageRow, sendText } from "../fixtures/messages";
 import {
@@ -353,6 +354,36 @@ test("an address just sent to can be saved by name, as it was sent to", async ({
 
     const saved = await page.evaluate(() => window.__ocTest!.client.loadSavedCryptoAccounts());
     expect(saved).toEqual([{ name, account: address }]);
+});
+
+// The load of the address book fails in the page (fixtures/addressBook.ts). The rest is real.
+test("an address sent to isn't offered for saving when the address book didn't load", async ({
+    users,
+}) => {
+    const user = await users.signedIn("unloaded");
+    const { page, tree } = user;
+    await fundIcp(user, 1);
+    const saved = {
+        name: unique("Cold"),
+        account: "1c7a48ba6a562aa9eaa2481a9049cdf0433b9738c992d698c31d8abf89cadc79",
+    };
+    const stored = await page.evaluate((a) => window.__ocTest!.client.saveCryptoAccount(a), saved);
+    expect(stored.kind).toBe("success");
+    await failAddressBook(user);
+
+    await page.goto(`/wallet/send?token=${ICP_LEDGER}`);
+    await sendToAddress(user, saved.account);
+    await page.getByRole("textbox", { name: "Amount" }).fill("0.1");
+    await page.getByRole("button", { name: /^Send 0\.10? ICP/ }).click();
+    const done = page.getByRole("button", { name: "Done" });
+    if (tree === "mobile") {
+        await expect(done).toBeVisible();
+    } else {
+        await done.click();
+        // the toast's button, which is Save address for an address that isn't saved
+        await expect(page.getByRole("button", { name: "View", exact: true })).toBeVisible();
+    }
+    await expect(page.getByRole("button", { name: "Save address" })).toBeHidden();
 });
 
 // The withdrawal itself is a stub: it's recorded where the app asks for it, and nothing reaches a

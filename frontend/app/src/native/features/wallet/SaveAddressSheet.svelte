@@ -40,7 +40,7 @@
         if (saving || check.kind !== "valid") return;
         saving = true;
         failure = undefined;
-        const outcome = await addRecipient(client, { name, address }, $namedAccountsStore);
+        const outcome = await addRecipient(client, { name, address });
         saving = false;
         if (outcome.kind === "saved") onSaved();
         else failure = outcome.reason;

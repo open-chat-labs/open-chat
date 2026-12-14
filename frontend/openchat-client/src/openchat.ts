@@ -508,6 +508,7 @@ import {
     messageActivitySummaryStore,
     messageFiltersStore,
     moderationFlagsEnabledStore,
+    namedAccountsLoadedStore,
     namedAccountsStore,
     navOpen,
     nervousSystemLookup,
@@ -12723,8 +12724,11 @@ export class OpenChat {
         return cryptoTransferResult(resp);
     }
 
-    /** Loads the user's saved accounts into `namedAccountsStore` (kept as it was if they fail to load). */
-    async loadSavedCryptoAccounts(): Promise<NamedAccount[]> {
+    /**
+     * Loads the user's saved accounts into `namedAccountsStore`. If they fail to load, it's kept as
+     * it was and nothing is returned.
+     */
+    async loadSavedCryptoAccounts(): Promise<NamedAccount[] | undefined> {
         // a save or delete made while this was loading isn't in what it brings back: load again,
         // so the store gets the whole list with it
         const version = this.#namedAccountsVersion;
@@ -12732,9 +12736,10 @@ export class OpenChat {
             const accounts = await this.#worker.send({ kind: "loadSavedCryptoAccounts" });
             if (version !== this.#namedAccountsVersion) return this.loadSavedCryptoAccounts();
             namedAccountsStore.set(accounts);
+            namedAccountsLoadedStore.set(true);
             return accounts;
         } catch {
-            return namedAccountsStore.value;
+            return undefined;
         }
     }
 

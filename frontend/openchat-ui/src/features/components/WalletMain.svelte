@@ -141,6 +141,8 @@
     receivable?: ReceivableToken[];
     /** Saved recipients, and their host-side add / edit / remove (see WalletRecipients). */
     recipients?: Recipient[];
+    /** Whether `recipients` has loaded: until then, the toast after a send doesn't offer to save the address. */
+    recipientsLoaded?: boolean;
     onAddRecipient?: (r: RecipientDraft) => Promise<Recipient>;
     onUpdateRecipient?: (r: Recipient) => Promise<unknown> | void;
     onRemoveRecipient?: (id: string) => Promise<unknown> | void;
@@ -222,6 +224,7 @@
     activity = [],
     receivable = [],
     recipients = [],
+    recipientsLoaded = true,
     onAddRecipient,
     onUpdateRecipient,
     onRemoveRecipient,
@@ -473,7 +476,7 @@
     }
     const userId = x.person ? (x.userId ?? null) : null;
     // an address that isn't saved yet: the toast offers to save it, on Recipients' add form, as it was sent to
-    const unsaved = !x.person && !!onAddRecipient && !!x.to && !recipients.some((r) => r.address === x.to);
+    const unsaved = !x.person && recipientsLoaded && !!onAddRecipient && !!x.to && !recipients.some((r) => r.address === x.to);
     showToast({
       message,
       tone: 'success',

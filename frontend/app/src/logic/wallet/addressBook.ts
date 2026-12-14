@@ -73,15 +73,21 @@ export type AddRecipientOutcome =
 /**
  * Adds a recipient (recipientToAdd) to the address book: Recipients' add form, and Save address
  * after a send. Nothing is sent for one that can't be saved, and a failed save can be tried again.
+ * The address book is loaded again first, and nothing is saved if that fails: the canister renames
+ * an address it already has, which this device may not know of.
  */
 export async function addRecipient(
-    client: Pick<OpenChat, "saveCryptoAccount" | "isAccountOfMultiUserCanisterUserId">,
+    client: Pick<
+        OpenChat,
+        "loadSavedCryptoAccounts" | "saveCryptoAccount" | "isAccountOfMultiUserCanisterUserId"
+    >,
     draft: { name: string; address: string },
-    saved: NamedAccount[],
 ): Promise<AddRecipientOutcome> {
     const isUserIdAccount = (a: string) => client.isAccountOfMultiUserCanisterUserId(a);
     const nameTaken = i18nKey("addressBook.nameTaken");
     const saveFailed = i18nKey("addressBook.saveFailed");
+    const saved = await client.loadSavedCryptoAccounts();
+    if (saved === undefined) return { kind: "failed", reason: saveFailed };
     const account = recipientToAdd(draft, saved, isUserIdAccount);
     if (account === undefined) {
         const refused = recipientAddressError(

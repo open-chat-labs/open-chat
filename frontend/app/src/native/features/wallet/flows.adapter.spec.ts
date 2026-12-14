@@ -527,6 +527,10 @@ describe("Save address on the receipt", () => {
         // a MultiUser user id's account: no one can sign for it
         expect(offersSave(principal, [], (a) => a === "2vxsx-fae")).toBe(false);
     });
+
+    test("#11058 invariant 1: not while the address book hasn't loaded", () => {
+        expect(offersSave(principal, undefined, () => false)).toBe(false);
+    });
 });
 
 describe("Swap's steps", () => {
