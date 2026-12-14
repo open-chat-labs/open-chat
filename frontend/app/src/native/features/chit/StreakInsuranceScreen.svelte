@@ -5,8 +5,8 @@
      CHAT". Paid
      in CHAT as the web's StreakInsuranceDialog (logic/chit/streakInsurance: the prices, the
      spendable balance and what's sent, worked out from the cover bought, never the screen's
-     figure). Never in an app store build (screens.ts): no purchase in tokens. A user with a PIN is
-     told it comes with the wallet's PIN sheet (N10b), which the client's prompt needs. -->
+     figure). A user with a PIN gives it in the shell's PIN sheet before anything is bought. Never in
+     an app store build (screens.ts): no purchase in tokens. -->
 <script lang="ts">
     import {
         chitStateStore,
@@ -14,25 +14,28 @@
         currentStreak,
         enhancedCryptoLookup,
         LEDGER_CANISTER_CHAT,
+        pinNumberFailureStore,
         pinNumberRequiredStore,
         streakInsuranceStore,
         type OpenChat,
     } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
-    import NativeAlert from "@openchat/ui/src/native/NativeAlert.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
+    import { interpolateNewUi } from "@src/i18n/i18n";
+    import { tokenRef } from "@src/logic/builders/payment";
     import {
         insuranceQuote,
         streakInsuranceBalance,
         streakInsuranceDialogPrices,
         streakInsurancePurchase,
     } from "@src/logic/chit/streakInsurance";
+    import { pinNumberErrorMessage } from "@src/stores/pinNumber";
     import { now500 } from "@src/stores/time";
-    import { getContext, onMount, untrack } from "svelte";
+    import { getContext, onMount } from "svelte";
     import { _, locale } from "svelte-i18n";
     import type { NativeScreen } from "../../router/locations";
-    import { useOverlay } from "../../shell/overlays.svelte";
+    import { pinAction, type PinChip } from "../../shell/pinAction.svelte";
     import type { ScreenProps } from "../app/screens";
 
     let { context }: ScreenProps<Extract<NativeScreen, { kind: "streak_insurance" }>> = $props();
@@ -52,6 +55,8 @@
         ),
     );
 
+    const streak = $derived(currentStreak($chitStateStore, $now500));
+
     let picked = $state(1);
     const quote = $derived(
         insuranceQuote(
@@ -59,6 +64,7 @@
             $streakInsuranceStore,
             picked,
             balance,
+            streak,
         ),
     );
 
@@ -70,36 +76,48 @@
         ),
     );
     const covered = $derived(quote.held > 0);
-    const streak = $derived(currentStreak($chitStateStore, $now500));
     // the cheapest day to add, for "Cover starts at …"
     const firstPrice = $derived(quote.ladder[0]?.price);
 
     let buying = $state(false);
-    let pinNotice = $state(false);
-    useOverlay(
-        untrack(() => context.overlays),
-        () => pinNotice,
-        () => (pinNotice = false),
-    );
+
+    // what the PIN sheet says the PIN confirms: the button's own words
+    function pinChip(days: number, total: number): PinChip {
+        const { symbol, mark, gradient } = tokenRef({
+            symbol: "CHAT",
+            ledger: LEDGER_CANISTER_CHAT,
+        });
+        const amount = num(total);
+        return {
+            text: $_("native.chit.insuranceBuy", { values: { count: days, amount } }),
+            amount: `${amount} CHAT`,
+            token: { symbol, mark, grad: gradient },
+        };
+    }
 
     async function buy() {
         if (!quote.canBuy || buying) return;
-        // the client asks for the PIN through a prompt the native tree doesn't show yet (N10b)
-        if ($pinNumberRequiredStore) {
-            pinNotice = true;
-            return;
-        }
         const { days, price } = streakInsurancePurchase($streakInsuranceStore, quote.days);
         if (days === 0) return;
         buying = true;
         try {
-            const resp = await client.payForStreakInsurance(days, price);
+            const resp = await pinAction.during(
+                pinChip(days, quote.total),
+                () => client.payForStreakInsurance(days, price),
+                pinNumberRequiredStore.value !== false,
+            );
             if (resp.kind === "success") {
                 context.toast($_("native.chit.insuranceBought", { values: { count: days } }));
                 picked = 1;
                 context.back?.();
             } else {
-                context.toast($_("ui.streakInsuranceDialog.buyFailed"));
+                // a PIN refused says why (the client forgets the last one's failure as it asks)
+                const pinFailure = pinNumberErrorMessage(pinNumberFailureStore.value);
+                context.toast(
+                    pinFailure === undefined
+                        ? $_("ui.streakInsuranceDialog.buyFailed")
+                        : interpolateNewUi($_, pinFailure),
+                );
             }
         } catch (err) {
             // the PIN prompt given up is nothing bought, by choice
@@ -208,19 +226,14 @@
             disabled={!quote.canBuy}
             label={quote.room === 0
                 ? $_("native.chit.insuranceFull")
-                : $_("native.chit.insuranceBuy", {
-                      values: { count: quote.days, amount: num(quote.total) },
-                  })}
+                : streak === 0
+                  ? $_("native.chit.insuranceNoStreak")
+                  : $_("native.chit.insuranceBuy", {
+                        values: { count: quote.days, amount: num(quote.total) },
+                    })}
             onClick={buy} />
     </div>
 </div>
-
-<NativeAlert
-    open={pinNotice}
-    title={$_("native.chit.insurance")}
-    message={$_("native.chit.insurancePinSoon")}
-    cancelLabel={$_("close")}
-    onClose={() => (pinNotice = false)} />
 
 <style lang="scss">
     @use "@openchat/ui/src/lib/styles/mixins" as *;

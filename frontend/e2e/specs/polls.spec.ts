@@ -124,3 +124,27 @@ test("the builder holds a poll back until it has a question and two different an
     await dialog.getByRole("textbox", { name: "Answer 2" }).fill("Salad");
     await expect(publish(a)).not.toHaveAttribute("aria-disabled", "true");
 });
+
+test("a public poll's View votes lists who voted for each answer", async ({ pair }) => {
+    const { a, b, idB, nameB } = pair;
+    const question = unique("which season");
+    const groupId = await groupOfTwo(a, b, idB, unique("polls"));
+    await postPoll(a, groupId, question, ["Spring", "Autumn"]);
+    await openGroup(a, groupId);
+    await pollAnswer(b, question, "Autumn").click();
+    await expect(pollAnswer(a, question, "Autumn")).toHaveAccessibleName(/100%/);
+
+    await poll(a, question).getByRole("button", { name: "View votes" }).click();
+    const votes = a.page.getByRole("dialog", { name: "View poll votes" });
+    await expect(votes).toContainText(question);
+    await expect(votes.getByRole("region", { name: "Autumn" })).toContainText(nameB);
+    await expect(votes.getByRole("region", { name: "Spring" })).not.toContainText(nameB);
+
+    // #11046: a vote cast while the list is open shows in it
+    await pollAnswer(b, question, "Spring").click();
+    await expect(votes.getByRole("region", { name: "Spring" })).toContainText(nameB);
+    await expect(votes.getByRole("region", { name: "Autumn" })).not.toContainText(nameB);
+
+    await a.page.keyboard.press("Escape");
+    await expect(votes).toBeHidden();
+});

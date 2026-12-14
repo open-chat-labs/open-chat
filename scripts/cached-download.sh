@@ -17,8 +17,8 @@ fi
 
 if [ -n "${CI}" ]
 then
-  curl -sSfL "${URL}" -o "${OUTPUT}"
-  exit $?
+  curl -sSfL "${URL}" -o "${OUTPUT}.$$" && mv "${OUTPUT}.$$" "${OUTPUT}" || { rm -f "${OUTPUT}.$$"; exit 1; }
+  exit 0
 fi
 
 if [ -n "${OC_DOWNLOAD_CACHE_DIR}" ]

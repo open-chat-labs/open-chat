@@ -19,6 +19,21 @@ pub fn random_delegated_principal(originating_canister_id: CanisterId) -> (Princ
     deterministic::random_delegated_principal(&mut rng(), originating_canister_id)
 }
 
+/// A passkey's public key (ES256, DER wrapped as the IC expects) and its principal
+pub fn random_webauthn_principal() -> (Principal, Vec<u8>) {
+    let (x, y): ([u8; 32], [u8; 32]) = (rng().random(), rng().random());
+    // SEQUENCE { the IC's COSE OID, BIT STRING { COSE map: kty EC2, alg ES256, crv P-256, x, y } }
+    let mut public_key = vec![
+        0x30, 0x5e, 0x30, 0x0c, 0x06, 0x0a, 0x2b, 0x06, 0x01, 0x04, 0x01, 0x83, 0xb8, 0x43, 0x01, 0x01, 0x03, 0x4e, 0x00,
+    ];
+    public_key.extend([0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20]);
+    public_key.extend(x);
+    public_key.extend([0x22, 0x58, 0x20]);
+    public_key.extend(y);
+
+    (Principal::self_authenticating(&public_key), public_key)
+}
+
 pub fn random_string() -> String {
     deterministic::random_string(&mut rng())
 }

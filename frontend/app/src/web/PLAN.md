@@ -10,8 +10,9 @@ workstreams one person can take on their own.
   Either of us takes the next one whose needs are met, puts their name on the issue, and links the
   PR there.
 
-ROUTES.md says what each route shows, DATA.md where each component's data comes from, and GAPS.md
-what still needs a design or a product decision; polish is filed under #10637. This file only says
+ROUTES.md says what each route shows, DATA.md where each component's data comes from, and issues
+labelled `needs-design`, `needs-decision` or `needs-backend` what can't be built yet; polish is filed
+under #10637. This file only says
 who does what, and what has to wait for what. How the code is put together is in
 `frontend/CLAUDE.md` and README.md; both apply to every workstream.
 
@@ -26,22 +27,19 @@ who does what, and what has to wait for what. How the code is put together is in
   - the foundations S0–S3: the phase TODOs retagged, the right column host, the dialog host, the
     PIN prompt; what's left is in #10795 (the PIN prompt) and #10809 (the proposal filters panel);
   - the details panels (4a): `GroupPanel`, `DmPanel`, `UserDialog`, the gates and user adapters;
-    #10822, #10802, #10810, #10817; GAPS.md ("Bot and read-only DMs' right panel");
-  - Manage and the group dialogs (4b): #10818, #10819, #10820, #10821; GAPS.md ("Bots for
-    developers, and bots on native", "Stats");
+    #10822, #10802, #10810, #10817; #10985;
+  - Manage and the group dialogs (4b): #10818, #10819, #10820, #10821; #10984, #11011;
   - `ChatPicker` (4d): #10798 (forwarding to several chats);
   - the wallet (6a–6d): the panel and token page, Send and Receive, Swap, recipients and
     settings; #10825, #10826;
   - Explore (8a);
   - the join gate (8b): what's left of it is in #10815 and #10816;
-  - Profile (8c): #10824; GAPS.md ("Sign-in methods in the profile", "Profile rows with no place",
-    "Daily puzzle opt-in and reminder");
+  - Profile (8c): #10824; #11005, #10987, #10986;
   - CHIT (8d), with its follow-up the daily result message and sharing a result
     ([#10236](https://github.com/open-chat-labs/open-chat/issues/10236)); their designs are on
     #10654;
-  - Diamond (8e): GAPS.md ("External wallets in payment dialogs");
-  - message actions (5b), tipping included: what's left is in GAPS.md ("Pending reminders",
-    "External wallets in payment dialogs");
+  - Diamond (8e): #10978;
+  - message actions (5b), tipping included: what's left is in #10990, #10978;
   - the message kinds (5a): every kind in its bubble or in the old trees' words, deleted messages,
     tips, call events (runs grouped), a Twitch link's player and proposals; what's left is in
     #10803, #10805, #10808 and #10809;
@@ -49,8 +47,7 @@ who does what, and what has to wait for what. How the code is put together is in
     left is in #10800;
   - Landing's loose ends (9b): the featured communities and the Android links.
   - the legal pages and `/diamond` (9a): Learn's doc pages outside its tabs, the legal texts as
-    Learn content that every tree renders, the moderators' NCA checklist; GAPS.md ("Built without
-    a design": `/diamond`).
+    Learn content that every tree renders, the moderators' NCA checklist; #11006.
   - the guest pass (10a): Explore and the public chats read-only signed out, the pages and
     dialogs that need an account asking to sign in and then opening, the actions that need one
     asking to sign in in place, the sign-in dialog's state in `app/src/logic/auth`; #10799.
@@ -60,7 +57,7 @@ who does what, and what has to wait for what. How the code is put together is in
   - the chat list's loose ends (L1): avatars, who's typing, presence, unread mentions, the
     Thread replies count, and the search on OpenChat for people and bots outside the list, and
     public groups in a Groups tab (back at the user's request, 2026-11-12; web/04 has none);
-    #10799, #10818; GAPS.md ("Message search across chats").
+    #10799, #10818; #10979.
   - the layout by width (10b): the web tree is for desktop widths only; below 768px the old mobile
     UI until N15, then the native tree, and a window resized across the line is offered a reload
     (the narrow pass was dropped on 2026-11-14); narrow desktop windows are open on #10383.
@@ -110,7 +107,7 @@ Some TODOs used the brief's step numbers. S0 below retags them:
    The "Touches" column says which workstreams go into them.
 3. **Library components:** one of us at a time per component. Say in the channel before a hand
    change to one and log it in `openchat-ui/EXPORT-LOG.md`. EXPORT-LOG,
-   GAPS, ROUTES and DATA get appended to by both of us; their conflicts are trivial (keep both
+   ROUTES and DATA get appended to by both of us; their conflicts are trivial (keep both
    entries).
 4. **New app strings** go in every locale (`app/src/i18n/*.json`), under the feature's own
    namespace where there is one, so additions don't land next to each other.
@@ -177,7 +174,7 @@ it checks the inventory before building. The epic holds the rules every issue fo
 owners of work that fell between rows; the rows below name the ones that land on them.
 
 A workstream is done when every line of its inventory is either built, filed under #10637 or
-listed in GAPS.md, and each of its invariants has a check.
+filed as a `needs-design`, `needs-decision` or `needs-backend` issue, and each of its invariants has a check.
 
 ### Taking an issue
 
@@ -205,9 +202,9 @@ the same thing (S2 was built twice):
 | Id | Workstream | Size | Needs | Touches |
 |---|---|---|---|---|
 | [5a](https://github.com/open-chat-labs/open-chat/issues/10116) | **Message kinds.** Done: #10803, #10805, #10808, #10809. Each in its bubble, through `conversation.adapter`, one small PR per kind: <ul><li>media: image, video, GIF;</li><li>file, and voice;</li><li>link previews (`ogPreviews`), with a Twitch link as a player (`extractTwitchEmbeds`, `twitchPlayersAndCards`, `twitchPlayerParent`, `twitchPlayerUrl`, `twitchPoster` in `@client`, as the old trees' `TwitchPlayer` uses them);</li><li>transfer, swap offer, poll, prize;</li><li>proposal (not in the `GroupMessage` union);</li><li>call events.</li></ul> Also deleted / undelete, translations, tips, reaction chips. | L | S2, S3 | `features/conversation` |
-| [5b](https://github.com/open-chat-labs/open-chat/issues/10117) | **Message actions.** <ul><li>`MessageActions` (reply, edit, delete, pin, forward, copy, translate, report, tip, remind, hide link preview);</li><li>the hover bar's reactions and emoji picker (`toggleReaction`);</li><li>swipe to reply / edit / forward;</li><li>Retry on a failed message.</li></ul> The library's callbacks are by index. **Done:** what a message offers is `messageMenu` (`@client`, read by both old menus too), its actions run in `features/conversation/messageMenu.ts`, and the composer shows the reply or edit (5c's first item). Tipping (2026-11-23): Tip in the menu and the tip chips open `TipDialogScreen` (`TipForm`, the PIN; no design: `TODO(design)`), never in an app store build. What's left is in GAPS.md ("External wallets in payment dialogs", "Pending reminders"). | L | S2, S3, 4d | `features/conversation` |
+| [5b](https://github.com/open-chat-labs/open-chat/issues/10117) | **Message actions.** <ul><li>`MessageActions` (reply, edit, delete, pin, forward, copy, translate, report, tip, remind, hide link preview);</li><li>the hover bar's reactions and emoji picker (`toggleReaction`);</li><li>swipe to reply / edit / forward;</li><li>Retry on a failed message.</li></ul> The library's callbacks are by index. **Done:** what a message offers is `messageMenu` (`@client`, read by both old menus too), its actions run in `features/conversation/messageMenu.ts`, and the composer shows the reply or edit (5c's first item). Tipping (2026-11-23): Tip in the menu and the tip chips open `TipDialogScreen` (`TipForm`, the PIN; no design: `TODO(design)`), never in an app store build. What's left is in #10978, #10990. | L | S2, S3, 4d | `features/conversation` |
 | [5c](https://github.com/open-chat-labs/open-chat/issues/10118) | **Done:** what's left is in #10796, #10805 and #10814. **Composer.** <ul><li>~~reply and edit states above the input~~ (done in 5b; a media reply's thumbnail in 5c);</li><li>~~files and media~~ (one per message: `AttachmentContent` holds one; picked from the "+" menu, pasted or dropped, through the client's `attachFile`);</li><li>~~voice~~ (the composer's own recorder, sent with `sendVoiceMessage`);</li><li>~~GIF search~~ (Klipy's, `GifFeed`; the library's `gifs` results; a pick is the draft's attachment, sent with Send and an optional caption);</li><li>~~the @mention picker~~ (`mentionCandidates`, the composer's mention list, by hand); ~~bot commands~~: the `/` list and the arguments' dialog (`CommandPicker`, `BotCommandDialog`; no design; the link-count warning is dropped: the old note can't show any more);</li><li>~~the "+" menu~~ (photo / video, file, and 5d's builders).</li></ul> | L | 5d for the "+" menu | `Composer.svelte` (also 7c, 8b, 10a) |
-| [5d](https://github.com/open-chat-labs/open-chat/issues/10119) | **The "+" builders.** ~~`PollBuilderDialog`~~ (published from the dialog), ~~`PrizeBuilderDialog`~~, ~~`SendCryptoDialog`~~, ~~`SwapOfferDialog`~~, ~~Meme Fighter~~ (the maker's frame, not `MemeFighterDialog`), each a component with its adapter (DATA.md, "Composer '+' dialogs"). They hand the composer a content to attach, or a poll or meme to publish. Done but paying from an external wallet (GAPS.md, "External wallets in payment dialogs"); what's left is in #10812, #10813. | M | S2, S3, 6a's token data | |
+| [5d](https://github.com/open-chat-labs/open-chat/issues/10119) | **The "+" builders.** ~~`PollBuilderDialog`~~ (published from the dialog), ~~`PrizeBuilderDialog`~~, ~~`SendCryptoDialog`~~, ~~`SwapOfferDialog`~~, ~~Meme Fighter~~ (the maker's frame, not `MemeFighterDialog`), each a component with its adapter (DATA.md, "Composer '+' dialogs"). They hand the composer a content to attach, or a poll or meme to publish. Done but paying from an external wallet (#10978); what's left is in #10812, #10813. | M | S2, S3, 6a's token data | |
 
 5a, 5b and 5c all change `features/conversation`, so they're best taken by one person, in that
 order. 5d is the piece to split off: build the dialogs on their own, then 5c plugs them in.
@@ -258,7 +255,7 @@ ROUTES decision 5.
 
 | Id | Workstream | Size | Needs | Touches |
 |---|---|---|---|---|
-| [9a](https://github.com/open-chat-labs/open-chat/issues/10132) | **Done:** what's left is in GAPS.md ("Built without a design": `/diamond`). **The legal pages and `/diamond`.** Learn's extra doc pages (the library change, which 9a makes first), `/terms`, `/privacy`, `/guidelines`, and `/csea-reporting` with the moderators' NCA reporting checklist. `/diamond` from `DiamondContent`. | M | 8e, for `/diamond` only | `features/marketing` |
+| [9a](https://github.com/open-chat-labs/open-chat/issues/10132) | **Done:** what's left is in #11006. **The legal pages and `/diamond`.** Learn's extra doc pages (the library change, which 9a makes first), `/terms`, `/privacy`, `/guidelines`, and `/csea-reporting` with the moderators' NCA reporting checklist. `/diamond` from `DiamondContent`. | M | 8e, for `/diamond` only | `features/marketing` |
 | [9b](https://github.com/open-chat-labs/open-chat/issues/10133) | **Landing's loose ends.** Featured communities (from Explore's hot list), the Android APK link (GitHub releases, as the old landing page). | S | 8a | `features/marketing` |
 
 ### The guest pass and the layout switch (phase 10)
@@ -276,7 +273,7 @@ Small, any time, good between bigger pieces. Each is its own PR.
 
 | Id | What | Touches |
 |---|---|---|
-| [L1](https://github.com/open-chat-labs/open-chat/issues/10136) | **Done:** what's left is in #10799, #10818 and GAPS.md ("Message search across chats"). **Chat list**: <ul><li>avatars over the swatches (a chat with no picture of its own keeps its swatch, the user's decision of 2026-11-10);</li><li>the typing line, presence, unread mentions;</li><li>the thread count;</li><li>server-side search for people and bots outside the list (no public groups, web/04).</li></ul> Also `Avatar`'s `url` prop, which L3 needs too. After the user's testing (2026-11-10): a person, group or community without a picture of its own shows its swatch everywhere in the new web UI (the rail's profile and pins, the profile and user cards, GroupPanel, Manage and the members, the conversation's header and senders, Explore, Landing); the rail's unread dots and counts; presence in the members list; typing and read receipts over WebRTC (two client bugs); the achievement toast at the top of the app, under the panels' headers (web/00; moved back to just above the composer, stacked above any toast, after web/00 and web/13 changed on 2026-11-12, with the app's toasts docked at the middle panel's foot under it: #10795). Then: the search's tabs of web/04, built from the plan (2026-11-11, replacing the filters' fold-away): the filters push out and All results / Chats / People push in, each with its count, All capped at 5 chats and 3 people with "+N more" switching tabs (the 2026-11-03 design export is the reference for the exact look; Messages isn't built: GAPS.md ("Message search across chats") says what a search of the messages on the device would need); the Thread replies row hides while searching; no public groups in the search (web/04), until the user brought them back as a Groups tab (2026-11-12: All results / Chats / People / Groups, All capped at 3 groups, a group opening its preview); and a DM's typing is a bubble with the other person's avatar, the last thing in the message list, never changing its height (web/05). | `features/chats` |
+| [L1](https://github.com/open-chat-labs/open-chat/issues/10136) | **Done:** what's left is in #10799, #10818 and #10979. **Chat list**: <ul><li>avatars over the swatches (a chat with no picture of its own keeps its swatch, the user's decision of 2026-11-10);</li><li>the typing line, presence, unread mentions;</li><li>the thread count;</li><li>server-side search for people and bots outside the list (no public groups, web/04).</li></ul> Also `Avatar`'s `url` prop, which L3 needs too. After the user's testing (2026-11-10): a person, group or community without a picture of its own shows its swatch everywhere in the new web UI (the rail's profile and pins, the profile and user cards, GroupPanel, Manage and the members, the conversation's header and senders, Explore, Landing); the rail's unread dots and counts; presence in the members list; typing and read receipts over WebRTC (two client bugs); the achievement toast at the top of the app, under the panels' headers (web/00; moved back to just above the composer, stacked above any toast, after web/00 and web/13 changed on 2026-11-12, with the app's toasts docked at the middle panel's foot under it: #10795). Then: the search's tabs of web/04, built from the plan (2026-11-11, replacing the filters' fold-away): the filters push out and All results / Chats / People push in, each with its count, All capped at 5 chats and 3 people with "+N more" switching tabs (the 2026-11-03 design export is the reference for the exact look; Messages isn't built: #10979 says what a search of the messages on the device would need); the Thread replies row hides while searching; no public groups in the search (web/04), until the user brought them back as a Groups tab (2026-11-12: All results / Chats / People / Groups, All capped at 3 groups, a group opening its preview); and a DM's typing is a bubble with the other person's avatar, the last thing in the message list, never changing its height (web/05). | `features/chats` |
 | [L2](https://github.com/open-chat-labs/open-chat/issues/10137) | **Done:** **Conversation:** <ul><li>a DM's last-seen line;</li><li>go to first mention, the sticky date (web/05);</li><li>the timeline lines' date and time;</li><li>one read-by-them check for every tree.</li></ul> | `features/conversation` |
 | [L3](https://github.com/open-chat-labs/open-chat/issues/10138) | **Done:** **Activity:** tips on the message; also the person's picture over the swatch, and the old trees' rows on `activityChatName` (moved to `logic/activity` by native N13), so no tree keeps a copy of `getChatName`. The issue's poll votes' tab is dropped (the user's decision, 2026-11-24: poll votes stay under All, the tabs the same on the web and native). | `features/activity` |
 | [L4](https://github.com/open-chat-labs/open-chat/issues/10139) | **Done:** what's left is in #10794. **Font size** onto the library's text tokens. The accent is done (`theme/accent.ts`); its in-app control is 8c's. | `App.svelte` |
@@ -285,7 +282,7 @@ Small, any time, good between bigger pieces. Each is its own PR.
 | [L6c](https://github.com/open-chat-labs/open-chat/issues/10610) | **Done:** **The moderation report review cards**, ported plainly for platform moderators on library parts, without a design (the user's decision, 2026-11-12): `moderation_report_content` and `reported_message_content`, with the verdicts, vault media review, access log and NCA filing (`features/moderation`), drawn through `MessageGroup`'s new `customContent`; their logic extracted to `logic/moderation`, which the old cards use too. Native shows their words as before. | `features/conversation`, `logic/moderation`, `@openchat/ui` `MessageGroup` |
 | [L6b](https://github.com/open-chat-labs/open-chat/issues/10609) | **Done:** **The operator console** at `/admin`, ported first plainly (the user's decision, 2026-11-12), then laid out from the Claude Design canvas "Admin Console" (2026-11-26) in the app shell as the wallet is: sections in the list column, the open one at `/admin/:section`; the old `home/admin`'s translation corrections, operator functions (with the daily puzzle's levers), pending proposals, authority reports and vault log, on its logic extracted to `app/src/logic/admin`, which the old console uses too. The old main menu's Admin item is a destination at the NavRail's foot (#10630). | `features/admin`, `logic/admin` |
 | [L7](https://github.com/open-chat-labs/open-chat/issues/10142) | **Done.** **F2's small leftovers:** the client's `mobileWidth` read, and F1's specs left in `components_shared` (`pinNumberForm`, `tipForm`, `cryptoTransferForm`, `group`, `community`) with `prizeClaim.ts`. Built: the client doesn't read the screen width. `archiveChat`, `deleteGroup`, `leaveOrDelete` and `selectDefaultChat` take `narrow` from the view (the old trees pass `mobileWidth`, the web tree `false` as it's always two columns, the native tree `true`), and the GIF size is `messageContentDimensions(content, narrow)` in `@client`, which the old desktop message passes `mobileWidth` to. The specs (and `proposalForm`'s) are `.svelte.spec.ts` next to their modules in `app/src/logic`; `prizeClaim` had already moved. The last `.then` chains in `src/web` are `await`s. | `openchat-client/src/openchat.ts`, `features/auth` |
-| [C1](https://github.com/open-chat-labs/open-chat/issues/10635) | **Cutover: desktop web switches to the new web UI.** The desktop counterpart of native N15. Exit criteria: parity and a green e2e suite (#10550), a GAPS review, the design items needed before launch, no blocking bugs, staff tools checked on prod-test, bundle and time to first chat no worse, sign-offs. Then prod-test with `OC_WEB_LAYOUT=v3` as the team's daily driver, then prod; a "Use the classic interface" setting proposed as the way back (its own issue). After: the old desktop tree (`src/components`) and the flag deleted in their own PR. Open questions in the issue. | `utils/layout.ts`, `main.ts`, build config |
+| [C1](https://github.com/open-chat-labs/open-chat/issues/10635) | **Cutover: desktop web switches to the new web UI.** The desktop counterpart of native N15. Exit criteria: parity and a green e2e suite (#10550), a review of the open `needs-design` and `needs-decision` issues, the design items needed before launch, no blocking bugs, staff tools checked on prod-test, bundle and time to first chat no worse, sign-offs. Then prod-test with `OC_WEB_LAYOUT=v3` as the team's daily driver, then prod; a "Use the classic interface" setting proposed as the way back (its own issue). After: the old desktop tree (`src/components`) and the flag deleted in their own PR. Open questions in the issue. | `utils/layout.ts`, `main.ts`, build config |
 
 ## Two people: a suggested start
 

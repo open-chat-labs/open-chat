@@ -39,7 +39,8 @@
             "issuerOrigin": "発行者の出身地",
             "issuerOriginPlaceholder": "発行元の起源を入力してください",
             "label": "認証済みの資格情報",
-            "requiredCredential": "必要な資格情報"
+            "requiredCredential": "必要な資格情報",
+            "unavailable": "現在「{credential}」の資格情報を確認できないため、この条件は満たせません。"
         },
         "diamondGateInfo": "ダイヤモンドメンバーシップを持つユーザーのみが参加できます",
         "diamondGateInfo2": "この {level} に参加するには、ダイヤモンド メンバーシップが必要です。",
@@ -1243,6 +1244,7 @@
         "failedToClaim": "申し訳ありませんが、毎日のCHITを受け取ることができませんでした",
         "hideWhenClaimed": "毎日請求した後、請求CHITアイコン⚡️を非表示にします",
         "info": "連続記録を長く維持すればするほど、より多くの CHIT を毎日獲得できます。",
+        "memeContestWin": "ミームコンテスト優勝",
         "settings": "CHIT設定",
         "title": "連勝を維持する",
         "utcInfo": "CHIT 連続記録と請求期間は UTC を使用して表されるため、ローカル タイムゾーンではなく UTC でカレンダーを表示する方がわかりやすい場合があります。",
@@ -1312,6 +1314,7 @@
     "errorEditingMessage": "メッセージの編集で予期せぬエラーが発生しました",
     "errorLoadingChats": "チャットを読み込むことができません",
     "errorSearchingForUser": "ユーザーを検索する際に予期せぬエラーが発生しました",
+    "paymentUnconfirmed": "支払いが完了したか確認できませんでした。もう一度試す前に残高を確認してください",
     "errorSendingMessage": "メッセージの送信で予期せぬエラーが発生しました",
     "excessiveLinksNote": "リンクが 5 つを超えるメッセージのリンク プレビューは非表示になります。",
     "expand": "拡大",
@@ -1540,6 +1543,24 @@
         "linkIdentity": "リンクID",
         "linkTwoIdentities": "これで、2 つの ID をリンクする準備が整いました。",
         "mismatch": "これは現在サインインしているプリンシパルと一致しません。同じ認証プロバイダーを使用していますか?",
+        "recoveryEmail": {
+            "add": "復旧用メールアドレスを追加",
+            "another": "別のメールアドレス",
+            "confirm": "復旧用メールアドレスを確認",
+            "confirmWithPasskey": "パスキーで確認",
+            "explain": "復旧用メールアドレスがあれば、サインイン方法を失ってもアカウントに戻れます。そのアドレスに届くリンクを開くまでは有効になりません。",
+            "followed": "リンクを開きました。次に、サインインしたときの方法で本人確認をしてください。",
+            "later": "後で",
+            "linked": "復旧用メールアドレスを確認しました。これでアカウントに戻れます。",
+            "linking": "復旧用メールアドレスを確認しています…",
+            "notSaved": "メールアドレスは保存されておらず、確認されるまでアカウントの復旧には使えません。復旧用メールアドレスはプロフィールからいつでも追加できます。",
+            "oneMethod": "サインイン方法が1つしかありません。それを失うとアカウントも失います。",
+            "sendAgain": "もう一度送信",
+            "sent": "{email} にリンクを送信しました。どのデバイスでもよいので開いて、このアドレスがあなたのものであることを確認してください。",
+            "taken": "このメールアドレスはすでに OpenChat アカウントのサインインに使われているため、ここでは追加できません。今すぐ別のメールアドレスを試すか、後でプロフィールから追加できます。",
+            "takenTitle": "このメールアドレスはすでに使われています",
+            "tryAnother": "別のアドレスを試す"
+        },
         "proceed": "進む",
         "signIn_approver": "現在使用しているIDプロバイダーでサインインしてください",
         "signIn_initiator": "OpenChatアカウントにリンクしたいIDプロバイダーでサインインしてください",
@@ -1955,8 +1976,8 @@
         "enterCode": "認証コードを入力してください",
         "link_expired": "リンクは5分間のみ有効で、期限切れになりました",
         "link_invalid": "リンクが無効です",
-        "success": "成功しました。サインインしました",
-        "title": "メールリンクでサインイン"
+        "success": "リンクを確認しました",
+        "title": "メールのリンクを確認"
     },
     "makeGroupPrivate": "グループをプライベートにする",
     "makeGroupPrivateFailed": "{level} を非公開にできませんでした",
@@ -1995,6 +2016,7 @@
     "messageDeletedByOpenChatBot": "このメッセージは最初に OpenChat ユーザーによって報告され、その後 [Modclub]({modclub}) に送信され、そこでメッセージが [プラットフォーム ルール]({rules}) に違反していると判断され、最終的には {username} によって {timestamp} によって削除されました。 }",
     "messages": "メッセージ",
     "messageUrlCopiedToClipboard": "メッセージのURLがクリップボードにコピーされました！",
+    "maximumAmount": "最大値: {amount} {symbol}",
     "minimumAmount": "最小値: {amount} {symbol}",
     "minutes": "分",
     "moderationReport": {
@@ -2119,6 +2141,8 @@
             "showToken": "表示",
             "tokenHidden": "{symbol} を非表示にしました",
             "tokenShown": "{symbol} を表示しました",
+            "refreshBalances": "残高を更新",
+            "refreshBalance": "残高を更新",
             "sendSymbol": "{symbol} を送る",
             "receiveSymbol": "{symbol} を受け取る",
             "swapSymbol": "{symbol} をスワップ",
@@ -2224,7 +2248,9 @@
                 "firstChat": "最初のチャットを始める",
                 "firstChatSub": "名前または@ユーザー名で検索",
                 "chit": "最初のCHITを受け取る",
-                "chitSub": "毎日のアクセスでポイント"
+                "chitSub": "毎日のアクセスでポイント",
+                "recovery": "復旧用メールアドレスを追加",
+                "recoverySub": "パスキーをなくしても戻れます"
             }
         },
         "composer": {
@@ -2389,7 +2415,9 @@
                 "unpinning": "固定を解除しています…",
                 "emptyTitle": "固定されたメッセージはありません",
                 "emptyBody": "チャットのメッセージを長押しして「ピン」を選ぶと、上部に固定できます。",
-                "loadFailed": "固定されたメッセージを読み込めませんでした"
+                "loadFailed": "固定されたメッセージを読み込めませんでした",
+                "by": "{name}が固定",
+                "byYou": "あなたが固定"
             },
             "latestCall": "最新のメッセージに移動。通話中です"
         },
@@ -2680,7 +2708,11 @@
                 "sendLink": "サインインリンクをメールで送信",
                 "checkEmail": "{email} に送信したリンクを開いてください。メール内のコードが次と一致することを確認してください：",
                 "noSignIn": "このスマートフォンでは、どのサインイン方法も使えません。代わりにウェブサイトでアカウントを削除してください。",
-                "deleting": "アカウントを削除しています…"
+                "deleting": "アカウントを削除しています…",
+                "recoveryCode": "開いたページでこのコードを入力してください：",
+                "sendAgain": "もう一度送信",
+                "sendRecoveryLink": "リンクをメールで送信",
+                "done": "完了"
             },
             "signOut": {
                 "title": "サインアウトしますか？",
@@ -3028,6 +3060,27 @@
             "placeholder": "{name}を検索",
             "noResultsHint": "別のチャンネル名で試してください。"
         },
+        "botsSettings": {
+            "bots": "ボット",
+            "addBot": "ボットを追加",
+            "addWebhook": "Webhook を追加",
+            "permissions": "権限",
+            "removed": "{name} を削除しました",
+            "botOptions": "{name} のオプション",
+            "copyUrl": "{name} の URL をコピー",
+            "urlCopied": "Webhook の URL をコピーしました",
+            "webhooksHelpGroup": "HTTP リクエストを送信できるものなら何でも、Webhook を通じてこのグループに投稿できます。URL は非公開にしてください。",
+            "webhooksHelpChannel": "HTTP リクエストを送信できるものなら何でも、Webhook を通じてこのチャンネルに投稿できます。URL は非公開にしてください。",
+            "noBots": "まだボットはありません。",
+            "noWebhooks": "まだ Webhook はありません。",
+            "openChat": "チャットを開いて、ボットと Webhook を管理してください。",
+            "openCommunity": "コミュニティを開いて、ボットを管理してください。",
+            "loadFailed": "ボットを読み込めませんでした",
+            "noneToAdd": "ここに追加できるボットはありません。",
+            "installed": "{name} をインストールしました",
+            "updated": "{name} の権限を保存しました",
+            "keepPrivate": "この URL には秘密情報が含まれています。持っている人は誰でもここに投稿できます。非公開にしてください。"
+        },
         "communitySettings": {
             "edit": "コミュニティを編集",
             "photo": "コミュニティの写真",
@@ -3054,6 +3107,9 @@
                 "private": "非公開",
                 "add": "チャンネルを追加",
                 "none": "まだどのチャンネルにも参加していません。"
+            },
+            "rules": {
+                "notSelected": "コミュニティを開くと、ルールを確認できます。"
             },
             "userGroups": {
                 "intro": "メンバーはグループ全体を一度にメンションできます（例: @builders）。",
@@ -3394,8 +3450,8 @@
             "insuranceBuy": "{count} 日分を購入 · {amount} CHAT",
             "insuranceBalance": "残高",
             "insuranceFull": "すべて保護済み",
+            "insuranceNoStreak": "まずストリークを始めてください",
             "insuranceBought": "保護を {count} 日分追加しました",
-            "insurancePinSoon": "ウォレットに PIN が設定されています。PIN を使った連続記録の保険の購入は、近日公開のアプリの PIN 画面とともに対応します。それまでは oc.app で購入できます。",
             "challengeSolved": "チャレンジ達成",
             "solvedIn": "{time} で解けました",
             "nextPuzzle": "次のパズルまで {time}",
@@ -3434,6 +3490,7 @@
             "max": "最大",
             "overBalance": "残高を超えています",
             "atLeast": "{amount} 以上",
+            "atMost": "{amount} 以下",
             "messageOptional": "メッセージ · 任意",
             "messagePlaceholder": "チャットにメモを追加",
             "message": "メッセージ",
@@ -3450,7 +3507,10 @@
             "sent": "{amount} を送りました",
             "sentToPerson": "{name} が受け取り、チャットに表示されています",
             "sentToAddress": "アドレスに届きました",
+            "onItsWayToAddress": "アドレスに向けて送金中です",
             "viewInChat": "チャットで見る",
+            "saveAddress": "アドレスを保存",
+            "addressSaved": "アドレスを保存しました",
             "done": "完了",
             "sendFailed": "トークンを送れませんでした",
             "sendTo": "送り先",

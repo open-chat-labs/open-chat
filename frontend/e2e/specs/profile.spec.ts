@@ -1,8 +1,9 @@
-import { groupOfTwo } from "../fixtures/groups";
+import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
 import { expectMessage, sendText } from "../fixtures/messages";
+import { chatBalance, fundChat } from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
 import { openDirectChat, openGroup } from "../fixtures/routes";
-import { userIdOf } from "../fixtures/users";
+import { userIdOf, type User } from "../fixtures/users";
 
 // Profile and CHIT (#10550 phase 3): what someone changes about themselves is what others see,
 // and the daily CHIT claim.
@@ -40,29 +41,134 @@ test("a new display name reaches the people you chat with", async ({ users }) =>
     await expect(b.page.getByText(name).first()).toBeVisible({ timeout: 90_000 });
 });
 
-test("claiming today's CHIT starts a streak", async ({ users }) => {
-    // their own person: a claim can't be made twice in a day
-    const a = await users.signedIn("chit");
-    await a.page.goto("/");
-
-    if (a.tree === "desktop") {
-        await a.page.getByRole("button", { name: /^Claim today's CHIT/ }).click();
-        await a.page.getByRole("button", { name: /^Claim \d+ CHIT$/ }).click();
+/** Claims today's CHIT from the app's root, leaving CHIT open (a dialog, or a pushed screen). */
+async function claimChit({ page, tree }: User) {
+    await page.goto("/");
+    if (tree === "desktop") {
+        await page.getByRole("button", { name: /^Claim today's CHIT/ }).click();
+        await page.getByRole("button", { name: /^Claim \d+ CHIT$/ }).click();
         await expect(
-            a.page.getByRole("button", { name: /^Claimed today · 1 day streak/ }),
+            page.getByRole("button", { name: /^Claimed today · 1 day streak/ }),
         ).toBeVisible();
     } else {
-        await a.page.getByRole("button", { name: "CHIT: today's claim is ready" }).click();
-        await a.page.getByRole("button", { name: /^Claim \d+ CHIT$/ }).click();
-        await expect(
-            a.page.getByText(/1 day streak|1-day streak|Streak\s*1/i).first(),
-        ).toBeVisible();
+        await page.getByRole("button", { name: "CHIT: today's claim is ready" }).click();
+        await page.getByRole("button", { name: /^Claim \d+ CHIT$/ }).click();
+        await expect(page.getByText(/1 day streak|1-day streak|Streak\s*1/i).first()).toBeVisible();
     }
+}
+
+test("claiming today's CHIT starts a streak", async ({ users }) => {
+    // their own person: a claim can't be made twice in a day
+    await claimChit(await users.signedIn("chit"));
+});
+
+/** Streak insurance, from the app's root. */
+async function openInsurance({ page, tree }: User) {
+    if (tree === "desktop") {
+        await page.goto("/chats?chit=insurance");
+        return;
+    }
+    await page.goto("/");
+    await page.getByRole("button", { name: /^CHIT/ }).click();
+    await page.getByRole("button", { name: /^No insurance/ }).click();
+}
+
+// #11049 invariant 1: insurance can't be bought with a streak of 0
+test("with no streak, streak insurance can't be bought", async ({ users }) => {
+    const a = await users.signedIn("no-streak");
+    // enough for a day: no streak is the only reason it's off
+    await fundChat(a, 5);
+    await openInsurance(a);
+    await expect(a.page.getByText(/Balance.*4\.999/)).toBeVisible();
+    await expect(a.page.getByRole("button", { name: "Start a streak first" })).toBeDisabled();
+});
+
+// #11037 invariant 1: insurance is never bought without the PIN prompt's approval when a PIN is set
+test("with a PIN set, streak insurance asks for it: closed buys nothing, given buys the day", async ({
+    users,
+}) => {
+    // their own person: they have a PIN from here on
+    const a = await users.signedIn("insured");
+    const { page } = a;
+    const mobile = a.tree === "mobile";
+    await fundChat(a, 5);
+    const set = await page.evaluate(
+        async () =>
+            (await window.__ocTest!.client.setPinNumber({ kind: "no_verification" }, "123456"))
+                .kind,
+    );
+    expect(set).toBe("success");
+    const before = await chatBalance(a);
+
+    const buy = page.getByRole("button", {
+        name: mobile ? "Buy 1 day · 1 CHAT" : "1 day · pay 1 CHAT",
+    });
+    const prompt = page.getByRole("dialog", {
+        name: mobile ? "Enter your PIN" : /^Enter your pin/,
+    });
+    const typePin = async (pin: string) => {
+        if (mobile) await page.keyboard.type(pin);
+        else await prompt.getByLabel("Enter your pin number").pressSequentially(pin);
+    };
+    // only a streak can be insured; a day is picked to start with
+    await claimChit(a);
+    if (mobile) await page.getByRole("button", { name: /^No insurance/ }).click();
+    else await page.goto("/chats?chit=insurance");
+
+    await buy.click();
+    await expect(prompt).toBeVisible();
+    if (mobile) await expect(prompt).toContainText("Buy 1 day · 1 CHAT");
+    await page.keyboard.press("Escape");
+    await expect(prompt).toBeHidden();
+
+    // #11037 invariant 2, #11048 invariant 1: a PIN that's refused says so, and buys nothing
+    await buy.click();
+    await expect(prompt).toBeVisible();
+    await typePin("654321");
+    await expect(page.getByText("Pin incorrect - please try again")).toBeVisible();
+
+    await buy.click();
+    await expect(prompt).toBeVisible();
+    await typePin("123456");
+    await expect(prompt).toBeHidden();
+
+    if (mobile) {
+        await expect(page.getByRole("button", { name: /^Insured for 1 day/ })).toBeVisible();
+    } else {
+        await expect(page.getByRole("dialog", { name: "Streak insurance" })).toBeHidden();
+    }
+    // one day's price and the approval's fee: nothing more for the prompt closed or the PIN refused
+    await expect.poll(() => chatBalance(a)).toBe(before - 100_000_000n - 100_000n);
 });
 
 // a 1×1 PNG
 const PHOTO =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+// #11032 invariant 1
+test("CHIT earned other than by the daily claim is on its day in the claim calendar", async ({
+    users,
+}) => {
+    const a = await users.signedIn("achiever");
+    const { page } = a;
+    // a first photo is an achievement
+    await page.evaluate(async (base64) => {
+        const data = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([data], { type: "image/png" }));
+        await window.__ocTest!.client.setUserAvatar(data, url);
+    }, PHOTO);
+
+    if (a.tree === "mobile") {
+        await page.goto("/");
+        // the calendar's at the foot of CHIT, with today picked
+        await page.getByRole("button", { name: "CHIT: today's claim is ready" }).click();
+    } else {
+        await page.goto("/chats?chit=calendar");
+        await page.getByRole("button", { name: "Claim today’s CHIT" }).hover();
+    }
+    const event = page.getByText(/^\d\d:\d\d\s*Upload your profile avatar\s*\+[\d,]+ CHIT$/);
+    await expect(event).toBeVisible();
+});
 
 test("a new photo shows on your messages in a group and in your DM's header @mobile-only", async ({
     users,
@@ -97,4 +203,37 @@ test("a new photo shows on your messages in a group and in your DM's header @mob
     await expect(
         b.page.getByRole("button", { name: "Contact details" }).locator(photo),
     ).toBeVisible({ timeout: 90_000 });
+});
+
+test("your own profile card leads to your settings, where the language picked is kept", async ({
+    users,
+}) => {
+    // their own person: the language would change every label other specs look for
+    const a = await users.signedIn("a");
+    const id = (await userIdOf(a)) as string;
+    await openGroup(a, await createPrivateGroup(a, unique("Language"), []));
+    // a mention is sent as the user's id
+    await sendText(a, `@UserId(${id}) it's me`);
+    await a.page.locator(`profile-link[user-id="${id}"]`).last().click();
+
+    if (a.tree === "desktop") {
+        await a.page.getByRole("button", { name: "Edit profile" }).click();
+        await a.page.getByRole("button", { name: "Appearance", exact: true }).click();
+        await a.page.getByRole("combobox", { name: "Language" }).selectOption("fr");
+        await expect(a.page.getByRole("combobox", { name: "Langue" })).toHaveValue("fr");
+    } else {
+        await a.page.getByRole("button", { name: "Profile", exact: true }).click();
+        await expect(a.page).toHaveURL(/\/profile_summary$/);
+        await a.page.getByRole("button", { name: /^Appearance/ }).click();
+        await a.page.getByRole("button", { name: /^Language/ }).click();
+        await a.page.getByRole("radio", { name: /Français/ }).click();
+        await expect(a.page.getByRole("button", { name: /^Langue.*Français/ })).toBeVisible();
+    }
+
+    await a.page.goto("/");
+    await expect(
+        a.tree === "desktop"
+            ? a.page.getByRole("button", { name: "Portefeuille" })
+            : a.page.getByRole("tab", { name: "Vous" }),
+    ).toBeVisible();
 });

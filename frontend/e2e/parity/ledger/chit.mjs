@@ -45,8 +45,9 @@ export const rows = [
             "components_mobile/home/user_profile/ChitRewards.svelte:113",
             "components_mobile/home/insurance/StreakInsuranceBuy.svelte:199",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { untested: "not yet; with a wallet PIN it points to oc.app (#10378)" },
+        ...both(
+            "with a PIN set, streak insurance asks for it: closed buys nothing, given buys the day",
+        ),
     },
     {
         id: "chit-achievements",
@@ -69,7 +70,10 @@ export const rows = [
             "components_mobile/home/user_profile/ChitRewards.svelte:130",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "nothing listens for chitEarned; Achievement alerts does nothing" },
+        mobile: {
+            untested:
+                "built: native/features/chit/AchievementToastHost.svelte (logic/chit/achievementToasts.svelte.ts)",
+        },
     },
     {
         id: "chit-history",
@@ -88,7 +92,7 @@ export const rows = [
             "components/home/profile/ChitEvents.svelte:109",
             "components_mobile/home/user_profile/ChitRewards.svelte:148",
         ],
-        ...both({ missing: "the calendar shows daily claims only (GAPS.md)" }),
+        ...both("CHIT earned other than by the daily claim is on its day in the claim calendar"),
     },
     {
         id: "chit-leaderboard",
@@ -99,10 +103,7 @@ export const rows = [
             "components/home/ChitHallOfFame.svelte:182",
         ],
         desktop: { untested: "not yet" },
-        mobile: {
-            missing:
-                'the native design has no leaderboard (GAPS.md, "Native daily puzzle leaderboard"); v2 had none either',
-        },
+        mobile: { missing: "#10999" },
     },
     {
         id: "chit-puzzle",

@@ -5,9 +5,6 @@
 // Tip is offered are the client's (`tipRecipient`, `messageMenu`). Legacy refs are under
 // frontend/app/src.
 
-// the native tree shows the tips a message got but can't tip: its menu leaves Tip out
-// (ConversationScreen passes no `tipRecipient`) until it has a sheet for it (#10836)
-const NO_NATIVE_TIP = { missing: "no tipping yet: no native tip sheet (#10836)" };
 const NOT_YET = { untested: "not yet" };
 
 const TIP =
@@ -22,7 +19,7 @@ export const rows = [
             "components_mobile/home/ChatMessageOptions.svelte:510",
         ],
         desktop: TIP,
-        mobile: NO_NATIVE_TIP,
+        mobile: { missing: "#10836" },
     },
     {
         id: "tip-chip",
@@ -32,7 +29,7 @@ export const rows = [
             "components_mobile/home/message/Tips.svelte:28",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "the chips show the tips but don't tip (no native tip sheet)" },
+        mobile: { missing: "#10836" },
     },
     {
         id: "tip-token",
@@ -42,7 +39,7 @@ export const rows = [
             "components_mobile/home/TipBuilder.svelte:154",
         ],
         desktop: NOT_YET,
-        mobile: NO_NATIVE_TIP,
+        mobile: { missing: "#10836" },
     },
     {
         id: "tip-amount",
@@ -55,7 +52,7 @@ export const rows = [
             "components_mobile/home/TipBuilder.svelte:228",
         ],
         desktop: TIP,
-        mobile: NO_NATIVE_TIP,
+        mobile: { missing: "#10836" },
     },
     {
         id: "tip-cost",
@@ -66,7 +63,7 @@ export const rows = [
             "components_mobile/home/TipBuilder.svelte:192",
         ],
         desktop: NOT_YET,
-        mobile: NO_NATIVE_TIP,
+        mobile: { missing: "#10836" },
     },
     {
         id: "tip-limit",
@@ -79,7 +76,7 @@ export const rows = [
             "components_mobile/home/TipBuilder.svelte:232",
         ],
         desktop: NOT_YET,
-        mobile: NO_NATIVE_TIP,
+        mobile: { missing: "#10836" },
     },
     {
         id: "tip-empty",
@@ -92,7 +89,7 @@ export const rows = [
         desktop: {
             untested: "not yet (the IC address only, no network picker or QR)",
         },
-        mobile: NO_NATIVE_TIP,
+        mobile: { missing: "#10836" },
     },
     {
         id: "tip-external-wallet",
@@ -102,15 +99,15 @@ export const rows = [
             "components/home/TipBuilder.svelte:301",
             "components_mobile/home/TipBuilder.svelte:160",
         ],
-        desktop: { missing: "the OpenChat wallet only: no design for the wallet picker (GAPS.md)" },
-        mobile: NO_NATIVE_TIP,
+        desktop: { missing: "#10978" },
+        mobile: { missing: "#10836" },
     },
     {
         id: "tip-pin",
         capability: "Tipping asks for the PIN where the user has one; giving it up sends nothing",
         legacy: ["../../openchat-client/src/openchat.ts:12337"],
         desktop: { untested: "not yet (needs a user with a PIN)" },
-        mobile: NO_NATIVE_TIP,
+        mobile: { missing: "#10836" },
     },
     {
         id: "tip-shown",
@@ -133,7 +130,7 @@ export const rows = [
             "components_mobile/home/TipBuilder.svelte:122",
         ],
         desktop: TIP,
-        mobile: NO_NATIVE_TIP,
+        mobile: { missing: "#10836" },
     },
     {
         id: "tip-not-offered",
@@ -145,7 +142,7 @@ export const rows = [
             "components_mobile/home/ChatMessage.svelte:375",
         ],
         desktop: NOT_YET,
-        mobile: NO_NATIVE_TIP,
+        mobile: { missing: "#10836" },
     },
     {
         id: "tip-relayed",
@@ -155,7 +152,7 @@ export const rows = [
             "components_mobile/home/ChatMessage.svelte:375",
         ],
         desktop: { untested: "not yet (needs a bridged account)" },
-        mobile: NO_NATIVE_TIP,
+        mobile: { missing: "#10836" },
     },
     {
         id: "tip-thread",
@@ -165,7 +162,7 @@ export const rows = [
             "components_mobile/home/thread/Thread.svelte:89",
         ],
         desktop: NOT_YET,
-        mobile: NO_NATIVE_TIP,
+        mobile: { missing: "#10836" },
     },
     {
         id: "tip-failed",
@@ -175,7 +172,7 @@ export const rows = [
             "components_mobile/home/TipBuilder.svelte:122",
         ],
         desktop: { untested: "not yet (needs a tip made to fail; the dialog stays open)" },
-        mobile: NO_NATIVE_TIP,
+        mobile: { missing: "#10836" },
     },
     {
         id: "tip-store-build",

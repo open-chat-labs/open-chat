@@ -4,7 +4,6 @@
 // from the web's wallet screen (native N10b).
 import type { OpenChat, ResourceKey } from "@client";
 import { sendInDirectChat, type TransferToken } from "../cryptoTransfer/cryptoTransferForm.svelte";
-import type { AddressNetwork } from "@src/utils/cryptoAddress";
 import {
     acceptsAddress,
     ownAccounts,
@@ -21,7 +20,7 @@ export type WalletSendRequest = SendRequest & { memo?: string };
 
 /**
  * How a send went: `sent`, with its block where the ledger said it; `not_sent`, with nothing to say (the PIN prompt was dismissed);
- * `too_small`, under the least a send may be (nothing was sent); `nothing`, nothing to send (no
+ * `too_small`, under the least a send may be, and `too_large`, over the most (nothing was sent); `nothing`, nothing to send (no
  * amount, or a send through a minter before it answered); or `failed`, with why ("pin": the PIN
  * was refused, and the PIN store says how).
  */
@@ -29,6 +28,7 @@ export type WalletSendOutcome =
     | { kind: "sent"; blockIndex?: bigint }
     | { kind: "not_sent" }
     | { kind: "too_small"; minimum: bigint }
+    | { kind: "too_large"; maximum: bigint }
     | { kind: "nothing" }
     | { kind: "failed"; reason: ResourceKey | "pin" };
 
@@ -46,7 +46,7 @@ export async function sendFromWallet(
 ): Promise<WalletSendOutcome> {
     const plan = sendPlan(request, token, balance, minters);
     if (plan === undefined) return { kind: "nothing" };
-    if (plan.kind === "too_small") return plan;
+    if (plan.kind === "too_small" || plan.kind === "too_large") return plan;
     const outcome =
         plan.kind === "transfer"
             ? await sendInDirectChat(client, token, plan.userId, plan.amount, request.memo ?? "")
@@ -71,13 +71,11 @@ export type AddressToken = Parameters<typeof sendNetworks>[0];
 
 /**
  * Whether Send may send a token to an address: never the user's own wallet, nor an account of a
- * MultiUser user id, and only on a network the send can reach (`networks`: walletSend's
- * `sendNetworks` unless a Send reaches fewer). The user's own wallet is worked out once per symbol.
+ * MultiUser user id, and only on a network the send can reach (`sendNetworks`). The user's own wallet is worked out once per symbol.
  */
 export function walletAddressCheck(
     owner: WalletOwner,
     isUserIdAccount: (address: string) => boolean,
-    networks: (token: AddressToken) => AddressNetwork[] = sendNetworks,
 ): (address: string, token: AddressToken) => boolean {
     const bySymbol = new Map<string, string[]>();
     const own = (symbol: string): string[] => {
@@ -89,7 +87,7 @@ export function walletAddressCheck(
         return accounts;
     };
     return (address, token) =>
-        acceptsAddress(address, networks(token), {
+        acceptsAddress(address, sendNetworks(token), {
             ownAccounts: own(token.symbol),
             isUserIdAccount,
         });

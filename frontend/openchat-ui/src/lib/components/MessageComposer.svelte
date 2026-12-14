@@ -51,6 +51,7 @@
   import { asksForGifs } from '../gifAsk';
   import { insertMention, mentionAt } from '../mentionQuery';
   import { emojiQueryAt, insertEmojiAt, stripLeft, suggestionsFor } from '../emojiQuery';
+  import { typedCommand } from '../typedCommand';
   import { endsEmoticon, moveKept, replaceEmoticon, revertEmoticon, undoesEmoticon, type EmoticonReplaced } from '../emoticons';
   import { textareaPoint } from '../textareaPoint';
   import { composerStacked, measuresMultiLine, oneLineHeight, type ComposerLayout } from '../composerLayout';
@@ -872,7 +873,10 @@
       if (draft.trim()) onSubmitEdit?.(draft.trim());
       return;
     }
-    if (!hasContent || sending) return;
+    if (!hasContent || sending || picking) return;
+    // a command typed by name is run, not posted for everyone to read
+    const command = dismissedCommand === draft ? undefined : typedCommand(commandText, commands, activeCommand);
+    if (command) return pickCommand(command);
     const text = draft.trim();
     failure = null;
     const result = onSend?.(text);
@@ -2451,11 +2455,14 @@
     box-shadow: 0 0 0 2px var(--field);
   }
 
+  /* shrinks only once the meta has gone: a long amount mustn't push Edit and the close off the chip */
   .chip-label {
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
     font: var(--weight-bold) 14px/1 var(--font-sans);
     color: var(--ink);
-    white-space: nowrap;
+    @include truncate;
+    @include glyph-room;
   }
 
   /* fee stays inside the chip so the composer keeps its height */

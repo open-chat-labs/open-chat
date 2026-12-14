@@ -7,11 +7,16 @@
 
 const BALANCE = "ICP sent to someone's wallet shows in it";
 
-const both = (entry) => ({ desktop: entry, mobile: entry });
+const REFRESH =
+    "Refresh in the wallet brings in ICP that's arrived since, for every token or just one";
+const SAVE_ADDRESS = "an address just sent to can be saved by name, as it was sent to";
 
-// native N10b builds Send, Receive and Swap; until then their URLs show a placeholder (screens.ts)
-const NO_FLOWS = "Send, Receive and Swap are a placeholder until N10b (#10378)";
-const NO_PIN_SHEET = "no PIN sheet until N10b (#10378)";
+// the withdrawal is stubbed: what's shown is what the app asks for, never that it arrives
+const SEND_SOL = "SOL to a Solana address asks for that address and amount (withdrawal stubbed)";
+const SEND_EVM =
+    "USDC to an EVM address asks for that address, amount and the chain picked (withdrawal stubbed)";
+
+const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
     {
@@ -49,8 +54,7 @@ export const rows = [
             "components_mobile/home/wallet/WalletToken.svelte:108",
             "components_mobile/home/wallet/OverallBalance.svelte:64",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { missing: "no Refresh: balances refresh only as the wallet or a token opens" },
+        ...both(REFRESH),
     },
     {
         id: "wallet-token-page",
@@ -75,7 +79,7 @@ export const rows = [
             "components_mobile/home/wallet/Transactions.svelte:60",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "a history row opens nothing (#10841)" },
+        mobile: { untested: "built: native/features/wallet/TokenScreen.svelte (openExplorer)" },
     },
     {
         id: "wallet-receive",
@@ -88,7 +92,7 @@ export const rows = [
             "components_mobile/home/AccountInfo.svelte:92",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_FLOWS },
+        mobile: { untested: "built: native/features/wallet/ReceiveFlow.svelte" },
     },
     {
         id: "wallet-receive-networks",
@@ -101,7 +105,10 @@ export const rows = [
             "components_mobile/home/AccountInfo.svelte:109",
         ],
         desktop: { untested: "not yet (no ckBTC, ckSOL or oneSec locally)" },
-        mobile: { missing: NO_FLOWS },
+        mobile: {
+            untested:
+                "built: native/features/wallet/ReceiveFlow.svelte (walletFlows' receiveNetworks)",
+        },
     },
     {
         id: "wallet-send-address",
@@ -113,7 +120,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:111",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_FLOWS },
+        mobile: { untested: "built: native/features/wallet/SendFlow.svelte" },
     },
     {
         id: "wallet-send-btc",
@@ -128,7 +135,9 @@ export const rows = [
             untested:
                 "not yet (no ckBTC locally); the minter's fee is sent on top, where the old trees take it out of the amount",
         },
-        mobile: { missing: NO_FLOWS },
+        mobile: {
+            untested: "built: native/features/wallet/SendFlow.svelte (BtcWithdrawalFees)",
+        },
     },
     {
         id: "wallet-send-sol",
@@ -138,8 +147,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:102",
             "logic/wallet/withdrawForm.svelte.ts:98",
         ],
-        desktop: { missing: "Send refuses a Solana address (#10825)" },
-        mobile: { missing: NO_FLOWS },
+        ...both(SEND_SOL),
     },
     {
         id: "wallet-send-evm",
@@ -149,8 +157,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:102",
             "logic/wallet/withdrawForm.svelte.ts:101",
         ],
-        desktop: { missing: "Send refuses an EVM address (#10825)" },
-        mobile: { missing: NO_FLOWS },
+        ...both(SEND_EVM),
     },
     {
         id: "wallet-send-user",
@@ -162,9 +169,11 @@ export const rows = [
             "components_mobile/home/wallet/SendToUser.svelte:92",
         ],
         desktop: {
-            untested: "not yet (under 10 fees is refused by a toast after Confirm, #10825)",
+            untested: "not yet",
         },
-        mobile: { missing: NO_FLOWS },
+        mobile: {
+            untested: "built: native/features/wallet/SendFlow.svelte (flows.adapter's sendCheck)",
+        },
     },
     {
         id: "wallet-send-scan",
@@ -174,7 +183,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:99",
         ],
         desktop: { untested: "needs a fake camera" },
-        mobile: { missing: NO_FLOWS },
+        mobile: { missing: "#10996" },
     },
     {
         id: "wallet-send-saved",
@@ -184,7 +193,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:153",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_FLOWS },
+        mobile: { untested: "built: native/features/wallet/RecipientSheet.svelte" },
     },
     {
         id: "wallet-send-save-address",
@@ -193,8 +202,7 @@ export const rows = [
             "components/home/profile/SendCrypto.svelte:101",
             "components_mobile/home/wallet/SendToAddress.svelte:264",
         ],
-        desktop: { missing: "the design has no screen for it (#10825)" },
-        mobile: { missing: NO_FLOWS },
+        ...both(SAVE_ADDRESS),
     },
     {
         id: "wallet-recipients",
@@ -208,7 +216,7 @@ export const rows = [
             "components_mobile/home/wallet/EditRecipient.svelte:56",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "the recipients screen waits for N10b (screens.ts)" },
+        mobile: { missing: "#10996" },
     },
     {
         id: "wallet-remove-token",
@@ -218,7 +226,7 @@ export const rows = [
             "components_mobile/home/wallet/WalletToken.svelte:116",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "no row menu in the design (#10841)" },
+        mobile: { missing: "#11017" },
     },
     {
         id: "wallet-settings",
@@ -231,9 +239,9 @@ export const rows = [
             "components_mobile/home/wallet/WalletSettings.svelte:148",
         ],
         desktop: {
-            untested: "not yet (picking by hand offers only tokens with a balance, #10826)",
+            untested: "not yet",
         },
-        mobile: { missing: "no wallet settings on native (TODO(design), GAPS.md)" },
+        mobile: { missing: "#10995" },
     },
     {
         id: "wallet-pin-set",
@@ -246,7 +254,7 @@ export const rows = [
             "components_mobile/home/wallet/WalletSettings.svelte:91",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "no wallet settings on native (GAPS.md)" },
+        mobile: { missing: "#10998" },
     },
     {
         id: "wallet-pin-prompt",
@@ -257,7 +265,10 @@ export const rows = [
             "components_mobile/home/PinNumberModal.svelte:27",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_PIN_SHEET },
+        mobile: {
+            untested:
+                "built: native/shell/PinSheet.svelte; a wrong PIN shows on the screen that asked (SendFlow)",
+        },
     },
     {
         id: "wallet-pin-forgot",
@@ -267,6 +278,6 @@ export const rows = [
             "components_mobile/home/ForgotPinLabel.svelte:14",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: NO_PIN_SHEET },
+        mobile: { missing: "#10998" },
     },
 ];

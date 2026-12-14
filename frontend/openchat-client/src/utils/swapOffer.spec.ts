@@ -48,9 +48,10 @@ describe("a swap offer", () => {
     });
 
     test("is confirmed with what it takes from the wallet, fees and all", () => {
-        expect(swapOfferConfirmation(100_000_000n, icp)).toMatchObject({
+        // all of the amount's figures (#11082)
+        expect(swapOfferConfirmation(123_456_789n, icp)).toMatchObject({
             key: "p2pSwap.confirmSend",
-            params: { amount: "1.0003", token: "ICP", fees: 3 },
+            params: { amount: "1.23486789", token: "ICP", fees: 3 },
         });
     });
 

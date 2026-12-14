@@ -107,6 +107,17 @@
         "doc": ""
       },
       {
+        "name": "icon",
+        "type": "ActivityIcon",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The kind of event, on the picture's corner. The title says it too, so it isn't read out."
+      },
+      {
         "name": "reactions",
         "type": "Reaction[]",
         "default": [],
@@ -138,6 +149,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "onContext",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Opens where it happened, from its name. Without it the name is plain text, part of the row."
       }
     ],
     "group": "library"
@@ -2935,6 +2957,17 @@
         "doc": "Claim history (any order)."
       },
       {
+        "name": "events",
+        "type": "ClaimCalendarEvent[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "The user's CHIT besides the claims, listed on its days in the order given."
+      },
+      {
         "name": "today",
         "type": "number",
         "default": null,
@@ -3081,6 +3114,17 @@
         "required": false,
         "componentDefault": "[]",
         "doc": "Claim history for the calendar (any order)."
+      },
+      {
+        "name": "events",
+        "type": "ClaimCalendarEvent[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "The user's CHIT besides the claims, listed on the calendar's days."
       },
       {
         "name": "today",
@@ -5334,6 +5378,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "Defaults to onClick."
+      },
+      {
+        "name": "iconLabel",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Names the icon for a screen reader and on hover. Resource key (or literal text)."
       },
       {
         "name": "actionLabel",
@@ -9232,6 +9287,17 @@
         "doc": "Open the item: land on item.messageId in item.chatId."
       },
       {
+        "name": "onOpenChat",
+        "type": "(item: ActivityItem) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Open the item's chat, from its name. The item stays unread. Without it the name is plain text."
+      },
+      {
         "name": "onMarkRead",
         "type": "(ids: string[]) => Promise<unknown> | void",
         "default": null,
@@ -9515,6 +9581,39 @@
         "required": false,
         "componentDefault": null,
         "doc": "Create the account from the form. Waits until it settles; reject to stay on the form (with CANCELLED when the person gave it up, e.g. dismissed the passkey prompt: the form comes back with nothing said)."
+      },
+      {
+        "name": "languages",
+        "type": "{ code: string; name: string }[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "[]",
+        "doc": "The interface's languages, each its code and its own name, for the language menu (with onLanguage)."
+      },
+      {
+        "name": "language",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "The code of the language in use."
+      },
+      {
+        "name": "onLanguage",
+        "type": "(code: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "A language was picked. What's typed so far stays. Without it there's no menu."
       }
     ],
     "group": "features"
@@ -14913,6 +15012,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "rulesPending",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The Rules page while `value.rules` is null: the host's loading or failed state."
       }
     ],
     "group": "features"
@@ -15557,7 +15667,7 @@
       },
       {
         "name": "pending",
-        "type": "{ title: string; handle: string; color: Color }[]",
+        "type": "{ id: string; title: string; handle: string; color: Color }[]",
         "default": null,
         "editor": null,
         "options": null,
@@ -15565,6 +15675,17 @@
         "required": false,
         "componentDefault": "[]",
         "doc": "Invited but not accepted yet."
+      },
+      {
+        "name": "onCancelInvite",
+        "type": "(userId: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Cancel a pending person's invite (user id). The host says how it went. Without it their rows have no Cancel."
       },
       {
         "name": "canInvite",
@@ -15834,17 +15955,6 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
-      },
-      {
-        "name": "onAction",
-        "type": "(gate: Gate) => Promise<unknown> | void",
-        "default": null,
-        "editor": null,
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": null,
-        "doc": "A row's `action` pressed: the host meets the requirement (then passes `met`) or says why it couldn't."
       },
       {
         "name": "onJoin",
@@ -19254,6 +19364,40 @@
     "group": "library"
   },
   {
+    "name": "PollVotesList",
+    "source": "by hand (2026-12-13)",
+    "hash": "",
+    "description": "A public poll's who-voted list: the question, then each answer with its share of the votes, how many it has and who cast them, drawn as the members list draws people (MemberRow). The host puts it in a dialog (web) or a sheet (native).",
+    "preview": {
+      "width": 440,
+      "height": 360
+    },
+    "props": [
+      {
+        "name": "question",
+        "type": "string",
+        "default": "",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "The poll's question; none shows nothing."
+      },
+      {
+        "name": "answers",
+        "type": "{ label: string; percent: number; count: string; voters: { userId: string; name: string; image?: string; color?: MemberColor }[] }[]",
+        "default": [],
+        "editor": "json",
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "Each answer, its share of the votes (0–100), how many it has as it's shown (\"Total votes: 3\"), and who cast them."
+      }
+    ]
+  },
+  {
     "name": "PrizeBuilderDialog",
     "source": "lib/PrizeBuilderDialog.dc.html",
     "hash": "5169413b",
@@ -19331,14 +19475,14 @@
       },
       {
         "name": "pricing",
-        "type": "(token: PrizeToken, amount: bigint, winners: number) => { fees: bigint; min: bigint }",
+        "type": "(token: PrizeToken, amount: bigint, winners: number) => { fees: bigint; min: bigint; max: bigint }",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "The host's prices for `amount` (in the token's smallest unit) among `winners`: every fee on top of the amount, and the least the amount can be, in the same units. Without it a fee per winner plus one for the fund, and `minPer` a winner."
+        "doc": "The host's prices for `amount` (in the token's smallest unit) among `winners`: every fee on top of the amount, the least the amount can be, and the most the balance pays for with the fees that amount has, in the same units. Without it a fee per winner plus one for the fund, and `minPer` a winner."
       },
       {
         "name": "onAttach",
@@ -20236,26 +20380,37 @@
         "doc": "Create a passkey / sign in with II and link it (the host also confirms with the current method). Hidden without it."
       },
       {
-        "name": "onRequestEmailCode",
-        "type": "(email: string) => Promise<unknown>",
+        "name": "onLinkEmail",
+        "type": "(email: string, onSent: (code: string) => void, signal: AbortSignal) => Promise<SigninMethod>",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Email a one-time code to this address."
+        "doc": "Email a link to this address and link it once the link is followed (the host also confirms with the current method). onSent is called once the link is sent, with the code to enter on the page it opens; signal aborts when the user cancels. Hidden without it."
       },
       {
-        "name": "onVerifyEmailCode",
-        "type": "(email: string, code: string) => Promise<SigninMethod>",
+        "name": "emailToLink",
+        "type": "string",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Check the code and link the email."
+        "doc": "The address \"Add an email\" starts with."
+      },
+      {
+        "name": "oneSigninMethod",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The account has a single way to sign in: said under the lead text."
       },
       {
         "name": "onUnlinkMethod",
@@ -20851,6 +21006,17 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "onSummary",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Read summary pressed: the host shows the proposal's summary. None leaves the card without it."
       },
       {
         "name": "onExpand",
@@ -21675,7 +21841,7 @@
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": "Current streak, in days."
+        "doc": "Current streak, in days; with none there's nothing to insure, so Pay is off and says so."
       },
       {
         "name": "insured",
@@ -24059,6 +24225,17 @@
         "doc": "Saved recipients."
       },
       {
+        "name": "recipientsLoaded",
+        "type": "boolean",
+        "default": "true",
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "Whether recipients has loaded: until then, the toast after a send doesn't offer to save the address."
+      },
+      {
         "name": "onAddRecipient",
         "type": "(r: RecipientDraft) => Promise<Recipient>",
         "default": null,
@@ -24189,6 +24366,28 @@
         "required": false,
         "componentDefault": null,
         "doc": "Send: the routes to another chain's address, the least a send may be, and whether an address send takes a note (see WalletSend's chainRoutes, minimum and addressMemo)."
+      },
+      {
+        "name": "sendMaximum",
+        "type": "ComponentProps<typeof WalletSend>['maximum']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Send: the most a send may be (see WalletSend's maximum)."
+      },
+      {
+        "name": "sendExactMax",
+        "type": "ComponentProps<typeof WalletSend>['exactMax']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Send: exactly what Max sends (see WalletSend's exactMax)."
       },
       {
         "name": "sendAddressMemo",
@@ -25225,6 +25424,28 @@
         "required": false,
         "componentDefault": null,
         "doc": "The least the host sends (in the token) for a send to `to` (a user id when `person`) over `network` (the request's); the amount says so and Send can't be confirmed under it. None without it."
+      },
+      {
+        "name": "maximum",
+        "type": "(x: { token: string; to: string; person: boolean; network: string }) => number | undefined",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The most the host sends (in the token) for the same; the amount says so and Send can't be confirmed over it. None without it, or where it's undefined."
+      },
+      {
+        "name": "exactMax",
+        "type": "(x: { token: string; to: string; person: boolean; network: string }) => string | undefined",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Exactly what Max sends for the same, as a plain decimal in the token (\"12.345678\"): the amount, the button, the PIN step and the receipt say all of it. Without it, or where it's undefined, Max is the balance less the fee, rounded down to the decimals the amount takes."
       },
       {
         "name": "addressMemo",
@@ -26572,6 +26793,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": "The action is under way: the buttons wait."
+      },
+      {
+        "name": "confirmDisabled",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The action can't be taken yet (what it depends on is still loading): only the confirm button waits."
       },
       {
         "name": "checkLabel",

@@ -5,12 +5,15 @@ import {
     type GrantedBotPermissions,
     type BotDefinition as AppBotDefinition,
 } from "@client";
-import type { BotPermissionInfo } from "@openchat/ui/src/features/components/BotDialog.svelte";
 
-// A bot's permissions as BotDialog lists them, and its toggles back as the permissions to grant.
+// A bot's permissions as BotDialog (and the native bot screen) lists them, and its toggles back as
+// the permissions to grant.
 // Each permission keeps the app's own name and scope in its key ("command:chat:pinMessages"), so
 // what's granted is exactly what was toggled on: nothing is mapped onto the dialog's built-in
 // vocabulary.
+
+/** A permission as the bot screens list it (BotDialog's `BotPermissionInfo`, the native BotScreen). */
+export type BotPermissionInfo = { key: string; label: string; group: string; risky?: boolean };
 
 type Use = keyof GrantedBotPermissions; // "command" | "autonomous"
 type Scope = "chat" | "community" | "message";
@@ -55,9 +58,43 @@ function* entries(granted: GrantedBotPermissions): Generator<[Use, Scope, string
     }
 }
 
+/**
+ * What an installed bot may do, in the app's words, each once (a permission granted for its
+ * commands and autonomously is one): chat permissions, then community ones, then message ones.
+ */
+export function grantedPermissionLabels(
+    granted: GrantedBotPermissions,
+    permission: BotPermissionLabels["permission"],
+): string[] {
+    const labels = new Set<string>();
+    for (const scope of ["chat", "community", "message"] as const) {
+        for (const [, s, name] of entries(granted)) {
+            if (s === scope) labels.add(permission(scope, name));
+        }
+    }
+    return [...labels];
+}
+
 /** The keys of a set of permissions, all on: what an installed bot has now. */
 export function grantedKeys(granted: GrantedBotPermissions): Record<string, boolean> {
     return Object.fromEntries([...entries(granted)].map(([u, s, n]) => [key(u, s, n), true]));
+}
+
+/**
+ * A bot's permissions as switches: all it asks for (`asked`) on until it's installed, then what it
+ * has, with what the user has switched since (`changed`) over either. What it has can arrive with the
+ * chat's details, after the switches show.
+ */
+export function permissionToggles(
+    installed: GrantedBotPermissions | undefined,
+    asked: readonly string[],
+    changed: Record<string, boolean>,
+): Record<string, boolean> {
+    const start =
+        installed === undefined
+            ? Object.fromEntries(asked.map((key) => [key, true]))
+            : grantedKeys(installed);
+    return { ...start, ...changed };
 }
 
 /**

@@ -179,7 +179,7 @@
                 )
                 .then((resp) => {
                     if (resp.kind !== "success") {
-                        showFailureToast(false);
+                        showFailureToast(false, resp);
                     }
                 });
         }
@@ -201,19 +201,22 @@
                 )
                 .then((resp) => {
                     if (resp.kind !== "success") {
-                        showFailureToast(true);
+                        showFailureToast(true, resp);
                     }
                 });
         }
     }
 
-    function showFailureToast(accepting: boolean) {
+    function showFailureToast(
+        accepting: boolean,
+        resp: Parameters<typeof swapFailureMessage>[1],
+    ) {
         if ($pinNumberErrorMessageStore !== undefined) {
             toastStore.showFailureToast(pinNumberErrorMessageStore);
             return;
         }
 
-        toastStore.showFailureToast(swapFailureMessage(accepting));
+        toastStore.showFailureToast(swapFailureMessage(accepting, resp));
     }
 
     function onSwapClick() {

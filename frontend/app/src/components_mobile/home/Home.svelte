@@ -71,6 +71,8 @@
     import OnboardModal from "../onboard/OnboardModal.svelte";
     import SuspendedModal from "../SuspendedModal.svelte";
     import TermsUpdatedModal from "../TermsUpdatedModal.svelte";
+    import { recoveryEmailPrompt } from "@src/logic/auth/recoveryEmail.svelte";
+    import AddRecoveryEmail from "./profile/AddRecoveryEmail.svelte";
     import Toast from "../Toast.svelte";
     import AcceptRulesModal from "./AcceptRulesModal.svelte";
     import AnonFooter from "./AnonFooter.svelte";
@@ -530,6 +532,14 @@
      the account state first; the gate re-asserts once it is dismissed -->
 {#if modal.kind !== "suspended" && $currentUserStore.userId !== ANON_USER_ID && ($currentUserStore.acceptedTermsVersion ?? 0) < ($currentUserStore.currentTermsVersion ?? CURRENT_TERMS_VERSION)}
     <TermsUpdatedModal />
+{/if}
+
+<!-- A recovery email typed when signing up, for its owner to confirm: asked once, after
+     onboarding has gone -->
+{#if recoveryEmailPrompt.email !== undefined && modal.kind === "none" && $currentUserStore.userId !== ANON_USER_ID}
+    <AddRecoveryEmail
+        email={recoveryEmailPrompt.email}
+        onClose={() => (recoveryEmailPrompt.email = undefined)} />
 {/if}
 
 {#if $rulesAcceptanceStore !== undefined}

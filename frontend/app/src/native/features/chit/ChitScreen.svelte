@@ -38,6 +38,7 @@
         earnedAchievementGroup,
         latestAchievements,
     } from "@src/logic/chit/achievements";
+    import { calendarEvents } from "@src/logic/chit/chitEvents";
     import { insuranceRow, streakMilestones, weekStrip } from "@src/logic/chit/chitScreen";
     import { calendarDay } from "@src/logic/chit/claimDays";
     import { ClaimHistory } from "@src/logic/chit/claimHistory.svelte";
@@ -93,6 +94,7 @@
     const weekday = $derived(
         new Intl.DateTimeFormat($locale ?? "en", { weekday: "narrow", timeZone: "UTC" }),
     );
+    const events = $derived(calendarEvents(history.events, tr));
     const latest = $derived(latestAchievements(history.events, 4));
     const achievementCount = $derived(
         achievementsCount(
@@ -368,6 +370,7 @@
             layout="card"
             label={$_("native.chit.claimHistory")}
             claimHistory={history.days}
+            {events}
             {today}
             {joined}
             claimable={calendarClaimable}

@@ -64,6 +64,14 @@ export function formatTokens(
     return format(amount, powTenPerWhole, decimalSeparatorOverride, fullPrecision);
 }
 
+/** All of an amount's figures, with its symbol: what's being agreed to, sent or locked (#11082). */
+export function formatExactTokens(
+    amount: bigint,
+    { decimals, symbol }: { decimals: number; symbol: string },
+): string {
+    return `${formatTokens(amount, decimals, undefined, true)} ${symbol}`;
+}
+
 function format(
     units: bigint,
     powTenPerWhole: number,

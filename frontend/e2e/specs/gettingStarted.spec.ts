@@ -18,7 +18,7 @@ test("a new account's Getting started card ticks its steps off, and once closed 
     const page = me.page;
     const card = page.getByRole("region", { name: "Getting started" });
     await expect(card.getByText(`Welcome, @${username}`)).toBeVisible({ timeout: 60_000 });
-    await expect(card.getByText(/^0 of 3 done/)).toBeVisible();
+    await expect(card.getByText(/^0 of 4 done/)).toBeVisible();
 
     // CHIT through its step, which opens the claim
     await card.getByRole("button", { name: /Claim your first CHIT/ }).click();
@@ -31,6 +31,20 @@ test("a new account's Getting started card ticks its steps off, and once closed 
         const url = URL.createObjectURL(new Blob([data], { type: "image/png" }));
         await window.__ocTest!.client.setUserAvatar(data, url);
     }, PHOTO);
+
+    // a second way to sign in: another phone's passkey, linked with a code. The step itself offers a
+    // recovery email, which can't be confirmed here: the local canister has no email sender
+    const code = await page.evaluate(
+        async () => (await window.__ocTest!.client.createAccountLinkingCode())?.value,
+    );
+    const phone = await users.add("phone");
+    await phone.page.goto("/");
+    await phone.page.getByRole("button", { name: "I already have an account" }).click();
+    await phone.page.getByRole("button", { name: /^Link with existing account/ }).click();
+    await phone.page.getByRole("textbox", { name: "Linking code" }).fill(code!);
+    await phone.page.getByRole("button", { name: "Link this phone" }).click();
+    const userId = await userIdOf(me);
+    await expect.poll(() => userIdOf(phone), { timeout: 90_000 }).toBe(userId);
 
     // a first chat
     await openDirectChat(me, (await userIdOf(friend))!);

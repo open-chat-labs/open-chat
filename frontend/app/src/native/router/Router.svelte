@@ -7,10 +7,7 @@
      is opened here as soon as it lands once the chats are in. -->
 <script lang="ts">
     import RouteEffects from "@src/core/RouteEffects.svelte";
-    import {
-        communityLookupStarted,
-        communityNotFound,
-    } from "../features/communities/missingCommunities.svelte";
+    import { missingChats, missingCommunities } from "./missing.svelte";
     import {
         flushPendingNavigation,
         initNavigationHistoryTracking,
@@ -27,6 +24,7 @@
         OpenChat,
         routerReadyStore,
         routeStore,
+        selectedChatIdStore,
         selectedCommunityIdStore,
         subscribe,
         type RouteParams,
@@ -92,11 +90,15 @@
         }
     });
 
-    // a community selected again is looked up again (RouteEffects): its page waits for that
-    // lookup (an invite link's) rather than saying it wasn't found last time
+    // a community or chat selected again is looked up again (RouteEffects): its page waits for
+    // that lookup (an invite link's) rather than saying it wasn't found last time
     $effect(() => {
         const id = $selectedCommunityIdStore;
-        if (id !== undefined) untrack(() => communityLookupStarted(id));
+        if (id !== undefined) untrack(() => missingCommunities.lookupStarted(id));
+    });
+    $effect(() => {
+        const id = $selectedChatIdStore;
+        if (id !== undefined) untrack(() => missingChats.lookupStarted(id));
     });
 
     function openColdStartIntent() {
@@ -116,6 +118,9 @@
     }
 </script>
 
-<RouteEffects onCommunityNotFound={communityNotFound} />
+<RouteEffects
+    onCommunityNotFound={(id) => missingCommunities.add(id)}
+    onChatNotFound={(id) => missingChats.add(id)}
+/>
 
 {@render children()}

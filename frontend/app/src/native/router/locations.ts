@@ -2,9 +2,11 @@ import {
     routeForChatIdentifier,
     routeForScope,
     type AttachmentContent,
+    type BotInstallationLocation,
     type ChatIdentifier,
     type ChatListScope,
     type CommunityIdentifier,
+    type ExternalBotLike,
     type MessageContext,
     type MultiUserChatIdentifier,
     type RouteParams,
@@ -12,6 +14,7 @@ import {
 } from "@client";
 import type { ComposerBuilder } from "@src/logic/composer/composer";
 import type { ExploreShelfKey } from "../features/explore/explore.adapter";
+import type { ChatRoute } from "@src/logic/conversation/selectRouteChat";
 import { isLandingPageRoute } from "@src/utils/urls";
 
 // Where each URL is in the native tree (native design notes §1 Structure): which of the five tabs,
@@ -23,12 +26,6 @@ import { isLandingPageRoute } from "@src/utils/urls";
 
 export const NATIVE_TABS = ["chats", "communities", "wallet", "activity", "you"] as const;
 export type NativeTabId = (typeof NATIVE_TABS)[number];
-
-/** A route that names a chat: a DM or group (global), or a channel. */
-export type ChatRoute = Extract<
-    RouteParams,
-    { kind: "global_chat_selected_route" | "selected_channel_route" }
->;
 
 type WalletFlow = Extract<WalletRoute, { view: "send" | "receive" | "swap" }>;
 
@@ -101,8 +98,9 @@ export type GateEntriesStep = "list" | "pick" | "value";
  */
 export type LocalScreen =
     | { kind: "new_chat" }
-    // Create group, or with `channel`, a new channel in that community (N7, its Channels page)
-    | { kind: "new_group"; channel?: CommunityIdentifier }
+    // Create group, or with `channel`, a new channel in that community (N7, its Channels page),
+    // which with `embedded` shows an external page in place of messages
+    | { kind: "new_group"; channel?: CommunityIdentifier; embedded?: boolean }
     | { kind: "chit" }
     // Diamond membership: the You tab's at its URL (the web's ?diamond dialog, DIAMOND_URL), and
     // pushed over the screen showing from anywhere else (DIAMOND_SCREEN)
@@ -146,8 +144,17 @@ export type LocalScreen =
     | { kind: "community_search"; communityId: CommunityIdentifier }
     // a community's settings page, from its details' Manage and Edit, and its page's menu (N7)
     | { kind: "community_settings"; communityId: CommunityIdentifier; page: CommunitySettingsPage }
+    // the wallet's Receive for one token, over the screen showing (receiveScreen): a join's payment
+    // or balance the wallet can't cover. The wallet's own is at its URL
+    | { kind: "wallet_flow"; view: "receive"; ledger: string }
     // a community's user group, made or changed, from its User groups page (N7); a new one has no id
     | { kind: "user_group"; communityId: CommunityIdentifier; userGroupId: number | undefined }
+    // Manage → Bots and webhooks' Add a bot: the bots that can be installed there (N7)
+    | { kind: "bot_add"; location: BotInstallationLocation }
+    // a bot to install there, or an installed one's permissions, from Add a bot and a bot's ⋯ (N7)
+    | { kind: "bot"; location: BotInstallationLocation; bot: ExternalBotLike }
+    // a group's or channel's webhook, registered (no id) or edited, from Bots and webhooks (N7)
+    | { kind: "webhook"; chatId: MultiUserChatIdentifier; webhookId: string | undefined }
     // Create community, from the Communities switcher's sheet (N8b)
     | { kind: "new_community" }
     // Create community's gates, rules or permissions, from its Settings step (N8b): its draft's
@@ -172,6 +179,10 @@ export function localKey(screen: LocalScreen): string {
             return `${screen.kind}:${screen.gate}:${screen.step}`;
         case "user_group":
             return `user_group:${screen.userGroupId ?? "new"}`;
+        case "bot":
+            return `bot:${screen.bot.id}`;
+        case "webhook":
+            return `webhook:${screen.webhookId ?? "new"}`;
         case "builder":
             return `builder:${screen.builder}`;
         default:
@@ -509,6 +520,14 @@ export const DIAMOND_URL = "/profile_summary?diamond";
  * (DIAMOND_URL) would switch to the You tab instead, where Back goes to the You tab's root.
  */
 export const DIAMOND_SCREEN: LocalScreen = { kind: "diamond" };
+
+/**
+ * Receive for `ledger`'s token, pushed over the screen showing, on its tab, as DIAMOND_SCREEN is:
+ * Back comes back to what the tokens are for. Its URL would switch to the Wallet tab instead.
+ */
+export function receiveScreen(ledger: string): LocalScreen {
+    return { kind: "wallet_flow", view: "receive", ledger };
+}
 
 /** CHIT's settings, over the You tab's root. */
 export const CHIT_SETTINGS_URL = "/profile_summary?profile=chit";

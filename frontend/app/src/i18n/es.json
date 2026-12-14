@@ -39,7 +39,8 @@
             "issuerOrigin": "Origen del emisor",
             "issuerOriginPlaceholder": "Ingrese el origen del emisor",
             "label": "Credencial verificada",
-            "requiredCredential": "Credencial requerida"
+            "requiredCredential": "Credencial requerida",
+            "unavailable": "Por el momento no se puede verificar la credencial \"{credential}\", así que este requisito no se puede cumplir."
         },
         "diamondGateInfo": "Solo los usuarios con membresía Diamond podrán unirse",
         "diamondGateInfo2": "Para unirse a este {level}, debe tener una membresía Diamond.",
@@ -1243,6 +1244,7 @@
         "failedToClaim": "Lo sentimos, no pudimos reclamar su CHIT diario",
         "hideWhenClaimed": "Ocultar el icono de CHIT de reclamo ⚡️ después de reclamar cada día",
         "info": "¡Cuanto más tiempo mantengas tu racha, más CHIT diario podrás reclamar!",
+        "memeContestWin": "Concurso de memes ganado",
         "settings": "Configuración de CHIT",
         "title": "Mantén tu racha",
         "utcInfo": "Las rachas de CHIT y las ventanas de reclamo se representan usando UTC, por lo que puede resultarle más claro ver su calendario en UTC en lugar de su zona horaria local.",
@@ -1312,6 +1314,7 @@
     "errorEditingMessage": "Ocurrió un error inesperado al editar tu mensaje",
     "errorLoadingChats": "Error al cargar tus conversaciones",
     "errorSearchingForUser": "Ocurrió un error inesperado al buscar los usuarios",
+    "paymentUnconfirmed": "No se pudo confirmar si el pago se realizó. Comprueba tu saldo antes de volver a intentarlo",
     "errorSendingMessage": "Ocurrió un error inesperado al enviar tu mensaje",
     "excessiveLinksNote": "Las vistas previas de enlaces están ocultas para mensajes con más de 5 enlaces.",
     "expand": "Expandir",
@@ -1540,6 +1543,24 @@
         "linkIdentity": "Identidad del enlace",
         "linkTwoIdentities": "Ahora estamos listos para vincular las dos identidades.",
         "mismatch": "Esto no coincide con el principal con el que inició sesión actualmente. ¿Está seguro de que utilizó el mismo proveedor de autenticación?",
+        "recoveryEmail": {
+            "add": "Añade un correo de recuperación",
+            "another": "Otro correo electrónico",
+            "confirm": "Confirma tu correo de recuperación",
+            "confirmWithPasskey": "Confirma con tu llave de acceso",
+            "explain": "Un correo de recuperación te permite volver a tu cuenta si pierdes tu forma de iniciar sesión. No se usa hasta que abras el enlace que enviamos a esa dirección.",
+            "followed": "Enlace abierto. Ahora confirma que eres tú, de la misma forma en que iniciaste sesión.",
+            "later": "Más tarde",
+            "linked": "Tu correo de recuperación está confirmado. Con él puedes volver a tu cuenta.",
+            "linking": "Confirmando tu correo de recuperación…",
+            "notSaved": "Tu correo no está guardado y no puede usarse para recuperar tu cuenta hasta que lo confirmes. Puedes añadir un correo de recuperación en cualquier momento desde tu perfil.",
+            "oneMethod": "Solo tienes una forma de iniciar sesión. Si la pierdes, pierdes la cuenta.",
+            "sendAgain": "Enviar de nuevo",
+            "sent": "Enviamos un enlace a {email}. Ábrelo en cualquier dispositivo para confirmar que la dirección es tuya.",
+            "taken": "Ese correo ya se usa para iniciar sesión en una cuenta de OpenChat, así que no se puede añadir aquí. Puedes probar con otro correo ahora, o más tarde desde tu perfil.",
+            "takenTitle": "Ese correo ya está en uso",
+            "tryAnother": "Probar otro"
+        },
         "proceed": "Proceder",
         "signIn_approver": "Inicie sesión con el proveedor de identidad que esté utilizando actualmente",
         "signIn_initiator": "Inicie sesión con el proveedor de identidad que desea vincular a su cuenta de OpenChat",
@@ -1955,8 +1976,8 @@
         "enterCode": "Introduzca el código de verificación",
         "link_expired": "El enlace sólo es válido durante 5 minutos y ya ha caducado.",
         "link_invalid": "El enlace no es válido.",
-        "success": "¡Éxito! Ya has iniciado sesión",
-        "title": "Iniciar sesión con enlace de correo electrónico"
+        "success": "Enlace confirmado",
+        "title": "Confirma tu enlace de correo"
     },
     "makeGroupPrivate": "Hacer que el grupo sea privado",
     "makeGroupPrivateFailed": "No se pudo hacer que {level} sea privado",
@@ -1995,6 +2016,7 @@
     "messageDeletedByOpenChatBot": "Este mensaje fue reportado por primera vez por un usuario de OpenChat, luego enviado a [Modclub]({modclub}) donde se decidió que el mensaje infringía una [regla de plataforma]({rules}) y finalmente eliminado por {username} en {xyz }",
     "messages": "Mensajes",
     "messageUrlCopiedToClipboard": "URL del mensaje copiada al portapapeles.",
+    "maximumAmount": "Máximo: {amount} {symbol}",
     "minimumAmount": "Mínimo: {amount} {symbol}",
     "minutes": "Minutos",
     "moderationReport": {
@@ -2119,6 +2141,8 @@
             "showToken": "Mostrar",
             "tokenHidden": "{symbol} oculto",
             "tokenShown": "{symbol} visible",
+            "refreshBalances": "Actualizar saldos",
+            "refreshBalance": "Actualizar saldo",
             "sendSymbol": "Enviar {symbol}",
             "receiveSymbol": "Recibir {symbol}",
             "swapSymbol": "Intercambiar {symbol}",
@@ -2224,7 +2248,9 @@
                 "firstChat": "Empieza tu primer chat",
                 "firstChatSub": "Busca a alguien por nombre o @usuario",
                 "chit": "Reclama tu primer CHIT",
-                "chitSub": "Puntos por pasarte cada día"
+                "chitSub": "Puntos por pasarte cada día",
+                "recovery": "Añade un correo de recuperación",
+                "recoverySub": "Para que puedas volver si pierdes tu llave de acceso"
             }
         },
         "composer": {
@@ -2389,7 +2415,9 @@
                 "unpinning": "Desfijando mensaje…",
                 "emptyTitle": "No hay mensajes fijados",
                 "emptyBody": "Mantén pulsado un mensaje del chat y elige Fijar para tenerlo arriba.",
-                "loadFailed": "No se pudieron cargar los mensajes fijados"
+                "loadFailed": "No se pudieron cargar los mensajes fijados",
+                "by": "Fijado por {name}",
+                "byYou": "Fijado por ti"
             },
             "latestCall": "Ir al último mensaje. Hay una llamada en curso"
         },
@@ -2680,7 +2708,11 @@
                 "sendLink": "Envíame un enlace de inicio de sesión",
                 "checkEmail": "Abre el enlace que enviamos a {email}. Comprueba que el código del correo coincide:",
                 "noSignIn": "Ninguna de tus formas de iniciar sesión funciona en este teléfono. Elimina tu cuenta desde la web.",
-                "deleting": "Eliminando tu cuenta…"
+                "deleting": "Eliminando tu cuenta…",
+                "recoveryCode": "Introduce este código en la página que se abre:",
+                "sendAgain": "Enviar de nuevo",
+                "sendRecoveryLink": "Envíame el enlace",
+                "done": "Listo"
             },
             "signOut": {
                 "title": "¿Cerrar sesión?",
@@ -3028,6 +3060,27 @@
             "placeholder": "Buscar en {name}",
             "noResultsHint": "Prueba con otro nombre de canal."
         },
+        "botsSettings": {
+            "bots": "Bots",
+            "addBot": "Añadir un bot",
+            "addWebhook": "Añadir webhook",
+            "permissions": "Permisos",
+            "removed": "{name} eliminado",
+            "botOptions": "Opciones de {name}",
+            "copyUrl": "Copiar la URL de {name}",
+            "urlCopied": "URL del webhook copiada",
+            "webhooksHelpGroup": "Cualquier cosa que pueda enviar una petición HTTP puede publicar en este grupo mediante un webhook. Mantén la URL en privado.",
+            "webhooksHelpChannel": "Cualquier cosa que pueda enviar una petición HTTP puede publicar en este canal mediante un webhook. Mantén la URL en privado.",
+            "noBots": "Aún no hay bots.",
+            "noWebhooks": "Aún no hay webhooks.",
+            "openChat": "Abre el chat para gestionar sus bots y webhooks.",
+            "openCommunity": "Abre la comunidad para gestionar sus bots.",
+            "loadFailed": "No se pudieron cargar los bots",
+            "noneToAdd": "No hay bots para añadir aquí.",
+            "installed": "{name} instalado",
+            "updated": "Permisos de {name} guardados",
+            "keepPrivate": "La URL contiene un secreto: quien la tenga puede publicar aquí. Mantenla en privado."
+        },
         "communitySettings": {
             "edit": "Editar comunidad",
             "photo": "Foto de la comunidad",
@@ -3054,6 +3107,9 @@
                 "private": "Privado",
                 "add": "Añadir canal",
                 "none": "Aún no estás en ninguno de sus canales."
+            },
+            "rules": {
+                "notSelected": "Abre la comunidad para ver sus normas."
             },
             "userGroups": {
                 "intro": "Los miembros pueden mencionar a todo un grupo a la vez, como @builders.",
@@ -3394,8 +3450,8 @@
             "insuranceBuy": "{count, plural, one {Comprar # día} other {Comprar # días}} · {amount} CHAT",
             "insuranceBalance": "Saldo",
             "insuranceFull": "Cobertura completa",
+            "insuranceNoStreak": "Empieza una racha primero",
             "insuranceBought": "{count, plural, one {# día de cobertura añadido} other {# días de cobertura añadidos}}",
-            "insurancePinSoon": "Tu monedero tiene un PIN. Comprar el seguro de racha con él llegará con la pantalla de PIN de la app, que está en camino. Mientras tanto puedes comprarlo en oc.app.",
             "challengeSolved": "Desafío resuelto",
             "solvedIn": "Resuelto en {time}",
             "nextPuzzle": "Próximo puzle en {time}",
@@ -3434,6 +3490,7 @@
             "max": "Máx.",
             "overBalance": "Más que tu saldo",
             "atLeast": "Al menos {amount}",
+            "atMost": "Como máximo {amount}",
             "messageOptional": "Mensaje · opcional",
             "messagePlaceholder": "Añade una nota para el chat",
             "message": "Mensaje",
@@ -3450,7 +3507,10 @@
             "sent": "{amount} enviado",
             "sentToPerson": "{name} lo recibió y está en vuestro chat",
             "sentToAddress": "Entregado en la dirección",
+            "onItsWayToAddress": "En camino a la dirección",
             "viewInChat": "Ver en el chat",
+            "saveAddress": "Guardar dirección",
+            "addressSaved": "Dirección guardada",
             "done": "Hecho",
             "sendFailed": "No se pudieron enviar los tokens",
             "sendTo": "Enviar a",

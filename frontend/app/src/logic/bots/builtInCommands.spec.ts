@@ -1,6 +1,6 @@
-import { carriesOutCommand } from "./botCommands";
+import { carriesOutCommand } from "./builtInCommands";
 
-describe("the built-in commands the new web UI carries out", () => {
+describe("the built-in commands the new trees carry out", () => {
     test("those that post on their own, and registering a webhook", () => {
         for (const name of ["diamond", "faq", "register_webhook"]) {
             expect(carriesOutCommand(name, [])).toBe(true);

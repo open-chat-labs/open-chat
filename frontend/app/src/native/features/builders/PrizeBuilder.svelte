@@ -17,6 +17,7 @@
         cryptoBalanceStore,
         cryptoLookup,
         exchangeRatesLookupStore,
+        formatExactTokens,
         formatTokens,
         lastCryptoSent,
         LEDGER_CANISTER_ICP,
@@ -137,7 +138,7 @@
     const block = $derived(token === undefined ? "amount" : form.block(token, balance, amount));
     const winners = $derived(form.winners ?? 0);
 
-    const amountOf = (units: bigint) => `${formatTokens(units, decimals)} ${symbol}`;
+    const amountOf = (units: bigint) => formatExactTokens(units, { decimals, symbol });
 
     function typed(e: Event & { currentTarget: HTMLInputElement }) {
         const clean = cleanAmount(e.currentTarget.value, decimals, decimalPoint(figures.locale));
@@ -217,7 +218,7 @@
               )
             : form.distribution === "equal"
               ? $_("native.builders.prize.eachWins", {
-                    values: { amount: amountOf(amount / BigInt(winners)) },
+                    values: { amount: `${formatTokens(amount / BigInt(winners), decimals)} ${symbol}` },
                 })
               : $_("native.builders.prize.randomSplit", { values: { amount: amountOf(amount) } }),
     );

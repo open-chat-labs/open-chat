@@ -76,11 +76,6 @@
             walletRequests.send({ view: "ledger", token: kind.slice("ledger:".length) });
         }
     }
-
-    async function refresh(ledger?: string): Promise<void> {
-        if (ledger === undefined) await client.refreshBalancesInSeries();
-        else await client.refreshAccountBalance(ledger, false);
-    }
 </script>
 
 <WalletPanel
@@ -94,7 +89,7 @@
     onAction={action}
     balanceHidden={$hideTokenBalances}
     onBalanceHiddenChange={(hidden) => hideTokenBalances.set(hidden)}
-    onRefresh={refresh}
+    onRefresh={(ledger) => balances.refreshNow(ledger)}
     loading={walletListLoading(
         tokens.length,
         balances.loading,

@@ -23,6 +23,7 @@ import {
     messageContextsEqual,
     MessageMap,
     ModerationFlags,
+    type PinDetails,
     PremiumItem,
     SafeMap,
     videoCallsInProgressForChats,
@@ -200,6 +201,8 @@ export const bitcoinAddress = writable<string | undefined>(undefined);
 export const oneSecAddress = writable<string | undefined>(undefined);
 export const solanaAddress = writable<string | undefined>(undefined);
 export const namedAccountsStore = writable<NamedAccount[]>([], undefined, notEq);
+/** Whether the address book has loaded. Until it has, an address missing from `namedAccountsStore` may be saved already. */
+export const namedAccountsLoadedStore = writable(false);
 
 export const lastCryptoSent = new LocalStorageStore<string | undefined>(
     configKeys.lastCryptoSent,
@@ -482,12 +485,18 @@ export async function initNotificationStores(): Promise<void> {
 
     browserPermissionStore.set(Notification.permission);
     if (navigator.permissions) {
-        navigator.permissions.query({ name: "notifications" }).then((perm) => {
-            perm.onchange = () => {
-                console.debug("PUSH: permission status changed to ", perm.state);
-                browserPermissionStore.set(permissionStateToNotificationPermission(perm.state));
-            };
-        });
+        navigator.permissions
+            .query({ name: "notifications" })
+            .then((perm) => {
+                perm.onchange = () => {
+                    console.debug("PUSH: permission status changed to ", perm.state);
+                    browserPermissionStore.set(permissionStateToNotificationPermission(perm.state));
+                };
+            })
+            // If `permissions.query` has been replaced, it can resolve to an object that isn't a real
+            // PermissionStatus and throws when `onchange` is set (Rollbar #31541). The permission
+            // has already been read above, so all we lose is hearing about later changes.
+            .catch((err) => console.debug("PUSH: unable to watch the permission status", err));
     }
 }
 
@@ -683,10 +692,15 @@ export const selectedThreadIdStore = writable<ThreadIdentifier | undefined>(
     messageContextsEqual,
 );
 
+// The selected chat's details failed to load, and none are held, until a later load gets them or a
+// retry (OpenChat.retryChatDetails) starts.
+export const selectedChatDetailsFailedStore = writable<boolean>(false);
+
 // Whenever the selectedChatIdStore value changes the first thing we do is start a new visit, which
 // clears the related stores
 selectedChatIdStore.subscribe((chatId) => {
     startChatVisit(chatId);
+    selectedChatDetailsFailedStore.set(false);
     selectedThreadIdStore.set(undefined);
 });
 
@@ -711,8 +725,15 @@ export const selectedServerCommunityStore = writable<CommunityDetailsState | und
     notEq,
 );
 
+// The selected community's details failed to load, and none are held: they stay out until a retry
+// (OpenChat.retryCommunityDetails) or another load.
+export const selectedCommunityDetailsFailedStore = writable<boolean>(false);
+
 // Whenever the selectedCommunityIdStore value changes we immediately clear the selectedServerCommunityStore
-selectedCommunityIdStore.subscribe((_) => selectedServerCommunityStore.set(undefined));
+selectedCommunityIdStore.subscribe((_) => {
+    selectedServerCommunityStore.set(undefined);
+    selectedCommunityDetailsFailedStore.set(false);
+});
 
 export const selectedCommunityMembersStore = derived(
     [selectedServerCommunityStore, communityLocalUpdates.members],
@@ -819,8 +840,16 @@ export const selectedChatPinnedMessagesStore = derived(
     [selectedServerChatStore, chatDetailsLocalUpdates.pinnedMessages],
     ([chat, pinnedMessages]) => {
         if (chat === undefined) return new Set() as ReadonlySet<number>;
-        return pinnedMessages.get(chat.chatId)?.apply(chat.pinnedMessages) ?? chat.pinnedMessages;
+        const pinned = new Set(chat.pinnedMessages.keys());
+        return pinnedMessages.get(chat.chatId)?.apply(pinned) ?? pinned;
     },
+    notEq,
+);
+// When each of the selected chat's pinned messages was pinned and by whom (not one pinned here
+// until the chat's details next update)
+export const selectedChatPinnedMessageDetailsStore = derived(
+    selectedServerChatStore,
+    (chat) => chat?.pinnedMessages ?? (new Map() as ReadonlyMap<number, PinDetails>),
     notEq,
 );
 export const selectedChatInvitedUsersStore = derived(
@@ -1020,6 +1049,11 @@ function applyLocalUpdatesToChat(chat: Immutable<ChatSummary>, updates?: ChatSum
                 c.eventsTTL = applyOptionUpdate(c.eventsTTL, updates.eventsTTL);
             }
             c.public = updates.isPublic ?? c.public;
+            if (updates.threadFollows.length > 0) {
+                c.membership.latestThreads = c.membership.latestThreads.filter(
+                    (t) => !updates.isThreadUnfollowed(t.threadRootMessageIndex),
+                );
+            }
         }
     });
 }

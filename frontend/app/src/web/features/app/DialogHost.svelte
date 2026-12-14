@@ -2,26 +2,31 @@
      ?diamond), which closing drops from the URL, and the ones the app opened itself, newest on top,
      which a navigation closes first (closeModalStack), as does Back. It also opens them as the old
      Home did: a name clicked in a message (`<profile-link>`) opens that user's card in place of
-     the one open (none for a bot), a cashtag (`<cash-tag>`) its token's or coin's price card in
+     the one open (a bot's details for a bot), a cashtag (`<cash-tag>`) its token's or coin's price card in
      place of the one open, and the `profile` and `upgrade` events open the profile and
      Diamond. And it shows the chat's rules when sending needs them accepted first, and what the
-     client's app events ask to show (not found, no access …). A guest is asked to sign in for a
+     client's app events ask to show (not found, no access …). Someone who has just signed up with
+     a recovery email is asked to confirm it. A guest is asked to sign in for a
      linked dialog that needs an account, which opens once they have. -->
 <script lang="ts">
     import {
         allUsersStore,
         anonUserStore,
+        botState,
         captureRulesAcceptanceStore,
         chatsInitialisedStore,
+        identityStateStore,
         OpenChat,
         pinNumberResolverStore,
         querystringStore,
         selectedChatIdStore,
         selectedChatRulesStore,
+        selectedChatSummaryStore,
         selectedCommunityRulesStore,
         subscribe,
     } from "@client";
     import type { AppEventDialog } from "@src/logic/appEvents/appEvents";
+    import { clickedBot } from "@src/logic/bots/botProfile";
     import { profileCard, profileCardShows } from "@src/logic/profile/profileCard";
     import { navigate } from "@src/utils/navigation";
     import { removeQueryStringParam } from "@src/utils/urls";
@@ -29,7 +34,9 @@
     import type { ProfileLinkClickedEvent } from "@webcomponents/profileLink";
     import { getContext, untrack } from "svelte";
     import { askToSignInForThisPage } from "@src/logic/auth/guestPass";
+    import { recoveryEmailPrompt } from "@src/logic/auth/recoveryEmail.svelte";
     import { closeOnNavigation, type DialogStack } from "../../shell/dialogStack.svelte";
+    import RecoveryEmailDialog from "../auth/RecoveryEmailDialog.svelte";
     import RulesDialog from "../conversation/RulesDialog.svelte";
     import PinPromptHost from "../pin/PinPromptHost.svelte";
     import { declineOnChatChange, declinePrompt, waitingPrompt } from "@src/logic/composer/sendPrompts";
@@ -128,6 +135,24 @@
 
     $effect(() => closeOnNavigation(stack));
 
+    // the recovery email someone who has just signed up typed (recoveryEmailPrompt), asked to be
+    // confirmed once the app is up (signed in, the chats loaded: the app isn't taken down for its
+    // spinner after that). Kept here until the dialog is closed: confirming it clears the prompt,
+    // and the dialog still has to say it's done. Not on the stack, as sign-up's navigation would
+    // close it
+    let recoveryEmail = $state<string>();
+    const appIsUp = $derived($identityStateStore.kind === "logged_in" && $chatsInitialisedStore);
+    $effect(() => {
+        if (appIsUp && recoveryEmailPrompt.email !== undefined) {
+            recoveryEmail = recoveryEmailPrompt.email;
+        }
+    });
+
+    function closeRecoveryEmail() {
+        recoveryEmail = undefined;
+        recoveryEmailPrompt.email = undefined;
+    }
+
     // a back arrow to a CHIT dialog is offered only while CHIT is on (linkedDialogs.svelte.ts)
     $effect(() => disableChit.subscribe(chitTurnedOff, undefined));
 
@@ -194,8 +219,16 @@
     $effect(() => {
         const opened = (e: Event) => {
             const card = profileCard((e as CustomEvent<ProfileLinkClickedEvent>).detail);
+            const bot = clickedBot(
+                card.userId,
+                selectedChatSummaryStore.value,
+                botState.externalBots,
+            );
             // one card at a time, as the old Home showed it
-            stack.replace({ kind: "user", ...card }, (open) => open.kind === "user");
+            stack.replace(
+                bot === undefined ? { kind: "user", ...card } : { kind: "bot", ...bot },
+                (open) => open.kind === "user" || open.kind === "bot",
+            );
         };
         document.body.addEventListener("profile-clicked", opened);
         return () => document.body.removeEventListener("profile-clicked", opened);
@@ -244,6 +277,10 @@
     {#key prompt.request}
         <PinPromptHost request={prompt.request} />
     {/key}
+{/if}
+
+{#if recoveryEmail !== undefined}
+    <RecoveryEmailDialog email={recoveryEmail} onClose={closeRecoveryEmail} />
 {/if}
 
 {#if appDialog?.kind === "suspending"}

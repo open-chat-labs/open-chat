@@ -64,7 +64,7 @@
   import StepIndicator from '../../lib/components/StepIndicator.svelte';
   import TokenAvatar from '../../lib/components/TokenAvatar.svelte';
   import { getI18n, useT } from '../../lib/i18n';
-  import { amountText, cleanAmount, floorTo, fromUnits, parseAmount, plain, toUnits, usdText } from '../../lib/amount';
+  import { amountText, cleanAmount, floorTo, formatUnits, fromUnits, parseAmount, plain, textUnits, toUnits, usdText } from '../../lib/amount';
   import { detectNetwork, type AddressNetwork } from '../../lib/networks';
   import { onDestroy, tick } from 'svelte';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
@@ -140,11 +140,18 @@
     /** The least the host sends (in the token) for a send to `to` (a user id when `person`) over `network` (the
      *  request's); the amount says so and Send can't be confirmed under it. None without it. */
     minimum?: (x: { token: string; to: string; person: boolean; network: string }) => number;
+    /** The most the host sends (in the token) for the same; the amount says so and Send can't be confirmed over it.
+     *  None without it, or where it's undefined. */
+    maximum?: (x: { token: string; to: string; person: boolean; network: string }) => number | undefined;
+    /** Exactly what Max sends for the same, as a plain decimal in the token ("12.345678"): the amount, the button, the
+     *  PIN step and the receipt say all of it. Without it, or where it's undefined, Max is the balance less the fee,
+     *  rounded down to the decimals the amount takes. */
+    exactMax?: (x: { token: string; to: string; person: boolean; network: string }) => string | undefined;
     /** An address send takes a note (for the user's own records); false: only a send to a person offers one. */
     addressMemo?: boolean;
   }
 
-  let { tokens, token, address: initialAddress = '', contacts = [], onSearchUsers, btcFees = {}, btcDeducted = {}, btcRoutes, onPickSaved, onScanQr, onClose, onSent, onDone, canOpenChat = false, hostPin = false, checkAddress, chainRoutes, minimum, addressMemo = true }: Props = $props();
+  let { tokens, token, address: initialAddress = '', contacts = [], onSearchUsers, btcFees = {}, btcDeducted = {}, btcRoutes, onPickSaved, onScanQr, onClose, onSent, onDone, canOpenChat = false, hostPin = false, checkAddress, chainRoutes, minimum, maximum, exactMax, addressMemo = true }: Props = $props();
   const t = useT();
   const i18n = getI18n();
 
@@ -173,7 +180,7 @@
   let amt = $state('');
   // a chip picks an exact token amount; in USD mode the field shows it rounded down to cents,
   // but the picked amount is what's sent, so Max stays the whole balance. Typing replaces it.
-  let exact = $state<{ text: string; sym: string; n: number } | null>(null);
+  let exact = $state<{ text: string; sym: string; n: number; max: boolean } | null>(null);
   let msg = $state('');
   let msgOpen = $state(false);
   let inUsd = $state(false);
@@ -187,7 +194,7 @@
   let pinInput = $state<PinBoxes>();
   const pin = $derived(pinText.length);
   // the receipt shows the transfer as it was asked for, and what the host resolved with
-  let sent = $state<{ request: WalletSendRequest; at: number; deducted: number; doneAt?: number; result?: unknown } | null>(null);
+  let sent = $state<{ request: WalletSendRequest; at: number; amount: string; fee: string; total: string; doneAt?: number; result?: unknown } | null>(null);
   let finished = false;
   let width = $state(0);
 
@@ -198,7 +205,8 @@
   const inDp = $derived(tk ? Math.min(tk.inputDp ?? tk.dp, tk.dp) : 0);
   const typed = $derived(parseAmount(amt));
   // amounts never carry more decimals than the input accepts (rounded down, so a max send stays within balance)
-  const n = $derived(tk ? (exact && exact.text === amt && exact.sym === idOf(tk) ? exact.n : floorTo(inUsd ? typed / tk.price : typed, inDp)) : 0);
+  const chosen = $derived(tk && exact && exact.text === amt && exact.sym === idOf(tk) ? exact : null);
+  const n = $derived(tk ? (chosen ? chosen.n : floorTo(inUsd ? typed / tk.price : typed, inDp)) : 0);
   const det = $derived(mode === 'address' ? detectNetwork(address) : null);
   type Route = SendRoute & { short?: string; time?: string };
   const btcMulti = $derived(mode === 'address' && tk?.symbol === 'BTC' && det === 'BTC');
@@ -227,13 +235,29 @@
   );
   const badAddress = $derived(det === 'unknown' || wrongNet);
   const recipOk = $derived(mode === 'user' ? !!person : !!det && det !== 'unknown' && !wrongNet);
-  // compared in whole units: float sums are off by a hair for many-decimal tokens and large balances
-  const over = $derived(!!tk && toUnits(n, tk.dp) + toUnits(fee, tk.dp) > toUnits(tk.held, tk.dp));
   const network = $derived(mode === 'user' ? 'openchat' : route ? route.id : det && det !== 'unknown' ? CHAIN_NET[det] : '');
   // the least the host sends, said under the amount: Send can't be confirmed under it
-  const min = $derived(tk && minimum ? minimum({ token: idOf(tk), to: mode === 'user' ? (picked?.userId ?? '') : address.trim(), person: mode === 'user', network }) : 0);
-  const under = $derived(!!tk && n > 0 && toUnits(n, tk.dp) < toUnits(min, tk.dp));
-  const ok = $derived(recipOk && n > 0 && !over && !under && feeKnown && !!onSent);
+  const target = $derived({ token: tk ? idOf(tk) : '', to: mode === 'user' ? (picked?.userId ?? '') : address.trim(), person: mode === 'user', network });
+  // Max, while it's what's picked: the host's own figure for where this goes, in full
+  const maxText = $derived(chosen?.max && exactMax ? exactMax(target) : undefined);
+  // what's sent. The routes are priced on `n`: where this goes, so `maxText`, depends on them
+  const amount = $derived(maxText === undefined ? n : parseAmount(maxText));
+  // it, less what's taken from it or with what's added, to show: all of Max's figures, else at most `dp` decimals
+  const say = (change: number, dp: number) => {
+    if (maxText === undefined) return fmt(Math.max(0, n + change), dp);
+    const by = toUnits(Math.abs(change), 18);
+    return formatUnits(textUnits(maxText, 18) + (change < 0 ? -by : by), 18, 18, i18n.locale ?? 'en');
+  };
+  const min = $derived(tk && minimum ? minimum(target) : 0);
+  // and the most: not over it either
+  const most = $derived(tk && maximum ? maximum(target) : undefined);
+  // compared in whole units: float sums are off by a hair for many-decimal tokens and large balances
+  // (the host's Max already leaves the fee)
+  const over = $derived(!!tk && maxText === undefined && toUnits(n, tk.dp) + toUnits(fee, tk.dp) > toUnits(tk.held, tk.dp));
+  const under = $derived(!!tk && amount > 0 && toUnits(amount, tk.dp) < toUnits(min, tk.dp));
+  const past = $derived(!!tk && most !== undefined && toUnits(amount, tk.dp) > toUnits(most, tk.dp));
+  const badAmount = $derived(over || under || past);
+  const ok = $derived(recipOk && amount > 0 && !badAmount && feeKnown && !!onSent);
   // a note goes with a send to a person; an address send's only when the host keeps it
   const memoOffered = $derived(mode === 'user' || addressMemo);
   const avail = $derived.by(() => {
@@ -250,21 +274,21 @@
   const rows = $derived([
     { k: t('ui.walletSend.network'), v: mode === 'user' ? 'OpenChat' : route ? t(route.label) : det && det !== 'unknown' ? NET_NAME[det] : '—', ink: 'var(--ink)' },
     { k: t('ui.walletSend.networkFee'), v: `${fmt(fee + deducted, tk?.dp ?? 0)} ${tk?.symbol}`, ink: 'var(--ink)' },
-    { k: mode === 'user' && person ? t('ui.walletSend.nameReceives', { name: first }) : t('ui.walletSend.theyReceive'), v: `${fmt(Math.max(0, n - deducted), inDp)} ${tk?.symbol}`, ink: n > 0 ? 'var(--ink)' : 'var(--ink-5,#6E6E7C)' },
-    { k: t('ui.walletSend.total'), v: `${fmt(n + fee, tk?.dp ?? 0)} ${tk?.symbol}`, ink: over ? 'var(--status-danger)' : 'var(--ink)' },
+    { k: mode === 'user' && person ? t('ui.walletSend.nameReceives', { name: first }) : t('ui.walletSend.theyReceive'), v: `${say(-deducted, inDp)} ${tk?.symbol}`, ink: amount > 0 ? 'var(--ink)' : 'var(--ink-5,#6E6E7C)' },
+    { k: t('ui.walletSend.total'), v: `${say(fee, tk?.dp ?? 0)} ${tk?.symbol}`, ink: over ? 'var(--status-danger)' : 'var(--ink)' },
   ]);
 
   const ctaLabel = $derived(
     ok
-      ? t('ui.walletSend.sendTo', { amount: fmt(n, inDp), symbol: tk?.symbol ?? '', name: mode === 'user' ? first : toLabel })
+      ? t('ui.walletSend.sendTo', { amount: say(0, inDp), symbol: tk?.symbol ?? '', name: mode === 'user' ? first : toLabel })
       : t(
           !recipOk
             ? mode === 'user'
               ? 'ui.walletSend.chooseRecipient'
               : 'ui.walletSend.addValidAddress'
-            : n <= 0
+            : amount <= 0
               ? 'ui.walletSend.enterAmount'
-              : over
+              : over || past
                 ? 'ui.walletSend.tooHigh'
                 : under
                   ? 'ui.walletSend.tooLow'
@@ -278,13 +302,13 @@
   const rc = $derived.by(() => {
     if (!sent || !tk) return null;
     const r = sent.request;
-    const amount = `${fmt(r.amount, inDp)} ${r.symbol}`;
+    const amount = `${sent.amount} ${r.symbol}`;
     const name = r.person ? first : r.toLabel;
     const id = txRefOf(sent.result);
     const secs = sent.doneAt ? Math.max(1, Math.round((sent.doneAt - sent.at) / 1000)) : 0;
     const rcRows = [
-      { k: t('ui.walletSend.networkFee'), v: `${fmt(r.fee + sent.deducted, tk.dp)} ${r.symbol}` },
-      { k: t('ui.walletSend.total'), v: `${fmt(r.amount + r.fee, tk.dp)} ${r.symbol}` },
+      { k: t('ui.walletSend.networkFee'), v: `${sent.fee} ${r.symbol}` },
+      { k: t('ui.walletSend.total'), v: `${sent.total} ${r.symbol}` },
       ...(r.memo ? [{ k: t('ui.walletSend.message'), v: r.memo }] : []),
       ...(step === 'done' && id ? [{ k: t('ui.walletSend.transaction'), v: `#${id}` }] : []),
     ];
@@ -341,26 +365,29 @@
     if (at >= 0) v = cap > 0 ? v.slice(0, at + 1 + cap) : v.slice(0, at);
     input.value = v;
     amt = v;
+    // Max shows more figures than `amt` keeps, so what's left of it can be `amt` as it was
+    exact = null;
   }
 
   function toggleUnit() {
     if (!tk) return;
     const v = n;
+    const max = !!chosen?.max;
     inUsd = !inUsd;
-    if (typed > 0) pick(v);
+    if (typed > 0 || max) pick(v, max);
     else amt = '';
   }
 
   // shows a token amount in the current unit and keeps it as the amount sent
-  function pick(v: number) {
+  function pick(v: number, max: boolean) {
     if (!tk) return;
     amt = inUsd ? usdText(v * tk.price) : amountText(v, inDp);
-    exact = { text: amt, sym: idOf(tk), n: v };
+    exact = { text: amt, sym: idOf(tk), n: v, max };
   }
 
   function chooseFraction(k: number) {
     if (!tk) return;
-    pick(floorTo(avail * k, inDp));
+    pick(floorTo(avail * k, inDp), k >= 1);
   }
 
   // the PIN dialog can't be reopened while a send is in flight, so a send can never run twice
@@ -444,9 +471,9 @@
     const request: WalletSendRequest = {
       token: idOf(tk),
       symbol: tk.symbol,
-      amount: n,
+      amount,
       fee,
-      fiat: n * tk.price,
+      fiat: amount * tk.price,
       to: mode === 'user' ? (picked?.userId ?? '') : address.trim(),
       userId: mode === 'user' ? picked?.userId : undefined,
       toLabel,
@@ -454,13 +481,13 @@
       memo: (memoOffered && msg.trim()) || undefined,
       pin: hostPin ? '' : pinText,
       // the digits typed (already cut to the token's decimals), not the float: the host turns them into units exactly
-      amountText: inUsd ? plain(n) : cleanAmount(amt).replace(',', '.'),
-      max: !!exact && exact.text === amt && exact.sym === idOf(tk) && exact.n === floorTo(avail, inDp) && n > 0,
+      amountText: maxText ?? (inUsd ? plain(n) : cleanAmount(amt).replace(',', '.')),
+      max: maxText !== undefined || (!!chosen?.max && chosen.n === floorTo(avail, inDp) && n > 0),
       dp: tk.dp,
       person: mode === 'user' && !!person,
     };
     const sending = onSent;
-    sent = { request, at: Date.now(), deducted };
+    sent = { request, at: Date.now(), amount: say(0, inDp), fee: fmt(fee + deducted, tk.dp), total: say(fee, tk.dp) };
     step = 'sending';
     const outcome = await pinFlow.run(() => sending(request));
     if (outcome.ok && outcome.value === false) {
@@ -608,25 +635,27 @@
       {/if}
       <div class="group">
         <div class="amount-head"><span class="kicker plain">{t('ui.walletSend.amountKicker')}</span><span class="available">{t('ui.walletSend.available', { amount: fmt(avail, tk.dp), symbol: tk.symbol })}</span></div>
-        <div class="amount-box" class:over={over || under} class:filled={n > 0 && !over && !under}>
+        <div class="amount-box" class:over={badAmount} class:filled={amount > 0 && !badAmount}>
           <div class="amount-main">
             <div class="amount-line">
               {#if inUsd}<span class="dollar">$</span>{/if}<input
                 class="amount-input"
-                value={amt}
+                value={inUsd ? amt : (maxText ?? amt)}
                 oninput={(e) => typeAmount(e.currentTarget)}
                 inputmode="decimal"
                 placeholder="0"
                 aria-label={t('ui.walletSend.amount')}
               />
             </div>
-            <span class="amount-note" class:over={over || under}
+            <span class="amount-note" class:over={badAmount}
               >{over
                 ? t('ui.walletSend.moreThanYouCan')
                 : under
                   ? t('ui.walletSend.minimumAmount', { amount: fmt(min, inDp), symbol: tk.symbol })
-                  : n > 0
-                    ? `≈ ${inUsd ? `${fmt(n, inDp)} ${tk.symbol}` : money(n * tk.price)}`
+                  : past
+                  ? t('ui.walletSend.maximumAmount', { amount: fmt(most ?? 0, inDp), symbol: tk.symbol })
+                  : amount > 0
+                    ? `≈ ${inUsd ? `${say(0, inDp)} ${tk.symbol}` : money(amount * tk.price)}`
                     : t('ui.walletSend.typeAmountIn', { unit: inUsd ? 'USD' : tk.symbol })}</span
             >
           </div>
@@ -680,7 +709,7 @@
             confirmPin();
           }}
         >
-          <span class="pin-sub">{t('ui.walletSend.confirmSending', { amount: fmt(n, inDp), symbol: tk.symbol, to: toLabel })}</span>
+          <span class="pin-sub">{t('ui.walletSend.confirmSending', { amount: say(0, inDp), symbol: tk.symbol, to: toLabel })}</span>
           <PinBoxes bind:this={pinInput} value={pinText} length={PIN_LENGTH} label="ui.walletSend.enterPin" error={pinFlow.failed} onInput={typedPin} />
           {#if pinFlow.failed}<span class="pin-error" role="alert">{t('ui.walletSend.pinFailed')}</span>{/if}
           <button class="cta pin-cta" class:blocked={pin < PIN_LENGTH} type="submit" aria-disabled={pin < PIN_LENGTH}>{t(pin < PIN_LENGTH ? 'ui.walletSend.typePin' : 'ui.common.send')}</button>

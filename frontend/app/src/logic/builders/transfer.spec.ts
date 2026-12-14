@@ -68,6 +68,8 @@ describe("a staged transfer", () => {
         };
         const edited = composerTransfer(big, eth, undefined, bob, t);
         expect(edited?.amount).toBe(amountE8s);
+        // the chip and the PIN prompt say all of it (#11082)
+        expect(edited?.amountText).toBe("0.009007199254740995 ckETH");
         expect(validateTokenInput(edited?.draft.amt ?? "", 18).amount).toBe(amountE8s);
     });
 });

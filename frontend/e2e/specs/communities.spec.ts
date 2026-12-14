@@ -1,7 +1,7 @@
 import { createCommunity, createExternalChannel } from "../fixtures/communities";
 import { expectMessage, sendText } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
-import type { User } from "../fixtures/users";
+import { freshUsername, signUp, type User } from "../fixtures/users";
 
 // Communities and Explore (#10550 phase 3). Making a community needs a Diamond member: specs about
 // something else make theirs through a Diamond member's client.
@@ -97,6 +97,21 @@ test("someone who leaves a community is gone from its members", async ({ users, 
     await expect(owner.page.getByText(/\b1 member\b/).first()).toBeVisible();
 });
 
+// #11088: the app looks the community up as the guest first, and again as the account they make
+test(
+    "someone who signs up at the URL of a community they can't see is told so",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const communityId = await createCommunity(owner, unique("not for you"), { public: false });
+        const late = await users.add("late");
+        await signUp(late, freshUsername("late"), `/community/${communityId}`);
+        await expect(late.page.getByText("No access", { exact: true })).toBeVisible({
+            timeout: 60_000,
+        });
+    },
+);
+
 test(
     "a community made in the app's dialog opens once, and pressing Create again makes no second one",
     { tag: "@desktop-only" },
@@ -173,6 +188,74 @@ test(
     },
 );
 
+// #10921: the community's details hold its rules and user groups, so without them neither page has
+// anything to show or save
+test(
+    "Rules and User groups say the community's details failed to load, and Retry loads them",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { page } = owner;
+        const communityId = await createCommunity(owner, unique("details fail"));
+        let failing = true;
+        await owner.context.route(`**/canister/${communityId}/**`, async (route) => {
+            if (failing && route.request().postDataBuffer()?.includes("selected_initial")) {
+                await route.fulfill({ status: 400, body: "failed by the test" });
+            } else {
+                await route.continue();
+            }
+        });
+        await page.goto(`/community/${communityId}`);
+        await page.getByRole("button", { name: "Community details" }).click();
+
+        // the app tries the query several times before it gives up
+        const retry = page.getByRole("button", { name: "Retry", exact: true });
+        await page.getByRole("button", { name: /^Rules/ }).click();
+        await expect(retry).toBeVisible({ timeout: 60_000 });
+        await expect(page.getByRole("switch", { name: "Enable rules" })).toHaveCount(0);
+        await page.getByRole("button", { name: "Back", exact: true }).last().click();
+
+        // #11105 invariant 1: nor do its bots say there are none
+        await page.getByRole("button", { name: /^Bots and webhooks/ }).click();
+        await expect(page.getByText("Bots", { exact: true })).toBeVisible();
+        await expect(retry).toBeVisible();
+        await expect(page.getByText("No bots yet.")).toHaveCount(0);
+        await page.getByRole("button", { name: "Back", exact: true }).last().click();
+
+        await page.getByRole("button", { name: /^User groups/ }).click();
+        await expect(retry).toBeVisible();
+        await expect(page.getByRole("button", { name: "New user group" })).toHaveCount(0);
+
+        failing = false;
+        await retry.click();
+        await expect(page.getByRole("button", { name: "New user group" })).toBeVisible();
+        await page.getByRole("button", { name: "Back", exact: true }).last().click();
+        await page.getByRole("button", { name: /^Rules/ }).click();
+        await expect(page.getByRole("switch", { name: "Enable rules" })).toBeVisible();
+    },
+);
+
+// #11095: only the open community's rules are loaded, so another's are never waited for
+test(
+    "Rules says to open a community that isn't the open one",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { page } = owner;
+        const open = await createCommunity(owner, unique("open one"));
+        const other = unique("other one");
+        await createCommunity(owner, other);
+        await page.goto(`/community/${open}`);
+
+        // a right click opens the switcher's long-press menu
+        await page.getByRole("button", { name: other, exact: true }).click({ button: "right" });
+        await page.getByRole("menuitem", { name: "Manage", exact: true }).click();
+        await page.getByRole("button", { name: /^Rules/ }).click();
+        await expect(page.getByText("Open the community to see its rules.")).toBeVisible();
+        await expect(page.getByRole("switch", { name: "Enable rules" })).toHaveCount(0);
+    },
+);
+
 test(
     "a channel made in the app's dialog opens once, and pressing Create again makes no second one",
     { tag: "@desktop-only" },
@@ -200,6 +283,44 @@ test(
     },
 );
 
+test("an embedded channel can be made once it has an https page, and shows that page", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const communityId = await createCommunity(owner, unique("with an app"));
+    const channel = `app-${Date.now().toString(36)}`;
+    const url = "https://example.com/made-here";
+    await owner.page.goto(`/community/${communityId}`);
+
+    if (owner.tree === "desktop") {
+        await owner.page.getByRole("button", { name: "More options" }).first().click();
+        await owner.page.getByRole("menuitem", { name: /embed/i }).click();
+        await owner.page.getByPlaceholder("channel-name").fill(channel);
+    } else {
+        await owner.page.getByRole("button", { name: "Community details" }).click();
+        await owner.page.getByRole("button", { name: /^Channels/ }).click();
+        await owner.page.getByRole("button", { name: "Add embedded channel" }).click();
+        await owner.page.getByPlaceholder("Channel name").fill(channel);
+    }
+    const create = owner.page.getByRole("button", {
+        name: owner.tree === "desktop" ? "Create embedded channel" : "Create channel",
+    });
+    const address = owner.page.getByPlaceholder("https://");
+    await address.fill("http://example.com/made-here");
+    // the phone's Create is off, and the web's stays on the dialog to say why
+    if (owner.tree === "desktop") await create.click();
+    else await expect(create).toBeDisabled();
+    await address.fill(url);
+    await create.click();
+
+    // the new channel open, its page in place of messages
+    await expect(owner.page).toHaveURL(new RegExp(`/community/${communityId}/channel/\\d+`));
+    await expect(owner.page.locator('iframe[aria-label="External Content"]')).toHaveAttribute(
+        "src",
+        url,
+    );
+});
+
 test("a channel with external content shows that page in place of its messages", async ({
     users,
 }) => {
@@ -219,3 +340,57 @@ test("a channel with external content shows that page in place of its messages",
         owner.page.getByText("This content is external to OpenChat").first(),
     ).toBeVisible();
 });
+
+// #11094 invariant 1: Manage opened before the rules load doesn't offer them to edit, and once they
+// do, an edit of them and one made before are both saved
+test(
+    "a community's rules can't be edited in Manage until they load, and aren't replaced",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { page } = owner;
+        const name = unique("rules fail");
+        const communityId = await createCommunity(owner, name, { rules: "Be kind." });
+        const description = `${name}, edited`;
+        const dialog = page.getByRole("dialog");
+        const rules = dialog.getByPlaceholder("Anything members should know before they join");
+        const about = dialog.getByPlaceholder("Tell people what your community is about");
+        const openManage = async () => {
+            await page.goto(`/community/${communityId}`);
+            await page.getByRole("button", { name: "More options" }).first().click();
+            await page.getByRole("menuitem", { name: "Edit community" }).click();
+        };
+        const openRules = () => dialog.getByRole("button", { name: "Rules", exact: true }).click();
+
+        let failing = true;
+        await owner.context.route(`**/canister/${communityId}/**`, async (route) => {
+            if (failing && route.request().postDataBuffer()?.includes("selected_initial")) {
+                await route.fulfill({ status: 400, body: "failed by the test" });
+            } else {
+                await route.continue();
+            }
+        });
+        await openManage();
+        await about.fill(description);
+        await openRules();
+        // the app tries the query several times before it gives up
+        const retry = dialog.getByRole("button", { name: "Retry", exact: true });
+        await expect(retry).toBeVisible({ timeout: 60_000 });
+        await expect(dialog.getByRole("switch", { name: /^Enable rules/ })).toHaveCount(0);
+
+        failing = false;
+        await retry.click();
+        await expect(rules).toHaveValue("Be kind.");
+        await rules.fill("Be kind. Be brief.");
+        await dialog.getByRole("button", { name: "Save changes" }).click();
+        await expect(dialog.getByRole("button", { name: "Discard changes" })).toHaveCount(0);
+
+        // a page just loaded can open on what it had cached, from before the save
+        await expect(async () => {
+            await openManage();
+            await expect(about).toHaveValue(description, { timeout: 5_000 });
+            await openRules();
+            await expect(rules).toHaveValue("Be kind. Be brief.", { timeout: 5_000 });
+        }).toPass({ timeout: 60_000 });
+    },
+);

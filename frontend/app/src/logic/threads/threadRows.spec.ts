@@ -4,6 +4,7 @@ import { senderColor } from "@src/logic/conversation/messageRow";
 import {
     markListedThreadsRead,
     threadListGroups,
+    threadRowMenu,
     threadSummaryProps,
     type ThreadListContext,
 } from "./threadRows";
@@ -100,12 +101,30 @@ describe("threadSummaryProps", () => {
     });
 });
 
+describe("threadRowMenu", () => {
+    test("marks read only a thread with unread replies", () => {
+        expect(threadRowMenu(2)).toEqual(["mark_read", "unfollow"]);
+        expect(threadRowMenu(0)).toEqual(["unfollow"]);
+    });
+});
+
 describe("threadListGroups", () => {
     const g1 = { kind: "group_chat" as const, groupId: "g1" };
     const g2 = { kind: "group_chat" as const, groupId: "g2" };
+    const group = (id: typeof g1, name: string, ...followedRoots: number[]) =>
+        ({
+            kind: "group_chat",
+            id,
+            name,
+            membership: {
+                latestThreads: followedRoots.map((threadRootMessageIndex) => ({
+                    threadRootMessageIndex,
+                })),
+            },
+        }) as unknown as ChatSummary;
     const chats = new Map([
-        ["g1", { kind: "group_chat", id: g1, name: "Readers" } as ChatSummary],
-        ["g2", { kind: "group_chat", id: g2, name: "Writers" } as ChatSummary],
+        ["g1", group(g1, "Readers", 1, 3)],
+        ["g2", group(g2, "Writers", 2)],
     ]);
     const preview = (chatId: typeof g1, root: number, totalReplies = 2): ThreadPreview => ({
         chatId,
@@ -179,6 +198,19 @@ describe("threadListGroups", () => {
     test("leaves out a thread whose chat isn't in the list any more", () => {
         const gone = { kind: "group_chat" as const, groupId: "gone" };
         expect(threadListGroups([preview(gone, 1)], context())).toEqual([]);
+    });
+
+    // Invariant (#11045): an unfollowed thread leaves the list at once, though its preview is still
+    // there, and only that thread: two chats' threads can share a root index.
+    test("leaves out a thread that isn't followed any more", () => {
+        const groups = threadListGroups(
+            [preview(g1, 1), preview(g1, 2), preview(g2, 2)],
+            context(),
+        );
+        expect(groups.map((g) => [g.name, g.threads.map((t) => t.text)])).toEqual([
+            ["Readers", ["m1"]],
+            ["Writers", ["m2"]],
+        ]);
     });
 
     test("a chat's group shows its picture where it has one", () => {

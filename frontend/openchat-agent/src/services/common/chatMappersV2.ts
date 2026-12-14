@@ -74,6 +74,7 @@ import type {
     P2PSwapStatus,
     PendingCryptocurrencyTransfer,
     PermissionRole,
+    PinDetails,
     PinMessageResponse,
     PollConfig,
     PollContent,
@@ -158,6 +159,7 @@ import type {
     BotCommandParamType as ApiCommandParamType,
     BotPermissions as ApiExternalBotPermissions,
     InstalledBotDetails as ApiInstalledBotDetails,
+    PinnedMessage as TPinnedMessage,
     WebhookDetails as ApiWebhookDetails,
     BotCommandArg,
     BotDataEncoding,
@@ -2532,6 +2534,7 @@ export function communitySummary(value: TCommunityCanisterCommunitySummary): Com
         latestEventIndex: value.latest_event_index,
         lastUpdated: value.last_updated,
         detailsLastUpdated: value.details_last_updated,
+        dateCreated: value.date_created,
         metrics: chatMetrics(value.metrics),
         avatar: {
             blobReference: mapOptional(value.avatar_id, (blobId) => ({
@@ -2811,7 +2814,7 @@ export function groupDetailsSuccess(
         moreMembersAfter: mapOptional(value.more_members_after, principalBytesToString),
         blockedUsers: new Set(value.blocked_users?.map(principalBytesToString) ?? []),
         invitedUsers: new Set(value.invited_users?.map(principalBytesToString) ?? []),
-        pinnedMessages: new Set(value.pinned_messages ?? []),
+        pinnedMessages: pinnedMessages(value.pinned_messages2, value.pinned_messages),
         rules: value.chat_rules ?? emptyRules(),
         timestamp: value.timestamp,
         bots: bots?.map(installedBotDetails) ?? [],
@@ -2819,6 +2822,22 @@ export function groupDetailsSuccess(
             value.webhooks?.map((v) => webhookDetails(v, blobUrlPattern, canisterId, channelId)) ??
             [],
     };
+}
+
+// The pinned messages with when and by whom each was pinned (`pinned_messages2`), or only their
+// indexes from a canister that doesn't send those yet. TODO(tidy): only `pinned_messages2` once
+// every canister sends it (#10971)
+function pinnedMessages(
+    withDetails: TPinnedMessage[] | undefined,
+    indexes: number[] | undefined,
+): Map<number, PinDetails> {
+    if (withDetails === undefined) return new Map((indexes ?? []).map((i) => [i, {}]));
+    return new Map(
+        withDetails.map((p) => [
+            p.message_index,
+            { timestamp: p.timestamp, pinnedBy: mapOptional(p.pinned_by, principalBytesToString) },
+        ]),
+    );
 }
 
 // The members of a group or channel, of whom those whose details are all the defaults are returned
@@ -2866,7 +2885,10 @@ export function groupDetailsUpdatesResponse(
                 blockedUsersRemoved: new Set(
                     value.Success.blocked_users_removed?.map(principalBytesToString) ?? [],
                 ),
-                pinnedMessagesAdded: new Set(value.Success.pinned_messages_added),
+                pinnedMessagesAdded: pinnedMessages(
+                    value.Success.pinned_messages_added2,
+                    value.Success.pinned_messages_added,
+                ),
                 pinnedMessagesRemoved: new Set(value.Success.pinned_messages_removed),
                 rules: value.Success.chat_rules,
                 invitedUsers: mapOptional(

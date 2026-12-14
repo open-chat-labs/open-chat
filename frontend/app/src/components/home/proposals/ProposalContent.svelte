@@ -27,6 +27,7 @@
     import Overlay from "../../Overlay.svelte";
     import Translatable from "@shared_components/Translatable.svelte";
     import Markdown from "@src/core/Markdown.svelte";
+    import { proposalPayload } from "@src/logic/conversation/proposalVote";
     import ProposalProgressLayout from "./ProposalProgressLayout.svelte";
     import ProposalVoteButton from "./ProposalVoteButton.svelte";
     import ProposalVotingProgress from "./ProposalVotingProgress.svelte";
@@ -54,7 +55,6 @@
     }: Props = $props();
 
     const client = getContext<OpenChat>("client");
-    const EMPTY_MOTION_PAYLOAD = "# Motion Proposal:\n## Motion Text:\n\n";
 
     const dashboardUrl = "https://dashboard.internetcomputer.org";
 
@@ -173,10 +173,8 @@
     let votingDisabled = $derived(voteStatus !== undefined || disable);
     let typeValue = $derived(getProposalTopicLabel(content, $proposalTopicsStore));
     let showFullSummary = $derived(proposal.summary.length < 400);
-    let payload = $derived(content.proposal.payloadTextRendering);
-    let payloadEmpty = $derived(
-        payload === undefined || payload === EMPTY_MOTION_PAYLOAD || payload.length === 0,
-    );
+    let payload = $derived(proposalPayload(content));
+    let payloadEmpty = $derived(payload === undefined);
     $effect(() => {
         if (collapsed) {
             summaryExpanded = false;

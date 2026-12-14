@@ -3,6 +3,9 @@
 
 const THREAD = "a reply in a thread reaches the message's author, counted on its replies link";
 
+const LIST_MENU =
+    "a thread is marked read, then unfollowed, from its row in the list of threads";
+
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -72,10 +75,7 @@ export const rows = [
             "components_mobile/home/ChatList.svelte:139",
         ],
         desktop: { untested: "not yet" },
-        mobile: {
-            missing:
-                "the Chats tab has no Threads row; only /chats?threads opens the list (difference to decide)",
-        },
+        mobile: { missing: "#11013" },
     },
     {
         id: "thread-unread",
@@ -94,9 +94,7 @@ export const rows = [
             "components/home/thread/ThreadPreview.svelte:67",
             "components_mobile/home/thread/ThreadPreview.svelte:77",
         ],
-        ...both({
-            missing: "rows show the root only; opening the thread reads it",
-        }),
+        ...both({ missing: "#11013" }),
     },
     {
         id: "thread-list-unfollow",
@@ -105,15 +103,13 @@ export const rows = [
             "components/home/thread/ThreadPreview.svelte:130",
             "components_mobile/home/thread/ThreadPreview.svelte:149",
         ],
-        ...both({
-            missing: "ThreadList rows have no actions; unfollow is in the thread (#10800)",
-        }),
+        ...both(LIST_MENU),
     },
     {
         id: "thread-list-mark-read",
         capability: "Mark a thread read from its row in the list",
         legacy: ["components_mobile/home/thread/ThreadPreview.svelte:152"],
-        ...both({ missing: "ThreadList rows have no actions (#10800)" }),
+        ...both(LIST_MENU),
     },
     {
         id: "thread-typing",

@@ -18,6 +18,7 @@
         cryptoLookup,
         cryptoTokensSorted,
         exchangeRatesLookupStore,
+        formatExactTokens,
         formatTokens,
         isDiamondStore,
         lastCryptoSent,
@@ -156,7 +157,7 @@
     const whole = (n: bigint, t: CryptocurrencyDetails | undefined) =>
         t === undefined ? 0 : Number(n) / 10 ** t.decimals;
     const amountOf = (n: bigint, t: CryptocurrencyDetails | undefined) =>
-        t === undefined ? "" : `${formatTokens(n, t.decimals)} ${t.symbol}`;
+        t === undefined ? "" : formatExactTokens(n, t);
 
     const offered = $derived(units(amountText, giveToken));
     const asked = $derived(units(wantText, getToken));

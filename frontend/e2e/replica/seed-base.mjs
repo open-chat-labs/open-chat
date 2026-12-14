@@ -35,7 +35,11 @@ const dfx = (...args) =>
     });
 
 // dfx.json binds the project's replica to 8080
-dfx("start", "--clean", "--background");
+// not piped: the replica it leaves running holds the pipe open, and this would wait for it forever
+execFileSync("dfx", ["start", "--clean", "--background"], {
+    cwd: replicaDir,
+    stdio: ["ignore", "ignore", "inherit"],
+});
 try {
     // the version deploy-local.sh installs
     try {

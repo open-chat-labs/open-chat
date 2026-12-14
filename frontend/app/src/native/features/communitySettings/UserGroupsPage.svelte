@@ -4,10 +4,11 @@
      the pinned New user group for someone who may manage them. The client holds the groups in full
      only for the selected community; one opened without being selected (the switcher's
      long-press → Manage) lists its own groups, which don't open, and says to open the community;
-     while the selected one's details load, a spinner shows in place of the list, with no New user
-     group (userGroupsView). -->
+     while the selected one's details load, a spinner shows in place of the list, or an error with
+     Retry if they didn't, with no New user group (userGroupsView). -->
 <script lang="ts">
     import {
+        selectedCommunityDetailsFailedStore,
         selectedCommunityIdStore,
         selectedCommunityUserGroupsStore,
         selectedServerCommunityStore,
@@ -21,6 +22,7 @@
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import type { ScreenContext } from "../app/screens";
+    import DetailsFailed from "./DetailsFailed.svelte";
     import { heldUserGroups, userGroupRows, userGroupsView } from "./communitySettings.adapter";
 
     type Props = { community: CommunitySummary; context: ScreenContext };
@@ -36,6 +38,7 @@
                 community.id.communityId,
                 $selectedCommunityIdStore?.communityId,
                 $selectedServerCommunityStore?.communityId.communityId,
+                $selectedCommunityDetailsFailedStore,
                 $selectedCommunityUserGroupsStore.values(),
             ),
             client.canManageUserGroups(community.id),
@@ -56,7 +59,7 @@
     <div class="body" class:bare={!creates}>
         <p class="intro">
             {$_(
-                view.kind === "loading" || opens
+                view.kind !== "groups" || opens
                     ? "native.communitySettings.userGroups.intro"
                     : "native.communitySettings.userGroups.notSelected",
             )}
@@ -64,6 +67,8 @@
 
         {#if view.kind === "loading"}
             <div class="loading"><Spinner /></div>
+        {:else if view.kind === "failed"}
+            <DetailsFailed onRetry={() => client.retryCommunityDetails()} />
         {:else}
             <SettingsGroup>
                 {#each rows as row (row.id)}

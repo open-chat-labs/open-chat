@@ -13,7 +13,9 @@
      join" (agreeAndJoin), and requirements to meet next take their place in the same sheet. The client keeps what
      was agreed to for the first message there to accept. Cancel, or closing, joins nothing.
      TODO(design): no rules step in the design; the pre-send RulesSheet's look.
-     TODO(design): "Get ICP" on a payment the wallet can't cover, once the wallet is native (N10). -->
+     A payment or balance the wallet can't cover offers "Receive ICP": it closes the sheet for the wallet's Receive
+     for that token, pushed over what's being joined, and joining again after it arrives finds it covered.
+     TODO(design): "Receive ICP" isn't in the design, which has only Get Diamond; it looks the same. -->
 <script lang="ts">
     import {
         enhancedCryptoLookup,
@@ -41,7 +43,9 @@
     import { appStoreBuild } from "@src/utils/features";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
+    import { receiveScreen } from "../../router/locations";
     import { useOverlay, type Overlays } from "../../shell/overlays.svelte";
+    import { usePushScreen } from "../../shell/pushScreen";
     import { joinStepToast } from "./joinBar.adapter";
     import {
         sheetChoice,
@@ -69,6 +73,7 @@
     let { join, overlays, toast, onDiamond }: Props = $props();
 
     const client = getContext<OpenChat>("client");
+    const pushScreen = usePushScreen();
     const text = (key: ResourceKey) => interpolateNewUi($_, key);
 
     // the rules agreed to, while they're showing; the requirements once the client asks for them
@@ -226,6 +231,13 @@
         onDiamond();
     }
 
+    // not while a join is on its way, as getDiamond
+    function receive(ledger: string) {
+        if (joining) return;
+        close();
+        pushScreen(receiveScreen(ledger));
+    }
+
     function confirmNeuron() {
         if (!joining) neuronConfirmed = !neuronConfirmed;
     }
@@ -250,6 +262,12 @@
     </span>
     {#if row.getDiamond}
         <button class="action" disabled={joining} onclick={getDiamond}>{$_("native.join.sheet.getDiamond")}</button>
+    {/if}
+    {#if row.receive !== undefined}
+        {@const { ledger, symbol } = row.receive}
+        <button class="action" disabled={joining} onclick={() => receive(ledger)}>
+            {$_("native.wallet.receiveSymbol", { values: { symbol } })}
+        </button>
     {/if}
 {/snippet}
 

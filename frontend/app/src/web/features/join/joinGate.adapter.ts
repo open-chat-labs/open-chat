@@ -16,8 +16,8 @@ import { diamondWalletTokens, units } from "../diamond/diamond.adapter";
 // channel's). Each row's id is its leaf's `originalIndex`, which the dialog hands back with a
 // payment, so the payment approved is the gate's own amount (logic/join/joinGate), never the
 // dialog's number. A requirement the dialog has no row of its own for shows as `other`, met or
-// not as the app found it; a credential's row offers to verify it. A requirement the backend
-// refused the join for (the leaf's `refused`) shows not met, saying so.
+// not as the app found it. A requirement the backend refused the join for (the leaf's `refused`)
+// shows not met, saying so.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -45,9 +45,6 @@ function other(leaf: EvaluatedLeafGate, text: (key: ResourceKey) => string): Gat
         detail: requirement.detail === undefined ? undefined : text(requirement.detail),
         met: leaf.satisfied,
         icon: requirement.icon,
-        ...(leaf.kind === "credential_gate" && !leaf.satisfied
-            ? { action: text(i18nKey("access.verify")) }
-            : {}),
     };
 }
 
