@@ -1,7 +1,10 @@
 import type { ChatSummary, CommunityPermissions, MemberRole, VersionedRules } from "@client";
 import { ROLE_NONE } from "@client";
 import type { CommunitySettingsPage } from "../../router/locations";
-import { changedCommunityPermissions } from "../communitySettings/communitySettings.adapter";
+import {
+    changedCommunityPermissions,
+    type DetailsState,
+} from "../communitySettings/communitySettings.adapter";
 import type { DetailTile, Translate } from "../details/details.adapter";
 
 // A community's details (the user's design prompt of 2026-11-25, on the native plan's 12
@@ -74,17 +77,26 @@ export function dangerAction(
     return canDelete ? "delete" : canLeave ? "leave" : undefined;
 }
 
-/** How many rules a rules text holds: its lines with something on them; none while they're off. */
-export function rulesCount(rules: Pick<VersionedRules, "enabled" | "text"> | undefined): number {
-    if (rules === undefined || !rules.enabled) return 0;
+/**
+ * How many rules a rules text holds: its lines with something on them; none while they're off, and
+ * undefined until they've loaded.
+ */
+export function rulesCount(
+    rules: Pick<VersionedRules, "enabled" | "text"> | undefined,
+): number | undefined {
+    if (rules === undefined) return undefined;
+    if (!rules.enabled) return 0;
     return rules.text.split("\n").filter((line) => line.trim() !== "").length;
 }
 
 export type InfoRow = { page: "channels" | "rules" | "gates"; icon: string; label: string; value: string };
 
-/** The Info card's rows under Members, for a regular member: Channels, Rules and Access gates. */
+/**
+ * The Info card's rows under Members, for a regular member: Channels, Rules (no value until they've
+ * loaded) and Access gates.
+ */
 export function infoRows(
-    state: { channels: number; rules: number; gates: number },
+    state: { channels: number; rules: number | undefined; gates: number },
     t: Translate,
 ): InfoRow[] {
     return [
@@ -99,9 +111,11 @@ export function infoRows(
             icon: "rules",
             label: t("native.details.manage.rules"),
             value:
-                state.rules === 0
-                    ? t("native.communityDetails.none")
-                    : t("native.communityDetails.rulesCount", { count: state.rules }),
+                state.rules === undefined
+                    ? ""
+                    : state.rules === 0
+                      ? t("native.communityDetails.none")
+                      : t("native.communityDetails.rulesCount", { count: state.rules }),
         },
         {
             page: "gates",
@@ -117,6 +131,8 @@ export function infoRows(
 
 /** What Manage's rows say they hold: undefined until it's known (the invite link loading). */
 export type ManageState = {
+    /** The community's details, which hold its rules and bots: neither row has a value before then. */
+    details: DetailsState;
     channels: number;
     userGroups: number;
     /** The invite link: on (a public one's always is), off, or not known yet. */
@@ -148,6 +164,7 @@ export function manageMeta(page: CommunitySettingsPage, state: ManageState, t: T
                 ? none
                 : { value: t("native.communityDetails.gatesCount", { count: state.gates }), set: true };
         case "rules":
+            if (state.details !== "held") return undefined;
             return state.rulesEnabled
                 ? { value: t("native.groupSettings.on"), set: true }
                 : { value: t("native.you.off"), set: false };
@@ -161,6 +178,7 @@ export function manageMeta(page: CommunitySettingsPage, state: ManageState, t: T
                   };
         }
         case "bots":
+            if (state.details !== "held") return undefined;
             return state.bots === 0
                 ? none
                 : { value: t("native.communityDetails.botsCount", { count: state.bots }), set: true };

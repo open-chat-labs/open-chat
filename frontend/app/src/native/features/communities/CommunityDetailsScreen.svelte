@@ -30,9 +30,11 @@
         ROLE_NONE,
         ROLE_OWNER,
         selectedCommunityBotsStore,
+        selectedCommunityDetailsFailedStore,
         selectedCommunityIdStore,
         selectedCommunityMembersStore,
         selectedCommunityRulesStore,
+        selectedServerCommunityStore,
         sortedCommunitiesStore,
         ownUserAvatarUrl,
         toDayString,
@@ -63,6 +65,7 @@
     import type { NativeScreen } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenProps } from "../app/screens";
+    import { detailsState } from "../communitySettings/communitySettings.adapter";
     import DeleteByNameSheet from "../details/DeleteByNameSheet.svelte";
     import DetailsHead from "../details/DetailsHead.svelte";
     import DetailTiles from "../details/DetailTiles.svelte";
@@ -265,13 +268,19 @@
         community === undefined
             ? undefined
             : {
+                  details: detailsState(
+                      selected,
+                      $selectedServerCommunityStore?.communityId.communityId ===
+                          screen.communityId.communityId,
+                      $selectedCommunityDetailsFailedStore,
+                  ),
                   channels: community.channels.length,
                   userGroups: community.userGroups.size,
                   link: community.public ? "on" : link,
                   gates,
                   rulesEnabled: rules?.enabled ?? false,
                   permissions: community.permissions,
-                  bots: selected ? $selectedCommunityBotsStore.size : 0,
+                  bots: $selectedCommunityBotsStore.size,
               },
     );
 
