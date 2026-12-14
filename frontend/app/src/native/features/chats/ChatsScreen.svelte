@@ -59,7 +59,7 @@
     import { Presence } from "@openchat/ui/src/native/presence.svelte";
     import Markdown from "@src/core/Markdown.svelte";
     import { chatWithRoute } from "@src/logic/appEvents/appEvents";
-    import { installedDirectBot } from "@src/logic/bots/directBotInstall";
+    import { directBotStatus } from "@src/logic/bots/directBotInstall";
     import { chatRowActionLabel, chatRowMenu, type ChatRowAction } from "@src/logic/chats/chatMenu";
     import {
         CHAT_LIST_FILTERS,
@@ -347,8 +347,7 @@
             unread: row.unreadCount,
             canLeave: chat.kind !== "direct_chat" && client.canLeaveGroup(chat.id),
             canRemove: canRemoveFromList(chat, community),
-            botInstalled:
-                installedDirectBot(chat, botState.externalBots, $directChatBotsStore) !== undefined,
+            bot: directBotStatus(chat, botState.externalBots, $directChatBotsStore),
         });
     });
 

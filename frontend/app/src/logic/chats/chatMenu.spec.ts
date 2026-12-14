@@ -1,12 +1,14 @@
 import { OPENCHAT_BOT_USER_ID, ROLE_MEMBER, ROLE_NONE, type ChatSummary } from "@client";
 import { describe, expect, test } from "vitest";
+import { directBotStatus } from "../bots/directBotInstall";
 import { chatMenuActions, chatRowActionLabel, chatRowHasMenu, chatRowMenu } from "./chatMenu";
 
 function dm(userId: string): ChatSummary {
-    return { kind: "direct_chat", id: { kind: "direct_chat", userId } } as ChatSummary;
+    const id = { kind: "direct_chat", userId };
+    return { kind: "direct_chat", id, them: id } as ChatSummary;
 }
 
-const person = { canLeave: false, blocked: false, isBot: false, botInstalled: false };
+const person = { canLeave: false, blocked: false, isBot: false, bot: "not_installed" as const };
 
 describe("chatMenuActions", () => {
     // 4b invariant 4: the OpenChat bot's DM is never offered for deletion, whether or not the
@@ -31,7 +33,7 @@ describe("chatMenuActions", () => {
     // #11068 invariant 3: an installed bot's DM isn't offered for deletion, which would leave the bot
     test("offers an installed bot's permissions and its removal, in its DM only", () => {
         const bot = { ...person, isBot: true };
-        expect(chatMenuActions(dm("echo"), { ...bot, botInstalled: true })).toEqual([
+        expect(chatMenuActions(dm("echo"), { ...bot, bot: "installed" })).toEqual([
             "bot_permissions",
             "remove_bot",
         ]);
@@ -67,7 +69,7 @@ describe("chatRowMenu", () => {
         unread: 0,
         canLeave: true,
         canRemove: false,
-        botInstalled: false,
+        bot: "not_installed" as const,
     };
 
     test("a DM: pin, favourite, mute, archive and delete, in the design's order", () => {
@@ -82,10 +84,21 @@ describe("chatRowMenu", () => {
 
     // #11068 invariant 3
     test("an installed bot's DM offers Remove bot, and no other way to take the chat off", () => {
-        const actions = chatRowMenu(directChat, { ...state, canRemove: true, botInstalled: true });
+        const actions = chatRowMenu(directChat, { ...state, canRemove: true, bot: "installed" });
         expect(actions).toContain("remove_bot");
         expect(actions).not.toContain("delete");
         expect(actions).not.toContain("remove");
+    });
+
+    // #11068 invariant 3: including before the list of all bots is in
+    test("an installed bot that hasn't loaded offers no way to delete only its DM", () => {
+        const bot = directBotStatus(directChat, new Map(), new Map([["them", {}]]));
+        expect(chatRowMenu(directChat, { ...state, canRemove: true, bot })).toEqual([
+            "pin",
+            "favourite",
+            "mute",
+            "archive",
+        ]);
     });
 
     test("a group the user is in: the same, with leave in place of delete", () => {

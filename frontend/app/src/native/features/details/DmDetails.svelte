@@ -31,7 +31,7 @@
     import AnchoredMenu from "@openchat/ui/src/native/AnchoredMenu.svelte";
     import SettingsAction from "@openchat/ui/src/native/SettingsAction.svelte";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
-    import { installedDirectBot } from "@src/logic/bots/directBotInstall";
+    import { directBotStatus, installedDirectBot } from "@src/logic/bots/directBotInstall";
     import { dmDisappearingAllowed } from "@src/logic/chats/chatDisappearing.svelte";
     import { chatMenuActions } from "@src/logic/chats/chatMenu";
     import { senderColor } from "@src/logic/conversation/messageRow";
@@ -122,7 +122,7 @@
             canLeave: false,
             blocked,
             isBot,
-            botInstalled: installedBot !== undefined,
+            bot: directBotStatus(chat, botState.externalBots, $directChatBotsStore),
         }).find((action) => action === "delete" || action === "remove_bot"),
     );
     let menuAnchor = $state<HTMLElement | null>(null);
@@ -135,10 +135,11 @@
     // back to the list, where the chat has gone (or the activity feed it was opened from:
     // afterChatRemoved), with Undo (as the conversation's menu does)
     function removeChat() {
+        const action = removal;
         const bot = installedBot;
         navigate(afterChatRemoved($chatListScopeStore, $querystringStore), "dismiss");
-        if (bot !== undefined) {
-            removeDirectBotWithUndo(client, context, bot, $_);
+        if (action === "remove_bot") {
+            if (bot !== undefined) removeDirectBotWithUndo(client, context, bot, $_);
             return;
         }
         removeWithUndo(

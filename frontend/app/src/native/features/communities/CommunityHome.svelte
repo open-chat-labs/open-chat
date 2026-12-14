@@ -338,7 +338,7 @@
             unread: row.unreadCount,
             canLeave: chat.kind !== "direct_chat" && client.canLeaveGroup(chat.id),
             canRemove: canRemoveFromList(chat, community),
-            botInstalled: false,
+            bot: "not_installed",
         });
     });
 

@@ -2826,11 +2826,13 @@ export class OpenChat {
     }
 
     // If the user opened the chat again before its removal failed, `createDirectChat` has put an
-    // empty one over the server's, which mustn't go on hiding its messages
+    // empty one over the server's, which mustn't go on hiding its messages; and if they then turned
+    // its bot down (`turnDownDirectBot`), they have the bot after all
     #undoDirectChatRemoval(chatId: DirectChatIdentifier, undo: UndoLocalUpdate): UndoLocalUpdate {
         return () => {
             undo();
             if (serverDirectChatsStore.value.has(chatId)) {
+                localUpdates.undoRemoveChat(chatId);
                 localUpdates.removeUninitialisedDirectChat(chatId);
             }
         };
@@ -5798,18 +5800,22 @@ export class OpenChat {
 
     /**
      * Takes the direct chat with a bot the user didn't install off the list, even if the server
-     * still has it. It's back once it's opened again, or the bot is installed (on another device,
-     * say).
+     * still has it. It's back once it's opened again, or the bot is installed on another device:
+     * the server has it, having been without it (it may not have caught up with the bot's removal).
      */
     turnDownDirectBot(botId: string): void {
         if (directChatBotsStore.value.has(botId)) return;
         const chatId: DirectChatIdentifier = { kind: "direct_chat", userId: botId };
         localUpdates.removeUninitialisedDirectChat(chatId);
         const undo = localUpdates.removeChat(chatId, "never");
-        const unsubscribe = directChatBotsStore.subscribe((installed) => {
-            if (!installed.has(botId)) return;
-            unsubscribe();
-            undo();
+        let gone = false;
+        const unsubscribe = serverDirectChatBotsStore.subscribe((installed) => {
+            if (!installed.has(botId)) {
+                gone = true;
+            } else if (gone) {
+                unsubscribe();
+                undo();
+            }
         });
     }
 

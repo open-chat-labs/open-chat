@@ -7,7 +7,7 @@
         chatRowHasMenu,
         type ChatRowAction,
     } from "@src/logic/chats/chatMenu";
-    import { installedDirectBot } from "@src/logic/bots/directBotInstall";
+    import { directBotStatus } from "@src/logic/bots/directBotInstall";
     import { muteChat } from "@src/logic/chats/muteChat";
     import { swatchFor } from "@src/logic/swatch";
     import { signInFirst } from "@src/logic/auth/guestPass";
@@ -356,8 +356,7 @@
             unread: row.unreadCount,
             canLeave: chat.kind !== "direct_chat" && client.canLeaveGroup(chat.id),
             canRemove: canRemoveFromList(chat, chat.kind === "channel" ? community : undefined),
-            botInstalled:
-                installedDirectBot(chat, botState.externalBots, $directChatBotsStore) !== undefined,
+            bot: directBotStatus(chat, botState.externalBots, $directChatBotsStore),
         });
         return actions.map((action) => menuItem(action, chat, row));
     }

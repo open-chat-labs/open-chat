@@ -145,19 +145,46 @@ describe("installing a bot", () => {
         serverDirectChatsStore.update((chats) =>
             chats.set(dm, { kind: "direct_chat", id: dm, them: dm } as DirectChatSummary),
         );
+        serverDirectChatBotsStore.set(new Map([["echo", granted]]));
         localUpdates.removeDirectChatBot("echo");
         await client.createDirectChat(dm);
         client.turnDownDirectBot("echo");
         expect(allChatsStore.value.has(dm)).toBe(false);
-        // nor once local updates have run out
+        // nor once local updates have run out, the server not having been heard from meanwhile
         vi.advanceTimersByTime(120_000);
         expect(allChatsStore.value.has(dm)).toBe(false);
 
-        // installed on another device
+        // the server no longer has it, then it's installed on another device
+        serverDirectChatBotsStore.set(new Map());
+        expect(allChatsStore.value.has(dm)).toBe(false);
         serverDirectChatBotsStore.set(new Map([["echo", granted]]));
         expect(allChatsStore.value.has(dm)).toBe(true);
 
         vi.useRealTimers();
+        serverDirectChatBotsStore.set(new Map());
+        serverDirectChatsStore.update((chats) => {
+            chats.delete(dm);
+            return chats;
+        });
+    });
+
+    test("a bot turned down while its removal was on its way is back once that fails", async () => {
+        const dm = { kind: "direct_chat" as const, userId: "echo2" };
+        userStore.addUser({ userId: "echo2", kind: "bot", username: "echo2" } as UserSummary);
+        serverDirectChatsStore.update((chats) =>
+            chats.set(dm, { kind: "direct_chat", id: dm, them: dm } as DirectChatSummary),
+        );
+        serverDirectChatBotsStore.set(new Map([["echo2", granted]]));
+        let refuse!: (removed: boolean) => void;
+        answer = () => new Promise((resolve) => (refuse = resolve));
+
+        const removing = client.uninstallBot({ kind: "direct_chat", userId: "me" }, "echo2");
+        await client.createDirectChat(dm);
+        client.turnDownDirectBot("echo2");
+        refuse(false);
+        await removing;
+        expect(allChatsStore.value.has(dm)).toBe(true);
+
         serverDirectChatBotsStore.set(new Map());
         serverDirectChatsStore.update((chats) => {
             chats.delete(dm);

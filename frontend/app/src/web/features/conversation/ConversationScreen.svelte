@@ -49,7 +49,7 @@
     import { chatCall, startChatCall } from "../call/chatCall";
     import {
         DirectBotInstallPrompt,
-        installedDirectBot,
+        directBotStatus,
         uninstalledDirectBot,
     } from "@src/logic/bots/directBotInstall";
 
@@ -109,9 +109,7 @@
                   community: $selectedCommunitySummaryStore,
                   anon: $anonUserStore,
                   unblockLabel: $_("unblockUser"),
-                  botInstalled:
-                      installedDirectBot(chat, botState.externalBots, $directChatBotsStore) !==
-                      undefined,
+                  bot: directBotStatus(chat, botState.externalBots, $directChatBotsStore),
                   platformModerator: $platformModeratorStore,
                   translate: (key) => interpolateNewUi($_, key),
               }),

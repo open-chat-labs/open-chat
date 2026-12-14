@@ -218,6 +218,8 @@ test("a bot's direct chat asks which permissions to give it, reviews them and re
         if (!mobile) await a.page.getByRole("button", { name: "Choose permissions" }).click();
     };
 
+    // the bot's row in the chat list: its name, then the time
+    const row = a.page.getByRole("button", { name: /^EchoBot \d/ });
     const turnDown = async () => {
         await permissions();
         await expect(sendText).toBeVisible();
@@ -227,7 +229,7 @@ test("a bot's direct chat asks which permissions to give it, reviews them and re
             .click();
         await expect(sendText).toHaveCount(0);
         await expect(a.page).not.toHaveURL(new RegExp(bot));
-        await expect(a.page.getByText("EchoBot", { exact: true })).toHaveCount(0);
+        await expect(row).toHaveCount(0);
     };
 
     // turned down, the chat goes
@@ -255,6 +257,10 @@ test("a bot's direct chat asks which permissions to give it, reviews them and re
         .last()
         .click();
     await expect(sendText).toHaveCount(0);
+
+    await a.page.goto("/");
+    await expect(row).toBeVisible();
+    await openDirectChat(a, bot);
 
     // deleting the chat would leave the bot, so only removing it is offered
     await openChatMenu();

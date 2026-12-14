@@ -2555,7 +2555,7 @@ describe("OpenChatAgent streams whose setup fails", () => {
 // #11068 invariant 1: the bots a user has are only known for sure once their canister has answered,
 // so a pass that didn't reach it says so
 describe("OpenChatAgent loading the chats when the user's canister may not answer", () => {
-    async function finalResult(userClient: object): Promise<unknown> {
+    async function finalResult(userClient: object, initialLoad = false): Promise<unknown> {
         const canister = ICP_LEDGER;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const agent: any = new OpenChatAgent(new AnonymousIdentity(), "", {
@@ -2571,11 +2571,16 @@ describe("OpenChatAgent loading the chats when the user's canister may not answe
         agent._chatsDb = {
             getSyncHead: () => Promise.resolve(1),
             getCachedChats: () =>
-                Promise.resolve({ directChats: [], groupChats: [], communities: [] }),
+                Promise.resolve({
+                    directChats: [],
+                    groupChats: [],
+                    communities: [],
+                    achievements: new Set(),
+                }),
         };
         agent._userClient = { userId: "me", ...userClient };
         return new Promise((resolve, reject) =>
-            (agent.getUpdates(false) as Stream<unknown>).subscribe({
+            (agent.getUpdates(initialLoad) as Stream<unknown>).subscribe({
                 onResult: (value, final) => final && resolve(value),
                 onError: reject,
             }),
@@ -2594,5 +2599,10 @@ describe("OpenChatAgent loading the chats when the user's canister may not answe
                 getUpdates: () => Promise.resolve({ kind: "success_no_updates" }),
             }),
         ).toBeUndefined();
+    });
+
+    test("says so when the app starts offline, with only its cached chats", async () => {
+        vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+        expect(await finalResult({}, true)).toBe("user_not_reached");
     });
 });

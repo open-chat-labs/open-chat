@@ -142,6 +142,7 @@
     import { chatMenuActions } from "@src/logic/chats/chatMenu";
     import {
         DirectBotInstallPrompt,
+        directBotStatus,
         installedDirectBot,
         uninstalledDirectBot,
     } from "@src/logic/bots/directBotInstall";
@@ -629,7 +630,7 @@
                   canLeave: chat.kind !== "direct_chat" && client.canLeaveGroup(chat.id),
                   blocked: chat.kind === "direct_chat" && $blockedUsersStore.has(chat.them.userId),
                   isBot,
-                  botInstalled: installedBot !== undefined,
+                  bot: directBotStatus(chat, botState.externalBots, $directChatBotsStore),
               }),
     );
 
