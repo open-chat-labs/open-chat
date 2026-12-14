@@ -7365,7 +7365,9 @@ export class OpenChat {
                                     messageEvent.event,
                                     mentioned,
                                     refusal,
-                                    !retrying && draftAfterSend === "clear",
+                                    !retrying &&
+                                        (draftAfterSend === "clear" ||
+                                            draftAfterSend === "keep_payment"),
                                 );
                             }
                         }
