@@ -1035,6 +1035,11 @@ function applyLocalUpdatesToChat(chat: Immutable<ChatSummary>, updates?: ChatSum
                 c.eventsTTL = applyOptionUpdate(c.eventsTTL, updates.eventsTTL);
             }
             c.public = updates.isPublic ?? c.public;
+            if (updates.threadFollows.length > 0) {
+                c.membership.latestThreads = c.membership.latestThreads.filter(
+                    (t) => !updates.isThreadUnfollowed(t.threadRootMessageIndex),
+                );
+            }
         }
     });
 }

@@ -114,7 +114,8 @@ const CHAT_RADIUS = "11px";
 
 /**
  * The threads the list shows, each with its chat: those whose chat is a group or channel still in
- * the list (`chat`). A thread whose chat isn't (left since) isn't listed.
+ * the list (`chat`), and still followed there. A thread just unfollowed isn't listed, though its
+ * preview is there until the previews are loaded again.
  */
 export function listedThreads(
     threads: readonly ThreadPreview[],
@@ -123,7 +124,9 @@ export function listedThreads(
     const listed: { thread: ThreadPreview; chat: MultiUserChat }[] = [];
     for (const thread of threads) {
         const c = chat(thread.chatId);
-        if (c !== undefined && c.kind !== "direct_chat") listed.push({ thread, chat: c });
+        if (c === undefined || c.kind === "direct_chat") continue;
+        if (followedThread(c, thread.rootMessage.event.messageIndex) === undefined) continue;
+        listed.push({ thread, chat: c });
     }
     return listed;
 }
@@ -148,8 +151,7 @@ export function markListedThreadsRead(
 /**
  * The followed threads, a group per chat in the order their threads come (`client.threadPreviews`
  * orders them), each thread its root (who wrote it, when, its text with its mentions as the @names
- * typed) with its reply count and unread replies. A thread whose chat isn't in the list (left
- * since) isn't shown.
+ * typed) with its reply count and unread replies. Only those still listed show (`listedThreads`).
  */
 export function threadListGroups(
     threads: ThreadPreview[],

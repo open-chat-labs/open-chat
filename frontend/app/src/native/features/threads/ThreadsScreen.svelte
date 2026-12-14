@@ -12,6 +12,7 @@
         communitiesStore,
         favouritesStore,
         followedThreadsByChat,
+        i18nKey,
         messagesRead,
         unrestrictedChats,
         userGroupSummariesStore,
@@ -34,7 +35,6 @@
         type ThreadRowAction,
     } from "@src/logic/threads/threadRows";
     import { threadOpenPath } from "@src/logic/threads/threadUrl";
-    import { UnfollowedThreads } from "@src/logic/threads/unfollowedThreads.svelte";
     import { toastStore } from "@src/stores/toast";
     import { navigate } from "@src/utils/navigation";
     import { findUser } from "@src/utils/user";
@@ -68,15 +68,11 @@
     $effect(() => () => previews.dispose());
 
     async function load(byChat: typeof threadsByChat) {
-        unfollowed.followedChanged(byChat);
         const failure = await previews.set(byChat);
         if (failure !== undefined) toastStore.showFailureToast(failure);
     }
 
     // ---- a thread's long-press menu
-
-    // threads unfollowed here leave the list at once, before the chat's next sync drops them
-    const unfollowed = new UnfollowedThreads();
 
     type Pressed = { thread: ThreadPreview; actions: ThreadRowAction[]; target: HTMLElement };
     let pressed = $state.raw<Pressed>();
@@ -114,8 +110,9 @@
     }
 
     async function unfollow(thread: ThreadPreview) {
-        const failure = await unfollowed.unfollow(client, thread);
-        if (failure !== undefined) toastStore.showFailureToast(failure);
+        if (!(await client.followThread(thread.chatId, thread.rootMessage.event, false))) {
+            toastStore.showFailureToast(i18nKey("unfollowThreadFailed"));
+        }
     }
 
     // a thread opens over its conversation at its root's URL, keeping this list under it
@@ -141,7 +138,7 @@
             client,
             scope.kind === "community" ? $communitiesStore.get(scope.id) : undefined,
         );
-        return threadListGroups(unfollowed.listed(previews.previews.threads), {
+        return threadListGroups(previews.previews.threads, {
             gradient: (swatch) => AVATAR_GRADIENTS[swatch],
             userName: (userId) => client.displayName(findUser(userId, users)),
             contentText: (content) => client.getContentAsText($_, content),

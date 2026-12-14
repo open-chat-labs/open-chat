@@ -91,7 +91,10 @@ export function modifyWritableMap<K, V>(
             }
             const undo = fn(state);
             return () => {
-                const restored = undo(state);
+                // the entry there now: the one changed may have been dropped, and another added
+                const current = d.get(key);
+                if (current === undefined) return;
+                const restored = undo(current);
                 // drop entries that no longer carry any update so that consumers don't keep
                 // paying to apply them
                 if (isEmpty?.(restored)) {
