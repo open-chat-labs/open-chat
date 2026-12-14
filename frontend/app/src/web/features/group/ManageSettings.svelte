@@ -3,9 +3,9 @@
      mounted while the user moves between those pages, so they share one draft. The parts the
      viewer's role can't change are read-only, and someone who can't edit it gets its About page
      (`access`). The rules come with the chat's or community's details: until those load, the Rules
-     page says so, and a save of the rest leaves the rules alone. A change that has to be confirmed
-     (renaming a verified group, changing who can see it) asks first; declining keeps the edits to
-     change. -->
+     page says so, and a save of the rest leaves the rules alone. Newer ones take their place until
+     the user edits them. A change that has to be confirmed (renaming a verified group, changing who
+     can see it) asks first; declining keeps the edits to change. -->
 <script lang="ts">
     import {
         candidateGroupFromChat,
@@ -96,7 +96,7 @@
         level: Level;
         // the settings as they were opened, or last saved
         settings: () => GroupSettings;
-        // rules that loaded after it opened, for a save of them to be measured against
+        // the rules as they are now, for a save of them to be measured against
         rulesLoaded: (rules: VersionedRules) => void;
         nameLength: [min: number, max: number];
         isPublic: () => boolean;
@@ -110,13 +110,17 @@
     const content = (image: CroppedImage | undefined) =>
         image && { blobUrl: image.url, blobData: image.data, blobReference: undefined };
 
-    // The rules as they first loaded; undefined until then (a chat or community that never set any
-    // has empty ones)
-    let firstRules: VersionedRules | undefined;
+    // The latest rules, kept if the details go; undefined until they load (a chat or community that
+    // never set any has empty ones)
+    let latestRules: VersionedRules | undefined;
     const rules = $derived(
-        (firstRules ??=
-            target.kind === "community" ? $selectedCommunityRulesStore : $selectedChatRulesStore),
+        (latestRules =
+            (target.kind === "community" ? $selectedCommunityRulesStore : $selectedChatRulesStore) ??
+            latestRules),
     );
+    // on their own, so that details coming in with the same rules don't fill the form again
+    const rulesEnabled = $derived(rules?.enabled);
+    const rulesText = $derived(rules?.text);
     const rulesFailed = $derived(
         target.kind === "community"
             ? $selectedCommunityDetailsFailedStore
@@ -183,11 +187,13 @@
             ? communityEditor(target, lookups)
             : chatEditor(target, lookups),
     );
-    let editorHasRules = untrack(() => rules !== undefined);
-    // what the dialog edits: worked out again, with the rules, once they load
+    // what the dialog edits: worked out again, with the rules, when they load or change
     const value = $derived.by((): GroupSettings => {
-        const loaded = rules && { enabled: rules.enabled, text: rules.text };
-        return { ...untrack(editor.settings), rules: loaded ?? null };
+        const loaded =
+            rulesEnabled === undefined || rulesText === undefined
+                ? null
+                : { enabled: rulesEnabled, text: rulesText };
+        return { ...untrack(editor.settings), rules: loaded };
     });
     const addMembers = $derived(
         target.kind !== "community" && showsAddMembers(target, $selectedCommunitySummaryStore),
@@ -243,10 +249,8 @@
             all.info.coverFile ? cropCentred(all.info.coverFile, BANNER_SIZE) : undefined,
         ]);
 
-        if (!editorHasRules && all.rules !== null && rules !== undefined) {
-            editor.rulesLoaded(rules);
-            editorHasRules = true;
-        }
+        // null if they weren't edited
+        if (all.rules !== null && rules !== undefined) editor.rulesLoaded(rules);
         let outcome = await editor.save(all, { avatar, banner });
         while (outcome.kind === "needs_confirmation") {
             outcome = await editor.answer(await confirm(outcome.confirmation));

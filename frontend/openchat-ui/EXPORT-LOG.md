@@ -1916,3 +1916,10 @@
 - `GroupSettings`: `rules` is nullable.
 - Used by the app: the web's Manage.
 - Not in the design export: to take back to it.
+
+## 2026-12-14 — GroupSettingsDialog: newer rules fill the form until they're edited (#11100), by hand
+- `GroupSettingsDialog`: rules in a new `value` replace the ones shown even if the rest of the form has been edited, unless the user has edited the rules. `onSave` gets null for rules that weren't edited. No prop changes.
+- After a save that asked members to accept the rules again, the form no longer says it has unsaved changes.
+- `lib/rulesDraft.ts`: new, when the form takes newer rules.
+- Used by the app: the web's Manage.
+- Not in the design export: to take back to it.

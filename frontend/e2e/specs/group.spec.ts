@@ -4,6 +4,7 @@ import {
     createPrivateGroup,
     createPublicGroup,
     groupOfTwo,
+    setGroupRules,
 } from "../fixtures/groups";
 import { openGroup } from "../fixtures/routes";
 import { expect, test } from "../fixtures/pair";
@@ -132,6 +133,68 @@ test(
         // they come in to the dialog still open
         releaseDetails();
         await openRules();
+        await expect(rules).toHaveValue("Be kind.");
+
+        // a page just loaded can open on what it had cached, from before the save
+        await expect(async () => {
+            await openGroup(owner, groupId);
+            await openGroupDetails(owner);
+            await expect(about).toHaveValue(description, { timeout: 5_000 });
+            await openRules();
+            await expect(rules).toHaveValue("Be kind.", { timeout: 5_000 });
+        }).toPass({ timeout: 60_000 });
+    },
+);
+
+const MEMBER = 1;
+const ADMIN = 3;
+
+// #11100 invariant 1: rules another admin changes while Manage is open are the ones it shows and
+// saves against, and the owner's other edits stay
+test(
+    "rules another admin changes while Manage is open replace the ones it shows",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const [owner, admin] = await Promise.all([
+            users.signedIn("owner"),
+            users.signedIn("admin"),
+        ]);
+        const { page } = owner;
+        const name = unique("newer rules");
+        const description = `${name}, edited`;
+        const adminId = (await userIdOf(admin))!;
+        const groupId = await groupOfTwo(owner, admin, adminId, name);
+        const promoted = await page.evaluate(
+            ({ groupId, adminId, ADMIN, MEMBER }) =>
+                window.__ocTest!.client.changeRole(
+                    { kind: "group_chat", groupId },
+                    adminId,
+                    ADMIN,
+                    MEMBER,
+                ),
+            { groupId, adminId, ADMIN, MEMBER },
+        );
+        expect(promoted).toBe(true);
+        await setGroupRules(admin, groupId, "Be kind.");
+
+        const dialog = page.getByRole("dialog");
+        const rules = dialog.getByPlaceholder("Anything members should know before they join");
+        const about = dialog.getByPlaceholder("Tell people what your group is about");
+        const openRules = () => dialog.getByRole("button", { name: "Rules", exact: true }).click();
+
+        await openGroup(owner, groupId);
+        await openGroupDetails(owner);
+        await about.fill(description);
+        await openRules();
+        // the other admin's rules come with a later sync of the chats
+        await expect(rules).toHaveValue("Be kind.", { timeout: 60_000 });
+        await setGroupRules(admin, groupId, "Be kind. Be brief.");
+        await expect(rules).toHaveValue("Be kind. Be brief.", { timeout: 60_000 });
+
+        // the rules it showed before are now a change to save
+        await rules.fill("Be kind.");
+        await dialog.getByRole("button", { name: "Save changes" }).click();
+        await expect(dialog.getByRole("button", { name: "Discard changes" })).toHaveCount(0);
         await expect(rules).toHaveValue("Be kind.");
 
         // a page just loaded can open on what it had cached, from before the save
