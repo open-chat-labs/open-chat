@@ -752,6 +752,220 @@ describe("joining a community from one of its channels", () => {
     });
 });
 
+// #11124: the chats updates only cover the chats the user is in
+describe("previewing a chat while messages are sent to it", () => {
+    const channelId = {
+        kind: "channel" as const,
+        communityId: communityId.communityId,
+        channelId: 1,
+    };
+    const INTERVAL = 5_000;
+    let client: OpenChat;
+    let sent: WorkerRequest["kind"][];
+    let latestEventIndex: number;
+    let answer: (chat: GroupChatSummary | ChannelSummary) => Promise<unknown>;
+    let visibility: DocumentVisibilityState;
+    let unsubscribe: () => void;
+
+    function preview(
+        latestEventIndex: number,
+        settings: Partial<GroupChatSummary> = {},
+    ): GroupChatSummary {
+        return {
+            ...group(ROLE_NONE),
+            messagesVisibleToNonMembers: true,
+            minVisibleEventIndex: 0,
+            minVisibleMessageIndex: 0,
+            latestEventIndex,
+            lastUpdated: BigInt(latestEventIndex),
+            ...settings,
+        } as unknown as GroupChatSummary;
+    }
+
+    function previewChannel(latestEventIndex: number): ChannelSummary {
+        return {
+            ...preview(latestEventIndex),
+            kind: "channel",
+            id: channelId,
+            level: "channel",
+        } as unknown as ChannelSummary;
+    }
+
+    const summaryRequests = () =>
+        sent.filter((k) => k === "getPublicGroupSummary" || k === "getChannelSummary").length;
+    const shown = () => serverEventsStore.value.map((e) => e.index);
+
+    async function openGroup(settings: Partial<GroupChatSummary> = {}) {
+        localUpdates.addGroupPreview(preview(1, settings));
+        routeStore.set({
+            kind: "global_chat_selected_route",
+            scope: { kind: "chats" },
+            chatType: "group_chat",
+            chatId,
+            open: false,
+        });
+        await select(chatId);
+    }
+
+    async function openChannel(settings: Partial<CommunitySummary> = {}) {
+        localUpdates.addCommunityPreview({
+            ...community(ROLE_NONE),
+            public: true,
+            channels: [previewChannel(1)],
+            ...settings,
+        });
+        routeStore.set({
+            kind: "selected_channel_route",
+            scope: { kind: "community", id: communityId },
+            communityId,
+            chatId: channelId,
+            open: false,
+        });
+        await select(channelId);
+    }
+
+    async function select(id: typeof chatId | typeof channelId) {
+        startChatVisit(id);
+        // not awaited: it waits for the chat's details, which never come here
+        void client.setSelectedChat(id);
+        await vi.advanceTimersByTimeAsync(10);
+    }
+
+    function setVisibility(state: DocumentVisibilityState) {
+        visibility = state;
+        document.dispatchEvent(new Event("visibilitychange"));
+    }
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.stubGlobal("Worker", FakeWorker);
+        visibility = "visible";
+        vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
+        currentUserStore.set({ ...anonymousUser(), userId: "me" });
+        client = new OpenChat(config());
+        localUpdates.clearAll();
+        sent = [];
+        latestEventIndex = 1;
+        answer = (chat) =>
+            Promise.resolve(chat.kind === "channel" ? chat : { kind: "success", group: chat });
+        vi.spyOn(WorkerAgent.prototype, "send").mockImplementation(((req: WorkerRequest) => {
+            sent.push(req.kind);
+            switch (req.kind) {
+                case "getPublicGroupSummary":
+                    return answer(preview(latestEventIndex));
+                case "getChannelSummary":
+                    return answer(previewChannel(latestEventIndex));
+                default:
+                    return new Promise(() => {});
+            }
+        }) as never);
+        // the events up to the latest the client knows of
+        vi.spyOn(WorkerAgent.prototype, "stream").mockImplementation(((req: WorkerRequest) => {
+            sent.push(req.kind);
+            if (req.kind !== "chatEvents") return new Stream(() => {});
+            const latest = req.eventIndexRange[1];
+            const resp = {
+                events: Array.from({ length: latest }, (_, i) => ({
+                    index: i + 1,
+                    timestamp: BigInt(i + 1),
+                    event: { kind: "group_chat_created" },
+                })),
+                expiredEventRanges: [],
+                latestEventIndex: latest,
+            };
+            return new Stream((resolve) => setTimeout(() => resolve(resp as never, true), 0));
+        }) as never);
+        // as the timeline does
+        unsubscribe = subscribe("chatUpdated", ({ chatId }) => client.loadNewMessages(chatId));
+        client.resumeEventLoop();
+    });
+
+    afterEach(() => {
+        client.pauseEventLoop();
+        unsubscribe();
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        localUpdates.clearAll();
+        serverGroupChatsStore.set(new ChatMap<GroupChatSummary>());
+        currentUserStore.set(anonymousUser());
+        startChatVisit(undefined);
+        routeStore.set({ kind: "home_route", scope: { kind: "chats" } });
+    });
+
+    test.each([
+        ["group", () => openGroup()],
+        ["previewed community's channel", () => openChannel()],
+    ])("invariant 1: a message sent while previewing a %s shows", async (_, open) => {
+        await open();
+        expect(shown()).toEqual([1]);
+
+        latestEventIndex = 2;
+        await vi.advanceTimersByTimeAsync(INTERVAL);
+        expect(shown()).toEqual([1, 2]);
+
+        // an answer from a replica that's behind doesn't take the summary back
+        latestEventIndex = 1;
+        await vi.advanceTimersByTimeAsync(INTERVAL);
+        expect(selectedChatSummaryStore.value?.latestEventIndex).toBe(2);
+    });
+
+    test("invariant 2: a preview whose messages are hidden asks for nothing", async () => {
+        latestEventIndex = 2;
+        await openGroup({ messagesVisibleToNonMembers: false });
+        sent = [];
+        await vi.advanceTimersByTimeAsync(INTERVAL);
+        expect(summaryRequests()).toBe(0);
+        expect(sent).not.toContain("chatEvents");
+
+        // its community hides them
+        await openChannel({ public: false });
+        await vi.advanceTimersByTimeAsync(INTERVAL);
+        expect(summaryRequests()).toBe(0);
+        expect(sent).not.toContain("chatEvents");
+    });
+
+    test("a hidden app asks for nothing until it's back", async () => {
+        await openGroup();
+        await vi.advanceTimersByTimeAsync(INTERVAL);
+        expect(summaryRequests()).toBe(1);
+
+        setVisibility("hidden");
+        latestEventIndex = 2;
+        await vi.advanceTimersByTimeAsync(10 * INTERVAL);
+        expect(summaryRequests()).toBe(1);
+
+        setVisibility("visible");
+        await vi.advanceTimersByTimeAsync(10);
+        expect(shown()).toEqual([1, 2]);
+    });
+
+    test("an answer that comes after the preview was closed or joined doesn't bring it back", async () => {
+        let release = () => {};
+        answer = (chat) =>
+            new Promise((resolve) => {
+                release = () => resolve({ kind: "success", group: chat });
+            });
+        latestEventIndex = 2;
+
+        await openGroup();
+        await vi.advanceTimersByTimeAsync(INTERVAL);
+        client.removePreviewedChat(chatId);
+        release();
+        await vi.advanceTimersByTimeAsync(10);
+        expect(chatSummariesStore.value.has(chatId)).toBe(false);
+
+        await openGroup();
+        await vi.advanceTimersByTimeAsync(INTERVAL);
+        const joined = { ...preview(1), membership: group(ROLE_MEMBER).membership };
+        serverGroupChatsStore.set(new ChatMap<GroupChatSummary>().set(chatId, joined));
+        client.removePreviewedChat(chatId);
+        release();
+        await vi.advanceTimersByTimeAsync(10);
+        expect(client.isPreviewing(chatId)).toBe(false);
+    });
+});
+
 // #10950: the backend gives the channels of a private community, or one with a payment gate, to its
 // members only
 describe("opening a channel of a community", () => {

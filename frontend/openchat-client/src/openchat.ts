@@ -1130,6 +1130,7 @@ export class OpenChat {
             bridgedUsers: new Set(),
         };
     #chatsPoller: Poller | undefined = undefined;
+    #openPreviewPoller: Poller | undefined = undefined;
     #stopWatchingForResume: (() => void) | undefined = undefined;
     // Whether the chats have caught up with the server since they last may have fallen behind
     // (a session's first pass, or the app coming back): until then a summary may be stale. The
@@ -1496,8 +1497,9 @@ export class OpenChat {
                   identityKeyAndChain.key,
                   identityKeyAndChain.delegation,
               );
-        // Stop the chats poller until we have finished loading the new identity
+        // Stop the chats pollers until we have finished loading the new identity
         this.#chatsPoller?.stop();
+        this.#openPreviewPoller?.stop();
         this.#stopWatchingForResume?.();
         this.#stopWatchingForResume = undefined;
         this.#dailyPuzzlePoller?.stop();
@@ -2085,6 +2087,7 @@ export class OpenChat {
 
     pauseEventLoop() {
         this.#chatsPoller?.stop();
+        this.#openPreviewPoller?.stop();
     }
 
     resumeEventLoop() {
@@ -2153,6 +2156,12 @@ export class OpenChat {
             CHAT_UPDATE_INTERVAL,
             CHAT_UPDATE_IDLE_INTERVAL,
             true,
+        );
+        // with no idle interval: not while the app is hidden, but as soon as it's back
+        this.#openPreviewPoller?.stop();
+        this.#openPreviewPoller = new Poller(
+            () => this.#refreshOpenPreview(),
+            CHAT_UPDATE_INTERVAL,
         );
 
         // we need to load chats at least once if we are completely offline
@@ -2537,6 +2546,49 @@ export class OpenChat {
         const held = chatSummariesStore.value.get(chat.id);
         if (held !== undefined && !isPreviewing(held)) return;
         localUpdates.addGroupPreview(chat);
+    }
+
+    // The chats updates only cover the chats the user is in, and events load up to the latest the
+    // summary knows of, so the open preview's summary is fetched again for what's sent meanwhile to
+    // show (#11124). Not if its messages are hidden: there'd be nothing to load
+    async #refreshOpenPreview(): Promise<void> {
+        const open = selectedServerChatSummaryStore.value;
+        if (
+            open === undefined ||
+            open.kind === "direct_chat" ||
+            !isPreviewing(open) ||
+            this.maskChatMessages(open) ||
+            this.#isPrivatePreview(open)
+        ) {
+            return;
+        }
+
+        const latest = await this.#getPreviewSummary(open.id);
+
+        // It may have been joined, left or closed meanwhile, and an answer can come from a replica
+        // that's behind
+        const held = allServerChatsStore.value.get(open.id);
+        if (
+            latest === undefined ||
+            held === undefined ||
+            !isPreviewing(held) ||
+            latest.latestEventIndex < held.latestEventIndex ||
+            !answerTouchesChat(open.id, held, [latest], 0)
+        ) {
+            return;
+        }
+        localUpdates.updateGroupPreview(latest);
+        this.#getLatestMessagesBridgedUsers([latest]);
+        this.#chatUpdated(open.id, []);
+    }
+
+    async #getPreviewSummary(chatId: MultiUserChatIdentifier): Promise<MultiUserChat | undefined> {
+        if (chatId.kind === "group_chat") {
+            const resp = await this.#worker.send({ kind: "getPublicGroupSummary", chatId });
+            return resp.kind === "success" ? resp.group : undefined;
+        }
+        const resp = await this.#worker.send({ kind: "getChannelSummary", chatId });
+        return resp.kind === "channel" ? resp : undefined;
     }
 
     toggleMuteNotifications(
@@ -15323,8 +15375,8 @@ export class OpenChat {
         return channel;
     }
 
-    // Nothing updates a preview's summary, and events load up to the latest it knows of: one held
-    // from before the join is fetched again, or what was sent since it was opened wouldn't show
+    // Events load up to the latest the summary knows of: one held from before the join is fetched
+    // again, as a preview whose messages were hidden isn't kept up to date (#refreshOpenPreview)
     async #loadKeptChannel(kept: ChannelSummary): Promise<void> {
         if (isPreviewing(kept)) await this.previewChat(kept.id);
         const visit = selectedChatFor(kept.id);
