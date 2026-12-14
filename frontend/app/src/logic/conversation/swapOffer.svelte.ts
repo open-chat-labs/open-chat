@@ -1,4 +1,5 @@
 import {
+    formatExactTokens,
     formatTokens,
     i18nKey,
     pinNumberFailureStore,
@@ -30,7 +31,16 @@ export type SwapAsked = {
     messageId: bigint;
     content: P2PSwapContent;
     token0: TokenInfo;
-} & ({ action: "accept"; token1: TokenInfo; check: SwapAcceptCheck } | { action: "cancel" });
+} & (
+    | {
+          action: "accept";
+          token1: TokenInfo;
+          check: SwapAcceptCheck;
+          /** All that accepting takes from the wallet, its fees too: "1.0006 ICP". */
+          pays: string;
+      }
+    | { action: "cancel" }
+);
 
 /** What the confirmation says. `short`: the wallet can't cover the accept, so it can only be closed. */
 export type SwapQuestion = {
@@ -92,7 +102,8 @@ export class SwapOfferFlow {
             token1.fee,
         );
         void check.fetch();
-        this.#asked = { ...offer, action, token1, check };
+        const pays = formatExactTokens(check.cost.total, token1);
+        this.#asked = { ...offer, action, token1, check, pays };
         return "asked";
     }
 
@@ -100,7 +111,10 @@ export class SwapOfferFlow {
     get question(): SwapQuestion | undefined {
         const asked = this.#asked;
         if (asked === undefined) return undefined;
-        const offered = formatTokens(asked.content.token0Amount, asked.token0.decimals);
+        // what moves is said to the last figure (#11083)
+        const exact = (units: bigint, token: TokenInfo) =>
+            formatTokens(units, token.decimals, undefined, true);
+        const offered = exact(asked.content.token0Amount, asked.token0);
         if (asked.action === "cancel") {
             return {
                 title: i18nKey("p2pSwap.cancelOfferQuestion"),
@@ -117,9 +131,9 @@ export class SwapOfferFlow {
         const { check, token1 } = asked;
         const short = check.funds === "short";
         const cost = {
-            amount: formatTokens(check.cost.total, token1.decimals),
+            amount: exact(check.cost.total, token1),
             token: token1.symbol,
-            fees: formatTokens(check.cost.fees, token1.decimals),
+            fees: exact(check.cost.fees, token1),
         };
         return {
             title: i18nKey("p2pSwap.accept"),
