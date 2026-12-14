@@ -156,12 +156,10 @@ export function communityChanges(
     ) {
         changes.permissions = candidate.permissions;
     }
-    if (candidate.avatar?.blobUrl !== original.avatar?.blobUrl) {
-        changes.avatar = imageChange(candidate.avatar?.blobData);
-    }
-    if (candidate.banner?.blobUrl !== original.banner?.blobUrl) {
-        changes.banner = imageChange(candidate.banner?.blobData);
-    }
+    const avatar = imageChange(original.avatar, candidate.avatar);
+    if (avatar !== undefined) changes.avatar = avatar;
+    const banner = imageChange(original.banner, candidate.banner);
+    if (banner !== undefined) changes.banner = banner;
     if (hasAccessGateChanged(candidate.gateConfig, original.gateConfig)) {
         changes.gateConfig = candidate.gateConfig;
     }

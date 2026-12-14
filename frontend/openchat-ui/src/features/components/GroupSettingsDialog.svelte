@@ -251,6 +251,8 @@
     coverFile = f;
     coverPreview = preview(coverPreview, f);
   };
+  // the images the last save sent, still the previews: what a discard goes back to
+  let savedFiles: { avatar: File | null; cover: File | null } = { avatar: null, cover: null };
   const avatarShown = $derived(avatarPreview ?? avatar);
   const coverShown = $derived(coverPreview ?? coverUrl);
   const fileKey = (f: File | null) => (f ? `${f.name}:${f.size}:${f.lastModified}` : null);
@@ -294,6 +296,7 @@
     avatar = info.avatar || '';
     setAvatarFile(null);
     setCoverFile(null);
+    savedFiles = { avatar: null, cover: null };
     isPublic = !!set.isPublic;
     // matches CreateGroupDialog: history is hidden unless the host says otherwise
     history = !!set.history;
@@ -530,9 +533,8 @@
     const s = JSON.parse(initial);
     ({ name, about, url, language, color, coverKey, coverUrl, avatar, isPublic, history, disappearOn, after, gates, rulesOn, rulesText, rulesNewVersion, perms, threadsOverride } = s);
     nameState = null;
-    // the baseline never holds a picked file once saved, except the one just saved (kept as the preview)
-    if (s.avatarFile !== fileKey(avatarFile)) setAvatarFile(null);
-    if (s.coverFile !== fileKey(coverFile)) setCoverFile(null);
+    if (avatarFile !== savedFiles.avatar) setAvatarFile(savedFiles.avatar);
+    if (coverFile !== savedFiles.cover) setCoverFile(savedFiles.cover);
     flow.failed = false;
     submitted = false;
     touched = false;
@@ -563,6 +565,7 @@
     }
     const saved = snapshot();
     const rulesBefore = savedRules;
+    const files = { avatar: avatarFile, cover: coverFile };
     const all: GroupSettings = {
       info: { name: name.trim(), about, ...(url === null ? {} : { url: url.trim() }), ...(language === null ? {} : { language }), color, coverKey, coverUrl: coverFile ? null : coverUrl, avatar: avatarFile ? '' : avatar, avatarFile, coverFile },
       settings: { isPublic, history, disappearOn, after, afterMs: disappearOn ? durationMs(after) : null },
@@ -577,6 +580,7 @@
     const result = await flow.run(() => onSave?.(all));
     // a rejection keeps the edits and the unsaved-changes guard as they were (flow.failed shows the error)
     if (!result.ok) return;
+    savedFiles = files;
     // the saved draft becomes the new baseline (only once the host confirms), so the form reads clean again
     // newer rules can have come in while it was saving (the effect above): what wasn't edited follows them here too
     initial = JSON.stringify({ ...saved, ...followRules(saved, rulesBefore, savedRules), rulesNewVersion: false });

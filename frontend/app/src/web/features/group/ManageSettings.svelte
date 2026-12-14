@@ -247,13 +247,11 @@
               );
     });
 
-    // ── saving ──
-
-    // ── pictures ──
-
     // a community's language is one of the app's, by the app's code, as Create offers them
     const languages = exploreLanguageOptions(supportedLanguages);
     const permissionDefaults = $derived(defaultPermissionsValue(target.level));
+
+    // ── pictures ──
 
     // what the user picked, cropped, by the file the dialog was handed for it
     const croppedImages = new WeakMap<File, CroppedImage>();
@@ -307,6 +305,8 @@
         if (image === undefined) throw new Error("a picked image that wasn't cropped");
         return image;
     }
+
+    // ── saving ──
 
     // the editor's limits, which the dialog shows as an invalid name
     function checkName(name: string): Promise<NameCheck> {

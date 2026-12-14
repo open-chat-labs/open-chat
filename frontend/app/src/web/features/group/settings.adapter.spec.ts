@@ -234,6 +234,14 @@ describe("group settings adapter", () => {
         expect(groupChanges(original, candidate)).toEqual({ avatar: { value: data } });
     });
 
+    // #10819 invariant 1: only an image that's gone is a removal. One that isn't the one it's
+    // compared with, and wasn't picked here (no bytes), is left alone
+    test("an avatar whose URL differs but wasn't picked isn't removed", () => {
+        const original = group();
+        const candidate = { ...original, avatar: { blobUrl: "https://example.com/newer.png" } };
+        expect(groupChanges(original, candidate)).toEqual({});
+    });
+
     // as the DM panel and native start them (#10819)
     test("disappearing messages start at the app's length when off", () => {
         const settings = groupSettings(group({ eventsTTL: undefined }), lookups).settings;
@@ -401,7 +409,7 @@ describe("community settings adapter", () => {
     });
 
     // a swatch's colour isn't saved, so picking one in place of an uploaded banner changes nothing
-    // (removing a banner needs a design: GAPS)
+    // (removing a banner needs a design)
     test("a cover swatch leaves the banner as it is; a new banner sends its bytes", () => {
         const original = community();
         const swatch = savedUnchanged(communitySettings(original, lookups));

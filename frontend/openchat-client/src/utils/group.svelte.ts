@@ -15,6 +15,7 @@ import {
     type GroupChanges,
     type Level,
     type MultiUserChat,
+    type DataContent,
     type OptionUpdate,
     type ResourceKey,
     type Rules,
@@ -110,11 +111,17 @@ export function candidateGroupFromChat(
 }
 
 /**
- * A changed avatar or banner: the new image's bytes, or a removal when it has none (the old UIs
- * never remove one, so they only ever send a new image).
+ * What to send for an avatar or banner: undefined if it's as it was, a removal only if it's gone,
+ * or the new image's bytes. An image that differs but has no bytes wasn't picked here, so it's left
+ * alone.
  */
-export function imageChange(data: Uint8Array | undefined): OptionUpdate<Uint8Array> {
-    return data === undefined ? "set_to_none" : { value: data };
+export function imageChange(
+    original: DataContent | undefined,
+    candidate: DataContent | undefined,
+): OptionUpdate<Uint8Array> {
+    if (candidate?.blobUrl === original?.blobUrl) return undefined;
+    if (candidate?.blobUrl === undefined) return "set_to_none";
+    return candidate.blobData && { value: candidate.blobData };
 }
 
 /**
@@ -138,9 +145,8 @@ export function groupChanges(
     }
     const permissions = diffGroupPermissions(original.permissions, candidate.permissions);
     if (permissions !== undefined) changes.permissions = permissions;
-    if (candidate.avatar?.blobUrl !== original.avatar?.blobUrl) {
-        changes.avatar = imageChange(candidate.avatar?.blobData);
-    }
+    const avatar = imageChange(original.avatar, candidate.avatar);
+    if (avatar !== undefined) changes.avatar = avatar;
     if (candidate.eventsTTL !== original.eventsTTL) {
         changes.eventsTimeToLive =
             candidate.eventsTTL === undefined ? "set_to_none" : { value: candidate.eventsTTL };
