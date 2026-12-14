@@ -67,20 +67,28 @@ export function createGroupWithRules(owner: User, name: string, rules: string): 
     return createGroup(owner, name, [], { rules });
 }
 
-/** Switches the group's `rules` on, through the client of `admin`, one of its admins. */
-export async function setGroupRules(admin: User, groupId: string, rules: string): Promise<void> {
+/**
+ * Switches the group's `rules` on, through the client of `admin`, one of its admins. `newVersion`
+ * asks the members who accepted the rules before to accept these too.
+ */
+export async function setGroupRules(
+    admin: User,
+    groupId: string,
+    rules: string,
+    newVersion = false,
+): Promise<void> {
     const outcome = await admin.page.evaluate(
-        ({ groupId, rules }) => {
+        ({ groupId, rules, newVersion }) => {
             const client = window.__ocTest!.client;
             // only what differs between the two is sent
             const original = {
                 ...client.createCandidateGroup("group", false),
                 id: { kind: "group_chat", groupId },
             };
-            const changed = { text: rules, enabled: true, newVersion: false };
+            const changed = { text: rules, enabled: true, newVersion };
             return client.updateGroup(original, { ...original, rules: changed });
         },
-        { groupId, rules },
+        { groupId, rules, newVersion },
     );
     expect(outcome.kind, JSON.stringify(outcome)).toBe("success");
 }
