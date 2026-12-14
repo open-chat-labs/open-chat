@@ -7,8 +7,8 @@
      other pages show their values as plain On/Off facts. readOnly also works as a modal (no editing, no Save).
      Save awaits onSave and can't be dismissed while pending. While the form is clean, a new `value` from the host
      re-seeds it (another admin's change, a late load); once edited, the user's draft wins until saved or discarded.
-     value.rules null: the rules haven't loaded. The Rules page shows `rulesPending` in their place, Save hands back null
-     for them, and once a value has them they're filled in, under an edited draft too. -->
+     Rules the user hasn't edited follow a new value under an edited draft too (lib/rulesDraft.ts), and Save hands back
+     null for them. value.rules null: the rules haven't loaded, and the Rules page shows `rulesPending` in their place. -->
 <script lang="ts" module>
   import { durationMs as idMs } from '../../lib/durations';
   import { embedUrlOk } from '../../lib/embedUrl';
@@ -54,6 +54,7 @@
   import { useT } from '../../lib/i18n';
   import { durationText } from '../../lib/i18n';
   import { onDestroy, untrack, type Snippet } from 'svelte';
+  import { followRules, rulesEdited, type RulesDraft } from '../../lib/rulesDraft';
   import type { AccessGatesState, GroupSettings } from '../../lib/types';
   import AccessGates, { type GateAsset } from './AccessGates.svelte';
   import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
@@ -276,8 +277,6 @@
   let gates = $state<AccessGatesState | null>(null);
   let rulesOn = $state(false);
   let rulesText = $state('');
-  let savedRulesText = '';
-  let savedRulesOn = false;
   let rulesLoaded = $state(true);
   let rulesNewVersion = $state(false);
   let perms = $state<Perms>(defaultPerms(false));
@@ -288,8 +287,6 @@
     rulesLoaded = v !== null;
     rulesOn = rules.enabled !== undefined ? !!rules.enabled : !!(rules.text || '').trim();
     rulesText = rules.text || '';
-    savedRulesText = rulesText;
-    savedRulesOn = rulesOn;
     rulesNewVersion = false;
   }
 
@@ -325,9 +322,13 @@
   untrack(() => seed(value ?? {}));
   let initial = $state(JSON.stringify(untrack(snapshot)));
   const savedName = $derived((JSON.parse(initial) as { name: string }).name);
+  const savedRules = $derived.by((): RulesDraft => {
+    const { rulesOn, rulesText } = JSON.parse(initial) as RulesDraft;
+    return { rulesOn, rulesText };
+  });
 
   // a new `value` re-seeds a clean form; an edited draft is kept (its Save is a deliberate overwrite), and gets only the
-  // rules it was waiting for
+  // rules, if it hasn't edited them
   let seededFrom = untrack(() => value);
   $effect.pre(() => {
     const v = value;
@@ -335,9 +336,12 @@
       if (v === seededFrom) return;
       seededFrom = v;
       if (dirty || saving) {
-        if (!rulesLoaded && v?.rules) {
-          seedRules(v.rules);
-          initial = JSON.stringify({ ...JSON.parse(initial), rulesOn, rulesText });
+        if (v?.rules) {
+          const newer: RulesDraft = { rulesOn: v.rules.enabled, rulesText: v.rules.text };
+          ({ rulesOn, rulesText } = followRules({ rulesOn, rulesText }, savedRules, newer));
+          if (!rulesEdited({ rulesOn, rulesText }, newer)) rulesNewVersion = false;
+          rulesLoaded = true;
+          initial = JSON.stringify({ ...JSON.parse(initial), ...newer });
         }
         return;
       }
@@ -438,7 +442,7 @@
   const generalChanged = $derived(generalList.filter((p) => perms.general[p.key] !== ((isCommunity && p.communityDef) || p.def)).length);
   // the text changed from the saved rules: offer making members accept them again
   // new rules (turned on, or the text changed) can ask members to accept them
-  const rulesChanged = $derived(rulesOn && !!rulesText.trim() && (!savedRulesOn || rulesText.trim() !== savedRulesText.trim()));
+  const rulesChanged = $derived(rulesOn && !!rulesText.trim() && (!savedRules.rulesOn || rulesText.trim() !== savedRules.rulesText.trim()));
   const msgExceptions = $derived(CONTENT.filter((c) => perms.messages[c.key] !== INHERIT).length);
   const thrExceptions = $derived(CONTENT.filter((c) => perms.threads[c.key] !== INHERIT).length);
   // a community has only general permissions
@@ -538,11 +542,12 @@
       return;
     }
     const saved = snapshot();
+    const rulesBefore = savedRules;
     const all: GroupSettings = {
       info: { name: name.trim(), about, ...(url === null ? {} : { url: url.trim() }), color, coverKey, coverUrl: coverFile ? null : coverUrl, avatar: avatarFile ? '' : avatar, avatarFile, coverFile },
       settings: { isPublic, history, disappearOn, after, afterMs: disappearOn ? durationMs(after) : null },
       gates,
-      rules: rulesLoaded ? { enabled: rulesOn, text: rulesOn ? rulesText.trim() : '', newVersion: rulesChanged && rulesNewVersion } : null,
+      rules: rulesEdited({ rulesOn, rulesText }, savedRules) ? { enabled: rulesOn, text: rulesOn ? rulesText.trim() : '', newVersion: rulesChanged && rulesNewVersion } : null,
       permissions: {
         general: { ...perms.general },
         messages: { ...perms.messages },
@@ -553,15 +558,9 @@
     // a rejection keeps the edits and the unsaved-changes guard as they were (flow.failed shows the error)
     if (!result.ok) return;
     // the saved draft becomes the new baseline (only once the host confirms), so the form reads clean again
-    if (all.rules === null) {
-      // rules that loaded while it was saving weren't in the save: they're as they were seeded
-      initial = JSON.stringify({ ...saved, rulesOn: savedRulesOn, rulesText: savedRulesText });
-    } else {
-      initial = JSON.stringify(saved);
-      savedRulesText = rulesOn ? rulesText : '';
-      savedRulesOn = rulesOn;
-      rulesNewVersion = false;
-    }
+    // newer rules can have come in while it was saving (the effect above): what wasn't edited follows them here too
+    initial = JSON.stringify({ ...saved, ...followRules(saved, rulesBefore, savedRules), rulesNewVersion: false });
+    rulesNewVersion = false;
     submitted = false;
     // a modal leaves on success (the shared dialog contract); embedded stays open
     if (!embedded) flow.leave(onCancel);

@@ -38,6 +38,10 @@ declare global {
                     candidate: Record<string, unknown>,
                     invitees: string[],
                 ): Promise<{ kind: string; chatId?: GroupId }>;
+                updateGroup(
+                    original: Record<string, unknown>,
+                    candidate: Record<string, unknown>,
+                ): Promise<{ kind: string }>;
                 setSelectedChat(chatId: GroupId, ...rest: unknown[]): Promise<void>;
                 isPreviewing(chatId: GroupId): boolean;
                 reportedMessages(userId: string | undefined): Promise<string>;

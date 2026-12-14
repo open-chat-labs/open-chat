@@ -67,6 +67,24 @@ export function createGroupWithRules(owner: User, name: string, rules: string): 
     return createGroup(owner, name, [], { rules });
 }
 
+/** Switches the group's `rules` on, through the client of `admin`, one of its admins. */
+export async function setGroupRules(admin: User, groupId: string, rules: string): Promise<void> {
+    const outcome = await admin.page.evaluate(
+        ({ groupId, rules }) => {
+            const client = window.__ocTest!.client;
+            // only what differs between the two is sent
+            const original = {
+                ...client.createCandidateGroup("group", false),
+                id: { kind: "group_chat", groupId },
+            };
+            const changed = { text: rules, enabled: true, newVersion: false };
+            return client.updateGroup(original, { ...original, rules: changed });
+        },
+        { groupId, rules },
+    );
+    expect(outcome.kind, JSON.stringify(outcome)).toBe("success");
+}
+
 /**
  * Creates a public group owned by `owner`, a Diamond member, through the owner's client, gated by
  * `gate` if given (its amounts as strings of e8s, since a bigint can't cross into the page: see
