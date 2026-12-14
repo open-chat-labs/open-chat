@@ -1,4 +1,4 @@
-import { type ResourceKey, type Toast, type ToastOutcome, type ToastPanel } from "@client";
+import type { ResourceKey, Toast, ToastOutcome, ToastPanel } from "@client";
 import { readable, writable, type Readable } from "svelte/store";
 
 const { subscribe, update } = writable<Toast | undefined>(undefined);
