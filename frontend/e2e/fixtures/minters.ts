@@ -18,7 +18,9 @@ export type AskedWithdrawal = Record<string, unknown> & { kind: string; amount?:
 
 type Message = Record<string, unknown> & { kind: string; correlationId: number };
 
-/** Puts the stand-ins in `user`'s pages from their next load on. Each holds 100 SOL and 100 USDC. */
+/**
+ * Puts the stand-ins in `user`'s pages from their next load on. Each holds 100.12346 SOL
+ * (more figures than the web shows) and 100 USDC. */
 export async function stubMinters(user: User): Promise<void> {
     await user.context.addInitScript(
         ({ cksol, usdc }) => {
@@ -59,7 +61,10 @@ export async function stubMinters(user: User): Promise<void> {
                     })),
                 },
             ];
-            const balances: Record<string, bigint> = { [cksol]: 10n ** 11n, [usdc]: 10n ** 8n };
+            const balances: Record<string, bigint> = {
+                [cksol]: 100_123_460_000n,
+                [usdc]: 10n ** 8n,
+            };
             const asked: unknown[] = [];
             (window as unknown as { __e2eWithdrawals: unknown[] }).__e2eWithdrawals = asked;
 

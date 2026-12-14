@@ -416,6 +416,33 @@ test("USDC to an EVM address asks for that address, amount and the chain picked 
     ]);
 });
 
+// #11078: Max sends all that's left after the fees, to the last figure, and says so
+test("Max in the wallet's Send says exactly what it sends (withdrawal stubbed)", async ({ users }) => {
+    const user = await users.signedIn("max");
+    const { page } = user;
+    await stubMinters(user);
+    await openWalletSend(user, "SOL");
+    await sendToAddress(user, "vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg");
+    const max = page.getByRole("button", { name: "Max", exact: true });
+    // 100.12346 SOL less the ledger's fee twice (the approval and the transfer)
+    const said = /\b100\.12345 SOL/;
+    await max.click();
+    await expect(page.getByRole("button", { name: said })).toBeVisible();
+
+    // its last figure deleted, it's a typed amount: what's left is what would go
+    await page.getByRole("textbox", { name: "Amount" }).fill("100.1234");
+    await expect(page.getByRole("button", { name: /\b100\.1234 SOL/ })).toBeVisible();
+
+    await max.click();
+    await page.getByRole("button", { name: said }).click();
+    await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
+    await expect(page.getByText(said).first()).toBeVisible();
+
+    expect(await askedWithdrawals(page)).toMatchObject([
+        { kind: "withdrawSol", amount: 100_123_450_000n },
+    ]);
+});
+
 // #11018: the author's own offer has Cancel, anyone else's Accept (both need Diamond members: one to
 // make it, one to accept it)
 test("a swap offer says what accepting it takes, and its author can cancel it", async ({
