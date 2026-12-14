@@ -130,15 +130,17 @@ export type SendTo =
 
 /**
  * Whether the receipt offers Save address: only for an address, and only one the address book takes
- * (never one already saved: saving it again would rename it).
+ * (never one already saved: saving it again would rename it). Not until the address book has loaded
+ * (`saved` is undefined): it may have the address.
  */
 export function offersSave(
     sentTo: SendTo,
-    saved: NamedAccount[],
+    saved: NamedAccount[] | undefined,
     isUserIdAccount: (address: string) => boolean,
 ): boolean {
     return (
         sentTo.kind === "address" &&
+        saved !== undefined &&
         checkRecipientAddress(sentTo.address, saved, isUserIdAccount).kind === "valid"
     );
 }

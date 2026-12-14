@@ -24192,6 +24192,17 @@
         "doc": "Saved recipients."
       },
       {
+        "name": "recipientsLoaded",
+        "type": "boolean",
+        "default": "true",
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "Whether recipients has loaded: until then, the toast after a send doesn't offer to save the address."
+      },
+      {
         "name": "onAddRecipient",
         "type": "(r: RecipientDraft) => Promise<Recipient>",
         "default": null,

@@ -27,6 +27,7 @@
         formatTokens,
         LEDGER_CANISTER_CKSOL,
         LEDGER_CANISTER_ICP,
+        namedAccountsLoadedStore,
         namedAccountsStore,
         routeForChatIdentifier,
         serverDirectChatsStore,
@@ -624,7 +625,7 @@
 
     // also Send's "Save address" for one just sent to: saved as it was sent to (#10825 invariant 3)
     async function saveNewRecipient(draft: RecipientDraft): Promise<Recipient> {
-        const outcome = await addRecipient(client, draft, $namedAccountsStore);
+        const outcome = await addRecipient(client, draft);
         if (outcome.kind === "failed") {
             throw new Error(`recipient not saved: ${outcome.reason.key}`);
         }
@@ -829,6 +830,7 @@
     onPickSaved={pickSaved}
     onScanQr={scanQr}
     recipients={walletRecipients($namedAccountsStore, recipientLedgers)}
+    recipientsLoaded={$namedAccountsLoadedStore}
     onAddRecipient={saveNewRecipient}
     onUpdateRecipient={renameRecipient}
     onRemoveRecipient={removeRecipient}

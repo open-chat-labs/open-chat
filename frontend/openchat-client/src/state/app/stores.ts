@@ -201,6 +201,8 @@ export const bitcoinAddress = writable<string | undefined>(undefined);
 export const oneSecAddress = writable<string | undefined>(undefined);
 export const solanaAddress = writable<string | undefined>(undefined);
 export const namedAccountsStore = writable<NamedAccount[]>([], undefined, notEq);
+/** Whether the address book has loaded. Until it has, an address missing from `namedAccountsStore` may be saved already. */
+export const namedAccountsLoadedStore = writable(false);
 
 export const lastCryptoSent = new LocalStorageStore<string | undefined>(
     configKeys.lastCryptoSent,

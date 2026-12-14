@@ -24,6 +24,7 @@
         formatTokens,
         LEDGER_CANISTER_CKSOL,
         LEDGER_CANISTER_ICP,
+        namedAccountsLoadedStore,
         namedAccountsStore,
         pinNumberFailureStore,
         pinNumberRequiredStore,
@@ -387,8 +388,10 @@
     );
     const canSave = $derived(
         receipt !== undefined &&
-            offersSave(receipt.sentTo, $namedAccountsStore, (a) =>
-                client.isAccountOfMultiUserCanisterUserId(a),
+            offersSave(
+                receipt.sentTo,
+                $namedAccountsLoadedStore ? $namedAccountsStore : undefined,
+                (a) => client.isAccountOfMultiUserCanisterUserId(a),
             ),
     );
 

@@ -99,7 +99,11 @@ describe("saving a recipient", () => {
         );
         return {
             saveCryptoAccount,
-            client: { saveCryptoAccount, isAccountOfMultiUserCanisterUserId: isUserIdAccount },
+            client: {
+                loadSavedCryptoAccounts: async (): Promise<NamedAccount[] | undefined> => saved,
+                saveCryptoAccount,
+                isAccountOfMultiUserCanisterUserId: isUserIdAccount,
+            },
         };
     }
 
@@ -111,10 +115,10 @@ describe("saving a recipient", () => {
         );
         const draft = { name: " Mine ", address: ` ${address} ` };
         const saveFailed = { kind: "failed", reason: { key: "addressBook.saveFailed" } };
-        expect(await addRecipient(client, draft, saved)).toMatchObject(saveFailed);
-        expect(await addRecipient(client, draft, saved)).toMatchObject(saveFailed);
+        expect(await addRecipient(client, draft)).toMatchObject(saveFailed);
+        expect(await addRecipient(client, draft)).toMatchObject(saveFailed);
         const account = { name: "Mine", account: address };
-        expect(await addRecipient(client, draft, saved)).toEqual({ kind: "saved", account });
+        expect(await addRecipient(client, draft)).toEqual({ kind: "saved", account });
         expect(saveCryptoAccount.mock.calls).toEqual([[account], [account], [account]]);
     });
 
@@ -125,19 +129,27 @@ describe("saving a recipient", () => {
             code: ErrorCode.NameTaken,
             message: undefined,
         });
-        expect(await addRecipient(client, { name: "exchange", address }, saved)).toMatchObject(
-            taken,
-        );
+        expect(await addRecipient(client, { name: "exchange", address })).toMatchObject(taken);
         expect(saveCryptoAccount).not.toHaveBeenCalled();
-        expect(await addRecipient(client, { name: "Mine", address }, saved)).toMatchObject(taken);
+        expect(await addRecipient(client, { name: "Mine", address })).toMatchObject(taken);
     });
 
-    test("an address already saved isn't saved again: that would rename it", async () => {
+    test("#11058 invariant 2: an address already saved isn't saved again, which would rename it", async () => {
         const { client, saveCryptoAccount } = setup();
         const draft = { name: "Mine", address: saved[0].account };
-        expect(await addRecipient(client, draft, saved)).toMatchObject({
+        expect(await addRecipient(client, draft)).toMatchObject({
             kind: "failed",
             reason: { key: "addressBook.alreadySaved" },
+        });
+        expect(saveCryptoAccount).not.toHaveBeenCalled();
+    });
+
+    test("#11058 invariant 2: nothing is saved when the address book doesn't load", async () => {
+        const { client, saveCryptoAccount } = setup();
+        client.loadSavedCryptoAccounts = async () => undefined;
+        expect(await addRecipient(client, { name: "Mine", address })).toMatchObject({
+            kind: "failed",
+            reason: { key: "addressBook.saveFailed" },
         });
         expect(saveCryptoAccount).not.toHaveBeenCalled();
     });
