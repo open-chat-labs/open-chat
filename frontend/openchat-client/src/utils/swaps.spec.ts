@@ -1,7 +1,8 @@
-import type { P2PSwapContent, P2PSwapStatus } from "@shared";
+import { ErrorCode, type P2PSwapContent, type P2PSwapStatus } from "@shared";
 import {
     swapAcceptCost,
     swapActions,
+    swapFailureMessage,
     swapLeg,
     swapPayment,
     swapStatusWithLocal,
@@ -122,8 +123,20 @@ describe("a swap offer", () => {
     test("costs its amount plus the two deposit fees and the approval fee to accept", () => {
         expect(swapAcceptCost(100_000_000n, 10_000n)).toEqual({
             fees: 30_000n,
+            feeCount: 3,
             total: 100_030_000n,
         });
+    });
+
+    test("that can't be accepted says why, where the backend or this client knows", () => {
+        const says = (accepting: boolean, code: ErrorCode) =>
+            swapFailureMessage(accepting, { kind: "error", code, message: undefined }).key;
+        expect(says(true, ErrorCode.SwapStatusCancelled)).toBe("p2pSwap.swap_cancelled");
+        expect(says(true, ErrorCode.SwapStatusExpired)).toBe("p2pSwap.swap_expired");
+        expect(says(true, ErrorCode.SwapStatusReserved)).toBe("p2pSwap.already_accepted");
+        expect(says(false, ErrorCode.SwapStatusCompleted)).toBe("p2pSwap.already_accepted");
+        expect(says(true, ErrorCode.ChatFrozen)).toBe("p2pSwap.unknown_accept_error");
+        expect(says(false, ErrorCode.ChatFrozen)).toBe("p2pSwap.unknown_cancel_error");
     });
 });
 

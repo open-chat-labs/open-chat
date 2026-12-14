@@ -285,6 +285,7 @@ import {
     type OneSecTransferFees,
     type OptionUpdate,
     type P2PSwapContent,
+    type P2PSwapContentInitial,
     type PartitionedUserIds,
     type PayForDiamondMembershipResponse,
     type PayForPremiumItemResponse,
@@ -444,7 +445,7 @@ import {
     type RulesRefusal,
 } from "./utils/rulesRefusal";
 import { isCsamReport } from "./utils/report";
-import { swapPayment } from "./utils/swaps";
+import { swapClosed, swapPayment } from "./utils/swaps";
 import {
     failedCopy,
     keepsLaterMessagesBelow,
@@ -12055,12 +12056,14 @@ export class OpenChat {
     }
 
     // Accepting pays the amount in the swap's message, in the token as the registry has it, and
-    // only when the offer is one that can be accepted (`swapPayment`)
+    // only when the offer is one that can be accepted (`swapPayment`) and, as far as this client
+    // knows, is still open (`swapClosed`): looked at again once the PIN is given, as it may have
+    // been taken or cancelled, or have run out, while the PIN was asked for
     async acceptP2PSwap(
         chatId: ChatIdentifier,
         threadRootMessageIndex: number | undefined,
         messageId: bigint,
-        content: Pick<P2PSwapContent, "token0" | "token1" | "token1Amount">,
+        content: P2PSwapContent | P2PSwapContentInitial,
         fromAccount?: string,
     ): Promise<AcceptP2PSwapResponse> {
         const payment = swapPayment(content, cryptoLookup.value);
@@ -12069,10 +12072,25 @@ export class OpenChat {
         }
         const { token1, token1Amount } = payment;
 
+        const refusal = (): AcceptP2PSwapResponse | undefined => {
+            const current =
+                findMessageById(messageId, eventsStore.value) ??
+                findMessageById(messageId, threadEventsStore.value);
+            const code = swapClosed(current?.event.content ?? content, Date.now());
+            return code === undefined ? undefined : { kind: "error", code, message: undefined };
+        };
+
+        // an earlier accept's wrong PIN isn't why this one fails
+        pinNumberFailureStore.set(undefined);
+        let refused = refusal();
+        if (refused !== undefined) return refused;
+
         let pin: string | undefined = undefined;
 
         if (pinNumberRequiredStore.value) {
             pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
+            refused = refusal();
+            if (refused !== undefined) return refused;
         }
 
         const undo = localUpdates.setP2PSwapStatus(messageId, {

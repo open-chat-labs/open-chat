@@ -20,10 +20,7 @@ import { SwapAcceptCheck } from "./swapAccept.svelte";
 // conversation and the native one. The accept pays from the OpenChat wallet, checked against its
 // balance fetched as the accept opens (SwapAcceptCheck); the client asks for the PIN.
 
-type SwapOfferClient = Pick<
-    OpenChat,
-    "acceptP2PSwap" | "cancelP2PSwap" | "refreshAccountBalance"
->;
+type SwapOfferClient = Pick<OpenChat, "acceptP2PSwap" | "cancelP2PSwap" | "refreshAccountBalance">;
 
 /** The accept or cancel being asked about, in the offer's tokens as the registry has them. */
 export type SwapAsked = {
@@ -133,7 +130,7 @@ export class SwapOfferFlow {
         const cost = {
             amount: exact(check.cost.total, token1),
             token: token1.symbol,
-            fees: exact(check.cost.fees, token1),
+            fees: check.cost.feeCount,
         };
         return {
             title: i18nKey("p2pSwap.accept"),
@@ -170,7 +167,7 @@ export class SwapOfferFlow {
                 context.threadRootMessageIndex,
                 messageId,
             );
-            if (resp.kind !== "success") return swapFailureMessage(false);
+            if (resp.kind !== "success") return swapFailureMessage(false, resp);
             // what was offered comes back
             void this.#client.refreshAccountBalance(content.token0.ledger);
             return undefined;
@@ -184,7 +181,8 @@ export class SwapOfferFlow {
             );
             if (resp.kind !== "success") {
                 return (
-                    pinNumberErrorMessage(pinNumberFailureStore.value) ?? swapFailureMessage(true)
+                    pinNumberErrorMessage(pinNumberFailureStore.value) ??
+                    swapFailureMessage(true, resp)
                 );
             }
             void this.#client.refreshAccountBalance(content.token1.ledger);

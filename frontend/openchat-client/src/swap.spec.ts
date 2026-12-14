@@ -32,6 +32,10 @@ import {
     type DexId,
     type DexQuote,
     type DexQuoteResult,
+    type ChatEvent,
+    type EventWrapper,
+    type P2PSwapContent,
+    type P2PSwapStatus,
     type SwapQuote,
     type SwapTokensResponse,
     type WorkerRequest,
@@ -43,8 +47,10 @@ import {
     currentUserStore,
     pinNumberRequiredStore,
     pinNumberResolverStore,
+    routeStore,
     swapProvidersStore,
 } from "./state";
+import { currentChatVisit, startChatVisit } from "./state/selectedChat";
 import { swapQuoteResult, swapResult } from "./utils/swap";
 import { WorkerAgent } from "./workerAgent";
 
@@ -457,8 +463,15 @@ describe("accepting a swap offer in a chat", () => {
     const offer = {
         token0: { ledger: chat.ledger, symbol: "CHAT", decimals: 8, fee: 100_000n },
         token1: { ledger: icp.ledger, symbol: "ICP", decimals: 8, fee: 10_000n },
+        kind: "p2p_swap_content",
+        token0Amount: 100_000_000n,
         token1Amount: 100_000_000n,
-    };
+        expiresAt: BigInt(Date.now() + 60_000),
+        status: { kind: "p2p_swap_open" },
+        swapId: 1,
+        token0TxnIn: 1n,
+    } as P2PSwapContent;
+    const chatId = { kind: "group_chat" as const, groupId: "g" };
     let sent: WorkerRequest[];
 
     beforeEach(() => {
@@ -488,8 +501,7 @@ describe("accepting a swap offer in a chat", () => {
     // Invariant (#11018): an accept pays nothing until its PIN is given, and goes with that PIN
     test("waits for the PIN, and sends nothing if it's given up", async () => {
         const client = new OpenChat(config());
-        const accept = () =>
-            client.acceptP2PSwap({ kind: "group_chat", groupId: "g" }, undefined, 1n, offer);
+        const accept = () => client.acceptP2PSwap(chatId, undefined, 1n, offer);
 
         const givenUp = accept();
         givenUp.catch(() => {});
@@ -503,5 +515,81 @@ describe("accepting a swap offer in a chat", () => {
         pinNumberResolverStore.value?.resolve("1234");
         await vi.waitFor(() => expect(sent).toHaveLength(1));
         expect(sent[0]).toMatchObject({ pin: "1234", token1Amount: 100_000_000n });
+    });
+
+    // Invariant (#11046): an offer that's no longer open is never sent to be accepted, where the
+    // client knows it
+    describe("that's no longer open", () => {
+        // the offer's message in the open chat, as it is now (its own: the one above is being
+        // accepted)
+        function nowIn(status: P2PSwapStatus) {
+            currentChatVisit()?.updateEvents(() => [
+                {
+                    event: {
+                        kind: "message",
+                        messageId: 2n,
+                        messageIndex: 0,
+                        sender: "alice",
+                        content: { ...offer, status },
+                        reactions: [],
+                        tips: {},
+                    },
+                    timestamp: 0n,
+                    index: 0,
+                } as unknown as EventWrapper<ChatEvent>,
+            ]);
+        }
+
+        beforeEach(() => {
+            routeStore.set({
+                kind: "global_chat_selected_route",
+                scope: { kind: "chats" },
+                chatId,
+                chatType: "group_chat",
+                open: false,
+            });
+            startChatVisit(chatId);
+            nowIn({ kind: "p2p_swap_open" });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+            currentChatVisit()?.updateEvents(() => []);
+        });
+
+        test("is refused without asking for the PIN", async () => {
+            nowIn({ kind: "p2p_swap_cancelled" });
+            const client = new OpenChat(config());
+            expect(await client.acceptP2PSwap(chatId, undefined, 2n, offer)).toMatchObject({
+                kind: "error",
+                code: ErrorCode.SwapStatusCancelled,
+            });
+            expect(pinNumberResolverStore.value).toBeUndefined();
+            expect(sent).toEqual([]);
+        });
+
+        test.each<[string, () => void, ErrorCode]>([
+            [
+                "taken",
+                () => nowIn({ kind: "p2p_swap_reserved", reservedBy: "bob" }),
+                ErrorCode.SwapStatusReserved,
+            ],
+            [
+                "run out",
+                () => vi.useFakeTimers({ now: Number(offer.expiresAt), toFake: ["Date"] }),
+                ErrorCode.SwapStatusExpired,
+            ],
+        ])("isn't sent once the PIN is given, %s meanwhile", async (_, meanwhile, code) => {
+            const client = new OpenChat(config());
+            const accepting = client.acceptP2PSwap(chatId, undefined, 2n, offer);
+            await vi.waitFor(() => expect(pinNumberResolverStore.value).toBeDefined());
+            meanwhile();
+            pinNumberResolverStore.value?.resolve("1234");
+            // sent, it would wait for the worker's answer for ever
+            await vi.waitFor(() => expect(pinNumberResolverStore.value).toBeUndefined());
+            await Promise.resolve();
+            expect(sent).toEqual([]);
+            expect(await accepting).toMatchObject({ kind: "error", code });
+        });
     });
 });
