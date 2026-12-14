@@ -820,6 +820,7 @@ import {
     defaultCommunity,
     isCommunityLapsed,
     isPreviewingCommunity,
+    previewHidesChannels,
 } from "./utils/community";
 import { verifyCredential } from "./utils/credentials";
 import { formatTokens, validateTokenInput } from "./utils/cryptoFormatter";
@@ -1661,12 +1662,11 @@ export class OpenChat {
     // Runs once the initial load of a selected chat has settled: if it is still the selected
     // chat and nothing reached the event store, recover it and report what happened.
     //
-    // Four paths through loadPreviousMessages arrive here having loaded nothing AND thrown
+    // Three paths through loadPreviousMessages arrive here having loaded nothing AND thrown
     // nothing, and the original report could not tell them apart:
     //
     //   - the chat is absent from allServerChatsStore (the summary read here comes from
     //     chatSummariesStore, and those two diverge for previews and uninitialised direct chats)
-    //   - it is a private preview
     //   - #previousMessagesCriteria concludes there is nothing left to fetch
     //   - the events stream completes without emitting, so .aggregate falls back to
     //     emptyEventsResponse(), which is a SUCCESS carrying zero events - indistinguishable
@@ -1682,6 +1682,7 @@ export class OpenChat {
             chat.latestEventIndex <= 0 ||
             !chatIdentifiersEqual(chatId, selectedChatIdStore.value) ||
             this.maskChatMessages(chat) ||
+            this.#isPrivatePreview(chat) ||
             serverEventsStore.value.length > 0 ||
             expiredServerEventRanges.value.length > 0
         ) {
@@ -1696,7 +1697,6 @@ export class OpenChat {
             latestEventIndex: chat.latestEventIndex,
             minVisibleEventIndex: this.earliestAvailableEventIndex(chat),
             hasServerChat: serverChat !== undefined,
-            privatePreview: serverChat !== undefined && this.#isPrivatePreview(serverChat),
             earliestLoadedIndex: this.#earliestLoadedIndex(chatId),
         };
 
@@ -5408,7 +5408,14 @@ export class OpenChat {
         return directChatId;
     }
 
+    // Whether the backend won't give the user the chat's events, so there's no use asking for them
     #isPrivatePreview(chat: ChatSummary): boolean {
+        if (chat.kind === "channel") {
+            return this.#communityPredicate(
+                { kind: "community", communityId: chat.id.communityId },
+                previewHidesChannels,
+            );
+        }
         return chat.kind === "group_chat" && chat.membership === undefined && !chat.public;
     }
 

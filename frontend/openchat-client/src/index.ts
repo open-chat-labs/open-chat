@@ -96,6 +96,7 @@ export {
     isCommunityMember,
     isPreviewingCommunity,
     isPrivateCommunityPreview,
+    previewHidesChannels,
 } from "./utils/community";
 export {
     botCommandFailure,

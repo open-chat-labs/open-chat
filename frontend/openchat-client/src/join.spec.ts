@@ -27,9 +27,11 @@ import {
     CommunityMap,
     ROLE_MEMBER,
     ROLE_NONE,
+    Stream,
     ANON_USER_ID,
     anonymousUser,
     type AccessGate,
+    type ChannelSummary,
     type CommunitySummary,
     type GroupChatSummary,
     type WorkerRequest,
@@ -41,11 +43,13 @@ import {
     chatsLoadedForUserStore,
     currentUserStore,
     identityStateStore,
+    routeStore,
     serverCommunitiesStore,
     serverGroupChatsStore,
 } from "./state";
 import { communityPreviewOriginStore } from "./stores/previewOrigin";
 import { localUpdates } from "./state/localUpdates";
+import { startChatVisit } from "./state/selectedChat";
 import { paymentGateSplit } from "./utils/accessGates";
 import { postLoginJoin } from "./utils/join";
 import { MiniAppService } from "./utils/miniAppService";
@@ -620,5 +624,136 @@ describe("joining a chat with games in it", () => {
 
         await client.joinCommunity(community(ROLE_NONE));
         expect(joinedChat).toHaveBeenCalledWith(channelId);
+    });
+});
+
+// #10950: the backend gives the channels of a private community, or one with a payment gate, to its
+// members only
+describe("opening a channel of a community", () => {
+    let client: OpenChat;
+    let logger: OpenChatConfig["logger"];
+    let requested: string[];
+    // not the one the tests above join, which stays in the local updates
+    const id = { kind: "community" as const, communityId: "ddddd-dd" };
+    const channelId = { kind: "channel" as const, communityId: id.communityId, channelId: 1 };
+
+    function withChannel(
+        role: typeof ROLE_MEMBER | typeof ROLE_NONE,
+        settings: { public: boolean; gate?: AccessGate; lapsed?: boolean },
+    ): CommunitySummary {
+        const c = community(role, settings.gate);
+        const membership = { ...c.membership, lapsed: settings.lapsed ?? false };
+        const channel = {
+            ...group(role),
+            kind: "channel",
+            id: channelId,
+            level: "channel",
+            messagesVisibleToNonMembers: true,
+            minVisibleEventIndex: 0,
+            minVisibleMessageIndex: 0,
+            latestEventIndex: 10,
+            latestMessageIndex: 5,
+            membership,
+        } as unknown as ChannelSummary;
+        return { ...c, id, public: settings.public, membership, channels: [channel] };
+    }
+
+    const settle = () => new Promise((r) => setTimeout(r, 10));
+
+    async function open(c: CommunitySummary, messageIndex?: number) {
+        serverCommunitiesStore.set(CommunityMap.fromList([c]));
+        routeStore.set({
+            kind: "selected_channel_route",
+            scope: { kind: "community", id },
+            chatId: channelId,
+            chatType: "channel",
+            communityId: id,
+            open: false,
+        });
+        startChatVisit(channelId);
+        // not awaited: it waits for the chat's details, which never come here
+        void client.setSelectedChat(channelId, messageIndex);
+        await settle();
+    }
+
+    beforeEach(() => {
+        vi.stubGlobal("Worker", FakeWorker);
+        vi.spyOn(console, "debug").mockImplementation(() => {});
+        currentUserStore.set({ ...anonymousUser(), userId: "me" });
+        const cfg = config();
+        logger = cfg.logger;
+        client = new OpenChat(cfg);
+        requested = [];
+        vi.spyOn(WorkerAgent.prototype, "stream").mockImplementation((req) => {
+            requested.push(req.kind);
+            return new Stream((_, reject) =>
+                setTimeout(() => reject(new Error("refused")), 0),
+            ) as never;
+        });
+        vi.spyOn(WorkerAgent.prototype, "send").mockImplementation(((req: WorkerRequest) => {
+            const joined = withChannel(ROLE_MEMBER, { public: false });
+            switch (req.kind) {
+                case "joinGroup":
+                    return Promise.resolve({ kind: "success_joined_community", community: joined });
+                case "joinCommunity":
+                    return Promise.resolve({ kind: "success", community: joined });
+                default:
+                    return new Promise(() => {});
+            }
+        }) as never);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        routeStore.set({ kind: "home_route", scope: { kind: "none" } });
+        currentUserStore.set(anonymousUser());
+        serverCommunitiesStore.set(new CommunityMap<CommunitySummary>());
+    });
+
+    test.each([
+        ["a private community", withChannel(ROLE_NONE, { public: false })],
+        ["a paid community", withChannel(ROLE_NONE, { public: true, gate: paymentGate })],
+        ["a private community, lapsed", withChannel(ROLE_MEMBER, { public: false, lapsed: true })],
+    ])("invariant 1: previewing %s asks for no events and reports no empty chat", async (_, c) => {
+        await open(c);
+        // and by a link to one of its messages
+        await open(c, 3);
+
+        expect(requested).toEqual([]);
+        expect(logger.error).not.toHaveBeenCalled();
+    });
+
+    test("invariant 2: a member's channel loads, as does one of a public community without a payment gate", async () => {
+        for (const c of [
+            withChannel(ROLE_MEMBER, { public: false }),
+            withChannel(ROLE_MEMBER, { public: true, gate: paymentGate }),
+            withChannel(ROLE_NONE, { public: true, gate: { kind: "diamond_gate" } }),
+        ]) {
+            requested = [];
+            await open(c);
+            expect(requested).toContain("chatEvents");
+        }
+    });
+
+    test("joining the channel loads the messages its preview didn't", async () => {
+        const c = withChannel(ROLE_NONE, { public: false });
+        await open(c);
+        expect(requested).toEqual([]);
+
+        expect(await client.joinGroup(c.channels[0])).toEqual({ kind: "success" });
+        await settle();
+        expect(requested).toEqual(["chatEvents"]);
+    });
+
+    // last, as the community joined stays in the local updates
+    test("joining the community lets the channel's list load its messages", async () => {
+        const c = withChannel(ROLE_NONE, { public: false });
+        await open(c);
+
+        expect(await client.joinCommunity(c)).toEqual({ kind: "success" });
+        // the list, shown in the notice's place, asks for what it's missing
+        await client.loadNewMessages(channelId);
+        expect(requested).toEqual(["chatEvents"]);
     });
 });

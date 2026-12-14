@@ -4,6 +4,7 @@ import {
     isLocked,
     isPreviewingCommunity,
     isUniquePersonGate,
+    previewHidesChannels,
     stripSuspendedGate,
     type AccessGate,
     type CommunityPreviewOrigin,
@@ -250,7 +251,7 @@ export function chatPreviewBar(
  * What a previewed group or channel shows in place of its messages, when its own settings hide them
  * from non-members (private, or messages not visible to non-members: `maskChatMessages`, the
  * backend's rule), or when it's a channel of a community whose channels the backend gives to
- * members only (`communityHidesChannels`; #10902: the list waited for them forever). Any other
+ * members only (`previewHidesChannels`; #10902: the list waited for them forever). Any other
  * gate, the chat's or its community's, never hides them; the join bar shows either way. A private
  * chat or community is joined by invitation; a public one that hides its messages is members only.
  *
@@ -261,11 +262,13 @@ export function hiddenMessagesNotice(
     chat: MultiUserChat,
     community: CommunitySummary | undefined,
 ): { title: ResourceKey; body: ResourceKey } | undefined {
-    const byCommunity =
-        chat.kind === "channel" && community?.id.communityId === chat.id.communityId
-            ? communityHidesChannels(community)
-            : undefined;
-    if (byCommunity !== undefined) return hiddenNotice(byCommunity === "private", "community");
+    if (
+        chat.kind === "channel" &&
+        community?.id.communityId === chat.id.communityId &&
+        previewHidesChannels(community)
+    ) {
+        return hiddenNotice(!community.public, "community");
+    }
     if (!client.maskChatMessages(chat)) return undefined;
     return hiddenNotice(!chat.public, chat.level);
 }
@@ -281,17 +284,4 @@ function hiddenNotice(
         title: i18nKey(title, undefined, level, true),
         body: i18nKey(body, undefined, level, true),
     };
-}
-
-// Why a community hides its channels' messages from the user, if it does: the backend gives a
-// community's channel events to its members only when the community is private or has a payment
-// gate (`get_caller_for_events`: `!is_public || has_payment_gate()`, the top-level gate only),
-// whatever the channel's own settings, and refuses a member whose membership has lapsed. Any other
-// community gate doesn't hide its channels (#10536, invariant 7)
-export function communityHidesChannels(
-    community: CommunitySummary,
-): "private" | "paid" | undefined {
-    if (!isPreviewingCommunity(community)) return undefined;
-    if (!community.public) return "private";
-    return community.gateConfig.gate.kind === "payment_gate" ? "paid" : undefined;
 }
