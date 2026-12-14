@@ -13,7 +13,6 @@
         type CommandParam,
         type FlattenedCommand,
         type OpenChat,
-        type UserSummary,
     } from "@client";
     import DurationChips from "@openchat/ui/src/lib/components/DurationChips.svelte";
     import TextArea from "@openchat/ui/src/lib/components/TextArea.svelte";
@@ -28,7 +27,7 @@
         localDateTime,
     } from "@src/logic/bots/commandArgs";
     import type { CommandPicker } from "@src/logic/bots/commandPicker.svelte";
-    import { mentionsFor } from "@src/logic/composer/composer";
+    import { UserArgSearch } from "@src/logic/bots/userArgSearch.svelte";
     import { now } from "@src/stores/time";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
@@ -60,14 +59,8 @@
     }
 
     // a user parameter: who in the chat matches what's typed
-    let userQuery = $state<Record<number, string>>({});
-    function usersFor(index: number): UserSummary[] {
-        const typed = (userQuery[index] ?? "").trim();
-        if (typed === "") return [];
-        return mentionsFor(client, typed, me).flatMap((c) =>
-            c.kind === "user_group" || c.kind === "everyone" ? [] : [c],
-        );
-    }
+    const users = new UserArgSearch(client);
+    $effect(() => () => users.dispose());
 </script>
 
 {#if command.description}
@@ -158,13 +151,9 @@
                             type="text"
                             autocomplete="off"
                             placeholder={param.placeholder ? $_(param.placeholder) : ""}
-                            value={userQuery[i] ?? ""}
-                            oninput={(e) =>
-                                (userQuery = {
-                                    ...userQuery,
-                                    [i]: e.currentTarget.value,
-                                })} />
-                        {#each usersFor(i) as user (user.userId)}
+                            value={users.typed(i)}
+                            oninput={(e) => users.type(i, e.currentTarget.value)} />
+                        {#each users.found(i, me) as user (user.userId)}
                             <button
                                 type="button"
                                 class="user"

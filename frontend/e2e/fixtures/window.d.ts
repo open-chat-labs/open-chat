@@ -94,6 +94,7 @@ declare global {
                     content: Record<string, unknown>,
                 ): Promise<{ kind: string }>;
                 setUserAvatar(data: Uint8Array, url: string): Promise<bigint | undefined>;
+                setBlockedInDirectChat(userId: string, blocked: boolean): Promise<unknown>;
                 createAccountLinkingCode(): Promise<{ value: string } | undefined>;
             };
         };
