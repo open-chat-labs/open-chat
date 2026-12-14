@@ -97,6 +97,36 @@ test("someone who leaves a community is gone from its members", async ({ users, 
     await expect(owner.page.getByText(/\b1 member\b/).first()).toBeVisible();
 });
 
+// #10902: the backend gives a private community's messages to its members only, so its channel waited
+// for them forever
+test("a private community's channel says so to someone invited, and shows its messages once they join", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { b, idB } = pair;
+    const name = unique("by invitation");
+    const communityId = await createCommunity(owner, name, { public: false, invitees: [idB] });
+    const openGeneral = async (user: User) => {
+        await user.page.goto(`/community/${communityId}`);
+        await user.page
+            .getByRole("button", { name: /^#?general\b/ })
+            .first()
+            .click();
+    };
+    const text = unique("members only");
+    await openGeneral(owner);
+    await sendText(owner, text);
+    await expectMessage(owner, text);
+
+    await openGeneral(b);
+    const notice = b.page.getByText("Private community", { exact: true });
+    await expect(notice).toBeVisible();
+    await b.page.getByRole("button", { name: "Join community", exact: true }).click();
+    await expectMessage(b, text);
+    await expect(notice).toHaveCount(0);
+});
+
 // #11088: the app looks the community up as the guest first, and again as the account they make
 test(
     "someone who signs up at the URL of a community they can't see is told so",
