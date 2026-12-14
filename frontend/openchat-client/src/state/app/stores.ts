@@ -720,8 +720,15 @@ export const selectedServerCommunityStore = writable<CommunityDetailsState | und
     notEq,
 );
 
+// The selected community's details failed to load, and none are held: they stay out until a retry
+// (OpenChat.retryCommunityDetails) or another load.
+export const selectedCommunityDetailsFailedStore = writable<boolean>(false);
+
 // Whenever the selectedCommunityIdStore value changes we immediately clear the selectedServerCommunityStore
-selectedCommunityIdStore.subscribe((_) => selectedServerCommunityStore.set(undefined));
+selectedCommunityIdStore.subscribe((_) => {
+    selectedServerCommunityStore.set(undefined);
+    selectedCommunityDetailsFailedStore.set(false);
+});
 
 export const selectedCommunityMembersStore = derived(
     [selectedServerCommunityStore, communityLocalUpdates.members],

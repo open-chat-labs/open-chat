@@ -10,13 +10,15 @@
      delete is under way, nothing leaves (its end does). Someone who may not manage user groups
      sees it read only. The community is the selected one, whose user groups and members the client
      holds (its User groups page opens a group only then); should it stop being selected, the page
-     is read only. The page's design is #10919. -->
+     is read only; should its details load again and fail, an error with Retry shows in the form's
+     place, and what was typed is kept. The page's design is #10919. -->
 <script lang="ts">
     import {
         allUsersStore,
         communitiesStore,
         knownMembers,
         memberMatchesSearch,
+        selectedCommunityDetailsFailedStore,
         selectedCommunityIdStore,
         selectedCommunityMembersStore,
         selectedCommunityUserGroupsStore,
@@ -53,6 +55,7 @@
     import type { ScreenProps } from "../app/screens";
     import { chipName } from "../details/invite.adapter";
     import InviteRow from "../details/InviteRow.svelte";
+    import DetailsFailed from "./DetailsFailed.svelte";
     import { heldUserGroups, userGroupPeople } from "./communitySettings.adapter";
 
     let { screen, context }: ScreenProps<Extract<NativeScreen, { kind: "user_group" }>> =
@@ -91,6 +94,7 @@
             communityId.communityId,
             $selectedCommunityIdStore?.communityId,
             $selectedServerCommunityStore?.communityId.communityId,
+            $selectedCommunityDetailsFailedStore,
             $selectedCommunityUserGroupsStore.values(),
         ),
     );
@@ -230,107 +234,111 @@
         sub={community?.name ?? ""}
         onBack={back} />
 
-    <div class="top">
-        <div class="label"><ListSectionLabel label={$_("native.groupSettings.name")} /></div>
-        <label class="name" class:warn={note.warn !== "none"}>
-            <span class="at" aria-hidden="true">@</span>
-            <input
-                value={name}
-                oninput={(e) => (name = e.currentTarget.value)}
-                placeholder={$_("native.communitySettings.userGroups.namePlaceholder")}
-                aria-label={$_("native.groupSettings.name")}
-                disabled={!editable || busy}
-                maxlength={USER_GROUP_NAME_MAX + 10}
-                autocomplete="off"
-                autocapitalize="off"
-                enterkeyhint="next" />
-        </label>
-        <span class="note" class:warn={note.warn === "both"}>{$_(note.key, { values: note.values })}</span>
-    </div>
-
-    <div class="chips">
-        {#each chips as user (user.userId)}
-            <UserChip
-                label={chipName(displayName(user), user.username)}
-                photoUrl={user.blobUrl}
-                color={senderColor(user.userId)}
-                showRemove={editable}
-                onRemove={() => toggle(user.userId)} />
-        {:else}
-            <span class="placeholder">
-                <span class="placeholder-icon" aria-hidden="true"></span>
-                {$_("native.communitySettings.userGroups.noMembers")}
-            </span>
-        {/each}
-    </div>
-
-    {#if editable}
-        <div class="field">
-            <Field
-                placeholder={$_("native.communitySettings.userGroups.search")}
-                value={query}
-                onInput={(e) => onInput(e.currentTarget.value)}
-                onClear={() => onInput("")}
-                showShortcut={false} />
+    {#if held.kind === "failed"}
+        <DetailsFailed />
+    {:else}
+        <div class="top">
+            <div class="label"><ListSectionLabel label={$_("native.groupSettings.name")} /></div>
+            <label class="name" class:warn={note.warn !== "none"}>
+                <span class="at" aria-hidden="true">@</span>
+                <input
+                    value={name}
+                    oninput={(e) => (name = e.currentTarget.value)}
+                    placeholder={$_("native.communitySettings.userGroups.namePlaceholder")}
+                    aria-label={$_("native.groupSettings.name")}
+                    disabled={!editable || busy}
+                    maxlength={USER_GROUP_NAME_MAX + 10}
+                    autocomplete="off"
+                    autocapitalize="off"
+                    enterkeyhint="next" />
+            </label>
+            <span class="note" class:warn={note.warn === "both"}>{$_(note.key, { values: note.values })}</span>
         </div>
-    {/if}
 
-    <div class="list" {@attach aboveKeyboard()}>
-        {#if editable}
-            <span class="list-label">
-                {$_("native.communitySettings.userGroups.people")}
-                {#if searching}<Spinner size={12} />{/if}
-            </span>
-            {#each shown as user (user.userId)}
-                <InviteRow
-                    name={displayName(user)}
-                    sub={`@${user.username}`}
+        <div class="chips">
+            {#each chips as user (user.userId)}
+                <UserChip
+                    label={chipName(displayName(user), user.username)}
                     photoUrl={user.blobUrl}
                     color={senderColor(user.userId)}
-                    end={{
-                        kind: "check",
-                        on: picked.has(user.userId),
-                        onToggle: () => toggle(user.userId),
-                    }} />
+                    showRemove={editable}
+                    onRemove={() => toggle(user.userId)} />
             {:else}
-                {#if !searching}
-                    <span class="hint">{$_("native.groupSettings.create.noMatches")}</span>
-                {/if}
+                <span class="placeholder">
+                    <span class="placeholder-icon" aria-hidden="true"></span>
+                    {$_("native.communitySettings.userGroups.noMembers")}
+                </span>
             {/each}
-        {/if}
+        </div>
 
-        {#if editable && original !== undefined}
-            <div class="danger">
-                <SettingsGroup>
-                    <SettingsAction
-                        icon="trash"
-                        label={$_("native.communitySettings.userGroups.delete")}
-                        danger
-                        onClick={() => {
-                            if (!busy) deleting = true;
-                        }} />
-                </SettingsGroup>
+        {#if editable}
+            <div class="field">
+                <Field
+                    placeholder={$_("native.communitySettings.userGroups.search")}
+                    value={query}
+                    onInput={(e) => onInput(e.currentTarget.value)}
+                    onClear={() => onInput("")}
+                    showShortcut={false} />
             </div>
         {/if}
-    </div>
 
-    {#if editable}
-        <div class="footer">
-            <Button
-                label={$_(
-                    busy
-                        ? "native.groupSettings.saving"
-                        : original === undefined
-                          ? "native.communitySettings.userGroups.create"
-                          : changed
-                            ? "native.groupSettings.save"
-                            : "native.groupSettings.noChanges",
-                )}
-                size="lg"
-                fullWidth
-                disabled={!canSave}
-                onClick={() => void save()} />
+        <div class="list" {@attach aboveKeyboard()}>
+            {#if editable}
+                <span class="list-label">
+                    {$_("native.communitySettings.userGroups.people")}
+                    {#if searching}<Spinner size={12} />{/if}
+                </span>
+                {#each shown as user (user.userId)}
+                    <InviteRow
+                        name={displayName(user)}
+                        sub={`@${user.username}`}
+                        photoUrl={user.blobUrl}
+                        color={senderColor(user.userId)}
+                        end={{
+                            kind: "check",
+                            on: picked.has(user.userId),
+                            onToggle: () => toggle(user.userId),
+                        }} />
+                {:else}
+                    {#if !searching}
+                        <span class="hint">{$_("native.groupSettings.create.noMatches")}</span>
+                    {/if}
+                {/each}
+            {/if}
+
+            {#if editable && original !== undefined}
+                <div class="danger">
+                    <SettingsGroup>
+                        <SettingsAction
+                            icon="trash"
+                            label={$_("native.communitySettings.userGroups.delete")}
+                            danger
+                            onClick={() => {
+                                if (!busy) deleting = true;
+                            }} />
+                    </SettingsGroup>
+                </div>
+            {/if}
         </div>
+
+        {#if editable}
+            <div class="footer">
+                <Button
+                    label={$_(
+                        busy
+                            ? "native.groupSettings.saving"
+                            : original === undefined
+                              ? "native.communitySettings.userGroups.create"
+                              : changed
+                                ? "native.groupSettings.save"
+                                : "native.groupSettings.noChanges",
+                    )}
+                    size="lg"
+                    fullWidth
+                    disabled={!canSave}
+                    onClick={() => void save()} />
+            </div>
+        {/if}
     {/if}
 </div>
 

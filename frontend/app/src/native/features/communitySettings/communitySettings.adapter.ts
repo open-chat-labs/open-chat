@@ -39,15 +39,19 @@ export function communityPageTitle(page: CommunitySettingsPage, t: Translate): s
 
 /**
  * Whether a page on the community's draft can make it: once the community is in, and for Rules
- * once its rules are too (they come as it's selected). A Rules draft made without them would hold
- * the default rules, and saving it would put those in place of the community's.
+ * once its rules are too (they come as it's selected; `failed` if its details, which hold them,
+ * didn't load). A Rules draft made without them would hold the default rules, and saving it would
+ * put those in place of the community's.
  */
 export function communitySettingsReady(
     page: CommunitySettingsPage,
     community: CommunitySummary | undefined,
     rules: VersionedRules | undefined,
-): boolean {
-    return community !== undefined && (page !== "rules" || rules !== undefined);
+    detailsFailed: boolean,
+): "ready" | "waiting" | "failed" {
+    if (community === undefined) return "waiting";
+    if (page !== "rules" || rules !== undefined) return "ready";
+    return detailsFailed ? "failed" : "waiting";
 }
 
 /** Whether a name is as long as a community's may be, as it's saved: trimmed. */
@@ -153,7 +157,8 @@ export function userGroupRows(groups: readonly ListedUserGroup[], t: Translate):
 /**
  * The selected community's user groups as the client holds them: in full (`held`, who's in each)
  * once its details are in, or not yet (`loading`: they're cleared as a community is selected,
- * until its details come); or none, for a community that isn't selected (`not_selected`).
+ * until its details come; `failed` if they didn't load); or none, for a community that isn't
+ * selected (`not_selected`).
  */
 export type HeldUserGroups =
     | {
@@ -161,6 +166,7 @@ export type HeldUserGroups =
           groups: Iterable<{ id: number; name: string; members: ReadonlySet<string> }>;
       }
     | { kind: "loading" }
+    | { kind: "failed" }
     | { kind: "not_selected" };
 
 /** The selected community's user groups, if `community` is it, once its details are in. */
@@ -168,10 +174,11 @@ export function heldUserGroups(
     community: string,
     selected: string | undefined,
     detailsFor: string | undefined,
+    detailsFailed: boolean,
     groups: Iterable<{ id: number; name: string; members: ReadonlySet<string> }>,
 ): HeldUserGroups {
     if (selected !== community) return { kind: "not_selected" };
-    if (detailsFor !== community) return { kind: "loading" };
+    if (detailsFor !== community) return { kind: detailsFailed ? "failed" : "loading" };
     return { kind: "held", groups };
 }
 
@@ -180,12 +187,13 @@ export function heldUserGroups(
  * (who's in each), and its members to pick from, only while it's selected; a community opened
  * from the switcher's long-press may not be. Then its groups are listed from the community itself
  * (names and sizes), and none can be opened or made: a group's page would be another community's.
- * While the selected one's are loading, the page says so, with nothing to open or make (an empty
- * list would read as "No user groups yet"). Making them is for those who may manage them
- * (`canManage`).
+ * While the selected one's are loading, or failed to, the page says so, with nothing to open or
+ * make (an empty list would read as "No user groups yet"). Making them is for those who may manage
+ * them (`canManage`).
  */
 export type UserGroupsView =
     | { kind: "loading" }
+    | { kind: "failed" }
     | {
           kind: "groups";
           groups: ListedUserGroup[];
@@ -202,7 +210,8 @@ export function userGroupsView(
 ): UserGroupsView {
     switch (held.kind) {
         case "loading":
-            return { kind: "loading" };
+        case "failed":
+            return held;
         case "not_selected":
             return {
                 kind: "groups",

@@ -53,6 +53,7 @@ import {
     selectedChatMembersStore,
     selectedCommunityMembersStore,
     selectedServerChatStore,
+    selectedCommunityDetailsFailedStore,
     selectedServerCommunityStore,
     serverCommunitiesStore,
     serverDirectChatsStore,
@@ -237,6 +238,33 @@ describe("loading the selected community's details", () => {
         expect(requests).toHaveLength(1);
         expect(requests[0].detailsSyncedUpTo).toBeUndefined();
         expect([...selectedCommunityMembersStore.value.keys()]).toEqual(["a", "b"]);
+        expect(selectedServerCommunityStore.value?.timestamp).toBe(10n);
+    });
+
+    // #10921 invariants 1 and 2
+    test("details that fail to load say so, and trying again loads them", async () => {
+        responses.push({ kind: "failure" });
+        await load();
+        expect(selectedCommunityDetailsFailedStore.value).toBe(true);
+        expect(selectedServerCommunityStore.value).toBeUndefined();
+
+        responses.push(details(10n, [member("a")]));
+        client.retryCommunityDetails();
+        // loading again, not failed
+        expect(selectedCommunityDetailsFailedStore.value).toBe(false);
+        await new Promise((r) => setTimeout(r, 0));
+
+        expect(selectedCommunityDetailsFailedStore.value).toBe(false);
+        expect(selectedServerCommunityStore.value?.timestamp).toBe(10n);
+    });
+
+    test("details already held stay when bringing them up to date fails", async () => {
+        responses.push(details(10n, [member("a")]), { kind: "failure" });
+        await load();
+        await load();
+
+        expect(requests).toHaveLength(2);
+        expect(selectedCommunityDetailsFailedStore.value).toBe(false);
         expect(selectedServerCommunityStore.value?.timestamp).toBe(10n);
     });
 
