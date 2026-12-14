@@ -1035,10 +1035,9 @@ function applyLocalUpdatesToChat(chat: Immutable<ChatSummary>, updates?: ChatSum
                 c.eventsTTL = applyOptionUpdate(c.eventsTTL, updates.eventsTTL);
             }
             c.public = updates.isPublic ?? c.public;
-            const unfollowed = updates.unfollowedThreads;
-            if (unfollowed !== undefined) {
+            if (updates.threadFollows.length > 0) {
                 c.membership.latestThreads = c.membership.latestThreads.filter(
-                    (t) => !unfollowed.has(t.threadRootMessageIndex),
+                    (t) => !updates.isThreadUnfollowed(t.threadRootMessageIndex),
                 );
             }
         }

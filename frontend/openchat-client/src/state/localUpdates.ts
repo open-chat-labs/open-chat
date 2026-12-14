@@ -50,7 +50,11 @@ import { closeGap, type RemovedPlace } from "../utils/localMessageIndexes";
 import { withPausedStores, writable } from "../utils/stores";
 import { revokeObjectUrls } from "../utils/url";
 import { chatDetailsLocalUpdates } from "./chat/detailsUpdates";
-import { chatSummaryLocalUpdates, ChatSummaryUpdates } from "./chat/summaryUpdates";
+import {
+    chatSummaryLocalUpdates,
+    ChatSummaryUpdates,
+    type ThreadFollow,
+} from "./chat/summaryUpdates";
 import { communityLocalUpdates } from "./community/detailUpdates";
 import { communitySummaryLocalUpdates, CommunitySummaryUpdates } from "./community/summaryUpdates";
 import { createDraftMessagesStore } from "./draft";
@@ -76,15 +80,6 @@ import {
 
 function emptyUnconfirmed(): UnconfirmedState {
     return new Map<bigint, UnconfirmedMessageEvent>();
-}
-
-// `set` less `items`; undefined once that leaves nothing
-function without(
-    set: ReadonlySet<number> | undefined,
-    items: number[],
-): ReadonlySet<number> | undefined {
-    const left = [...(set ?? [])].filter((i) => !items.includes(i));
-    return left.length > 0 ? new Set(left) : undefined;
 }
 
 type FailedMessageState = Map<bigint, EventWrapper<Message>>;
@@ -894,7 +889,7 @@ export class GlobalLocalState {
     #modifyMessageUpdates(
         messageId: bigint,
         fn: (val: MessageLocalUpdates) => (v: MessageLocalUpdates) => MessageLocalUpdates,
-        functionName: string,
+        functionName: string | undefined,
         timeout?: number,
     ): UndoLocalUpdate {
         return modifyWritableMap(
@@ -902,7 +897,7 @@ export class GlobalLocalState {
             fn,
             messageLocalUpdates,
             () => new MessageLocalUpdates(),
-            `${functionName}_${messageId}`,
+            functionName && `${functionName}_${messageId}`,
             timeout,
             (upd) => upd.isEmpty(),
         );
@@ -930,14 +925,14 @@ export class GlobalLocalState {
     #modifyChatSummaryUpdates(
         id: ChatIdentifier,
         fn: (val: ChatSummaryUpdates) => (v: ChatSummaryUpdates) => ChatSummaryUpdates,
-        functionName: string,
+        functionName: string | undefined,
     ): UndoLocalUpdate {
         return modifyWritableMap(
             id,
             fn,
             chatSummaryLocalUpdates,
             () => new ChatSummaryUpdates(),
-            `${functionName}_${chatIdentifierToString(id)}`,
+            functionName && `${functionName}_${chatIdentifierToString(id)}`,
             undefined,
             (upd) => upd.isEmpty(),
         );
@@ -1341,31 +1336,17 @@ export class GlobalLocalState {
         { messageId, messageIndex }: Pick<Message, "messageId" | "messageIndex">,
         followed: boolean,
     ): UndoLocalUpdate {
-        const undoRoot = this.#modifyMessageUpdates(
-            messageId,
-            (upd) => {
-                upd.threadFollowed = followed;
-                return (upd) => {
-                    upd.threadFollowed = undefined;
-                    return upd;
-                };
-            },
-            "updateThreadFollowed",
-        );
-        const undoChat = this.#modifyChatSummaryUpdates(
-            id,
-            (upd) => {
-                upd.unfollowedThreads = followed
-                    ? without(upd.unfollowedThreads, [messageIndex])
-                    : new Set([...(upd.unfollowedThreads ?? []), messageIndex]);
-                return (upd) => {
-                    upd.unfollowedThreads = without(upd.unfollowedThreads, [messageIndex]);
-                    return upd;
-                };
-            },
-            // by thread, so that undoing one doesn't depend on the chat's others
-            `updateThreadFollowed_${messageIndex}`,
-        );
+        const change: ThreadFollow = { messageIndex, followed };
+        const add = <T extends { threadFollows: ThreadFollow[] }>(upd: T) => {
+            upd.threadFollows = [...upd.threadFollows, change];
+            return (upd: T) => {
+                upd.threadFollows = upd.threadFollows.filter((f) => f !== change);
+                return upd;
+            };
+        };
+        // each is undone on its own, whatever came after it, so they aren't deduped
+        const undoRoot = this.#modifyMessageUpdates(messageId, add, undefined);
+        const undoChat = this.#modifyChatSummaryUpdates(id, add, undefined);
         return () => {
             undoRoot();
             undoChat();
@@ -1377,19 +1358,15 @@ export class GlobalLocalState {
      * more, so that one followed again (by a mention, or a reply) shows.
      */
     unfollowedThreadsSynced(chat: ChatSummary) {
-        const unfollowed = chatSummaryLocalUpdates.value.get(chat.id)?.unfollowedThreads;
-        if (unfollowed === undefined) return;
-        const followed = new Set(
-            chat.membership.latestThreads.map((t) => t.threadRootMessageIndex),
-        );
-        const synced = [...unfollowed].filter((i) => !followed.has(i));
-        if (synced.length === 0) return;
+        const follows = chatSummaryLocalUpdates.value.get(chat.id)?.threadFollows ?? [];
+        if (follows.length === 0) return;
+        const listed = new Set(chat.membership.latestThreads.map((t) => t.threadRootMessageIndex));
+        const left = follows.filter((f) => f.followed || listed.has(f.messageIndex));
+        if (left.length === follows.length) return;
         chatSummaryLocalUpdates.update((map) => {
             const upd = map.get(chat.id);
-            if (upd !== undefined) {
-                upd.unfollowedThreads = without(upd.unfollowedThreads, synced);
-                if (upd.isEmpty()) map.delete(chat.id);
-            }
+            // left there even if it's empty now: the undo still to come drops it
+            if (upd !== undefined) upd.threadFollows = left;
             return map;
         });
     }

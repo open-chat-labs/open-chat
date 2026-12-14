@@ -2140,10 +2140,11 @@ function mergeLocalUpdates(
         };
     }
 
-    if (localUpdates?.threadFollowed !== undefined) {
+    const threadFollow = localUpdates?.threadFollows.at(-1);
+    if (threadFollow !== undefined) {
         message.thread = {
             ...(message.thread ?? defaultThreadSummary()),
-            followedByMe: localUpdates.threadFollowed,
+            followedByMe: threadFollow.followed,
         };
     }
 

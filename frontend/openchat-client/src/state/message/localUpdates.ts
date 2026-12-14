@@ -11,6 +11,7 @@ import {
     type ThreadSummary,
 } from "@shared";
 import { writable } from "../../utils/stores";
+import type { ThreadFollow } from "../chat/summaryUpdates";
 import { notEq } from "../utils";
 
 export type MessageDeleted = {
@@ -31,7 +32,7 @@ export class MessageLocalUpdates {
     reactions: LocalReaction[] = [];
     pollVotes: LocalPollVote[] = [];
     threadSummary?: Partial<ThreadSummary>;
-    threadFollowed?: boolean;
+    threadFollows: ThreadFollow[] = [];
     tips: LocalTipsReceived = new Map<string, Map<string, bigint>>();
     hiddenMessageRevealed?: boolean;
     blockLevelMarkdown?: boolean;

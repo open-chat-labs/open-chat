@@ -280,7 +280,7 @@ describe("the message menu's calls on the client", () => {
                 ?.membership.latestThreads.map((t) => t.threadRootMessageIndex);
         // what the root says here over the server's answer
         const rootSays = (messageIndex: number) =>
-            messageLocalUpdates.value.get(BigInt(messageIndex))?.threadFollowed;
+            messageLocalUpdates.value.get(BigInt(messageIndex))?.threadFollows.at(-1)?.followed;
 
         function following(...roots: number[]): GroupChatSummary {
             const chat = groupChat();
@@ -331,6 +331,44 @@ describe("the message menu's calls on the client", () => {
             await unfollowing;
             expect(rootSays(1)).toBeUndefined();
             expect(messageLocalUpdates.value.get(1n)?.threadSummary?.numberOfReplies).toBe(3);
+        });
+
+        // #11045 invariant 1
+        test("a follow that fails after an unfollow leaves the thread unfollowed", async () => {
+            answerFollow = () => Promise.resolve({ kind: "success" });
+            await client.followThread(chatId, root(2), false);
+            answerFollow = () => Promise.reject(new Error("offline"));
+            expect(await client.followThread(chatId, root(2), true)).toBe(false);
+            expect(followedRoots()).toEqual([1]);
+            expect(rootSays(2)).toBe(false);
+        });
+
+        // #11045 invariant 1
+        test("an unfollow and a follow that both fail leave the thread as it was", async () => {
+            answerFollow = () => Promise.reject(new Error("offline"));
+            await Promise.all([
+                client.followThread(chatId, root(2), false),
+                client.followThread(chatId, root(2), true),
+            ]);
+            expect(followedRoots()).toEqual([1, 2]);
+            expect(rootSays(2)).toBeUndefined();
+        });
+
+        test("an unfollow a sync has dropped doesn't undo another thread's when it runs out", async () => {
+            vi.useFakeTimers();
+            try {
+                answerFollow = () => Promise.resolve({ kind: "success" });
+                await client.followThread(chatId, root(1), false);
+                vi.advanceTimersByTime(30_000);
+                serverGroupChatsStore.set(ChatMap.fromList([following(2)]));
+                localUpdates.unfollowedThreadsSynced(following(2));
+                await client.followThread(chatId, root(2), false);
+                // past the first's 60s, not the second's
+                vi.advanceTimersByTime(31_000);
+                expect(followedRoots()).toEqual([]);
+            } finally {
+                vi.useRealTimers();
+            }
         });
 
         test("a thread followed again once a sync has dropped it is listed", async () => {
