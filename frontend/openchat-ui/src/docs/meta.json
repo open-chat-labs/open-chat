@@ -24335,6 +24335,17 @@
         "doc": "Send: the most a send may be (see WalletSend's maximum)."
       },
       {
+        "name": "sendExactMax",
+        "type": "ComponentProps<typeof WalletSend>['exactMax']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Send: exactly what Max sends (see WalletSend's exactMax)."
+      },
+      {
         "name": "sendAddressMemo",
         "type": "boolean",
         "default": null,
@@ -25380,6 +25391,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The most the host sends (in the token) for the same; the amount says so and Send can't be confirmed over it. None without it, or where it's undefined."
+      },
+      {
+        "name": "exactMax",
+        "type": "(x: { token: string; to: string; person: boolean; network: string }) => string | undefined",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Exactly what Max sends for the same, as a plain decimal in the token (\"12.345678\"): the amount, the button, the PIN step and the receipt say all of it. Without it, or where it's undefined, Max is the balance less the fee, rounded down to the decimals the amount takes."
       },
       {
         "name": "addressMemo",

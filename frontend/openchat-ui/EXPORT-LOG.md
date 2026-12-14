@@ -1889,3 +1889,9 @@
 - `PrizeBuilderDialog`: `pricing` also returns `max`, the most the balance pays for with its fees. Max and the not-enough message use it. They used to take the fees of the amount typed off the balance, so with fees that grow with the amount Max picked one that was then refused. `meta.json` updated.
 - Used by the app: the web's Prize builder.
 - Not in the design export: to take back to it.
+
+## 2026-12-14 — WalletSend: Max says exactly what it sends (#11078), by hand
+- `WalletSend`: `exactMax` (optional), what Max sends, to the last figure. The amount, button, PIN step, summary and receipt say all of it. They used to round it down to the token's shown decimals while the host sent the whole balance. Typed amounts and the other chips are as they were. `meta.json`.
+- `WalletMain`: `sendExactMax` passes it through; `meta.json`.
+- Used by the app: the web wallet's Send.
+- Not in the design export: to take back to it.
