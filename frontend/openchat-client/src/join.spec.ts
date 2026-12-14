@@ -666,7 +666,6 @@ describe("opening a channel of a community", () => {
             kind: "selected_channel_route",
             scope: { kind: "community", id },
             chatId: channelId,
-            chatType: "channel",
             communityId: id,
             open: false,
         });
