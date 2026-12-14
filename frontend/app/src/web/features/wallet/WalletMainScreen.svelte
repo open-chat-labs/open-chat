@@ -155,10 +155,12 @@
 
     // the balances of the tokens the wallet lists, asked for as the page opens (the panel asks for
     // the same: the client shares the request, or answers from a recent one); the page waits for
-    // them, so it never shows the welcome, an empty list or a balance of 0 while they're coming
+    // them, so it never shows the welcome, an empty list or a balance of 0 while they're coming.
+    // The token the URL names is one of them: the wallet may not list it until its balance is in
     let balancesKnown = $state(false);
     $effect(() => {
         const ledgers = $walletTokensSorted.map((t) => t.ledger);
+        if (ledger !== undefined && $cryptoLookup.has(ledger)) ledgers.push(ledger);
         if (balancesKnown || $cryptoLookup.size === 0) return;
         untrack(async () => {
             await Promise.all(ledgers.map((l) => client.refreshAccountBalance(l, true)));
