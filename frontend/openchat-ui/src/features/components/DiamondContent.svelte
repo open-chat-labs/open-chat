@@ -755,7 +755,7 @@
   }
 
   .hero-title {
-    font: var(--weight-bold) 22px/1.2 var(--font-sans);
+    font: var(--weight-bold) text-size(22px) / 1.2 var(--font-sans);
     letter-spacing: -0.015em;
     color: var(--ink);
     text-wrap: balance;
@@ -784,12 +784,12 @@
   }
 
   .highlight-value {
-    font: var(--weight-bold) 19px/1 var(--font-sans);
+    font: var(--weight-bold) var(--text-2xl) / 1 var(--font-sans);
     color: var(--ink);
   }
 
   .highlight-label {
-    font: var(--weight-medium) 11.5px/1.3 var(--font-sans);
+    font: var(--weight-medium) var(--text-sm) / 1.3 var(--font-sans);
     color: var(--ink-3);
   }
 
@@ -838,7 +838,7 @@
     padding: 0 10px;
     border-radius: 6px;
     background: transparent;
-    font: var(--weight-semibold) 11.5px/1 var(--font-sans);
+    font: var(--weight-semibold) var(--text-sm) / 1 var(--font-sans);
     color: var(--ink-3);
     cursor: pointer;
     user-select: none;
@@ -910,7 +910,7 @@
     height: 36px;
     padding: 0 16px 8px;
     box-sizing: border-box;
-    font: var(--weight-semibold) 10.5px/1 var(--font-sans);
+    font: var(--weight-semibold) text-size(10.5px) / 1 var(--font-sans);
     letter-spacing: 0.06em;
     color: var(--ink-4);
   }
@@ -955,7 +955,7 @@
 
   .free-text,
   .pro-text {
-    font: var(--weight-medium) 11.5px/1.25 var(--font-sans);
+    font: var(--weight-medium) var(--text-sm) / 1.25 var(--font-sans);
     color: var(--ink-3);
   }
 

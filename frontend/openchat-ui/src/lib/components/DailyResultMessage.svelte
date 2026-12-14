@@ -173,12 +173,12 @@
   }
 
   .title {
-    font: 700 17px/1.2 var(--font-sans);
+    font: 700 var(--text-xl) / 1.2 var(--font-sans);
     color: var(--msg-ink);
   }
 
   .subtitle {
-    font: 600 11px/1.2 var(--font-sans);
+    font: 600 text-size(11px) / 1.2 var(--font-sans);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--msg-soft);
@@ -217,7 +217,7 @@
   }
 
   .value {
-    font: 700 18px/1 var(--font-sans);
+    font: 700 text-size(18px) / 1 var(--font-sans);
     color: var(--msg-ink);
 
     &.mono {
@@ -226,7 +226,7 @@
   }
 
   .label {
-    font: 600 10.5px/1.2 var(--font-sans);
+    font: 600 text-size(10.5px) / 1.2 var(--font-sans);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--msg-soft);
@@ -236,7 +236,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font: 600 11.5px/1.2 var(--font-sans);
+    font: 600 var(--text-sm) / 1.2 var(--font-sans);
     color: var(--msg-soft);
 
     &.verified {
@@ -260,7 +260,7 @@
     margin: 0;
     padding: 10px 14px;
     border-top: 1px solid var(--msg-line);
-    font: 400 12.5px/1.4 var(--font-sans);
+    font: 400 var(--text-md) / 1.4 var(--font-sans);
     color: var(--msg-soft);
   }
 
@@ -273,7 +273,7 @@
     border: none;
     border-top: 1px solid var(--msg-line);
     background: none;
-    font: 600 12.5px/1 var(--font-sans);
+    font: 600 var(--text-md) / 1 var(--font-sans);
     color: var(--msg-soft);
     cursor: pointer;
 
@@ -297,7 +297,7 @@
   }
 
   .time {
-    font: 400 11px/1 var(--font-mono);
+    font: 400 text-size(11px) / 1 var(--font-mono);
     color: var(--msg-soft);
   }
 

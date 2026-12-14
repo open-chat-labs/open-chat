@@ -765,6 +765,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .send {
     position: absolute;
     inset: 0;
@@ -808,7 +810,7 @@
     height: 44px;
     border-radius: 10px;
     background: transparent;
-    font: 600 14px/1 var(--sans);
+    font: 600 text-size(14px) / 1 var(--sans);
     color: var(--mode-ink);
     cursor: pointer;
   }
@@ -826,7 +828,7 @@
 
   .kicker {
     margin-top: 22px;
-    font: 600 11.5px/1 var(--mono);
+    font: 600 var(--text-sm) / 1 var(--mono);
     letter-spacing: 0.08em;
     color: var(--ink-4);
   }
@@ -865,12 +867,12 @@
   }
 
   .person-name {
-    font: 600 14px/1 var(--sans);
+    font: 600 text-size(14px) / 1 var(--sans);
     color: var(--ink);
   }
 
   .person-handle {
-    font: 400 12px/1 var(--mono);
+    font: 400 text-size(12px) / 1 var(--mono);
     color: var(--ink-4);
   }
 
@@ -911,7 +913,7 @@
     outline: none;
     background: transparent;
     padding: 0;
-    font: 500 14px/1 var(--sans);
+    font: 500 text-size(14px) / 1 var(--sans);
     color: var(--ink);
   }
 
@@ -937,7 +939,7 @@
 
   .no-results {
     padding: 8px 10px;
-    font: 400 13px/1.4 var(--sans);
+    font: 400 text-size(13px) / 1.4 var(--sans);
     color: var(--ink-4);
   }
 
@@ -970,7 +972,7 @@
   }
 
   .quick-name {
-    font: 600 12.5px/1 var(--sans);
+    font: 600 var(--text-md) / 1 var(--sans);
     color: var(--ink);
   }
 
@@ -1000,7 +1002,7 @@
     border: 0;
     outline: 0;
     background: transparent;
-    font: 500 13.5px/1.5 var(--mono);
+    font: 500 var(--text-base) / 1.5 var(--mono);
     color: var(--ink);
   }
 
@@ -1014,7 +1016,7 @@
     gap: 5px;
     border-radius: 7px;
     background: rgba(46, 230, 168, 0.12);
-    font: 600 11.5px/1 var(--sans);
+    font: 600 var(--text-sm) / 1 var(--sans);
     color: var(--detect-ink);
     white-space: nowrap;
   }
@@ -1043,7 +1045,7 @@
     padding: 0 12px;
     border-radius: 10px;
     background: var(--overlay-1);
-    font: 600 12.5px/1 var(--sans);
+    font: 600 var(--text-md) / 1 var(--sans);
     color: var(--ink-2);
     cursor: pointer;
   }
@@ -1086,14 +1088,14 @@
   .net-label {
     flex: 1;
     min-width: 0;
-    font: 600 14px/1 var(--sans);
+    font: 600 text-size(14px) / 1 var(--sans);
     color: var(--ink);
   }
 
   .net-meta,
   .net-fee {
     flex: none;
-    font: 500 12.5px/1 var(--mono);
+    font: 500 var(--text-md) / 1 var(--mono);
     color: var(--ink-3);
   }
 
@@ -1150,7 +1152,7 @@
   }
 
   .net-short {
-    font: 400 12px/1.3 var(--sans);
+    font: 400 text-size(12px) / 1.3 var(--sans);
     color: var(--ink-4);
   }
 
@@ -1158,7 +1160,7 @@
     flex: none;
     width: 80px;
     text-align: end;
-    font: 600 12.5px/1 var(--mono);
+    font: 600 var(--text-md) / 1 var(--mono);
     color: var(--ink-2);
   }
 
@@ -1185,7 +1187,7 @@
   }
 
   .available {
-    font: 500 12px/1 var(--mono);
+    font: 500 text-size(12px) / 1 var(--mono);
     color: var(--ink-4);
   }
 
@@ -1223,7 +1225,7 @@
   }
 
   .dollar {
-    font: 700 34px/1 var(--sans);
+    font: 700 var(--text-3xl) / 1 var(--sans);
     color: var(--ink-3);
   }
 
@@ -1234,14 +1236,14 @@
     outline: 0;
     padding: 0;
     background: transparent;
-    font: 700 34px/1 var(--sans);
+    font: 700 var(--text-3xl) / 1 var(--sans);
     letter-spacing: -0.02em;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
 
   .amount-note {
-    font: 500 13px/1 var(--mono);
+    font: 500 text-size(13px) / 1 var(--mono);
     color: var(--ink-3);
   }
 
@@ -1258,7 +1260,7 @@
     padding: 0 12px;
     border-radius: 10px;
     background: var(--overlay-2);
-    font: 700 14px/1 var(--sans);
+    font: 700 text-size(14px) / 1 var(--sans);
     color: var(--ink);
     cursor: pointer;
     user-select: none;
@@ -1284,7 +1286,7 @@
     padding: 0 12px 0 8px;
     margin-top: -8px;
     border-radius: 10px;
-    font: 600 13.5px/1 var(--sans);
+    font: 600 var(--text-base) / 1 var(--sans);
     color: var(--ink-2);
     cursor: pointer;
     user-select: none;
@@ -1308,7 +1310,7 @@
   }
 
   .optional {
-    font: 500 11.5px/1 var(--mono);
+    font: 500 var(--text-sm) / 1 var(--mono);
     color: var(--ink-5, #6e6e7c);
   }
 
@@ -1321,7 +1323,7 @@
     outline: 0;
     border-radius: 12px;
     background: var(--overlay-1);
-    font: 400 14px/1.5 var(--sans);
+    font: 400 text-size(14px) / 1.5 var(--sans);
     color: var(--ink);
   }
 
@@ -1334,7 +1336,7 @@
   }
 
   .pin-sub {
-    font: 400 14px/1.5 var(--sans);
+    font: 400 text-size(14px) / 1.5 var(--sans);
     color: var(--ink-3);
     text-align: center;
     text-wrap: pretty;
@@ -1342,12 +1344,12 @@
 
   .pin-error {
     margin-block-start: -10px;
-    font: 500 13px/1.4 var(--sans);
+    font: 500 text-size(13px) / 1.4 var(--sans);
     color: var(--status-danger);
   }
 
   .send-error {
-    font: 500 13px/1.4 var(--font-sans);
+    font: 500 text-size(13px) / 1.4 var(--font-sans);
     color: var(--status-danger);
   }
 
@@ -1397,7 +1399,7 @@
     padding: 0 16px;
     border-radius: 12px;
     background: var(--accent);
-    font: 700 14.5px/1 var(--sans);
+    font: 700 text-size(14.5px) / 1 var(--sans);
     color: var(--on-accent);
     text-align: center;
     cursor: pointer;
@@ -1415,7 +1417,7 @@
   }
 
   .cta-hint {
-    font: 400 12.5px/1.5 var(--sans);
+    font: 400 var(--text-md) / 1.5 var(--sans);
     color: var(--ink-4);
     text-align: center;
     text-wrap: pretty;
@@ -1432,7 +1434,7 @@
   }
 
   .tag {
-    font: 500 10px/1 var(--mono);
+    font: 500 var(--text-xs) / 1 var(--mono);
     letter-spacing: 0.09em;
     color: var(--accent-bright);
   }
@@ -1470,20 +1472,20 @@
   }
 
   .rc-kicker {
-    font: 500 10px/1 var(--mono);
+    font: 500 var(--text-xs) / 1 var(--mono);
     letter-spacing: 0.09em;
     color: var(--ink-4);
   }
 
   .rc-amount {
-    font: 700 18px/1.15 var(--sans);
+    font: 700 text-size(18px) / 1.15 var(--sans);
     color: var(--ink);
     overflow-wrap: anywhere;
   }
 
   .rc-fiat {
     flex: none;
-    font: 500 12.5px/1 var(--mono);
+    font: 500 var(--text-md) / 1 var(--mono);
     color: var(--ink-3);
   }
 
@@ -1509,14 +1511,14 @@
   }
 
   .rc-to {
-    font: 700 16px/1.2 var(--sans);
+    font: 700 text-size(16px) / 1.2 var(--sans);
     color: var(--ink);
     overflow-wrap: anywhere;
   }
 
   .rc-to-sub {
     margin-inline-start: 6px;
-    font: 400 12.5px/1 var(--mono);
+    font: 400 var(--text-md) / 1 var(--mono);
     color: var(--ink-4);
   }
 
@@ -1560,12 +1562,12 @@
   .status-text {
     flex: 1;
     min-width: 0;
-    font: 600 13px/1.35 var(--sans);
+    font: 600 text-size(13px) / 1.35 var(--sans);
     color: var(--ink);
   }
 
   .status-time {
-    font: 500 11.5px/1 var(--mono);
+    font: 500 var(--text-sm) / 1 var(--mono);
     color: var(--ink-4);
   }
 
@@ -1586,7 +1588,7 @@
     height: 52px;
     border-radius: 12px;
     background: var(--overlay-2);
-    font: 600 14px/1 var(--sans);
+    font: 600 text-size(14px) / 1 var(--sans);
     color: var(--ink);
     cursor: pointer;
     user-select: none;
@@ -1598,7 +1600,7 @@
 
   .done-button.primary {
     background: var(--accent);
-    font: 700 14.5px/1 var(--sans);
+    font: 700 text-size(14.5px) / 1 var(--sans);
     color: var(--on-accent);
   }
 
@@ -1607,7 +1609,7 @@
   }
 
   .sending-note {
-    font: 400 12.5px/1.5 var(--sans);
+    font: 400 var(--text-md) / 1.5 var(--sans);
     color: var(--ink-4);
   }
 </style>

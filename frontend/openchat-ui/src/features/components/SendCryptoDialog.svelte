@@ -278,6 +278,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .layer {
     position: fixed;
     inset: 0;
@@ -323,7 +325,7 @@
 
   .title {
     flex: 1;
-    font: 700 17px/1 var(--font-sans);
+    font: 700 var(--text-xl) / 1 var(--font-sans);
     color: var(--ink);
   }
 
@@ -393,7 +395,7 @@
   }
 
   .to-name {
-    font: 600 14px/1.1 var(--font-sans);
+    font: 600 text-size(14px) / 1.1 var(--font-sans);
     color: var(--ink);
   }
 
@@ -403,7 +405,7 @@
 
   .to-handle,
   .member-handle {
-    font: 400 12px/1 var(--font-sans);
+    font: 400 text-size(12px) / 1 var(--font-sans);
     color: var(--ink-4);
   }
 
@@ -442,7 +444,7 @@
     border-radius: 10px;
     outline: none;
     background: var(--field);
-    font: 500 13.5px/1 var(--font-sans);
+    font: 500 var(--text-base) / 1 var(--font-sans);
     color: var(--ink);
   }
 
@@ -465,13 +467,13 @@
 
   .member-name {
     flex: 1;
-    font: 600 13.5px/1 var(--font-sans);
+    font: 600 var(--text-base) / 1 var(--font-sans);
     color: var(--ink);
   }
 
   .no-members {
     padding: 14px 10px;
-    font: 400 13px/1.4 var(--font-sans);
+    font: 400 text-size(13px) / 1.4 var(--font-sans);
     color: var(--ink-4);
   }
 
@@ -501,12 +503,12 @@
   }
 
   .token-symbol {
-    font: 700 14px/1 var(--font-sans);
+    font: 700 text-size(14px) / 1 var(--font-sans);
     color: var(--ink);
   }
 
   .token-balance {
-    font: 500 12px/1 var(--font-mono);
+    font: 500 text-size(12px) / 1 var(--font-mono);
     color: var(--ink-4);
   }
 
@@ -516,18 +518,18 @@
     outline: none;
     background: transparent;
     text-align: center;
-    font: 700 40px/1.1 var(--font-sans);
+    font: 700 text-size(40px) / 1.1 var(--font-sans);
     letter-spacing: -0.02em;
     color: var(--ink);
   }
 
   .usd {
-    font: 500 13px/1 var(--font-mono);
+    font: 500 text-size(13px) / 1 var(--font-mono);
     color: var(--ink-3);
   }
 
   .hint {
-    font: 400 12px/1.4 var(--font-sans);
+    font: 400 text-size(12px) / 1.4 var(--font-sans);
     color: var(--ink-4);
     text-align: center;
   }
@@ -557,7 +559,7 @@
   .footer-text {
     flex: 1;
     min-width: 0;
-    font: 500 12.5px/1.35 var(--font-sans);
+    font: 500 var(--text-md) / 1.35 var(--font-sans);
     color: var(--ink-3);
   }
 
@@ -597,7 +599,7 @@
 
   .token-title {
     flex: 1;
-    font: 700 15px/1 var(--font-sans);
+    font: 700 text-size(15px) / 1 var(--font-sans);
     color: var(--ink);
   }
 
@@ -619,12 +621,12 @@
 
   .token-row-symbol {
     flex: 1;
-    font: 600 14px/1 var(--font-sans);
+    font: 600 text-size(14px) / 1 var(--font-sans);
     color: var(--ink);
   }
 
   .token-row-balance {
-    font: 500 13px/1 var(--font-mono);
+    font: 500 text-size(13px) / 1 var(--font-mono);
     color: var(--ink-3);
   }
 

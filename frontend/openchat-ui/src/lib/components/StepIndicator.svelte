@@ -38,7 +38,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font: var(--weight-semibold) 12px/1 var(--font-sans);
+    font: var(--weight-semibold) text-size(12px) / 1 var(--font-sans);
     color: var(--ink-4);
     white-space: nowrap;
 

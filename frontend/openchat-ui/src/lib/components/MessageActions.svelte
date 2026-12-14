@@ -492,7 +492,7 @@
     height: 36px;
     padding: 0 10px;
     border-radius: 10px;
-    font: 500 13.5px/1 var(--font-sans);
+    font: 500 var(--text-base) / 1 var(--font-sans);
     color: var(--ink);
     cursor: pointer;
     user-select: none;

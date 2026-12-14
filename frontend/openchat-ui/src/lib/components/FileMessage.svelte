@@ -229,7 +229,7 @@
   .name {
     display: flex;
     min-width: 0;
-    font: 600 13.5px/1.2 var(--font-sans);
+    font: 600 var(--text-base) / 1.2 var(--font-sans);
     color: var(--msg-ink);
   }
 
@@ -242,7 +242,7 @@
   }
 
   .meta {
-    font: 400 12px/1 var(--font-sans);
+    font: 400 text-size(12px) / 1 var(--font-sans);
     color: var(--msg-soft);
   }
 
@@ -283,7 +283,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font: 400 11px/1 var(--font-mono);
+    font: 400 text-size(11px) / 1 var(--font-mono);
     color: var(--msg-soft);
   }
 
@@ -309,7 +309,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font: 500 12.5px/1 var(--font-sans);
+    font: 500 var(--text-md) / 1 var(--font-sans);
     color: var(--status-danger);
   }
 

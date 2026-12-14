@@ -287,6 +287,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .layer {
     position: fixed;
     inset: 0;
@@ -332,7 +334,7 @@
 
   .title {
     flex: 1;
-    font: 700 17px/1 var(--font-sans);
+    font: 700 var(--text-xl) / 1 var(--font-sans);
     color: var(--ink);
   }
 
@@ -397,12 +399,12 @@
   }
 
   label {
-    font: 600 13px/1 var(--font-sans);
+    font: 600 text-size(13px) / 1 var(--font-sans);
     color: var(--ink-2);
   }
 
   .vs {
-    font: 600 12.5px/1 var(--font-sans);
+    font: 600 var(--text-md) / 1 var(--font-sans);
     color: var(--ink-3);
   }
 
@@ -423,7 +425,7 @@
     background: transparent;
     box-shadow: inset 0 0 0 1px var(--line-2);
     color: var(--ink-2);
-    font: 600 13px/1 var(--font-sans);
+    font: 600 text-size(13px) / 1 var(--font-sans);
     cursor: pointer;
   }
 
@@ -440,7 +442,7 @@
   }
 
   .rate {
-    font: 500 12.5px/1.3 var(--font-mono);
+    font: 500 var(--text-md) / 1.3 var(--font-mono);
     color: var(--ink-4);
   }
 
@@ -477,7 +479,7 @@
   .foot {
     flex: 1;
     min-width: 0;
-    font: 500 12.5px/1.4 var(--font-sans);
+    font: 500 var(--text-md) / 1.4 var(--font-sans);
     color: var(--ink-3);
     text-wrap: pretty;
   }
@@ -528,7 +530,7 @@
 
   .picker-title {
     flex: 1;
-    font: 700 15px/1 var(--font-sans);
+    font: 700 text-size(15px) / 1 var(--font-sans);
     color: var(--ink);
   }
 

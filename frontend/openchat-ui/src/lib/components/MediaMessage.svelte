@@ -254,7 +254,7 @@
     inset: 0;
     @include flex-center;
     background: rgba(0, 0, 0, 0.5);
-    font: 700 24px/1 var(--font-sans);
+    font: 700 text-size(24px) / 1 var(--font-sans);
     color: #fff;
   }
 
@@ -359,7 +359,7 @@
     padding: 0 14px;
     border-radius: 17px;
     background: rgba(0, 0, 0, 0.6);
-    font: 600 13px/1 var(--font-sans);
+    font: 600 text-size(13px) / 1 var(--font-sans);
     color: #fff;
     cursor: pointer;
   }
@@ -415,7 +415,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font: 400 11px/1 var(--font-mono);
+    font: 400 text-size(11px) / 1 var(--font-mono);
     color: var(--msg-soft);
   }
 
@@ -435,7 +435,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font: 500 12.5px/1 var(--font-sans);
+    font: 500 var(--text-md) / 1 var(--font-sans);
     color: var(--status-danger);
   }
 

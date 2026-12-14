@@ -384,6 +384,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .recipients {
     position: relative;
     width: 100%;
@@ -396,7 +398,7 @@
   }
 
   .error {
-    font: 500 13px/1.4 var(--font-sans);
+    font: 500 text-size(13px) / 1.4 var(--font-sans);
     color: var(--status-danger);
   }
 

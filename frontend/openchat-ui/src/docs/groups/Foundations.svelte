@@ -1,4 +1,4 @@
-<!-- Foundations: colour, scales, typography, layout ladder. Every value shown is read live from the tokens
+<!-- Foundations: colour, scales, typography, layout tokens. Every value shown is read live from the tokens
      (getComputedStyle on the themed root), so it follows mode and accent. -->
 <script lang="ts">
   import { tick } from 'svelte';
@@ -56,15 +56,19 @@
     { spec: 'mono 500 · 10 · .09em', font: '500 10px/1', sample: 'Try it · inline label', mono: true, caps: true },
   ];
 
-  // Responsive ladder: at each breakpoint, which width tokens the three columns take.
-  const ladder: { bp: string | null; list: string; info: string | null; note: string }[] = [
-    { bp: null, list: 'panel-list-xs', info: null, note: 'Info panel slides over the chat' },
-    { bp: 'bp-sm', list: 'panel-list-sm', info: 'panel-info-md', note: 'Three columns from here' },
-    { bp: 'bp-md', list: 'panel-list-sm', info: 'panel-info-lg', note: '' },
-    { bp: 'bp-lg', list: 'panel-list-lg', info: 'panel-info-lg', note: '' },
-    { bp: 'bp-xl', list: 'panel-list-xl', info: 'panel-info-xl', note: '' },
-    { bp: 'bp-2xl', list: 'panel-list-xl', info: 'panel-info-xl', note: 'Chat is an island, min --island-min' },
-    { bp: 'bp-3xl', list: 'panel-list-3xl', info: 'panel-info-3xl', note: '' },
+  // Layout widths. The breakpoints and the columns' widths are the app shell's (app/src/web/shell/layout.ts and
+  // Shell's container queries), not tokens: the --bp-* and --panel-list/info-* the export carried contradicted
+  // them and nothing read them, so they're gone (#10794).
+  const layoutTokens: { token: string; use: string }[] = [
+    { token: 'rail-collapsed', use: 'Nav rail, collapsed' },
+    { token: 'rail-expanded', use: 'Nav rail, expanded (pushing the layout)' },
+    { token: 'rail-floating', use: 'Nav rail, expanded over the layout' },
+    { token: 'panel-chat-min', use: 'Chat column minimum' },
+    { token: 'island-min', use: 'Chat island minimum' },
+    { token: 'modal-max', use: 'Modal maximum width' },
+    { token: 'root-min', use: 'App root minimum width' },
+    { token: 'composer-picker-w', use: 'Composer picker width' },
+    { token: 'composer-picker-h', use: 'Composer picker height' },
   ];
 
   // ── i18n ──
@@ -158,7 +162,7 @@ t('ui.duration.hours', { count: 12 });`;
     return v;
   }
 
-  const all = [...colours.flatMap((g) => g.tokens), ...scales.flatMap((g) => g.tokens), ...ladder.flatMap((r) => [r.bp, r.list, r.info]), 'panel-chat-min', 'island-min'];
+  const all = [...colours.flatMap((g) => g.tokens), ...scales.flatMap((g) => g.tokens), ...layoutTokens.map((r) => r.token)];
   const typeTokens = scales.filter((g) => g.kind === 'text').flatMap((g) => g.tokens);
 
   // a token that holds a calc() or env() (the type sizes, the safe areas) reads back as written; a property set to
@@ -297,25 +301,20 @@ t('ui.duration.hours', { count: 12 });`;
   </Section>
 
   <Section {...sec(foundations, 'layout')}>
-    <Frame>
-      <div class="ladder" role="table" aria-label="Responsive layout ladder">
-        <div class="lrow head" role="row">
-          <span role="columnheader">VIEWPORT</span><span role="columnheader">CHAT LIST</span><span role="columnheader">INFO PANEL</span><span role="columnheader">CHAT</span><span role="columnheader">NOTES</span>
+    <Frame style="flex-direction: column; flex-wrap: nowrap">
+      <div class="ladder" role="table" aria-label="Layout widths">
+        <div class="lrow trow head" role="row">
+          <span role="columnheader">TOKEN</span><span role="columnheader">VALUE</span><span role="columnheader">USE</span>
         </div>
-        {#each ladder as r, i}
-          {@const next = ladder[i + 1]?.bp}
-          <div class="lrow" role="row">
-            <span role="cell">
-              {#if r.bp}≥ {values[r.bp] ?? ''} <em>--{r.bp}</em>{:else}&lt; {values[ladder[1].bp!] ?? ''}{/if}
-              {#if next && r.bp}<em> · to {values[next] ?? ''}</em>{/if}
-            </span>
-            <span role="cell">{values[r.list] ?? ''} <em>--{r.list}</em></span>
-            <span role="cell">{#if r.info}{values[r.info] ?? ''} <em>--{r.info}</em>{:else}overlay{/if}</span>
-            <span role="cell">fluid · min {values['panel-chat-min'] ?? ''}</span>
-            <span role="cell" class="note">{r.note}</span>
+        {#each layoutTokens as r (r.token)}
+          <div class="lrow trow" role="row">
+            <span role="cell"><em>--{r.token}</em></span>
+            <span role="cell">{values[r.token] ?? ''}</span>
+            <span role="cell">{r.use}</span>
           </div>
         {/each}
       </div>
+      <p class="note">Breakpoints and the columns' widths belong to the app's shell (<code>app/src/web/shell/layout.ts</code> and the shell's container queries), which decides them on its own width.</p>
     </Frame>
   </Section>
 
@@ -550,6 +549,7 @@ t('ui.duration.hours', { count: 12 });`;
   .rules b { color: var(--ink); font-weight: 600; }
   .code { margin: 0; width: 100%; box-sizing: border-box; overflow-x: auto; padding: 14px; border-radius: var(--radius-md); background: var(--surface-0); box-shadow: inset 0 0 0 1px var(--line-1); font: 400 11.5px/1.6 var(--font-mono); color: var(--ink-2); direction: ltr; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
   .crow { grid-template-columns: 56px 1.6fr 1.4fr 0.7fr 0.8fr; align-items: center; }
+  .lrow.trow { grid-template-columns: 1.2fr 0.6fr 2fr; }
   .sample-chip { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 28px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line-1); font: 600 13px/1 var(--font-sans); }
   .grade { display: inline-block; padding: 4px 8px; border-radius: var(--radius-pill); font: 600 11px/1 var(--font-sans); }
   .grade.pass { background: color-mix(in srgb, var(--status-online) 16%, transparent); color: var(--status-online); }

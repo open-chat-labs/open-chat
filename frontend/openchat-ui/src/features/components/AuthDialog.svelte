@@ -770,6 +770,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .backdrop {
     position: fixed;
     inset: 0;
@@ -852,7 +854,7 @@
   }
 
   .brand-title {
-    font: 800 30px/1.08 var(--font-sans);
+    font: 800 text-size(30px) / 1.08 var(--font-sans);
     letter-spacing: -0.035em;
     color: var(--ink);
     text-wrap: balance;

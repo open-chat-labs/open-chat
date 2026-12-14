@@ -240,7 +240,7 @@
   .fold-title {
     flex: 1;
     min-width: 0;
-    font: 600 13.5px/1.3 var(--font-sans);
+    font: 600 var(--text-base) / 1.3 var(--font-sans);
     color: var(--ink);
     @include truncate;
   }
@@ -287,7 +287,7 @@
     height: 24px;
     padding: 0 9px;
     border-radius: 12px;
-    font: 700 11.5px/1 var(--font-sans);
+    font: 700 var(--text-sm) / 1 var(--font-sans);
   }
 
   .pill-icon {
@@ -327,13 +327,13 @@
   }
 
   .title {
-    font: 700 15.5px/1.3 var(--font-sans);
+    font: 700 var(--text-lg) / 1.3 var(--font-sans);
     color: var(--ink);
     text-wrap: pretty;
   }
 
   .byline {
-    font: 400 12px/1.4 var(--font-sans);
+    font: 400 text-size(12px) / 1.4 var(--font-sans);
     color: var(--ink-3);
   }
 
@@ -350,7 +350,7 @@
   }
 
   .figure {
-    font: 700 14px/1 var(--font-mono);
+    font: 700 text-size(14px) / 1 var(--font-mono);
   }
 
   .yes {
@@ -362,7 +362,7 @@
   }
 
   .figure-label {
-    font: 500 11.5px/1 var(--font-sans);
+    font: 500 var(--text-sm) / 1 var(--font-sans);
     color: var(--ink-3);
   }
 
@@ -378,7 +378,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px 14px;
-    font: 500 11.5px/1.3 var(--font-sans);
+    font: 500 var(--text-sm) / 1.3 var(--font-sans);
     color: var(--ink-3);
   }
 
@@ -410,7 +410,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font: 500 12px/1 var(--font-sans);
+    font: 500 text-size(12px) / 1 var(--font-sans);
     color: var(--ink-4);
 
     &.open {
@@ -433,7 +433,7 @@
     gap: 8px;
     height: 44px;
     border-radius: 6px;
-    font: 700 13.5px/1 var(--font-sans);
+    font: 700 var(--text-base) / 1 var(--font-sans);
     cursor: pointer;
 
     &.adopt {
@@ -477,7 +477,7 @@
     padding: 0 14px;
     border-radius: 6px;
     background: var(--overlay-1);
-    font: 600 12.5px/1 var(--font-sans);
+    font: 600 var(--text-md) / 1 var(--font-sans);
     color: var(--ink-2);
     cursor: pointer;
   }
@@ -496,7 +496,7 @@
     justify-content: flex-end;
     gap: 4px;
     padding: 6px 10px 4px;
-    font: 400 11px/1 var(--font-mono);
+    font: 400 text-size(11px) / 1 var(--font-mono);
     color: var(--ink-4);
   }
 </style>

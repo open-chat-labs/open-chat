@@ -579,7 +579,7 @@
   }
 
   .shared-label {
-    font: 500 13px/1 var(--font-mono);
+    font: 500 text-size(13px) / 1 var(--font-mono);
     color: var(--ink-4);
   }
 
@@ -749,7 +749,7 @@
   }
 
   .top-title {
-    font: 700 15px/1 var(--font-sans);
+    font: 700 text-size(15px) / 1 var(--font-sans);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -760,7 +760,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font: 600 12px/1 var(--font-mono);
+    font: 600 text-size(12px) / 1 var(--font-mono);
     color: rgba(255, 255, 255, 0.8);
   }
 
@@ -781,7 +781,7 @@
     border-radius: 15px;
     background: var(--accent);
     color: var(--on-accent);
-    font: 700 12.5px/1 var(--font-sans);
+    font: 700 var(--text-md) / 1 var(--font-sans);
     cursor: pointer;
   }
 
@@ -844,7 +844,7 @@
     padding: 6px 12px;
     border-radius: 999px;
     background: rgba(14, 14, 18, 0.8);
-    font: 500 13px/1.3 var(--font-sans);
+    font: 500 text-size(13px) / 1.3 var(--font-sans);
     color: var(--status-danger);
   }
 

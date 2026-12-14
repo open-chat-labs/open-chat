@@ -151,7 +151,7 @@
     gap: 6px;
     border-radius: 12px;
     background: rgba(0, 0, 0, 0.55);
-    font: 600 12px/1 var(--font-sans);
+    font: 600 text-size(12px) / 1 var(--font-sans);
     white-space: nowrap;
     overflow: hidden;
   }

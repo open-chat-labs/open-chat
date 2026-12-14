@@ -220,7 +220,7 @@
     flex: 1;
     min-width: 0;
     text-align: center;
-    font: 700 22px/1 'JetBrains Mono', monospace;
+    font: 700 text-size(22px) / 1 'JetBrains Mono', monospace;
     letter-spacing: 0.14em;
     color: var(--status-chit);
   }
@@ -234,7 +234,7 @@
   }
 
   .period {
-    font: 500 12.5px/1 'JetBrains Mono', monospace;
+    font: 500 var(--text-md) / 1 'JetBrains Mono', monospace;
     letter-spacing: 0.1em;
     color: var(--ink-3);
     padding-block-end: 5px;
@@ -263,7 +263,7 @@
     gap: 14px;
     padding-block-end: var(--space-10);
     border-block-end: 2px solid var(--accent);
-    font: 500 11px/1 'JetBrains Mono', monospace;
+    font: 500 text-size(11px) / 1 'JetBrains Mono', monospace;
     letter-spacing: 0.1em;
     color: var(--status-online);
   }
@@ -297,7 +297,7 @@
     gap: 14px;
     min-height: 30px;
     padding: 4px 0;
-    font: 700 15px/1 'JetBrains Mono', monospace;
+    font: 700 text-size(15px) / 1 'JetBrains Mono', monospace;
     color: var(--ink);
   }
 

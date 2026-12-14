@@ -571,6 +571,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .swap {
     position: absolute;
     inset: 0;
@@ -661,13 +663,13 @@
   }
 
   .slippage-note {
-    font: 400 12.5px/1.5 var(--font-sans);
+    font: 400 var(--text-md) / 1.5 var(--font-sans);
     color: var(--ink-3);
     text-wrap: pretty;
   }
 
   .swap-error {
-    font: 500 13px/1.4 var(--font-sans);
+    font: 500 text-size(13px) / 1.4 var(--font-sans);
     color: var(--status-danger);
     text-wrap: pretty;
   }
@@ -687,7 +689,7 @@
   .rate {
     flex: 1;
     min-width: 0;
-    font: 600 13px/1.3 var(--font-mono);
+    font: 600 text-size(13px) / 1.3 var(--font-mono);
     color: var(--ink);
     overflow-wrap: anywhere;
   }
@@ -708,7 +710,7 @@
     height: 52px;
     border-radius: 12px;
     background: var(--accent);
-    font: 700 14.5px/1 var(--font-sans);
+    font: 700 text-size(14.5px) / 1 var(--font-sans);
     color: var(--on-accent);
     cursor: pointer;
     user-select: none;
@@ -728,7 +730,7 @@
   .cta.secondary {
     background: var(--overlay-2);
     font-weight: 600;
-    font-size: 14px;
+    font-size: text-size(14px);
     color: var(--ink);
     filter: none;
   }
@@ -755,7 +757,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    font: 500 10px/1 var(--font-mono);
+    font: 500 var(--text-xs) / 1 var(--font-mono);
     letter-spacing: 0.09em;
     color: var(--accent-bright);
   }
@@ -793,20 +795,20 @@
   }
 
   .leg-label {
-    font: 500 10px/1 var(--font-mono);
+    font: 500 var(--text-xs) / 1 var(--font-mono);
     letter-spacing: 0.09em;
     color: var(--ink-4);
   }
 
   .leg-amount {
-    font: 700 18px/1.15 var(--font-sans);
+    font: 700 text-size(18px) / 1.15 var(--font-sans);
     color: var(--ink);
     overflow-wrap: anywhere;
   }
 
   .leg-usd {
     flex: none;
-    font: 500 12.5px/1 var(--font-mono);
+    font: 500 var(--text-md) / 1 var(--font-mono);
     color: var(--ink-3);
   }
 
@@ -823,7 +825,7 @@
   }
 
   .progress-note {
-    font: 400 12.5px/1.5 var(--font-sans);
+    font: 400 var(--text-md) / 1.5 var(--font-sans);
     color: var(--ink-4);
     text-wrap: pretty;
   }

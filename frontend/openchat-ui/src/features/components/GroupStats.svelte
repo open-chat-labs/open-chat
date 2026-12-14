@@ -146,6 +146,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .stats {
     width: 100%;
     box-sizing: border-box;
@@ -174,7 +176,7 @@
   }
 
   .total {
-    font: var(--weight-bold) 40px/1 var(--font-sans);
+    font: var(--weight-bold) text-size(40px) / 1 var(--font-sans);
     letter-spacing: var(--tracking-tight);
     color: var(--ink);
   }

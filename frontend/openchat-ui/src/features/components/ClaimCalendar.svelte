@@ -566,12 +566,12 @@
   }
 
   .month-label {
-    font: var(--weight-bold) 15px/1 var(--font-sans);
+    font: var(--weight-bold) text-size(15px) / 1 var(--font-sans);
     color: var(--ink);
   }
 
   .month-sum {
-    font: var(--weight-medium) 11px/1 var(--font-mono);
+    font: var(--weight-medium) text-size(11px) / 1 var(--font-mono);
     color: var(--ink-3);
     white-space: nowrap;
   }
@@ -627,7 +627,7 @@
   .weekday {
     padding: 4px 0;
     text-align: center;
-    font: var(--weight-medium) 11.5px/1 var(--font-sans);
+    font: var(--weight-medium) var(--text-sm) / 1 var(--font-sans);
     color: var(--ink-4);
   }
 
@@ -755,7 +755,7 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    font: var(--weight-medium) 11.5px/1.3 var(--font-sans);
+    font: var(--weight-medium) var(--text-sm) / 1.3 var(--font-sans);
   }
 
   .event {
@@ -803,7 +803,7 @@
   }
 
   .pop-line {
-    font: var(--weight-medium) 11.5px/1.2 var(--font-sans);
+    font: var(--weight-medium) var(--text-sm) / 1.2 var(--font-sans);
     white-space: nowrap;
   }
 

@@ -385,7 +385,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font: 500 12.5px/1 var(--font-sans);
+    font: 500 var(--text-md) / 1 var(--font-sans);
     color: var(--status-danger);
   }
 

@@ -967,6 +967,8 @@
 </div>
 
 <style lang="scss">
+  @use '../../lib/styles/mixins' as *;
+
   .main {
     position: relative;
     width: 100%;
@@ -1086,7 +1088,7 @@
 
   .held {
     min-width: 0;
-    font: 700 30px/1.1 var(--font-sans);
+    font: 700 text-size(30px) / 1.1 var(--font-sans);
     letter-spacing: -0.02em;
     color: var(--ink);
     overflow-wrap: anywhere;
@@ -1129,7 +1131,7 @@
   }
 
   .value-line {
-    font: var(--weight-medium) 13.5px / 1 var(--font-mono);
+    font: var(--weight-medium) var(--text-base) / 1 var(--font-mono);
     color: var(--ink-2);
   }
 
@@ -1147,13 +1149,13 @@
 
   .share-label {
     flex: 1;
-    font: var(--weight-medium) 12.5px/1 var(--font-sans);
+    font: var(--weight-medium) var(--text-md) / 1 var(--font-sans);
     color: var(--ink-3);
   }
 
   .share-value {
     flex: none;
-    font: 600 12.5px/1 var(--font-mono);
+    font: 600 var(--text-md) / 1 var(--font-mono);
     color: var(--ink);
   }
 
@@ -1174,7 +1176,7 @@
     padding: 0 10px;
     border-radius: var(--radius-md);
     background: var(--overlay-2);
-    font: var(--weight-bold) 13.5px / 1 var(--font-sans);
+    font: var(--weight-bold) var(--text-base) / 1 var(--font-sans);
     color: var(--action-ink);
     white-space: nowrap;
     cursor: pointer;
@@ -1247,13 +1249,13 @@
   }
 
   .welcome-title {
-    font: 800 26px/1.15 var(--font-sans);
+    font: 800 text-size(26px) / 1.15 var(--font-sans);
     letter-spacing: -0.01em;
     color: var(--ink);
   }
 
   .welcome-body {
-    font: 400 15px/1.55 var(--font-sans);
+    font: 400 text-size(15px) / 1.55 var(--font-sans);
     color: var(--ink-3);
     text-wrap: pretty;
   }
@@ -1288,18 +1290,18 @@
   }
 
   .card-title {
-    font: 700 15px/1.2 var(--font-sans);
+    font: 700 text-size(15px) / 1.2 var(--font-sans);
     color: var(--ink);
   }
 
   .card-body {
-    font: 400 13px/1.45 var(--font-sans);
+    font: 400 text-size(13px) / 1.45 var(--font-sans);
     color: var(--ink-3);
   }
 
   .card-link {
     margin-top: 4px;
-    font: 700 13.5px/1 var(--font-sans);
+    font: 700 var(--text-base) / 1 var(--font-sans);
     color: var(--accent-bright);
   }
 
