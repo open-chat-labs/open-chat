@@ -1,3 +1,4 @@
+import { installBot } from "../fixtures/bots";
 import { expectMessage, sendText } from "../fixtures/messages";
 import {
     createGroupWithRules,
@@ -9,6 +10,7 @@ import {
 import { openGroup } from "../fixtures/routes";
 import { expect, test } from "../fixtures/pair";
 import { freshUsername, signUp, userIdOf, type User } from "../fixtures/users";
+import { registerWebhook } from "../fixtures/webhooks";
 
 test("someone invited to a private group joins it, and the members see what they send", async ({
     users,
@@ -368,6 +370,42 @@ test(
         await expect(late.page.getByText("No access", { exact: true })).toBeVisible({
             timeout: 60_000,
         });
+    },
+);
+
+// #11105 invariant 1: the group's bots and webhooks come with its details, which fail to load here
+test(
+    "Bots and webhooks says the group's details failed to load, not that there are none",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner");
+        const { page } = owner;
+        const groupId = await createPrivateGroup(owner, unique("bots fail"), []);
+        await installBot(owner, groupId, "EchoBot");
+        const hook = `hook_${Date.now().toString(36)}`; // webhook names are 3 to 15 characters
+        await registerWebhook(owner, groupId, hook);
+        let failing = true;
+        await owner.context.route(`**/canister/${groupId}/**`, async (route) => {
+            if (failing && route.request().postDataBuffer()?.includes("selected_initial")) {
+                await route.fulfill({ status: 400, body: "failed by the test" });
+            } else {
+                await route.continue();
+            }
+        });
+        await openGroup(owner, groupId);
+        await openGroupDetails(owner);
+        await page.getByRole("button", { name: /^Bots and webhooks/ }).click();
+
+        // the app tries the query several times before it gives up
+        const retry = page.getByRole("button", { name: "Retry", exact: true });
+        await expect(retry).toBeVisible({ timeout: 60_000 });
+        await expect(page.getByText("No bots yet.")).toHaveCount(0);
+        await expect(page.getByText("No webhooks yet.")).toHaveCount(0);
+
+        failing = false;
+        await retry.click();
+        await expect(page.getByRole("button", { name: "Options for EchoBot" })).toBeVisible();
+        await expect(page.getByRole("button", { name: new RegExp(`^${hook}`) })).toBeVisible();
     },
 );
 

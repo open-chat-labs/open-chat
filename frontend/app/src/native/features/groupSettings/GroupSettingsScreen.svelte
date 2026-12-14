@@ -90,16 +90,17 @@
             root={false}
             back={context.back}
             links={[]} />
-    {:else if ready === "failed"}
-        <NativePageHeader
-            title={pageTitle(screen.page, chat?.kind === "channel", t)}
-            onBack={context.back} />
-        <DetailsFailed onRetry={() => client.retryChatDetails()} />
     {:else if ready === "ready" && chat !== undefined}
         <GroupSettingsEditor {chat} {rules} page={screen.page} {context} />
     {:else}
-        <!-- the chat (for Rules, its rules too) isn't in yet (a moment after a cold start): Back stays -->
-        <NativePageHeader title="" onBack={context.back} />
+        <!-- the chat (for Rules, its rules too) isn't in yet (a moment after a cold start, or after
+             Retry), or Rules' details failed to load: Back stays -->
+        <NativePageHeader
+            title={chat === undefined ? "" : pageTitle(screen.page, chat.kind === "channel", t)}
+            onBack={context.back} />
+        {#if ready === "failed"}
+            <DetailsFailed onRetry={() => client.retryChatDetails()} />
+        {/if}
     {/if}
 </div>
 

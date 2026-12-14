@@ -5,20 +5,28 @@
      webhook, under the line on keeping the URL private. A community has no webhooks. Changing bots
      needs the bot rights there (canManageBots), webhooks the group's (canRegisterWebhook). The
      client holds a chat's bots and webhooks only while it's selected (a channel's bots while its
-     community is): until then the page says to open it, rather than show another's. -->
+     community is): until then the page says to open it, rather than show another's. While their
+     details load, a spinner shows in place of a list, or an error with Retry if they didn't
+     (botsPageState). -->
 <script lang="ts">
     import {
         botState,
+        chatIdentifiersEqual,
         hydrateBots,
         selectedChatBotsStore,
+        selectedChatDetailsFailedStore,
         selectedChatWebhooksStore,
         selectedCommunityBotsStore,
+        selectedCommunityDetailsFailedStore,
+        selectedServerChatStore,
+        selectedServerCommunityStore,
         type BotInstallationLocation,
         type MultiUserChat,
         type OpenChat,
     } from "@client";
     import { copyText } from "@openchat/ui/src/lib/clipboard";
     import ListSectionLabel from "@openchat/ui/src/lib/components/ListSectionLabel.svelte";
+    import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import AnchoredMenu from "@openchat/ui/src/native/AnchoredMenu.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
@@ -28,8 +36,11 @@
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import type { ScreenContext } from "../app/screens";
+    import DetailsFailed from "../communitySettings/DetailsFailed.svelte";
+    import { detailsState } from "../communitySettings/communitySettings.adapter";
     import {
         botRows,
+        botsPageState,
         removeBotKey,
         removeBotWithUndo,
         sentenceCase,
@@ -55,10 +66,28 @@
 
     const client = getContext<OpenChat>("client");
 
-    const installed = $derived(
-        hydrateBots(
-            location.kind === "community" ? $selectedCommunityBotsStore : $selectedChatBotsStore,
-            botState.externalBots,
+    const granted = $derived(
+        location.kind === "community" ? $selectedCommunityBotsStore : $selectedChatBotsStore,
+    );
+    const installed = $derived(hydrateBots(granted, botState.externalBots));
+    const lists = $derived(
+        botsPageState(
+            location.kind === "community"
+                ? detailsState(
+                      botsHere,
+                      $selectedServerCommunityStore?.communityId.communityId ===
+                          location.communityId,
+                      $selectedCommunityDetailsFailedStore,
+                  )
+                : undefined,
+            chat === undefined
+                ? undefined
+                : detailsState(
+                      webhooksHere,
+                      chatIdentifiersEqual($selectedServerChatStore?.chatId, chat.id),
+                      $selectedChatDetailsFailedStore,
+                  ),
+            granted.size === 0 || botState.externalBots.size > 0,
         ),
     );
     const bots = $derived(
@@ -143,13 +172,17 @@
     }
 </script>
 
+{#snippet loading()}
+    <div class="loading"><Spinner /></div>
+{/snippet}
+
 <div class="page">
     <NativePageHeader {title} onBack={context.back} />
 
     <div class="body">
         <section>
             <ListSectionLabel label={$_("native.botsSettings.bots")} />
-            {#if !botsHere}
+            {#if lists.bots === "not_selected"}
                 <p class="help">
                     {$_(
                         chat === undefined
@@ -157,6 +190,15 @@
                             : "native.botsSettings.openChat",
                     )}
                 </p>
+            {:else if lists.bots === "failed"}
+                <DetailsFailed
+                    onRetry={() =>
+                        location.kind === "community"
+                            ? client.retryCommunityDetails()
+                            : client.retryChatDetails()}
+                />
+            {:else if lists.bots === "loading"}
+                {@render loading()}
             {:else}
                 <SettingsGroup>
                     {#each bots as row (row.id)}
@@ -205,56 +247,62 @@
             {/if}
         </section>
 
-        {#if chat !== undefined && canManageWebhooks}
+        {#if chat !== undefined && canManageWebhooks && lists.webhooks !== undefined}
             {@const chatId = chat.id}
             <section>
                 <ListSectionLabel label={$_("bots.member.webhooks")} />
-                <SettingsGroup>
-                    {#each webhooks as hook (hook.id)}
-                        <div class="settings-row row">
-                            <button
-                                type="button"
-                                class="open"
-                                onclick={() =>
-                                    context.push({ kind: "webhook", chatId, webhookId: hook.id })}
-                            >
-                                <span class="text">
-                                    <span class="name">{hook.name}</span>
-                                    <span class="sub url">{urls.get(hook.id) || "…"}</span>
-                                </span>
-                            </button>
-                            <button
-                                type="button"
-                                class="more"
-                                aria-label={$_("native.botsSettings.copyUrl", {
-                                    values: { name: hook.name },
-                                })}
-                                disabled={!urls.get(hook.id)}
-                                onclick={() => copy(hook.id)}
-                            >
-                                <span class="copy-icon" aria-hidden="true"></span>
-                            </button>
-                        </div>
-                    {:else}
-                        <p class="none">{$_("native.botsSettings.noWebhooks")}</p>
-                    {/each}
-                    <button
-                        type="button"
-                        class="settings-row row add"
-                        onclick={() =>
-                            context.push({ kind: "webhook", chatId, webhookId: undefined })}
-                    >
-                        <span class="add-icon" aria-hidden="true"></span>
-                        <span class="name">{$_("native.botsSettings.addWebhook")}</span>
-                    </button>
-                </SettingsGroup>
-                <p class="help">
-                    {$_(
-                        chat.kind === "channel"
-                            ? "native.botsSettings.webhooksHelpChannel"
-                            : "native.botsSettings.webhooksHelpGroup",
-                    )}
-                </p>
+                {#if lists.webhooks === "failed"}
+                    <DetailsFailed onRetry={() => client.retryChatDetails()} />
+                {:else if lists.webhooks === "loading"}
+                    {@render loading()}
+                {:else}
+                    <SettingsGroup>
+                        {#each webhooks as hook (hook.id)}
+                            <div class="settings-row row">
+                                <button
+                                    type="button"
+                                    class="open"
+                                    onclick={() =>
+                                        context.push({ kind: "webhook", chatId, webhookId: hook.id })}
+                                >
+                                    <span class="text">
+                                        <span class="name">{hook.name}</span>
+                                        <span class="sub url">{urls.get(hook.id) || "…"}</span>
+                                    </span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="more"
+                                    aria-label={$_("native.botsSettings.copyUrl", {
+                                        values: { name: hook.name },
+                                    })}
+                                    disabled={!urls.get(hook.id)}
+                                    onclick={() => copy(hook.id)}
+                                >
+                                    <span class="copy-icon" aria-hidden="true"></span>
+                                </button>
+                            </div>
+                        {:else}
+                            <p class="none">{$_("native.botsSettings.noWebhooks")}</p>
+                        {/each}
+                        <button
+                            type="button"
+                            class="settings-row row add"
+                            onclick={() =>
+                                context.push({ kind: "webhook", chatId, webhookId: undefined })}
+                        >
+                            <span class="add-icon" aria-hidden="true"></span>
+                            <span class="name">{$_("native.botsSettings.addWebhook")}</span>
+                        </button>
+                    </SettingsGroup>
+                    <p class="help">
+                        {$_(
+                            chat.kind === "channel"
+                                ? "native.botsSettings.webhooksHelpChannel"
+                                : "native.botsSettings.webhooksHelpGroup",
+                        )}
+                    </p>
+                {/if}
             </section>
         {/if}
     </div>
@@ -410,6 +458,12 @@
             content: "";
             @include icon(plus, 18px, var(--accent-bright));
         }
+    }
+
+    .loading {
+        display: flex;
+        justify-content: center;
+        padding: 28px 0;
     }
 
     .none {
