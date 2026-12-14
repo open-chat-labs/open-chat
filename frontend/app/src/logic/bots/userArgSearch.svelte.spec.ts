@@ -37,12 +37,12 @@ describe("who a bot command's user argument can be", () => {
 
     // Invariant 2 (#11047), where more groups match than the list has room for
     test("isn't crowded out by user groups", () => {
-        const groups = Array.from(
-            { length: 300 },
-            (_, id) => ({ kind: "user_group", id, name: `al${id}` }) as UserOrUserGroup,
-        );
+        const lookup: Record<string, UserOrUserGroup> = { alice: user("alice") };
+        for (let id = 0; id < 300; id++) {
+            lookup[id] = { kind: "user_group", id, name: `al${id}` } as UserOrUserGroup;
+        }
         const search = new UserArgSearch({
-            getUserLookupForMentions: () => ({ ...groups, alice: user("alice") }),
+            getUserLookupForMentions: () => lookup,
             findMembersToMention: async () => {},
         });
         search.type(0, "al");
