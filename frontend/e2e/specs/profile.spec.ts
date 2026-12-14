@@ -2,6 +2,7 @@ import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
 import { expectMessage, sendText } from "../fixtures/messages";
 import { chatBalance, fundChat } from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
+import { poll, postPoll } from "../fixtures/polls";
 import { openDirectChat, openGroup } from "../fixtures/routes";
 import { userIdOf, type User } from "../fixtures/users";
 
@@ -236,4 +237,34 @@ test("your own profile card leads to your settings, where the language picked is
             ? a.page.getByRole("button", { name: "Portefeuille" })
             : a.page.getByRole("tab", { name: "Vous" }),
     ).toBeVisible();
+});
+
+// #10794 invariant 2: the library's text follows the font size setting
+test("a larger font size makes a poll's question larger", async ({ users }) => {
+    // their own person: the setting is kept in their browser
+    const a = await users.signedIn("a");
+    const { page } = a;
+    const groupId = await createPrivateGroup(a, unique("Font size"), []);
+    const question = unique("Can you read this?");
+    await postPoll(a, groupId, question, ["Yes", "No"]);
+    const fontSize = async () => {
+        await openGroup(a, groupId);
+        return poll(a, question)
+            .getByText(question, { exact: true })
+            .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    };
+    const before = await fontSize();
+
+    await page.goto("/");
+    if (a.tree === "desktop") {
+        await page.getByRole("button", { name: new RegExp(`@${a.username}$`) }).click();
+        await page.getByRole("button", { name: "Appearance", exact: true }).click();
+        await page.getByRole("button", { name: /Larger$/ }).click();
+    } else {
+        await page.getByRole("tab", { name: "You" }).click();
+        await page.getByRole("button", { name: /^Appearance/ }).click();
+        await page.getByRole("tab", { name: "Larger" }).click();
+    }
+
+    expect(await fontSize()).toBeGreaterThan(before);
 });

@@ -211,7 +211,7 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:432",
             "components_mobile/home/user_profile/Appearance.svelte:106",
         ],
-        ...both({ untested: "not yet" }),
+        ...both("a larger font size makes a poll's question larger"),
     },
     {
         id: "profile-language",
