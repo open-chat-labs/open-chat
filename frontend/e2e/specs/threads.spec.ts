@@ -52,6 +52,17 @@ function threadRow(user: User, root: string) {
         .filter({ hasText: /\d repl(y|ies)/ });
 }
 
+/**
+ * Opens the list of threads once it has `row`: until a thread just followed has synced, a page with
+ * no others goes back to the chats.
+ */
+async function openThreadList(user: User, row: ReturnType<typeof threadRow>) {
+    await expect(async () => {
+        await user.page.goto("/chats?threads");
+        await expect(row).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
+}
+
 test("a thread is marked read, then unfollowed, from its row in the list of threads", async ({
     pair,
 }) => {
@@ -71,9 +82,8 @@ test("a thread is marked read, then unfollowed, from its row in the list of thre
     await expect(a.page.getByText(mine)).toBeVisible();
 
     // an answer arrives while the list is showing
-    await b.page.goto("/chats?threads");
     const row = threadRow(b, root);
-    await expect(row).toBeVisible();
+    await openThreadList(b, row);
     await sendInThread(a, unique("an answer"));
     await expect(row).toContainText("1 new");
 
@@ -111,9 +121,8 @@ test("a thread whose unfollow doesn't get through stays in the list of threads, 
         ).toBeVisible();
     }
 
-    await b.page.goto("/chats?threads");
     const [kept, dropped] = roots.map((root) => threadRow(b, root));
-    await expect(kept).toBeVisible();
+    await openThreadList(b, kept);
     await expect(dropped).toBeVisible();
     const unfollow = async () => {
         await dropped.click({ button: "right" });
