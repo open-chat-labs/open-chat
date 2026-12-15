@@ -12,7 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- A user whose join of a channel got them into its community but not the channel has the community in their canister, and `join_channel` returns `JoinedCommunityNotChannel`. Release before the communities ([#PR](https://github.com/open-chat-labs/open-chat/pull/PR))
+- A user whose join of a channel got them into its community but not the channel has the community in their canister, and `join_channel` returns `JoinedCommunityNotChannel`. Release before the communities ([#11132](https://github.com/open-chat-labs/open-chat/pull/11132))
 
 ## [[2.0.2256](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2256-local_user_index)] - 2026-12-10
 
