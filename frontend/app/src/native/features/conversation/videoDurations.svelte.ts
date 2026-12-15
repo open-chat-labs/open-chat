@@ -1,11 +1,14 @@
 import { SvelteMap } from "svelte/reactivity";
 
-// The lengths of the phone's videos the attach panel shows (06: each video tile with its length),
-// which the plugin doesn't list: each read from the file itself (its metadata), a few at a time in
+// The lengths of the phone's videos the attach panel shows (06: each video tile with its length):
+// as the plugin lists them where it does (iOS), else each read from the file itself (its metadata), a few at a time in
 // the order shown, so a hundred don't load at once as the panel opens. Kept once read (`known`, the
 // next time the panel opens); one that can't be read isn't tried again while the panel's open.
 
 /** Reads a video's length in seconds (undefined where it can't), stopping on `signal`. */
+/** A video to know the length of: where to read it, or its length where that's known already. */
+export type WantedVideo = { id: string; url: string } | { id: string; seconds: number };
+
 export type ReadDuration = (url: string, signal: AbortSignal) => Promise<number | undefined>;
 
 /** How many are read at once. */
@@ -36,12 +39,16 @@ export class VideoDurations {
         return this.#seconds.get(id);
     }
 
-    /** Reads the lengths of these (in this order), those asked for before skipped. */
-    want(videos: readonly { id: string; url: string }[]): void {
+    /**
+     * Reads the lengths of these (in this order), those asked for before skipped. One listed with
+     * its length (`seconds`) isn't read.
+     */
+    want(videos: readonly WantedVideo[]): void {
         for (const video of videos) {
             if (this.#asked.has(video.id) || this.#seconds.has(video.id)) continue;
             this.#asked.add(video.id);
-            this.#queue.push(video);
+            if ("seconds" in video) this.#seconds.set(video.id, video.seconds);
+            else this.#queue.push(video);
         }
         this.#next();
     }

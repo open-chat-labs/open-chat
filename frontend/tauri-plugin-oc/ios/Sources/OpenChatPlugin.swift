@@ -375,6 +375,10 @@ class OpenChatPlugin: Plugin {
         try recentMedia.handleExport(invoke)
     }
 
+    @objc func saveMedia(_ invoke: Invoke) throws {
+        try recentMedia.handleSave(invoke) { [weak self] in self?.manager.viewController }
+    }
+
     // Dynamic Type as a factor of the default text size: how far the body style scales 17pt (its
     // size at the default category). WKWebView doesn't scale the page's text itself.
     @objc func getFontScale(_ invoke: Invoke) {

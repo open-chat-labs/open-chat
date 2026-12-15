@@ -2432,7 +2432,11 @@
                 "by": "Angeheftet von {name}",
                 "byYou": "Von Ihnen angeheftet"
             },
-            "latestCall": "Zur neuesten Nachricht. Ein Anruf läuft"
+            "latestCall": "Zur neuesten Nachricht. Ein Anruf läuft",
+            "save": {
+                "saved": "Gespeichert",
+                "failed": "Speichern fehlgeschlagen"
+            }
         },
         "start": {
             "welcome": {

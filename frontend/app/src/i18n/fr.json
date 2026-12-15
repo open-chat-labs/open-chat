@@ -2432,7 +2432,11 @@
                 "by": "Épinglé par {name}",
                 "byYou": "Épinglé par vous"
             },
-            "latestCall": "Aller au dernier message. Un appel est en cours"
+            "latestCall": "Aller au dernier message. Un appel est en cours",
+            "save": {
+                "saved": "Enregistré",
+                "failed": "Impossible d'enregistrer"
+            }
         },
         "start": {
             "welcome": {

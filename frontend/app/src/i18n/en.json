@@ -2327,7 +2327,11 @@
                 "by": "Pinned by {name}",
                 "byYou": "Pinned by you"
             },
-            "latestCall": "Go to latest message. A call is in progress"
+            "latestCall": "Go to latest message. A call is in progress",
+            "save": {
+                "saved": "Saved",
+                "failed": "Couldn't save it"
+            }
         },
         "start": {
             "welcome": {

@@ -2432,7 +2432,11 @@
                 "by": "Przypięte przez {name}",
                 "byYou": "Przypięte przez Ciebie"
             },
-            "latestCall": "Przejdź do ostatniej wiadomości. Trwa rozmowa"
+            "latestCall": "Przejdź do ostatniej wiadomości. Trwa rozmowa",
+            "save": {
+                "saved": "Zapisano",
+                "failed": "Nie udało się zapisać"
+            }
         },
         "start": {
             "welcome": {
