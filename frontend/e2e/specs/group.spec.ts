@@ -399,6 +399,45 @@ test("a group made in the app reaches the person invited to it", async ({ pair }
     await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toContainText(name);
 });
 
+// #10906: on a phone, New group opened while the app is still starting stays open once the chats
+// are in and "/" has gone on to the chat list. The chats are kept from loading until it's open:
+// the device's copy of them is deleted, and their first load from the user's canister held
+test("New group opened while the app is starting stays open once the chats are in @mobile-only", async ({
+    users,
+    pair,
+}) => {
+    const { nameB } = pair;
+    const owner = await users.signedIn("owner");
+    const cached = await owner.page.evaluate(async () =>
+        (await indexedDB.databases())
+            .map((db) => db.name)
+            .filter((name) => name?.startsWith("openchat_db_")),
+    );
+    await owner.page.addInitScript((names) => {
+        for (const name of names) if (name !== undefined) indexedDB.deleteDatabase(name);
+    }, cached);
+    let releaseChats!: () => void;
+    const chatsReleased = new Promise<void>((resolve) => (releaseChats = resolve));
+    await owner.context.route("**/canister/**", async (route) => {
+        if (route.request().postDataBuffer()?.includes("initial_state")) await chatsReleased;
+        await route.continue();
+    });
+
+    await owner.page.goto("/");
+    await owner.page.getByRole("button", { name: "Chats options" }).click();
+    await owner.page.getByRole("menuitem", { name: "New group" }).click();
+    const search = owner.page.getByPlaceholder("Search name or @username");
+    await expect(search).toBeVisible();
+    await expect(owner.page).toHaveURL(/\/$/);
+
+    releaseChats();
+    await expect(owner.page).toHaveURL(/\/chats$/);
+    await search.fill(nameB);
+    await owner.page.getByText(nameB).first().click();
+    await owner.page.getByRole("button", { name: "Next" }).click();
+    await expect(owner.page.getByPlaceholder("Group name")).toBeVisible();
+});
+
 test("an invite its sender cancels is gone", async ({ pair }) => {
     const { a, b, idB, nameB } = pair;
     const groupId = await createPrivateGroup(a, unique("uninvited"), [idB]);

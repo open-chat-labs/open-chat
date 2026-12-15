@@ -132,7 +132,8 @@ test("someone who buys Diamond with ICP becomes a Diamond member @desktop-only",
     await buyer.page.getByRole("button", { name: /^Diamond/ }).click();
 
     await buyer.page.getByRole("button", { name: "Upgrade to Diamond" }).click();
-    await buyer.page.getByRole("button", { name: /One month/ }).click();
+    // once the wallet's ICP is in: until then the plan says how much more it needs, and does nothing
+    await buyer.page.getByRole("button", { name: /^One month Until/ }).click();
     await buyer.page.getByRole("button", { name: /^Confirm 1 month membership/ }).click();
 
     await expect(buyer.page.getByText(/^Diamond until/).first()).toBeVisible();
