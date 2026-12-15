@@ -181,3 +181,43 @@ test("joining a private community from its locked channel shows that channel's m
     await b.page.getByRole("button", { name: "Join community", exact: true }).last().click();
     await expectMessage(b, text);
 });
+
+// #11126: joining a channel of a community the joiner isn't in joins the community first; when the
+// channel's own gate then refuses them, they're in the community all the same, and told why the
+// channel refused them
+test("a channel whose gate refuses someone joining its community from it leaves them in the community", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    // their own person, holding nothing yet
+    const joiner = await users.signedIn("joiner");
+    const { page } = joiner;
+    const name = unique("open door");
+    const channel = `held-${Date.now().toString(36)}`;
+    const communityId = await createCommunity(owner, name);
+    const channelId = await createChannel(owner, communityId, channel, {
+        gateConfig: { gate: balanceGate(2), expiry: undefined },
+    });
+    const joinCommunity = page.getByRole("button", { name: "Join community", exact: true });
+
+    await page.goto(`/community/${communityId}`);
+    await expect(joinCommunity.first()).toBeVisible();
+
+    await page.goto(`/community/${communityId}/channel/${channelId}`);
+    const bar =
+        joiner.tree === "desktop"
+            ? page.getByRole("region", { name: new RegExp(`^Previewing ${name}`) })
+            : page;
+    await bar.getByRole("button", { name: "Review and join", exact: true }).click();
+    // the channel's refusal, its requirement marked
+    const refused = page.getByRole("dialog", {
+        name: joiner.tree === "desktop" ? "Join channel" : `Join ${channel}`,
+    });
+    await expect(refused.getByText("Not met when you tried to join")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // in the community, from the backend's say too: nothing offers to join it any more
+    await page.goto(`/community/${communityId}`);
+    await expect(page.getByRole("button", { name: /^#?\s*general\b/ }).first()).toBeVisible();
+    await expect(joinCommunity).toHaveCount(0);
+});

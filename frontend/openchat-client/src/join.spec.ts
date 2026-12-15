@@ -287,6 +287,55 @@ describe("joining a group or community", () => {
         expect(kinds()).toEqual(["approveAccessGatePayment", "joinGroup"]);
     });
 
+    // #11126: a channel's join that got the user into only its community spent the approval for
+    // the community's gate, so it no longer stands: trying again approves again. Going back no
+    // longer leads to where the community's preview was opened from
+    test("a channel's join that gets the user into only its community uses the community's approvals", async () => {
+        const c = {
+            ...group(ROLE_NONE, paymentGate),
+            kind: "channel",
+            id: { kind: "channel", communityId: communityId.communityId, channelId: 1 },
+            level: "channel",
+        } as unknown as ChannelSummary;
+        vi.mocked(WorkerAgent.prototype.send).mockImplementation(((req: WorkerRequest) => {
+            sent.push(req);
+            switch (req.kind) {
+                case "approveAccessGatePayment":
+                    return Promise.resolve({ kind: "success" });
+                case "joinGroup":
+                    return Promise.resolve({
+                        kind: "joined_community_not_channel",
+                        community: community(ROLE_MEMBER),
+                        channelFailure: { kind: "gate_check_failed", reason: "not_diamond" },
+                    });
+                default:
+                    return new Promise(() => {});
+            }
+        }) as never);
+        const gateCheck = {
+            credentials: [],
+            paymentApprovals: new Map([[ledger, { amount: 100_000n, approvalFee: 10_000n }]]),
+            compositeGateIndex: undefined,
+        };
+        const kinds = () =>
+            sent
+                .splice(0)
+                .map((r) => r.kind)
+                .filter((k) => k === "approveAccessGatePayment" || k === "joinGroup");
+        client.setCommunityPreviewOrigin(communityId.communityId, "/communities?q=cats");
+
+        try {
+            expect((await client.joinGroup(c, gateCheck)).kind).toBe("gate_check_failed");
+            expect(kinds()).toEqual(["approveAccessGatePayment", "joinGroup"]);
+            expect(communityPreviewOriginStore.value).toBeUndefined();
+
+            await client.joinGroup(c, gateCheck);
+            expect(kinds()).toEqual(["approveAccessGatePayment", "joinGroup"]);
+        } finally {
+            localUpdates.clearAll();
+        }
+    });
+
     // an approval replaces the allowance on its ledger: after approving another amount (another
     // branch of an "any" gate, the community alone), the first one doesn't stand any more
     test("an approval of another amount on the same ledger replaces the one standing", async () => {
