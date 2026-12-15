@@ -307,7 +307,7 @@ impl Channel {
                 .followed_threads
                 .iter()
                 .rev()
-                .filter_map(|(i, _)| self.chat.events.thread_details(i))
+                .filter_map(|(i, _)| self.chat.events.thread_details(i, m.user_id()))
                 .take(MAX_THREADS_IN_SUMMARY)
                 .collect(),
             rules_accepted: m
@@ -399,7 +399,7 @@ impl Channel {
             latest_threads: m
                 .followed_threads
                 .updated_since(since)
-                .filter_map(|(i, _)| self.chat.events.thread_details(i))
+                .filter_map(|(i, _)| self.chat.events.thread_details(i, m.user_id()))
                 .take(MAX_THREADS_IN_SUMMARY)
                 .collect(),
             unfollowed_threads: m.unfollowed_threads.updated_since(since).map(|(i, _)| *i).collect(),

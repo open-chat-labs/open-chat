@@ -1,6 +1,7 @@
 import {
     allChatsStore,
     chatsInitialisedStore,
+    latestUnreadableReply,
     messagesRead,
     selectedChatIdStore,
     selectedThreadIdStore,
@@ -79,7 +80,7 @@ export function notificationContexts(
             contexts.push({
                 id: notificationIdOf(chat.id, threadIndex),
                 latestMessageIndex: thread.latestMessageIndex,
-                unread: unreadInThread(chat, threadIndex, thread.latestMessageIndex),
+                unread: unreadInThread(chat, threadIndex, latestUnreadableReply(thread)),
             });
         }
     }

@@ -151,7 +151,7 @@ function createUser(userId: string, username: string): UserSummary {
 }
 
 describe("thread utils", () => {
-    test("merge unconfirmed thread message into summary", () => {
+    function addUnconfirmedReply(sender: string) {
         localUpdates.clearAll();
         localUpdates.addUnconfirmed(
             { chatId: { kind: "group_chat", groupId: "abc" }, threadRootMessageIndex: 1 },
@@ -162,7 +162,7 @@ describe("thread utils", () => {
                     kind: "message",
                     messageId: BigInt(0),
                     messageIndex: 5,
-                    sender: "",
+                    sender,
                     content: { kind: "placeholder_content" },
                     reactions: [],
                     tips: {},
@@ -175,10 +175,37 @@ describe("thread utils", () => {
                 },
             },
         );
+    }
+
+    function groupChatWithMyLatestReplies(myLatestReplies: number): GroupChatSummary {
+        const thread = { ...defaultGroupChat.membership.latestThreads[0], myLatestReplies };
+        return {
+            ...defaultGroupChat,
+            membership: { ...defaultGroupChat.membership, latestThreads: [thread] },
+        };
+    }
+
+    test("merge unconfirmed thread message into summary", () => {
+        addUnconfirmedReply("me");
         const chat = { ...defaultGroupChat };
-        mergeUnconfirmedThreadsIntoSummary(chat);
+        mergeUnconfirmedThreadsIntoSummary(chat, "me");
         expect(chat.membership.latestThreads[0].latestEventIndex).toEqual(4);
         expect(chat.membership.latestThreads[0].latestMessageIndex).toEqual(5);
+    });
+
+    test("my own unconfirmed reply keeps the count of my latest replies", () => {
+        addUnconfirmedReply("me");
+        const chat = groupChatWithMyLatestReplies(2);
+        mergeUnconfirmedThreadsIntoSummary(chat, "me");
+        expect(chat.membership.latestThreads[0].myLatestReplies).toEqual(2);
+    });
+
+    // Another person's reply is never left out of the unread count because of the user's own
+    test("someone else's unconfirmed reply ends the run of my latest replies", () => {
+        addUnconfirmedReply("them");
+        const chat = groupChatWithMyLatestReplies(2);
+        mergeUnconfirmedThreadsIntoSummary(chat, "me");
+        expect(chat.membership.latestThreads[0].myLatestReplies).toEqual(0);
     });
 });
 

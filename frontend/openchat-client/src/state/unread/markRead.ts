@@ -5,6 +5,7 @@ import {
     chatIdentifierToString,
     emptyUnreadCounts,
     latestMessageExpired,
+    latestUnreadableReply,
     mergeUnreadCounts,
     type ChatIdentifier,
     type ChatSummary,
@@ -357,7 +358,7 @@ export class MessageReadTracker {
         return threads
             .map<number>((thread) => {
                 return this.threadReadUpTo(chatId, thread.threadRootMessageIndex) <
-                    thread.latestMessageIndex
+                    latestUnreadableReply(thread)
                     ? 1
                     : 0;
             })

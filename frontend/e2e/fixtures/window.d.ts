@@ -44,6 +44,9 @@ declare global {
                 ): Promise<{ kind: string }>;
                 setSelectedChat(chatId: GroupId, ...rest: unknown[]): Promise<void>;
                 isPreviewing(chatId: GroupId): boolean;
+                lookupChatSummary(
+                    chatId: GroupId,
+                ): { membership?: { latestThreads?: unknown[] } } | undefined;
                 reportedMessages(userId: string | undefined): Promise<string>;
                 registerWebhook(
                     chatId: GroupId,

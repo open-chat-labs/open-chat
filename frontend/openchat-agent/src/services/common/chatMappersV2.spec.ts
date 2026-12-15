@@ -12,6 +12,7 @@ import type {
     MiniAppStatus as TMiniAppStatus,
 } from "../../typebox";
 import { MessageContent as MessageContentSchema } from "../../typebox";
+import { mergeThreads } from "../../utils/chat";
 import { typeboxValidate } from "../../utils/typebox";
 import {
     addressToIcrcAccount,
@@ -28,6 +29,7 @@ import {
     pendingCryptoTransfer,
     reportReason,
     sendMessageSuccess,
+    threadSyncDetails,
     transferFrom,
 } from "./chatMappersV2";
 
@@ -470,5 +472,32 @@ describe("report reasons", () => {
             "scam",
             "threat",
         ]);
+    });
+});
+
+describe("a thread's update", () => {
+    // #11127: another person's reply is never left out of the unread count because of an old count
+    // of the user's own latest replies. The canister leaves the count out when it's 0.
+    test("without a count of my latest replies resets the one the thread had", () => {
+        const current = {
+            threadRootMessageIndex: 1,
+            lastUpdated: 1n,
+            latestEventIndex: 3,
+            latestMessageIndex: 3,
+            myLatestReplies: 2,
+        };
+        const update = threadSyncDetails({
+            root_message_index: 1,
+            latest_event: 4,
+            latest_message: 4,
+            last_updated: 2n,
+        });
+        const { latestThreads } = mergeThreads(
+            { latestThreads: [current], unlistedThreadsRead: {} },
+            [update],
+            [],
+            {},
+        );
+        expect(latestThreads[0].myLatestReplies).toEqual(0);
     });
 });

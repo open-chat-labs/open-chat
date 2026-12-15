@@ -296,7 +296,12 @@ impl ChatEvents {
         self.threads.keys().copied()
     }
 
-    pub fn thread_details(&self, thread_root_message_index: &MessageIndex) -> Option<GroupCanisterThreadDetails> {
+    // The thread's details for the summary of `my_user_id`
+    pub fn thread_details(
+        &self,
+        thread_root_message_index: &MessageIndex,
+        my_user_id: UserId,
+    ) -> Option<GroupCanisterThreadDetails> {
         self.threads
             .get(thread_root_message_index)
             .map(|t| GroupCanisterThreadDetails {
@@ -304,6 +309,7 @@ impl ChatEvents {
                 latest_event: t.latest_event_index().unwrap_or_default(),
                 latest_message: t.latest_message_index().unwrap_or_default(),
                 last_updated: t.latest_event_timestamp().unwrap_or_default(),
+                my_latest_replies: t.latest_messages_sent_by(my_user_id),
             })
     }
 
@@ -4026,6 +4032,46 @@ mod tests {
         assert_eq!(result.thread.map(|t| t.root_message_index), Some(root_message_index));
         assert!(!events.threads.contains_key(&root_message_index));
         assert!(events.threads.contains_key(&other_root_message_index));
+    }
+
+    // Pins that a thread whose unread replies are all the member's own doesn't count as unread, and
+    // that another person's reply always does: the summary counts only the member's own replies at
+    // the end of the thread, stopping at anyone else's
+    #[test]
+    fn thread_details_count_only_my_replies_after_the_latest_reply_from_anyone_else() {
+        let (mut events, _, _) = setup_events();
+        let me: UserId = Principal::from_slice(&[20]).into();
+        let other: UserId = Principal::from_slice(&[21]).into();
+        let root = push_message(&mut events, other, 10, file_content(1));
+        let reply = |events: &mut ChatEvents, sender, message_id| {
+            push_message_in_thread(events, sender, Some(root), message_id, file_content(message_id));
+        };
+
+        reply(&mut events, me, 11);
+        reply(&mut events, other, 12);
+        reply(&mut events, me, 13);
+        reply(&mut events, me, 14);
+        let details = events.thread_details(&root, me).unwrap();
+        assert_eq!(u32::from(details.latest_message), 3);
+        assert_eq!(details.my_latest_replies, 2);
+        // The thread is the other person's, none of whose latest replies are their own
+        assert_eq!(events.thread_details(&root, other).unwrap().my_latest_replies, 0);
+
+        reply(&mut events, other, 15);
+        assert_eq!(events.thread_details(&root, me).unwrap().my_latest_replies, 0);
+        assert_eq!(events.thread_details(&root, other).unwrap().my_latest_replies, 1);
+    }
+
+    #[test]
+    fn thread_details_count_every_reply_when_all_are_mine() {
+        let (mut events, _, _) = setup_events();
+        let me: UserId = Principal::from_slice(&[20]).into();
+        let root = push_message(&mut events, me, 10, file_content(1));
+        for message_id in 11..=13 {
+            push_message_in_thread(&mut events, me, Some(root), message_id, file_content(message_id));
+        }
+
+        assert_eq!(events.thread_details(&root, me).unwrap().my_latest_replies, 3);
     }
 
     fn file_content(blob_id: u128) -> MessageContentInternal {

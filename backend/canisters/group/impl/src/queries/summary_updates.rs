@@ -60,7 +60,7 @@ fn summary_updates_impl(updates_since: TimestampMillis, on_behalf_of: Option<Pri
         latest_threads: member
             .followed_threads
             .updated_since(updates_since)
-            .filter_map(|(i, _)| state.data.chat.events.thread_details(i))
+            .filter_map(|(i, _)| state.data.chat.events.thread_details(i, member.user_id()))
             .take(MAX_THREADS_IN_SUMMARY)
             .collect(),
         unfollowed_threads: member
