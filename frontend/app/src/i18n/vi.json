@@ -178,10 +178,18 @@
         "delete": "Xóa",
         "deleteFailed": "Rất tiếc, chúng tôi không thể xóa địa chỉ này",
         "empty": "Bạn chưa lưu địa chỉ nào. Bạn có thể chọn các địa chỉ đã lưu khi gửi token từ ví của mình.",
+        "invalidAddress": "Đây không phải là địa chỉ ICRC-1, ICP, Bitcoin, Ethereum hay Solana",
         "name": "Tên",
         "namePlaceholder": "Nhập tên cho địa chỉ này",
         "nameTaken": "Bạn đã có một địa chỉ được lưu với tên này",
         "noneForToken": "Không địa chỉ đã lưu nào có thể nhận {token}",
+        "network": {
+            "btc": "Địa chỉ Bitcoin",
+            "eth": "Địa chỉ Ethereum",
+            "icp": "Mã định danh tài khoản ICP",
+            "icrc": "Tài khoản ICRC-1",
+            "sol": "Địa chỉ Solana"
+        },
         "rename": "Đổi tên",
         "saveFailed": "Rất tiếc, chúng tôi không thể lưu địa chỉ này",
         "title": "Sổ địa chỉ"
@@ -193,6 +201,8 @@
     "andNMore": "và {n} khác",
     "appearance": "Ngoại quan",
     "apply": "Ứng dụng",
+    "chooseImage": "Chọn ảnh",
+    "cropImage": "Cắt ảnh",
     "appStore": {
         "chatNotAvailable": "Một nhóm mà bạn là thành viên không khả dụng trong phiên bản ứng dụng này",
         "communityNotAvailable": "Một cộng đồng mà bạn là thành viên không khả dụng trong phiên bản ứng dụng này",
@@ -685,7 +695,8 @@
             "updateGroupFailed": "Rất tiếc, chúng tôi không thể cập nhật nhóm người dùng",
             "userGroupNameLength": "Tên nhóm người dùng phải dài từ {min} đến {max} ký tự",
             "userGroupNameReserved": "“{name}” đã được dành riêng. Hãy chọn tên khác",
-            "userGroupNameTaken": "Rất tiếc, tên nhóm người dùng đã được sử dụng"
+            "userGroupNameTaken": "Rất tiếc, tên nhóm người dùng đã được sử dụng",
+            "userGroupTooManyMembers": "Một nhóm người dùng có tối đa {max} thành viên"
         },
         "explore": "Khám phá cộng đồng",
         "exploreMobile": "Khám phá",
@@ -805,6 +816,7 @@
         "sendSucceeded": "{symbol} của bạn đã được gửi thành công!",
         "sendTarget": "nhập địa chỉ để gửi đến",
         "sendToken": "Gửi {symbol}",
+        "sendToUserId": "Địa chỉ này là ID người dùng OpenChat chứ không phải ví của họ, nên mọi thứ gửi đến đó sẽ bị mất. Để gửi token cho họ, hãy gửi trong cuộc trò chuyện với họ hoặc hỏi họ địa chỉ ví.",
         "shortBalanceLabel": "sự cân bằng",
         "shortRemainingBalanceLabel": "số dư còn lại",
         "showZeroBalance": "Cho xem nhiều hơn",
@@ -1514,6 +1526,7 @@
             "alreadyLinked": "Xin lỗi nhưng có vẻ như Internet Identity đã được liên kết với tài khoản OpenChat",
             "identityNotFound": "Chúng tôi không thể tìm thấy nhà cung cấp được liên kết và do đó không thể tiếp tục quá trình hủy liên kết.",
             "link": "Rất tiếc, chúng tôi không thể liên kết Internet Identity với tài khoản OpenChat của bạn",
+            "limitReached": "Đã đạt giới hạn nhà cung cấp đăng nhập. Hãy hủy liên kết một nhà cung cấp trong Cài đặt cấu hình → Nhà cung cấp đăng nhập, rồi thử lại.",
             "login_approver": "Xin lỗi, chúng tôi không thể đăng nhập vào nhà cung cấp xác thực OpenChat hiện tại của bạn",
             "login_initiator": "Xin lỗi, chúng tôi không thể đăng nhập vào nhà cung cấp xác thực mới",
             "loginApprover": "Rất tiếc, chúng tôi không thể đăng nhập vào nhà cung cấp xác thực OpenChat hiện tại của bạn",
@@ -4002,6 +4015,8 @@
         "customProfileBackground": "Nền hồ sơ tùy chỉnh",
         "insufficientChit": "Tính năng này sử dụng {price} CHIT và hiện tại bạn chỉ có {balance}. Hãy tiếp tục thu thập nhé!",
         "paymentFailure": "Rất tiếc nhưng chúng tôi không thể chấp nhận thanh toán.",
+        "paid": "Đã thanh toán: giờ nó là của bạn.",
+        "pay": "Thanh toán",
         "popularEmojis": "Gói biểu tượng cảm xúc phổ biến",
         "priceMessage": "Bạn có muốn sử dụng {price} trong số dư CHIT hiện tại của mình là {balance} cho tính năng này không?",
         "priceTooltip": "{price} CHIT",
@@ -4061,6 +4076,7 @@
         "winner": "**{recipient}** đã thắng **{amount}** {token}"
     },
     "profile": {
+        "backgroundUpdateFailed": "Cập nhật nền hồ sơ không thành công",
         "block": "Khối",
         "card": {
             "diamond": "Diamond",
@@ -4102,6 +4118,7 @@
     },
     "promoteFailed": "Không thể thăng hạng lên {role}",
     "promoteTo": "Quảng cáo lên {role}",
+    "qrCodeLoadFailed": "Không thể tải mã QR",
     "proposal": {
         "action": "hoạt động",
         "additionalContent": "nội dung bổ sung",
@@ -4238,6 +4255,7 @@
     "recordAudioMessage": "Ghi lại tin nhắn âm thanh",
     "referralHeader": "Mời bạn bè / gia đình",
     "refresh": "Tải lại",
+    "regionLoadFailed": "Không thể tải phần này của OpenChat. Hãy kiểm tra kết nối rồi thử lại.",
     "register": {
         "agree": "Đồng ý",
         "bioTooLong": "Tiểu sử của bạn quá dài",
@@ -4548,11 +4566,14 @@
         "noQuotes": "Không có DEX nào cung cấp báo giá để hoán đổi {tokenIn}",
         "proceedWithSwap": "Việc hoán đổi chỉ được tiến hành nếu số tiền {tokenOut} nhận được ít nhất là 98% số tiền được báo giá. Bạn có muốn tiếp tục và thử hoán đổi không?",
         "progress": {
+            "approve": "Cho phép {dex} chuyển {tokenIn} từ ví của bạn",
             "done": "Hoán đổi hoàn tất",
             "error": "Lỗi hoán đổi - không có khoản tiền nào bị mất",
             "failed": "Hoán đổi không thành công - tỷ giá hối đoái đã thay đổi",
+            "init": "Đang khởi tạo hoán đổi",
             "insufficientFunds": "Hoán đổi không thành công - không đủ tiền",
             "swap": "Hướng dẫn {dex} thực hiện hoán đổi",
+            "unknown": "Không thể xác nhận hoán đổi đã hoàn tất hay chưa - hãy kiểm tra số dư trước khi thử lại",
             "withdraw": "Rút {amountOut} {tokenOut} từ {dex}"
         },
         "quote": "Trích dẫn",

@@ -47,6 +47,8 @@ const chunks: Chunk[] = [
     chunk("en.js", [`${root}/src/i18n/en.json`]),
     chunk("fr.js", [`${root}/src/i18n/fr.json`]),
     chunk("cn.js", [`${root}/src/i18n/cn.json`]),
+    chunk("ui-en.js", ["/repo/frontend/openchat-ui/src/lib/i18n/en.json"]),
+    chunk("ui-fr.js", ["/repo/frontend/openchat-ui/src/lib/i18n/fr.json"]),
 ];
 
 // What rollup.config.mjs passes for a web build
@@ -237,14 +239,14 @@ describe("the startup script in index.html", () => {
         expect(run(script)).toEqual(["/desktop.js", "/shared.js", "/deep.js", "/en.js"]);
     });
 
-    test("preloads the stored locale as well as the English fallback", () => {
+    test("preloads the stored locale, with @openchat/ui's, as well as the English fallback", () => {
         localStorage.setItem("openchat_locale", "fr");
-        expect(run().slice(-2)).toEqual(["/en.js", "/fr.js"]);
+        expect(run().slice(-3)).toEqual(["/en.js", "/fr.js", "/ui-fr.js"]);
     });
 
     test("falls back to the browser's language, ignoring its region", () => {
         vi.spyOn(navigator, "language", "get").mockReturnValue("fr-CA");
-        expect(run().slice(-2)).toEqual(["/en.js", "/fr.js"]);
+        expect(run().slice(-3)).toEqual(["/en.js", "/fr.js", "/ui-fr.js"]);
     });
 
     test("still preloads when localStorage is unavailable", () => {

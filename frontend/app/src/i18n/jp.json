@@ -178,10 +178,18 @@
         "delete": "削除",
         "deleteFailed": "申し訳ありませんが、このアドレスを削除できませんでした",
         "empty": "保存されたアドレスはまだありません。保存したアドレスは、ウォレットからトークンを送信するときに選択できます。",
+        "invalidAddress": "ICRC-1、ICP、Bitcoin、Ethereum、Solana のいずれのアドレスでもありません",
         "name": "名前",
         "namePlaceholder": "このアドレスの名前を入力してください",
         "nameTaken": "この名前で保存されたアドレスがすでにあります",
         "noneForToken": "保存したアドレスのどれも {token} を受け取れません",
+        "network": {
+            "btc": "Bitcoin アドレス",
+            "eth": "Ethereum アドレス",
+            "icp": "ICP アカウント識別子",
+            "icrc": "ICRC-1 アカウント",
+            "sol": "Solana アドレス"
+        },
         "rename": "名前を変更",
         "saveFailed": "申し訳ありませんが、このアドレスを保存できませんでした",
         "title": "アドレス帳"
@@ -193,6 +201,8 @@
     "andNMore": "、および{n} more",
     "appearance": "言語、テーマ",
     "apply": "申し込み",
+    "chooseImage": "画像を選択",
+    "cropImage": "画像を切り抜く",
     "appStore": {
         "chatNotAvailable": "あなたが参加しているグループは、このバージョンのアプリでは利用できません",
         "communityNotAvailable": "あなたが参加しているコミュニティは、このバージョンのアプリでは利用できません",
@@ -685,7 +695,8 @@
             "updateGroupFailed": "申し訳ありませんが、ユーザー グループを更新できませんでした",
             "userGroupNameLength": "ユーザーグループ名は {min}〜{max} 文字にしてください",
             "userGroupNameReserved": "「{name}」は予約されています。別の名前を選んでください",
-            "userGroupNameTaken": "申し訳ありませんが、ユーザー グループ名はすでに使用されています"
+            "userGroupNameTaken": "申し訳ありませんが、ユーザー グループ名はすでに使用されています",
+            "userGroupTooManyMembers": "ユーザーグループのメンバーは最大 {max} 人です"
         },
         "explore": "コミュニティを探索する",
         "exploreMobile": "探検",
@@ -805,6 +816,7 @@
         "sendSucceeded": "あなたの {symbol} は正常に送信されました!",
         "sendTarget": "送信先アドレスを入力",
         "sendToken": "{symbol}を送る",
+        "sendToUserId": "このアドレスは OpenChat ユーザーの ID で、ウォレットではありません。ここに送ったものは失われます。トークンを送るには、そのユーザーとのチャットで送るか、ウォレットアドレスを聞いてください。",
         "shortBalanceLabel": "残高",
         "shortRemainingBalanceLabel": "保たれているバランス",
         "showZeroBalance": "もっと見る",
@@ -1514,6 +1526,7 @@
             "alreadyLinked": "申し訳ありませんが、インターネットIDはすでにOpenChatアカウントにリンクされているようです",
             "identityNotFound": "リンクされたプロバイダーが見つからなかったため、リンク解除プロセスを続行できません。",
             "link": "申し訳ございませんが、インターネットIDをOpenChatアカウントにリンクできませんでした",
+            "limitReached": "サインインプロバイダーの上限に達しました。設定 → サインインプロバイダー でいずれかのリンクを解除してから、もう一度お試しください。",
             "login_approver": "申し訳ございませんが、現在のOpenChat認証プロバイダーにサインインできませんでした",
             "login_initiator": "申し訳ありませんが、新しい認証プロバイダーにサインインできませんでした",
             "loginApprover": "申し訳ございませんが、現在のOpenChat認証プロバイダーにサインインできませんでした",
@@ -4002,6 +4015,8 @@
         "customProfileBackground": "カスタムプロフィール背景",
         "insufficientChit": "この機能は{price}のCHITを使用しますが、現在お持ちのCHITは{balance}のみです。集め続けましょう！",
         "paymentFailure": "申し訳ございませんが、お支払いいただくことができませんでした。",
+        "paid": "支払い済み：あなたのものです。",
+        "pay": "支払う",
         "popularEmojis": "人気の絵文字パック",
         "priceMessage": "この機能のために、現在の CHIT 残高 {price} のうち {balance} を使用しますか?",
         "priceTooltip": "{price} チット",
@@ -4061,6 +4076,7 @@
         "winner": "**{recipient}** 勝った **{amount}** {token}"
     },
     "profile": {
+        "backgroundUpdateFailed": "プロフィール背景を更新できませんでした",
         "block": "ブロック",
         "card": {
             "diamond": "Diamond",
@@ -4102,6 +4118,7 @@
     },
     "promoteFailed": "{role} に昇格できません",
     "promoteTo": "{role} に昇格",
+    "qrCodeLoadFailed": "QR コードを読み込めません",
     "proposal": {
         "action": "アクション",
         "additionalContent": "追加コンテンツ",
@@ -4238,6 +4255,7 @@
     "recordAudioMessage": "音声メッセージを録音する",
     "referralHeader": "友達や家族を招待する",
     "refresh": "リフレッシュ",
+    "regionLoadFailed": "OpenChat のこの部分を読み込めませんでした。接続を確認してから、もう一度お試しください。",
     "register": {
         "agree": "同意する",
         "bioTooLong": "あなたの経歴は長すぎます",
@@ -4548,11 +4566,14 @@
         "noQuotes": "{tokenIn} をスワップするための見積もりを提供した DEX はありませんでした",
         "proceedWithSwap": "受け取る {tokenOut} の量が見積額の 98% 以上である場合にのみ、スワップが実行されます。スワップを試行しますか?",
         "progress": {
+            "approve": "{dex} がウォレットから {tokenIn} を転送することを承認",
             "done": "交換完了",
             "error": "スワップエラー - 資金は失われていません",
             "failed": "スワップに失敗しました - 為替レートが変更されました",
+            "init": "スワップを準備中",
             "insufficientFunds": "スワップ失敗 - 資金不足",
             "swap": "{dex} にスワップを実行するように指示します",
+            "unknown": "スワップが完了したか確認できませんでした - もう一度試す前に残高を確認してください",
             "withdraw": "{amountOut} {tokenOut} を {dex} から出金する"
         },
         "quote": "引用",

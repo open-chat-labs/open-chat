@@ -4,8 +4,8 @@ import { addMessages } from "svelte-i18n";
 
 type RawLookup = (key: string) => unknown;
 
-// @openchat/ui ships its English copy under the "ui." keys. Merged into svelte-i18n's English
-// dictionary, the app's other locales fall back to it until they are translated.
+// @openchat/ui ships its English copy under the "ui." keys, merged into svelte-i18n's English
+// dictionary. Its other locales are registered with the app's own (i18n.ts).
 export function addUiMessages(): void {
     addMessages("en", messages.en);
 }

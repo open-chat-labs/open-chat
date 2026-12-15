@@ -1,4 +1,5 @@
 import type { InterpolationValues, Level, MessageFormatter, ResourceKey } from "@client";
+import { loadMessages as loadUiMessages } from "@openchat/ui/src/lib/i18n/locales";
 import { _, getLocaleFromNavigator, init, locale, register, waitLocale } from "svelte-i18n";
 import { derived, get, writable } from "svelte/store";
 import { configKeys } from "@shared";
@@ -126,6 +127,9 @@ function registerLocaleLoaders() {
     register("pl", () => import("./pl.json"));
     register("fa", () => import("./fa.json"));
     register("ar", () => import("./ar.json"));
+    // @openchat/ui's strings (the "ui." keys), loaded with the app's own. Its English is added by
+    // addUiMessages.
+    for (const [code, load] of Object.entries(loadUiMessages)) register(code, load);
 }
 
 registerLocaleLoaders();

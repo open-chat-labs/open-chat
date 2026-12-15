@@ -367,14 +367,18 @@ export function generateStartupScript({
         );
     };
 
-    const locales = Object.fromEntries(
-        chunks.flatMap((c) =>
-            c.moduleIds.flatMap((id) => {
-                const locale = id.match(/\/src\/i18n\/(\w+)\.json$/)?.[1];
-                return locale !== undefined ? [[locale, c.fileName]] : [];
-            }),
-        ),
-    );
+    const localeChunks = (pattern) =>
+        Object.fromEntries(
+            chunks.flatMap((c) =>
+                c.moduleIds.flatMap((id) => {
+                    const locale = id.match(pattern)?.[1];
+                    return locale !== undefined ? [[locale, c.fileName]] : [];
+                }),
+            ),
+        );
+    const locales = localeChunks(/\/src\/i18n\/(\w+)\.json$/);
+    // @openchat/ui's strings for a locale, loaded with the app's (its English is bundled)
+    const uiLocales = localeChunks(/\/openchat-ui\/src\/lib\/i18n\/(\w+)\.json$/);
     if (locales.en === undefined) {
         throw new Error("No chunk found for the en locale, so it cannot be preloaded");
     }
@@ -420,6 +424,7 @@ export function generateStartupScript({
     }
     (native ? ${JSON.stringify(nativeLayout ? appChunks(NATIVE_APP_ROOT) : [])} : mobile ? ${JSON.stringify(appChunks(MOBILE_APP_ROOT))} : web ? ${JSON.stringify(webLayout ? appChunks(WEB_APP_ROOT) : [])} : ${JSON.stringify(appChunks(DESKTOP_APP_ROOT))}).forEach(preload);
     var locales = ${JSON.stringify(locales)};
+    var uiLocales = ${JSON.stringify(uiLocales)};
     var locale;
     try {
         locale = localStorage.getItem("openchat_locale");
@@ -427,6 +432,7 @@ export function generateStartupScript({
     locale = (locale || navigator.language || "en").split("-")[0];
     preload(locales.en);
     if (locale !== "en" && locales[locale]) preload(locales[locale]);
+    if (locale !== "en" && uiLocales[locale]) preload(uiLocales[locale]);
     ${webLayout || nativeLayout ? fontsHint : ""}
     try {
         window.OC_PRESTARTED_WORKER = new Worker(${JSON.stringify(`/worker.js?v=${version}`)}, { type: "module" });

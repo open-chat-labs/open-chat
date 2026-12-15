@@ -178,10 +178,18 @@
         "delete": "Löschen",
         "deleteFailed": "Leider konnten wir diese Adresse nicht löschen",
         "empty": "Sie haben noch keine Adressen gespeichert. Gespeicherte Adressen können Sie beim Senden von Token aus Ihrer Wallet auswählen.",
+        "invalidAddress": "Das ist keine ICRC-1-, ICP-, Bitcoin-, Ethereum- oder Solana-Adresse",
         "name": "Name",
         "namePlaceholder": "Geben Sie einen Namen für diese Adresse ein",
         "nameTaken": "Sie haben bereits eine Adresse unter diesem Namen gespeichert",
         "noneForToken": "Keine Ihrer gespeicherten Adressen kann {token} empfangen",
+        "network": {
+            "btc": "Bitcoin-Adresse",
+            "eth": "Ethereum-Adresse",
+            "icp": "ICP-Kontokennung",
+            "icrc": "ICRC-1-Konto",
+            "sol": "Solana-Adresse"
+        },
         "rename": "Umbenennen",
         "saveFailed": "Leider konnten wir diese Adresse nicht speichern",
         "title": "Adressbuch"
@@ -193,6 +201,8 @@
     "andNMore": ", und {n} mehr",
     "appearance": "Erscheinungsbild",
     "apply": "Auswählen",
+    "chooseImage": "Bild auswählen",
+    "cropImage": "Bild zuschneiden",
     "appStore": {
         "chatNotAvailable": "Eine Gruppe, in der Sie Mitglied sind, ist in dieser Version der App nicht verfügbar",
         "communityNotAvailable": "Eine Community, in der Sie Mitglied sind, ist in dieser Version der App nicht verfügbar",
@@ -685,7 +695,8 @@
             "updateGroupFailed": "Leider konnten wir die Benutzergruppe nicht aktualisieren",
             "userGroupNameLength": "Der Name einer Benutzergruppe muss {min} bis {max} Zeichen lang sein",
             "userGroupNameReserved": "„{name}“ ist reserviert. Wähle einen anderen Namen",
-            "userGroupNameTaken": "Es tut uns leid, dass der Name der Benutzergruppe bereits vergeben ist"
+            "userGroupNameTaken": "Es tut uns leid, dass der Name der Benutzergruppe bereits vergeben ist",
+            "userGroupTooManyMembers": "Eine Benutzergruppe kann höchstens {max} Mitglieder haben"
         },
         "explore": "Entdecke Communitys",
         "exploreMobile": "Erkunden",
@@ -805,6 +816,7 @@
         "sendSucceeded": "Ihr {symbol} wurde erfolgreich gesendet!",
         "sendTarget": "Geben Sie eine Adresse ein, an die gesendet werden soll",
         "sendToken": "Senden Sie {symbol}",
+        "sendToUserId": "Diese Adresse ist die ID eines OpenChat-Benutzers, nicht seine Wallet. Alles, was du an sie sendest, ginge verloren. Um ihm Token zu senden, tu das in einem Chat mit ihm oder frag ihn nach seiner Wallet-Adresse.",
         "shortBalanceLabel": "Kontostand",
         "shortRemainingBalanceLabel": "Restbetrag",
         "showZeroBalance": "mehr...",
@@ -1514,6 +1526,7 @@
             "alreadyLinked": "Es tut uns leid, aber es sieht so aus, als ob diese Internetidentität bereits mit einem OpenChat-Konto verknüpft ist.",
             "identityNotFound": "Wir konnten den verknüpften Anbieter nicht finden und können daher mit der Aufhebung der Verknüpfung nicht fortfahren.",
             "link": "Es ist uns leider nicht gelungen, Ihre Internetidentität mit Ihrem OpenChat-Konto zu verknüpfen.",
+            "limitReached": "Maximale Anzahl an Anmeldeanbietern erreicht. Trenne einen unter Profileinstellungen → Anmeldeanbieter und versuche es dann erneut.",
             "login_approver": "Leider konnten wir uns nicht bei Ihrem aktuellen OpenChat-Authentifizierungsanbieter anmelden",
             "login_initiator": "Leider konnten wir uns nicht beim neuen Authentifizierungsanbieter anmelden",
             "loginApprover": "Leider konnten wir uns nicht bei Ihrem aktuellen OpenChat-Authentifizierungsanbieter anmelden",
@@ -4002,6 +4015,8 @@
         "customProfileBackground": "Benutzerdefinierter Profilhintergrund",
         "insufficientChit": "Diese Funktion verwendet {price} CHIT und Sie haben im Moment nur {balance}. Sammeln Sie weiter!",
         "paymentFailure": "Es tut uns leid, aber wir konnten die Zahlung nicht entgegennehmen.",
+        "paid": "Bezahlt: Es gehört dir.",
+        "pay": "Bezahlen",
         "popularEmojis": "Beliebtes Emoji-Paket",
         "priceMessage": "Möchten Sie {price} Ihres aktuellen CHIT-Guthabens von {balance} für diese Funktion verwenden?",
         "priceTooltip": "{price} CHIT",
@@ -4061,6 +4076,7 @@
         "winner": "**{recipient}** hat gewonnen **{amount}** {token}"
     },
     "profile": {
+        "backgroundUpdateFailed": "Aktualisierung des Profilhintergrunds fehlgeschlagen",
         "block": "Block",
         "card": {
             "diamond": "Diamond",
@@ -4102,6 +4118,7 @@
     },
     "promoteFailed": "Heraufstufen auf {role} nicht möglich",
     "promoteTo": "Heraufstufen zu {role}",
+    "qrCodeLoadFailed": "QR-Code konnte nicht geladen werden",
     "proposal": {
         "action": "Aktion",
         "additionalContent": "zusätzlicher Inhalt",
@@ -4238,6 +4255,7 @@
     "recordAudioMessage": "Nehmen Sie eine Audionachricht auf",
     "referralHeader": "Freunde/Familie einladen",
     "refresh": "Aktualisierung",
+    "regionLoadFailed": "Dieser Teil von OpenChat konnte nicht geladen werden. Prüfe deine Verbindung und versuche es dann erneut.",
     "register": {
         "agree": "Zustimmen",
         "bioTooLong": "Ihre Biografie ist zu lang",
@@ -4548,11 +4566,14 @@
         "noQuotes": "Keine DEXes haben ein Angebot für den Tausch von {tokenIn} bereitgestellt",
         "proceedWithSwap": "Der Tausch wird nur durchgeführt, wenn der zu erhaltende Betrag von {tokenOut} mindestens 98 % des angegebenen Betrags beträgt. Möchten Sie den Tausch durchführen?",
         "progress": {
+            "approve": "Erlaube {dex}, {tokenIn} aus deiner Wallet zu übertragen",
             "done": "Tausch abgeschlossen",
             "error": "Swap-Fehler – es sind keine Gelder verloren gegangen",
             "failed": "Der Tausch ist fehlgeschlagen – der Wechselkurs hat sich geändert",
+            "init": "Tausch wird vorbereitet",
             "insufficientFunds": "Der Tausch ist fehlgeschlagen – unzureichende Mittel",
             "swap": "Weisen Sie {dex} an, den Austausch durchzuführen",
+            "unknown": "Es konnte nicht bestätigt werden, ob der Tausch durchgeführt wurde – prüfe dein Guthaben, bevor du es erneut versuchst",
             "withdraw": "{amountOut} {tokenOut} von {dex} abheben"
         },
         "quote": "Quotierung",
