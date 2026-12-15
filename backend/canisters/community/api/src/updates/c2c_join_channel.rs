@@ -2,8 +2,8 @@ use ic_principal::Principal;
 use oc_error_codes::OCError;
 use serde::{Deserialize, Serialize};
 use types::{
-    ChannelId, CommunityCanisterChannelSummary, CommunityCanisterCommunitySummary, GateCheckFailedReason, TimestampMillis,
-    UniquePersonProof, UserId, UserType, VerifiedCredentialGateArgs,
+    ChannelId, CommunityCanisterChannelSummary, CommunityCanisterCommunitySummary, GateCheckFailedReason,
+    JoinedCommunityNotChannel, TimestampMillis, UniquePersonProof, UserId, UserType, VerifiedCredentialGateArgs,
 };
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -33,4 +33,6 @@ pub enum Response {
     AlreadyInChannel(Box<CommunityCanisterChannelSummary>),
     GateCheckFailed(GateCheckFailedReason),
     Error(OCError),
+    // Every LocalUserIndex must handle this before a community returns it
+    JoinedCommunityNotChannel(Box<JoinedCommunityNotChannel>),
 }

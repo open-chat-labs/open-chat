@@ -3465,10 +3465,22 @@ export class OpenChat {
                             }
                         });
                     } else {
-                        if (resp.kind === "error" && resp.code === ErrorCode.InitiatorBlocked) {
+                        // in the community, though not the channel: it's added as a join of the
+                        // community adds it, and the channel's refusal reported
+                        if (resp.kind === "joined_community_not_channel") {
+                            this.#addJoinedCommunity(resp.community);
+                        }
+                        const failure =
+                            resp.kind === "joined_community_not_channel"
+                                ? resp.channelFailure
+                                : resp;
+                        if (
+                            failure.kind === "error" &&
+                            failure.code === ErrorCode.InitiatorBlocked
+                        ) {
                             return CommonResponses.blocked();
-                        } else if (resp.kind === "gate_check_failed") {
-                            return resp;
+                        } else if (failure.kind === "gate_check_failed") {
+                            return failure;
                         }
                         return CommonResponses.failure();
                     }
@@ -15346,24 +15358,8 @@ export class OpenChat {
             })
             .then((resp) => {
                 if (resp.kind === "success") {
-                    // Make the community appear at the top of the list
-                    resp.community.membership.index = nextCommunityIndexStore.value;
                     resp.community.avatar = community.avatar;
-                    const open = this.#keepOpenChannel(resp.community);
-                    localUpdates.addCommunity(resp.community);
-                    this.#loadCommunityDetails(resp.community);
-                    resp.community.channels.forEach((c) => this.#miniApps?.joinedChat(c.id));
-                    withPausedStores(() => {
-                        resp.community.channels.forEach((c) => {
-                            if (c.latestMessage) {
-                                messagesRead.markReadUpTo(
-                                    { chatId: c.id },
-                                    c.latestMessage.event.messageIndex,
-                                );
-                            }
-                        });
-                    });
-                    if (open !== undefined) void this.#loadKeptChannel(open);
+                    this.#addJoinedCommunity(resp.community);
                 } else {
                     if (resp.kind === "gate_check_failed") {
                         return resp;
@@ -15373,6 +15369,23 @@ export class OpenChat {
                 return CommonResponses.success();
             })
             .catch(() => CommonResponses.failure());
+    }
+
+    #addJoinedCommunity(joined: CommunitySummary): void {
+        // Make the community appear at the top of the list
+        joined.membership.index = nextCommunityIndexStore.value;
+        const open = this.#keepOpenChannel(joined);
+        localUpdates.addCommunity(joined);
+        this.#loadCommunityDetails(joined);
+        joined.channels.forEach((c) => this.#miniApps?.joinedChat(c.id));
+        withPausedStores(() => {
+            joined.channels.forEach((c) => {
+                if (c.latestMessage) {
+                    messagesRead.markReadUpTo({ chatId: c.id }, c.latestMessage.event.messageIndex);
+                }
+            });
+        });
+        if (open !== undefined) void this.#loadKeptChannel(open);
     }
 
     // Joining a community drops its preview, and its channels with it. The backend returns only

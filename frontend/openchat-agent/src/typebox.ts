@@ -10959,6 +10959,22 @@ export const LocalUserIndexJoinCommunityResponse = /* @__PURE__ */ Type.Union([
     }),
 ]);
 
+export type JoinChannelFailure = Static<typeof JoinChannelFailure>;
+export const JoinChannelFailure = /* @__PURE__ */ Type.Union([
+    Type.Object({
+        GateCheckFailed: GateCheckFailedReason,
+    }),
+    Type.Object({
+        Error: OCError,
+    }),
+]);
+
+export type JoinedCommunityNotChannel = Static<typeof JoinedCommunityNotChannel>;
+export const JoinedCommunityNotChannel = /* @__PURE__ */ Type.Object({
+    community: CommunityCanisterCommunitySummary,
+    channel_failure: JoinChannelFailure,
+});
+
 export type LocalUserIndexJoinChannelResponse = Static<typeof LocalUserIndexJoinChannelResponse>;
 export const LocalUserIndexJoinChannelResponse = /* @__PURE__ */ Type.Union([
     Type.Object({
@@ -10988,6 +11004,9 @@ export const LocalUserIndexJoinChannelResponse = /* @__PURE__ */ Type.Union([
     }),
     Type.Object({
         Error: OCError,
+    }),
+    Type.Object({
+        JoinedCommunityNotChannel: JoinedCommunityNotChannel,
     }),
 ]);
 

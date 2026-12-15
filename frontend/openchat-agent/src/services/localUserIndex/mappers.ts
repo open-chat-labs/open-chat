@@ -420,6 +420,19 @@ export function joinChannelResponse(
                 kind: "success_joined_community",
                 community: communitySummary(value.SuccessJoinedCommunity),
             };
+        } else if ("JoinedCommunityNotChannel" in value) {
+            const { community, channel_failure } = value.JoinedCommunityNotChannel;
+            return {
+                kind: "joined_community_not_channel",
+                community: communitySummary(community),
+                channelFailure:
+                    "GateCheckFailed" in channel_failure
+                        ? {
+                              kind: "gate_check_failed",
+                              reason: gateCheckFailedReason(channel_failure.GateCheckFailed),
+                          }
+                        : ocError(channel_failure.Error),
+            };
         } else if ("GateCheckFailed" in value) {
             return {
                 kind: "gate_check_failed",

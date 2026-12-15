@@ -43,6 +43,7 @@ import {
     chatSummariesStore,
     chatsInitialisedStore,
     chatsLoadedForUserStore,
+    communitiesStore,
     currentUserStore,
     identityStateStore,
     routeStore,
@@ -55,6 +56,7 @@ import { communityPreviewOriginStore } from "./stores/previewOrigin";
 import { localUpdates } from "./state/localUpdates";
 import { startChatVisit } from "./state/selectedChat";
 import { paymentGateSplit } from "./utils/accessGates";
+import { isPreviewingCommunity } from "./utils/community";
 import { postLoginJoin } from "./utils/join";
 import { MiniAppService } from "./utils/miniAppService";
 import { WorkerAgent } from "./workerAgent";
@@ -791,6 +793,29 @@ describe("joining a community from one of its channels", () => {
         unsubscribe();
 
         expect(serverEventsStore.value.map((e) => e.index)).toEqual([1, 2]);
+    });
+
+    // #11126 invariant 2: a join that took the community's gate payment shows the community
+    // joined, even though the channel's own gate refused the user, and says why it did
+    test("a channel's join that gets the user into only its community adds the community and reports the channel's gate", async () => {
+        open([]);
+        vi.mocked(WorkerAgent.prototype.send).mockImplementation(((req: WorkerRequest) => {
+            if (req.kind === "getChannelSummary") return Promise.resolve(channel(ROLE_NONE, 2));
+            if (req.kind !== "joinGroup") return new Promise(() => {});
+            return Promise.resolve({
+                kind: "joined_community_not_channel",
+                community: { ...community(ROLE_MEMBER), channels: [] },
+                channelFailure: { kind: "gate_check_failed", reason: "not_diamond" },
+            });
+        }) as never);
+        await client.setSelectedChat(channelId);
+
+        const outcome = await client.joinGroup(channel(ROLE_NONE));
+
+        expect(outcome).toMatchObject({ kind: "gate_check_failed", reason: "not_diamond" });
+        const joined = communitiesStore.value.get(communityId);
+        expect(joined !== undefined && !isPreviewingCommunity(joined)).toBe(true);
+        expect(selectedChatSummaryStore.value?.id).toEqual(channelId);
     });
 });
 
