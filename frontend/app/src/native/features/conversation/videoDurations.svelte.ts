@@ -6,6 +6,9 @@ import { SvelteMap } from "svelte/reactivity";
 // next time the panel opens); one that can't be read isn't tried again while the panel's open.
 
 /** Reads a video's length in seconds (undefined where it can't), stopping on `signal`. */
+/** A video to know the length of: where to read it, or its length where that's known already. */
+export type WantedVideo = { id: string; url: string } | { id: string; seconds: number };
+
 export type ReadDuration = (url: string, signal: AbortSignal) => Promise<number | undefined>;
 
 /** How many are read at once. */
@@ -40,7 +43,7 @@ export class VideoDurations {
      * Reads the lengths of these (in this order), those asked for before skipped. One listed with
      * its length (`seconds`) isn't read.
      */
-    want(videos: readonly ({ id: string; url: string } | { id: string; seconds: number })[]): void {
+    want(videos: readonly WantedVideo[]): void {
         for (const video of videos) {
             if (this.#asked.has(video.id) || this.#seconds.has(video.id)) continue;
             this.#asked.add(video.id);
