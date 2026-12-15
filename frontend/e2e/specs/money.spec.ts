@@ -13,7 +13,16 @@ import {
     stubMinters,
     USDC_LEDGER,
 } from "../fixtures/minters";
-import { chatBalance, fundChat, fundIcp, icpBalance, ICP_LEDGER } from "../fixtures/money";
+import {
+    attachTransfer,
+    chatBalance,
+    fundChat,
+    fundIcp,
+    icpBalance,
+    ICP_LEDGER,
+    openSendCrypto,
+    sendCrypto,
+} from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
 import { openDirectChat, openGroup } from "../fixtures/routes";
 import { postSwapOffer } from "../fixtures/swaps";
@@ -26,39 +35,6 @@ import { userIdOf, type User } from "../fixtures/users";
 
 const unique = (label: string) =>
     `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
-
-function sendCrypto(user: User) {
-    return user.tree === "mobile"
-        ? user.page.getByRole("region", { name: "Send crypto" })
-        : user.page.getByRole("dialog", { name: "Send crypto" });
-}
-
-async function openSendCrypto(user: User) {
-    // a thread is pushed over its chat, whose composer stays under it (inert): the top one is last
-    await user.page.getByRole("button", { name: "Add to message" }).last().click();
-    if (user.tree === "mobile") {
-        await user.page
-            .getByRole("group", { name: "Attach" })
-            .getByRole("button", { name: "Send crypto" })
-            .click();
-    } else {
-        await user.page.getByRole("menuitem", { name: "Send crypto" }).click();
-    }
-    await expect(sendCrypto(user).getByRole("textbox", { name: "Amount" })).toBeVisible();
-}
-
-// Send crypto asks once more before attaching: transfers can't be reversed (#10813). v3 mobile's
-// button says what it attaches
-async function attachTransfer(user: User, icp: string) {
-    await sendCrypto(user).getByRole("textbox", { name: "Amount" }).fill(icp);
-    await sendCrypto(user)
-        .getByRole("button", {
-            name: user.tree === "mobile" ? /^Attach [\d.]+ ICP for / : "Attach",
-        })
-        .click();
-    await user.page.getByRole("button", { name: "Confirm", exact: true }).click();
-    await expect(sendCrypto(user)).toBeHidden();
-}
 
 test("a tip reaches the message's author, shown on the message and in their wallet", async ({
     pair,

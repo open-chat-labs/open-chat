@@ -1,5 +1,13 @@
 import { groupOfTwo } from "../fixtures/groups";
-import { composer, expectMessage, react, sendText, submit } from "../fixtures/messages";
+import {
+    composer,
+    expectMessage,
+    messageAction,
+    react,
+    sendText,
+    submit,
+} from "../fixtures/messages";
+import { attachTransfer, fundIcp, openSendCrypto, sendCrypto } from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
 import { openDirectChat, openGroup } from "../fixtures/routes";
 import { userIdOf, type User } from "../fixtures/users";
@@ -39,6 +47,42 @@ test("a reaction to someone's message reaches their feed, and opens the message"
     await row.click();
     await expectMessage(a, text);
 });
+
+// #10845: a payment opens the message that carried it, not the token page, a thread's in its thread
+test(
+    "ICP sent in a thread reaches the recipient's feed, and opens the transfer in its thread",
+    { tag: "@mobile-only" },
+    async ({ pair }) => {
+        const { a, b, idB } = pair;
+        await fundIcp(a, 1);
+        const name = unique("paid here");
+        const groupId = await groupOfTwo(a, b, idB, name);
+        const root = unique("pay in thread");
+        await openGroup(a, groupId);
+        await sendText(a, root);
+
+        await messageAction(a, root, "thread");
+        await openSendCrypto(a);
+        await sendCrypto(a)
+            .getByRole("button", { name: "Choose a member", disabled: false })
+            .click();
+        await a.page
+            .getByRole("dialog", { name: "Send to" })
+            .getByRole("button", { name: /@/ })
+            .click();
+        await attachTransfer(a, "0.2");
+        await a.page.getByRole("button", { name: "Send message" }).click();
+
+        await b.page.goto("/notifications");
+        await b.page.getByRole("tab", { name: /^Payments/ }).click();
+        const row = feedRow(b, /sent you a crypto message/, name);
+        await expect(row).toBeVisible();
+        await row.click();
+        // the transfer's own message (root index / its index), in the thread, not the wallet
+        await expect(b.page).toHaveURL(new RegExp(`/group/${groupId}/\\d+/\\d+\\?`));
+        await expectMessage(b, root);
+    },
+);
 
 test("a mention in a group reaches the mentioned person's feed, under Mentions", async ({
     pair,
