@@ -18,6 +18,7 @@
     import { _ } from "svelte-i18n";
     import { softKeyboard } from "../../aboveKeyboard.svelte";
     import type { ScreenContext } from "../app/screens";
+    import { undoWith } from "../moderation/moderationToast";
 
     type Props = {
         /** Whom to suspend; none keeps the sheet closed. */
@@ -61,11 +62,10 @@
         );
         if (outcome === undefined) return;
         onClose();
-        const lift = unsuspend(client, target, allUsersStore.value);
-        context.toast(interpolateNewUi($_, outcome.message), {
-            pending: interpolateNewUi($_, lift.pending),
-            run: async () => interpolateNewUi($_, (await lift.run()).message),
-        });
+        context.toast(
+            interpolateNewUi($_, outcome.message),
+            undoWith(unsuspend(client, target, allUsersStore.value), $_),
+        );
     }
 </script>
 

@@ -18,6 +18,7 @@ const dm: HeaderMenuState = {
     isBot: false,
     previewing: false,
     actions: ["block", "delete"],
+    moderation: [],
 };
 
 describe("the conversation header's menu", () => {
@@ -52,6 +53,27 @@ describe("the conversation header's menu", () => {
             "leave",
         ]);
         expect(items[4]).toMatchObject({ label: "[leave]", icon: "exit", danger: true });
+    });
+
+    // #11014: a moderator acts from a phone, often on a group they've only opened to look at
+    test("a platform moderator's freeze or suspend comes last, after a divider, previewing too", () => {
+        const group = {
+            ...dm,
+            kind: "group" as const,
+            actions: [],
+            moderation: ["freeze" as const],
+        };
+        expect(headerMenuItems(group, label).at(-1)).toMatchObject({
+            id: "freeze",
+            danger: true,
+            separator: true,
+        });
+        expect(headerMenuItems({ ...group, previewing: true }, label).map((i) => i.id)).toContain(
+            "freeze",
+        );
+        expect(headerMenuItems({ ...dm, moderation: ["unsuspend"] }, label).at(-1)?.id).toBe(
+            "unsuspend",
+        );
     });
 
     test("a bot's DM can't be muted", () => {

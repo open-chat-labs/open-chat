@@ -1,7 +1,7 @@
 <!-- A community's page for its members (native plan 12, Design Notes §3.8): the Communities tab's root at
      /community/x. The header (its 42px avatar, name and "Public · 1,284 members", which open the community's
      details, and the kebab: Invite people, Mute all channels (Unmute all once they all are), Mute @everyone in all
-     channels, Mark all as read, Manage, Leave); the Threads row,
+     channels, Mark all as read, Manage, Leave; a platform moderator's Freeze or Unfreeze community); the Threads row,
      which pushes the threads followed in its channels (?threads); its channels as ChatRows, the user's (a tap opens
      one, a long-press its menu) and then those they're not in ("Not joined · tap to read": a tap opens it to read
      with the join bar); and the switcher at the bottom (CommunitySwitcher: the strip of the user's communities, which
@@ -31,6 +31,7 @@
         unrestrictedCommunities,
         userGroupSummariesStore,
         usersLoadingStore,
+        platformModeratorStore,
         type ChannelMatch,
         type ChatListScope,
         type ChatSummary,
@@ -54,6 +55,9 @@
     } from "@src/logic/chats/unsentMessages";
     import { communityMenuPermissions } from "@src/logic/groupOrCommunity/detailsPermissions";
     import { previewingCommunity } from "@src/logic/join/previewBar";
+    import { freezeItem, freezeLabel } from "@src/logic/moderation/freeze";
+    import FreezeSheet, { type FreezeRequest } from "../moderation/FreezeSheet.svelte";
+    import { runInPendingToast } from "../moderation/moderationToast";
     import { swatchFor } from "@src/logic/swatch";
     import { navigate } from "@src/utils/navigation";
     import { getContext, untrack } from "svelte";
@@ -204,6 +208,7 @@
             canManage: permissions.canEdit,
             canLeave: permissions.canLeave,
             muted: allChannelsMuted(own.values()),
+            moderation: $platformModeratorStore ? { frozen: c.frozen } : undefined,
         };
     }
 
@@ -235,6 +240,12 @@
                 return $_("native.community.menu.manage");
             case "leave":
                 return $_("communities.leave");
+            case "freeze_community":
+            case "unfreeze_community":
+                return interpolateNewUi(
+                    $_,
+                    freezeLabel("community", action === "unfreeze_community"),
+                );
         }
     }
 
@@ -290,8 +301,31 @@
             case "leave":
                 leave(target);
                 break;
+            // a platform moderator's (#11014): freezing asks first, unfreezing goes ahead
+            case "freeze_community":
+            case "unfreeze_community": {
+                const picked = freezeItem(
+                    client,
+                    { kind: "community", id: target.id },
+                    target.name,
+                    action === "freeze_community",
+                );
+                if (picked.kind === "confirm") {
+                    freezing = { target: picked.target, name: target.name };
+                } else {
+                    void runInPendingToast(context, picked.action, $_);
+                }
+                break;
+            }
         }
     }
+
+    let freezing = $state<FreezeRequest>();
+    useOverlay(
+        overlays,
+        () => freezing !== undefined,
+        () => (freezing = undefined),
+    );
 
     // Leaving with Undo (notes §1), as the details' Leave after its confirm (removeCommunityWithUndo)
     function leave(target: CommunitySummary) {
@@ -521,6 +555,8 @@
         onCreate={() => context.push({ kind: "new_community" })}
     />
 </div>
+
+<FreezeSheet request={freezing} {context} onClose={() => (freezing = undefined)} />
 
 <AnchoredMenu
     anchor={menuAnchor}

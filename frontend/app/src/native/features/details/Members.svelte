@@ -72,6 +72,7 @@
     import ProfileSheet, { type ProfilePerson } from "./ProfileSheet.svelte";
     import { blockFromProfile, memberRemovalKey } from "./profileBlock";
     import SuspendSheet from "./SuspendSheet.svelte";
+    import { runInPendingToast } from "../moderation/moderationToast";
 
     type Props = {
         /** The group, channel or community, held by the host while the screen slides out. */
@@ -368,17 +369,9 @@
         () => (suspending = undefined),
     );
 
-    async function liftSuspension(person: ProfilePerson) {
+    function liftSuspension(person: ProfilePerson) {
         profile = undefined;
-        const lift = unsuspend(client, person.userId, allUsersStore.value);
-        const toast = context.pendingToast(interpolateNewUi($_, lift.pending));
-        const outcome = await lift.run();
-        if (outcome.kind === "success") {
-            toast.done({ message: interpolateNewUi($_, outcome.message) });
-        } else {
-            toast.failed();
-            context.toast(interpolateNewUi($_, outcome.message));
-        }
+        void runInPendingToast(context, unsuspend(client, person.userId, allUsersStore.value), $_);
     }
 
     // ---- stepping down on your own row, confirmed in a small alert

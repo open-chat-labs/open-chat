@@ -134,6 +134,12 @@ native/
                      Invite people, or the upsell; newCommunity.adapter), whose gates, rules and
                      permissions are groupSettings' NewGroupSettingsScreen on its draft
                      (new_community_settings)
+    moderation/      a platform moderator's tools (#11014): the moderation channel's report cards
+                     (ModerationReportCard, ReportedMessageCard, in the conversation's customContent)
+                     and the sheets the conversation opens from them (VaultMediaSheet,
+                     VaultAccessLogSheet, NcaFilingSheet), all on logic/moderation; FreezeSheet,
+                     from the conversation's and a community's menus; an unfreeze's or un-suspend's
+                     pending toast (moderationToast). Suspending is details' SuspendSheet
     threads/         the followed threads of a scope (`?threads`, ThreadsScreen); a thread itself
                      is the conversation's screen for it (`thread`: ThreadPanel around its list
                      and composer)

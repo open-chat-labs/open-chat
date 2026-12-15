@@ -111,6 +111,30 @@ describe("the review-before-verdict gate", () => {
         expect(t.card.needsMediaReview).toBe(false);
         expect(setup().card.needsMediaReview).toBe(false);
     });
+
+    // #11014: the backend can't know whether the media was looked at, so the lock is the client's,
+    // and each tree's card reads it from here rather than retyping the condition
+    test("no verdict until the media has been reviewed: none offered, none sent", async () => {
+        const t = setup(moderationReport({ blobReferences: [{ canisterId: "b", blobId: 1n }] }));
+        expect(t.card.verdictsOpen).toBe(false);
+        await t.card.resolve("dismissed");
+        expect(t.calls).toEqual([]);
+        t.card.gate.apply("viewed");
+        expect(t.card.verdictsOpen).toBe(true);
+        const going = t.card.resolve("dismissed");
+        expect(t.calls).toEqual([[7n, "dismissed", undefined]]);
+        t.answer({ kind: "success" });
+        await going;
+    });
+
+    // #11014: what the web dialog and the native sheet both open from the card
+    test("the media review's outcome, as it closes, unlocks the verdicts", () => {
+        const t = setup(moderationReport({ blobReferences: [{ canisterId: "b", blobId: 1n }] }));
+        const dialog = t.card.mediaReviewDialog();
+        if (dialog.kind !== "vault_media") throw new Error("not the media review");
+        dialog.onResult("viewed");
+        expect(t.card.needsMediaReview).toBe(false);
+    });
 });
 
 describe("filing", () => {
@@ -121,6 +145,24 @@ describe("filing", () => {
         t.card.filed("URN9");
         expect(t.card.authorityReport).toEqual({ kind: "filed", portalReference: "URN9" });
         expect(t.card.filingOpen).toBe(false);
+    });
+
+    // #11014: a manual reference must never overwrite a filing that's been recorded or is under way
+    test("the filing form opens only while a filing is owed; a filing made in it shows on the card", () => {
+        const t = setup(moderationReport({ authorityReport: due }));
+        const dialog = t.card.filingDialog();
+        if (dialog?.kind !== "nca_filing") throw new Error("no filing form");
+        expect(dialog).toMatchObject({ reportIndex: 7n, urgent: true });
+        expect(dialog.stillDue()).toBe(true);
+        dialog.onFiled("URN9");
+        expect(t.card.authorityReport).toEqual({ kind: "filed", portalReference: "URN9" });
+        expect(dialog.stillDue()).toBe(false);
+        expect(t.card.filingDialog()).toBeUndefined();
+
+        const started = setup(moderationReport({ authorityReport: due }));
+        started.card.filingStarted();
+        expect(started.card.filingDialog()).toBeUndefined();
+        expect(setup().card.filingDialog()).toBeUndefined();
     });
 
     test("a started filing shows as under way until the report changes", () => {

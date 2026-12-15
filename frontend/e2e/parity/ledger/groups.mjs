@@ -13,7 +13,7 @@ const LEAVE = "someone who leaves a group is gone from it, and from its members"
 const DELETE = "a group its owner deletes is gone from its members' chats";
 const PUBLIC = "a public group a Diamond member makes can be found and joined by anyone";
 
-const FREEZE = "a group a moderator freezes is frozen for its members @desktop-only";
+const FREEZE = "a group a moderator freezes is frozen for its members";
 
 const ACCEPT_RULES =
     "rules changed after a member accepted them are asked for before their next message goes";
@@ -343,6 +343,6 @@ export const rows = [
             "components_mobile/home/CurrentChatMenu.svelte:194",
         ],
         desktop: FREEZE,
-        mobile: { missing: "#11014" },
+        mobile: FREEZE,
     },
 ];

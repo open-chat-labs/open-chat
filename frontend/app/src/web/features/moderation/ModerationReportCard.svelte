@@ -79,29 +79,16 @@
         interpolateNewUi($_, i18nKey(key, params));
 
     function reviewMedia() {
-        onOpenDialog({
-            kind: "vault_media",
-            blobReferences: content.blobReferences,
-            quarantined: content.autoSanctioned,
-            onResult: (outcome) => gate.apply(outcome),
-        });
+        onOpenDialog(card.mediaReviewDialog());
     }
 
     function accessLog() {
-        onOpenDialog({ kind: "vault_access_log", blobReferences: content.blobReferences });
+        onOpenDialog(card.accessLogDialog());
     }
 
     function file() {
-        const reportIndex = content.reportIndex;
-        if (reportIndex === undefined || !card.filingOpen) return;
-        onOpenDialog({
-            kind: "nca_filing",
-            reportIndex,
-            urgent: card.filingUrgent,
-            onFiled: (ref) => card.filed(ref),
-            onFilingStarted: () => card.filingStarted(),
-            stillDue: () => card.filingOpen,
-        });
+        const dialog = card.filingDialog();
+        if (dialog !== undefined) onOpenDialog(dialog);
     }
 </script>
 
@@ -320,7 +307,7 @@
         <p class="note danger">{$_("moderationReport.reviewerRequired")}</p>
     {:else if card.canResolve && card.needsMediaReview && gate.fetchFailed}
         <p class="note danger">{$_("moderationReport.mediaFetchFailed")}</p>
-    {:else if card.canResolve && !card.needsMediaReview}
+    {:else if card.verdictsOpen}
         {#if gate.unavailable}
             <p class="note danger">{$_("moderationReport.mediaUnavailable")}</p>
         {/if}
