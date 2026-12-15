@@ -8,7 +8,7 @@ import { configKeys } from "@shared";
 async function loadPage(browserLanguage = "sv-SE") {
     vi.resetModules();
     vi.spyOn(navigator, "language", "get").mockReturnValue(browserLanguage);
-    const { _, isLoading, locale, register } = await import("svelte-i18n");
+    const { _, isLoading, json, locale, register } = await import("svelte-i18n");
     const { hasEditableTranslations, menuLocale, setLocale } = await import("./i18n");
     const { toastStore } = await import("../stores/toast");
     const { rtlStore } = await import("../stores/rtl");
@@ -16,6 +16,7 @@ async function loadPage(browserLanguage = "sv-SE") {
     return {
         setLocale,
         close: () => get(_)("close"),
+        json: (key: string) => get(json)(key),
         locale: () => get(locale),
         menuLocale: () => get(menuLocale),
         toast: () => get(toastStore)?.kind,
@@ -98,6 +99,29 @@ describe("the stored locale", () => {
     });
 });
 
+// @openchat/ui's word for Cancel in a locale
+async function libraryCancel(code: string): Promise<string> {
+    const { loadMessages } = await import("@openchat/ui/src/lib/i18n/locales");
+    return ((await loadMessages[code]()) as { ui: { common: { cancel: string } } }).ui.common
+        .cancel;
+}
+
+// #10797: only the v3 trees use @openchat/ui, and call addUiMessages as they mount, after the
+// locale is set. A legacy UI never downloads the library's strings
+test("the library's strings load only once a UI that uses them asks, in the language already set", async () => {
+    localStorage.setItem(configKeys.locale, "de");
+    const page = await loadPage();
+    expect(page.close()).toBe(await translationOfClose("de"));
+    expect(page.json("ui.common.cancel")).toBeUndefined();
+
+    const { addUiMessages } = await import("./openchatUi");
+    addUiMessages();
+
+    const cancel = await libraryCancel("de");
+    expect(cancel).not.toBe("Cancel");
+    await vi.waitFor(() => expect(page.json("ui.common.cancel")).toBe(cancel));
+});
+
 // #11036 invariant 1: the app is taken down while svelte-i18n says it's loading (App.svelte), so a
 // slow language would close the sign-in dialog it was picked in, and lose what was typed there
 test("the app stays up while a language that's slow to load is on its way", async () => {
@@ -161,6 +185,19 @@ describe("a language that fails to load", () => {
 
         expect(page.close()).toBe("Fermer");
         expect(localStorage.getItem(configKeys.locale)).toBe("fr");
+    });
+
+    // #10797: svelte-i18n drops every loader it tried, the library's too
+    test("picked again, it comes with the library's strings", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const page = await loadPage();
+        (await import("./openchatUi")).addUiMessages();
+        page.register("fr", () => Promise.reject(new TypeError("Failed to fetch")));
+        await page.setLocale("fr");
+
+        await page.setLocale("fr");
+
+        expect(page.json("ui.common.cancel")).toBe(await libraryCancel("fr"));
     });
 
     test("#11063 invariant 2: it isn't the one to start in, and the user is told", async () => {

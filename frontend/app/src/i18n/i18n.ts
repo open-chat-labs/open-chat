@@ -1,5 +1,4 @@
 import type { InterpolationValues, Level, MessageFormatter, ResourceKey } from "@client";
-import { loadMessages as loadUiMessages } from "@openchat/ui/src/lib/i18n/locales";
 import { _, getLocaleFromNavigator, init, locale, register, waitLocale } from "svelte-i18n";
 import { derived, get, writable } from "svelte/store";
 import { configKeys } from "@shared";
@@ -127,9 +126,22 @@ function registerLocaleLoaders() {
     register("pl", () => import("./pl.json"));
     register("fa", () => import("./fa.json"));
     register("ar", () => import("./ar.json"));
-    // @openchat/ui's strings (the "ui." keys), loaded with the app's own. Its English is added by
-    // addUiMessages.
-    for (const [code, load] of Object.entries(loadUiMessages)) register(code, load);
+    for (const [code, load] of addedLoaders) register(code, load);
+}
+
+// More of each locale's strings, which a UI adds for itself (openchatUi.ts)
+const addedLoaders: [string, () => Promise<object>][] = [];
+
+/**
+ * Registers loaders for more of each locale's strings, loaded with the app's own from now on. The
+ * current locale's load now: svelte-i18n loads a locale only as it's set.
+ */
+export function addLocaleLoaders(loaders: Record<string, () => Promise<object>>): void {
+    for (const [code, load] of Object.entries(loaders)) {
+        addedLoaders.push([code, load]);
+        register(code, load);
+    }
+    waitLocale().catch((err) => console.error("Locale failed to load", err));
 }
 
 registerLocaleLoaders();

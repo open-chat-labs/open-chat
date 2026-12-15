@@ -377,7 +377,8 @@ export function generateStartupScript({
             ),
         );
     const locales = localeChunks(/\/src\/i18n\/(\w+)\.json$/);
-    // @openchat/ui's strings for a locale, loaded with the app's (its English is bundled)
+    // @openchat/ui's strings for a locale, loaded with the app's by the v3 trees (its English is
+    // bundled)
     const uiLocales = localeChunks(/\/openchat-ui\/src\/lib\/i18n\/(\w+)\.json$/);
     if (locales.en === undefined) {
         throw new Error("No chunk found for the en locale, so it cannot be preloaded");
@@ -432,7 +433,7 @@ export function generateStartupScript({
     locale = (locale || navigator.language || "en").split("-")[0];
     preload(locales.en);
     if (locale !== "en" && locales[locale]) preload(locales[locale]);
-    if (locale !== "en" && uiLocales[locale]) preload(uiLocales[locale]);
+    if ((native || web) && locale !== "en" && uiLocales[locale]) preload(uiLocales[locale]);
     ${webLayout || nativeLayout ? fontsHint : ""}
     try {
         window.OC_PRESTARTED_WORKER = new Worker(${JSON.stringify(`/worker.js?v=${version}`)}, { type: "module" });

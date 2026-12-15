@@ -239,14 +239,30 @@ describe("the startup script in index.html", () => {
         expect(run(script)).toEqual(["/desktop.js", "/shared.js", "/deep.js", "/en.js"]);
     });
 
-    test("preloads the stored locale, with @openchat/ui's, as well as the English fallback", () => {
+    test("preloads the stored locale as well as the English fallback", () => {
         localStorage.setItem("openchat_locale", "fr");
-        expect(run().slice(-3)).toEqual(["/en.js", "/fr.js", "/ui-fr.js"]);
+        expect(run().slice(-2)).toEqual(["/en.js", "/fr.js"]);
     });
 
     test("falls back to the browser's language, ignoring its region", () => {
         vi.spyOn(navigator, "language", "get").mockReturnValue("fr-CA");
-        expect(run().slice(-3)).toEqual(["/en.js", "/fr.js", "/ui-fr.js"]);
+        expect(run().slice(-2)).toEqual(["/en.js", "/fr.js"]);
+    });
+
+    // #10797: a UI that doesn't use @openchat/ui (the legacy desktop and v2 mobile trees) never
+    // downloads its strings
+    test("preloads @openchat/ui's strings in the stored locale for a v3 tree only", () => {
+        localStorage.setItem("openchat_locale", "fr");
+        expect(run(withWebLayout()).slice(-3)).toEqual(["/en.js", "/fr.js", "/ui-fr.js"]);
+        document.head.innerHTML = "";
+        configure("v2", 1200, true);
+        expect(run(withLayouts(true, true)).slice(-3)).toEqual(["/en.js", "/fr.js", "/ui-fr.js"]);
+        document.head.innerHTML = "";
+        configure("v2", 400);
+        expect(run()).not.toContain("/ui-fr.js");
+        document.head.innerHTML = "";
+        configure(undefined, 1200);
+        expect(run()).not.toContain("/ui-fr.js");
     });
 
     test("still preloads when localStorage is unavailable", () => {
