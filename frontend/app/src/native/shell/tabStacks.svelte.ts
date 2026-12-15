@@ -1,3 +1,4 @@
+import { routeForScope } from "@client";
 import {
     localKey,
     type LocalScreen,
@@ -109,10 +110,10 @@ export function sameScreen(current: StackStep[], next: StackStep[]): boolean {
 }
 
 /**
- * The stack after "/" goes on to the user's chat list, once the chats are in (RouteEffects), if it
- * has screens with no URL over "/": they stay, over that list. "/" only stands in for the list, so
- * a screen opened from it meanwhile (New group, while the chats load) isn't taken off. None for
- * any other arrival.
+ * The stack after "/" goes on to the user's chat list (/chats or /favourite), once the chats are in
+ * (RouteEffects), if it has screens with no URL over "/": they stay, over that list. "/" only
+ * stands in for the list, so a screen opened from it meanwhile (New group, while the chats load)
+ * isn't taken off. None for any other arrival.
  */
 function fromHome(current: StackStep[], next: StackStep[]): StackStep[] | undefined {
     const urlBacked = current.filter((s) => !s.local);
@@ -121,7 +122,9 @@ function fromHome(current: StackStep[], next: StackStep[]): StackStep[] | undefi
         urlBacked.length !== 1 ||
         urlBacked.length === current.length ||
         urlBacked[0].url.split("?")[0] !== "/" ||
-        next.length !== 1
+        next.length !== 1 ||
+        root.screen.kind !== "chats" ||
+        root.url.split("?")[0] !== routeForScope(root.screen.scope)
     ) {
         return undefined;
     }

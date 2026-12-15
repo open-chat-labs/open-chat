@@ -354,6 +354,19 @@ describe("a screen with no URL", () => {
         },
     );
 
+    test('over "/", gives way to a chat picked in it before the chats are in', () => {
+        const stacks = new TabStacks();
+        stacks.arrive(at("/"));
+        stacks.push({ kind: "new_chat" });
+        stacks.arrive(at("/chats/user/u1"));
+        expect(kinds(stacks)).toEqual(["chats", "conversation"]);
+        // another page the Chats tab shows its list for (a share) isn't where "/" goes
+        stacks.arrive(at("/"));
+        stacks.push({ kind: "new_chat" });
+        stacks.arrive(at("/share"));
+        expect(kinds(stacks)).toEqual(["chats"]);
+    });
+
     test("gives way to where it goes: picking someone in New chat opens the chat in its place", () => {
         const stacks = new TabStacks();
         stacks.arrive(at("/chats"));
