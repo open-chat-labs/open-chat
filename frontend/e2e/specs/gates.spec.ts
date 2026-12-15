@@ -198,16 +198,19 @@ test("a channel whose gate refuses someone joining its community from it leaves 
     const channelId = await createChannel(owner, communityId, channel, {
         gateConfig: { gate: balanceGate(2), expiry: undefined },
     });
-    const joinCommunity = page.getByRole("button", { name: "Join community", exact: true });
+    // the community's preview, at its page: desktop opens a channel there, under the community's
+    // preview bar; a phone's page has the community's Join
+    const communityBar = page.getByRole("region", { name: new RegExp(`^Previewing ${name}`) });
+    const previewed =
+        joiner.tree === "desktop"
+            ? communityBar
+            : page.getByRole("button", { name: "Join community", exact: true });
 
     await page.goto(`/community/${communityId}`);
-    await expect(joinCommunity.first()).toBeVisible();
+    await expect(previewed.first()).toBeVisible();
 
     await page.goto(`/community/${communityId}/channel/${channelId}`);
-    const bar =
-        joiner.tree === "desktop"
-            ? page.getByRole("region", { name: new RegExp(`^Previewing ${name}`) })
-            : page;
+    const bar = joiner.tree === "desktop" ? communityBar : page;
     await bar.getByRole("button", { name: "Review and join", exact: true }).click();
     // the channel's refusal, its requirement marked
     const refused = page.getByRole("dialog", {
@@ -216,8 +219,8 @@ test("a channel whose gate refuses someone joining its community from it leaves 
     await expect(refused.getByText("Not met when you tried to join")).toBeVisible();
     await page.keyboard.press("Escape");
 
-    // in the community, from the backend's say too: nothing offers to join it any more
+    // in the community, from the backend's say too: it isn't previewed any more
     await page.goto(`/community/${communityId}`);
     await expect(page.getByRole("button", { name: /^#?\s*general\b/ }).first()).toBeVisible();
-    await expect(joinCommunity).toHaveCount(0);
+    await expect(previewed).toHaveCount(0);
 });
