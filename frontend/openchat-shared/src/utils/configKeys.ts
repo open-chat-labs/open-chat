@@ -12,6 +12,8 @@ export const configKeys = {
     chitPopup: "openchat_chit_popup",
     hideChitIcon: "openchat_hide_chit_icon",
     disableChit: "openchat_disable_chit",
+    // this device's push switch, in the v3 apps
+    pushOff: "openchat_push_off",
     showHomeScreenPrompt: "openchat_show_home_screen_prompt",
     confirmMessageDeletion: "openchat_confirm_message_deletion",
     userInfoSection: "openchat_userinfo_section",

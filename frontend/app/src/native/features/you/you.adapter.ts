@@ -87,8 +87,8 @@ export function youLists(inputs: YouListInputs, t: Translate): YouLists {
 }
 
 /**
- * Whether the Notifications row says Off: web push blocked or switched off. Without web push (the
- * apps' WebViews, whose notifications are the phone's) it says nothing.
+ * Whether the Notifications row says Off: the apps' push or web push switched off, or web push
+ * blocked. Where there's neither (an old browser) it says nothing.
  */
 function notificationsOff(notifications: NotificationSwitch): boolean {
     switch (notifications.kind) {

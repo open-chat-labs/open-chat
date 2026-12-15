@@ -36,6 +36,7 @@
     import { profileAvatarUrl } from "@src/logic/profile/profileAvatar";
     import { disableChit } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
+    import { pushOff } from "@src/utils/native/push_device";
     import { blobUrlPattern } from "@src/utils/openchatClient";
     import { navigate } from "@src/utils/navigation";
     import { shareLink } from "@src/utils/share";
@@ -89,7 +90,10 @@
                 chitOn: !$disableChit,
                 theme: themePrefOf($themeType),
                 accent: $accentStore,
-                notifications: notificationSwitch($notificationStatus),
+                // the apps' is this device's push (NotificationsPage)
+                notifications: client.isNativeApp()
+                    ? { kind: "switch", on: !$pushOff }
+                    : notificationSwitch($notificationStatus),
                 storage: $storageStore,
             },
             t,
