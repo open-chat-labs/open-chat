@@ -61,7 +61,7 @@ test("sign-out clears the tray and chat shortcuts without waiting for the push t
         onLogout: (task: () => Promise<unknown>) => tasks.push(task),
     } as unknown as OpenChat;
     const { setupNativeApp } = await import("./nativeApp");
-    setupNativeApp(client, undefined);
+    setupNativeApp(client, undefined, () => true);
 
     // as logout runs them: side by side, under one time cap
     tasks.forEach((task) => task());
@@ -74,7 +74,7 @@ test("invariant 4 the native setup tells the shell the app's language (appLangua
     language.followLanguageInShell.mockClear();
     const client = { isNativeApp: () => true, onLogout: vi.fn() } as unknown as OpenChat;
     const { setupNativeApp } = await import("./nativeApp");
-    setupNativeApp(client, undefined);
+    setupNativeApp(client, undefined, () => true);
 
     expect(language.followLanguageInShell).toHaveBeenCalledOnce();
 });

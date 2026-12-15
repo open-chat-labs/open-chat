@@ -56,10 +56,11 @@ export async function switchPush(client: OpenChat, on: boolean): Promise<void> {
 }
 
 // Registers the new token when the OS replaces this device's token, unless push is switched off
-// (`registers`): on Android, unregistering deletes the token, and FCM may mint a new one
+// (`registers`, the tree's push switch, or always on in a tree without one): on Android,
+// unregistering deletes the token, and FCM may mint a new one
 export function expectPushDeviceRefresh(
     client: OpenChat,
-    registers: () => boolean = () => true,
+    registers: () => boolean,
 ): Promise<PluginListener> {
     if (isIosTauriApp()) {
         // A device is registered whole, so a new token goes with the other one the shell holds

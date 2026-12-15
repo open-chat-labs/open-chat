@@ -146,12 +146,12 @@
     }
 
     if ($identityStateStore.kind === "logged_in") {
-        setupNativeApp(client, videoBridgeUrl);
+        setupNativeApp(client, videoBridgeUrl, () => true);
         warmRichTextEditor();
     }
 
     function onUserLoggedIn() {
-        setupNativeApp(client, videoBridgeUrl);
+        setupNativeApp(client, videoBridgeUrl, () => true);
         warmRichTextEditor();
     }
 

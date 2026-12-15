@@ -35,13 +35,14 @@ let nativeSetupDone = false;
 /**
  * Sets up push notifications and the native event listeners, then tells the shell the app is
  * ready. Call on every login in a native app (it does nothing elsewhere). `videoBridgeUrl` is the
- * build's (utils/openchatClient), if it has one. `pushOn` is the tree's push switch, if it has one
- * (src/native's: push_device's `pushOn`); without it the device is always registered.
+ * build's (utils/openchatClient), if it has one. `pushOn` is the tree's push switch (src/native's:
+ * push_device's `pushOn`); a tree without one passes `() => true`, so the device is always
+ * registered.
  */
 export function setupNativeApp(
     client: OpenChat,
     videoBridgeUrl: string | undefined,
-    pushOn: () => boolean = () => true,
+    pushOn: () => boolean,
 ): void {
     if (!client.isNativeApp()) {
         return;
