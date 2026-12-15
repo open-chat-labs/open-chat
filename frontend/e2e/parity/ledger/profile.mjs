@@ -6,11 +6,10 @@
 
 const NAME = "a new display name reaches the people you chat with";
 
-const OWN_CARD =
-    "your own profile card leads to your settings, where the language picked is kept";
+const OWN_CARD = "your own profile card leads to your settings, where the language picked is kept";
 
 const SUSPEND =
-    "someone a moderator suspends can't send, is told why, and can ask for a human review @desktop-only";
+    "someone a moderator suspends can't send, is told why, and can ask for a human review";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -133,7 +132,7 @@ export const rows = [
         desktop: SUSPEND,
         mobile: {
             untested:
-                "built: native/features/details/Members.svelte (ProfileSheet's Suspend user); not from a message's profile sheet",
+                "built: native/features/details/Members.svelte and conversation/ConversationScreen.svelte (ProfileSheet's Suspend user)",
         },
     },
     {

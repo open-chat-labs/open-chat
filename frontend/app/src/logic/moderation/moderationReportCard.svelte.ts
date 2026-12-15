@@ -1,5 +1,6 @@
 import type {
     AuthorityReportState,
+    BlobReference,
     MediaScanMatch,
     ModerationReportContent,
     ModerationVerdict,
@@ -15,7 +16,7 @@ import {
     reportMediaMatches,
     shownAuthorityReport,
 } from "./moderationReport";
-import { MediaReviewGate } from "./vaultMediaReview.svelte";
+import { MediaReviewGate, type ReviewOutcome } from "./vaultMediaReview.svelte";
 
 type CardClient = Pick<
     OpenChat,
@@ -39,6 +40,31 @@ export type ReportCardOptions = {
 };
 
 export type HashCopyState = "idle" | "copied" | "failed";
+
+/**
+ * What a card opens over itself (a web dialog, a native sheet): reviewing the reported media
+ * (`quarantined`: through the vault, access-logged), whose outcome (`onResult`, as it closes) opens
+ * the card's verdicts; the vault access log of its media; filing with the NCA, or recording a
+ * filing (`onFiled`, the portal reference; `onFilingStarted`, the automated service took it;
+ * `stillDue`, whether the report still owes a filing: once it doesn't, it closes, as the old
+ * cards' form did).
+ */
+export type ReportCardDialog =
+    | {
+          kind: "vault_media";
+          blobReferences: BlobReference[];
+          quarantined: boolean;
+          onResult: (outcome: ReviewOutcome) => void;
+      }
+    | { kind: "vault_access_log"; blobReferences: BlobReference[] }
+    | {
+          kind: "nca_filing";
+          reportIndex: bigint;
+          urgent: boolean;
+          onFiled: (portalReference: string) => void;
+          onFilingStarted: () => void;
+          stillDue: () => boolean;
+      };
 
 /** How often the time-based filing states are looked at again while the card shows. */
 const TICK_MS = 30_000;
@@ -181,6 +207,35 @@ export class ModerationReportCard {
     get filingUrgent(): boolean {
         const shown = this.authorityReport;
         return shown !== undefined && "urgent" in shown ? shown.urgent : false;
+    }
+
+    /** Review media: its outcome goes to the review gate. */
+    mediaReviewDialog(): ReportCardDialog {
+        const content = this.content;
+        return {
+            kind: "vault_media",
+            blobReferences: content.blobReferences,
+            quarantined: content.autoSanctioned,
+            onResult: (outcome) => this.gate.apply(outcome),
+        };
+    }
+
+    accessLogDialog(): ReportCardDialog {
+        return { kind: "vault_access_log", blobReferences: this.content.blobReferences };
+    }
+
+    /** The filing form, while the report shown owes a filing (`filingOpen`); none otherwise. */
+    filingDialog(): ReportCardDialog | undefined {
+        const reportIndex = this.content.reportIndex;
+        if (reportIndex === undefined || !this.filingOpen) return undefined;
+        return {
+            kind: "nca_filing",
+            reportIndex,
+            urgent: this.filingUrgent,
+            onFiled: (ref) => this.filed(ref),
+            onFilingStarted: () => this.filingStarted(),
+            stillDue: () => this.filingOpen,
+        };
     }
 
     async resolve(verdict: ModerationVerdict): Promise<void> {

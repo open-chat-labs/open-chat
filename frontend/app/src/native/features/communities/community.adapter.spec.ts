@@ -45,6 +45,17 @@ describe("the community's menus", () => {
     });
 
     // a plain member: Invite only where the community's permissions let members invite
+    // #11014: a platform moderator freezes a community from its page on a phone
+    test("a platform moderator's Freeze or Unfreeze community comes last, after a divider", () => {
+        expect(
+            headerMenuItems({ ...all, moderation: { frozen: false } }, label).at(-1),
+        ).toMatchObject({ id: "freeze_community", danger: true, separator: true });
+        expect(headerMenuItems({ ...all, moderation: { frozen: true } }, label).at(-1)?.id).toBe(
+            "unfreeze_community",
+        );
+        expect(headerMenuItems(all, label).map((i) => i.id)).not.toContain("freeze_community");
+    });
+
     test("a member who can't invite or manage: the mutes, Mark all as read, Leave", () => {
         const member = { ...all, canInvite: false, canManage: false };
         expect(headerMenuItems(member, label).map((i) => i.id)).toEqual([

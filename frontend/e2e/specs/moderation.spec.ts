@@ -1,3 +1,4 @@
+import { chatMenuItem } from "../fixtures/chatMenu";
 import { createPublicGroup, groupOfTwo } from "../fixtures/groups";
 import { expectMessage, messageAction, sendText } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
@@ -5,8 +6,7 @@ import { openDirectChat, openGroup } from "../fixtures/routes";
 import { userIdOf, type User } from "../fixtures/users";
 
 // Reporting and moderation (#10550 phase 3). The seed makes some pool users platform moderators
-// (replica/seed.mjs). v3 mobile has no moderator actions (moderators work from a desktop), so
-// suspending and freezing are desktop's; reporting is both trees'.
+// (replica/seed.mjs). Moderators act from a phone too (#11014), so every test runs on both trees.
 
 const unique = (label: string) =>
     `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -42,7 +42,7 @@ test("a reported message reaches the platform moderators", async ({ users, pair 
     expect(ours).toEqual([["Scam"]]);
 });
 
-test("someone a moderator suspends can't send, is told why, and can ask for a human review @desktop-only", async ({
+test("someone a moderator suspends can't send, is told why, and can ask for a human review", async ({
     users,
 }) => {
     const [moderator, suspended] = await Promise.all([
@@ -53,8 +53,7 @@ test("someone a moderator suspends can't send, is told why, and can ask for a hu
     const idSuspended = (await userIdOf(suspended))!;
     await openDirectChat(moderator, idSuspended);
 
-    await moderator.page.getByRole("main").getByRole("button", { name: "More options" }).click();
-    await moderator.page.getByRole("menuitem", { name: "Suspend user" }).click();
+    await chatMenuItem(moderator, "Suspend user");
     const dialog = moderator.page.getByRole("dialog", { name: /Suspend user/ });
     await dialog.getByPlaceholder("reason for suspension").fill("e2e: spam");
     await dialog.getByRole("button", { name: "Suspend", exact: true }).click();
@@ -74,10 +73,7 @@ test("someone a moderator suspends can't send, is told why, and can ask for a hu
     await expect(notice.getByText(/Review requested|No reviewable sanction/)).toBeVisible();
 });
 
-test("a group a moderator freezes is frozen for its members @desktop-only", async ({
-    users,
-    pair,
-}) => {
+test("a group a moderator freezes is frozen for its members", async ({ users, pair }) => {
     const { a, b } = pair; // a, a Diamond member, owns a public group, which b joins
     const moderator = await users.signedIn("moderator", { moderator: true });
     const name = unique("freeze");
@@ -88,8 +84,7 @@ test("a group a moderator freezes is frozen for its members @desktop-only", asyn
 
     // a moderator who isn't a member, from the group's preview
     await openGroup(moderator, groupId);
-    await moderator.page.getByRole("main").getByRole("button", { name: "More options" }).click();
-    await moderator.page.getByRole("menuitem", { name: "Freeze group" }).click();
+    await chatMenuItem(moderator, "Freeze group");
     const confirm = moderator.page.getByRole("dialog", { name: /Freeze group/ });
     await confirm.getByRole("button", { name: "Freeze", exact: true }).click();
 

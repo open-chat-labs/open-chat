@@ -24,7 +24,9 @@ export type CommunityAction =
     | "mute_everyone"
     | "mark_all_read"
     | "manage"
-    | "leave";
+    | "leave"
+    | "freeze_community"
+    | "unfreeze_community";
 
 /** What the user may do with the community (logic/groupOrCommunity's communityMenuPermissions). */
 export type CommunityMenuState = {
@@ -34,6 +36,8 @@ export type CommunityMenuState = {
     canLeave: boolean;
     /** Every one of the user's channels in it is muted (the details' rule, allChannelsMuted). */
     muted: boolean;
+    /** A platform moderator's: whether it's frozen now. None for anyone else. */
+    moderation?: { frozen: boolean };
 };
 
 const ICONS: Record<CommunityAction, string> = {
@@ -45,6 +49,8 @@ const ICONS: Record<CommunityAction, string> = {
     mark_all_read: "check-double",
     manage: "gear",
     leave: "exit",
+    freeze_community: "lock",
+    unfreeze_community: "lock-open",
 };
 
 function item(action: CommunityAction, label: (a: CommunityAction) => string): NativeMenuItem {
@@ -54,13 +60,31 @@ function item(action: CommunityAction, label: (a: CommunityAction) => string): N
 /**
  * The header's kebab (plan 12 "Header"): Invite people, Mute all channels (or Unmute all channels),
  * Mute @everyone in all channels, Mark all as read, Manage (owners and admins), Leave, each where
- * the user may.
+ * the user may; last, after a divider, a platform moderator's Freeze or Unfreeze community
+ * (#11014; TODO(design): no place for it in the design).
  */
 export function headerMenuItems(
     state: CommunityMenuState,
     label: (action: CommunityAction) => string,
 ): NativeMenuItem[] {
-    return [...(state.canInvite ? [item("invite", label)] : []), ...commonItems(state, label)];
+    return [
+        ...(state.canInvite ? [item("invite", label)] : []),
+        ...commonItems(state, label),
+        ...(state.moderation === undefined
+            ? []
+            : [{ ...freezeMenuItem(state.moderation.frozen, label), separator: true }]),
+    ];
+}
+
+/** A platform moderator's Freeze community, or Unfreeze community while it's frozen. */
+export function freezeMenuItem(
+    frozen: boolean,
+    label: (action: CommunityAction) => string,
+): NativeMenuItem {
+    return {
+        ...item(frozen ? "unfreeze_community" : "freeze_community", label),
+        danger: !frozen || undefined,
+    };
 }
 
 /**

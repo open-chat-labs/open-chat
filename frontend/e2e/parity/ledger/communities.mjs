@@ -385,6 +385,9 @@ export const rows = [
             "components_mobile/home/communities/CommunityMenu.svelte:138",
         ],
         desktop: { untested: "not yet (needs a platform moderator)" },
-        mobile: { missing: "#11014" },
+        mobile: {
+            untested:
+                "built: native/features/communities/CommunityHome.svelte (header menu), CommunityPreview.svelte (kebab), moderation/FreezeSheet.svelte",
+        },
     },
 ];

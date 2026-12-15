@@ -101,6 +101,7 @@
         dailyPuzzleStore,
         localUpdates,
         sharedToChatStore,
+        platformModeratorStore,
     } from "@client";
     import { bridgeAvatarsUrl } from "@src/utils/openchatClient";
     import DailyResultBoard from "@src/core/dailyPuzzle/DailyResultBoard.svelte";
@@ -274,6 +275,21 @@
     import ProposalSummarySheet from "./ProposalSummarySheet.svelte";
     import ProposalVoteSheet from "./ProposalVoteSheet.svelte";
     import ProfileSheet, { type ProfilePerson } from "../details/ProfileSheet.svelte";
+    import SuspendSheet from "../details/SuspendSheet.svelte";
+    import FreezeSheet, { type FreezeRequest } from "../moderation/FreezeSheet.svelte";
+    import ModerationReportCard from "../moderation/ModerationReportCard.svelte";
+    import NcaFilingSheet from "../moderation/NcaFilingSheet.svelte";
+    import ReportedMessageCard from "../moderation/ReportedMessageCard.svelte";
+    import VaultAccessLogSheet from "../moderation/VaultAccessLogSheet.svelte";
+    import VaultMediaSheet from "../moderation/VaultMediaSheet.svelte";
+    import { runInPendingToast } from "../moderation/moderationToast";
+    import {
+        moderatorChatActionLabel,
+        moderatorChatActions,
+        unsuspend,
+    } from "@src/logic/moderation/chatModeration";
+    import { freezeItem, freezeTarget } from "@src/logic/moderation/freeze";
+    import type { ReportCardDialog } from "@src/logic/moderation/moderationReportCard.svelte";
     import { blockFromProfile, memberRemovalKey } from "../details/profileBlock";
     import SearchBar from "./SearchBar.svelte";
     import { onSearchRequest } from "./searchRequests";
@@ -682,6 +698,11 @@
                       isBot,
                       previewing: claimant.previewingOrLapsed,
                       actions: menuActions,
+                      moderation: moderatorChatActions(chat, {
+                          platformModerator: $platformModeratorStore,
+                          themSuspended: them?.suspended ?? false,
+                          isBot,
+                      }),
                       disappearing,
                   },
                   menuLabel,
@@ -727,6 +748,11 @@
                 return $_("bots.manage.review");
             case "remove_bot":
                 return $_("bots.manage.remove");
+            case "freeze":
+            case "unfreeze":
+            case "suspend":
+            case "unsuspend":
+                return interpolateNewUi($_, moderatorChatActionLabel(id));
             default:
                 return $_(`native.conversation.menu.${id}`);
         }
@@ -824,7 +850,58 @@
                     });
                 }
                 break;
+            // a platform moderator's (#11014): freezing asks first (FreezeSheet), unfreezing goes
+            // ahead in a pending toast; suspending asks for a reason (SuspendSheet), un-suspending
+            // goes ahead
+            case "freeze":
+            case "unfreeze":
+                if (current.kind === "group_chat") {
+                    const picked = freezeItem(
+                        client,
+                        freezeTarget(current.id),
+                        current.name,
+                        id === "freeze",
+                    );
+                    if (picked.kind === "confirm") {
+                        freezing = { target: picked.target, name: current.name };
+                    } else {
+                        void runInPendingToast(context, picked.action, $_);
+                    }
+                }
+                break;
+            case "suspend":
+                if (current.kind === "direct_chat") suspending = current.them.userId;
+                break;
+            case "unsuspend":
+                if (current.kind === "direct_chat") liftSuspension(current.them.userId);
+                break;
         }
+    }
+
+    // ---- a platform moderator's sheets: freezing a group, suspending someone (from the menu or
+    // a sender's profile), and a moderation report card's media review, access log and filing
+
+    let freezing = $state<FreezeRequest>();
+    useOverlay(
+        overlays,
+        () => freezing !== undefined,
+        () => (freezing = undefined),
+    );
+    let suspending = $state<string>();
+    useOverlay(
+        overlays,
+        () => suspending !== undefined,
+        () => (suspending = undefined),
+    );
+    let reportSheet = $state<ReportCardDialog>();
+    useOverlay(
+        overlays,
+        () => reportSheet !== undefined,
+        () => (reportSheet = undefined),
+    );
+
+    function liftSuspension(userId: string) {
+        void runInPendingToast(context, unsuspend(client, userId, allUsersStore.value), $_);
     }
 
     // leaving or deleting goes back to the list, where the chat has gone, with Undo
@@ -2150,6 +2227,18 @@
                                             <DailyResultBoard {content} />
                                         {/if}
                                     {/snippet}
+                                    <!-- the moderation channel's report cards, which the library
+                                         leaves to the app (MessageGroup's customContent, #11014) -->
+                                    {#snippet customCard(_: number)}
+                                        {#if content.kind === "moderation_report_content"}
+                                            <ModerationReportCard
+                                                {content}
+                                                onOpen={(sheet) => (reportSheet = sheet)}
+                                            />
+                                        {:else if content.kind === "reported_message_content"}
+                                            <ReportedMessageCard {content} />
+                                        {/if}
+                                    {/snippet}
                                     <div
                                         class="row"
                                         class:starts={item.first}
@@ -2229,6 +2318,12 @@
                                                 offers,
                                                 preview,
                                             )}
+                                            customContent={row.message.kind === "custom"
+                                                ? {
+                                                      moderation_report_content: customCard,
+                                                      reported_message_content: customCard,
+                                                  }
+                                                : undefined}
                                         />
                                     </div>
                                 {/if}
@@ -2430,7 +2525,30 @@
     person={profile}
     onMessage={messageThem}
     onBlock={blockFromSheet}
+    onSuspend={(person) => {
+        profile = undefined;
+        suspending = person.userId;
+    }}
+    onUnsuspend={(person) => {
+        profile = undefined;
+        liftSuspension(person.userId);
+    }}
     onClose={() => (profile = undefined)}
+/>
+
+<FreezeSheet request={freezing} {context} onClose={() => (freezing = undefined)} />
+<SuspendSheet userId={suspending} {context} onClose={() => (suspending = undefined)} />
+<VaultMediaSheet
+    sheet={reportSheet?.kind === "vault_media" ? reportSheet : undefined}
+    onClose={() => (reportSheet = undefined)}
+/>
+<VaultAccessLogSheet
+    sheet={reportSheet?.kind === "vault_access_log" ? reportSheet : undefined}
+    onClose={() => (reportSheet = undefined)}
+/>
+<NcaFilingSheet
+    sheet={reportSheet?.kind === "nca_filing" ? reportSheet : undefined}
+    onClose={() => (reportSheet = undefined)}
 />
 
 {#if viewing !== undefined}

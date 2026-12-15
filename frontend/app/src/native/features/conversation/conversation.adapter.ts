@@ -2,6 +2,7 @@ import type { NativeMenuItem } from "@openchat/ui/src/native/types";
 import type { DisappearingSetting } from "@src/logic/chats/chatDisappearing.svelte";
 import type { ChatMenuAction } from "@src/logic/chats/chatMenu";
 import { disappearingChoicesWith } from "@src/logic/chats/disappearingMessages";
+import type { ModeratorChatAction } from "@src/logic/moderation/chatModeration";
 
 // The native conversation's own props (native design notes §3.3): its header's menu. Its call
 // items are logic/conversation/callItem's and its messages logic/conversation/messageRow's, as the
@@ -17,7 +18,8 @@ export type HeaderMenuAction =
     | "favourite"
     | "unfavourite"
     | "disappearing"
-    | ChatMenuAction;
+    | ChatMenuAction
+    | ModeratorChatAction;
 
 export type HeaderMenuState = {
     kind: "user" | "group" | "channel";
@@ -29,6 +31,11 @@ export type HeaderMenuState = {
     previewing: boolean;
     /** Leave, delete, block and unblock, as logic/chats/chatMenu offers them. */
     actions: ChatMenuAction[];
+    /**
+     * A platform moderator's freeze or suspend, as logic/moderation/chatModeration offers them
+     * (none for anyone else).
+     */
+    moderation: ModeratorChatAction[];
     /**
      * The chat's disappearing messages, for someone who may set them (`canSetDisappearing`): a
      * submenu of Off and the lengths. Without it, no item.
@@ -56,6 +63,10 @@ const ICONS: Record<HeaderMenuAction, string> = {
     unblock: "ban",
     bot_permissions: "shield",
     remove_bot: "trash",
+    freeze: "lock",
+    unfreeze: "lock-open",
+    suspend: "user-minus",
+    unsuspend: "user",
 };
 
 const DANGER: ReadonlySet<HeaderMenuAction> = new Set<HeaderMenuAction>([
@@ -63,13 +74,18 @@ const DANGER: ReadonlySet<HeaderMenuAction> = new Set<HeaderMenuAction>([
     "delete",
     "block",
     "remove_bot",
+    "freeze",
+    "suspend",
 ]);
 
 /**
  * The header's kebab menu (native plan 04): Search in chat (not while previewing), the details,
  * Mute (or Unmute), the favourite, Disappearing messages (a submenu of Off and the lengths the
  * details offer: one setting with the details' switch), then, after a divider, leave, block or
- * unblock, and delete, as the app allows them.
+ * unblock, and delete, as the app allows them; last, after a divider of their own, a platform
+ * moderator's Freeze or Unfreeze group, or Suspend or Unsuspend user (#11014), previewing or not:
+ * a moderator often looks at a group they're not in (TODO(design): no place for them in the
+ * design).
  */
 export function headerMenuItems(
     state: HeaderMenuState,
@@ -94,6 +110,9 @@ export function headerMenuItems(
         });
     }
     state.actions.forEach((action, i) => {
+        items.push({ ...item(action), separator: i === 0 || undefined });
+    });
+    state.moderation.forEach((action, i) => {
         items.push({ ...item(action), separator: i === 0 || undefined });
     });
     return items;

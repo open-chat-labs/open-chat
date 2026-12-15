@@ -9,8 +9,8 @@ const NOT_YET = { untested: "not yet" };
 
 const REPORT = "a reported message reaches the platform moderators";
 const SUSPEND =
-    "someone a moderator suspends can't send, is told why, and can ask for a human review @desktop-only";
-const FREEZE = "a group a moderator freezes is frozen for its members @desktop-only";
+    "someone a moderator suspends can't send, is told why, and can ask for a human review";
+const FREEZE = "a group a moderator freezes is frozen for its members";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -63,7 +63,10 @@ export const rows = [
             "components_mobile/home/ModerationReportContent.svelte:77",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "#11014" },
+        mobile: {
+            untested:
+                "built: native/features/moderation/ModerationReportCard.svelte (in ConversationScreen's customContent)",
+        },
     },
     {
         id: "mod-report-verdict",
@@ -73,7 +76,10 @@ export const rows = [
             "components_mobile/home/ModerationReportContent.svelte:338",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "#11014" },
+        mobile: {
+            untested:
+                "built: native/features/moderation/ModerationReportCard.svelte (logic/moderation/moderationReportCard.svelte.ts)",
+        },
     },
     {
         id: "mod-report-media",
@@ -84,7 +90,10 @@ export const rows = [
             "components_mobile/home/ModerationReportContent.svelte:295",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "#11014" },
+        mobile: {
+            untested:
+                "built: native/features/moderation/VaultMediaSheet.svelte, VaultAccessLogSheet.svelte",
+        },
     },
     {
         id: "mod-report-nca",
@@ -95,7 +104,10 @@ export const rows = [
             "components_mobile/home/ModerationReportContent.svelte:171",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "#11014" },
+        mobile: {
+            untested:
+                "built: native/features/moderation/NcaFilingSheet.svelte (logic/moderation/ncaFilingForm.svelte.ts)",
+        },
     },
     {
         id: "mod-reported-message",
@@ -105,7 +117,7 @@ export const rows = [
             "components_mobile/home/ChatMessageContent.svelte:214",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "#11014" },
+        mobile: { untested: "built: native/features/moderation/ReportedMessageCard.svelte" },
     },
     {
         id: "mod-csea-checklist",
@@ -116,7 +128,10 @@ export const rows = [
             "components/landingpages/CseaReportingPage.svelte:42",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "#11014" },
+        mobile: {
+            untested:
+                "built: the website's page, from native/features/moderation/ModerationReportCard.svelte's checklist link (shell/onWeb in the apps)",
+        },
     },
     {
         id: "mod-suspend-dm",
@@ -129,7 +144,7 @@ export const rows = [
             "components_mobile/home/SuspendModal.svelte:43",
         ],
         desktop: SUSPEND,
-        mobile: { missing: "#11014" },
+        mobile: SUSPEND,
     },
     {
         id: "mod-suspended-notice",
@@ -141,10 +156,7 @@ export const rows = [
             "components_mobile/SuspendedModal.svelte:47",
         ],
         desktop: SUSPEND,
-        mobile: {
-            untested:
-                "built: native/features/conversation/SuspendedSheet.svelte (logic/moderation/suspension.svelte.ts)",
-        },
+        mobile: SUSPEND,
     },
     {
         id: "mod-suspended-contest",
@@ -154,10 +166,7 @@ export const rows = [
             "components_mobile/SuspendedModal.svelte:67",
         ],
         desktop: SUSPEND,
-        mobile: {
-            untested:
-                "built: native/features/conversation/SuspendedSheet.svelte (SuspensionReview, logic/moderation/suspension.svelte.ts)",
-        },
+        mobile: SUSPEND,
     },
     {
         id: "mod-suspended-readonly",
@@ -199,7 +208,7 @@ export const rows = [
             "components_mobile/home/MessageEntry.svelte:712",
         ],
         desktop: FREEZE,
-        mobile: NOT_YET,
+        mobile: FREEZE,
     },
     {
         id: "mod-frozen-timeline",
@@ -231,7 +240,7 @@ export const rows = [
         capability: "Freeze or unfreeze a group, or a channel's community, from its preview",
         legacy: ["components/home/PreviewFooter.svelte:66"],
         desktop: FREEZE,
-        mobile: { missing: "#11014" },
+        mobile: FREEZE,
     },
     {
         id: "mod-console-hooks",
@@ -239,7 +248,10 @@ export const rows = [
             "Moderators' console hooks: delete a frozen group or any message, flags, filters, the reports",
         legacy: ["components/App.svelte:127"],
         desktop: NOT_YET,
-        mobile: { missing: "#11014" },
+        mobile: {
+            difference: "the hooks are developer-console functions, and a phone has no console",
+            decided: "Julian 2026-12-15",
+        },
     },
     {
         id: "mod-authority-register",
@@ -249,7 +261,10 @@ export const rows = [
             "components/home/admin/AuthorityReports.svelte:51",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "#11014" },
+        mobile: {
+            difference: "the operator console is desktop only (decided 2026-11-26)",
+            decided: "Julian 2026-12-15",
+        },
     },
     {
         id: "mod-referral-config",
@@ -260,6 +275,9 @@ export const rows = [
             "components/home/admin/OperatorFunctions.svelte:308",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "#11014" },
+        mobile: {
+            difference: "the operator console is desktop only (decided 2026-11-26)",
+            decided: "Julian 2026-12-15",
+        },
     },
 ];

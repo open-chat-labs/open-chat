@@ -1,5 +1,4 @@
 import type {
-    BlobReference,
     BotInstallationLocation,
     ChatIdentifier,
     CommunityIdentifier,
@@ -19,7 +18,7 @@ import type {
 } from "@client";
 import type { DialogStack } from "../../shell/dialogStack.svelte";
 import type { FreezeTarget } from "@src/logic/moderation/freeze";
-import type { ReviewOutcome } from "@src/logic/moderation/vaultMediaReview.svelte";
+import type { ReportCardDialog } from "@src/logic/moderation/moderationReportCard.svelte";
 import type { ManageSection } from "@src/logic/groupOrCommunity/manage.svelte";
 import type { GateEvaluation } from "@src/logic/access/gateEvaluation.svelte";
 import type { JoinTarget } from "@src/logic/join/joinFlow.svelte";
@@ -197,28 +196,9 @@ export type LocalDialog =
     // (`replaceNeedsConfirm`): Replace goes on with `next`; Cancel, × and the backdrop keep what's
     // staged and close it, with nothing to go back to
     | { kind: "replace_staged"; question: ReplaceQuestion; next: ReplaceNext }
-    // a moderation report card's (L6c, platform moderators): reviewing the reported media
-    // (`quarantined`: through the vault, access-logged), whose outcome (`onResult`, as it closes)
-    // opens the card's verdicts; the vault access log of its media; filing with the NCA, or
-    // recording a filing (`onFiled`, the portal reference; `onFilingStarted`, the automated
-    // service took it; `stillDue`, whether the report still owes a filing: once it doesn't, the
-    // dialog closes, as the old cards' did
-    // service took it)
-    | {
-          kind: "vault_media";
-          blobReferences: BlobReference[];
-          quarantined: boolean;
-          onResult: (outcome: ReviewOutcome) => void;
-      }
-    | { kind: "vault_access_log"; blobReferences: BlobReference[] }
-    | {
-          kind: "nca_filing";
-          reportIndex: bigint;
-          urgent: boolean;
-          onFiled: (portalReference: string) => void;
-          onFilingStarted: () => void;
-          stillDue: () => boolean;
-      };
+    // a moderation report card's (L6c, platform moderators): its media review, the vault access
+    // log and the NCA filing
+    | ReportCardDialog;
 
 /**
  * What a replace confirmed goes on to: another builder, opened in the confirm's place over the

@@ -3,7 +3,8 @@
      card, each requirement with the user's status (communityPreview.adapter: the requirements sheet's rows); the
      public channels, each opening the channel to read with the join bar in the composer's place; Join at the foot
      (JoinButton: the requirements sheet first where joining has any). Joined, the community's own page takes its
-     place (CommunityScreen). -->
+     place (CommunityScreen). A platform moderator gets a kebab with Freeze or Unfreeze community (#11014), as the
+     member's page has it (TODO(design): no place for it in the design). -->
 <script lang="ts">
     import {
         anonUserStore,
@@ -11,12 +12,14 @@
         cryptoBalanceStore,
         currentUserStore,
         enhancedCryptoLookup,
+        platformModeratorStore,
         routeForChatIdentifier,
         type CommunitySummary,
         type OpenChat,
     } from "@client";
     import { supportedLanguagesByCode } from "@i18n/i18n";
     import { communityPreviewBar } from "@src/logic/join/previewBar";
+    import AnchoredMenu from "@openchat/ui/src/native/AnchoredMenu.svelte";
     import { swatchFor } from "@src/logic/swatch";
     import { appStoreBuild } from "@src/utils/features";
     import { navigate } from "@src/utils/navigation";
@@ -31,6 +34,12 @@
     import ChannelsCard from "./ChannelsCard.svelte";
     import { channelsNote, requirementCard } from "./communityPreview.adapter";
     import RequirementsCard from "./RequirementsCard.svelte";
+    import { freezeMenuItem } from "./community.adapter";
+    import FreezeSheet, { type FreezeRequest } from "../moderation/FreezeSheet.svelte";
+    import { runInPendingToast } from "../moderation/moderationToast";
+    import { useOverlay } from "../../shell/overlays.svelte";
+    import { freezeItem, freezeLabel } from "@src/logic/moderation/freeze";
+    import { interpolateNewUi } from "@src/i18n/i18n";
 
     type Props = { community: CommunitySummary; context: ScreenContext };
 
@@ -85,6 +94,48 @@
         void shareLink(`${client.canonicalOrigin()}/community/${community.id.communityId}`);
     }
 
+    // ---- a platform moderator's kebab: Freeze or Unfreeze community, nothing else (someone not
+    // in the community can do nothing else to it), as the member's page's last item
+
+    let menuAnchor = $state<HTMLElement | null>(null);
+    useOverlay(
+        context.overlays,
+        () => menuAnchor !== null,
+        () => (menuAnchor = null),
+    );
+    let freezing = $state<FreezeRequest>();
+    useOverlay(
+        context.overlays,
+        () => freezing !== undefined,
+        () => (freezing = undefined),
+    );
+    const moderatorItems = $derived(
+        $platformModeratorStore
+            ? [
+                  freezeMenuItem(community.frozen, (action) =>
+                      interpolateNewUi(
+                          $_,
+                          freezeLabel("community", action === "unfreeze_community"),
+                      ),
+                  ),
+              ]
+            : [],
+    );
+
+    function onMenu(id: string) {
+        const picked = freezeItem(
+            client,
+            { kind: "community", id: community.id },
+            community.name,
+            id === "freeze_community",
+        );
+        if (picked.kind === "confirm") {
+            freezing = { target: picked.target, name: community.name };
+        } else {
+            void runInPendingToast(context, picked.action, $_);
+        }
+    }
+
     // toasts over Join, not behind it (the shell's floor is the tab bar's)
     let footer = $state<HTMLElement>();
     $effect(() => {
@@ -113,7 +164,7 @@
             favourite={false}
             onBack={back}
             onFavourite={undefined}
-            onMore={undefined}
+            onMore={moderatorItems.length > 0 ? (anchor) => (menuAnchor = anchor) : undefined}
             onShare={share} />
         <div class="body">
             {#if community.description}
@@ -139,6 +190,15 @@
             onDiamond={() => context.push(DIAMOND_SCREEN)} />
     </div>
 </div>
+
+<AnchoredMenu
+    anchor={menuAnchor}
+    items={moderatorItems}
+    label={$_("native.community.options")}
+    onSelect={onMenu}
+    onClose={() => (menuAnchor = null)} />
+
+<FreezeSheet request={freezing} {context} onClose={() => (freezing = undefined)} />
 
 <style lang="scss">
     @use "@openchat/ui/src/lib/styles/mixins" as *;
