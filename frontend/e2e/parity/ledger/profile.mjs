@@ -152,7 +152,7 @@ export const rows = [
             "components_mobile/home/user_profile/UserProfileSummary.svelte:90",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "#10834" },
+        mobile: "your stats, the app's version and its About pages are on the You tab",
     },
     {
         id: "profile-copy-user-id",
@@ -304,7 +304,8 @@ export const rows = [
             "components_mobile/home/user_profile/LinkedAccounts.svelte:119",
         ],
         desktop: { missing: "#10987" },
-        mobile: { missing: "#10987" },
+        // the e2e build has no bridge link URLs, so the row isn't offered there
+        mobile: { untested: "built: native/features/you/settings/LinkedAccountsPage.svelte" },
     },
     {
         id: "profile-storage",
@@ -338,7 +339,7 @@ export const rows = [
             "components_mobile/home/user_profile/About.svelte:106",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "#10834" },
+        mobile: "your stats, the app's version and its About pages are on the You tab",
     },
     {
         id: "profile-delete-account",

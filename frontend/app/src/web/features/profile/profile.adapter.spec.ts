@@ -2,7 +2,6 @@ import {
     AuthProvider,
     type CommunitySummary,
     type LinkedAuthenticationPrincipal,
-    type Metrics,
     type PublicProfile,
     type UserSummary,
 } from "@client";
@@ -16,7 +15,6 @@ import {
     chatSettingsProps,
     profileProps,
     ringtoneKeyOf,
-    statsProps,
     type AppChatSettings,
 } from "./profile.adapter";
 import { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
@@ -94,19 +92,6 @@ describe("the profile dialog's props", () => {
             const props = profileProps("me", { ...user, isUniquePerson }, profile, chit, images);
             expect(props.isVerified).toBe(false);
         }
-    });
-
-    test("the stats pane", () => {
-        const metrics = { textMessages: 10, reactions: 3, reportedMessages: 1 } as Metrics;
-        const stats = statsProps(metrics, {
-            minutesOnlineThisMonth: 30,
-            minutesOnlineLastMonth: 20,
-        });
-        expect(stats.onlineMinutes).toBe(30);
-        expect(stats.onlineMinutesPrev).toBe(20);
-        expect(stats.messageMix[0]).toEqual({ label: "ui.statsDonut.types.text", count: 10 });
-        expect(stats.engagement[0]).toEqual({ label: "stats.reactions", count: 3 });
-        expect(stats.reported).toBe(1);
     });
 
     test("the chat settings, with the app's garage ringtone as the design's twostep", () => {

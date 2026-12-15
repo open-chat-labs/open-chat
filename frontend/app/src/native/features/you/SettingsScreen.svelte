@@ -7,13 +7,16 @@
     import { _ } from "svelte-i18n";
     import type { NativeScreen, SettingsPage } from "../../router/locations";
     import type { ScreenContext, ScreenProps } from "../app/screens";
+    import AboutPage from "./settings/AboutPage.svelte";
     import AccountPage from "./settings/AccountPage.svelte";
     import AppearancePage from "./settings/AppearancePage.svelte";
     import BotsPage from "./settings/BotsPage.svelte";
     import ChatsPage from "./settings/ChatsPage.svelte";
     import ChitPage from "./settings/ChitPage.svelte";
     import CommunitiesPage from "./settings/CommunitiesPage.svelte";
+    import LinkedAccountsPage from "./settings/LinkedAccountsPage.svelte";
     import NotificationsPage from "./settings/NotificationsPage.svelte";
+    import StatsPage from "./settings/StatsPage.svelte";
     import StoragePage from "./settings/StoragePage.svelte";
 
     let { screen, context }: ScreenProps<Extract<NativeScreen, { kind: "settings" }>> = $props();
@@ -44,6 +47,13 @@
         bots: { title: "native.you.bots.title", context: true, component: BotsPage },
         account: { title: "native.you.account.title", context: true, component: AccountPage },
         chit: { title: "native.you.chit.title", context: false, component: ChitPage },
+        stats: { title: "stats.userStats", context: false, component: StatsPage },
+        linked_accounts: {
+            title: "bridgedAccounts.section",
+            context: true,
+            component: LinkedAccountsPage,
+        },
+        about: { title: "aboutOpenChat", context: false, component: AboutPage },
     };
 
     const page = $derived(PAGES[screen.page]);

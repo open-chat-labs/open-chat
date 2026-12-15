@@ -88,7 +88,6 @@
         chatSettingsProps,
         profileProps,
         ringtoneKeyOf,
-        statsProps,
         type AppChatSettings,
         botConfigProps,
         communitiesProps,
@@ -125,6 +124,8 @@
         recoveryEmailToConfirm,
     } from "@src/logic/auth/recoveryEmail.svelte";
     import { shareLink } from "@src/utils/share";
+    import { ABOUT_PAGES } from "@src/logic/profile/aboutPages";
+    import { statsProps } from "@src/logic/profile/stats";
     import { websiteVersion } from "@src/utils/openchatClient";
     import {
         i18nKey,
@@ -171,16 +172,6 @@
         "delete",
         "invite",
         "about",
-    ];
-    // the About pages this app has (Learn's, and the guidelines); it has no metrics page
-    const ABOUT_PAGES = [
-        "features",
-        "roadmap",
-        "architecture",
-        "whitepaper",
-        "faq",
-        "blog",
-        "guidelines",
     ];
 
     const userId = $derived($currentUserIdStore);

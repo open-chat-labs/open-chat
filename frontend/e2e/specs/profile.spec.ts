@@ -362,3 +362,22 @@ test(
         await expect(a.page.getByRole("button", { name: /^Unlink/ })).toHaveCount(0);
     },
 );
+
+// #10834: what v2 mobile's profile had that the You tab didn't
+test(
+    "your stats, the app's version and its About pages are on the You tab",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const a = await users.signedIn("a");
+        await openYouPage(a, "User stats");
+        await expect(a.page.getByText("Online this month")).toBeVisible();
+        await expect(a.page.getByText("Messages sent").first()).toBeVisible();
+        await expect(a.page.getByText("Reported messages")).toBeVisible();
+
+        await openYouPage(a, "About OpenChat");
+        await expect(a.page.getByText(/^v\d/)).toBeVisible();
+        // in a browser the page loads in the tab, as Learn's
+        await a.page.getByRole("button", { name: "Whitepaper" }).click();
+        await expect(a.page).toHaveURL(/\/whitepaper$/);
+    },
+);

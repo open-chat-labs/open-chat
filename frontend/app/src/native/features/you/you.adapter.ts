@@ -35,6 +35,10 @@ export type YouListInputs = {
     notifications: NotificationSwitch;
     /** What the user has stored on the backend, and their allowance (storageStore). */
     storage: { bytesUsed: number; byteLimit: number };
+    /** Whether the build has a bridge to link a Telegram or Discord account through. */
+    bridges: boolean;
+    /** The version running. */
+    version: string;
 };
 
 export function youLists(inputs: YouListInputs, t: Translate): YouLists {
@@ -53,6 +57,7 @@ export function youLists(inputs: YouListInputs, t: Translate): YouLists {
                 label: t("native.you.diamond.row"),
                 value: diamondValue(inputs.diamond, t),
             },
+            { id: "stats", icon: "chart", label: t("stats.userStats"), value: "" },
         ],
         settings: [
             { id: "chit", icon: "zap", label: "CHIT", value: inputs.chitOn ? "" : off },
@@ -82,7 +87,18 @@ export function youLists(inputs: YouListInputs, t: Translate): YouLists {
                 value: storageValue(inputs.storage, t),
             },
             { id: "bots", icon: "bot", label: t("native.you.bots.title"), value: "" },
+            ...(inputs.bridges
+                ? [
+                      {
+                          id: "linked_accounts" as const,
+                          icon: "link",
+                          label: t("bridgedAccounts.section"),
+                          value: "",
+                      },
+                  ]
+                : []),
             { id: "account", icon: "lock", label: t("native.you.account.title"), value: "" },
+            { id: "about", icon: "info", label: t("aboutOpenChat"), value: `v${inputs.version}` },
         ],
     };
 }

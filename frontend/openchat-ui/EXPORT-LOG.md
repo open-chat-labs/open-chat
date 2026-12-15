@@ -1971,3 +1971,8 @@
 - A string added to `en.json` goes in every locale file. The app's `i18n/locales.spec.ts` fails for a locale that's missing one, has one `en.json` doesn't, or changes a translation's placeholders or plural/select options. `scripts/translations-todo.mjs` lists, per locale, what's missing or whose English changed since a git ref.
 - Used by the app: `i18n.ts` registers the loaders with svelte-i18n, and the startup script preloads the stored locale's file.
 - Not in the design export: to take back to it.
+
+## 2026-12-15 — ProfileDialog's About pages, for the native You tab (#10834), by hand
+- `ProfileDialog`: `ABOUT_LINKS` (each About page's label and icon) and `ABOUT_GROUPS` (the pages in their groups) are exported from its module script. No prop changes.
+- Used by the app: the native You tab's About page.
+- Not in the design export: to take back to it.

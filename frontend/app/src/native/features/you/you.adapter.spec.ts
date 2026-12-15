@@ -27,6 +27,8 @@ function inputs(extra: Partial<YouListInputs> = {}): YouListInputs {
         accent: "pink",
         notifications: { kind: "switch", on: true },
         storage: { bytesUsed: 0, byteLimit: 0 },
+        bridges: true,
+        version: "2.0.1",
         ...extra,
     };
 }
@@ -38,7 +40,7 @@ function value(lists: ReturnType<typeof youLists>, id: string): string | undefin
 describe("the You tab's lists", () => {
     test("are Edit profile and Diamond, then the settings pages in the design's order", () => {
         const lists = youLists(inputs(), t);
-        expect(lists.account.map((r) => r.id)).toEqual(["edit_profile", "diamond"]);
+        expect(lists.account.map((r) => r.id)).toEqual(["edit_profile", "diamond", "stats"]);
         expect(lists.settings.map((r) => r.id)).toEqual([
             "chit",
             "chats",
@@ -47,8 +49,16 @@ describe("the You tab's lists", () => {
             "notifications",
             "storage",
             "bots",
+            "linked_accounts",
             "account",
+            "about",
         ]);
+    });
+
+    test("offer linked accounts only where the build has a bridge, and show the version", () => {
+        const lists = youLists(inputs({ bridges: false }), t);
+        expect(lists.settings.some((r) => r.id === "linked_accounts")).toBe(false);
+        expect(value(lists, "about")).toBe("v2.0.1");
     });
 
     test("say what's off: CHIT, and notifications that aren't on", () => {
@@ -65,9 +75,9 @@ describe("the You tab's lists", () => {
         expect(value(blocked, "notifications")).toBe("native.you.off");
     });
 
-    test("say nothing about notifications without web push, as in the apps", () => {
-        const app = youLists(inputs({ notifications: { kind: "unsupported" } }), t);
-        expect(value(app, "notifications")).toBe("");
+    test("say nothing about notifications where there's no push to switch", () => {
+        const none = youLists(inputs({ notifications: { kind: "unsupported" } }), t);
+        expect(value(none, "notifications")).toBe("");
     });
 
     test("show the theme and accent, Diamond's kind, and the storage used", () => {

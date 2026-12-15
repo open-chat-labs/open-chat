@@ -5,8 +5,6 @@ import {
     type BotClientConfigData,
     type LinkedAuthenticationPrincipal,
     type CommunitySummary,
-    type Metrics,
-    type MinutesOnline,
     type PublicProfile,
     type StorageStatus,
     type UserSummary,
@@ -62,31 +60,6 @@ export function profileProps(
                 ? AVATAR_GRADIENTS[senderColor(userId)]
                 : cssImage(images.avatarUrl),
         cover: images.coverUrl === undefined ? undefined : cssImage(images.coverUrl),
-    };
-}
-
-/** The stats pane. Engagement labels are the app's i18n keys. */
-export function statsProps(metrics: Metrics, minutes: MinutesOnline) {
-    return {
-        onlineMinutes: minutes.minutesOnlineThisMonth,
-        onlineMinutesPrev: minutes.minutesOnlineLastMonth,
-        messageMix: [
-            { label: "ui.statsDonut.types.text", count: metrics.textMessages },
-            { label: "ui.statsDonut.types.image", count: metrics.imageMessages },
-            { label: "ui.statsDonut.types.video", count: metrics.videoMessages },
-            { label: "ui.statsDonut.types.audio", count: metrics.audioMessages },
-            { label: "ui.statsDonut.types.file", count: metrics.fileMessages },
-            { label: "ui.statsDonut.types.gif", count: metrics.giphyMessages },
-            { label: "ui.statsDonut.types.poll", count: metrics.polls },
-            { label: "ui.statsDonut.types.crypto", count: metrics.cryptoMessages },
-        ],
-        engagement: [
-            { label: "stats.reactions", count: metrics.reactions },
-            { label: "stats.replies", count: metrics.replies },
-            { label: "stats.pollVotes", count: metrics.pollVotes },
-            { label: "stats.deletedMessages", count: metrics.deletedMessages },
-        ],
-        reported: metrics.reportedMessages,
     };
 }
 
