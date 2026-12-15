@@ -55,6 +55,7 @@
         messagesRead,
         selectedChatBlockedUsersStore,
         selectedChatDraftMessageStore,
+        selectedChatMembersStore,
         selectedChatExpandedDeletedMessageStore,
         selectedChatIdStore,
         selectedChatPinnedMessagesStore,
@@ -102,6 +103,7 @@
         localUpdates,
         sharedToChatStore,
         platformModeratorStore,
+        tipRecipient,
     } from "@client";
     import { bridgeAvatarsUrl } from "@src/utils/openchatClient";
     import DailyResultBoard from "@src/core/dailyPuzzle/DailyResultBoard.svelte";
@@ -1492,12 +1494,22 @@
             undeleting: $undeletingMessagesStore,
             blocked: $selectedChatBlockedUsersStore,
             tipsEnabled: !disableTipsFeature,
-            // the native tree doesn't tip yet (its menu leaves Tip out)
-            tipRecipient: undefined,
+            tipRecipient: tipTo(evt.event),
             // in a thread, its root can't be edited or replied to there, and nothing is pinned
             thread: root === undefined ? undefined : { root: root.event, following },
         });
         return nativeMessageOffer(offered, evt.event.content);
+    }
+
+    // who a tip on the message goes to, as the web's: its sender, unless a bot, or for a relayed
+    // message whoever linked its account, if they're a member (of those held)
+    function tipTo(msg: Message): string | undefined {
+        return tipRecipient(
+            msg,
+            $allUsersStore.get(msg.sender),
+            $bridgedUsersStore,
+            (userId) => $selectedChatMembersStore.has(userId),
+        );
     }
 
     type RowOffers = {
@@ -2310,6 +2322,14 @@
                                             onSwipeLeft={offers.swipes.left === undefined
                                                 ? undefined
                                                 : () => edit(evt)}
+                                            onTip={offered.actions.has("tip")
+                                                ? (_, ledger) =>
+                                                      messageActions?.openTip(
+                                                          evt,
+                                                          ledger,
+                                                          rowWhere(evt),
+                                                      )
+                                                : undefined}
                                             messages={messagesFor(
                                                 row,
                                                 markdown !== undefined,
@@ -2505,6 +2525,7 @@
     threadRoot={root?.event}
     onOpenThread={openThread}
     onSettled={(exit) => slot.menuClosed(exit)}
+    {tipTo}
 />
 
 <!-- sending here needs the chat's rules accepted first: the client waits for the answer. The top

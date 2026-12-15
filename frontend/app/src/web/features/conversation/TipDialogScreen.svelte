@@ -24,7 +24,12 @@
     import CopyButton from "@openchat/ui/src/lib/components/CopyButton.svelte";
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
     import TokenPicker from "@openchat/ui/src/lib/components/TokenPicker.svelte";
-    import { TIP_INCREMENTS, TipForm, type TipIncrement } from "@src/logic/tip/tipForm.svelte";
+    import {
+        TIP_INCREMENTS,
+        TipForm,
+        tipNote,
+        type TipIncrement,
+    } from "@src/logic/tip/tipForm.svelte";
     import { ReceiveAccount } from "@src/logic/wallet/receiveAccount.svelte";
     import { icNetwork } from "@src/logic/wallet/receiveAddress";
     import { pinNumberErrorMessageStore } from "@src/stores/pinNumber";
@@ -98,22 +103,7 @@
     );
 
     // under the amount: not enough, what it is in dollars and the fee, or how to pick one
-    const note = $derived.by(() => {
-        // an empty account says so below the card
-        if (form.zero) return "";
-        if (form.insufficient) {
-            return $_("tip.insufficient", { values: { token: tokenState.symbol } });
-        }
-        const fee = $_("tip.plusFee", {
-            values: { fee: form.displayFee, token: tokenState.symbol },
-        });
-        if (form.exchangeRate <= 0) {
-            const noRate = $_("tip.noExchangeRate", { values: { token: tokenState.symbol } });
-            return tokenState.draftAmount > 0n ? `${noRate} · ${fee}` : noRate;
-        }
-        if (tokenState.draftAmount === 0n) return $_("tip.advice");
-        return `$${(form.centAmount / 100).toFixed(2)} · ${fee}`;
-    });
+    const note = $derived(tipNote(form, $_));
 
     function step(increment: TipIncrement): string {
         return `$${(increment / 100).toFixed(2)}`;
