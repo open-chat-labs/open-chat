@@ -187,8 +187,9 @@ test("my own thread reply isn't unread after a reload though its read never got 
     await expect
         .poll(() =>
             b.page.evaluate(
+                // the app puts its client on the window once it has started
                 (groupId) =>
-                    window.__ocTest!.client.lookupChatSummary({ kind: "group_chat", groupId })
+                    window.__ocTest?.client.lookupChatSummary({ kind: "group_chat", groupId })
                         ?.membership?.latestThreads?.length ?? 0,
                 groupId,
             ),
