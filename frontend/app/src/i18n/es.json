@@ -2432,7 +2432,11 @@
                 "by": "Fijado por {name}",
                 "byYou": "Fijado por ti"
             },
-            "latestCall": "Ir al último mensaje. Hay una llamada en curso"
+            "latestCall": "Ir al último mensaje. Hay una llamada en curso",
+            "save": {
+                "saved": "Guardado",
+                "failed": "No se pudo guardar"
+            }
         },
         "start": {
             "welcome": {

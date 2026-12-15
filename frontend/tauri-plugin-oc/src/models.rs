@@ -82,6 +82,8 @@ pub struct RecentMedia {
     pub file_path: String,
     pub size: usize,
     pub thumbnail: Option<String>,
+    // a video's length in seconds, where the platform lists it (iOS)
+    pub duration: Option<f64>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
@@ -94,6 +96,15 @@ pub struct SaveMediaRequest {
     pub filename: String,
     pub data: Vec<u8>,
     pub mime_type: String,
+}
+
+// iOS only: what save_media hands the Swift side, the file staged in the temp
+// folder and whether it's an image, a video or anything else.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveMediaNativeRequest {
+    pub path: String,
+    pub kind: String,
 }
 
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]

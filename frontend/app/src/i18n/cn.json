@@ -2432,7 +2432,11 @@
                 "by": "由 {name} 置顶",
                 "byYou": "由您置顶"
             },
-            "latestCall": "转到最新消息。通话进行中"
+            "latestCall": "转到最新消息。通话进行中",
+            "save": {
+                "saved": "已保存",
+                "failed": "无法保存"
+            }
         },
         "start": {
             "welcome": {

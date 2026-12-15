@@ -16,6 +16,15 @@ const videos = (...ids: string[]) => ids.map((id) => ({ id, url: `file:${id}` })
 const settled = () => new Promise((resolve) => setTimeout(resolve));
 
 describe("the lengths of the videos the attach panel shows", () => {
+    /** #10840 invariant 4: an iOS video, which has no file to read, shows the length the phone lists. */
+    test("are taken from the phone's list where it gives one, without reading the file", () => {
+        const { read } = reader();
+        const durations = new VideoDurations(read, new SvelteMap(), 2);
+        durations.want([{ id: "a", seconds: 12 }]);
+        expect(durations.of("a")).toBe(12);
+        expect(read).not.toHaveBeenCalled();
+    });
+
     test("are read a few at a time, in the order shown", async () => {
         const { read, reads } = reader();
         const durations = new VideoDurations(read, new SvelteMap(), 2);

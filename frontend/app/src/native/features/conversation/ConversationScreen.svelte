@@ -240,7 +240,8 @@
     import { now, now500 } from "@src/stores/time";
     import { toastStore } from "@src/stores/toast";
     import { disableP2PSwapFeature, disableTipsFeature } from "@src/utils/features";
-    import { getProxyAdjustedBlobUrl, saveFile } from "@src/utils/media";
+    import { getProxyAdjustedBlobUrl } from "@src/utils/media";
+    import { saveMessageFile, type SavableFile } from "@src/utils/native/saveMedia";
     import { hiddenMessagesNotice } from "@src/logic/join/previewBar";
     import { navigate } from "@src/utils/navigation";
     import { nativeMessageSwipes } from "@src/utils/messageSwipe";
@@ -1695,7 +1696,21 @@
 
     function download(content: FileContent) {
         const url = getProxyAdjustedBlobUrl(content.blobUrl);
-        if (url !== undefined) void saveFile(url, content.name);
+        if (url !== undefined) void save({ url, name: content.name, mimeType: content.mimeType });
+    }
+
+    // a file, photo or video saved: in the apps on the phone (Photos or Files on iOS)
+    async function save(file: SavableFile) {
+        const native = client.isNativeApp();
+        const outcome = await saveMessageFile(file, native);
+        if (!native || outcome === "cancelled") return;
+        context.toast(
+            $_(
+                outcome === "saved"
+                    ? "native.conversation.save.saved"
+                    : "native.conversation.save.failed",
+            ),
+        );
     }
 
     async function vote(msg: Message, content: PollContent, next: number[]) {
@@ -2560,6 +2575,7 @@
         onClose={() => (viewing = undefined)}
         touch
         topInset="var(--safe-top)"
+        onSave={save}
     />
 {/if}
 

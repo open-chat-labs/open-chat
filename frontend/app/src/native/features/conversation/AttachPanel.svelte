@@ -97,12 +97,15 @@
         listed = true;
     });
 
-    // a video's length, read from the file where it can be (the plugin doesn't list it), a few at
-    // a time (VideoDurations)
+    // a video's length: as the plugin lists it (iOS), else read from the file, a few at a time
+    // (VideoDurations)
     const videoDurations = new VideoDurations(readVideoDuration, knownDurations);
     $effect(() => {
         const videos = items.flatMap((item) => {
-            const url = item.video ? recentMediaUrl(item.media) : undefined;
+            if (!item.video) return [];
+            const seconds = item.media.duration;
+            if (seconds !== undefined && Number.isFinite(seconds)) return [{ id: item.id, seconds }];
+            const url = recentMediaUrl(item.media);
             return url === undefined ? [] : [{ id: item.id, url }];
         });
         untrack(() => videoDurations.want(videos));

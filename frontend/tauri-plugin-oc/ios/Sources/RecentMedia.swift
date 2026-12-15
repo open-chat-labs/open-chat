@@ -13,10 +13,15 @@ class ExportMediaArgs: Decodable {
     let uri: String?
 }
 
+class SaveMediaArgs: Decodable {
+    let path: String
+    let kind: String
+}
+
 // Recent camera-roll media for the attachment strip, mirroring the Android
 // LoadRecentMedia response shape:
 //   { permission: "granted" | "denied", media: [{ uri, filename, mimeType,
-//     dateAdded, isVideo, filePath, size, thumbnail }] }
+//     dateAdded, isVideo, filePath, size, thumbnail, duration }] }
 //
 // Photos assets have no readable file path, so `filePath` is empty in the list
 // and `uri` carries the PHAsset local identifier; the frontend calls the
@@ -99,6 +104,8 @@ class RecentMedia {
                     "isVideo": asset.mediaType == .video,
                     "filePath": "",
                     "size": (resource?.value(forKey: "fileSize") as? Int) ?? 0,
+                    // a video's length in seconds (Android's list leaves it out)
+                    "duration": asset.mediaType == .video ? asset.duration : NSNull(),
                     "thumbnail": thumbnail as Any,
                 ])
             }
@@ -151,5 +158,69 @@ class RecentMedia {
                 invoke.resolve(["filePath": fileUrl.path])
             }
         }
+    }
+
+    // save_media's iOS side: a photo or video staged at `path` goes into
+    // Photos (asking to add to it first), anything else out through Files,
+    // where the user picks the folder. Rejects "CANCELLED" when they back out
+    // of that, "PHOTOS_DENIED" when Photos isn't allowed.
+    func handleSave(_ invoke: Invoke, presenter: @escaping () -> UIViewController?) throws {
+        let args = try invoke.parseArgs(SaveMediaArgs.self)
+        let url = URL(fileURLWithPath: args.path)
+        switch args.kind {
+        case "image", "video":
+            saveToPhotos(invoke, url: url, video: args.kind == "video")
+        default:
+            DispatchQueue.main.async {
+                guard let presenter = presenter() else {
+                    invoke.reject("No view to save from")
+                    return
+                }
+                let picker = UIDocumentPickerViewController(forExporting: [url], asCopy: true)
+                let delegate = SaveDelegate(invoke)
+                picker.delegate = delegate
+                // the picker holds its delegate weakly
+                objc_setAssociatedObject(picker, &SaveDelegate.key, delegate, .OBJC_ASSOCIATION_RETAIN)
+                presenter.present(picker, animated: true)
+            }
+        }
+    }
+
+    private func saveToPhotos(_ invoke: Invoke, url: URL, video: Bool) {
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            guard status == .authorized || status == .limited else {
+                invoke.reject("PHOTOS_DENIED")
+                return
+            }
+            PHPhotoLibrary.shared().performChanges({
+                let request = PHAssetCreationRequest.forAsset()
+                let options = PHAssetResourceCreationOptions()
+                options.originalFilename = url.lastPathComponent
+                request.addResource(with: video ? .video : .photo, fileURL: url, options: options)
+            }) { ok, error in
+                if ok {
+                    invoke.resolve()
+                } else {
+                    invoke.reject(error?.localizedDescription ?? "SAVE_FAILED")
+                }
+            }
+        }
+    }
+}
+
+private class SaveDelegate: NSObject, UIDocumentPickerDelegate {
+    static var key = 0
+    private let invoke: Invoke
+
+    init(_ invoke: Invoke) {
+        self.invoke = invoke
+    }
+
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        invoke.resolve()
+    }
+
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        invoke.reject("CANCELLED")
     }
 }

@@ -80,6 +80,15 @@ impl<R: Runtime> Oc<R> {
             .map_err(Into::into)
     }
 
+    // Waits for the user where Files asks where to put it, so it's async.
+    #[cfg(target_os = "ios")]
+    pub async fn save_media(&self, payload: SaveMediaNativeRequest) -> crate::Result<()> {
+        self.0
+            .run_mobile_plugin_async("saveMedia", payload)
+            .await
+            .map_err(Into::into)
+    }
+
     pub fn toggle_viewport_resize(&self, toggle: bool) -> crate::Result<()> {
         let res: Result<(), _> = if toggle {
             self.0

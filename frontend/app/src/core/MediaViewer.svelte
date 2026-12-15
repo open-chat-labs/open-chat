@@ -1,5 +1,5 @@
 <!-- A message's image, GIF, meme or video full screen, in the library's MediaViewer (#10804), for the
-     web and native conversations: the sender and time, Download (saveFile), Reply, Forward and
+     web and native conversations: the sender and time, Download (saveFile, or onSave), Reply, Forward and
      the quick reactions where the message offers them, and previous / next through the loaded
      events' media (mediaGallery: a held image or GIF isn't among them). Reply and Forward close
      it. Media opened from outside the loaded events (a thread's root) shows on its own, as it was
@@ -15,6 +15,7 @@
         type GalleryActions,
     } from "@src/logic/conversation/mediaGallery";
     import type { ConversationContext } from "@src/logic/conversation/messageRow";
+    import type { SavableFile } from "@src/utils/native/saveMedia";
     import { untrack } from "svelte";
 
     interface Props {
@@ -29,9 +30,20 @@
         touch?: boolean;
         /** Room for the status bar (native). */
         topInset?: string;
+        /** How Download saves it (native: on the phone); the browser's download otherwise. */
+        onSave?: (file: SavableFile) => void;
     }
 
-    let { events, ctx, opened, actions, onClose, touch = false, topInset }: Props = $props();
+    let {
+        events,
+        ctx,
+        opened,
+        actions,
+        onClose,
+        touch = false,
+        topInset,
+        onSave = (file) => void saveFile(file.url, file.name),
+    }: Props = $props();
 
     // the message shown: the one opened, then wherever the reader pages to
     let showing = $state(untrack(() => opened.event.messageId));
@@ -63,7 +75,7 @@
 
     function download(i: number) {
         const file = entries[i]?.download;
-        if (file !== undefined) void saveFile(file.url, file.name);
+        if (file !== undefined) onSave(file);
     }
 </script>
 

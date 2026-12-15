@@ -1,5 +1,6 @@
 import type { ChatEvent, EventWrapper, Message } from "@client";
 import type { MediaViewerItem } from "@openchat/ui/src/lib/types";
+import type { SavableFile } from "@src/utils/native/saveMedia";
 import {
     isMedia,
     mediaHeld,
@@ -13,8 +14,8 @@ import {
 export type GalleryEntry = {
     evt: EventWrapper<Message<MediaContent>>;
     item: MediaViewerItem;
-    /** Where its Download fetches it from, and the name it's saved under. */
-    download: { url: string; name: string } | undefined;
+    /** Where its Download fetches it from, the name it's saved under and its type. */
+    download: SavableFile | undefined;
 };
 
 /** What the viewer offers on a message's media: each only where the message offers it. */
@@ -102,7 +103,11 @@ function downloadOf(
     const file = (href: string | undefined, kind: string, mimeType: string) =>
         href === undefined
             ? undefined
-            : { url: href, name: `${kind}-${messageId}.${mimeType.split("/")[1] ?? "bin"}` };
+            : {
+                  url: href,
+                  name: `${kind}-${messageId}.${mimeType.split("/")[1] ?? "bin"}`,
+                  mimeType,
+              };
     switch (content.kind) {
         case "image_content":
             return file(url(content.blobUrl), "image", content.mimeType);

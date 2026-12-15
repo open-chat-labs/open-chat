@@ -2432,7 +2432,11 @@
                 "by": "Được ghim bởi {name}",
                 "byYou": "Được ghim bởi bạn"
             },
-            "latestCall": "Đi đến tin nhắn mới nhất. Đang có cuộc gọi"
+            "latestCall": "Đi đến tin nhắn mới nhất. Đang có cuộc gọi",
+            "save": {
+                "saved": "Đã lưu",
+                "failed": "Không thể lưu"
+            }
         },
         "start": {
             "welcome": {

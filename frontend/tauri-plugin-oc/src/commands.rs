@@ -133,9 +133,9 @@ pub(crate) async fn update_chat_shortcuts<R: Runtime>(
     app.oc().update_chat_shortcuts(payload)
 }
 
-// This command is only used to save files to local public storage.
-//
-// Note: this command is not handled by kotlin code.
+// Saves a message's media where the phone keeps such things: on Android the
+// public Pictures, Movies or Download folder (not handled by kotlin code), on
+// iOS Photos or Files (handled by RecentMedia.swift's saveMedia).
 
 #[command]
 pub(crate) async fn save_media<R: Runtime>(
@@ -177,35 +177,38 @@ pub(crate) async fn save_media<R: Runtime>(
             .await?;
     }
 
-    // iOS saves to app's sandbox, to save to public camera roll we need to use
-    // Photos framework on the Swift side, and add NSPhotoLibraryAddUsageDescription
-    // to Info.plist
+    // iOS: a photo or video goes into Photos, anything else out through Files
+    // (the document picker), both from a copy staged in the temp folder.
     #[cfg(target_os = "ios")]
     {
         use std::path::Path;
-        use tauri::Manager;
+        use std::time::{SystemTime, UNIX_EPOCH};
         use tokio::fs;
 
-        // The Photos-framework save path (which would use the mime type) is
-        // not implemented yet — files land in the app's Documents sandbox.
         let _ = &mime_type;
 
         let safe_filename = Path::new(&filename)
             .file_name()
             .ok_or_else(|| crate::Error::IOSInvalidFileName)?;
 
-        let base_dir = _app.path().document_dir()?;
-        let sub_dir = match kind.as_str() {
-            "image" => base_dir.join("Pictures"),
-            "video" => base_dir.join("Videos"),
-            _ => base_dir.clone(),
-        };
-
-        // create_dir_all is idempotent
-        fs::create_dir_all(&sub_dir).await?;
-
-        let file_path = sub_dir.join(safe_filename);
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or_default();
+        let dir = std::env::temp_dir().join("oc_save").join(stamp.to_string());
+        fs::create_dir_all(&dir).await?;
+        let file_path = dir.join(safe_filename);
         fs::write(&file_path, &data).await?;
+
+        let saved = _app
+            .oc()
+            .save_media(SaveMediaNativeRequest {
+                path: file_path.to_string_lossy().into_owned(),
+                kind,
+            })
+            .await;
+        let _ = fs::remove_dir_all(&dir).await;
+        saved?;
     }
 
     Ok(())

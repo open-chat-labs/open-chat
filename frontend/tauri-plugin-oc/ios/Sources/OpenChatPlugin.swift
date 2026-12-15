@@ -372,6 +372,10 @@ class OpenChatPlugin: Plugin {
         try recentMedia.handleExport(invoke)
     }
 
+    @objc func saveMedia(_ invoke: Invoke) throws {
+        try recentMedia.handleSave(invoke) { [weak self] in self?.manager.viewController }
+    }
+
     @objc func enableViewportResize(_ invoke: Invoke) {
         OCCompanion.shared.viewportResizeEnabled = true
         DispatchQueue.main.async { [weak self] in self?.applyWebviewFrame() }
