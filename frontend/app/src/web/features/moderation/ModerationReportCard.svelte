@@ -307,7 +307,7 @@
         <p class="note danger">{$_("moderationReport.reviewerRequired")}</p>
     {:else if card.canResolve && card.needsMediaReview && gate.fetchFailed}
         <p class="note danger">{$_("moderationReport.mediaFetchFailed")}</p>
-    {:else if card.canResolve && !card.needsMediaReview}
+    {:else if card.verdictsOpen}
         {#if gate.unavailable}
             <p class="note danger">{$_("moderationReport.mediaUnavailable")}</p>
         {/if}

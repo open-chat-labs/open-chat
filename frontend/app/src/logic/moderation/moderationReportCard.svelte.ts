@@ -153,6 +153,11 @@ export class ModerationReportCard {
         return canResolveReport(this.content, this.#inputs().isModerator);
     }
 
+    /** Verdicts may be given: a moderator's open report, its media reviewed first. */
+    get verdictsOpen(): boolean {
+        return this.canResolve && !this.needsMediaReview;
+    }
+
     get canOpenFiling(): boolean {
         const { content, isOperator, isModerator } = this.#inputs();
         return canOpenFiling(content, isOperator, isModerator, this.#options.ncaReporterUrl);
@@ -240,7 +245,7 @@ export class ModerationReportCard {
 
     async resolve(verdict: ModerationVerdict): Promise<void> {
         const reportIndex = this.content.reportIndex;
-        if (reportIndex === undefined || this.busy || this.resolved) return;
+        if (reportIndex === undefined || this.busy || this.resolved || !this.verdictsOpen) return;
         this.busy = true;
         this.failed = false;
         this.failureReason = undefined;
