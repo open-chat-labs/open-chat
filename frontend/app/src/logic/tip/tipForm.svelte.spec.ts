@@ -225,4 +225,23 @@ describe("choosing a tip", () => {
 
         expect(client.refreshAccountBalance).toHaveBeenCalledWith(icp.ledger, false);
     });
+
+    // Invariant: a double tap on Send can't tip twice. A tip on its way takes no other until it's
+    // done, in every tree (both send through TipForm)
+    test("a second tip while the first is on its way sends nothing", async () => {
+        cryptoBalanceStore.setBalance(icp.ledger, 100_000_000n);
+        const form = new TipForm(client, icp.ledger);
+        form.add(10);
+        const message = { messageId: 1n, sender: "them", tips: {} } as unknown as Message;
+        const context: MessageContext = {
+            chatId: { kind: "group_chat", groupId: "rrkah-fqaaa-aaaaa-aaaaq-cai" },
+        };
+
+        const first = form.tip(context, message, "them");
+        const second = form.tip(context, message, "them");
+
+        expect(await second).toEqual({ kind: "cancelled" });
+        expect(await first).toEqual({ kind: "tipped" });
+        expect(client.tipMessage).toHaveBeenCalledTimes(1);
+    });
 });

@@ -117,6 +117,9 @@ function ungrouped(text: string, point: "." | ","): string | undefined {
 export const QUICK_PICKS = [25, 50, 75, 100] as const;
 export type QuickPick = (typeof QUICK_PICKS)[number];
 
+/** A pick of the amount's own, in the quick picks' place (a tip's $0.01 / $0.10 / $1). */
+export type QuickStep = { label: string; disabled: boolean; onClick: () => void };
+
 /** A quick pick of what's available, rounded down to a unit, as the amount field takes it. */
 export function quickAmount(available: bigint, pick: QuickPick, decimals: number): string {
     if (available <= 0n) return "0";

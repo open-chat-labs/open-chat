@@ -159,6 +159,9 @@ class OpenChatPlugin: Plugin {
         center.addObserver(
             self, selector: #selector(orientationChanged(_:)),
             name: UIDevice.orientationDidChangeNotification, object: nil)
+        center.addObserver(
+            self, selector: #selector(contentSizeCategoryChanged(_:)),
+            name: UIContentSizeCategory.didChangeNotification, object: nil)
 
         // Report the initial insets once the window exists.
         DispatchQueue.main.async { [weak self] in
@@ -374,6 +377,22 @@ class OpenChatPlugin: Plugin {
 
     @objc func saveMedia(_ invoke: Invoke) throws {
         try recentMedia.handleSave(invoke) { [weak self] in self?.manager.viewController }
+    }
+
+    // Dynamic Type as a factor of the default text size: how far the body style scales 17pt (its
+    // size at the default category). WKWebView doesn't scale the page's text itself.
+    @objc func getFontScale(_ invoke: Invoke) {
+        DispatchQueue.main.async { invoke.resolve(["scale": Self.fontScale()]) }
+    }
+
+    @objc private func contentSizeCategoryChanged(_ notification: Notification) {
+        OCCompanion.shared.trigger("font-scale-change", ["scale": Self.fontScale()])
+    }
+
+    private static func fontScale() -> Double {
+        let traits = UITraitCollection(
+            preferredContentSizeCategory: UIApplication.shared.preferredContentSizeCategory)
+        return Double(UIFontMetrics(forTextStyle: .body).scaledValue(for: 17, compatibleWith: traits) / 17)
     }
 
     @objc func enableViewportResize(_ invoke: Invoke) {

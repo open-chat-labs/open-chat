@@ -256,8 +256,7 @@ export const rows = [
             "components_mobile/home/CurrentChat.svelte:316",
         ],
         desktop: { untested: "not yet" },
-        // native never offers Tip (ConversationScreen's tipRecipient is undefined): no tipping yet
-        mobile: { missing: "#10836" },
+        mobile: { untested: "not yet" },
     },
     {
         // messaging.mjs msg-mention-groups (@everyone)

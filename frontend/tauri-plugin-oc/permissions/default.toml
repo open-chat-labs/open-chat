@@ -43,6 +43,7 @@ permissions = [
     "allow-get-store-update",
     "allow-haptic",
     "allow-get-window-insets",
+    "allow-get-font-scale",
     "allow-set-system-bars-style",
     "allow-share",
     "allow-can-use-full-screen-intent",

@@ -20,9 +20,9 @@ import { postSwapOffer } from "../fixtures/swaps";
 import { userIdOf, type User } from "../fixtures/users";
 
 // Tips, prizes, Send crypto and Diamond (#10550 phase 3). The money moves on the suite's replica,
-// in its test ICP (fixtures/money.ts). v3 mobile can't tip or buy Diamond yet, so those are
-// desktop's. Send crypto and Prize are dialogs in v3 desktop and pushed screens in v3 mobile (N9,
-// #10376).
+// in its test ICP (fixtures/money.ts). v3 mobile can't buy Diamond yet, so that's desktop's. Send
+// crypto and Prize are dialogs in v3 desktop and pushed screens in v3 mobile (N9, #10376); a tip is
+// a dialog in v3 desktop and a sheet in v3 mobile (#10836).
 
 const unique = (label: string) =>
     `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -60,7 +60,7 @@ async function attachTransfer(user: User, icp: string) {
     await expect(sendCrypto(user)).toBeHidden();
 }
 
-test("a tip reaches the message's author, shown on the message and in their wallet @desktop-only", async ({
+test("a tip reaches the message's author, shown on the message and in their wallet", async ({
     pair,
 }) => {
     const { a, b, idB } = pair;

@@ -3,7 +3,8 @@
      divider, Delete, Report), the emoji sheet behind the reactions' + (ReactionPicker: the
      composer's emoji panel's emoji; a custom one from a pack not bought yet offers the pack,
      PremiumItemSheet, then reacts), the forward sheet, the report sheet, the reminder sheet (its
-     toast says when it goes off, with View: the OpenChat Bot's DM), and the alert offering
+     toast says when it goes off, with View: the OpenChat Bot's DM), the tip sheet (also opened
+     from a message's tip chip, `openTip`), and the alert offering
      Diamond for a translation. What each action does is the shared `messageAction`
      (logic/conversation, the web's too); here is how it's shown: toasts (a delete with Undo, which
      restores it, after a native confirm while "ask before deleting" is on; a pin's and an unpin's
@@ -23,6 +24,8 @@
         customEmojis,
         i18nKey,
         isDiamondStore,
+        lastCryptoSent,
+        LEDGER_CANISTER_ICP,
         premiumItemsStore,
         routeForChatIdentifier,
         userGroupSummariesStore,
@@ -82,6 +85,7 @@
     import ReactionPicker from "./ReactionPicker.svelte";
     import ReminderSheet from "./ReminderSheet.svelte";
     import ReportSheet from "./ReportSheet.svelte";
+    import TipSheet, { type TipRequest } from "./TipSheet.svelte";
     import PremiumItemSheet from "../you/PremiumItemSheet.svelte";
 
     type Props = {
@@ -97,9 +101,11 @@
         threadRoot?: Message;
         /** Reply in thread: opens the message's thread (a new one starts as it opens). */
         onOpenThread?: (threadRootMessageIndex: number) => void;
+        /** Who a tip on the message goes to (`tipRecipient`), or none: it can't be tipped. */
+        tipTo: (message: Message) => string | undefined;
     };
 
-    let { chat, context, onSettled, threadRoot, onOpenThread }: Props = $props();
+    let { chat, context, onSettled, threadRoot, onOpenThread, tipTo }: Props = $props();
 
     const client = getContext<OpenChat>("client");
     // the shell's, the same for the screen's life
@@ -128,6 +134,7 @@
     let forwarding = $state<{ chatId: ChatIdentifier; message: Message }>();
     let reporting = $state<Pressed>();
     let reminding = $state<Pressed>();
+    let tipping = $state<TipRequest>();
     let upgrading = $state(false);
     // a sent message's delete, waiting on the sender's confirm ("ask before deleting")
     let deleting = $state<{ at: Pressed; action: DeleteAction }>();
@@ -177,6 +184,7 @@
         { isOpen: () => forwarding !== undefined, close: () => (forwarding = undefined) },
         { isOpen: () => reporting !== undefined, close: () => (reporting = undefined) },
         { isOpen: () => reminding !== undefined, close: () => (reminding = undefined) },
+        { isOpen: () => tipping !== undefined, close: () => (tipping = undefined) },
         { isOpen: () => upgrading, close: () => (upgrading = false) },
         { isOpen: () => deleting !== undefined, close: () => (deleting = undefined) },
     ];
@@ -228,6 +236,15 @@
     /** Opens the forward sheet for the message (the media viewer's Forward). */
     export function openForward(evt: EventWrapper<Message>): void {
         if (chat !== undefined) forwarding = { chatId: chat.id, message: evt.event };
+    }
+
+    /**
+     * Opens the tip sheet for the message, starting on `ledger` (a tip chip's, to tip again in it).
+     * Only where the message offers Tip.
+     */
+    export function openTip(evt: EventWrapper<Message>, ledger: string, where: MessageContext): void {
+        const recipient = tipTo(evt.event);
+        if (recipient !== undefined) tipping = { where, message: evt.event, recipient, ledger };
     }
 
     /** Asks the sender to confirm taking the link's preview off their message (notes §1: a small alert). */
@@ -391,6 +408,9 @@
                     reporting = at;
                 } else if (outcome.dialog.kind === "remind") {
                     reminding = at;
+                } else if (outcome.dialog.kind === "tip") {
+                    // from the token last sent, as the web's
+                    openTip(at.evt, lastCryptoSent.value ?? LEDGER_CANISTER_ICP, at.where);
                 } else if (outcome.dialog.kind === "delete" && isDelete(action)) {
                     deleting = { at, action };
                     dontAskAgain = false;
@@ -622,6 +642,14 @@
     onCreate={(remindAt, note) => {
         const at = reminding;
         if (at !== undefined) void remind(at, remindAt, note);
+    }} />
+
+<TipSheet
+    tip={tipping}
+    {overlays}
+    onClose={() => {
+        tipping = undefined;
+        settle();
     }} />
 
 <NativeAlert

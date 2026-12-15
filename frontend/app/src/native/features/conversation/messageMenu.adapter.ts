@@ -36,6 +36,8 @@ const ITEMS: Entry[] = [
     { id: "undelete", label: "undeleteMessage", icon: "rotate-back" },
     // a revealed deleted message back behind its placeholder (`hideRevealedMessage`)
     { id: "hide", label: "hideRevealedMessage", icon: "eye-off" },
+    // last before the danger items, as the web's
+    { id: "tip", label: "tip.menu", icon: "coin" },
 ];
 
 // what removes the message or acts on its sender, after the one divider (notes §3.3)
@@ -48,8 +50,7 @@ const DANGER: Entry[] = [
 
 /**
  * A message's long-press menu rows for what it offers, with Info where it's `withInfo`, labelled by
- * `label` (the app's words for a resource key). Tips aren't offered here until the native PIN
- * sheet is built (#10378).
+ * `label` (the app's words for a resource key).
  */
 export function messageMenuItems(
     actions: ReadonlySet<OfferedAction>,

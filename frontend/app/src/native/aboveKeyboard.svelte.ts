@@ -2,9 +2,9 @@ import { keyboard } from "@stores/keyboard.svelte";
 import type { Attachment } from "svelte/attachments";
 import { keyboardOverlap, scrollToShow, takesTyping } from "./keyboard";
 
-// The soft keyboard's height in the native tree, from the Android app's window insets (systemBars
-// follows them); none while it's down, and none on iOS and mobile web, whose WebViews scroll the
-// focused field into view themselves.
+// The soft keyboard's height in the native tree, from the apps' window insets (systemBars follows
+// them); none while it's down, and none on mobile web, whose browsers scroll the focused field into
+// view themselves.
 
 class SoftKeyboard {
     #height = $state(0);
@@ -18,7 +18,7 @@ class SoftKeyboard {
     /**
      * How tall the keyboard will be once it's up: the last height it had (the shared keyboard
      * store keeps it across sessions, guessing before it's been seen). Only where the keyboard's
-     * height is reported (Android): elsewhere none.
+     * height is reported (the apps): elsewhere none.
      */
     get expected(): number {
         return this.#reported ? keyboard.height : 0;
@@ -26,7 +26,7 @@ class SoftKeyboard {
 
     /**
      * How much of the window the keyboard covers: its height where the WebView's viewport doesn't
-     * shrink for it (a conversation in the Android app), else none. What a sheet with a field
+     * shrink for it (a conversation in the apps), else none. What a sheet with a field
      * rises by while the field has it (the kit's BottomSheet's `keyboard`).
      */
     get covering(): number {

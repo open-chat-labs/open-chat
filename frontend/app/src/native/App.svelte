@@ -34,7 +34,6 @@
         botState,
         fontScaleStore,
         identityStateStore,
-        isAndroidTauriApp,
         isIosTauriApp,
         OpenChat,
         routerReadyStore,
@@ -46,7 +45,8 @@
     import { nativeOs } from "./platform";
     import { nativeViewport } from "./viewport";
     import { mobileOperatingSystem } from "@src/utils/devices";
-    import { followAndroidSystemBars } from "./systemBars";
+    import { followSystemInsets, tauriApp } from "./systemBars";
+    import { followFontScale } from "./fontScale";
     import Router from "./router/Router.svelte";
     import Shell from "./shell/Shell.svelte";
     import { warmRichTextEditor } from "@src/core/richText/richTextEditorLoader";
@@ -70,10 +70,8 @@
     // the apps' light tap through the Tauri plugin; none on mobile web
     setHaptics(hostHaptics(client.isNativeApp()));
 
-    const os = nativeOs(
-        isIosTauriApp() ? "ios" : isAndroidTauriApp() ? "android" : undefined,
-        navigator.userAgent,
-    );
+    const app = tauriApp();
+    const os = nativeOs(app, navigator.userAgent);
 
     // The native root is <html>, so what's portalled to <body> (sheets, menus, the call screen) is
     // inside it too: the platform and OS (touch targets, back arrow, kebab, bar paddings), the
@@ -87,11 +85,15 @@
         root.dataset.accent = $accentStore;
     });
 
-    // The --text-* sizes follow --text-scale: the font size setting times the platform's own font
-    // scale, which needs a native bridge (#10831), so 1 for now. Only while the tree is mounted, so
-    // no other tree inherits it.
+    // The --text-* sizes follow --text-scale: the font size setting times the phone's own text size
+    // (fontScale.ts; 1 in a browser). Only while the tree is mounted, so no other tree inherits it.
+    let platformFontScale = $state(1);
+    $effect(() => followFontScale(app !== undefined, (scale) => (platformFontScale = scale)));
     $effect(() => {
-        root.style.setProperty("--text-scale", String(textScaleOf($fontScaleStore, 1)));
+        root.style.setProperty(
+            "--text-scale",
+            String(textScaleOf($fontScaleStore, platformFontScale)),
+        );
     });
 
     $effect(() => {
@@ -118,8 +120,8 @@
         });
         clearChatShortcutsOnLogout(client);
         const stopSayingSignUpInterrupted = sayWhenSignUpInterrupted();
-        // the Android app reports its system bars itself
-        const stopFollowingBars = isAndroidTauriApp() ? followAndroidSystemBars(root) : () => {};
+        // the apps report the keyboard, and the Android app its system bars, themselves
+        const stopFollowingBars = followSystemInsets(root, app);
         // iOS mustn't zoom in on a field taking the focus (viewport.ts)
         const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
         const pageViewport = viewport?.content;

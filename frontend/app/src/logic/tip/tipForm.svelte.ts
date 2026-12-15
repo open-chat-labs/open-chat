@@ -8,6 +8,7 @@ import {
     validateTokenInput,
     type Message,
     type MessageContext,
+    type MessageFormatter,
     type TipOutcome,
 } from "@client";
 import { reactiveValue } from "@src/utils/reactiveValue";
@@ -24,6 +25,12 @@ function to2SigFigs(num: number): number {
 
 export class TipForm extends TransferForm {
     #exchangeRate = $derived.by(() => to2SigFigs(rates().get(this.ledger)?.toUSD ?? 0));
+    #sending = $state(false);
+
+    // A tip is on its way (its PIN included)
+    get sending(): boolean {
+        return this.#sending;
+    }
 
     // Dollars per token, to 2 significant figures, or 0 when there is no rate
     get exchangeRate(): number {
@@ -89,29 +96,54 @@ export class TipForm extends TransferForm {
      * Tips the message, paying `recipient`: its sender, or for a relayed message whoever linked the
      * account it came from (see `tipRecipient`). `fromAccount` is an external wallet which has just
      * approved us taking the tip; without it the tip comes from the user's own OpenChat account.
+     * While one is on its way another sends nothing (a second tap on Send) and is `cancelled`.
      */
-    tip(
+    async tip(
         messageContext: MessageContext,
         message: Message,
         recipient: string,
         fromAccount?: string,
     ): Promise<TipOutcome> {
-        const token = this.tokenState.token;
-        lastCryptoSent.set(token.ledger);
-        return this.client.tipMessage(messageContext, message, {
-            kind: "pending",
-            ledger: token.ledger,
-            token: token.symbol,
-            recipient,
-            amountE8s: this.tokenState.draftAmount,
-            feeE8s: token.transferFee,
-            createdAtNanos: BigInt(Date.now()) * 1_000_000n,
-            fromAccount,
-        });
+        if (this.#sending) return { kind: "cancelled" };
+        this.#sending = true;
+        try {
+            const token = this.tokenState.token;
+            lastCryptoSent.set(token.ledger);
+            return await this.client.tipMessage(messageContext, message, {
+                kind: "pending",
+                ledger: token.ledger,
+                token: token.symbol,
+                recipient,
+                amountE8s: this.tokenState.draftAmount,
+                feeE8s: token.transferFee,
+                createdAtNanos: BigInt(Date.now()) * 1_000_000n,
+                fromAccount,
+            });
+        } finally {
+            this.#sending = false;
+        }
     }
 
     #amountFor(cents: number): bigint {
         const e8s = ((cents / 100) * Math.pow(10, this.tokenState.decimals)) / this.#exchangeRate;
         return BigInt(Math.round(e8s));
     }
+}
+
+/**
+ * What the new UIs say under a tip's amount: nothing for an empty account (which says so itself),
+ * that it's more than the account holds, else what it is in dollars and the fee, that the token has
+ * no price, or how to make the tip up.
+ */
+export function tipNote(form: TipForm, t: MessageFormatter): string {
+    const token = form.tokenState.symbol;
+    if (form.zero) return "";
+    if (form.insufficient) return t("tip.insufficient", { values: { token } });
+    const fee = t("tip.plusFee", { values: { fee: form.displayFee, token } });
+    if (form.exchangeRate <= 0) {
+        const noRate = t("tip.noExchangeRate", { values: { token } });
+        return form.tokenState.draftAmount > 0n ? `${noRate} · ${fee}` : noRate;
+    }
+    if (form.tokenState.draftAmount === 0n) return t("tip.advice");
+    return `$${(form.centAmount / 100).toFixed(2)} · ${fee}`;
 }

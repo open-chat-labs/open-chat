@@ -45,6 +45,7 @@ const COMMANDS: &[&str] = &[
     "stage_share_file",
     "can_share_files",
     "get_window_insets",
+    "get_font_scale",
     "set_system_bars_style",
     "can_use_full_screen_intent",
     "open_full_screen_intent_settings",
