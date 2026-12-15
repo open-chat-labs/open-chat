@@ -1,3 +1,4 @@
+import { expect } from "@playwright/test";
 import { CHAT_LEDGER, ownReplica, sendChat, sendIcp } from "../replica/replica.mjs";
 import type { User } from "./users";
 
@@ -43,4 +44,38 @@ async function balanceOf(user: User, ledger: string): Promise<bigint> {
     );
     if (e8s === undefined) throw new Error(`couldn't read the balance on ${ledger}`);
     return BigInt(e8s);
+}
+
+/** Send crypto: a dialog in v3 desktop, a pushed screen in v3 mobile. */
+export function sendCrypto(user: User) {
+    return user.tree === "mobile"
+        ? user.page.getByRole("region", { name: "Send crypto" })
+        : user.page.getByRole("dialog", { name: "Send crypto" });
+}
+
+export async function openSendCrypto(user: User) {
+    // a thread is pushed over its chat, whose composer stays under it (inert): the top one is last
+    await user.page.getByRole("button", { name: "Add to message" }).last().click();
+    if (user.tree === "mobile") {
+        await user.page
+            .getByRole("group", { name: "Attach" })
+            .getByRole("button", { name: "Send crypto" })
+            .click();
+    } else {
+        await user.page.getByRole("menuitem", { name: "Send crypto" }).click();
+    }
+    await expect(sendCrypto(user).getByRole("textbox", { name: "Amount" })).toBeVisible();
+}
+
+// Send crypto asks once more before attaching: transfers can't be reversed (#10813). v3 mobile's
+// button says what it attaches
+export async function attachTransfer(user: User, icp: string) {
+    await sendCrypto(user).getByRole("textbox", { name: "Amount" }).fill(icp);
+    await sendCrypto(user)
+        .getByRole("button", {
+            name: user.tree === "mobile" ? /^Attach [\d.]+ ICP for / : "Attach",
+        })
+        .click();
+    await user.page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(sendCrypto(user)).toBeHidden();
 }
