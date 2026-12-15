@@ -178,10 +178,18 @@
         "delete": "מחיקה",
         "deleteFailed": "מצטערים, לא הצלחנו למחוק כתובת זו",
         "empty": "עדיין לא שמרת כתובות. ניתן לבחור כתובות שמורות בעת שליחת טוקנים מהארנק שלך.",
+        "invalidAddress": "זו לא כתובת ICRC-1, ICP, Bitcoin, Ethereum או Solana",
         "name": "שם",
         "namePlaceholder": "הזן שם עבור כתובת זו",
         "nameTaken": "כבר יש לך כתובת שמורה בשם זה",
         "noneForToken": "אף אחת מהכתובות השמורות שלך לא יכולה לקבל {token}",
+        "network": {
+            "btc": "כתובת Bitcoin",
+            "eth": "כתובת Ethereum",
+            "icp": "מזהה חשבון ICP",
+            "icrc": "חשבון ICRC-1",
+            "sol": "כתובת Solana"
+        },
         "rename": "שינוי שם",
         "saveFailed": "מצטערים, לא הצלחנו לשמור כתובת זו",
         "title": "פנקס כתובות"
@@ -193,6 +201,8 @@
     "andNMore": ", ועוד {n}",
     "appearance": "מראה חיצוני",
     "apply": "להגיש מועמדות",
+    "chooseImage": "בחירת תמונה",
+    "cropImage": "חיתוך תמונה",
     "appStore": {
         "chatNotAvailable": "קבוצה שאתה חבר בה אינה זמינה בגרסה זו של האפליקציה",
         "communityNotAvailable": "קהילה שאתה חבר בה אינה זמינה בגרסה זו של האפליקציה",
@@ -685,7 +695,8 @@
             "updateGroupFailed": "מצטערים שלא הצלחנו לעדכן את קבוצת המשתמשים",
             "userGroupNameLength": "שם קבוצת משתמשים חייב להכיל {min} עד {max} תווים",
             "userGroupNameReserved": "\"{name}\" שמור. בחר שם אחר",
-            "userGroupNameTaken": "מצטערים ששם קבוצת המשתמשים כבר תפוס"
+            "userGroupNameTaken": "מצטערים ששם קבוצת המשתמשים כבר תפוס",
+            "userGroupTooManyMembers": "בקבוצת משתמשים יכולים להיות עד {max} חברים"
         },
         "explore": "חקור קהילות",
         "exploreMobile": "לַחקוֹר",
@@ -805,6 +816,7 @@
         "sendSucceeded": "ה-{symbol} שלך נשלח בהצלחה!",
         "sendTarget": "הזן כתובת לשליחה",
         "sendToken": "שלח {symbol}",
+        "sendToUserId": "הכתובת הזו היא מזהה של משתמש OpenChat ולא הארנק שלו, כך שכל מה שיישלח אליה יאבד. כדי לשלוח לו טוקנים, עשו זאת בצ'אט איתו, או בקשו ממנו את כתובת הארנק שלו.",
         "shortBalanceLabel": "איזון",
         "shortRemainingBalanceLabel": "יתרת יתר",
         "showZeroBalance": "להראות יותר",
@@ -1514,6 +1526,7 @@
             "alreadyLinked": "מצטערים, אבל זה נראה כאילו Internet Identity כבר מקושרת לחשבון OpenChat",
             "identityNotFound": "לא הצלחנו למצוא את הספק המקושר, ולכן לא נוכל להמשיך בתהליך ביטול הקישור.",
             "link": "מצטערים אבל לא הצלחנו לקשר את זהות האינטרנט שלך לחשבון OpenChat שלך",
+            "limitReached": "הגעת למגבלת ספקי הכניסה. נתק אחד מהם בהגדרות פרופיל ← ספקי כניסה, ואז נסה שוב.",
             "login_approver": "מצטערים שלא הצלחנו להיכנס לספק האימות הנוכחי שלך ב-OpenChat",
             "login_initiator": "מצטערים שלא הצלחנו להיכנס לספק האימות החדש",
             "loginApprover": "מצטערים שלא הצלחנו להיכנס לספק האימות הנוכחי שלך ב-OpenChat",
@@ -4002,6 +4015,8 @@
         "customProfileBackground": "רקע פרופיל מותאם אישית",
         "insufficientChit": "תכונה זו משתמשת בצ'יט של {price} ויש לך כרגע רק את {balance}. המשך לאסוף!",
         "paymentFailure": "מצטערים, אך לא הצלחנו לקבל תשלום.",
+        "paid": "שולם: זה שלך.",
+        "pay": "תשלום",
         "popularEmojis": "חבילת אימוג'י פופולרית",
         "priceMessage": "האם ברצונך להשתמש ב-{price} מיתרת ה-CHIT הנוכחית שלך בסך {balance} עבור תכונה זו?",
         "priceTooltip": "צ'יט",
@@ -4061,6 +4076,7 @@
         "winner": "**{recipient}** זכה **{amount}** {token}"
     },
     "profile": {
+        "backgroundUpdateFailed": "עדכון רקע הפרופיל נכשל",
         "block": "לַחסוֹם",
         "card": {
             "diamond": "Diamond",
@@ -4102,6 +4118,7 @@
     },
     "promoteFailed": "לא ניתן לקדם ל-{role}",
     "promoteTo": "קדם ל-{role}",
+    "qrCodeLoadFailed": "לא ניתן לטעון את קוד ה-QR",
     "proposal": {
         "action": "פעולה",
         "additionalContent": "תוכן נוסף",
@@ -4238,6 +4255,7 @@
     "recordAudioMessage": "הקלט הודעת שמע",
     "referralHeader": "הזמן חברים/משפחה",
     "refresh": "לְרַעֲנֵן",
+    "regionLoadFailed": "לא ניתן היה לטעון את החלק הזה של OpenChat. בדוק את החיבור שלך ונסה שוב.",
     "register": {
         "agree": "לְהַסכִּים",
         "bioTooLong": "הביוגרפיה שלך ארוכה מדי",
@@ -4548,11 +4566,14 @@
         "noQuotes": "שום DEXs לא סיפקו הצעת מחיר להחלפה {tokenIn}",
         "proceedWithSwap": "ההחלפה תתבצע רק אם הסכום של {tokenOut} שיתקבל הוא לפחות 98% מהסכום הנקוב. האם תרצה להמשיך ולנסות את ההחלפה?",
         "progress": {
+            "approve": "אשר ל-{dex} להעביר {tokenIn} מהארנק שלך",
             "done": "ההחלפה הושלמה",
             "error": "שגיאת החלפה - לא אבדו כספים",
             "failed": "ההחלפה נכשלה - שער החליפין השתנה",
+            "init": "מאתחל את ההחלפה",
             "insufficientFunds": "ההחלפה נכשלה - אין מספיק כספים",
             "swap": "הוראה ל-{dex} לבצע את ההחלפה",
+            "unknown": "לא ניתן לאשר אם ההחלפה בוצעה - בדוק את היתרה שלך לפני שתנסה שוב",
             "withdraw": "משך את {amountOut} {tokenOut} מ-{dex}"
         },
         "quote": "ציטוט",

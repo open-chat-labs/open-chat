@@ -47,6 +47,8 @@ const chunks: Chunk[] = [
     chunk("en.js", [`${root}/src/i18n/en.json`]),
     chunk("fr.js", [`${root}/src/i18n/fr.json`]),
     chunk("cn.js", [`${root}/src/i18n/cn.json`]),
+    chunk("ui-en.js", ["/repo/frontend/openchat-ui/src/lib/i18n/en.json"]),
+    chunk("ui-fr.js", ["/repo/frontend/openchat-ui/src/lib/i18n/fr.json"]),
 ];
 
 // What rollup.config.mjs passes for a web build
@@ -245,6 +247,22 @@ describe("the startup script in index.html", () => {
     test("falls back to the browser's language, ignoring its region", () => {
         vi.spyOn(navigator, "language", "get").mockReturnValue("fr-CA");
         expect(run().slice(-2)).toEqual(["/en.js", "/fr.js"]);
+    });
+
+    // #10797: a UI that doesn't use @openchat/ui (the legacy desktop and v2 mobile trees) never
+    // downloads its strings
+    test("preloads @openchat/ui's strings in the stored locale for a v3 tree only", () => {
+        localStorage.setItem("openchat_locale", "fr");
+        expect(run(withWebLayout()).slice(-3)).toEqual(["/en.js", "/fr.js", "/ui-fr.js"]);
+        document.head.innerHTML = "";
+        configure("v2", 1200, true);
+        expect(run(withLayouts(true, true)).slice(-3)).toEqual(["/en.js", "/fr.js", "/ui-fr.js"]);
+        document.head.innerHTML = "";
+        configure("v2", 400);
+        expect(run()).not.toContain("/ui-fr.js");
+        document.head.innerHTML = "";
+        configure(undefined, 1200);
+        expect(run()).not.toContain("/ui-fr.js");
     });
 
     test("still preloads when localStorage is unavailable", () => {

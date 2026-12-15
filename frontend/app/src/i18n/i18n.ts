@@ -126,6 +126,22 @@ function registerLocaleLoaders() {
     register("pl", () => import("./pl.json"));
     register("fa", () => import("./fa.json"));
     register("ar", () => import("./ar.json"));
+    for (const [code, load] of addedLoaders) register(code, load);
+}
+
+// More of each locale's strings, which a UI adds for itself (openchatUi.ts)
+const addedLoaders: [string, () => Promise<object>][] = [];
+
+/**
+ * Registers loaders for more of each locale's strings, loaded with the app's own from now on. The
+ * current locale's load now: svelte-i18n loads a locale only as it's set.
+ */
+export function addLocaleLoaders(loaders: Record<string, () => Promise<object>>): void {
+    for (const [code, load] of Object.entries(loaders)) {
+        addedLoaders.push([code, load]);
+        register(code, load);
+    }
+    waitLocale().catch((err) => console.error("Locale failed to load", err));
 }
 
 registerLocaleLoaders();

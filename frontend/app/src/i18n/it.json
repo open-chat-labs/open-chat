@@ -178,10 +178,18 @@
         "delete": "Elimina",
         "deleteFailed": "Spiacenti, non è stato possibile eliminare questo indirizzo",
         "empty": "Non hai ancora salvato alcun indirizzo. Gli indirizzi che salvi possono essere scelti quando invii token dal tuo portafoglio.",
+        "invalidAddress": "Questo non è un indirizzo ICRC-1, ICP, Bitcoin, Ethereum o Solana",
         "name": "Nome",
         "namePlaceholder": "Inserisci un nome per questo indirizzo",
         "nameTaken": "Hai già un indirizzo salvato con questo nome",
         "noneForToken": "Nessuno dei tuoi indirizzi salvati può ricevere {token}",
+        "network": {
+            "btc": "Indirizzo Bitcoin",
+            "eth": "Indirizzo Ethereum",
+            "icp": "Identificatore account ICP",
+            "icrc": "Account ICRC-1",
+            "sol": "Indirizzo Solana"
+        },
         "rename": "Rinomina",
         "saveFailed": "Spiacenti, non è stato possibile salvare questo indirizzo",
         "title": "Rubrica indirizzi"
@@ -193,6 +201,8 @@
     "andNMore": ", e {n} altro",
     "appearance": "Aspetto",
     "apply": "Applicare",
+    "chooseImage": "Scegli immagine",
+    "cropImage": "Ritaglia immagine",
     "appStore": {
         "chatNotAvailable": "Un gruppo di cui fai parte non è disponibile in questa versione dell'app",
         "communityNotAvailable": "Una community di cui fai parte non è disponibile in questa versione dell'app",
@@ -685,7 +695,8 @@
             "updateGroupFailed": "Siamo spiacenti, non siamo riusciti ad aggiornare il gruppo utenti",
             "userGroupNameLength": "Il nome di un gruppo di utenti deve avere da {min} a {max} caratteri",
             "userGroupNameReserved": "«{name}» è riservato. Scegli un altro nome",
-            "userGroupNameTaken": "Siamo spiacenti, il nome del gruppo utente è già in uso"
+            "userGroupNameTaken": "Siamo spiacenti, il nome del gruppo utente è già in uso",
+            "userGroupTooManyMembers": "Un gruppo di utenti può avere al massimo {max} membri"
         },
         "explore": "Esplora le comunità",
         "exploreMobile": "Esplorare",
@@ -805,6 +816,7 @@
         "sendSucceeded": "Il tuo {symbol} è stato inviato con successo!",
         "sendTarget": "inserire un indirizzo a cui inviare",
         "sendToken": "Invia {symbol}",
+        "sendToUserId": "Questo indirizzo è l'ID di un utente OpenChat, non il suo portafoglio, quindi tutto ciò che vi viene inviato andrebbe perso. Per inviargli token, fallo in una chat con lui oppure chiedigli l'indirizzo del suo portafoglio.",
         "shortBalanceLabel": "Bilancio",
         "shortRemainingBalanceLabel": "equilibrio restante",
         "showZeroBalance": "mostra di più",
@@ -1514,6 +1526,7 @@
             "alreadyLinked": "Siamo spiacenti ma sembra che l'identità Internet sia già collegata a un account OpenChat",
             "identityNotFound": "Non siamo riusciti a trovare il provider collegato e pertanto non possiamo procedere con la procedura di scollegamento.",
             "link": "Siamo spiacenti ma non siamo riusciti a collegare la tua identità Internet al tuo account OpenChat",
+            "limitReached": "Limite di provider di accesso raggiunto. Scollegane uno in Impostazioni del profilo → Provider di accesso, poi riprova.",
             "login_approver": "Spiacenti, non siamo riusciti ad accedere al tuo attuale provider di autenticazione OpenChat",
             "login_initiator": "Spiacenti, non siamo riusciti ad accedere al nuovo provider di autenticazione",
             "loginApprover": "Siamo spiacenti, non siamo riusciti ad accedere al tuo attuale provider di autenticazione OpenChat",
@@ -4002,6 +4015,8 @@
         "customProfileBackground": "Sfondo del profilo personalizzato",
         "insufficientChit": "Questa funzione utilizza {price} CHIT e al momento ne hai solo {balance}. Continua a collezionare!",
         "paymentFailure": "Siamo spiacenti, ma non siamo riusciti ad accettare il pagamento.",
+        "paid": "Pagato: è tuo.",
+        "pay": "Paga",
         "popularEmojis": "Pacchetto emoji popolare",
         "priceMessage": "Vuoi utilizzare {price} del tuo saldo CHIT attuale di {balance} per questa funzionalità?",
         "priceTooltip": "{price} CHIT",
@@ -4061,6 +4076,7 @@
         "winner": "**{recipient}** ha vinto **{amount}** {token}"
     },
     "profile": {
+        "backgroundUpdateFailed": "Aggiornamento dello sfondo del profilo non riuscito",
         "block": "Bloccare",
         "card": {
             "diamond": "Diamond",
@@ -4102,6 +4118,7 @@
     },
     "promoteFailed": "Impossibile promuovere a {role}",
     "promoteTo": "Promuovi a {role}",
+    "qrCodeLoadFailed": "Impossibile caricare il codice QR",
     "proposal": {
         "action": "azione",
         "additionalContent": "contenuto aggiuntivo",
@@ -4238,6 +4255,7 @@
     "recordAudioMessage": "Registra messaggio audio",
     "referralHeader": "Invita amici/familiari",
     "refresh": "ricarica",
+    "regionLoadFailed": "Questa parte di OpenChat non è stata caricata. Controlla la connessione, poi riprova.",
     "register": {
         "agree": "Essere d'accordo",
         "bioTooLong": "La tua biografia è troppo lunga",
@@ -4548,11 +4566,14 @@
         "noQuotes": "Nessun DEX ha fornito un preventivo per lo scambio di {tokenIn}",
         "proceedWithSwap": "Lo swap verrà effettuato solo se l'importo di {tokenOut} da ricevere è almeno il 98% dell'importo quotato. Vuoi procedere e tentare lo swap?",
         "progress": {
+            "approve": "Autorizza {dex} a trasferire {tokenIn} dal tuo portafoglio",
             "done": "Scambio completato",
             "error": "Errore di scambio: nessun fondo è stato perso",
             "failed": "Scambio fallito: il tasso di cambio è cambiato",
+            "init": "Avvio dello scambio",
             "insufficientFunds": "Scambio fallito: fondi insufficienti",
             "swap": "Ordina a {dex} di eseguire lo scambio",
+            "unknown": "Impossibile confermare se lo scambio è andato a buon fine: controlla il saldo prima di riprovare",
             "withdraw": "Preleva {amountOut} {tokenOut} da {dex}"
         },
         "quote": "Citazione",

@@ -1964,3 +1964,10 @@
 - Left as they were: the counts in `DataTable` and `SectionNav`, numbers in 20px circles. At the web's largest, 1.25, they're 14.4px on a 20px line, which fits.
 - Used by the app: both composers.
 - Not in the design export: to take back to it.
+
+## 2026-12-15 — The library's strings in the app's other locales (#10797), by hand
+- `lib/i18n/<locale>.json`, new: the `ui.*` strings for each of the OpenChat app's other locales (`ar`, `cn`, `de`, `es`, `fa`, `fr`, `hi`, `it`, `iw`, `jp`, `pl`, `ru`, `uk`, `vi`), with the same keys and ICU placeholders as `en.json`.
+- `lib/i18n/locales.ts`, new: `loadMessages`, a loader per locale, so a host downloads a locale's strings only with that locale. It doesn't import `en.json`.
+- A string added to `en.json` goes in every locale file. The app's `i18n/locales.spec.ts` fails for a locale that's missing one, has one `en.json` doesn't, or changes a translation's placeholders or plural/select options. `scripts/translations-todo.mjs` lists, per locale, what's missing or whose English changed since a git ref.
+- Used by the app: `i18n.ts` registers the loaders with svelte-i18n, and the startup script preloads the stored locale's file.
+- Not in the design export: to take back to it.

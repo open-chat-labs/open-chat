@@ -1,13 +1,17 @@
 import { interpolate, lookup, messages, type I18nParams } from "@openchat/ui/src/lib/i18n";
+import { loadMessages } from "@openchat/ui/src/lib/i18n/locales";
 import { ErrorCode, IntlMessageFormat } from "intl-messageformat";
 import { addMessages } from "svelte-i18n";
+import { addLocaleLoaders } from "./i18n";
 
 type RawLookup = (key: string) => unknown;
 
-// @openchat/ui ships its English copy under the "ui." keys. Merged into svelte-i18n's English
-// dictionary, the app's other locales fall back to it until they are translated.
+// @openchat/ui ships its English copy under the "ui." keys, merged into svelte-i18n's English
+// dictionary. Its other locales are registered with the app's own, here so that only a UI that
+// uses the library (the v3 trees) downloads them.
 export function addUiMessages(): void {
     addMessages("en", messages.en);
+    addLocaleLoaders(loadMessages);
 }
 
 // The library passes either one of its resource keys (all under "ui.") or literal text (a user's

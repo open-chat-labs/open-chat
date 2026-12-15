@@ -178,10 +178,18 @@
         "delete": "Supprimer",
         "deleteFailed": "Désolé, nous n'avons pas pu supprimer cette adresse",
         "empty": "Vous n'avez encore enregistré aucune adresse. Les adresses que vous enregistrez peuvent être choisies lors de l'envoi de jetons depuis votre portefeuille.",
+        "invalidAddress": "Ce n'est pas une adresse ICRC-1, ICP, Bitcoin, Ethereum ou Solana",
         "name": "Nom",
         "namePlaceholder": "Entrez un nom pour cette adresse",
         "nameTaken": "Vous avez déjà une adresse enregistrée sous ce nom",
         "noneForToken": "Aucune de vos adresses enregistrées ne peut recevoir {token}",
+        "network": {
+            "btc": "Adresse Bitcoin",
+            "eth": "Adresse Ethereum",
+            "icp": "Identifiant de compte ICP",
+            "icrc": "Compte ICRC-1",
+            "sol": "Adresse Solana"
+        },
         "rename": "Renommer",
         "saveFailed": "Désolé, nous n'avons pas pu enregistrer cette adresse",
         "title": "Carnet d'adresses"
@@ -193,6 +201,8 @@
     "andNMore": ", et {n} de plus",
     "appearance": "Apparence",
     "apply": "Appliquer",
+    "chooseImage": "Choisir une image",
+    "cropImage": "Recadrer l'image",
     "appStore": {
         "chatNotAvailable": "Un groupe dont vous êtes membre n'est pas disponible dans cette version de l'application",
         "communityNotAvailable": "Une communauté dont vous êtes membre n'est pas disponible dans cette version de l'application",
@@ -685,7 +695,8 @@
             "updateGroupFailed": "Désolé, nous n'avons pas pu mettre à jour le groupe d'utilisateurs",
             "userGroupNameLength": "Le nom d'un groupe d'utilisateurs doit comporter entre {min} et {max} caractères",
             "userGroupNameReserved": "« {name} » est réservé. Choisissez un autre nom",
-            "userGroupNameTaken": "Désolé, le nom du groupe d'utilisateurs est déjà pris"
+            "userGroupNameTaken": "Désolé, le nom du groupe d'utilisateurs est déjà pris",
+            "userGroupTooManyMembers": "Un groupe d'utilisateurs peut compter au maximum {max} membres"
         },
         "explore": "Explorer les communautés",
         "exploreMobile": "Explorer",
@@ -805,6 +816,7 @@
         "sendSucceeded": "Votre {symbol} a été envoyé avec succès !",
         "sendTarget": "entrez une adresse à laquelle envoyer",
         "sendToken": "Envoyer {symbol}",
+        "sendToUserId": "Cette adresse est l'ID d'un utilisateur OpenChat et non son portefeuille : tout ce qui y serait envoyé serait perdu. Pour lui envoyer des jetons, faites-le dans une conversation avec lui, ou demandez-lui l'adresse de son portefeuille.",
         "shortBalanceLabel": "équilibre",
         "shortRemainingBalanceLabel": "solde restant",
         "showZeroBalance": "montre plus",
@@ -1514,6 +1526,7 @@
             "alreadyLinked": "Désolé mais il semble que cette identité Internet soit déjà liée à un compte OpenChat",
             "identityNotFound": "Nous n'avons pas pu trouver le fournisseur lié et ne pouvons donc pas poursuivre le processus de dissociation.",
             "link": "Désolé mais nous n'avons pas pu associer votre identité Internet à votre compte OpenChat",
+            "limitReached": "Limite de fournisseurs de connexion atteinte. Dissociez-en un dans Paramètres de profil → Fournisseurs de connexion, puis réessayez.",
             "login_approver": "Désolé, nous n'avons pas pu nous connecter à votre fournisseur d'authentification OpenChat actuel",
             "login_initiator": "Désolé, nous n'avons pas pu nous connecter au nouveau fournisseur d'authentification",
             "loginApprover": "Désolé, nous n'avons pas pu nous connecter à votre fournisseur d'authentification OpenChat actuel.",
@@ -4002,6 +4015,8 @@
         "customProfileBackground": "Arrière-plan de profil personnalisé",
         "insufficientChit": "Cette fonctionnalité utilise {price} CHIT et vous n'en avez que {balance} pour le moment. Continuez à collecter !",
         "paymentFailure": "Désolé, mais nous n'avons pas pu accepter le paiement.",
+        "paid": "Payé : c'est à vous.",
+        "pay": "Payer",
         "popularEmojis": "Pack d'émojis populaires",
         "priceMessage": "Souhaitez-vous utiliser {price} de votre solde CHIT actuel de {balance} pour cette fonctionnalité ?",
         "priceTooltip": "{price} CHIT",
@@ -4061,6 +4076,7 @@
         "winner": "**{recipient}** a gagné **{amount}** {token}"
     },
     "profile": {
+        "backgroundUpdateFailed": "Échec de la mise à jour de l'arrière-plan du profil",
         "block": "Bloc",
         "card": {
             "diamond": "Diamond",
@@ -4102,6 +4118,7 @@
     },
     "promoteFailed": "Impossible de promouvoir en {role}",
     "promoteTo": "Promouvoir à {role}",
+    "qrCodeLoadFailed": "Impossible de charger le code QR",
     "proposal": {
         "action": "action",
         "additionalContent": "contenu additionnel",
@@ -4238,6 +4255,7 @@
     "recordAudioMessage": "Enregistrer un message audio",
     "referralHeader": "Inviter des amis/famille",
     "refresh": "Rafraîchir",
+    "regionLoadFailed": "Cette partie d'OpenChat n'a pas pu se charger. Vérifiez votre connexion, puis réessayez.",
     "register": {
         "agree": "Accepter",
         "bioTooLong": "Votre biographie est trop longue",
@@ -4548,11 +4566,14 @@
         "noQuotes": "Aucun DEX n'a fourni de devis pour échanger {tokenIn}",
         "proceedWithSwap": "L'échange n'aura lieu que si le montant de {tokenOut} à recevoir est au moins égal à 98 % du montant indiqué. Souhaitez-vous tenter l'échange ?",
         "progress": {
+            "approve": "Autoriser {dex} à transférer {tokenIn} depuis votre portefeuille",
             "done": "Échange terminé",
             "error": "Erreur d'échange - aucun fonds n'a été perdu",
             "failed": "Le swap a échoué : le taux de change a changé",
+            "init": "Initialisation de l'échange",
             "insufficientFunds": "Échec du swap - fonds insuffisants",
             "swap": "Demandez à {dex} d'effectuer l'échange",
+            "unknown": "Impossible de confirmer si l'échange a abouti – vérifiez votre solde avant de réessayer",
             "withdraw": "Retirer {amountOut} {tokenOut} de {dex}"
         },
         "quote": "Citation",

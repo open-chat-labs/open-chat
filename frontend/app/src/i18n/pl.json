@@ -178,10 +178,18 @@
         "delete": "Usuń",
         "deleteFailed": "Niestety nie udało się usunąć tego adresu",
         "empty": "Nie masz jeszcze zapisanych adresów. Zapisane adresy możesz wybrać podczas wysyłania tokenów ze swojego portfela.",
+        "invalidAddress": "To nie jest adres ICRC-1, ICP, Bitcoin, Ethereum ani Solana",
         "name": "Nazwa",
         "namePlaceholder": "Wprowadź nazwę tego adresu",
         "nameTaken": "Masz już zapisany adres o tej nazwie",
         "noneForToken": "Żaden z zapisanych adresów nie może otrzymać {token}",
+        "network": {
+            "btc": "Adres Bitcoin",
+            "eth": "Adres Ethereum",
+            "icp": "Identyfikator konta ICP",
+            "icrc": "Konto ICRC-1",
+            "sol": "Adres Solana"
+        },
         "rename": "Zmień nazwę",
         "saveFailed": "Niestety nie udało się zapisać tego adresu",
         "title": "Książka adresowa"
@@ -193,6 +201,8 @@
     "andNMore": "i {n} więcej",
     "appearance": "Wygląd",
     "apply": "Stosować",
+    "chooseImage": "Wybierz obraz",
+    "cropImage": "Przytnij obraz",
     "appStore": {
         "chatNotAvailable": "Grupa, do której należysz, jest niedostępna w tej wersji aplikacji",
         "communityNotAvailable": "Społeczność, do której należysz, jest niedostępna w tej wersji aplikacji",
@@ -685,7 +695,8 @@
             "updateGroupFailed": "Przepraszamy, nie udało się zaktualizować grupy użytkowników",
             "userGroupNameLength": "Nazwa grupy użytkowników musi mieć od {min} do {max} znaków",
             "userGroupNameReserved": "„{name}” jest zarezerwowana. Wybierz inną nazwę",
-            "userGroupNameTaken": "Przepraszamy, nazwa grupy użytkowników jest już zajęta"
+            "userGroupNameTaken": "Przepraszamy, nazwa grupy użytkowników jest już zajęta",
+            "userGroupTooManyMembers": "Grupa użytkowników może mieć najwyżej {max} członków"
         },
         "explore": "Przeglądaj społeczności",
         "exploreMobile": "Badać",
@@ -805,6 +816,7 @@
         "sendSucceeded": "Twój {symbol} został pomyślnie wysłany!",
         "sendTarget": "wprowadź adres, na który chcesz wysłać",
         "sendToken": "Wyślij {symbol}",
+        "sendToUserId": "Ten adres to identyfikator użytkownika OpenChat, a nie jego portfel, więc wszystko, co na niego wyślesz, przepadnie. Aby wysłać mu tokeny, zrób to na czacie z nim albo poproś go o adres portfela.",
         "shortBalanceLabel": "Balansować",
         "shortRemainingBalanceLabel": "Pozostałe saldo",
         "showZeroBalance": "Pokaż więcej",
@@ -1514,6 +1526,7 @@
             "alreadyLinked": "Przepraszamy, ale wygląda na to, że tożsamość internetowa jest już połączona z kontem OpenChat",
             "identityNotFound": "Nie znaleźliśmy powiązanego dostawcy, dlatego nie możemy kontynuować procesu odłączania.",
             "link": "Przepraszamy, ale nie udało nam się połączyć Twojej tożsamości internetowej z kontem OpenChat",
+            "limitReached": "Osiągnięto limit dostawców logowania. Odłącz jednego w Ustawienia profilu → Dostawcy logowania, a potem spróbuj ponownie.",
             "login_approver": "Przepraszamy, nie udało nam się zalogować do Twojego obecnego dostawcy uwierzytelniania OpenChat",
             "login_initiator": "Przepraszamy, nie udało nam się zalogować do nowego dostawcy uwierzytelniania",
             "loginApprover": "Przepraszamy, nie mogliśmy zalogować się do Twojego obecnego dostawcy uwierzytelniania OpenChat",
@@ -4002,6 +4015,8 @@
         "customProfileBackground": "Niestandardowe tło profilu",
         "insufficientChit": "Ta funkcja wykorzystuje {price} CHIT, a w tej chwili masz tylko {balance}. Zbieraj dalej!",
         "paymentFailure": "Przepraszamy, ale nie mogliśmy przyjąć płatności.",
+        "paid": "Opłacone: to twoje.",
+        "pay": "Zapłać",
         "popularEmojis": "Popularny pakiet emoji",
         "priceMessage": "Czy chcesz wykorzystać {price} swojego bieżącego salda CHIT w wysokości {balance} na potrzeby tej funkcji?",
         "priceTooltip": "{price} KARTA",
@@ -4061,6 +4076,7 @@
         "winner": "**{recipient}** wygrał **{amount}** {token}"
     },
     "profile": {
+        "backgroundUpdateFailed": "Nie udało się zaktualizować tła profilu",
         "block": "Blok",
         "card": {
             "diamond": "Diamond",
@@ -4102,6 +4118,7 @@
     },
     "promoteFailed": "Nie można awansować na {role}",
     "promoteTo": "Promuj na {role}",
+    "qrCodeLoadFailed": "Nie udało się wczytać kodu QR",
     "proposal": {
         "action": "działanie",
         "additionalContent": "dodatkowa treść",
@@ -4238,6 +4255,7 @@
     "recordAudioMessage": "Nagraj wiadomość dźwiękową",
     "referralHeader": "Zaproś znajomych/rodzinę",
     "refresh": "Odświeżać",
+    "regionLoadFailed": "Nie udało się wczytać tej części OpenChat. Sprawdź połączenie i spróbuj ponownie.",
     "register": {
         "agree": "Zgadzać się",
         "bioTooLong": "Twoja biografia jest za długa",
@@ -4548,11 +4566,14 @@
         "noQuotes": "Żaden DEX nie przedstawił oferty zamiany {tokenIn}",
         "proceedWithSwap": "Wymiana zostanie przeprowadzona tylko wtedy, gdy kwota {tokenOut}, która ma zostać otrzymana, będzie wynosić co najmniej 98% podanej kwoty. Czy chcesz kontynuować i spróbować dokonać wymiany?",
         "progress": {
+            "approve": "Zezwól {dex} na przelanie {tokenIn} z twojego portfela",
             "done": "Wymiana zakończona",
             "error": "Błąd wymiany – żadne środki nie zostały utracone",
             "failed": "Zamiana nie powiodła się – kurs wymiany uległ zmianie",
+            "init": "Rozpoczynanie wymiany",
             "insufficientFunds": "Zamiana nie powiodła się - niewystarczające środki",
             "swap": "Poinstruuj {dex}, aby wykonał zamianę",
+            "unknown": "Nie udało się potwierdzić, czy wymiana się powiodła – sprawdź saldo, zanim spróbujesz ponownie",
             "withdraw": "Wypłać {amountOut} {tokenOut} z {dex}"
         },
         "quote": "Cytat",

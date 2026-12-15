@@ -178,10 +178,18 @@
         "delete": "删除",
         "deleteFailed": "抱歉，我们无法删除此地址",
         "empty": "您还没有保存任何地址。从钱包发送代币时，可以选择您保存的地址。",
+        "invalidAddress": "这不是 ICRC-1、ICP、Bitcoin、Ethereum 或 Solana 地址",
         "name": "名称",
         "namePlaceholder": "输入此地址的名称",
         "nameTaken": "您已有一个以此名称保存的地址",
         "noneForToken": "您保存的地址都无法接收 {token}",
+        "network": {
+            "btc": "Bitcoin 地址",
+            "eth": "Ethereum 地址",
+            "icp": "ICP 账户标识符",
+            "icrc": "ICRC-1 账户",
+            "sol": "Solana 地址"
+        },
         "rename": "重命名",
         "saveFailed": "抱歉，我们无法保存此地址",
         "title": "地址簿"
@@ -193,6 +201,8 @@
     "andNMore": ", 和 {n} 更多",
     "appearance": "外观",
     "apply": "申请",
+    "chooseImage": "选择图片",
+    "cropImage": "裁剪图片",
     "appStore": {
         "chatNotAvailable": "您所在的某个群组在此版本的应用中不可用",
         "communityNotAvailable": "您所在的某个社区在此版本的应用中不可用",
@@ -685,7 +695,8 @@
             "updateGroupFailed": "抱歉，我们无法更新用户组",
             "userGroupNameLength": "用户组名称长度必须为 {min} 到 {max} 个字符",
             "userGroupNameReserved": "“{name}”是保留名称，请换一个名称",
-            "userGroupNameTaken": "抱歉，用户组名已被占用"
+            "userGroupNameTaken": "抱歉，用户组名已被占用",
+            "userGroupTooManyMembers": "一个用户组最多可以有 {max} 名成员"
         },
         "explore": "探索社区",
         "exploreMobile": "探索",
@@ -805,6 +816,7 @@
         "sendSucceeded": "您的 {symbol} 已成功发送！",
         "sendTarget": "输入要发送到的地址",
         "sendToken": "发送 {symbol}",
+        "sendToUserId": "这个地址是 OpenChat 用户的 ID，而不是其钱包，发送到这里的任何内容都会丢失。要给对方发送代币，请在与其的聊天中发送，或向对方索要钱包地址。",
         "shortBalanceLabel": "余额",
         "shortRemainingBalanceLabel": "保持余额",
         "showZeroBalance": "展示更多",
@@ -1514,6 +1526,7 @@
             "alreadyLinked": "抱歉，但 Internet Identity 似乎已链接到 OpenChat 帐户",
             "identityNotFound": "我们找不到链接的提供商，因此无法继续取消链接过程。",
             "link": "抱歉，我们无法将您的互联网身份链接到您的 OpenChat 帐户",
+            "limitReached": "已达到登录提供商数量上限。请在 配置文件设置 → 登录提供商 中取消关联一个，然后重试。",
             "login_approver": "抱歉，我们无法登录您当前的 OpenChat 身份验证提供商",
             "login_initiator": "抱歉，我们无法登录新的身份验证提供商",
             "loginApprover": "抱歉，我们无法登录您当前的 OpenChat 身份验证提供商",
@@ -4002,6 +4015,8 @@
         "customProfileBackground": "自定义个人资料背景",
         "insufficientChit": "此功能使用 {price} CHIT，而您目前只有 {balance} 个。继续收集！",
         "paymentFailure": "抱歉，我们无法接受付款。",
+        "paid": "已支付：归你了。",
+        "pay": "支付",
         "popularEmojis": "热门表情包",
         "priceMessage": "您是否想使用当前 CHIT 余额 {price} 中的 {balance} 来实现此功能？",
         "priceTooltip": "{price} CHIT",
@@ -4061,6 +4076,7 @@
         "winner": "**{recipient}** 领取了 **{amount}** {token}"
     },
     "profile": {
+        "backgroundUpdateFailed": "个人资料背景更新失败",
         "block": "屏蔽",
         "card": {
             "diamond": "Diamond",
@@ -4102,6 +4118,7 @@
     },
     "promoteFailed": "无法提升到 {role}",
     "promoteTo": "晋升为{role}",
+    "qrCodeLoadFailed": "无法加载二维码",
     "proposal": {
         "action": "行动",
         "additionalContent": "附加内容",
@@ -4238,6 +4255,7 @@
     "recordAudioMessage": "录制音频消息",
     "referralHeader": "邀请朋友/家人",
     "refresh": "刷新",
+    "regionLoadFailed": "OpenChat 的这一部分无法加载。请检查网络连接，然后重试。",
     "register": {
         "agree": "同意",
         "bioTooLong": "您的简介太长了",
@@ -4548,11 +4566,14 @@
         "noQuotes": "没有 DEX 提供兑换 {tokenIn} 的报价",
         "proceedWithSwap": "只有当收到的 {tokenOut} 金额至少达到报价金额的 98% 时，交换才会进行。您想继续尝试交换吗？",
         "progress": {
+            "approve": "授权 {dex} 从你的钱包转出 {tokenIn}",
             "done": "兑换完成",
             "error": "兑换错误 - 没有资金损失",
             "failed": "兑换失败 - 汇率已更改",
+            "init": "正在初始化兑换",
             "insufficientFunds": "兑换失败-资金不足",
             "swap": "指示 {dex} 执行交换",
+            "unknown": "无法确认兑换是否完成 - 请先检查余额再重试",
             "withdraw": "从 {dex} 提取 {amountOut} {tokenOut} "
         },
         "quote": "报价",

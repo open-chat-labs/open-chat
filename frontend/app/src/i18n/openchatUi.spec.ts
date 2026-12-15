@@ -93,7 +93,7 @@ describe("the @openchat/ui translator", () => {
 
     test("falls back to the library's English in a locale without its keys", async () => {
         addUiMessages();
-        await locale.set("fr");
+        await locale.set("sv");
         expect(t("ui.common.cancel")).toBe("Cancel");
         await locale.set("en");
     });
