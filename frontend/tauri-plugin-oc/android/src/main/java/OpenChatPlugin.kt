@@ -49,11 +49,13 @@ import kotlin.concurrent.thread
 @TauriPlugin
 class OpenChatPlugin(private val activity: Activity) : Plugin(activity) {
     private val passkeyAuth = PasskeyAuth(activity)
+    private var webView: WebView? = null
 
     // Called when the plugin is loaded.
     //
     // Initialise any values that may be required while the app is running.
     override fun load(webView: WebView) {
+        this.webView = webView
 
         // Init notifications channel (if it's not been initialised before)
         NotificationsChannel.createMainChannel(activity)
@@ -223,6 +225,20 @@ class OpenChatPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun getWindowInsets(invoke: Invoke) {
         invoke.resolve(OCPluginCompanion.lastWindowInsets ?: JSObject())
+    }
+
+    // The system font scale the page doesn't have yet: the WebView may already scale text by its
+    // text zoom, so only the rest is reported. A change of font size restarts the activity (the
+    // manifest doesn't handle fontScale itself), so the web layer reads it once.
+    @Command
+    fun getFontScale(invoke: Invoke) {
+        activity.runOnUiThread {
+            val textZoom = webView?.settings?.textZoom ?: 100
+            val fontScale = activity.resources.configuration.fontScale
+            val result = JSObject()
+            result.put("scale", fontScale * 100.0 / textZoom.coerceAtLeast(1))
+            invoke.resolve(result)
+        }
     }
 
     // The status and navigation bars' icons: dark over a light theme, light over a dark one. The

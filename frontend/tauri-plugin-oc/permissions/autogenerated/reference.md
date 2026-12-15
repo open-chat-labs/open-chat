@@ -46,6 +46,7 @@ Default permissions for the plugin
 - `allow-get-store-update`
 - `allow-haptic`
 - `allow-get-window-insets`
+- `allow-get-font-scale`
 - `allow-set-system-bars-style`
 - `allow-share`
 - `allow-can-use-full-screen-intent`
@@ -398,6 +399,32 @@ Enables the get_fcm_token command without any pre-configured scope.
 <td>
 
 Denies the get_fcm_token command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:allow-get-font-scale`
+
+</td>
+<td>
+
+Enables the get_font_scale command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-get-font-scale`
+
+</td>
+<td>
+
+Denies the get_font_scale command without any pre-configured scope.
 
 </td>
 </tr>

@@ -5,6 +5,7 @@ export { getFcmToken } from "./commands/getFcmToken";
 export { getShellVersion } from "./commands/getShellVersion";
 export { haptic, type HapticStyle } from "./commands/haptic";
 export { getWindowInsets, type WindowInsets } from "./commands/getWindowInsets";
+export { getFontScale } from "./commands/getFontScale";
 export { setSystemBarsStyle } from "./commands/setSystemBarsStyle";
 export { setAppLanguage } from "./commands/setAppLanguage";
 export { canShareFiles, share, shareFiles } from "./commands/share";

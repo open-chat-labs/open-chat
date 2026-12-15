@@ -4,8 +4,9 @@
      whole window (showsTabBar). A pushed screen slides in from the inline end over the screen under
      it, which moves 28% of the way out the other side (a tab's root with its tab bar, as one), in
      .34s, and Back slides it off again as the one under it comes back, in .24s (motion.ts). Android's
-     system back closes an open sheet or menu first, then pops (back.ts). On a tab's root, a sideways drag swipes to the
-     neighbouring tab (tabSwipe.ts); switching tabs slides only the two screens, old and new.
+     system back closes an open sheet or menu first, then pops (back.ts). In the iOS app, a drag from the window's inline
+     start edge drags the top screen off the same way, following the finger (edgeSwipe.ts). On a tab's root, a sideways
+     drag swipes to the neighbouring tab (tabSwipe.ts); switching tabs slides only the two screens, old and new.
      Signed out, it's the signed-out start instead (features/start), whatever the URL; the
      marketing pages are the web tree's, outside the tabs. -->
 <script lang="ts">
@@ -85,7 +86,16 @@
     import { backAction } from "./back";
     import { listenForSystemBack } from "./systemBack";
     import { openOnWeb, websiteOpener } from "./onWeb";
-    import { popOut, pushIn, TAB_BAR_HIDE_MS, underneathMs } from "./motion";
+    import {
+        edgeBackTransforms,
+        edgeRelease,
+        popOut,
+        pushIn,
+        TAB_BAR_HIDE_MS,
+        underneathMs,
+    } from "./motion";
+    import { atStartEdge, backProgress } from "@openchat/ui/src/lib/edgeSwipe";
+    import { tauriApp } from "../systemBars";
     import { providePushScreen } from "./pushScreen";
     import { Overlays, useOverlay } from "./overlays.svelte";
     import { tabBarTabs } from "./tabBar.adapter";
@@ -330,8 +340,13 @@
     const rootIsFull = $derived(barHidden || (rootFull.mounted && !reducedMotionQuery.current));
     // a tab's root and its bar, under a pushed screen, move out as one as it's pushed
     const covered = $derived(pushed.length > 0);
-    // how long the screen under the top one takes to move, with the top one's slide
-    const underneath = $derived(`${underneathMs(stacks.change)}ms`);
+    // the screen iOS's edge swipe took off (below), which goes without popOut's slide
+    let swipedBack = $state<string | undefined>();
+    // how long the screen under the top one takes to move, with the top one's slide; at once
+    // after an edge swipe took the top one off, as it's moved back already
+    const underneath = $derived(
+        `${stacks.change === "pop" && swipedBack !== undefined ? 0 : underneathMs(stacks.change)}ms`,
+    );
 
     const labels: Record<NativeTabId, string> = $derived({
         chats: $_("native.tabs.chats"),
@@ -587,6 +602,17 @@
         el.addEventListener("touchmove", holdPan, { passive: false });
         return () => el.removeEventListener("touchmove", holdPan);
     });
+    // the same for the edge swipe over a pushed screen
+    let stageEl: HTMLElement | undefined = $state();
+    $effect(() => {
+        const el = stageEl;
+        if (el === undefined) return;
+        const holdPan = (e: TouchEvent) => {
+            if (edgeGesture?.axis === "sideways" && e.cancelable) e.preventDefault();
+        };
+        el.addEventListener("touchmove", holdPan, { passive: false });
+        return () => el.removeEventListener("touchmove", holdPan);
+    });
 
     function onClickCapture(e: MouseEvent) {
         if (!swallowClick) return;
@@ -607,6 +633,121 @@
             return;
         }
         navigate(stacks.topUrl(tab) ?? tabRootUrl(tab, communityShown() ?? defaultCommunityId));
+    }
+
+    // ---- iOS's edge swipe back (native design notes §2; edgeSwipe.ts): a touch drag from the
+    // window's inline start edge drags the top pushed screen off over the one under it, the push
+    // motion following the finger (edgeBackTransforms), and goes Back if let go far enough or
+    // flicked; otherwise it springs back. Only in the iOS app: Android has its system back, and a
+    // browser its own edge swipe. With reduced motion nothing moves, and letting go still goes back.
+
+    const EDGE_BACK = tauriApp() === "ios";
+    type EdgeGesture = {
+        pointerId: number;
+        key: string;
+        x0: number;
+        y0: number;
+        width: number;
+        axis: SwipeAxis;
+        samples: DragSample[];
+    };
+    let edgeGesture: EdgeGesture | undefined;
+    // the top screen's (`key`) drag, `progress` of the way back; `settleMs` while it finishes or
+    // springs back once let go
+    let edgeDrag = $state<{ key: string; progress: number; settleMs: number } | undefined>();
+    let edgeTimer: ReturnType<typeof setTimeout> | undefined;
+    const edgeMotion = $derived.by(() => {
+        if (edgeDrag === undefined || edgeDrag.key !== pushed[pushed.length - 1]?.key) return;
+        return {
+            ...edgeBackTransforms(edgeDrag.progress, rtl()),
+            transition:
+                edgeDrag.settleMs > 0 ? `transform ${edgeDrag.settleMs}ms var(--ease-out)` : "none",
+        };
+    });
+    // once the swiped screen has gone, the screen under it is the top, where it already is
+    $effect(() => {
+        const top = pushed[pushed.length - 1]?.key;
+        untrack(() => {
+            if (edgeDrag !== undefined && edgeDrag.key !== top) edgeDrag = undefined;
+        });
+    });
+    onDestroy(() => clearTimeout(edgeTimer));
+
+    function onEdgeDown(e: PointerEvent & { currentTarget: HTMLElement }, key: string) {
+        if (!EDGE_BACK || e.pointerType === "mouse" || !e.isPrimary || edgeDrag !== undefined) return;
+        const stage = e.currentTarget.getBoundingClientRect();
+        if (!atStartEdge(e.clientX - stage.left, stage.width, rtl())) return;
+        edgeGesture = {
+            pointerId: e.pointerId,
+            key,
+            x0: e.clientX,
+            y0: e.clientY,
+            width: stage.width,
+            axis: "undecided",
+            samples: [{ t: e.timeStamp, y: e.clientX }],
+        };
+    }
+
+    function onEdgeMove(e: PointerEvent & { currentTarget: HTMLElement }) {
+        const g = edgeGesture;
+        if (g === undefined || e.pointerId !== g.pointerId) return;
+        const dx = e.clientX - g.x0;
+        if (g.axis === "undecided") {
+            g.axis = swipeAxis(dx, e.clientY - g.y0);
+            if (g.axis === "vertical") {
+                edgeGesture = undefined;
+                return;
+            }
+            if (g.axis === "sideways") e.currentTarget.setPointerCapture(e.pointerId);
+        }
+        if (g.axis !== "sideways") return;
+        // the samples' y is the pointer's x: releaseVelocity reads one axis
+        g.samples.push({ t: e.timeStamp, y: e.clientX });
+        if (!reducedMotion()) {
+            edgeDrag = { key: g.key, progress: backProgress(dx, g.width, rtl()), settleMs: 0 };
+        }
+    }
+
+    function onEdgeUp(e: PointerEvent) {
+        const g = edgeGesture;
+        if (g === undefined || e.pointerId !== g.pointerId) return;
+        edgeGesture = undefined;
+        if (g.axis !== "sideways") return;
+        swallowClick = true;
+        setTimeout(() => (swallowClick = false));
+        const release = edgeRelease(
+            {
+                released: e.type === "pointerup",
+                dx: e.clientX - g.x0,
+                width: g.width,
+                velocity: releaseVelocity(g.samples, e.timeStamp),
+                rtl: rtl(),
+            },
+            edgeDrag?.progress,
+        );
+        clearTimeout(edgeTimer);
+        switch (release.kind) {
+            case "stay":
+                return;
+            case "back_now":
+                back();
+                return;
+            case "settle":
+                edgeDrag = { key: g.key, progress: release.back ? 1 : 0, settleMs: release.ms };
+                edgeTimer = setTimeout(() => {
+                    if (!release.back) {
+                        edgeDrag = undefined;
+                        return;
+                    }
+                    swipedBack = g.key;
+                    back();
+                    // a Back that didn't go (nothing under it) puts the screen back
+                    edgeTimer = setTimeout(() => {
+                        edgeDrag = undefined;
+                        swipedBack = undefined;
+                    }, 1000);
+                }, release.ms);
+        }
     }
 
     // The header's back: the screen under the top, going back to where it was in the history
@@ -710,13 +851,15 @@
         style:--underneath-ms={underneath}
         style:--tab-bar-hide-ms="{TAB_BAR_HIDE_MS}ms"
     >
-        <div class="stage">
+        <div class="stage" bind:this={stageEl}>
             <!-- the swipe is a touch shortcut for the tab bar, which keyboards and screen readers use -->
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <div
                 class="root"
                 class:covered
                 class:full={rootIsFull}
+                style:transform={pushed.length === 1 ? edgeMotion?.under : undefined}
+                style:transition={pushed.length === 1 ? edgeMotion?.transition : undefined}
                 inert={pushed.length > 0}
                 onpointerdown={onPointerDown}
                 onpointermove={onPointerMove}
@@ -754,14 +897,32 @@
             <!-- another tab's stack shows as it was, without the push motion -->
             {#key stacks.tab}
                 {#each pushed as step, i (step.key)}
+                    {@const top = i === pushed.length - 1}
+                    <!-- the edge swipe is a touch shortcut for the header's Back -->
+                    <!-- svelte-ignore a11y_no_static_element_interactions -->
                     <section
                         class="pushed"
-                        class:below={i < pushed.length - 1}
-                        inert={i < pushed.length - 1}
+                        class:below={!top}
+                        inert={!top}
+                        style:transform={top
+                            ? edgeMotion?.top
+                            : i === pushed.length - 2
+                              ? edgeMotion?.under
+                              : undefined}
+                        style:transition={top || i === pushed.length - 2
+                            ? edgeMotion?.transition
+                            : undefined}
+                        onpointerdown={(e) => top && onEdgeDown(e, step.key)}
+                        onpointermove={onEdgeMove}
+                        onpointerup={onEdgeUp}
+                        onpointercancel={onEdgeUp}
+                        onclickcapture={onClickCapture}
                         in:pushIn={{
                             play: () => stacks.change !== "pop" && stacks.change !== "same",
                         }}
-                        out:popOut={{ play: () => stacks.change === "pop" }}
+                        out:popOut={{
+                            play: () => stacks.change === "pop" && swipedBack !== step.key,
+                        }}
                     >
                         <ScreenHost
                             {step}
@@ -777,7 +938,14 @@
             {/key}
         </div>
 
-        <div class="bar" class:covered class:hidden={barHidden} inert={!barShown}>
+        <div
+            class="bar"
+            class:covered
+            class:hidden={barHidden}
+            inert={!barShown}
+            style:transform={pushed.length === 1 ? edgeMotion?.under : undefined}
+            style:transition={pushed.length === 1 ? edgeMotion?.transition : undefined}
+        >
             <TabBar {tabs} selected={stacks.tab} onSelect={selectTab} />
         </div>
 

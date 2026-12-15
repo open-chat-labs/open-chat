@@ -7,7 +7,7 @@ import { describe, expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 export type Element = { root?: boolean; attrs: Record<string, string>; style?: Record<string, string> };
-type Rule = { selectors: string[]; declarations: [string, string][]; order: number };
+type Rule = { selectors: string[]; declarations: [string, string][]; order: number; media?: string };
 type Parsed = { rules: Rule[]; unsupported: string[]; atRuleTokens: string[] };
 
 // what the cascade below understands: :root or :where(:root), or attribute compounds, joined by descendant combinators
@@ -15,12 +15,12 @@ const COMPOUND = String.raw`(?:\[[\w-]+(?:="[^"]*")?\])+`;
 const SUPPORTED = new RegExp(String.raw`^(?::where\(:root\)|:root|${COMPOUND}(?: ${COMPOUND})*)$`);
 const TOKEN = /(--[\w-]+)\s*:\s*([^;]+)/g;
 
-/** The top-level rules of a stylesheet that set tokens. At-rule blocks (@media, @keyframes …) are skipped, and
- *  any token one of them sets is reported, as are selectors outside what the cascade understands. */
-function parse(css: string): Parsed {
+/** The rules of a stylesheet that set tokens, top-level or inside @media (which the rule remembers). Other
+ *  at-rule blocks (@supports, @keyframes …) are skipped, and any token one of them sets is reported, as are
+ *  selectors outside what the cascade understands. */
+function parse(css: string, media?: string, parsed: Parsed = { rules: [], unsupported: [], atRuleTokens: [] }): Parsed {
   const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  const parsed: Parsed = { rules: [], unsupported: [], atRuleTokens: [] };
-  for (let at = 0, order = 0; ; order++) {
+  for (let at = 0; ; ) {
     const open = text.indexOf('{', at);
     if (open < 0) return parsed;
     const prelude = text.slice(at, open).split(';').at(-1)!.trim();
@@ -28,12 +28,14 @@ function parse(css: string): Parsed {
     for (let depth = 1; depth > 0; close++) depth += text[close] === '{' ? 1 : text[close] === '}' ? -1 : 0;
     const body = text.slice(open + 1, close - 1);
     const declarations = [...body.matchAll(TOKEN)].map(([, name, value]): [string, string] => [name, value.trim()]);
-    if (prelude.startsWith('@')) {
+    if (prelude.startsWith('@media') && media === undefined) {
+      parse(body, prelude.slice('@media'.length).trim(), parsed);
+    } else if (prelude.startsWith('@')) {
       parsed.atRuleTokens.push(...declarations.map(([name]) => `${prelude}: ${name}`));
     } else if (declarations.length > 0) {
       const selectors = prelude.split(',').map((s) => s.trim());
       parsed.unsupported.push(...selectors.filter((s) => !SUPPORTED.test(s)));
-      parsed.rules.push({ selectors, declarations, order });
+      parsed.rules.push({ selectors, declarations, order: parsed.rules.length, media });
     }
     at = close;
   }
@@ -58,9 +60,10 @@ function matches(selector: string, path: Element[]): boolean {
   return true;
 }
 
-/** The tokens the last element of `path` (root first) ends up with, var() substituted. */
-export function cascade(css: string): (path: Element[]) => Map<string, string> {
-  const { rules } = parse(css);
+/** The tokens the last element of `path` (root first) ends up with, var() substituted. `media` lists the @media
+ *  conditions that hold, as written in tokens.css (e.g. "(prefers-contrast: more)"); rules under any other are off. */
+export function cascade(css: string, media: string[] = []): (path: Element[]) => Map<string, string> {
+  const rules = parse(css).rules.filter((rule) => rule.media === undefined || media.includes(rule.media));
   return (path) => {
     const tokens = new Map<string, string>();
     path.forEach((el, depth) => {
@@ -109,8 +112,8 @@ describe('the cascade this spec runs', () => {
   });
 
   test('reports what it does not understand', () => {
-    const parsed = parse('@media (min-width:1px){[a]{--x:1}} .c[a]{--y:2} :is([b]){--z:3}');
-    expect(parsed.atRuleTokens).toEqual(['@media (min-width:1px): --x']);
+    const parsed = parse('@supports (x:y){[a]{--x:1}} .c[a]{--y:2} :is([b]){--z:3}');
+    expect(parsed.atRuleTokens).toEqual(['@supports (x:y): --x']);
     expect(parsed.unsupported).toEqual(['.c[a]', ':is([b])']);
   });
 
@@ -328,6 +331,17 @@ describe('the conversation screen (data-chat-surface)', () => {
     expect(inside.get('--bubble-wave-off')).toBe('rgba(255,255,255,.35)');
     // the received side's accent link colour stays the light one
     expect(resolve([lightRoot(accent), chat]).get('--accent-bright')).toBe(resolve([lightRoot(accent)]).get('--accent-bright'));
+  });
+
+  test('in native light, when the OS asks for more contrast, received bubbles get their ring back; nothing else changes', () => {
+    const more = cascade(css, ['(prefers-contrast: more)']);
+    const light = resolve([lightRoot('pink'), chat]);
+    const inside = more([lightRoot('pink'), chat]);
+    expect(inside.get('--bubble-ring')).toBe(`inset 0 0 0 1px ${light.get('--line-1')}`);
+    expect(changed(inside, light)).toEqual(['--bubble-ring']);
+    for (const attrs of [{ 'data-mode': 'dark', 'data-accent': 'pink', 'data-platform': 'native' }, { 'data-mode': 'light', 'data-accent': 'pink' }]) {
+      expect(changed(more([root(attrs), chat]), resolve([root(attrs), chat]))).toEqual([]);
+    }
   });
 
   test('only orange sent bubbles carry a text shadow', () => {

@@ -1,4 +1,5 @@
 import type { TransitionConfig } from "svelte/transition";
+import { backRelease } from "@openchat/ui/src/lib/edgeSwipe";
 import type { StackChange } from "./tabStacks.svelte";
 
 // The push stack's motion, iOS's (decided 2026-11-07, in place of 2026-11-06's "nothing under it
@@ -38,6 +39,27 @@ export function underneathMs(change: StackChange): number {
         case "switch":
             return 0;
     }
+}
+
+/** How far the screen under the top one sits out to the start side while covered (Shell's `.covered`). */
+export const UNDERNEATH_SHIFT = 28;
+
+/**
+ * Where the top screen and the one under it sit while iOS's edge swipe drags the top one off
+ * (`progress` 0–1 of the way back, edgeSwipe): the push motion run by the finger, the top one off
+ * towards the inline end and the one under it back from UNDERNEATH_SHIFT% out. Mirrored in RTL.
+ */
+export function edgeBackTransforms(progress: number, rtl: boolean): { top: string; under: string } {
+    const side = rtl ? -1 : 1;
+    return {
+        top: `translateX(${progress * 100 * side}%)`,
+        under: `translateX(${-UNDERNEATH_SHIFT * (1 - progress) * side}%)`,
+    };
+}
+
+/** How long the rest of an edge swipe takes once let go: the rest of POP_MS's way, back or not. */
+export function edgeSettleMs(progress: number, back: boolean): number {
+    return Math.round(POP_MS * (back ? 1 - progress : progress));
 }
 
 /** CSS's cubic-bezier(x1, y1, x2, y2) as an easing function: progress (0–1) to how far along. */
@@ -107,4 +129,24 @@ export function pushIn(node: Element, { play }: { play: () => boolean }): Transi
  */
 export function popOut(node: Element, { play }: { play: () => boolean }): TransitionConfig {
     return slide(node, play(), POP_MS, easeOut);
+}
+
+export type EdgeRelease =
+    | { kind: "back_now" }
+    | { kind: "stay" }
+    | { kind: "settle"; back: boolean; ms: number };
+
+/**
+ * What letting go of an edge swipe does (edgeSwipe's backRelease): `released` false for a
+ * cancelled touch, which never goes back; `shown` the progress the screens were drawn at, or
+ * undefined where nothing moved (reduced motion), where it goes back at once or does nothing.
+ * Otherwise the screens settle the rest of the way, back or not (edgeSettleMs).
+ */
+export function edgeRelease(
+    drag: { released: boolean; dx: number; width: number; velocity: number; rtl: boolean },
+    shown: number | undefined,
+): EdgeRelease {
+    const back = drag.released && backRelease(drag.dx, drag.width, drag.velocity, drag.rtl);
+    if (shown === undefined) return back ? { kind: "back_now" } : { kind: "stay" };
+    return { kind: "settle", back, ms: edgeSettleMs(shown, back) };
 }
