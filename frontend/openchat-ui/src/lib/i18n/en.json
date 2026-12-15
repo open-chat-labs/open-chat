@@ -3144,7 +3144,7 @@
       "viewTransaction": "View transaction"
     },
     "typingIndicator": {
-      "typing": "{count, plural, one {{name} is typing} =2 {{name} and {second} are typing} other {# people are typing}}"
+      "typing": "{count, plural, =1 {{name} is typing} =2 {{name} and {second} are typing} other {# people are typing}}"
     },
     "unreadDivider": {
       "today": "Today",

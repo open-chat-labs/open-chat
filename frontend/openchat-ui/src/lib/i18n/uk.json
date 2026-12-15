@@ -3144,7 +3144,7 @@
       "viewTransaction": "Переглянути транзакцію"
     },
     "typingIndicator": {
-      "typing": "{count, plural, one {{name} друкує} =2 {{name} і {second} друкують} few {# людини друкують} many {# людей друкують} other {# людини друкують}}"
+      "typing": "{count, plural, =1 {{name} друкує} =2 {{name} і {second} друкують} few {# людини друкують} many {# людей друкують} other {# людини друкують} one {# людина друкує}}"
     },
     "unreadDivider": {
       "today": "Сьогодні",

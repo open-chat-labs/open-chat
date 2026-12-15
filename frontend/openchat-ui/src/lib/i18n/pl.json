@@ -3144,7 +3144,7 @@
       "viewTransaction": "Zobacz transakcję"
     },
     "typingIndicator": {
-      "typing": "{count, plural, one {{name} pisze} =2 {{name} i {second} piszą} few {# osoby piszą} many {# osób pisze} other {# osoby pisze}}"
+      "typing": "{count, plural, =1 {{name} pisze} =2 {{name} i {second} piszą} few {# osoby piszą} many {# osób pisze} other {# osoby pisze}}"
     },
     "unreadDivider": {
       "today": "Dziś",

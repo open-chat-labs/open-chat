@@ -3144,7 +3144,7 @@
       "viewTransaction": "Посмотреть транзакцию"
     },
     "typingIndicator": {
-      "typing": "{count, plural, one {{name} печатает} =2 {{name} и {second} печатают} few {# человека печатают} many {# человек печатают} other {# человека печатают}}"
+      "typing": "{count, plural, =1 {{name} печатает} =2 {{name} и {second} печатают} few {# человека печатают} many {# человек печатают} other {# человека печатают} one {# человек печатают}}"
     },
     "unreadDivider": {
       "today": "Сегодня",

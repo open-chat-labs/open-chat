@@ -3144,7 +3144,7 @@
       "viewTransaction": "הצגת העסקה"
     },
     "typingIndicator": {
-      "typing": "{count, plural, one {{name} מקליד/ה} =2 {{name} ו{second} מקלידים} other {# אנשים מקלידים}}"
+      "typing": "{count, plural, =1 {{name} מקליד/ה} =2 {{name} ו{second} מקלידים} other {# אנשים מקלידים}}"
     },
     "unreadDivider": {
       "today": "היום",

@@ -3144,7 +3144,7 @@
       "viewTransaction": "取引を表示"
     },
     "typingIndicator": {
-      "typing": "{count, plural, =2 {{name} と {second} が入力中} other {{name} など # 人が入力中}}"
+      "typing": "{count, plural, =1 {{name} が入力中} =2 {{name} と {second} が入力中} other {{name} など # 人が入力中}}"
     },
     "unreadDivider": {
       "today": "今日",

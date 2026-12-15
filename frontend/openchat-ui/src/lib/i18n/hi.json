@@ -3144,7 +3144,7 @@
       "viewTransaction": "लेन-देन देखें"
     },
     "typingIndicator": {
-      "typing": "{count, plural, one {{name} टाइप कर रहे हैं} =2 {{name} और {second} टाइप कर रहे हैं} other {# लोग टाइप कर रहे हैं}}"
+      "typing": "{count, plural, =1 {{name} टाइप कर रहे हैं} =2 {{name} और {second} टाइप कर रहे हैं} other {# लोग टाइप कर रहे हैं}}"
     },
     "unreadDivider": {
       "today": "आज",

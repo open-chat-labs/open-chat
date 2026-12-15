@@ -3144,7 +3144,7 @@
       "viewTransaction": "查看交易"
     },
     "typingIndicator": {
-      "typing": "{count, plural, =2 {{name} 和 {second} 正在输入} other {{name} 等 # 人正在输入}}"
+      "typing": "{count, plural, =1 {{name} 正在输入} =2 {{name} 和 {second} 正在输入} other {{name} 等 # 人正在输入}}"
     },
     "unreadDivider": {
       "today": "今天",

@@ -3144,7 +3144,7 @@
       "viewTransaction": "عرض المعاملة"
     },
     "typingIndicator": {
-      "typing": "{count, plural, one {{name} يكتب} =2 {{name} و{second} يكتبان} few {# أشخاص يكتبون} many {# شخصًا يكتبون} other {# شخص يكتبون}}"
+      "typing": "{count, plural, =1 {{name} يكتب} =2 {{name} و{second} يكتبان} few {# أشخاص يكتبون} many {# شخصًا يكتبون} other {# شخص يكتبون}}"
     },
     "unreadDivider": {
       "today": "اليوم",

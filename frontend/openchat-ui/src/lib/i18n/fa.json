@@ -3144,7 +3144,7 @@
       "viewTransaction": "مشاهدهٔ تراکنش"
     },
     "typingIndicator": {
-      "typing": "{count, plural, one {{name} در حال نوشتن است} =2 {{name} و {second} در حال نوشتن‌اند} other {# نفر در حال نوشتن‌اند}}"
+      "typing": "{count, plural, =1 {{name} در حال نوشتن است} =2 {{name} و {second} در حال نوشتن‌اند} other {# نفر در حال نوشتن‌اند}}"
     },
     "unreadDivider": {
       "today": "امروز",

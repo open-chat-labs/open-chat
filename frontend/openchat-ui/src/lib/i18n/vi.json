@@ -3144,7 +3144,7 @@
       "viewTransaction": "Xem giao dịch"
     },
     "typingIndicator": {
-      "typing": "{count, plural, =2 {{name} và {second} đang nhập} other {# người đang nhập}}"
+      "typing": "{count, plural, =1 {{name} đang nhập} =2 {{name} và {second} đang nhập} other {# người đang nhập}}"
     },
     "unreadDivider": {
       "today": "Hôm nay",
