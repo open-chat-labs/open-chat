@@ -40,6 +40,27 @@ export function underneathMs(change: StackChange): number {
     }
 }
 
+/** How far the screen under the top one sits out to the start side while covered (Shell's `.covered`). */
+export const UNDERNEATH_SHIFT = 28;
+
+/**
+ * Where the top screen and the one under it sit while iOS's edge swipe drags the top one off
+ * (`progress` 0–1 of the way back, edgeSwipe): the push motion run by the finger, the top one off
+ * towards the inline end and the one under it back from UNDERNEATH_SHIFT% out. Mirrored in RTL.
+ */
+export function edgeBackTransforms(progress: number, rtl: boolean): { top: string; under: string } {
+    const side = rtl ? -1 : 1;
+    return {
+        top: `translateX(${progress * 100 * side}%)`,
+        under: `translateX(${-UNDERNEATH_SHIFT * (1 - progress) * side}%)`,
+    };
+}
+
+/** How long the rest of an edge swipe takes once let go: the rest of POP_MS's way, back or not. */
+export function edgeSettleMs(progress: number, back: boolean): number {
+    return Math.round(POP_MS * (back ? 1 - progress : progress));
+}
+
 /** CSS's cubic-bezier(x1, y1, x2, y2) as an easing function: progress (0–1) to how far along. */
 export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number {
     const bezier = (a: number, b: number, s: number) =>

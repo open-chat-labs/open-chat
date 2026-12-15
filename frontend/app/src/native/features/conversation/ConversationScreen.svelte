@@ -306,7 +306,8 @@
     import ConversationComposer from "./ConversationComposer.svelte";
     import { KeyboardSlot } from "./keyboardSlot.svelte";
     import { softKeyboard } from "../../aboveKeyboard.svelte";
-    import { isAndroidTauriApp, isTauriApp } from "@client";
+    import { isTauriApp } from "@client";
+    import { reportsKeyboard, tauriApp } from "../../systemBars";
     import { activeVideoCall } from "@src/stores/video";
     import {
         headerCallButtons,
@@ -1134,9 +1135,9 @@
     );
 
     // ---- the composer (ConversationComposer) and the slot under it that the keyboard and its
-    // panels share (KeyboardSlot): the keyboard's height is followed where it's reported (Android)
+    // panels share (KeyboardSlot): the keyboard's height is followed where it's reported (the apps)
 
-    const slot = new KeyboardSlot(isAndroidTauriApp(), isTauriApp());
+    const slot = new KeyboardSlot(reportsKeyboard(tauriApp()), isTauriApp());
     $effect(() => slot.hold());
     $effect(() => {
         const height = softKeyboard.height;

@@ -2,7 +2,7 @@
      Message actions. Pointer: hover bar (3 recent reactions, 🙂, Reply/Edit, ⋯) + right-click. Keyboard: Shift+F10 / Menu key.
      Touch: long-press (onMessageMenu with touch:true → host shows focus mode). Swipe (touch, mouse drag, trackpad two-finger):
      toward start = onReply, toward end = onEdit (own text) / onSwipeLeft — rubber-banded past the threshold, accent + haptic there,
-     mirrored in RTL (host: edit own / forward others'). A message's `swipeLeft` puts the host's say on the left swipe (it then
+     mirrored in RTL (host: edit own / forward others'); not from the window's inline start edge, the back swipe's (edgeSwipe.ts). A message's `swipeLeft` puts the host's say on the left swipe (it then
      calls onSwipeLeft, and the right one replies). pos always carries el (the message node) and rect for the focus clone.
      A message's `menu` says whether it has a menu and hover bar (by default all but a deleted one); the bar offers reactions only
      with onReact / onReactPicker, and Reply / Edit only with onReply / onEdit.
@@ -27,6 +27,7 @@
   import ChatBubble from './ChatBubble.svelte';
   import DailyResultMessage from './DailyResultMessage.svelte';
   import { BAR_W, barBeside, barPlacement, overBubble, type BarPlacement } from '../hoverBar';
+  import { atStartEdge } from '../edgeSwipe';
   import ReactionChips from './ReactionChips.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
   import FileMessage from './FileMessage.svelte';
@@ -183,7 +184,7 @@
   let wheelTimer: ReturnType<typeof setTimeout> | undefined;
   let pressFired = false;
   let justSwiped = 0;
-  let gesture: { x: number; y: number; i: number; swiping: boolean; id: number; type: string } | null = null;
+  let gesture: { x: number; y: number; i: number; swiping: boolean; fromEdge: boolean; id: number; type: string } | null = null;
   let swipe: { i: number; d: number; past: boolean } | null = null;
   let wheel: { i: number; dx: number } | null = null;
   let group = $state<HTMLDivElement>();
@@ -478,7 +479,10 @@
     touch = e.pointerType === 'touch';
     if (!menuable(m)) return;
     if (e.pointerType === 'mouse' && (e.button !== 0 || (e.target as Element).closest?.('a,button,input,textarea,[role=button],[data-msg-acts],[role=slider]'))) return;
-    gesture = { x: e.clientX, y: e.clientY, i, swiping: false, id: e.pointerId, type: e.pointerType };
+    // a touch drag from the window's inline start edge is the back swipe (edgeSwipe.ts), not the message's: a hold
+    // there still opens its menu
+    const fromEdge = touch && atStartEdge(e.clientX, window.innerWidth, getComputedStyle(rows[i]).direction === 'rtl');
+    gesture = { x: e.clientX, y: e.clientY, i, swiping: false, fromEdge, id: e.pointerId, type: e.pointerType };
     clearTimeout(pressTimer);
     unshrink(false);
     if (touch) {
@@ -506,6 +510,12 @@
         return;
       }
       if (!(Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy))) return;
+      if (g.fromEdge) {
+        clearTimeout(pressTimer);
+        unshrink(true);
+        gesture = null;
+        return;
+      }
       g.swiping = true;
       clearTimeout(pressTimer);
       unshrink(false);

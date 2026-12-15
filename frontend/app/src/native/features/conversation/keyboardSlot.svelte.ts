@@ -30,16 +30,16 @@ const EXPECT_FOR_MS = 2000;
 /**
  * The slot under a conversation's composer (keyboardSlot.ts): the keyboard, or a panel in its place.
  *
- * Where the keyboard's height is reported (the Android app), the WebView's viewport resize is off
+ * Where the keyboard's height is reported (the apps), the WebView's viewport resize is off
  * while the conversation shows, as components_mobile's composer has it: the keyboard comes up over
  * the window, and the slot takes its height, so the composer sits right on it, and a panel takes
  * the same height when it goes down. The heights reported are taken once they've settled, and a
  * "down" from the keyboard's last move while it's coming again is ignored (`keyboardReport`), so
  * switching quickly between a panel and the keyboard doesn't move the composer; the last report is
- * taken once the keyboard's no longer expected (`reportToReplay`). Elsewhere (the iOS
- * app, whose WebView shrinks above the keyboard, and phones' browsers, which bring the field into
- * view themselves) the platform places the composer above the keyboard, and a panel takes the
- * keyboard's last height where it's been seen, else the design's (`restingHeight`).
+ * taken once the keyboard's no longer expected (`reportToReplay`). Elsewhere (phones' browsers,
+ * which bring the field into view themselves) the platform places the composer above the keyboard,
+ * and a panel takes the keyboard's last height where it's been seen, else the design's
+ * (`restingHeight`).
  */
 export class KeyboardSlot {
     #slot = $state<Slot>(CLOSED);
@@ -59,7 +59,7 @@ export class KeyboardSlot {
     #viewportCovered = $state(0);
 
     /**
-     * `reported`: the keyboard's height is reported (the Android app). `gallery`: the attach panel
+     * `reported`: the keyboard's height is reported (the apps). `gallery`: the attach panel
      * has its gallery strip (the apps), so it rests at the emoji panel's height.
      */
     constructor(reported: boolean, gallery: boolean) {

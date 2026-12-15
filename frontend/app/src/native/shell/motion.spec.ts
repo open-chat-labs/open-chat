@@ -1,4 +1,13 @@
-import { cubicBezier, easeOut, POP_MS, PUSH_MS, underneathMs } from "./motion";
+import {
+    cubicBezier,
+    easeOut,
+    edgeBackTransforms,
+    edgeSettleMs,
+    POP_MS,
+    PUSH_MS,
+    UNDERNEATH_SHIFT,
+    underneathMs,
+} from "./motion";
 
 describe("a cubic-bezier easing", () => {
     test("starts at 0 and ends at 1", () => {
@@ -55,5 +64,34 @@ describe("the screen under the top one", () => {
     test("doesn't move when nothing slides", () => {
         expect(underneathMs("switch")).toBe(0);
         expect(underneathMs("same")).toBe(0);
+    });
+});
+
+describe("iOS's edge swipe back", () => {
+    test("starts where a push leaves the screens and ends where a pop does", () => {
+        expect(edgeBackTransforms(0, false)).toEqual({
+            top: "translateX(0%)",
+            under: `translateX(-${UNDERNEATH_SHIFT}%)`,
+        });
+        expect(edgeBackTransforms(1, false)).toEqual({
+            top: "translateX(100%)",
+            under: "translateX(0%)",
+        });
+        expect(edgeBackTransforms(0.5, false)).toEqual({
+            top: "translateX(50%)",
+            under: `translateX(-${UNDERNEATH_SHIFT / 2}%)`,
+        });
+    });
+
+    test("is mirrored in RTL", () => {
+        expect(edgeBackTransforms(0.5, true)).toEqual({
+            top: "translateX(-50%)",
+            under: `translateX(${UNDERNEATH_SHIFT / 2}%)`,
+        });
+    });
+
+    test("settles in what's left of a pop's time, either way", () => {
+        expect(edgeSettleMs(0.75, true)).toBe(POP_MS / 4);
+        expect(edgeSettleMs(0.75, false)).toBe((POP_MS * 3) / 4);
     });
 });

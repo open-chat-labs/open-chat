@@ -209,6 +209,10 @@
 }
 [data-platform="native"][data-mode="light"][data-accent="blue"] [data-chat-surface] [data-bubble-sent]{--accent-bright:#D4E5FF}
 [data-platform="native"][data-mode="light"][data-accent="green"] [data-chat-surface] [data-bubble-sent]{--accent-bright:#C8F5E3}
+/* When the OS asks for more contrast, the received bubbles get their ring back (native plan 04). */
+@media (prefers-contrast: more){
+  [data-platform="native"][data-mode="light"] [data-chat-surface]{--bubble-ring:inset 0 0 0 1px var(--line-1)}
+}
 /* Always dark: calls (the call screen and the minimised call) stay dark in both themes (native notes §1, §3.5).
    data-always-dark on an element gives it and its children the dark tokens (the selectors above list it beside
    data-mode="dark") with the accent of its nearest [data-accent] root, plus the call's own colours. Mounted outside
