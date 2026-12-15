@@ -108,6 +108,26 @@ export function sameScreen(current: StackStep[], next: StackStep[]): boolean {
     return urlBacked[urlBacked.length - 1]?.key === next[next.length - 1]?.key;
 }
 
+/**
+ * The stack after "/" goes on to the user's chat list, once the chats are in (RouteEffects), if it
+ * has screens with no URL over "/": they stay, over that list. "/" only stands in for the list, so
+ * a screen opened from it meanwhile (New group, while the chats load) isn't taken off. None for
+ * any other arrival.
+ */
+function fromHome(current: StackStep[], next: StackStep[]): StackStep[] | undefined {
+    const urlBacked = current.filter((s) => !s.local);
+    const root = next[0];
+    if (
+        urlBacked.length !== 1 ||
+        urlBacked.length === current.length ||
+        urlBacked[0].url.split("?")[0] !== "/" ||
+        next.length !== 1
+    ) {
+        return undefined;
+    }
+    return [root, ...current.filter((s) => s.local).map((s) => ({ ...s, url: root.url }))];
+}
+
 export class TabStacks {
     // replaced whole on every change, never mutated
     #stacks = $state.raw<Partial<Record<NativeTabId, StackStep[]>>>({});
@@ -157,6 +177,12 @@ export class TabStacks {
                 this.#change = "switch";
                 this.#tab = location.tab;
             }
+            return;
+        }
+        const kept =
+            switched || current === undefined ? undefined : fromHome(current, location.steps);
+        if (kept !== undefined) {
+            this.#set(kept, "same");
             return;
         }
         const { steps, change } = mergeStack(current, location.steps);
