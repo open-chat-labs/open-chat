@@ -393,6 +393,11 @@ pub struct GroupCanisterThreadDetails {
     pub latest_event: EventIndex,
     pub latest_message: MessageIndex,
     pub last_updated: TimestampMillis,
+    // How many of the thread's latest replies, counting back from the newest, the member the
+    // summary is for sent themselves, so that those don't count as unread
+    #[serde(default, skip_serializing_if = "is_default")]
+    #[ts(as = "Option<u32>", optional)]
+    pub my_latest_replies: u32,
 }
 
 impl From<&GroupCanisterThreadDetails> for ThreadSyncDetails {

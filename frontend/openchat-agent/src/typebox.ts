@@ -743,6 +743,7 @@ export const GroupCanisterThreadDetails = /* @__PURE__ */ Type.Object({
     latest_event: EventIndex,
     latest_message: MessageIndex,
     last_updated: Type.BigInt(),
+    my_latest_replies: Type.Optional(Type.Number()),
 });
 
 export type Tokens = Static<typeof Tokens>;

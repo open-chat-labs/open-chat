@@ -200,6 +200,30 @@ describe("mark messages read", () => {
                 const count = markRead.staleThreadCountForChat(abcId, threadSyncs);
                 expect(count).toEqual(0);
             });
+
+            // Replies 0-3, read up to 1
+            const withMyLatestReplies = (myLatestReplies: number) => [
+                { ...threadSyncs[0], myLatestReplies },
+            ];
+            const readUpTo1 = () =>
+                markRead.syncWithServer(
+                    abcId,
+                    undefined,
+                    [{ threadRootMessageIndex: 1, readUpTo: 1 }],
+                    undefined,
+                );
+
+            // #11127: the read the sending page would have made never reached the server
+            test("a thread whose unread replies are all my own isn't stale", () => {
+                readUpTo1();
+                expect(markRead.staleThreadCountForChat(abcId, withMyLatestReplies(2))).toEqual(0);
+            });
+
+            test("someone else's unread reply before my own keeps the thread stale", () => {
+                readUpTo1();
+                // reply 2 is someone else's, reply 3 mine
+                expect(markRead.staleThreadCountForChat(abcId, withMyLatestReplies(1))).toEqual(1);
+            });
         });
     });
 

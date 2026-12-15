@@ -329,7 +329,7 @@ impl RuntimeState {
                 .followed_threads
                 .iter()
                 .rev()
-                .filter_map(|(i, _)| self.data.chat.events.thread_details(i))
+                .filter_map(|(i, _)| self.data.chat.events.thread_details(i, member.user_id()))
                 .take(MAX_THREADS_IN_SUMMARY)
                 .collect(),
             rules_accepted: member

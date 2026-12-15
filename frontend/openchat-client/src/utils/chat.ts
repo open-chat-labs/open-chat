@@ -477,6 +477,7 @@ function mentionsFromMessages(
 
 export function mergeUnconfirmedThreadsIntoSummary<T extends GroupChatSummary | ChannelSummary>(
     chat: T,
+    currentUserId: string,
 ) {
     if (chat.membership === undefined) return chat;
     chat.membership = {
@@ -497,10 +498,18 @@ export function mergeUnconfirmedThreadsIntoSummary<T extends GroupChatSummary | 
                 if (latestUnconfirmedMessage.index > evtIdx) {
                     evtIdx = latestUnconfirmedMessage.index;
                 }
+                // Someone else's reply arriving ahead of the server's copy ends the run of the
+                // user's own latest replies
+                const othersReplyAfter = unconfirmedMsgs.some(
+                    (m) =>
+                        m.event.messageIndex > t.latestMessageIndex &&
+                        m.event.sender !== currentUserId,
+                );
                 return {
                     ...t,
                     latestEventIndex: evtIdx,
                     latestMessageIndex: msgIdx,
+                    myLatestReplies: othersReplyAfter ? 0 : t.myLatestReplies,
                 };
             }
             return t;
@@ -585,7 +594,7 @@ export function mergeUnconfirmedIntoSummary(
         chatSummary.update((c) => {
             if (c.kind !== "direct_chat") {
                 if (unconfirmedMessages !== undefined) {
-                    mergeUnconfirmedThreadsIntoSummary(c);
+                    mergeUnconfirmedThreadsIntoSummary(c, currentUserId);
                 }
                 c.membership.mentions = mentions;
             }

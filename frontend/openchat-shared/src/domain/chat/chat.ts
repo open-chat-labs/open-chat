@@ -1954,6 +1954,9 @@ export type ThreadSyncDetails = {
     readUpTo?: number;
     latestEventIndex: number;
     latestMessageIndex: number;
+    // How many of the latest replies, counting back from the newest, are the user's own (absent
+    // from older canisters and caches, meaning none are known to be)
+    myLatestReplies?: number;
 };
 
 export type Member = {

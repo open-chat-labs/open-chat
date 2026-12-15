@@ -2639,6 +2639,8 @@ export function threadSyncDetails(value: TGroupCanisterThreadDetails): ThreadSyn
         lastUpdated: value.last_updated,
         latestEventIndex: value.latest_event,
         latestMessageIndex: value.latest_message,
+        // Always set, so that a thread's update replaces the count it had
+        myLatestReplies: value.my_latest_replies ?? 0,
     };
 }
 
