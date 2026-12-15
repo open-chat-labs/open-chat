@@ -229,10 +229,11 @@ export class MessageReadTracker {
     /**
      * Sends what has been read now, rather than at the loop's next turn (up to 10s away), and
      * settles once the server has it or the send failed. For an operation whose request must
-     * reach the server after the read: archiving a channel the user canister doesn't yet record
-     * (see `archiveChat`). Nothing is sent while the tracker is stopped (offline or signed out).
-     * A send already on its way is waited for first: two sends at once would each reschedule as
-     * if it were the only one, and the later could replace a `sendSoon` timer with the loop's.
+     * reach the server after the read: archiving a chat, which another device would otherwise
+     * unarchive for its unread messages (see `archiveChat`). Nothing is sent while the tracker is
+     * stopped (offline or signed out). A send already on its way is waited for first: two sends
+     * at once would each reschedule as if it were the only one, and the later could replace a
+     * `sendSoon` timer with the loop's.
      */
     async sendNow(): Promise<void> {
         while (this.#inFlight !== undefined) {
