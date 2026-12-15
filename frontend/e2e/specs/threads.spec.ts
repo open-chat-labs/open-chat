@@ -81,6 +81,19 @@ test("a thread is marked read, then unfollowed, from its row in the list of thre
     const link = messageRow(a, root).getByRole("button", { name: /^Open thread, 1 repl/ });
     await link.click();
     await expect(a.page.getByText(mine)).toBeVisible();
+    // b's read of their own reply goes to their canister a moment after it's confirmed, and the
+    // reload below would cut it off: wait until b's chats say the canister has it
+    await expect
+        .poll(() =>
+            b.page.evaluate(
+                (groupId) =>
+                    window.__ocTest?.client
+                        .lookupChatSummary({ kind: "group_chat", groupId })
+                        ?.membership?.latestThreads?.some((t) => t.readUpTo !== undefined) ?? false,
+                groupId,
+            ),
+        )
+        .toBe(true);
 
     // an answer arrives while the list is showing
     const row = threadRow(b, root);

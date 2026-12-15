@@ -46,7 +46,7 @@ declare global {
                 isPreviewing(chatId: GroupId): boolean;
                 lookupChatSummary(
                     chatId: GroupId,
-                ): { membership?: { latestThreads?: unknown[] } } | undefined;
+                ): { membership?: { latestThreads?: { readUpTo?: number }[] } } | undefined;
                 reportedMessages(userId: string | undefined): Promise<string>;
                 registerWebhook(
                     chatId: GroupId,
