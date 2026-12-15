@@ -239,6 +239,19 @@ test("your own profile card leads to your settings, where the language picked is
     ).toBeVisible();
 });
 
+// #10797: the library's strings load in the user's language, as the app's own do
+test("a user whose locale is German sees the library's strings in German after a reload", async ({
+    users,
+}) => {
+    // their own person: the language would change every label other specs look for
+    const a = await users.signedIn("a");
+    await openGroup(a, await createPrivateGroup(a, unique("Sprache"), []));
+    await a.page.evaluate(() => localStorage.setItem("openchat_locale", "de"));
+    await a.page.reload();
+    // the composer's ui.messageComposer.addToMessage, which the app's de.json doesn't have
+    await expect(a.page.getByRole("button", { name: "Zur Nachricht hinzufügen" })).toBeVisible();
+});
+
 /** Sets the largest font size in Appearance. */
 async function largestFontSize({ page, tree, username }: User): Promise<void> {
     await page.goto("/");
