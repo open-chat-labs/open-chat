@@ -57,6 +57,14 @@ async fn join_channel(args: Args) -> Response {
                 }
                 SuccessJoinedCommunity(s)
             }
+            community_canister::c2c_join_channel::Response::JoinedCommunityNotChannel(r) => {
+                if !is_bot {
+                    mutate_state(|state| {
+                        state.notify_user_joined_community(user_details.user_id, &r.community, state.env.now())
+                    });
+                }
+                JoinedCommunityNotChannel(r)
+            }
             community_canister::c2c_join_channel::Response::GateCheckFailed(reason) => GateCheckFailed(reason),
             community_canister::c2c_join_channel::Response::Error(error) => Error(error),
         },

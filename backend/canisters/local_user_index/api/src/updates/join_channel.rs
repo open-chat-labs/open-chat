@@ -2,8 +2,8 @@ use oc_error_codes::OCError;
 use serde::{Deserialize, Serialize};
 use ts_export::ts_export;
 use types::{
-    ChannelId, CommunityCanisterChannelSummary, CommunityCanisterCommunitySummary, CommunityId, GateCheckFailedReason, UserId,
-    VerifiedCredentialGateArgs,
+    ChannelId, CommunityCanisterChannelSummary, CommunityCanisterCommunitySummary, CommunityId, GateCheckFailedReason,
+    JoinedCommunityNotChannel, UserId, VerifiedCredentialGateArgs,
 };
 
 #[ts_export(local_user_index, join_channel)]
@@ -34,4 +34,5 @@ pub enum Response {
     NotInvited,
     InternalError(String),
     Error(OCError),
+    JoinedCommunityNotChannel(Box<JoinedCommunityNotChannel>),
 }

@@ -1052,6 +1052,13 @@ type ReAuthIdentity = {
     delegation: DelegationChain;
 };
 
+// joining a channel joined its community, but not the channel
+type JoinedCommunityOnly = {
+    kind: "joined_community_not_channel";
+    community: CommunityIdentifier;
+    channelFailure: ClientJoinGroupResponse;
+};
+
 export class OpenChat {
     // When each bridged account's profile was last fetched, keyed by `bridgedUserKey`
     #bridgedUsersFetchedAt = new Map<string, number>();
@@ -3344,12 +3351,16 @@ export class OpenChat {
             }
         }
 
-        const resp = await this.#sendJoinGroup(
+        let resp = await this.#sendJoinGroup(
             chat,
             gateCheck?.credentials ?? [],
             gateCheck?.paymentApprovals ?? new Map(),
             gateCheck?.compositeGateIndex,
         );
+        if (resp.kind === "joined_community_not_channel") {
+            this.#communityJoined(resp.community, agreedRules);
+            resp = resp.channelFailure;
+        }
         switch (resp.kind) {
             case "success":
                 this.#gateApprovalsUsed(this.#gateCanisterId(chat));
@@ -3400,7 +3411,7 @@ export class OpenChat {
         credentials: string[],
         paymentApprovals: PaymentGateApprovals,
         compositeGateIndex?: number,
-    ): Promise<ClientJoinGroupResponse> {
+    ): Promise<ClientJoinGroupResponse | JoinedCommunityOnly> {
         const approveResponse = await this.approveAccessGatePayments(chat, paymentApprovals);
         if (approveResponse.kind !== "success") {
             return approveResponse;
@@ -3465,12 +3476,27 @@ export class OpenChat {
                             }
                         });
                     } else {
-                        if (resp.kind === "error" && resp.code === ErrorCode.InitiatorBlocked) {
-                            return CommonResponses.blocked();
-                        } else if (resp.kind === "gate_check_failed") {
-                            return resp;
+                        const failure =
+                            resp.kind === "joined_community_not_channel"
+                                ? resp.channelFailure
+                                : resp;
+                        const failed: ClientJoinGroupResponse =
+                            failure.kind === "error" && failure.code === ErrorCode.InitiatorBlocked
+                                ? CommonResponses.blocked()
+                                : failure.kind === "gate_check_failed"
+                                  ? failure
+                                  : CommonResponses.failure();
+                        // in the community, though not the channel: it's added as a join of the
+                        // community adds it, and the channel's refusal reported
+                        if (resp.kind === "joined_community_not_channel") {
+                            this.#addJoinedCommunity(resp.community);
+                            return {
+                                kind: "joined_community_not_channel",
+                                community: resp.community.id,
+                                channelFailure: failed,
+                            } as const;
                         }
-                        return CommonResponses.failure();
+                        return failed;
                     }
                     return CommonResponses.success();
                 });
@@ -15301,19 +15327,7 @@ export class OpenChat {
             gateCheck?.compositeGateIndex,
         );
         if (resp.kind === "success") {
-            this.#gateApprovalsUsed(this.#gateCanisterId(community));
-            this.#dropPreviewOrigin(community.id);
-            // a new membership (after being removed, say): its rules are asked for afresh
-            rulesAcceptedInSessionStore.update((s) =>
-                withoutCommunity(s, community.id.communityId),
-            );
-            if (agreedRules?.community !== undefined) {
-                void this.#updateRulesAgreed({
-                    kind: "agreed",
-                    chat: undefined,
-                    community: { id: community.id.communityId, text: agreedRules.community.text },
-                });
-            }
+            this.#communityJoined(community.id, agreedRules);
             return resp;
         }
         if (resp.kind === "gate_check_failed") {
@@ -15324,6 +15338,22 @@ export class OpenChat {
             }
         }
         return { kind: "failed", message: i18nKey("communities.errors.joinFailed") };
+    }
+
+    // the user is now in the community: its gate's approvals were used, and the rules they agreed
+    // to are recorded
+    #communityJoined(id: CommunityIdentifier, agreedRules: RulesToAccept | undefined): void {
+        this.#gateApprovalsUsed(id.communityId);
+        this.#dropPreviewOrigin(id);
+        // a new membership (after being removed, say): its rules are asked for afresh
+        rulesAcceptedInSessionStore.update((s) => withoutCommunity(s, id.communityId));
+        if (agreedRules?.community !== undefined) {
+            void this.#updateRulesAgreed({
+                kind: "agreed",
+                chat: undefined,
+                community: { id: id.communityId, text: agreedRules.community.text },
+            });
+        }
     }
 
     async #sendJoinCommunity(
@@ -15346,24 +15376,8 @@ export class OpenChat {
             })
             .then((resp) => {
                 if (resp.kind === "success") {
-                    // Make the community appear at the top of the list
-                    resp.community.membership.index = nextCommunityIndexStore.value;
                     resp.community.avatar = community.avatar;
-                    const open = this.#keepOpenChannel(resp.community);
-                    localUpdates.addCommunity(resp.community);
-                    this.#loadCommunityDetails(resp.community);
-                    resp.community.channels.forEach((c) => this.#miniApps?.joinedChat(c.id));
-                    withPausedStores(() => {
-                        resp.community.channels.forEach((c) => {
-                            if (c.latestMessage) {
-                                messagesRead.markReadUpTo(
-                                    { chatId: c.id },
-                                    c.latestMessage.event.messageIndex,
-                                );
-                            }
-                        });
-                    });
-                    if (open !== undefined) void this.#loadKeptChannel(open);
+                    this.#addJoinedCommunity(resp.community);
                 } else {
                     if (resp.kind === "gate_check_failed") {
                         return resp;
@@ -15373,6 +15387,23 @@ export class OpenChat {
                 return CommonResponses.success();
             })
             .catch(() => CommonResponses.failure());
+    }
+
+    #addJoinedCommunity(joined: CommunitySummary): void {
+        // Make the community appear at the top of the list
+        joined.membership.index = nextCommunityIndexStore.value;
+        const open = this.#keepOpenChannel(joined);
+        localUpdates.addCommunity(joined);
+        this.#loadCommunityDetails(joined);
+        joined.channels.forEach((c) => this.#miniApps?.joinedChat(c.id));
+        withPausedStores(() => {
+            joined.channels.forEach((c) => {
+                if (c.latestMessage) {
+                    messagesRead.markReadUpTo({ chatId: c.id }, c.latestMessage.event.messageIndex);
+                }
+            });
+        });
+        if (open !== undefined) void this.#loadKeptChannel(open);
     }
 
     // Joining a community drops its preview, and its channels with it. The backend returns only

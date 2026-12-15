@@ -14,7 +14,7 @@ use test_case::test_case;
 use testing::rng::{random_principal, random_string};
 use types::{
     AccessGate, AccessGateConfig, AccessGateNonComposite, CanisterId, ChannelId, CompositeGate, GateCheckFailedReason,
-    OptionUpdate, PaymentGate, Rules, SnsNeuronGate, TokenBalanceGate,
+    JoinChannelFailure, OptionUpdate, PaymentGate, Rules, SnsNeuronGate, TokenBalanceGate,
 };
 
 #[test_case(true, false; "diamond_member")]
@@ -398,6 +398,97 @@ fn member_pays_payment_gate_from_their_wallet(gated: Gated) {
         client::ledger::happy_path::balance_of(env, canister_ids.icp_ledger, &owner) - owner_balance,
         (amount * 98) / 100
     );
+}
+
+// Invariants: anyone the community holds as a member has the community in their own canister, and a
+// payment for the community's gate is never taken without the user seeing that they joined. A user
+// who isn't in a community joins one of its channels, paying the community's gate, and the
+// channel's own gate refuses them: they're told they joined the community, and their canister has it
+#[test]
+fn joining_community_via_channel_whose_gate_fails_tells_users_canister() {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let owner = client::register_diamond_user(env, canister_ids, *controller);
+    let user = client::register_user(env, canister_ids);
+
+    let amount = 1_0000_0000;
+    let fee = 10_000;
+    let (community, _) = create_gated(
+        env,
+        &owner,
+        &Gated::Community,
+        payment_gate(canister_ids.icp_ledger, amount, fee),
+    );
+    let community_id = community.into();
+    let channel_id = client::community::happy_path::create_gated_channel(
+        env,
+        owner.principal,
+        community_id,
+        true,
+        random_string(),
+        AccessGate::DiamondMember,
+    );
+
+    client::ledger::happy_path::transfer(env, *controller, canister_ids.icp_ledger, user.principal, amount);
+    client::ledger::happy_path::approve(
+        env,
+        user.principal,
+        canister_ids.icp_ledger,
+        member_spender_account(community, &user),
+        amount - fee,
+    );
+
+    let response = client::local_user_index::join_channel(
+        env,
+        user.principal,
+        canister_ids.local_user_index(env, community_id),
+        &local_user_index_canister::join_channel::Args {
+            community_id,
+            channel_id,
+            invite_code: None,
+            referred_by: None,
+            verified_credential_args: None,
+            composite_gate_index: None,
+        },
+    );
+    let local_user_index_canister::join_channel::Response::JoinedCommunityNotChannel(joined) = response else {
+        panic!("'join_channel' error: {response:?}");
+    };
+    assert_eq!(joined.community.community_id, community_id);
+    assert!(
+        matches!(
+            joined.channel_failure,
+            JoinChannelFailure::GateCheckFailed(GateCheckFailedReason::NotDiamondMember)
+        ),
+        "{:?}",
+        joined.channel_failure
+    );
+
+    // The community's gate was paid
+    assert_eq!(
+        client::ledger::happy_path::balance_of(env, canister_ids.icp_ledger, user.principal),
+        0
+    );
+
+    for _ in 0..30 {
+        let initial_state = client::user::happy_path::initial_state(env, &user);
+        if initial_state
+            .communities
+            .summaries
+            .iter()
+            .any(|c| c.community_id == community_id)
+        {
+            return;
+        }
+        env.tick();
+    }
+    panic!("The user's canister was not told they joined the community");
 }
 
 // A member can only pay a gate with an approval made under their own spender subaccount, so one

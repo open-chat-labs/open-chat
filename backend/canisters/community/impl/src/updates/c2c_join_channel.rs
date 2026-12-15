@@ -17,8 +17,8 @@ use group_community_common::{ExpiringMember, PaymentLockGuard};
 use ic_principal::Principal;
 use oc_error_codes::OCErrorCode;
 use types::{
-    AccessGateConfigInternal, ChannelId, EventIndex, MemberJoinedInternal, MessageIndex, TimestampMillis, UniquePersonProof,
-    UserId, UserType, VerifiedCredentialGateArgs,
+    AccessGateConfigInternal, ChannelId, EventIndex, JoinChannelFailure, MemberJoinedInternal, MessageIndex, TimestampMillis,
+    UniquePersonProof, UserId, UserType, VerifiedCredentialGateArgs,
 };
 
 #[update(guard = "caller_is_user_index_or_local_user_index", msgpack = true)]
@@ -60,15 +60,22 @@ async fn c2c_join_channel_impl(mut args: Args) -> Response {
                 // level it applies to
                 args.composite_gate_index = None;
                 let response = check_gate_then_join_channel(&args).await;
-                if matches!(response, Success(_) | AlreadyInChannel(_)) {
-                    let summary = read_state(|state| {
-                        let member = state.data.members.get_by_user_id(&args.user_id);
-                        state.summary(member.as_ref(), None)
-                    });
-                    SuccessJoinedCommunity(Box::new(summary))
-                } else {
-                    response
-                }
+                let summary = read_state(|state| {
+                    let member = state.data.members.get_by_user_id(&args.user_id);
+                    state.summary(member.as_ref(), None)
+                });
+                // They're in the community whether or not they got into the channel, so the caller
+                // is told either way, to tell the user's canister
+                let channel_failure = match response {
+                    Success(_) | AlreadyInChannel(_) => return SuccessJoinedCommunity(Box::new(summary)),
+                    GateCheckFailed(reason) => JoinChannelFailure::GateCheckFailed(reason),
+                    Error(error) => JoinChannelFailure::Error(error),
+                    SuccessJoinedCommunity(_) | JoinedCommunityNotChannel(_) => return response,
+                };
+                JoinedCommunityNotChannel(Box::new(types::JoinedCommunityNotChannel {
+                    community: summary,
+                    channel_failure,
+                }))
             }
             community_canister::c2c_join_community::Response::AlreadyInCommunity(_) => {
                 check_gate_then_join_channel(&args).await

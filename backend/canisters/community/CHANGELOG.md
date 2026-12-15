@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - A channel's rules can be read with the community's invite code before joining a private community ([#10967](https://github.com/open-chat-labs/open-chat/pull/10967))
+- Joining a channel which joins the user to its community but not the channel returns `JoinedCommunityNotChannel`, so their canister is told of the community. Release after the LocalUserIndexes ([#11132](https://github.com/open-chat-labs/open-chat/pull/11132))
 
 ## [[2.0.2254](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2254-community)] - 2026-12-08
 
