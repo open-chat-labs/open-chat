@@ -2,7 +2,6 @@
     import Spinner from "@src/components_shared/icons/Spinner.svelte";
     import Tooltip from "@src/components/tooltip/Tooltip.svelte";
     import {
-        followedThread,
         threadReadOnSight,
         threadUnreadCount,
     } from "@src/logic/threads/threadRead";
@@ -49,7 +48,6 @@
     let chat = $derived($chatSummariesStore.get(thread.chatId) as MultiUserChat | undefined);
     let canTipMessages = $derived(client.canTipMessages(thread.chatId));
     let muted = $derived(chat?.membership?.notificationsMuted || false);
-    let syncDetails = $derived(followedThread(chat, threadRootMessageIndex));
     // follows messages being read
     let unreadCount = $derived.by(() => {
         void $messagesRead;
@@ -69,8 +67,10 @@
     function isIntersecting() {
         // if we can see *all* of the unread messages in this thread, then mark it as read.
         const readUpTo = threadReadOnSight(
-            unreadCount,
-            syncDetails?.myLatestReplies ?? 0,
+            chat,
+            threadRootMessageIndex,
+            (latest) =>
+                client.unreadThreadMessageCount(thread.chatId, threadRootMessageIndex, latest),
             thread.latestReplies,
         );
         if (readUpTo !== undefined && chat !== undefined) {

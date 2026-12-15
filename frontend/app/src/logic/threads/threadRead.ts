@@ -47,15 +47,18 @@ export function lastMessageIndex(events: EventWrapper<ChatEvent>[]): number | un
  * Up to which reply a thread's preview marks the thread read once its latest replies are on
  * screen: the last of them, but only when every unread reply is among them (so the reader has
  * seen them all). Undefined when there's nothing unread, or more unread than the preview shows.
- * `unreadCount` leaves out the user's `myLatestReplies` (`threadUnreadCount`), but they're shown
- * too, so they're added back: otherwise someone else's unread reply above them could be marked
- * read without being seen.
+ * Unlike `threadUnreadCount` it counts the user's own latest replies: so their read, lost if it
+ * never reached the server, is made again, and someone else's unread reply above them is never
+ * marked read without being seen.
  */
 export function threadReadOnSight(
-    unreadCount: number,
-    myLatestReplies: number,
+    chat: ChatSummary | undefined,
+    threadRootMessageIndex: number,
+    unread: (latestMessageIndex: number) => number,
     latestReplies: EventWrapper<ChatEvent>[],
 ): number | undefined {
-    if (unreadCount <= 0 || unreadCount + myLatestReplies > latestReplies.length) return undefined;
+    const thread = followedThread(chat, threadRootMessageIndex);
+    const unreadCount = thread === undefined ? 0 : unread(thread.latestMessageIndex);
+    if (unreadCount <= 0 || unreadCount > latestReplies.length) return undefined;
     return lastMessageIndex(latestReplies);
 }
