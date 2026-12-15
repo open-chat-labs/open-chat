@@ -1,8 +1,8 @@
 <!-- A flow's amount (the prototype's): typed large with its token's symbol after it, a line under it
-     with its value or what's wrong with it, and the quick picks. The wallet's Send and the
-     composer's Send crypto. -->
+     with its value or what's wrong with it, and the quick picks (or the flow's own `steps`). The
+     wallet's Send, the composer's Send crypto and a message's tip. -->
 <script lang="ts">
-    import type { QuickPick } from "./flows.adapter";
+    import type { QuickPick, QuickStep } from "./flows.adapter";
     import QuickPicks from "./QuickPicks.svelte";
 
     type Props = {
@@ -13,13 +13,24 @@
         /** Its value, or what's wrong with it (`warn`), translated. */
         note: { text: string; warn: boolean };
         onInput: (e: Event & { currentTarget: HTMLInputElement }) => void;
-        onPick: (pick: QuickPick) => void;
+        onPick?: (pick: QuickPick) => void;
+        /** Picks of the flow's own, in the quick picks' place. */
+        steps?: QuickStep[];
         disabled?: boolean;
         picksDisabled?: boolean;
     };
 
-    let { value, symbol, label, note, onInput, onPick, disabled = false, picksDisabled = false }: Props =
-        $props();
+    let {
+        value,
+        symbol,
+        label,
+        note,
+        onInput,
+        onPick,
+        steps,
+        disabled = false,
+        picksDisabled = false,
+    }: Props = $props();
 </script>
 
 <div class="amount-card">
@@ -37,7 +48,7 @@
         <span class="amount-symbol">{symbol}</span>
     </label>
     <span class="note" class:warn={note.warn}>{note.text}</span>
-    <QuickPicks {onPick} disabled={picksDisabled} />
+    <QuickPicks {onPick} {steps} disabled={picksDisabled} />
 </div>
 
 <style lang="scss">

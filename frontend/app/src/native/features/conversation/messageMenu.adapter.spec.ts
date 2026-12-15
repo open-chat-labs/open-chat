@@ -66,9 +66,24 @@ describe("a message's long-press menu", () => {
         ]);
     });
 
-    test("Info only where it's given; Remind me is listed; Tip never is, on any build, until the PIN sheet (#10378)", () => {
+    test("Info only where it's given; Remind me is listed", () => {
         expect(ids(["copy"], false)).toEqual(["copy"]);
-        expect(ids(["remind", "tip", "copy"])).toEqual(["copy", "info", "remind"]);
+        expect(ids(["remind", "copy"])).toEqual(["copy", "info", "remind"]);
+    });
+
+    // Invariant: Tip is in the menu exactly where messageOffer offers it (never on your own
+    // message, a deleted one, or in a store build: messageOffer.spec and the client's
+    // messageMenu.spec), last before the danger items, and picking it tips
+    test("Tip is listed where it's offered, last before the danger items, and only there", () => {
+        expect(ids(["tip", "delete", "remind", "copy"])).toEqual([
+            "copy",
+            "info",
+            "remind",
+            "tip",
+            "delete",
+        ]);
+        expect(ids(["copy"])).not.toContain("tip");
+        expect(nativeMessageAction("tip")).toBe("tip");
     });
 
     test("Reply in thread after Reply, following it after Edit", () => {
@@ -89,7 +104,6 @@ describe("a picked row", () => {
         expect(nativeMessageAction("delete_for_me")).toBe("delete_for_me");
         expect(nativeMessageAction("start_thread")).toBe("start_thread");
         expect(nativeMessageAction("remind")).toBe("remind");
-        expect(nativeMessageAction("tip")).toBeUndefined();
         expect(nativeMessageAction("nonsense")).toBeUndefined();
     });
 });

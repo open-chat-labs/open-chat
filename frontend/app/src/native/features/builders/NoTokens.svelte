@@ -1,9 +1,12 @@
 <!-- A payment builder's empty state (Send crypto, Prize): someone who holds no tokens gets a way to
-     Receive some instead, as the wallet's own empty state does. -->
+     Receive some instead, as the wallet's own empty state does. A sheet showing it closes first
+     (`onReceive`). -->
 <script lang="ts">
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import { navigate } from "@src/utils/navigation";
     import { _ } from "svelte-i18n";
+
+    let { onReceive }: { onReceive?: () => void } = $props();
 </script>
 
 <div class="empty">
@@ -16,7 +19,10 @@
         label={$_("native.builders.receive")}
         size="lg"
         fullWidth
-        onClick={() => navigate("/wallet/receive")}
+        onClick={() => {
+            onReceive?.();
+            navigate("/wallet/receive");
+        }}
     />
 </div>
 

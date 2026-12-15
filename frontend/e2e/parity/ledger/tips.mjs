@@ -7,8 +7,7 @@
 
 const NOT_YET = { untested: "not yet" };
 
-const TIP =
-    "a tip reaches the message's author, shown on the message and in their wallet @desktop-only";
+const TIP = "a tip reaches the message's author, shown on the message and in their wallet";
 
 export const rows = [
     {
@@ -19,7 +18,7 @@ export const rows = [
             "components_mobile/home/ChatMessageOptions.svelte:510",
         ],
         desktop: TIP,
-        mobile: { missing: "#10836" },
+        mobile: TIP,
     },
     {
         id: "tip-chip",
@@ -29,7 +28,10 @@ export const rows = [
             "components_mobile/home/message/Tips.svelte:28",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "#10836" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationScreen.svelte (a chip's onTip opens TipSheet on its token)",
+        },
     },
     {
         id: "tip-token",
@@ -39,7 +41,10 @@ export const rows = [
             "components_mobile/home/TipBuilder.svelte:154",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "#10836" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/TipSheet.svelte (from the token last sent; the tokens held, as Send crypto's)",
+        },
     },
     {
         id: "tip-amount",
@@ -52,7 +57,7 @@ export const rows = [
             "components_mobile/home/TipBuilder.svelte:228",
         ],
         desktop: TIP,
-        mobile: { missing: "#10836" },
+        mobile: TIP,
     },
     {
         id: "tip-cost",
@@ -63,7 +68,10 @@ export const rows = [
             "components_mobile/home/TipBuilder.svelte:192",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "#10836" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/TipSheet.svelte (logic/tip tipNote, the web's)",
+        },
     },
     {
         id: "tip-limit",
@@ -76,7 +84,9 @@ export const rows = [
             "components_mobile/home/TipBuilder.svelte:232",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "#10836" },
+        mobile: {
+            untested: "built: native/features/conversation/TipSheet.svelte (TipForm.canAdd)",
+        },
     },
     {
         id: "tip-empty",
@@ -89,7 +99,10 @@ export const rows = [
         desktop: {
             untested: "not yet (the IC address only, no network picker or QR)",
         },
-        mobile: { missing: "#10836" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/TipSheet.svelte (as the native builders: NoTokens' Receive, no address in the sheet)",
+        },
     },
     {
         id: "tip-external-wallet",
@@ -100,14 +113,14 @@ export const rows = [
             "components_mobile/home/TipBuilder.svelte:160",
         ],
         desktop: { missing: "#10978" },
-        mobile: { missing: "#10836" },
+        mobile: { missing: "#10978" },
     },
     {
         id: "tip-pin",
         capability: "Tipping asks for the PIN where the user has one; giving it up sends nothing",
         legacy: ["../../openchat-client/src/openchat.ts:12337"],
         desktop: { untested: "not yet (needs a user with a PIN)" },
-        mobile: { missing: "#10836" },
+        mobile: { untested: "not yet (needs a user with a PIN; the shell's PinSheet asks)" },
     },
     {
         id: "tip-shown",
@@ -119,7 +132,7 @@ export const rows = [
             "components_mobile/home/ChatMessage.svelte:809",
         ],
         desktop: TIP,
-        mobile: { untested: "not yet (the tip has to come from another tree or the client)" },
+        mobile: TIP,
     },
     {
         id: "tip-paid",
@@ -130,7 +143,7 @@ export const rows = [
             "components_mobile/home/TipBuilder.svelte:122",
         ],
         desktop: TIP,
-        mobile: { missing: "#10836" },
+        mobile: TIP,
     },
     {
         id: "tip-not-offered",
@@ -142,7 +155,10 @@ export const rows = [
             "components_mobile/home/ChatMessage.svelte:375",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "#10836" },
+        mobile: {
+            untested:
+                "built: native via logic/conversation/messageOffer (messageMenu.adapter.spec)",
+        },
     },
     {
         id: "tip-relayed",
@@ -152,7 +168,7 @@ export const rows = [
             "components_mobile/home/ChatMessage.svelte:375",
         ],
         desktop: { untested: "not yet (needs a bridged account)" },
-        mobile: { missing: "#10836" },
+        mobile: { untested: "not yet (needs a bridged account)" },
     },
     {
         id: "tip-thread",
@@ -162,7 +178,10 @@ export const rows = [
             "components_mobile/home/thread/Thread.svelte:89",
         ],
         desktop: NOT_YET,
-        mobile: { missing: "#10836" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationScreen.svelte (a thread's rows)",
+        },
     },
     {
         id: "tip-failed",
@@ -172,7 +191,7 @@ export const rows = [
             "components_mobile/home/TipBuilder.svelte:122",
         ],
         desktop: { untested: "not yet (needs a tip made to fail; the dialog stays open)" },
-        mobile: { missing: "#10836" },
+        mobile: { untested: "not yet (needs a tip made to fail; the sheet stays open)" },
     },
     {
         id: "tip-store-build",
@@ -182,6 +201,6 @@ export const rows = [
             "components_mobile/home/ChatMessage.svelte:505",
         ],
         desktop: { untested: "the suite doesn't run a store build" },
-        mobile: { untested: "the suite doesn't run a store build (and native never tips yet)" },
+        mobile: { untested: "the suite doesn't run a store build" },
     },
 ];
