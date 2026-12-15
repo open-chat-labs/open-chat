@@ -331,9 +331,10 @@ test(
         await expect(owner.page.getByRole("dialog")).toHaveCount(0);
         // the new channel open, not the community's #general
         await expect(owner.page.getByRole("main").getByText(`#${channel}`)).toBeVisible();
-        // the server's channels, once the page loads again
+        // the server's channels, once the page loads again: rows in the list of channels, not the
+        // open channel's header, which is the new one when the page opens it again
         await owner.page.goto(`/community/${communityId}`);
-        await expect(owner.page.getByText(`#${channel}`, { exact: true })).toHaveCount(1);
+        await expect(owner.page.getByRole("button", { name: `#${channel}` })).toHaveCount(1);
     },
 );
 
