@@ -88,13 +88,13 @@
     import { openOnWeb, websiteOpener } from "./onWeb";
     import {
         edgeBackTransforms,
-        edgeSettleMs,
+        edgeRelease,
         popOut,
         pushIn,
         TAB_BAR_HIDE_MS,
         underneathMs,
     } from "./motion";
-    import { atStartEdge, backProgress, backRelease } from "@openchat/ui/src/lib/edgeSwipe";
+    import { atStartEdge, backProgress } from "@openchat/ui/src/lib/edgeSwipe";
     import { tauriApp } from "../systemBars";
     import { providePushScreen } from "./pushScreen";
     import { Overlays, useOverlay } from "./overlays.svelte";
@@ -715,32 +715,39 @@
         if (g.axis !== "sideways") return;
         swallowClick = true;
         setTimeout(() => (swallowClick = false));
-        const dx = e.clientX - g.x0;
-        const goBack =
-            e.type === "pointerup" &&
-            backRelease(dx, g.width, releaseVelocity(g.samples, e.timeStamp), rtl());
-        const shown = edgeDrag;
+        const release = edgeRelease(
+            {
+                released: e.type === "pointerup",
+                dx: e.clientX - g.x0,
+                width: g.width,
+                velocity: releaseVelocity(g.samples, e.timeStamp),
+                rtl: rtl(),
+            },
+            edgeDrag?.progress,
+        );
         clearTimeout(edgeTimer);
-        if (shown === undefined) {
-            // reduced motion: nothing moved
-            if (goBack) back();
-            return;
-        }
-        const settleMs = edgeSettleMs(shown.progress, goBack);
-        edgeDrag = { key: g.key, progress: goBack ? 1 : 0, settleMs };
-        edgeTimer = setTimeout(() => {
-            if (!goBack) {
-                edgeDrag = undefined;
+        switch (release.kind) {
+            case "stay":
                 return;
-            }
-            swipedBack = g.key;
-            back();
-            // a Back that didn't go (nothing under it) puts the screen back
-            edgeTimer = setTimeout(() => {
-                edgeDrag = undefined;
-                swipedBack = undefined;
-            }, 1000);
-        }, settleMs);
+            case "back_now":
+                back();
+                return;
+            case "settle":
+                edgeDrag = { key: g.key, progress: release.back ? 1 : 0, settleMs: release.ms };
+                edgeTimer = setTimeout(() => {
+                    if (!release.back) {
+                        edgeDrag = undefined;
+                        return;
+                    }
+                    swipedBack = g.key;
+                    back();
+                    // a Back that didn't go (nothing under it) puts the screen back
+                    edgeTimer = setTimeout(() => {
+                        edgeDrag = undefined;
+                        swipedBack = undefined;
+                    }, 1000);
+                }, release.ms);
+        }
     }
 
     // The header's back: the screen under the top, going back to where it was in the history

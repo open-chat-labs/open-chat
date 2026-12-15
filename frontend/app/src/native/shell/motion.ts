@@ -1,4 +1,5 @@
 import type { TransitionConfig } from "svelte/transition";
+import { backRelease } from "@openchat/ui/src/lib/edgeSwipe";
 import type { StackChange } from "./tabStacks.svelte";
 
 // The push stack's motion, iOS's (decided 2026-11-07, in place of 2026-11-06's "nothing under it
@@ -128,4 +129,24 @@ export function pushIn(node: Element, { play }: { play: () => boolean }): Transi
  */
 export function popOut(node: Element, { play }: { play: () => boolean }): TransitionConfig {
     return slide(node, play(), POP_MS, easeOut);
+}
+
+export type EdgeRelease =
+    | { kind: "back_now" }
+    | { kind: "stay" }
+    | { kind: "settle"; back: boolean; ms: number };
+
+/**
+ * What letting go of an edge swipe does (edgeSwipe's backRelease): `released` false for a
+ * cancelled touch, which never goes back; `shown` the progress the screens were drawn at, or
+ * undefined where nothing moved (reduced motion), where it goes back at once or does nothing.
+ * Otherwise the screens settle the rest of the way, back or not (edgeSettleMs).
+ */
+export function edgeRelease(
+    drag: { released: boolean; dx: number; width: number; velocity: number; rtl: boolean },
+    shown: number | undefined,
+): EdgeRelease {
+    const back = drag.released && backRelease(drag.dx, drag.width, drag.velocity, drag.rtl);
+    if (shown === undefined) return back ? { kind: "back_now" } : { kind: "stay" };
+    return { kind: "settle", back, ms: edgeSettleMs(shown, back) };
 }
