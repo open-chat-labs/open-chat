@@ -25,6 +25,12 @@ function to2SigFigs(num: number): number {
 
 export class TipForm extends TransferForm {
     #exchangeRate = $derived.by(() => to2SigFigs(rates().get(this.ledger)?.toUSD ?? 0));
+    #sending = $state(false);
+
+    // A tip is on its way (its PIN included)
+    get sending(): boolean {
+        return this.#sending;
+    }
 
     // Dollars per token, to 2 significant figures, or 0 when there is no rate
     get exchangeRate(): number {
@@ -90,25 +96,32 @@ export class TipForm extends TransferForm {
      * Tips the message, paying `recipient`: its sender, or for a relayed message whoever linked the
      * account it came from (see `tipRecipient`). `fromAccount` is an external wallet which has just
      * approved us taking the tip; without it the tip comes from the user's own OpenChat account.
+     * While one is on its way another sends nothing (a second tap on Send) and is `cancelled`.
      */
-    tip(
+    async tip(
         messageContext: MessageContext,
         message: Message,
         recipient: string,
         fromAccount?: string,
     ): Promise<TipOutcome> {
-        const token = this.tokenState.token;
-        lastCryptoSent.set(token.ledger);
-        return this.client.tipMessage(messageContext, message, {
-            kind: "pending",
-            ledger: token.ledger,
-            token: token.symbol,
-            recipient,
-            amountE8s: this.tokenState.draftAmount,
-            feeE8s: token.transferFee,
-            createdAtNanos: BigInt(Date.now()) * 1_000_000n,
-            fromAccount,
-        });
+        if (this.#sending) return { kind: "cancelled" };
+        this.#sending = true;
+        try {
+            const token = this.tokenState.token;
+            lastCryptoSent.set(token.ledger);
+            return await this.client.tipMessage(messageContext, message, {
+                kind: "pending",
+                ledger: token.ledger,
+                token: token.symbol,
+                recipient,
+                amountE8s: this.tokenState.draftAmount,
+                feeE8s: token.transferFee,
+                createdAtNanos: BigInt(Date.now()) * 1_000_000n,
+                fromAccount,
+            });
+        } finally {
+            this.#sending = false;
+        }
     }
 
     #amountFor(cents: number): bigint {

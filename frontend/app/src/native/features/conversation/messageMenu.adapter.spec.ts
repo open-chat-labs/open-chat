@@ -72,8 +72,8 @@ describe("a message's long-press menu", () => {
     });
 
     // Invariant: Tip is in the menu exactly where messageOffer offers it (never on your own
-    // message, a deleted one, or in a store build: messageMenu's own spec), last before the danger
-    // items, and picking it tips
+    // message, a deleted one, or in a store build: messageOffer.spec and the client's
+    // messageMenu.spec), last before the danger items, and picking it tips
     test("Tip is listed where it's offered, last before the danger items, and only there", () => {
         expect(ids(["tip", "delete", "remind", "copy"])).toEqual([
             "copy",

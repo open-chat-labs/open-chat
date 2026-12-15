@@ -73,7 +73,6 @@
     );
 
     let amountText = $state("");
-    let sending = $state(false);
     let picking = $state(false);
     $effect.pre(() => {
         void form;
@@ -144,7 +143,7 @@
     async function send() {
         const f = form;
         const t = shown;
-        if (f === undefined || t === undefined || !f.valid || sending) return;
+        if (f === undefined || t === undefined || !f.valid || f.sending) return;
         const recipient = $allUsersStore.get(t.recipient);
         const amount = `${f.displayDraftAmount} ${symbol}`;
         const chip = {
@@ -154,17 +153,11 @@
             amount,
             token: { symbol, mark: face?.mark ?? "", grad: face?.grad ?? "", logo: face?.logo },
         };
-        sending = true;
-        let outcome;
-        try {
-            outcome = await pinAction.during(
-                chip,
-                () => f.tip(t.where, t.message, t.recipient),
-                pinNumberRequiredStore.value !== false,
-            );
-        } finally {
-            sending = false;
-        }
+        const outcome = await pinAction.during(
+            chip,
+            () => f.tip(t.where, t.message, t.recipient),
+            pinNumberRequiredStore.value !== false,
+        );
         switch (outcome.kind) {
             case "tipped":
                 if (tip === t) onClose();
@@ -209,8 +202,8 @@
                     label={$_("tokenTransfer.send")}
                     size="lg"
                     fullWidth
-                    busy={sending}
-                    disabled={!form.valid || sending}
+                    busy={form.sending}
+                    disabled={!form.valid || form.sending}
                     onClick={() => void send()} />
             </div>
         {/if}

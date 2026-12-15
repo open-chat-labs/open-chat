@@ -89,7 +89,6 @@
     let picking = $state(false);
     // the amount as shown in the card: as typed, or the steps' total
     let amountText = $state("");
-    let sending = $state(false);
     let refreshing = $state(false);
 
     const pill = $derived(tokenRef(tokenState.token));
@@ -142,14 +141,8 @@
     }
 
     async function send() {
-        if (!form.valid || sending) return;
-        sending = true;
-        let outcome;
-        try {
-            outcome = await form.tip(dialog.context, dialog.message, dialog.recipient);
-        } finally {
-            sending = false;
-        }
+        if (!form.valid || form.sending) return;
+        const outcome = await form.tip(dialog.context, dialog.message, dialog.recipient);
         switch (outcome.kind) {
             case "tipped":
                 onClose();
@@ -237,8 +230,8 @@
                     {:else}
                         <Button
                             label={$_("tokenTransfer.send")}
-                            busy={sending}
-                            disabled={!form.valid || sending}
+                            busy={form.sending}
+                            disabled={!form.valid || form.sending}
                             onClick={send} />
                     {/if}
                 </div>
