@@ -2711,7 +2711,6 @@
             "account": {
                 "title": "الحساب",
                 "signedInWith": "تسجيل الدخول عبر",
-                "methodsNote": "يمكنك ربط طريقة أخرى لتسجيل الدخول من ملفك الشخصي على الموقع.",
                 "thisSession": "هذه الجلسة",
                 "passkey": "مفتاح المرور",
                 "ii": "Internet Identity",

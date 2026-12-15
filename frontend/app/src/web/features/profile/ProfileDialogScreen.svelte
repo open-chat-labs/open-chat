@@ -112,6 +112,7 @@
         IdentityLinking,
         linkedAs,
         linkingPrincipal,
+        newPasskeyForLinking,
         signInWithAuthClient,
         type LinkingIdentity,
         type LinkOutcome,
@@ -644,8 +645,7 @@
     async function newSignIn(type: "passkey" | "ii"): Promise<LinkingIdentity | undefined> {
         if (type === "ii") return signInWithAuthClient(client, AuthProvider.II);
         try {
-            const [key, delegation, webAuthnKey] = await client.signUpWithWebAuthn(false);
-            return { key, delegation, webAuthnKey, provider: AuthProvider.PASSKEY };
+            return await newPasskeyForLinking(client, profile.username);
         } catch (err) {
             if (passkeyPromptDismissed(err)) throw CANCELLED;
             console.warn("Unable to create a passkey to link", err);

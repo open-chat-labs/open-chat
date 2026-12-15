@@ -287,7 +287,7 @@ export const rows = [
         capability: "Link another way to sign in, or unlink one",
         legacy: ["components/home/profile/LinkedAuthAccounts.svelte:42"],
         desktop: { missing: "#11005" },
-        mobile: { missing: "#10834" },
+        mobile: "a passkey linked in Account can be unlinked again, signing in again first",
     },
     {
         id: "profile-link-device",

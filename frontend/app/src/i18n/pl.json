@@ -2711,7 +2711,6 @@
             "account": {
                 "title": "Konto",
                 "signedInWith": "Zalogowano przez",
-                "methodsNote": "Inny sposób logowania możesz połączyć w swoim profilu na stronie internetowej.",
                 "thisSession": "Ta sesja",
                 "passkey": "Klucz dostępu",
                 "ii": "Internet Identity",

@@ -1,28 +1,57 @@
-<!-- Deleting the account (You → Account), once the user has confirmed it: they sign in again to show
-     it's them (logic/auth/reAuthentication, as the old trees' ReAuthenticate), with one of the ways
-     linked to the account this phone can use (a passkey, Internet Identity, Google via NFID, or an
-     emailed link), then the account is deleted with that sign-in (logic/auth/deleteAccount) and the
-     client signs out. A wallet's sign-in (Ethereum, Solana) isn't offered here. The host
-     mounts it again each time it opens, and closes it for Android's back through `close`, which
-     stops waiting for an emailed link and refuses while deleting (`isDeleting`). -->
+<!-- Signing in again to show it's the user (logic/auth/reAuthentication, as the old trees'
+     ReAuthenticate), before something only they may do: deleting the account (DeleteAccountScreen),
+     unlinking a sign-in method or confirming a new one (AccountPage). It offers the ways linked to
+     the account this phone can use (a passkey, Internet Identity, Google via NFID, or an emailed
+     link), or only `only`; a wallet's sign-in (Ethereum, Solana) isn't offered here. Then
+     `onSignedIn` does what it was for with that sign-in, saying why if it couldn't. The host mounts
+     it again each time it opens, and closes it for Android's back through `close`, which stops
+     waiting for an emailed link and refuses while `onSignedIn` runs (`isBusy`). -->
 <script lang="ts">
-    import { AuthProvider, signInOptions, type OpenChat } from "@client";
+    import { AuthProvider, signInOptions, type OpenChat, type ResourceKey } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
-    import { interpolateNewUi } from "@src/i18n/i18n";
-    import { deleteAccount } from "@src/logic/auth/deleteAccount";
+    import { i18nKey, interpolateNewUi } from "@src/i18n/i18n";
     import { ReAuthentication, type ReAuthSuccess } from "@src/logic/auth/reAuthentication.svelte";
-    import { getContext, onDestroy, onMount } from "svelte";
+    import { getContext, onDestroy, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
 
-    type Props = { open: boolean; onClose: () => void };
+    type Props = {
+        open: boolean;
+        title: string;
+        /** What signing in again is for. */
+        lead: string;
+        /** Said while `onSignedIn` runs. */
+        busyLabel: string;
+        /** Said when none of the ways offered works on this phone. */
+        noSignIn: string;
+        /** The only way to offer (the way this session signed in, to confirm a link). */
+        only?: AuthProvider;
+        /** It has to be the passkey this session signed in with (confirming a link). */
+        sessionsOwn?: boolean;
+        /** Does what signing in again was for: undefined once done, else why it couldn't. */
+        onSignedIn: (signedInAgain: ReAuthSuccess) => Promise<ResourceKey | undefined>;
+        onClose: () => void;
+    };
 
-    let { open, onClose }: Props = $props();
+    let {
+        open,
+        title,
+        lead,
+        busyLabel,
+        noSignIn,
+        only,
+        sessionsOwn = false,
+        onSignedIn,
+        onClose,
+    }: Props = $props();
 
     const client = getContext<OpenChat>("client");
 
-    const reAuth = new ReAuthentication(client);
+    const reAuth = new ReAuthentication(
+        client,
+        untrack(() => sessionsOwn),
+    );
     onMount(() => void reAuth.loadProviders());
     onDestroy(() => reAuth.destroy());
 
@@ -32,7 +61,7 @@
         signInOptions(reAuth.providers, {
             webAuthn: "PublicKeyCredential" in window,
             native: client.isNativeApp(),
-        }).filter((p) => !WALLETS.includes(p)),
+        }).filter((p) => !WALLETS.includes(p) && (only === undefined || p === only)),
     );
 
     const LABELS: Record<AuthProvider, string> = {
@@ -46,62 +75,59 @@
 
     let email = $state(reAuth.lastEmail());
     let busy = $state(false);
-    // deleting, or why it failed
-    let deleting = $state(false);
-    let failed = $state(false);
+    // doing what it was for, or why that failed
+    let working = $state(false);
+    let failure = $state<ResourceKey>();
 
-    const error = $derived(
-        failed
-            ? $_("danger.deleteAccountFailed")
-            : reAuth.error !== undefined
-              ? interpolateNewUi($_, reAuth.error)
-              : undefined,
-    );
+    const error = $derived.by(() => {
+        const reason = failure ?? reAuth.error;
+        return reason !== undefined ? interpolateNewUi($_, reason) : undefined;
+    });
 
     async function signIn(provider: AuthProvider) {
-        if (busy || deleting) return;
+        if (busy || working) return;
         if (provider === AuthProvider.EMAIL && !email.includes("@")) return;
         busy = true;
-        failed = false;
+        failure = undefined;
         try {
             const success = await reAuth.login(provider, email.trim());
-            if (success !== undefined) await remove(success);
+            if (success !== undefined) await signedIn(success);
         } finally {
             busy = false;
         }
     }
 
-    // the client signs out once it's gone, which takes the app to the start
-    async function remove(signedInAgain: ReAuthSuccess) {
-        deleting = true;
+    // done, it stays as it is until the host closes it (or the app signs out, deleted)
+    async function signedIn(signedInAgain: ReAuthSuccess) {
+        working = true;
         try {
-            if (await deleteAccount(client, signedInAgain)) return;
+            failure = await onSignedIn(signedInAgain);
         } catch (err) {
-            console.warn("Unable to delete the account", err);
+            console.warn("Unable to do what signing in again was for", err);
+            failure = i18nKey("identity.failure.unexpectedError");
         }
-        deleting = false;
-        failed = true;
+        if (failure !== undefined) working = false;
     }
 
-    /** Closes it, stopping an emailed link's sign-in; not while the account's being deleted. */
+    /** Closes it, stopping an emailed link's sign-in; not once `onSignedIn` is running. */
     export function close() {
-        if (deleting) return;
+        if (working) return;
         reAuth.destroy();
         onClose();
     }
 
-    /** Whether it can't close: the account's being deleted. */
-    export function isDeleting(): boolean {
-        return deleting;
+    /** Whether it can't close: `onSignedIn` is running, or has done what it was for. */
+    export function isBusy(): boolean {
+        return working;
     }
 </script>
 
-<BottomSheet {open} onClose={close} title={$_("danger.deleteAccount")}>
+<BottomSheet {open} onClose={close} {title}>
     <div class="body">
-        {#if deleting}
+        {#if working}
             <div class="state">
                 <Spinner />
-                <span>{$_("native.you.account.deleting")}</span>
+                <span>{busyLabel}</span>
             </div>
         {:else if reAuth.step === "signing_in_with_email"}
             <div class="state">
@@ -118,7 +144,7 @@
                 fullWidth
                 onClick={() => reAuth.cancelEmail()} />
         {:else}
-            <p class="lead">{$_("native.you.account.signInAgain")}</p>
+            <p class="lead">{lead}</p>
             {#each options as provider (provider)}
                 {#if provider === AuthProvider.EMAIL}
                     <label class="field">
@@ -150,10 +176,10 @@
                         onClick={() => void signIn(provider)} />
                 {/if}
             {:else}
-                <p class="lead">{$_("native.you.account.noSignIn")}</p>
+                <p class="lead">{noSignIn}</p>
             {/each}
         {/if}
-        {#if error !== undefined && !deleting}
+        {#if error !== undefined && !working}
             <p class="error">{error}</p>
         {/if}
     </div>

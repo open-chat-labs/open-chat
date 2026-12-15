@@ -5,6 +5,7 @@ import {
     type LinkedAuthenticationPrincipal,
 } from "@client";
 import type { PageAccent } from "@openchat/ui/src/pages/types";
+import { canUnlink } from "@src/logic/auth/unlinkSignInMethod";
 import type { ThemePref } from "@src/logic/profile/appearance";
 import type { NotificationSwitch } from "@src/logic/profile/notifications";
 import type { UsernameStatus } from "@src/logic/profile/usernameCheck.svelte";
@@ -201,8 +202,8 @@ export function displayNameNote(valid: boolean, rejected: string | undefined): F
         : { key: "native.you.editProfile.nameRules", tone: "warn" };
 }
 
-/** A sign-in method linked to the account, as Account lists it. */
-export type SignInMethodRow = { id: string; label: string; value: string };
+/** A sign-in method linked to the account, as Account lists it, and whether it offers Unlink. */
+export type SignInMethodRow = { id: string; label: string; value: string; unlinkable: boolean };
 
 // each provider's name; a passkey is named by its provider where it has one (iCloud Keychain …)
 const PROVIDER_NAMES: Record<AuthProvider, string> = {
@@ -231,5 +232,6 @@ export function signInMethodRows(
             : p.lastUsed !== undefined
               ? used(p.lastUsed)
               : "",
+        unlinkable: canUnlink(p, linked),
     }));
 }

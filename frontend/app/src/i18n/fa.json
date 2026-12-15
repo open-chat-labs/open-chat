@@ -2711,7 +2711,6 @@
             "account": {
                 "title": "حساب",
                 "signedInWith": "ورود با",
-                "methodsNote": "می‌توانید روش ورود دیگری را از نمایهٔ خود در وب‌سایت پیوند دهید.",
                 "thisSession": "این نشست",
                 "passkey": "کلید عبور",
                 "ii": "Internet Identity",

@@ -2711,7 +2711,6 @@
             "account": {
                 "title": "Cuenta",
                 "signedInWith": "Sesión iniciada con",
-                "methodsNote": "Puedes vincular otra forma de iniciar sesión desde tu perfil en la web.",
                 "thisSession": "Esta sesión",
                 "passkey": "Llave de acceso",
                 "ii": "Internet Identity",

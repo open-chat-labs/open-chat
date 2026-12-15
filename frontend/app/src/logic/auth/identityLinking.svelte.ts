@@ -208,6 +208,20 @@ export class IdentityLinking {
 }
 
 /**
+ * Makes a new passkey to link: the Android app's own way in the apps, else the browser's. Rejects as
+ * the prompt does (passkeyPromptDismissed says whether it was dismissed).
+ */
+export async function newPasskeyForLinking(
+    client: Pick<OpenChat, "isNativeApp" | "signUpWithWebAuthn" | "signUpWithAndroidWebAuthn">,
+    username: string,
+): Promise<LinkingIdentity> {
+    const [key, delegation, webAuthnKey] = await (client.isNativeApp()
+        ? client.signUpWithAndroidWebAuthn(false, username)
+        : client.signUpWithWebAuthn(false));
+    return { key, delegation, webAuthnKey, provider: AuthProvider.PASSKEY };
+}
+
+/**
  * Signs in with Internet Identity or NFID in their window, for linking: the sign-in, without the
  * app taking it. Undefined if it didn't go through.
  */

@@ -2711,7 +2711,6 @@
             "account": {
                 "title": "खाता",
                 "signedInWith": "इससे साइन इन किया",
-                "methodsNote": "आप वेबसाइट पर अपनी प्रोफ़ाइल से साइन इन का कोई और तरीका जोड़ सकते हैं।",
                 "thisSession": "यह सेशन",
                 "passkey": "पासकी",
                 "ii": "Internet Identity",

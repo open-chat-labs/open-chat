@@ -219,4 +219,12 @@ describe("the sign-in methods", () => {
             ["native.you.account.email", ""],
         ]);
     });
+
+    test("invariant 2 (#10834) offer Unlink for neither this session's method nor the account's last", () => {
+        const used = () => "";
+        const current = principal(AuthProvider.PASSKEY, { isCurrentIdentity: true });
+        const rows = signInMethodRows([current, principal(AuthProvider.II)], t, used);
+        expect(rows.map((r) => r.unlinkable)).toEqual([false, true]);
+        expect(signInMethodRows([principal(AuthProvider.II)], t, used)[0].unlinkable).toBe(false);
+    });
 });
