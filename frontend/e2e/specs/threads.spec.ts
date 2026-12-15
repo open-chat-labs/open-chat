@@ -1,8 +1,9 @@
 import { groupOfTwo } from "../fixtures/groups";
 import { expectMessage, messageAction, messageRow, sendText } from "../fixtures/messages";
+import type { Route } from "@playwright/test";
 import { expect, test } from "../fixtures/pair";
 import { openGroup } from "../fixtures/routes";
-import type { User } from "../fixtures/users";
+import { userIdOf, type User } from "../fixtures/users";
 
 // Threads (#10550 phase 3): a reply in a thread reaches the other members, and the message it
 // hangs off says so.
@@ -143,4 +144,66 @@ test("a thread whose unfollow doesn't get through stays in the list of threads, 
     await unfollow();
     await expect(dropped).toHaveCount(0);
     await expect(kept).toBeVisible();
+});
+
+/**
+ * The "Thread replies" row over the chat list, with how many followed threads have unread
+ * replies. Only desktop has it beside a group; on mobile only a community's home does.
+ */
+function threadRepliesRow(user: User) {
+    return user.tree === "desktop"
+        ? user.page.getByRole("button", { name: /^Thread replies/ })
+        : undefined;
+}
+
+// #11127 invariants 1 and 2: the read of the user's own reply never reaches their canister (the
+// page closed first, or the send's answer was lost), yet their own reply isn't unread; someone
+// else's later reply still is
+test("my own thread reply isn't unread after a reload though its read never got through, someone else's is", async ({
+    users,
+}) => {
+    const [a, b] = await Promise.all([users.signedIn("a"), users.signedIn("b")]);
+    const idB = (await userIdOf(b))!;
+    const root = unique("a thread to reply in");
+    const groupId = await groupOfTwo(a, b, idB, unique("own reply read"));
+    await openGroup(a, groupId);
+    await sendText(a, root);
+    await openGroup(b, groupId);
+    await expectMessage(b, root);
+
+    // b's reads go to their own canister in `mark_read`, and none gets there
+    const markRead = (route: Route) =>
+        route.request().postDataBuffer()?.includes("mark_read") ? route.abort() : route.continue();
+    await b.context.route("**/canister/**", markRead);
+
+    // replying follows the thread; a sees it once the group has it
+    await messageAction(b, root, "thread");
+    await sendInThread(b, unique("my reply"));
+    const aLink = messageRow(a, root).getByRole("button", { name: /^Open thread, 1 repl/ });
+    await expect(aLink).toBeVisible();
+
+    // a reload, with the thread closed: only what b's canister and the group say is left
+    await openGroup(b, groupId);
+    await expect
+        .poll(() =>
+            b.page.evaluate(
+                (groupId) =>
+                    window.__ocTest!.client.lookupChatSummary({ kind: "group_chat", groupId })
+                        ?.membership?.latestThreads?.length ?? 0,
+                groupId,
+            ),
+        )
+        .toBe(1);
+    const bLink = messageRow(b, root).getByRole("button", { name: /^Open thread/ });
+    await expect(bLink).toHaveAccessibleName("Open thread, 1 reply");
+    const badge = threadRepliesRow(b);
+    if (badge !== undefined) {
+        await expect(badge).toBeVisible();
+        await expect(badge).not.toContainText(/\d/);
+    }
+
+    await aLink.click();
+    await sendInThread(a, unique("an answer"));
+    await expect(bLink).toHaveAccessibleName(/^Open thread, 2 replies, \d+ new$/);
+    if (badge !== undefined) await expect(badge).toContainText("1");
 });

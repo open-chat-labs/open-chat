@@ -76,7 +76,11 @@
 
     function isIntersecting() {
         // if we can see *all* of the unread messages in this thread, then mark it as read.
-        const readUpTo = threadReadOnSight(unreadCount, thread.latestReplies);
+        const readUpTo = threadReadOnSight(
+            unreadCount,
+            syncDetails?.myLatestReplies ?? 0,
+            thread.latestReplies,
+        );
         if (readUpTo !== undefined && chat !== undefined) {
             client.markThreadRead(chat.id, threadRootMessageIndex, readUpTo);
         }

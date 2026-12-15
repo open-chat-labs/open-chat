@@ -1959,6 +1959,14 @@ export type ThreadSyncDetails = {
     myLatestReplies?: number;
 };
 
+/**
+ * The index of a thread's latest reply that can be unread: the user's own replies after everyone
+ * else's can't be, while another person's reply always can.
+ */
+export function latestUnreadableReply(thread: ThreadSyncDetails): number {
+    return thread.latestMessageIndex - (thread.myLatestReplies ?? 0);
+}
+
 export type Member = {
     role: MemberRole;
     userId: string;
@@ -2231,6 +2239,7 @@ export type GroupCanisterThreadDetails = {
     lastUpdated: bigint;
     latestEventIndex: number;
     latestMessageIndex: number;
+    myLatestReplies?: number;
 };
 
 export type GroupSubtype = GovernanceProposalsSubtype | undefined;

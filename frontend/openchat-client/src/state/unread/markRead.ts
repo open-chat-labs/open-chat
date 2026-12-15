@@ -5,6 +5,7 @@ import {
     chatIdentifierToString,
     emptyUnreadCounts,
     latestMessageExpired,
+    latestUnreadableReply,
     mergeUnreadCounts,
     type ChatIdentifier,
     type ChatSummary,
@@ -353,13 +354,11 @@ export class MessageReadTracker {
         return deleted;
     }
 
-    // A thread is stale if a reply after the read position isn't the user's own. Only the user's
-    // replies after everyone else's are left out, so another person's reply always counts.
     staleThreadCountForChat(chatId: ChatIdentifier, threads: ThreadSyncDetails[]): number {
         return threads
             .map<number>((thread) => {
                 return this.threadReadUpTo(chatId, thread.threadRootMessageIndex) <
-                    thread.latestMessageIndex - (thread.myLatestReplies ?? 0)
+                    latestUnreadableReply(thread)
                     ? 1
                     : 0;
             })

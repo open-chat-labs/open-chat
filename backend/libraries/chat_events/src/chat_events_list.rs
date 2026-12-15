@@ -254,10 +254,12 @@ impl ChatEventsList {
         }
     }
 
-    // How many of the latest messages, counting back from the newest, `user_id` sent
+    // How many of the latest messages, counting back from the newest, `user_id` sent. At most 100
+    // are looked at, to bound the cost; stopping early only leaves more of them counted as unread.
     pub fn latest_messages_sent_by(&self, user_id: UserId) -> u32 {
         self.message_event_indexes
             .iter_rev(self.events_map.stable_memory_prefix())
+            .take(100)
             .map_while(|e| self.events_map.get(e))
             .take_while(|e| matches!(&e.event, ChatEventInternal::Message(m) if m.sender == user_id))
             .count() as u32

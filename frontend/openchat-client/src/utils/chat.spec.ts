@@ -677,9 +677,9 @@ describe("a DM not on the server yet", () => {
         const undo = localUpdates.addUninitialisedDirectChat(them);
         const placeholder = localUpdates.uninitialisedDirectChats.value.get(them);
         undo();
-        expect(
-            placeholder && isUninitialisedDirectChat({ ...placeholder, latestEventIndex: 3 }),
-        ).toBe(false);
+        expect(placeholder && isUninitialisedDirectChat({ ...placeholder, latestEventIndex: 3 })).toBe(
+            false,
+        );
         expect(isUninitialisedDirectChat({ ...defaultGroupChat, latestEventIndex: 0 })).toBe(false);
     });
 });
