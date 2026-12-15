@@ -2565,6 +2565,7 @@ export type LeaveGroupResponse = Success | OCError | Offline;
 export type JoinGroupResponse =
     | (Success & { group: MultiUserChat })
     | SuccessJoinedCommunity
+    | JoinedCommunityNotChannel
     | GateCheckFailed
     | Failure
     | Offline
@@ -2573,6 +2574,13 @@ export type JoinGroupResponse =
 export type SuccessJoinedCommunity = {
     kind: "success_joined_community";
     community: CommunitySummary;
+};
+
+// joining a channel joined its community, but the channel refused the user
+export type JoinedCommunityNotChannel = {
+    kind: "joined_community_not_channel";
+    community: CommunitySummary;
+    channelFailure: GateCheckFailed | OCError;
 };
 
 export type MarkReadRequest = {

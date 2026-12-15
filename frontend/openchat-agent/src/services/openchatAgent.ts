@@ -3141,7 +3141,11 @@ export class OpenChatAgent extends EventTarget {
                         compositeGateIndex,
                     )
                     .then((resp) => {
-                        if (resp.kind === "success" || resp.kind === "success_joined_community") {
+                        if (
+                            resp.kind === "success" ||
+                            resp.kind === "success_joined_community" ||
+                            resp.kind === "joined_community_not_channel"
+                        ) {
                             deleteCommunityReferral(chatId.communityId);
                         }
                         if (resp.kind === "success") {
@@ -3151,11 +3155,11 @@ export class OpenChatAgent extends EventTarget {
                             } as JoinGroupResponse;
                         }
 
-                        if (resp.kind === "success_joined_community") {
-                            return {
-                                kind: "success_joined_community",
-                                community: this.hydrateCommunity(resp.community),
-                            };
+                        if (
+                            resp.kind === "success_joined_community" ||
+                            resp.kind === "joined_community_not_channel"
+                        ) {
+                            return { ...resp, community: this.hydrateCommunity(resp.community) };
                         }
                         return resp;
                     });

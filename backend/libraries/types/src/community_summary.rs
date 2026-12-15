@@ -2,9 +2,10 @@ use crate::user_groups::UserGroupSummary;
 use crate::{
     AccessGateConfig, CanisterId, ChannelId, ChatMetrics, CommunityCanisterChannelSummary,
     CommunityCanisterChannelSummaryUpdates, CommunityId, CommunityPermissions, CommunityRole, EventIndex, FrozenGroupInfo,
-    OptionUpdate, TimestampMillis, is_default,
+    GateCheckFailedReason, OptionUpdate, TimestampMillis, is_default,
 };
 use candid::CandidType;
+use oc_error_codes::OCError;
 use serde::{Deserialize, Serialize};
 use ts_export::ts_export;
 
@@ -50,6 +51,22 @@ pub struct CommunityCanisterCommunitySummary {
     #[serde(default, skip_serializing_if = "is_default")]
     #[ts(as = "Option<u32>", optional)]
     pub moderation_flags: u32,
+}
+
+// Joining a channel of a community the user wasn't in joined them to the community, but not the
+// channel
+#[ts_export]
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct JoinedCommunityNotChannel {
+    pub community: CommunityCanisterCommunitySummary,
+    pub channel_failure: JoinChannelFailure,
+}
+
+#[ts_export]
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub enum JoinChannelFailure {
+    GateCheckFailed(GateCheckFailedReason),
+    Error(OCError),
 }
 
 #[ts_export]

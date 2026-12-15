@@ -43,6 +43,7 @@ import {
     chatSummariesStore,
     chatsInitialisedStore,
     chatsLoadedForUserStore,
+    communitiesStore,
     currentUserStore,
     identityStateStore,
     routeStore,
@@ -55,6 +56,7 @@ import { communityPreviewOriginStore } from "./stores/previewOrigin";
 import { localUpdates } from "./state/localUpdates";
 import { startChatVisit } from "./state/selectedChat";
 import { paymentGateSplit } from "./utils/accessGates";
+import { isPreviewingCommunity } from "./utils/community";
 import { postLoginJoin } from "./utils/join";
 import { MiniAppService } from "./utils/miniAppService";
 import { WorkerAgent } from "./workerAgent";
@@ -283,6 +285,55 @@ describe("joining a group or community", () => {
         vi.spyOn(Date, "now").mockReturnValue(now + 4.5 * 60_000);
         await client.joinGroup(g, gateCheck);
         expect(kinds()).toEqual(["approveAccessGatePayment", "joinGroup"]);
+    });
+
+    // #11126: a channel's join that got the user into only its community spent the approval for
+    // the community's gate, so it no longer stands: trying again approves again. Going back no
+    // longer leads to where the community's preview was opened from
+    test("a channel's join that gets the user into only its community uses the community's approvals", async () => {
+        const c = {
+            ...group(ROLE_NONE, paymentGate),
+            kind: "channel",
+            id: { kind: "channel", communityId: communityId.communityId, channelId: 1 },
+            level: "channel",
+        } as unknown as ChannelSummary;
+        vi.mocked(WorkerAgent.prototype.send).mockImplementation(((req: WorkerRequest) => {
+            sent.push(req);
+            switch (req.kind) {
+                case "approveAccessGatePayment":
+                    return Promise.resolve({ kind: "success" });
+                case "joinGroup":
+                    return Promise.resolve({
+                        kind: "joined_community_not_channel",
+                        community: community(ROLE_MEMBER),
+                        channelFailure: { kind: "gate_check_failed", reason: "not_diamond" },
+                    });
+                default:
+                    return new Promise(() => {});
+            }
+        }) as never);
+        const gateCheck = {
+            credentials: [],
+            paymentApprovals: new Map([[ledger, { amount: 100_000n, approvalFee: 10_000n }]]),
+            compositeGateIndex: undefined,
+        };
+        const kinds = () =>
+            sent
+                .splice(0)
+                .map((r) => r.kind)
+                .filter((k) => k === "approveAccessGatePayment" || k === "joinGroup");
+        client.setCommunityPreviewOrigin(communityId.communityId, "/communities?q=cats");
+
+        try {
+            expect((await client.joinGroup(c, gateCheck)).kind).toBe("gate_check_failed");
+            expect(kinds()).toEqual(["approveAccessGatePayment", "joinGroup"]);
+            expect(communityPreviewOriginStore.value).toBeUndefined();
+
+            await client.joinGroup(c, gateCheck);
+            expect(kinds()).toEqual(["approveAccessGatePayment", "joinGroup"]);
+        } finally {
+            localUpdates.clearAll();
+        }
     });
 
     // an approval replaces the allowance on its ledger: after approving another amount (another
@@ -791,6 +842,29 @@ describe("joining a community from one of its channels", () => {
         unsubscribe();
 
         expect(serverEventsStore.value.map((e) => e.index)).toEqual([1, 2]);
+    });
+
+    // #11126 invariant 2: a join that took the community's gate payment shows the community
+    // joined, even though the channel's own gate refused the user, and says why it did
+    test("a channel's join that gets the user into only its community adds the community and reports the channel's gate", async () => {
+        open([]);
+        vi.mocked(WorkerAgent.prototype.send).mockImplementation(((req: WorkerRequest) => {
+            if (req.kind === "getChannelSummary") return Promise.resolve(channel(ROLE_NONE, 2));
+            if (req.kind !== "joinGroup") return new Promise(() => {});
+            return Promise.resolve({
+                kind: "joined_community_not_channel",
+                community: { ...community(ROLE_MEMBER), channels: [] },
+                channelFailure: { kind: "gate_check_failed", reason: "not_diamond" },
+            });
+        }) as never);
+        await client.setSelectedChat(channelId);
+
+        const outcome = await client.joinGroup(channel(ROLE_NONE));
+
+        expect(outcome).toMatchObject({ kind: "gate_check_failed", reason: "not_diamond" });
+        const joined = communitiesStore.value.get(communityId);
+        expect(joined !== undefined && !isPreviewingCommunity(joined)).toBe(true);
+        expect(selectedChatSummaryStore.value?.id).toEqual(channelId);
     });
 });
 
