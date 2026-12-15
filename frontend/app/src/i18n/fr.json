@@ -2711,7 +2711,6 @@
             "account": {
                 "title": "Compte",
                 "signedInWith": "Connecté avec",
-                "methodsNote": "Vous pouvez associer un autre moyen de connexion depuis votre profil sur le site web.",
                 "thisSession": "Cette session",
                 "passkey": "Clé d'accès",
                 "ii": "Internet Identity",

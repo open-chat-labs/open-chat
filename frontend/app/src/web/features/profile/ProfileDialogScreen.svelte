@@ -88,7 +88,6 @@
         chatSettingsProps,
         profileProps,
         ringtoneKeyOf,
-        statsProps,
         type AppChatSettings,
         botConfigProps,
         communitiesProps,
@@ -112,6 +111,7 @@
         IdentityLinking,
         linkedAs,
         linkingPrincipal,
+        newPasskeyForLinking,
         signInWithAuthClient,
         type LinkingIdentity,
         type LinkOutcome,
@@ -124,6 +124,8 @@
         recoveryEmailToConfirm,
     } from "@src/logic/auth/recoveryEmail.svelte";
     import { shareLink } from "@src/utils/share";
+    import { ABOUT_PAGES } from "@src/logic/profile/aboutPages";
+    import { statsProps } from "@src/logic/profile/stats";
     import { websiteVersion } from "@src/utils/openchatClient";
     import {
         i18nKey,
@@ -170,16 +172,6 @@
         "delete",
         "invite",
         "about",
-    ];
-    // the About pages this app has (Learn's, and the guidelines); it has no metrics page
-    const ABOUT_PAGES = [
-        "features",
-        "roadmap",
-        "architecture",
-        "whitepaper",
-        "faq",
-        "blog",
-        "guidelines",
     ];
 
     const userId = $derived($currentUserIdStore);
@@ -644,8 +636,7 @@
     async function newSignIn(type: "passkey" | "ii"): Promise<LinkingIdentity | undefined> {
         if (type === "ii") return signInWithAuthClient(client, AuthProvider.II);
         try {
-            const [key, delegation, webAuthnKey] = await client.signUpWithWebAuthn(false);
-            return { key, delegation, webAuthnKey, provider: AuthProvider.PASSKEY };
+            return await newPasskeyForLinking(client, profile.username);
         } catch (err) {
             if (passkeyPromptDismissed(err)) throw CANCELLED;
             console.warn("Unable to create a passkey to link", err);

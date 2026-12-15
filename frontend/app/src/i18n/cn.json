@@ -2711,7 +2711,6 @@
             "account": {
                 "title": "帐户",
                 "signedInWith": "登录方式",
-                "methodsNote": "你可以在网站上的个人资料中关联其他登录方式。",
                 "thisSession": "当前会话",
                 "passkey": "通行密钥",
                 "ii": "Internet Identity",

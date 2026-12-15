@@ -2711,7 +2711,6 @@
             "account": {
                 "title": "Аккаунт",
                 "signedInWith": "Способ входа",
-                "methodsNote": "Привязать другой способ входа можно в своём профиле на сайте.",
                 "thisSession": "Этот сеанс",
                 "passkey": "Ключ доступа",
                 "ii": "Internet Identity",

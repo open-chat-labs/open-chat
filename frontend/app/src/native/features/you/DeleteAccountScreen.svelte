@@ -2,14 +2,17 @@
      profile has them; the native prototype only says it's "a separate confirm screen in the real
      app"): what goes with it, the chats, the wallet and the CHIT, each offering to stay, then the
      last step, which takes the @username typed out before it asks for a sign-in again and deletes
-     (DeleteAccountSheet: logic/auth's ReAuthentication, then deleteAccount). Staying at any step
+     (SignInAgainSheet: logic/auth's ReAuthentication, then deleteAccount). Staying at any step
      goes back to Account. Back goes a step back, and from the first, to Account. -->
 <script lang="ts">
-    import { chitStateStore, currentStreak, currentUserProfileStore } from "@client";
+    import { chitStateStore, currentStreak, currentUserProfileStore, type OpenChat } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
+    import { i18nKey } from "@src/i18n/i18n";
+    import { deleteAccount } from "@src/logic/auth/deleteAccount";
+    import type { ReAuthSuccess } from "@src/logic/auth/reAuthentication.svelte";
     import { now500 } from "@src/stores/time";
-    import { untrack } from "svelte";
+    import { getContext, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import { aboveKeyboard } from "../../aboveKeyboard.svelte";
     import type { NativeScreen } from "../../router/locations";
@@ -23,9 +26,10 @@
         nextMilestone,
         usernameTyped,
     } from "./deleteAccount.adapter";
-    import DeleteAccountSheet from "./settings/DeleteAccountSheet.svelte";
+    import SignInAgainSheet from "./settings/SignInAgainSheet.svelte";
 
     let { context }: ScreenProps<Extract<NativeScreen, { kind: "delete_account" }>> = $props();
+    const client = getContext<OpenChat>("client");
     const overlays = untrack(() => context.overlays);
 
     let index = $state(0);
@@ -126,12 +130,12 @@
     // the account's being deleted.
     let signingIn = $state(false);
     let sheetKey = $state(0);
-    let sheet: ReturnType<typeof DeleteAccountSheet> | undefined = $state();
+    let sheet: ReturnType<typeof SignInAgainSheet> | undefined = $state();
     useOverlay(
         overlays,
         () => signingIn,
         () => (sheet !== undefined ? sheet.close() : (signingIn = false)),
-        () => sheet?.isDeleting() ?? false,
+        () => sheet?.isBusy() ?? false,
     );
     // Android's back goes a step back, as the header's does
     useOverlay(
@@ -147,6 +151,17 @@
 
     function stay() {
         context.back?.();
+    }
+
+    // deletes with the sign-in again; the client signs out once it's gone, which takes the app to
+    // the start
+    async function remove(signedInAgain: ReAuthSuccess) {
+        try {
+            if (await deleteAccount(client, signedInAgain)) return undefined;
+        } catch (err) {
+            console.warn("Unable to delete the account", err);
+        }
+        return i18nKey("danger.deleteAccountFailed");
     }
 
     function onward() {
@@ -251,7 +266,15 @@
 
 {#key sheetKey}
     {#if sheetKey > 0}
-        <DeleteAccountSheet bind:this={sheet} open={signingIn} onClose={() => (signingIn = false)} />
+        <SignInAgainSheet
+            bind:this={sheet}
+            open={signingIn}
+            title={$_("danger.deleteAccount")}
+            lead={$_("native.you.account.signInAgain")}
+            busyLabel={$_("native.you.account.deleting")}
+            noSignIn={$_("native.you.account.noSignIn")}
+            onSignedIn={remove}
+            onClose={() => (signingIn = false)} />
     {/if}
 {/key}
 

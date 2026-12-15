@@ -2711,7 +2711,6 @@
             "account": {
                 "title": "アカウント",
                 "signedInWith": "サインイン方法",
-                "methodsNote": "ウェブサイトのプロフィールから、別のサインイン方法を連携できます。",
                 "thisSession": "このセッション",
                 "passkey": "パスキー",
                 "ii": "Internet Identity",

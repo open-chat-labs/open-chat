@@ -180,7 +180,7 @@
         expectNotificationTap().catch(console.error);
 
         // Expect push token refreshes
-        expectPushDeviceRefresh(client).catch(console.error);
+        expectPushDeviceRefresh(client, () => true).catch(console.error);
 
         // Best-effort push hygiene on sign-out, while the identity is
         // still valid: unbind this device's token from the account,

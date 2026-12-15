@@ -36,7 +36,9 @@
     import { profileAvatarUrl } from "@src/logic/profile/profileAvatar";
     import { disableChit } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
-    import { blobUrlPattern } from "@src/utils/openchatClient";
+    import { pushOff } from "@src/utils/native/push_device";
+    import { linkablePlatforms } from "@src/utils/bridgedAccounts";
+    import { blobUrlPattern, websiteVersion } from "@src/utils/openchatClient";
     import { navigate } from "@src/utils/navigation";
     import { shareLink } from "@src/utils/share";
     import { accentStore } from "@theme/accent";
@@ -89,8 +91,13 @@
                 chitOn: !$disableChit,
                 theme: themePrefOf($themeType),
                 accent: $accentStore,
-                notifications: notificationSwitch($notificationStatus),
+                // the apps' is this device's push (NotificationsPage)
+                notifications: client.isNativeApp()
+                    ? { kind: "switch", on: !$pushOff }
+                    : notificationSwitch($notificationStatus),
                 storage: $storageStore,
+                bridges: linkablePlatforms.length > 0,
+                version: websiteVersion,
             },
             t,
         ),

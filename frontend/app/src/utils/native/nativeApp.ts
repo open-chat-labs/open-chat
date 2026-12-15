@@ -35,17 +35,26 @@ let nativeSetupDone = false;
 /**
  * Sets up push notifications and the native event listeners, then tells the shell the app is
  * ready. Call on every login in a native app (it does nothing elsewhere). `videoBridgeUrl` is the
- * build's (utils/openchatClient), if it has one.
+ * build's (utils/openchatClient), if it has one. `pushOn` is the tree's push switch (src/native's:
+ * push_device's `pushOn`); a tree without one passes `() => true`, so the device is always
+ * registered.
  */
-export function setupNativeApp(client: OpenChat, videoBridgeUrl: string | undefined): void {
+export function setupNativeApp(
+    client: OpenChat,
+    videoBridgeUrl: string | undefined,
+    pushOn: () => boolean,
+): void {
     if (!client.isNativeApp()) {
         return;
     }
 
     // Register this device's push token on every login (FCM on Android,
-    // APNs on iOS). Registration is last-login-wins on the backend, so this
-    // also reclaims a token still bound to a previous account on this device.
-    registerPushDevice(client);
+    // APNs on iOS), unless push is switched off on this device. Registration is
+    // last-login-wins on the backend, so this also reclaims a token still bound
+    // to a previous account on this device.
+    if (pushOn()) {
+        registerPushDevice(client);
+    }
 
     rememberCallIdentity(videoBridgeUrl, currentUserStore.value.username);
 
@@ -80,7 +89,7 @@ export function setupNativeApp(client: OpenChat, videoBridgeUrl: string | undefi
         expectDeepLinks(),
 
         // Expect push token refreshes
-        expectPushDeviceRefresh(client),
+        expectPushDeviceRefresh(client, pushOn),
 
         // A call answered from the native ring, or a call log redial. Cold-start
         // actions are parked by the shell and opened by the router (coldStart.svelte.ts).

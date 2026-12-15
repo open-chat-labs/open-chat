@@ -1,5 +1,5 @@
-import { isIosTauriApp } from "@shared";
-import type { OpenChat } from "@client";
+import { configKeys, isIosTauriApp } from "@shared";
+import { LocalStorageBoolStore, type OpenChat } from "@client";
 import { deleteFcmToken, getApnsDevice, getFcmToken } from "tauri-plugin-oc-api";
 import { addPluginListener, type PluginListener } from "@tauri-apps/api/core";
 import { expectNewFcmToken } from "./notification_channels";
@@ -36,11 +36,36 @@ export function registerPushDevice(client: OpenChat) {
     });
 }
 
-// Registers the new token when the OS replaces this device's token
-export function expectPushDeviceRefresh(client: OpenChat): Promise<PluginListener> {
+// This device's push switch (You → Notifications in the v3 apps). Off unregisters this device, and it
+// stays unregistered through sign-out and sign-in until it's switched back on: it's kept on the
+// device, which sign-out leaves.
+export const pushOff = new LocalStorageBoolStore(configKeys.pushOff, false);
+
+export function pushOn(): boolean {
+    return !pushOff.value;
+}
+
+/** Switches this device's push on (registering it) or off (unregistering it). */
+export async function switchPush(client: OpenChat, on: boolean): Promise<void> {
+    pushOff.set(!on);
+    if (on) {
+        registerPushDevice(client);
+    } else {
+        await unregisterPushDevice(client);
+    }
+}
+
+// Registers the new token when the OS replaces this device's token, unless push is switched off
+// (`registers`, the tree's push switch, or always on in a tree without one): on Android,
+// unregistering deletes the token, and FCM may mint a new one
+export function expectPushDeviceRefresh(
+    client: OpenChat,
+    registers: () => boolean,
+): Promise<PluginListener> {
     if (isIosTauriApp()) {
         // A device is registered whole, so a new token goes with the other one the shell holds
         return addPluginListener("oc", NEW_APNS_TOKEN_EVENT, () => {
+            if (!registers()) return;
             getApnsDevice()
                 .then((device) => {
                     if (device.alertToken || device.voipToken) {
@@ -50,7 +75,9 @@ export function expectPushDeviceRefresh(client: OpenChat): Promise<PluginListene
                 .catch(console.error);
         });
     }
-    return expectNewFcmToken((token) => addFcmToken(client, token));
+    return expectNewFcmToken((token) => {
+        if (registers()) addFcmToken(client, token);
+    });
 }
 
 // Best-effort push hygiene on sign-out, while the identity is still valid: unbind this device from

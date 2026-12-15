@@ -24,6 +24,8 @@ export type ReAuthSuccess = Extract<ReAuthOutcome, { kind: "success" }>;
 
 export class ReAuthentication {
     #client: OpenChat;
+    // whether it has to be the passkey this session signed in with, as when confirming a link
+    #sessionsOwn: boolean;
     // the emailed link being waited on
     #emailLink: AbortController | undefined;
 
@@ -36,8 +38,9 @@ export class ReAuthentication {
     verificationCode = $state<string>();
     polling = $state(false);
 
-    constructor(client: OpenChat) {
+    constructor(client: OpenChat, sessionsOwn = false) {
         this.#client = client;
+        this.#sessionsOwn = sessionsOwn;
     }
 
     /** Finds out which ways to offer. */
@@ -63,7 +66,11 @@ export class ReAuthentication {
             case AuthProvider.EMAIL:
                 return this.#withEmail(email);
             case AuthProvider.PASSKEY:
-                return this.#settle(await this.#client.reAuthenticate({ kind: "passkey" }));
+                return this.#settle(
+                    await this.#client.reAuthenticate({
+                        kind: this.#sessionsOwn ? "session_passkey" : "passkey",
+                    }),
+                );
             case AuthProvider.II:
             case AuthProvider.NFID:
                 return this.#settle(

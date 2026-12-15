@@ -171,7 +171,8 @@
     email: { label: 'ui.profileDialog.signin.emailCaps', icon: 'mail', noun: 'ui.profileDialog.signin.email', addLabel: 'ui.profileDialog.signin.addEmail', addTitle: 'ui.profileDialog.signin.addEmail', empty: 'ui.profileDialog.signin.noEmail' },
   };
 
-  const ABOUT_LINKS: Record<string, [string, string]> = {
+  /** The About pages: each one's label and icon, by its path on the website. */
+  export const ABOUT_LINKS: Record<string, [string, string]> = {
     architecture: ['ui.profileDialog.about.architecture', 'layers'],
     blog: ['ui.profileDialog.about.blog', 'news'],
     faq: ['ui.profileDialog.about.faq', 'info'],
@@ -181,7 +182,8 @@
     roadmap: ['ui.profileDialog.about.roadmap', 'map'],
     whitepaper: ['ui.profileDialog.about.whitepaper', 'file'],
   };
-  const ABOUT_GROUPS = [
+  /** The About pages in their groups. */
+  export const ABOUT_GROUPS = [
     { label: 'ui.profileDialog.about.groupProduct', keys: ['features', 'roadmap', 'metrics'] },
     { label: 'ui.profileDialog.about.groupHow', keys: ['architecture', 'whitepaper', 'faq'] },
     { label: 'ui.profileDialog.about.groupCommunity', keys: ['blog', 'guidelines'] },

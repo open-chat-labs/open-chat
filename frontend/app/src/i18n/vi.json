@@ -2711,7 +2711,6 @@
             "account": {
                 "title": "Tài khoản",
                 "signedInWith": "Đăng nhập bằng",
-                "methodsNote": "Bạn có thể liên kết thêm cách đăng nhập khác từ hồ sơ của mình trên trang web.",
                 "thisSession": "Phiên này",
                 "passkey": "Khóa truy cập",
                 "ii": "Internet Identity",

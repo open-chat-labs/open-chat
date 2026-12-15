@@ -2711,7 +2711,6 @@
             "account": {
                 "title": "חשבון",
                 "signedInWith": "מחובר/ת באמצעות",
-                "methodsNote": "אפשר לקשר דרך התחברות נוספת מהפרופיל שלך באתר.",
                 "thisSession": "ההפעלה הזו",
                 "passkey": "מפתח גישה",
                 "ii": "Internet Identity",

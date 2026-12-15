@@ -60,7 +60,10 @@ export type SettingsPage =
     | "storage"
     | "bots"
     | "account"
-    | "chit";
+    | "chit"
+    | "stats"
+    | "linked_accounts"
+    | "about";
 
 /**
  * A group's or channel's settings page, from its details (native plan 10's Manage, the cover's Edit

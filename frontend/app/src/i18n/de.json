@@ -2711,7 +2711,6 @@
             "account": {
                 "title": "Konto",
                 "signedInWith": "Angemeldet mit",
-                "methodsNote": "Weitere Anmeldemethoden kannst du in deinem Profil auf der Website verknüpfen.",
                 "thisSession": "Diese Sitzung",
                 "passkey": "Passkey",
                 "ii": "Internet Identity",

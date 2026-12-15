@@ -11,7 +11,8 @@ const plugin = vi.hoisted(() => ({
 vi.mock("tauri-plugin-oc-api", () => plugin);
 
 // The token removal is network calls; here it never finishes.
-vi.mock("./push_device", () => ({
+vi.mock("./push_device", async (original) => ({
+    ...(await original<typeof import("./push_device")>()),
     registerPushDevice: vi.fn(),
     unregisterPushDevice: vi.fn(() => new Promise(() => undefined)),
     expectPushDeviceRefresh: vi.fn(async () => undefined),
@@ -60,7 +61,7 @@ test("sign-out clears the tray and chat shortcuts without waiting for the push t
         onLogout: (task: () => Promise<unknown>) => tasks.push(task),
     } as unknown as OpenChat;
     const { setupNativeApp } = await import("./nativeApp");
-    setupNativeApp(client, undefined);
+    setupNativeApp(client, undefined, () => true);
 
     // as logout runs them: side by side, under one time cap
     tasks.forEach((task) => task());
@@ -73,7 +74,32 @@ test("invariant 4 the native setup tells the shell the app's language (appLangua
     language.followLanguageInShell.mockClear();
     const client = { isNativeApp: () => true, onLogout: vi.fn() } as unknown as OpenChat;
     const { setupNativeApp } = await import("./nativeApp");
-    setupNativeApp(client, undefined);
+    setupNativeApp(client, undefined, () => true);
 
     expect(language.followLanguageInShell).toHaveBeenCalledOnce();
+});
+
+test("invariant 1 (#10834) with push switched off, this device stays unregistered across sign-out and sign-in", async () => {
+    vi.resetModules();
+    const tasks: (() => Promise<unknown>)[] = [];
+    const client = {
+        isNativeApp: () => true,
+        onLogout: (task: () => Promise<unknown>) => tasks.push(task),
+    } as unknown as OpenChat;
+    const push = await import("./push_device");
+    const { setupNativeApp } = await import("./nativeApp");
+    vi.mocked(push.registerPushDevice).mockClear();
+    push.pushOff.set(true);
+
+    setupNativeApp(client, undefined, push.pushOn);
+    // signed out, then in again
+    await Promise.allSettled(tasks.map((task) => Promise.race([task(), Promise.resolve()])));
+    setupNativeApp(client, undefined, push.pushOn);
+    expect(push.registerPushDevice).not.toHaveBeenCalled();
+    expect(push.expectPushDeviceRefresh).toHaveBeenCalledWith(client, push.pushOn);
+
+    // until it's switched back on
+    push.pushOff.set(false);
+    setupNativeApp(client, undefined, push.pushOn);
+    expect(push.registerPushDevice).toHaveBeenCalledOnce();
 });

@@ -5,6 +5,7 @@ import {
     type LinkedAuthenticationPrincipal,
 } from "@client";
 import type { PageAccent } from "@openchat/ui/src/pages/types";
+import { canUnlink } from "@src/logic/auth/unlinkSignInMethod";
 import type { ThemePref } from "@src/logic/profile/appearance";
 import type { NotificationSwitch } from "@src/logic/profile/notifications";
 import type { UsernameStatus } from "@src/logic/profile/usernameCheck.svelte";
@@ -34,6 +35,10 @@ export type YouListInputs = {
     notifications: NotificationSwitch;
     /** What the user has stored on the backend, and their allowance (storageStore). */
     storage: { bytesUsed: number; byteLimit: number };
+    /** Whether the build has a bridge to link a Telegram or Discord account through. */
+    bridges: boolean;
+    /** The version running. */
+    version: string;
 };
 
 export function youLists(inputs: YouListInputs, t: Translate): YouLists {
@@ -52,6 +57,7 @@ export function youLists(inputs: YouListInputs, t: Translate): YouLists {
                 label: t("native.you.diamond.row"),
                 value: diamondValue(inputs.diamond, t),
             },
+            { id: "stats", icon: "chart", label: t("stats.userStats"), value: "" },
         ],
         settings: [
             { id: "chit", icon: "zap", label: "CHIT", value: inputs.chitOn ? "" : off },
@@ -81,14 +87,25 @@ export function youLists(inputs: YouListInputs, t: Translate): YouLists {
                 value: storageValue(inputs.storage, t),
             },
             { id: "bots", icon: "bot", label: t("native.you.bots.title"), value: "" },
+            ...(inputs.bridges
+                ? [
+                      {
+                          id: "linked_accounts" as const,
+                          icon: "link",
+                          label: t("bridgedAccounts.section"),
+                          value: "",
+                      },
+                  ]
+                : []),
             { id: "account", icon: "lock", label: t("native.you.account.title"), value: "" },
+            { id: "about", icon: "info", label: t("aboutOpenChat"), value: `v${inputs.version}` },
         ],
     };
 }
 
 /**
- * Whether the Notifications row says Off: web push blocked or switched off. Without web push (the
- * apps' WebViews, whose notifications are the phone's) it says nothing.
+ * Whether the Notifications row says Off: the apps' push or web push switched off, or web push
+ * blocked. Where there's neither (an old browser) it says nothing.
  */
 function notificationsOff(notifications: NotificationSwitch): boolean {
     switch (notifications.kind) {
@@ -201,8 +218,8 @@ export function displayNameNote(valid: boolean, rejected: string | undefined): F
         : { key: "native.you.editProfile.nameRules", tone: "warn" };
 }
 
-/** A sign-in method linked to the account, as Account lists it. */
-export type SignInMethodRow = { id: string; label: string; value: string };
+/** A sign-in method linked to the account, as Account lists it, and whether it offers Unlink. */
+export type SignInMethodRow = { id: string; label: string; value: string; unlinkable: boolean };
 
 // each provider's name; a passkey is named by its provider where it has one (iCloud Keychain …)
 const PROVIDER_NAMES: Record<AuthProvider, string> = {
@@ -231,5 +248,6 @@ export function signInMethodRows(
             : p.lastUsed !== undefined
               ? used(p.lastUsed)
               : "",
+        unlinkable: canUnlink(p, linked),
     }));
 }

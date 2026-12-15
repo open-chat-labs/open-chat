@@ -2606,7 +2606,6 @@
             "account": {
                 "title": "Account",
                 "signedInWith": "Signed in with",
-                "methodsNote": "You can link another way to sign in from your profile on the website.",
                 "thisSession": "This session",
                 "passkey": "Passkey",
                 "ii": "Internet Identity",

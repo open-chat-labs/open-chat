@@ -324,3 +324,64 @@ test("the composer's lines are spaced for a larger font size", async ({ users })
         expect(larger.textHeight).toBeLessThanOrEqual(larger.height);
     }
 });
+
+/**
+ * Opens a You tab settings page from the app's root (v3 mobile), by the start of its row's name (a
+ * regular expression): the row's label, then its value.
+ */
+async function openYouPage({ page }: User, row: string): Promise<void> {
+    await page.goto("/");
+    await page.getByRole("tab", { name: "You" }).click();
+    await page.getByRole("button", { name: new RegExp(`^${row}`) }).click();
+}
+
+// #10834 invariant 2: unlinking asks the user to sign in again first, and isn't offered for the
+// way this session signed in
+test(
+    "a passkey linked in Account can be unlinked again, signing in again first",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        // their own person: their sign-in methods change
+        const a = await users.signedIn("a");
+        const methods = () =>
+            a.page.evaluate(
+                async () => (await window.__ocTest!.client.getAuthenticationPrincipals()).length,
+            );
+        const before = await methods();
+        await openYouPage(a, "Account");
+        await expect(a.page.getByText("This session")).toBeVisible();
+        await expect(a.page.getByRole("button", { name: /^Unlink/ })).toHaveCount(0);
+
+        // a new passkey, confirmed with the one this session signed in with
+        await a.page.getByRole("button", { name: "Add a passkey" }).click();
+        await a.page.getByRole("button", { name: "Passkey", exact: true }).click();
+        await expect(a.page.getByText("Passkey linked")).toBeVisible();
+        await expect.poll(methods).toBe(before + 1);
+
+        await a.page.getByRole("button", { name: "Unlink Passkey" }).click();
+        await a.page.getByRole("button", { name: "Passkey", exact: true }).click();
+        await expect(a.page.getByText("Passkey unlinked")).toBeVisible();
+        await expect.poll(methods).toBe(before);
+        await expect(a.page.getByRole("button", { name: /^Unlink/ })).toHaveCount(0);
+    },
+);
+
+// #10834: what v2 mobile's profile had that the You tab didn't
+test(
+    "your stats, the app's version and its About pages are on the You tab",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const a = await users.signedIn("a");
+        await openYouPage(a, "User stats");
+        await expect(a.page.getByText("Online this month")).toBeVisible();
+        await expect(a.page.getByText("Messages sent").first()).toBeVisible();
+        await expect(a.page.getByText("Reported messages")).toBeVisible();
+
+        // the version, on the You tab's row and on the page's row for where it runs
+        await openYouPage(a, "About OpenChat v\\d");
+        await expect(a.page.getByText("Web", { exact: true })).toBeVisible();
+        // in a browser the page loads in the tab, as Learn's
+        await a.page.getByRole("button", { name: "Whitepaper" }).click();
+        await expect(a.page).toHaveURL(/\/whitepaper$/);
+    },
+);

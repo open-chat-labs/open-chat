@@ -41,6 +41,7 @@
     import { onMount, setContext } from "svelte";
     import { _, isLoading, json, locale } from "svelte-i18n";
     import { handOverInviteReferral } from "@utils/native/inviteReferral";
+    import { pushOn } from "@utils/native/push_device";
     import { hostHaptics } from "./haptics";
     import { nativeOs } from "./platform";
     import { nativeViewport } from "./viewport";
@@ -105,7 +106,7 @@
     // A share from another app for no chat in particular waits for the chat picker
     // (pendingShareStore: features/share/AppShareSheet); a Direct Share to a chat goes to its draft
     function setUpNativeApp() {
-        setupNativeApp(client, videoBridgeUrl);
+        setupNativeApp(client, videoBridgeUrl, pushOn);
     }
 
     // the referrer of an invite link that opened the app, for Pick a username before sign-in
