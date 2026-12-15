@@ -1866,7 +1866,7 @@
       "leadAny": "いずれか 1 つを満たせば参加できます。自分に合うものを選んでください。",
       "left": "{count, plural, other {残り # 個の条件}}",
       "lifetimeDiamond": "生涯 Diamond 会員",
-      "meta": "コミュニティ ·",
+      "meta": "コミュニティ · ",
       "metaMembers": "コミュニティ · {count, plural, other {メンバー # 人}}",
       "neuronHolder": "ニューロン保有者",
       "notEnough": "この方法で参加するには {symbol} が足りません",

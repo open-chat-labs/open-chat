@@ -413,7 +413,7 @@
       "installed": "نصب‌شده",
       "intro": "فقط آنچه این ربات نیاز دارد را بدهید. فرمان‌هایی که به مجوز لغوشده متکی‌اند از کار می‌افتند.",
       "listAnd": "{items} و {last}",
-      "listSeparator": "،",
+      "listSeparator": "، ",
       "noDescription": "این ربات هنوز توضیحی منتشر نکرده است.",
       "perms": {
         "deleteMessages": "حذف پیام‌ها",
@@ -1866,7 +1866,7 @@
       "leadAny": "برای پیوستن یکی از این‌ها را برآورده کنید. هر کدام را که مناسب شماست انتخاب کنید.",
       "left": "{count, plural, one {# الزام باقی مانده} other {# الزام باقی مانده}}",
       "lifetimeDiamond": "عضو Diamond مادام‌العمر",
-      "meta": "انجمن ·",
+      "meta": "انجمن · ",
       "metaMembers": "انجمن · {count, plural, one {# عضو} other {# عضو}}",
       "neuronHolder": "دارندهٔ نورون",
       "notEnough": "{symbol} کافی برای این راه ورود ندارید",

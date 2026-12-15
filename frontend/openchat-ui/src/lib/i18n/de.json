@@ -413,7 +413,7 @@
       "installed": "Installiert",
       "intro": "Erteile nur, was dieser Bot braucht. Befehle, die eine entzogene Berechtigung benötigen, funktionieren nicht mehr.",
       "listAnd": "{items} und {last}",
-      "listSeparator": ",",
+      "listSeparator": ", ",
       "noDescription": "Dieser Bot hat noch keine Beschreibung veröffentlicht.",
       "perms": {
         "deleteMessages": "Nachrichten löschen",
@@ -1866,7 +1866,7 @@
       "leadAny": "Erfülle eine davon, um beizutreten. Wähle die, die zu dir passt.",
       "left": "{count, plural, one {# Bedingung offen} other {# Bedingungen offen}}",
       "lifetimeDiamond": "Lebenslanges Diamond-Mitglied",
-      "meta": "Community ·",
+      "meta": "Community · ",
       "metaMembers": "Community · {count, plural, one {# Mitglied} other {# Mitglieder}}",
       "neuronHolder": "Neuron-Halter",
       "notEnough": "Nicht genug {symbol} für diesen Weg",

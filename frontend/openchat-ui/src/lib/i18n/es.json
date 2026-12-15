@@ -413,7 +413,7 @@
       "installed": "Instalado",
       "intro": "Concede solo lo que necesita este bot. Los comandos que dependen de un permiso que revoques dejarán de funcionar.",
       "listAnd": "{items} y {last}",
-      "listSeparator": ",",
+      "listSeparator": ", ",
       "noDescription": "Este bot aún no ha publicado una descripción.",
       "perms": {
         "deleteMessages": "Eliminar mensajes",
@@ -1866,7 +1866,7 @@
       "leadAny": "Cumple uno de estos para unirte. Elige el que mejor te venga.",
       "left": "{count, plural, one {Queda # requisito} other {Quedan # requisitos}}",
       "lifetimeDiamond": "Miembro Diamond de por vida",
-      "meta": "Comunidad ·",
+      "meta": "Comunidad · ",
       "metaMembers": "Comunidad · {count, plural, one {# miembro} other {# miembros}}",
       "neuronHolder": "Titular de neurona",
       "notEnough": "No tienes suficiente {symbol} para esta opción",

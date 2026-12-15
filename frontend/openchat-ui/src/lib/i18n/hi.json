@@ -413,7 +413,7 @@
       "installed": "इंस्टॉल है",
       "intro": "केवल वही दें जिसकी इस बॉट को ज़रूरत है। जो कमांड किसी वापस ली गई अनुमति पर निर्भर हैं, वे काम करना बंद कर देंगे।",
       "listAnd": "{items} और {last}",
-      "listSeparator": ",",
+      "listSeparator": ", ",
       "noDescription": "इस बॉट ने अभी तक विवरण प्रकाशित नहीं किया है।",
       "perms": {
         "deleteMessages": "संदेश हटाएँ",
@@ -1866,7 +1866,7 @@
       "leadAny": "जुड़ने के लिए इनमें से कोई एक पूरी करें। जो आपके लिए सही हो, वह चुनें।",
       "left": "{count, plural, one {# शर्त बाकी} other {# शर्तें बाकी}}",
       "lifetimeDiamond": "आजीवन Diamond सदस्य",
-      "meta": "समुदाय ·",
+      "meta": "समुदाय · ",
       "metaMembers": "समुदाय · {count, plural, one {# सदस्य} other {# सदस्य}}",
       "neuronHolder": "न्यूरॉन धारक",
       "notEnough": "प्रवेश के इस तरीके के लिए पर्याप्त {symbol} नहीं",

@@ -413,7 +413,7 @@
       "installed": "Installé",
       "intro": "N'accordez que ce dont ce bot a besoin. Les commandes qui dépendent d'une autorisation que vous révoquez cessent de fonctionner.",
       "listAnd": "{items} et {last}",
-      "listSeparator": ",",
+      "listSeparator": ", ",
       "noDescription": "Ce bot n'a pas encore publié de description.",
       "perms": {
         "deleteMessages": "Supprimer des messages",
@@ -1866,7 +1866,7 @@
       "leadAny": "Remplissez l'une de ces conditions pour rejoindre. Choisissez celle qui vous convient.",
       "left": "{count, plural, one {# condition restante} other {# conditions restantes}}",
       "lifetimeDiamond": "Membre Diamond à vie",
-      "meta": "Communauté ·",
+      "meta": "Communauté · ",
       "metaMembers": "Communauté · {count, plural, one {# membre} other {# membres}}",
       "neuronHolder": "Détenteur de neurone",
       "notEnough": "Pas assez de {symbol} pour cette option",

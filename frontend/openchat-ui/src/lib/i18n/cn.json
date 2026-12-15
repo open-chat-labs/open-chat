@@ -1866,7 +1866,7 @@
       "leadAny": "满足其中任意一个即可加入。选择适合你的那一个。",
       "left": "{count, plural, other {还剩 # 个条件}}",
       "lifetimeDiamond": "终身 Diamond 会员",
-      "meta": "社区 ·",
+      "meta": "社区 · ",
       "metaMembers": "社区 · {count, plural, other {# 位成员}}",
       "neuronHolder": "神经元持有者",
       "notEnough": "{symbol} 不足，无法通过此方式加入",

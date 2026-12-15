@@ -91,6 +91,13 @@ function problems(
         } catch (err) {
             issues.push(`doesn't parse: ${(err as Error).message}`);
         }
+        // A space at either end joins the string to what's beside it (a full-width mark needs none)
+        const spaceAfter = /\s$/.test(message)
+            ? /[\s\u3000-\u303f\uff00-\uffef]$/.test(translated)
+            : !/\s$/.test(translated);
+        if (/^\s/.test(message) !== /^\s/.test(translated) || !spaceAfter) {
+            issues.push("doesn't keep the spaces at its ends");
+        }
         found.push(...issues.map((issue) => `${code}: ${key} ${issue}`));
     }
     for (const key of local.keys()) {

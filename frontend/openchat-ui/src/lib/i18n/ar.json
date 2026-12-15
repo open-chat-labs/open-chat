@@ -413,7 +413,7 @@
       "installed": "مثبّت",
       "intro": "امنح فقط ما يحتاجه هذا البوت. الأوامر التي تعتمد على صلاحية تلغيها تتوقف عن العمل.",
       "listAnd": "{items} و{last}",
-      "listSeparator": "،",
+      "listSeparator": "، ",
       "noDescription": "لم ينشر هذا البوت وصفًا بعد.",
       "perms": {
         "deleteMessages": "حذف الرسائل",
@@ -1866,7 +1866,7 @@
       "leadAny": "استوفِ أيًا منها للانضمام. اختر ما يناسبك.",
       "left": "{count, plural, zero {يتبقى # متطلب} one {يتبقى متطلب واحد} two {يتبقى متطلبان} few {تتبقى # متطلبات} many {يتبقى # متطلبًا} other {يتبقى # متطلب}}",
       "lifetimeDiamond": "عضو Diamond مدى الحياة",
-      "meta": "مجتمع ·",
+      "meta": "مجتمع · ",
       "metaMembers": "مجتمع · {count, plural, zero {# عضو} one {عضو واحد} two {عضوان} few {# أعضاء} many {# عضوًا} other {# عضو}}",
       "neuronHolder": "حامل خلية عصبية",
       "notEnough": "لا يوجد ما يكفي من {symbol} لهذه الطريقة",

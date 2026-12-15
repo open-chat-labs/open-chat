@@ -413,7 +413,7 @@
       "installed": "מותקן",
       "intro": "העניקו רק את מה שהבוט צריך. פקודות שתלויות בהרשאה שתבטלו יפסיקו לעבוד.",
       "listAnd": "{items} ו{last}",
-      "listSeparator": ",",
+      "listSeparator": ", ",
       "noDescription": "הבוט הזה עדיין לא פרסם תיאור.",
       "perms": {
         "deleteMessages": "מחיקת הודעות",
@@ -1866,7 +1866,7 @@
       "leadAny": "עמדו באחת מהן כדי להצטרף. בחרו את זו שמתאימה לכם.",
       "left": "{count, plural, one {נשארה דרישה אחת} other {נשארו # דרישות}}",
       "lifetimeDiamond": "חבר/ת Diamond לכל החיים",
-      "meta": "קהילה ·",
+      "meta": "קהילה · ",
       "metaMembers": "קהילה · {count, plural, one {חבר אחד} other {# חברים}}",
       "neuronHolder": "מחזיקי נוירון",
       "notEnough": "אין מספיק {symbol} לדרך הכניסה הזו",
