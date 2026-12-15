@@ -8,9 +8,11 @@ describe("the shell's breakpoints", () => {
         expect(shellLayout(768).narrow).toBe(false);
     });
 
-    test("the right column docks from 1501px and is a modal below", () => {
-        expect(shellLayout(1500).right).toBe("modal");
-        expect(shellLayout(1501).right).toBe("dock");
+    test("the right column docks from 1256px (a 1280px window) and is a modal below", () => {
+        expect(shellLayout(1255).right).toBe("modal");
+        expect(shellLayout(1256).right).toBe("dock");
+        // a laptop's window, less the shell's padding
+        expect(shellLayout(1440 - 24).right).toBe("dock");
     });
 
     test("the nav rail pushes the layout from 1876px and floats below", () => {
