@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 
 - Record who pinned each message, and return each pin's time and pinner (`pinned_messages2` in `selected_initial`, `pinned_messages_added2` in `selected_updates_v2`) ([#10969](https://github.com/open-chat-labs/open-chat/pull/10969))
-- Each thread in a member's summary says how many of its latest replies are the member's own (`my_latest_replies`), so those don't count as unread ([#PR](https://github.com/open-chat-labs/open-chat/pull/PR))
+- Each thread in a member's summary says how many of its latest replies are the member's own (`my_latest_replies`), so those don't count as unread ([#11133](https://github.com/open-chat-labs/open-chat/pull/11133))
 
 ## [[2.0.2253](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2253-group)] - 2026-12-08
 
