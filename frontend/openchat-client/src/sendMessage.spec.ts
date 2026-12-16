@@ -63,6 +63,7 @@ import { ChatDetailsState } from "./state/chat/serverDetails";
 import { currentChatVisit, serverEventsStore, startChatVisit } from "./state/selectedChat";
 import { userStore } from "./state/users/state";
 import { allUsersStore } from "./state/users/stores";
+import { draftRestoredStore, type DraftRestored } from "./stores/draftRestored";
 import { captureRulesAcceptanceStore } from "./stores/rules";
 import { mostRecentStore } from "./stores/throttling";
 import { WorkerAgent } from "./workerAgent";
@@ -442,23 +443,32 @@ describe("sending from the composer", () => {
             drafts.setReplyingTo(context, reply);
         });
 
-        async function pay() {
+        // awaited, so its check that the send is still pending is done before the test answers it;
+        // the promise is wrapped so awaiting this doesn't wait for the send too
+        async function pay(): Promise<{ result: Promise<SendMessageOutcome> }> {
             const result = client.sendMessage(context, "lunch", false, transfer, [], "prompt");
             // shown, but not settled: it isn't known to have been paid
             expect(await settled(result)).toBe("pending");
             expect(sent).toHaveLength(1);
-            return result;
+            return { result };
         }
         const answer = (response: unknown) => {
             const req = sent[0];
             subscriber.onResult([response, req.kind === "sendMessage" && req.event.event]);
         };
         const wrongPin = { kind: "error", code: ErrorCode.PinIncorrect, message: "0" };
+        // what the composer open in a chat is told to put back in its box
+        const composerRestore = () => {
+            let restored: DraftRestored | undefined;
+            draftRestoredStore.subscribe((r) => (restored = r))();
+            return restored === undefined
+                ? undefined
+                : { context: restored.context, text: restored.text };
+        };
 
         // Invariant: a payment refused for its PIN goes back into the composer, and says why
         test("refused for its PIN, is back in the draft", async () => {
-            const result = pay();
-            await vi.advanceTimersByTimeAsync(0);
+            const { result } = await pay();
             answer(wrongPin);
             expect(await result).toEqual({ kind: "pin_failed" });
             expect(drafts.value.get(context)).toEqual({
@@ -470,8 +480,7 @@ describe("sending from the composer", () => {
 
         // Invariant: what was attached while it was on its way isn't replaced
         test("refused for its PIN, leaves what was attached meanwhile", async () => {
-            const result = pay();
-            await vi.advanceTimersByTimeAsync(0);
+            const { result } = await pay();
             drafts.setAttachment(context, prize);
             answer(wrongPin);
             expect(await result).toEqual({ kind: "pin_failed" });
@@ -481,8 +490,7 @@ describe("sending from the composer", () => {
         // Invariant: one put back isn't lost to a send that didn't hold it. Photos picked and a
         // voice message aren't in the draft, so the payment goes back beside them
         test("refused for its PIN, stays in the draft when something else is sent", async () => {
-            const result = pay();
-            await vi.advanceTimersByTimeAsync(0);
+            const { result } = await pay();
             answer(wrongPin);
             expect(await result).toEqual({ kind: "pin_failed" });
 
@@ -509,26 +517,81 @@ describe("sending from the composer", () => {
             expect(drafts.value.get(context)).toEqual({ attachment: transfer });
         });
 
+        // #11050 invariant 2: refused as it was approved, before anything was paid, it's failed,
+        // not unconfirmed, and back in the draft. The same codes sent by a canister are unconfirmed.
+        test.each([ErrorCode.InsufficientFunds, ErrorCode.ApprovalFailed])(
+            "not approved (code %s), is failed and back in the draft",
+            async (code) => {
+                const { result } = await pay();
+                answer({ kind: "error", code, message: undefined, notApproved: true });
+                expect(await result).toEqual({ kind: "failed" });
+                expect(drafts.value.get(context)?.attachment).toEqual(transfer);
+            },
+        );
+
+        test("refused by the group with the wallet's code, is unconfirmed", async () => {
+            const { result } = await pay();
+            answer({ kind: "error", code: ErrorCode.InsufficientFunds, message: undefined });
+            expect(await result).toEqual({ kind: "payment_unconfirmed" });
+        });
+
+        // #11050 invariant 3: the composer, opened again while it was on its way, started empty,
+        // so the caption goes to it as well as to the draft; but not over what was typed since
+        test("put back, its caption goes to the composer open in the chat", async () => {
+            const { result } = await pay();
+            answer(wrongPin);
+            await result;
+            expect(composerRestore()).toEqual({ context, text: "lunch" });
+        });
+
+        test("put back, what was typed since stays in the composer", async () => {
+            const { result } = await pay();
+            drafts.setTextContent(context, "dinner");
+            answer(wrongPin);
+            await result;
+            expect(composerRestore()).toEqual({ context, text: "dinner" });
+            expect(drafts.value.get(context)?.textContent).toEqual("dinner");
+        });
+
         // Invariant: a payment that may have been made is never put back to be sent again. A group
         // makes the transfer before it posts the message, so an error doesn't mean it wasn't.
         test.each([
             ["an error", () => answer({ kind: "error", code: ErrorCode.ChatFrozen, message: "" })],
             ["no answer", () => subscriber.onError(new Error("timed out"))],
         ])("ending in %s, is unconfirmed and not back in the draft", async (_what, end) => {
-            const result = pay();
-            await vi.advanceTimersByTimeAsync(0);
+            const { result } = await pay();
             end();
             expect(await result).toEqual({ kind: "payment_unconfirmed" });
             expect(drafts.value.get(context)?.attachment).toBeUndefined();
         });
 
         test("made, is posted", async () => {
-            const result = pay();
-            await vi.advanceTimersByTimeAsync(0);
+            const { result } = await pay();
             answer({ kind: "success", timestamp: 1n, messageIndex: 0, eventIndex: 1 });
             expect(await result).toEqual({ kind: "posted" });
             expect(drafts.value.get(context)?.attachment).toBeUndefined();
         });
+    });
+
+    // #11050 invariant 1: text shared from outside the composer (a wallet address, an invite
+    // link) leaves the chat's draft as it was, a payment in it included, and replies to nothing
+    test("text shared to a chat leaves its draft as it was", async () => {
+        const reply = { eventIndex: 4 } as unknown as EnhancedReplyContext;
+        const drafts = localUpdates.draftMessages;
+        drafts.setTextContent(context, "lunch");
+        drafts.setAttachment(context, transfer);
+        drafts.setReplyingTo(context, reply);
+
+        expect(await settled(client.shareText(context, "my address"))).toEqual({
+            kind: "posted",
+        });
+        expect(drafts.value.get(context)).toEqual({
+            textContent: "lunch",
+            attachment: transfer,
+            replyingTo: reply,
+        });
+        const req = sent[0];
+        expect(req.kind === "sendMessage" && req.event.event.repliesTo).toBeUndefined();
     });
 
     describe("a link to another message", () => {

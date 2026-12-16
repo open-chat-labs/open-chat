@@ -59,12 +59,7 @@
     }): Promise<boolean> {
         const id = sharePicker.chatId(chatId);
         if (id === undefined) throw new Error("not a chat to share to");
-        const outcome = await client.sendMessage(
-            { chatId: id },
-            sharedLinkText(message, link),
-            false,
-            undefined,
-        );
+        const outcome = await client.shareText({ chatId: id }, sharedLinkText(message, link));
         // the user backing out of the rules or the PIN is nothing sent, with nothing to say; anything
         // else not sent is a failure
         if (outcome.kind === "posted") return true;

@@ -389,12 +389,7 @@
     }): Promise<void> {
         const id = sharePicker.chatId(chatId);
         if (id === undefined) throw new Error("not a chat to share to");
-        const outcome = await client.sendMessage(
-            { chatId: id },
-            sharedLinkText(message, address),
-            false,
-            undefined,
-        );
+        const outcome = await client.shareText({ chatId: id }, sharedLinkText(message, address));
         if (outcome.kind !== "posted") throw new Error(`address not shared: ${outcome.kind}`);
     }
 
