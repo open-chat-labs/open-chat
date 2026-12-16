@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+### Removed
+
+- Remove `pinned_messages` in `selected_initial` and `pinned_messages_added` in `selected_updates_v2`, which `pinned_messages2` and `pinned_messages_added2` replace ([#11153](https://github.com/open-chat-labs/open-chat/pull/11153))
+- Remove the fallback which loads pinned messages saved before who pinned them was recorded. Release once every group is on 2.0.2265 or later ([#11153](https://github.com/open-chat-labs/open-chat/pull/11153))
+
 ## [[2.0.2265](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2265-group)] - 2026-12-16
 
 ### Added
