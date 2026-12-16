@@ -6,9 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+## [[2.0.2264](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2264-local_user_index)] - 2026-12-16
+
 ### Changed
 
 - Pass on a community's creation date (`date_created`) in the community summaries it returns ([#10969](https://github.com/open-chat-labs/open-chat/pull/10969))
+- Pass on how many of a thread's latest replies are the member's own (`my_latest_replies`) in the group and community summaries it returns ([#11133](https://github.com/open-chat-labs/open-chat/pull/11133))
 
 ### Fixed
 
