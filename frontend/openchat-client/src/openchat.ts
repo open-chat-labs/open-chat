@@ -88,6 +88,7 @@ import {
     offline,
     parseBigInt,
     pinNumberFailureFromError,
+    isPaymentNotApproved,
     publish,
     random128,
     random64,
@@ -8313,13 +8314,44 @@ export class OpenChat {
         return outcome;
     }
 
-    // A draft that posting its message cleared, put back, but for what the user has put in since
+    // A draft that posting its message cleared, put back, but for what the user has put in since.
+    // Its text goes to the composer open there too (`draftRestoredStore`), which read the draft as
+    // it opened: one opened again while the message was on its way started empty.
     #restoreDraft(context: MessageContext, draft: DraftMessage) {
         const now = localUpdates.draftMessages.value.get(context);
         if (now?.attachment !== undefined || now?.editingEvent !== undefined) return;
+        const text = now?.textContent ?? draft.textContent;
         localUpdates.draftMessages.setAttachment(context, draft.attachment);
-        localUpdates.draftMessages.setTextContent(context, now?.textContent ?? draft.textContent);
+        localUpdates.draftMessages.setTextContent(context, text);
         localUpdates.draftMessages.setReplyingTo(context, now?.replyingTo ?? draft.replyingTo);
+        draftRestoredStore.update((last) => ({
+            context,
+            text: text ?? "",
+            key: (last?.key ?? 0) + 1,
+        }));
+    }
+
+    /**
+     * Sends text from outside the composer (a link shared from the wallet or a chat's invite) to
+     * a chat that may not be the selected one, mentioning those typed in it as @username who are
+     * members, and settles as `sendMessage` does. The chat's draft is left as it was, so it replies
+     * to nothing.
+     */
+    shareText(messageContext: MessageContext, text: string): Promise<SendMessageOutcome> {
+        return this.#postOnce(messageContext, async (hooks) => {
+            const expanded = await this.#expandTypedMentionsIn(messageContext, text);
+            return this.#sendWithContent(
+                messageContext,
+                { kind: "text_content", text: expanded.text },
+                false,
+                expanded.mentioned,
+                false,
+                undefined,
+                this.#fetchOgPreviews(expanded.text),
+                hooks,
+                "keep",
+            );
+        });
     }
 
     /**
@@ -8369,14 +8401,17 @@ export class OpenChat {
             return await new Promise<SendMessageOutcome>((settle) => {
                 let rulesDeclined = false;
                 let posted = false;
-                // Only a PIN refused, or an offline device, means for certain that a payment sent
-                // wasn't made: a group makes the transfer before it posts the message
+                // Only a PIN refused, the wallet's approval refused, or an offline device, means
+                // for certain that a payment sent wasn't made: a group makes the transfer before it
+                // posts the message
                 const failed = (resp?: SendMessageResponse): SendMessageOutcome =>
                     settleWhen !== "paid" || !posted || resp?.kind === "offline"
                         ? { kind: "failed" }
                         : resp?.kind === "error" && pinNumberFailureFromError(resp) !== undefined
                           ? { kind: "pin_failed" }
-                          : { kind: "payment_unconfirmed" };
+                          : resp?.kind === "error" && isPaymentNotApproved(resp)
+                            ? { kind: "failed" }
+                            : { kind: "payment_unconfirmed" };
                 send({
                     posted: () => {
                         posted = true;

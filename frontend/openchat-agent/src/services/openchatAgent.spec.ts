@@ -368,7 +368,7 @@ describe("OpenChatAgent paying from the user's wallet", () => {
 
             const response = await sendDirectMessage(crypto(), "0000");
 
-            expect([response].flat()[0]).toEqual(PIN_INCORRECT);
+            expect([response].flat()[0]).toEqual({ ...PIN_INCORRECT, notApproved: true });
             expect(approvals).toEqual([]);
             expect(calls).toEqual([]);
         });
@@ -422,6 +422,7 @@ describe("OpenChatAgent paying from the user's wallet", () => {
                 kind: "error",
                 code: ErrorCode.ApprovalFailed,
                 message: undefined,
+                notApproved: true,
             });
             expect(calls).toEqual([]);
         });
@@ -433,6 +434,7 @@ describe("OpenChatAgent paying from the user's wallet", () => {
                 kind: "error",
                 code: ErrorCode.ApprovalFailed,
                 message: undefined,
+                notApproved: true,
             });
             expect(calls).toEqual([]);
         });
@@ -453,6 +455,7 @@ describe("OpenChatAgent paying from the user's wallet", () => {
                 kind: "error",
                 code: ErrorCode.ApprovalFailed,
                 message: undefined,
+                notApproved: true,
             });
             expect(approvals).toEqual([]);
             expect(calls).toEqual([]);
@@ -474,6 +477,7 @@ describe("OpenChatAgent paying from the user's wallet", () => {
                 kind: "error",
                 code: ErrorCode.InsufficientFunds,
                 message: undefined,
+                notApproved: true,
             });
         });
 
@@ -515,6 +519,8 @@ describe("OpenChatAgent paying from the user's wallet", () => {
                 },
             );
 
+            // #11050 invariant 2: refused before anything was paid, it says so (`notApproved`),
+            // for the composer to tell from the same codes sent by the group after paying
             test("a message isn't sent if its transfer can't be approved", async () => {
                 approveResponse = "failure";
 
@@ -524,6 +530,7 @@ describe("OpenChatAgent paying from the user's wallet", () => {
                     kind: "error",
                     code: ErrorCode.ApprovalFailed,
                     message: undefined,
+                    notApproved: true,
                 });
                 expect(calls).toEqual([]);
             });
@@ -681,7 +688,12 @@ describe("OpenChatAgent paying from the user's wallet", () => {
                         undefined,
                         true,
                     ),
-                ).toEqual({ kind: "error", code: ErrorCode.InsufficientFunds, message: undefined });
+                ).toEqual({
+                    kind: "error",
+                    code: ErrorCode.InsufficientFunds,
+                    message: undefined,
+                    notApproved: true,
+                });
                 expect(calls).toEqual([]);
             });
         });
@@ -1020,7 +1032,7 @@ describe("OpenChatAgent withdrawing BTC, SOL and via OneSec", () => {
     ])("%s isn't withdrawn with the wrong PIN", async (_, withdraw) => {
         pinCheckResponse = PIN_INCORRECT;
 
-        expect(await withdraw()).toEqual(PIN_INCORRECT);
+        expect(await withdraw()).toEqual({ ...PIN_INCORRECT, notApproved: true });
         expect(approvals).toEqual([]);
         expect(minterCalls).toEqual([]);
     });
@@ -1036,6 +1048,7 @@ describe("OpenChatAgent withdrawing BTC, SOL and via OneSec", () => {
             kind: "error",
             code: ErrorCode.InsufficientFunds,
             message: undefined,
+            notApproved: true,
         });
         expect(minterCalls).toEqual([]);
     });
@@ -1539,7 +1552,7 @@ describe("OpenChatAgent approving a spender", () => {
         test("a gate's payment isn't approved with the wrong PIN", async () => {
             pinCheckResponse = "incorrect";
 
-            expect(await approveGatePayment()).toEqual(PIN_INCORRECT);
+            expect(await approveGatePayment()).toEqual({ ...PIN_INCORRECT, notApproved: true });
             expect(approvals).toEqual([]);
         });
 
@@ -1558,6 +1571,7 @@ describe("OpenChatAgent approving a spender", () => {
                 kind: "error",
                 code: ErrorCode.ApprovalFailed,
                 message: undefined,
+                notApproved: true,
             });
             expect(approvals).toEqual([]);
         });

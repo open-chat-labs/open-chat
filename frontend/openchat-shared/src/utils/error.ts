@@ -3,6 +3,7 @@ import {
     HttpError,
     INVALID_DELEGATION_ERROR_NAME,
     type OCError,
+    type PaymentNotApproved,
     type PinNumberFailures,
     SESSION_EXPIRY_ERROR_NAME,
 } from "../domain";
@@ -330,6 +331,11 @@ export function requiresLogout(error: unknown): boolean {
     if (error == null || typeof error !== "object" || !("name" in error)) return false;
 
     return error.name === SESSION_EXPIRY_ERROR_NAME || error.name === INVALID_DELEGATION_ERROR_NAME;
+}
+
+// Whether this error came from approving a payment, before anything was paid (`PaymentNotApproved`)
+export function isPaymentNotApproved(error: OCError): error is PaymentNotApproved {
+    return "notApproved" in error && error.notApproved === true;
 }
 
 export function pinNumberFailureFromError(error: OCError): PinNumberFailures | undefined {

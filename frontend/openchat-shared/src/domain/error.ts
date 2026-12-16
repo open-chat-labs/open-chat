@@ -4,6 +4,12 @@ export type OCError = {
     message: string | undefined;
 };
 
+/**
+ * An error approving a payment to be pulled from the wallet. The approval comes before anything is
+ * paid, so the payment certainly wasn't made, which the same codes sent by a canister can't say.
+ */
+export type PaymentNotApproved = OCError & { notApproved: true };
+
 export class UnsupportedValueError extends Error {
     constructor(msg: string, value: never) {
         super(`${msg}: ${value}`);

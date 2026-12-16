@@ -238,6 +238,7 @@ import type {
     ProposedProtectedAction,
     Success,
     OCError,
+    PaymentNotApproved,
     DailyPuzzleConfig,
     DailyPuzzleFetchResult,
     DailyPuzzleHintResponse,
@@ -634,9 +635,20 @@ export class OpenChatAgent extends EventTarget {
         fee: bigint | undefined,
         pin: string | undefined,
         validityMs: number = APPROVAL_VALIDITY_MS,
-    ): Promise<OCError | undefined> {
+    ): Promise<PaymentNotApproved | undefined> {
+        // marked, since nothing has been paid yet (`PaymentNotApproved`)
+        const notApproved = (error: OCError): PaymentNotApproved => ({
+            ...error,
+            notApproved: true,
+        });
+        const approvalFailed: OCError = {
+            kind: "error",
+            code: ErrorCode.ApprovalFailed,
+            message: undefined,
+        };
+
         if (fee === undefined) {
-            return { kind: "error", code: ErrorCode.ApprovalFailed, message: undefined };
+            return notApproved(approvalFailed);
         }
 
         if (pin !== undefined) {
@@ -644,10 +656,10 @@ export class OpenChatAgent extends EventTarget {
                 .checkPinNumber(pin)
                 .catch((err: unknown): OCError => {
                     console.warn("Failed to check the PIN ahead of approving a payment", err);
-                    return { kind: "error", code: ErrorCode.ApprovalFailed, message: undefined };
+                    return approvalFailed;
                 });
             if (checked.kind === "error") {
-                return checked;
+                return notApproved(checked);
             }
         }
 
@@ -662,9 +674,13 @@ export class OpenChatAgent extends EventTarget {
             case "success":
                 return undefined;
             case "insufficient_funds":
-                return { kind: "error", code: ErrorCode.InsufficientFunds, message: undefined };
+                return notApproved({
+                    kind: "error",
+                    code: ErrorCode.InsufficientFunds,
+                    message: undefined,
+                });
             case "failure":
-                return { kind: "error", code: ErrorCode.ApprovalFailed, message: undefined };
+                return notApproved(approvalFailed);
         }
     }
 
