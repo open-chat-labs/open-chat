@@ -4471,6 +4471,10 @@
     "stopRecording": "रिकॉर्डिंग बंद करें",
     "storage": "भंडारण",
     "storagePercentRemaining": "/ {percent}% शेष",
+    "storageUnavailable": {
+        "body": "यह ब्राउज़र वह स्टोरेज रोकता है जिसकी OpenChat को आपको साइन इन रखने के लिए ज़रूरत है। OpenChat को किसी दूसरे ब्राउज़र, जैसे Safari या Chrome, में खोलें।",
+        "title": "OpenChat इस ब्राउज़र में नहीं चल सकता"
+    },
     "storageUsed": "{used}GB का उपयोग {limit}GB में से किया जाता है",
     "streakInsurance": {
         "addDay": "एक दिन जोड़ें",

@@ -4518,6 +4518,10 @@
     "stopRecording": "Stop recording",
     "storage": "Storage",
     "storagePercentRemaining": " / {percent}% remaining",
+    "storageUnavailable": {
+        "body": "This browser blocks the storage OpenChat needs to keep you signed in. Open OpenChat in another browser, such as Safari or Chrome.",
+        "title": "OpenChat can't run in this browser"
+    },
     "storageUsed": "{used}GB used of {limit}GB",
     "streakInsurance": {
         "addDay": "Add a day",

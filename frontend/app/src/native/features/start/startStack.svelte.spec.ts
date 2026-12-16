@@ -58,6 +58,16 @@ describe("what the native tree shows", () => {
         );
     });
 
+    // #11148 invariant 1: no IndexedDB shows the storage message, never the Retry error
+    test("a browser with no storage for the sign-in gets only the unsupported error", () => {
+        expect(
+            startEntry({ kind: "loading_user", registering: false }, true, false, false, true),
+        ).toBe("unsupported");
+        expect(
+            startEntry({ kind: "loading_user", registering: false }, true, false, true, true),
+        ).toBe("unsupported");
+    });
+
     test("an error with Retry in the spinner's place when that load failed", () => {
         expect(startEntry({ kind: "loading_user", registering: false }, true, false, true)).toBe(
             "failed",

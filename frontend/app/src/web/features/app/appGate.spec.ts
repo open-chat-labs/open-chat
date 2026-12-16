@@ -26,4 +26,14 @@ describe("appGate", () => {
         expect(appGate({ kind: "registering" }, false, true)).toBe("app");
         expect(appGate({ kind: "loading_user", registering: true }, false, false)).toBe("app");
     });
+
+    // #11148 invariant 1: no IndexedDB shows the storage message, never the Retry error
+    test("a browser with no storage for the sign-in gets only the unsupported error", () => {
+        expect(appGate({ kind: "loading_user", registering: false }, false, false, true)).toBe(
+            "unsupported",
+        );
+        expect(appGate({ kind: "loading_user", registering: false }, false, true, true)).toBe(
+            "unsupported",
+        );
+    });
 });

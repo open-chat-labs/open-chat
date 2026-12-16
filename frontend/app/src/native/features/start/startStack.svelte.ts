@@ -35,22 +35,26 @@ export function startStepFor(state: IdentityState): StartStep {
 
 /**
  * What the native tree shows, from who's signed in: the start, a spinner, the app, or an error
- * with Retry when the session from before couldn't be loaded.
+ * with Retry when the session from before couldn't be loaded, or one without Retry for a browser
+ * OpenChat can't run in.
  */
-export type StartEntry = "start" | "loading" | "failed" | "app";
+export type StartEntry = "start" | "loading" | "failed" | "unsupported" | "app";
 
 /**
  * The start for someone signed out, and through a sign-in or sign-up started there until there's
  * a user; a spinner while a session from before loads (a cold start signed in), so Welcome doesn't
  * flash first, or an error with Retry in its place if that load failed (`loadFailed`, #10562);
- * and the app once there's a user. `onStart`: the start is showing.
+ * and the app once there's a user. `onStart`: the start is showing. A browser with no storage for
+ * the sign-in (`storageUnavailable`, #11148) gets only the error.
  */
 export function startEntry(
     state: IdentityState,
     anonUser: boolean,
     onStart: boolean,
     loadFailed: boolean,
+    storageUnavailable = false,
 ): StartEntry {
+    if (storageUnavailable) return "unsupported";
     const waiting = loadFailed ? "failed" : "loading";
     switch (state.kind) {
         case "logged_in":

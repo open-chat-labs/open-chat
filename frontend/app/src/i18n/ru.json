@@ -4471,6 +4471,10 @@
     "stopRecording": "Остановить запись",
     "storage": "Хранилище",
     "storagePercentRemaining": "/ {percent}% осталось",
+    "storageUnavailable": {
+        "body": "Этот браузер блокирует хранилище, которое нужно OpenChat, чтобы вы оставались в системе. Откройте OpenChat в другом браузере, например Safari или Chrome.",
+        "title": "OpenChat не работает в этом браузере"
+    },
     "storageUsed": "{used}GB использовано из {limit}GB",
     "streakInsurance": {
         "addDay": "Добавить день",

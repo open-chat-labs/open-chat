@@ -4471,6 +4471,10 @@
     "stopRecording": "Dừng ghi âm",
     "storage": "Lưu trữ",
     "storagePercentRemaining": "/ {percent}% còn lại",
+    "storageUnavailable": {
+        "body": "Trình duyệt này chặn bộ nhớ mà OpenChat cần để giữ bạn đăng nhập. Hãy mở OpenChat trên trình duyệt khác, chẳng hạn Safari hoặc Chrome.",
+        "title": "OpenChat không chạy được trên trình duyệt này"
+    },
     "storageUsed": "{used} GB đã sử dụng trong số {limit} GB",
     "streakInsurance": {
         "addDay": "Thêm một ngày",

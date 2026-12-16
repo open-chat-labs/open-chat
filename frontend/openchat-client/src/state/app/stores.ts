@@ -1479,6 +1479,10 @@ export const identityStateStore = writable<IdentityState>(
 // old ones keep their spinner (#10562).
 export const identityLoadFailedStore = writable<boolean>(false);
 
+// This browser has no IndexedDB, where the sign-in is kept, so OpenChat can't start in it (#11148).
+// The new UIs say so in place of the start, with no Retry; the old ones keep their spinner.
+export const storageUnavailableStore = writable<boolean>(false);
+
 // The page loaded signed out because a passkey sign-up from before a reload couldn't be carried on
 // (its passkey's details were gone, so no OpenChat identity could be made for it, #10596). The new
 // UIs say so, and set it back to false; the old ones don't read it.

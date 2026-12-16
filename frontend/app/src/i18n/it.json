@@ -4471,6 +4471,10 @@
     "stopRecording": "Interrompi la registrazione",
     "storage": "Spazio di archiviazione",
     "storagePercentRemaining": "/ {percent}% rimanente",
+    "storageUnavailable": {
+        "body": "Questo browser blocca lo spazio di archiviazione che serve a OpenChat per mantenere l'accesso. Apri OpenChat in un altro browser, come Safari o Chrome.",
+        "title": "OpenChat non funziona in questo browser"
+    },
     "storageUsed": "{used}GB utilizzati di {limit}GB",
     "streakInsurance": {
         "addDay": "Aggiungi un giorno",

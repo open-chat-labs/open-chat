@@ -8,6 +8,7 @@
         querystringStore,
         routeStore,
         identityLoadFailedStore,
+        storageUnavailableStore,
         type OpenChat,
     } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
@@ -40,7 +41,12 @@
     );
 
     const gate = $derived(
-        appGate($identityStateStore, $chatsInitialisedStore, $identityLoadFailedStore),
+        appGate(
+            $identityStateStore,
+            $chatsInitialisedStore,
+            $identityLoadFailedStore,
+            $storageUnavailableStore,
+        ),
     );
 </script>
 
@@ -60,6 +66,15 @@
     <div class="page">
         <!-- a normal start is over within a second: until then only the background shows -->
         <Spinner delay={1000} />
+    </div>
+{:else if gate === "unsupported"}
+    <!-- no IndexedDB, so no sign-in can be kept: nothing to retry (#11148) -->
+    <div class="page">
+        <EmptyState
+            preset="error"
+            title={$_("storageUnavailable.title")}
+            body={$_("storageUnavailable.body")}
+            actionLabel="" />
     </div>
 {:else if gate === "failed"}
     <!-- the identity couldn't be loaded: Retry loads the stored one again, and someone signed in

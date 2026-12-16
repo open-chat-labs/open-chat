@@ -4471,6 +4471,10 @@
     "stopRecording": "Zatrzymaj nagrywanie",
     "storage": "Składowanie",
     "storagePercentRemaining": "/ Pozostało {percent}%",
+    "storageUnavailable": {
+        "body": "Ta przeglądarka blokuje pamięć, której OpenChat potrzebuje, aby utrzymać Twoje zalogowanie. Otwórz OpenChat w innej przeglądarce, np. Safari lub Chrome.",
+        "title": "OpenChat nie działa w tej przeglądarce"
+    },
     "storageUsed": "Wykorzystano {used} GB z {limit} GB",
     "streakInsurance": {
         "addDay": "Dodaj dzień",

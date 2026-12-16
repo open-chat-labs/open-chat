@@ -4471,6 +4471,10 @@
     "stopRecording": "録音を停止する",
     "storage": "ストレージ",
     "storagePercentRemaining": "/ 残り{percent}％",
+    "storageUnavailable": {
+        "body": "このブラウザは、OpenChat がログイン状態を保つために必要なストレージをブロックしています。Safari や Chrome など、別のブラウザで OpenChat を開いてください。",
+        "title": "このブラウザでは OpenChat を使用できません"
+    },
     "storageUsed": "{limit}GBのうち{used}GBを使用",
     "streakInsurance": {
         "addDay": "1日追加",
