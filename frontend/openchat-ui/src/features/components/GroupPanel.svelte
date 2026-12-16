@@ -20,6 +20,7 @@
   import GroupStats from './GroupStats.svelte';
   import IconButton from '../../lib/components/IconButton.svelte';
   import MemberRow from '../../lib/components/MemberRow.svelte';
+  import { keepSame } from '../../lib/keepSame';
   import Menu from '../../lib/components/Menu.svelte';
   import MessageGroup from '../../lib/components/MessageGroup.svelte';
   import PanelCover from '../../lib/components/PanelCover.svelte';
@@ -685,6 +686,7 @@
   const tabIdx = $derived(canModerate ? memberTab : 0);
   const viewerIsOwner = $derived(viewerRole.toUpperCase() === 'OWNER');
 
+  const keep = keepSame<ComponentProps<typeof MemberRow>>();
   const memberRows = $derived.by(() => {
     const all = memberSets[tabIdx];
     const blockedTab = tabIdx === 2;
@@ -1382,19 +1384,13 @@
                 <Skeleton variant="member" count={6} delay={SKELETON_DELAY_MS} />
               {/if}
               {#each memberRows as m}
+                <!-- worked out again at any user's change: one that comes out the same isn't rendered again -->
+                {@const row = keep(m.handle, { title: m.title, subtitle: m.handle, tag: m.tag, isYou: m.isYou, color: m.color, image: m.image, online: m.online, activity: m.activity, showMenu: m.hasMenu })}
                 <div class="cell anchor">
                   <MemberRow
-                    title={m.title}
-                    subtitle={m.handle}
-                    tag={m.tag}
-                    isYou={m.isYou}
-                    color={m.color}
-                    image={m.image}
-                    online={m.online}
-                    activity={m.activity}
+                    {...row}
                     onClick={openUser(m)}
                     onMenu={m.hasMenu ? () => (popover = popover === m.menuKey ? null : m.menuKey) : undefined}
-                    showMenu={m.hasMenu}
                   />
                   {#if popover === `m:${m.handle}` && m.hasMenu}
                     {@render rowMenu(m.heading, m.items, '220px')}

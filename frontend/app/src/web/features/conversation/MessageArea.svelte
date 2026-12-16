@@ -92,6 +92,7 @@
         unconfirmedStore,
         undeletingMessagesStore,
         userGroupSummariesStore,
+        withEqCheck,
         videoProcessingProgress,
         subscribe,
         type AttachmentContent,
@@ -338,6 +339,7 @@
     import { VoicePlayer } from "@src/logic/conversation/voicePlayer.svelte";
     import { SwapOfferFlow } from "@src/logic/conversation/swapOffer.svelte";
     import { RowCache } from "@src/logic/conversation/rowCache";
+    import { sameFields } from "@openchat/ui/src/lib/keepSame";
     import {
         EphemeralReply,
         ephemeralReplyView,
@@ -415,14 +417,21 @@
 
     // what a prize's requirements ask of the reader; rows are made again when it changes (joining
     // a previewed chat offers its prizes' Claim)
-    const claimant = $derived({
-        previewingOrLapsed: isPreviewingOrLapsed(chat, $communitiesStore),
-        diamond: $isDiamondStore,
-        lifetimeDiamond: $isLifetimeDiamondStore,
-        streak: $chitStateStore.streak,
-        chitEarned: $chitStateStore.totalChitEarned,
-        accountCreated: Number($currentUserStore.dateCreated),
-    });
+    // the same object until one of them changes: a new one redoes every bubble (rows.clear, below),
+    // and these stores are set again by any community's messages
+    const claimant = $derived.by(
+        withEqCheck(
+            () => ({
+                previewingOrLapsed: isPreviewingOrLapsed(chat, $communitiesStore),
+                diamond: $isDiamondStore,
+                lifetimeDiamond: $isLifetimeDiamondStore,
+                streak: $chitStateStore.streak,
+                chitEarned: $chitStateStore.totalChitEarned,
+                accountCreated: Number($currentUserStore.dateCreated),
+            }),
+            sameFields,
+        ),
+    );
 
     // the exchange rates load after the first rows; once they do, rows are made again (below)
     const ratesLoaded = $derived($exchangeRatesLookupStore.size > 0);

@@ -21,6 +21,7 @@
   import { SEARCH_TABS, searchSections, searchTabBadges, type SearchKind } from '../../lib/searchTabs';
   import { scrollbarGutter } from '../../lib/behaviours/scrollbarGutter';
   import { pageSections } from '../../lib/pageSections';
+  import { keepSame } from '../../lib/keepSame';
 
   const SECTION_ORDER = ['', 'Pinned', 'Chats'];
   // sections and filters are identified by their English names (rows and logic use them); these keys are for display
@@ -45,10 +46,13 @@
     menu?: MenuItem[] | (() => MenuItem[]);
   }
 
+  /** What the list needs of every row; the rest of it is only worked out (`build`) while it's rendered. */
+  type ListedRow = Pick<Row, 'id' | 'section' | 'title' | 'kind' | 'pinned' | 'unreadCount' | 'menu'> & { build: () => Row };
+
   type HeaderProps = ComponentProps<typeof ChatListHeader>;
 
   interface Props {
-    rows: Row[];
+    rows: (Row | ListedRow)[];
     /** People (and bots) a search found, for its People tab and All's People section; unused with no search. With
         onSearch the host has found them for the query; without, they're filtered by title as `rows` are. */
     people?: Row[];
@@ -207,13 +211,16 @@
     searchCell?.querySelector('input')?.focus();
   }
 
-  const withDefaults = (r: Row) => ({ ...r, kind: r.kind ?? 'user', pinned: r.pinned ?? r.section === 'Pinned' });
+  const withDefaults = <R extends Row | ListedRow>(r: R) => ({ ...r, kind: r.kind ?? 'user', pinned: r.pinned ?? r.section === 'Pinned' });
+  // a row is worked out again at almost any change: one that comes out the same isn't rendered again
+  const keep = keepSame<Row>();
+  const built = (r: Row | ListedRow) => keep(r.id, 'build' in r ? withDefaults(r.build()) : r);
   const all = $derived(rows.map(withDefaults));
   // hidden tabs filter nothing: a filter picked where they show doesn't carry over to a list without them
   const filterKey = $derived(searching || !showTabs ? 'all' : (filterLabels[filter] ?? 'All').toLowerCase());
   // with onSearch the host has already filtered `rows` and `people`
   const localTerm = $derived(searchable && !onSearch ? query.trim().toLowerCase() : '');
-  const matches = (r: Row) => !localTerm || r.title.toLowerCase().includes(localTerm);
+  const matches = (r: Row | ListedRow) => !localTerm || r.title.toLowerCase().includes(localTerm);
   const shown = $derived.by(() => {
     return all
       .filter(matches)
@@ -272,7 +279,8 @@
 
 <!-- `rendered`: the row's preview is the host's (previewText), a chat's latest message; the people and groups a search
      found have plain text (a username, a bot's description, a member count) -->
-{#snippet chatRow(row: (typeof all)[number], rendered: boolean)}
+{#snippet chatRow(listed: Row | ListedRow, rendered: boolean)}
+  {@const row = built(listed)}
   <div class="cell">
     <ChatRow
       liveCall={row.liveCall}
@@ -297,7 +305,7 @@
       selected={row.selected}
       typing={row.typing}
       onClick={onSelect ? () => onSelect(row.id, row) : undefined}
-      menuItems={typeof row.menu === 'function' ? row.menu() : row.menu}
+      menuItems={typeof listed.menu === 'function' ? listed.menu() : listed.menu}
     />
   </div>
 {/snippet}

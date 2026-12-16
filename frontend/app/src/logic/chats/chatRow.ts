@@ -82,6 +82,16 @@ export type ChatListRow = {
     titleLoading: boolean;
 };
 
+/**
+ * What a list needs of every chat in it, to filter it, put it in its section and open its menu. The
+ * rest of a row costs far more to work out (its preview's markdown, its date, its picture), so it's
+ * built (`chatRow`) only where it's rendered: a list can hold hundreds of chats.
+ */
+export type ChatListEntry = Pick<
+    ChatListRow,
+    "id" | "title" | "kind" | "pinned" | "section" | "unreadCount"
+>;
+
 export type RowContext = {
     userName: (userId: string) => string;
     /** Whether a user is still being fetched, not yet in the user store (`usersLoading`). */
@@ -345,6 +355,26 @@ export function latestForwarded(chat: ChatSummary, now = Date.now()): boolean {
     );
 }
 
+/** A chat's entry in a list (`ChatListEntry`). */
+export function chatListEntry(
+    chat: ChatSummary,
+    ctx: Pick<RowContext, "userName" | "unread" | "readOnly" | "pinned">,
+    now = Date.now(),
+): ChatListEntry {
+    const id = chatIdentifierToString(chat.id);
+    const pinned = ctx.pinned.has(id);
+    return {
+        id,
+        title: chatTitle(chat, ctx),
+        kind:
+            chat.kind === "direct_chat" ? "user" : chat.kind === "group_chat" ? "group" : "channel",
+        pinned,
+        section: pinned ? "Pinned" : "Chats",
+        // an embedded channel has no messages
+        unreadCount: isEmbeddedChannel(chat) ? 0 : unreadCount(chat, ctx, now),
+    };
+}
+
 /**
  * A chat's row. `unsent`: the user's latest message there that the backend doesn't have yet, newer
  * than the chat's latest (`unsentFor`): the preview and the time are that message's, with its
@@ -356,8 +386,7 @@ export function chatRow(
     now = Date.now(),
     unsent?: UnsentMessage,
 ): ChatListRow {
-    const id = chatIdentifierToString(chat.id);
-    const pinned = ctx.pinned.has(id);
+    const entry = chatListEntry(chat, ctx, now);
     const shown = withUnsent(chat, unsent);
     // an embedded channel has no messages: no time, unread counts or muting (as the old rows)
     const embedded = isEmbeddedChannel(chat);
@@ -365,8 +394,7 @@ export function chatRow(
     const preview =
         external === undefined ? ctx.preview(shown) : { text: external, authorLoading: false };
     return {
-        id,
-        title: chatTitle(chat, ctx),
+        ...entry,
         preview: preview.text,
         previewAuthorLoading: preview.authorLoading,
         previewIcon:
@@ -378,19 +406,14 @@ export function chatRow(
                   ? "forward"
                   : undefined,
         time: embedded ? "" : ctx.date(getDisplayDate(shown)),
-        kind:
-            chat.kind === "direct_chat" ? "user" : chat.kind === "group_chat" ? "group" : "channel",
-        color: swatchFor(id),
+        color: swatchFor(entry.id),
         avatarUrl: ctx.avatar?.(chat),
         // a private group or channel shows a lock
         locked: chat.kind !== "direct_chat" && !chat.public,
-        unreadCount: embedded ? 0 : unreadCount(chat, ctx, now),
         mentions: embedded ? 0 : unreadMentions(chat, ctx, now),
         muted: !embedded && chat.membership.notificationsMuted,
-        pinned,
-        section: pinned ? "Pinned" : "Chats",
         liveCall: liveCall(chat),
-        selected: ctx.selected === id,
+        selected: ctx.selected === entry.id,
         suspended: chat.kind === "direct_chat" && ctx.userSuspended(chat.them.userId),
         titleLoading: chat.kind === "direct_chat" && ctx.userLoading(chat.them.userId),
     };
