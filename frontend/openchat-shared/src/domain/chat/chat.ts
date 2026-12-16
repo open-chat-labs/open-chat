@@ -2011,7 +2011,7 @@ export type GroupChatDetails = {
 };
 
 // When a message was pinned and who pinned it. Who isn't known for messages pinned before the
-// backend recorded it, and neither is known from a canister that doesn't send them yet.
+// backend recorded it, and neither is known for a pin just made here.
 export type PinDetails = {
     timestamp?: bigint;
     pinnedBy?: string;
