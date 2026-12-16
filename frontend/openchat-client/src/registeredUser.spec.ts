@@ -95,6 +95,8 @@ describe("a new account", () => {
         // which would keep firing after the spec
         vi.useFakeTimers();
         vi.stubGlobal("Worker", FakeWorker);
+        // start-up stops in a browser with no IndexedDB (#11148)
+        vi.stubGlobal("indexedDB", {});
         vi.spyOn(IdentityStorage.prototype, "getKeyAndChain").mockResolvedValue(undefined);
         answering = true;
         client = new OpenChat(config());

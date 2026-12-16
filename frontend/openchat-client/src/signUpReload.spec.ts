@@ -133,6 +133,8 @@ describe("a reload partway through passkey sign-up (#10596)", () => {
     beforeEach(() => {
         vi.useFakeTimers();
         vi.stubGlobal("Worker", FakeWorker);
+        // start-up stops in a browser with no IndexedDB (#11148); the storage itself is faked below
+        vi.stubGlobal("indexedDB", {});
         posted.length = 0;
         stored.clear();
         vi.spyOn(IdbStorage.prototype, "get").mockImplementation(
