@@ -199,8 +199,8 @@
 
     const listedRows = $derived(
         chats.flatMap((chat) => {
-            const row = chatRow(chat, context, undefined, unsentFor(chat, unsent));
-            return listed(chat, query, $allUsersStore) ? [{ chat, row }] : [];
+            if (!listed(chat, query, $allUsersStore)) return [];
+            return [{ chat, row: chatRow(chat, context, undefined, unsentFor(chat, unsent)) }];
         }),
     );
 
@@ -234,7 +234,7 @@
                     typers: $typersByContext,
                     online: onlineUsers.online,
                 }),
-                menu: menuFor(chat, row),
+                menu: () => menuFor(chat, row),
             }),
         ),
     );
