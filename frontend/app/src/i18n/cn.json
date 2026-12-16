@@ -4471,6 +4471,10 @@
     "stopRecording": "停止录音",
     "storage": "存储",
     "storagePercentRemaining": "/ {percent}% 剩余",
+    "storageUnavailable": {
+        "body": "此浏览器阻止了 OpenChat 保持登录所需的存储。请在其他浏览器（如 Safari 或 Chrome）中打开 OpenChat。",
+        "title": "OpenChat 无法在此浏览器中运行"
+    },
     "storageUsed": "{used}GB 已用 {limit}GB",
     "streakInsurance": {
         "addDay": "添加日期",

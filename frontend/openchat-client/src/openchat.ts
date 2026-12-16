@@ -498,6 +498,7 @@ import {
     favouritesStore,
     identityStateStore,
     identityLoadFailedStore,
+    storageUnavailableStore,
     signUpInterruptedStore,
     initNotificationStores,
     isDiamondStore,
@@ -1422,6 +1423,11 @@ export class OpenChat {
     }
 
     async #loadStoredIdentity(): Promise<void> {
+        // no IndexedDB, no stored sign-in: no load can work, so Retry isn't offered (#11148)
+        if (typeof indexedDB === "undefined") {
+            storageUnavailableStore.set(true);
+            return;
+        }
         const attempt = ++this.#identityLoads;
         identityLoadFailedStore.set(false);
         try {

@@ -4471,6 +4471,10 @@
     "stopRecording": "إيقاف التسجيل",
     "storage": "تخزين",
     "storagePercentRemaining": "النسبة المتبقية من {percent}%",
+    "storageUnavailable": {
+        "body": "يحظر هذا المتصفح التخزين الذي يحتاجه OpenChat لإبقائك مسجّلاً الدخول. افتح OpenChat في متصفح آخر، مثل Safari أو Chrome.",
+        "title": "لا يمكن تشغيل OpenChat في هذا المتصفح"
+    },
     "storageUsed": "{used}GB المستخدمة من {limit}GB",
     "streakInsurance": {
         "addDay": "أضف يومًا",

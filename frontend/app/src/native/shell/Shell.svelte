@@ -39,6 +39,7 @@
         selectedChatSummaryStore,
         sortedCommunitiesStore,
         identityLoadFailedStore,
+        storageUnavailableStore,
         unreadDirectAndGroupCountsStore,
         unrestrictedCommunities,
         chatIdentifierToString,
@@ -186,7 +187,13 @@
     const start = new StartStack();
     let onStart = $state(false);
     const entry = $derived(
-        startEntry($identityStateStore, $anonUserStore, onStart, $identityLoadFailedStore),
+        startEntry(
+            $identityStateStore,
+            $anonUserStore,
+            onStart,
+            $identityLoadFailedStore,
+            $storageUnavailableStore,
+        ),
     );
     $effect(() => {
         const now = entry;
@@ -990,6 +997,13 @@
                 />
                 <Button label={$_("logout")} variant="ghost" onClick={() => client.logout()} />
             </div>
+        {:else if entry === "unsupported"}
+            <!-- no IndexedDB, so no sign-in can be kept: nothing to retry (#11148) -->
+            <EmptyState
+                preset="error"
+                title={$_("storageUnavailable.title")}
+                body={$_("storageUnavailable.body")}
+                actionLabel="" />
         {:else}
             {#await import("../features/start/SignedOutStart.svelte") then { default: SignedOutStart }}
                 <SignedOutStart {start} {overlays} />

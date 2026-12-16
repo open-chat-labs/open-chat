@@ -4471,6 +4471,10 @@
     "stopRecording": "הפסק להקליט",
     "storage": "אִחסוּן",
     "storagePercentRemaining": "/ נותרו {percent}%",
+    "storageUnavailable": {
+        "body": "הדפדפן הזה חוסם את האחסון ש-OpenChat צריך כדי להשאיר אתכם מחוברים. פתחו את OpenChat בדפדפן אחר, כמו Safari או Chrome.",
+        "title": "OpenChat לא יכול לפעול בדפדפן הזה"
+    },
     "storageUsed": "{used}GB בשימוש של {limit}GB",
     "streakInsurance": {
         "addDay": "הוסף יום",

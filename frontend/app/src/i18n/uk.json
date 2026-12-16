@@ -4471,6 +4471,10 @@
     "stopRecording": "Зупинити запис",
     "storage": "Зберігання",
     "storagePercentRemaining": "/ {percent}% залишилося",
+    "storageUnavailable": {
+        "body": "Цей браузер блокує сховище, потрібне OpenChat, щоб ви залишалися в системі. Відкрийте OpenChat в іншому браузері, наприклад Safari або Chrome.",
+        "title": "OpenChat не працює в цьому браузері"
+    },
     "storageUsed": "Використано {used} ГБ із {limit} ГБ",
     "streakInsurance": {
         "addDay": "Додайте день",

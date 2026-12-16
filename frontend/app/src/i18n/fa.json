@@ -4471,6 +4471,10 @@
     "stopRecording": "ضبط را متوقف کنید",
     "storage": "ذخیره سازی",
     "storagePercentRemaining": "/ {percent}% باقی مانده",
+    "storageUnavailable": {
+        "body": "این مرورگر فضای ذخیره‌سازی‌ای را که OpenChat برای وارد نگه داشتن شما لازم دارد مسدود می‌کند. OpenChat را در مرورگر دیگری مانند Safari یا Chrome باز کنید.",
+        "title": "OpenChat در این مرورگر اجرا نمی‌شود"
+    },
     "storageUsed": "{used} گیگابایت از {limit} گیگابایت استفاده شده است",
     "streakInsurance": {
         "addDay": "یک روز اضافه کنید",
