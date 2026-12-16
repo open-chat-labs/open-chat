@@ -17,6 +17,8 @@ const principal = "2vxsx-fae";
 async function load(nodeEnv: string) {
     vi.resetModules();
     vi.stubEnv("OC_NODE_ENV", nodeEnv);
+    const { chatsInitialisedStore } = await import("../state/app/stores");
+    chatsInitialisedStore.set(true);
     return await import("./tracking");
 }
 
@@ -67,6 +69,19 @@ describe("tracking", () => {
         await flush();
         expect(usergeek.init).toHaveBeenCalledTimes(1);
         expect(usergeek.init).toHaveBeenCalledWith({ apiKey: "key", host: "https://ic0.app" });
+    });
+
+    it("isn't loaded until the chats are in, and then tracks what came before", async () => {
+        const t = await load("production");
+        const { chatsInitialisedStore } = await import("../state/app/stores");
+        chatsInitialisedStore.set(false);
+        t.initialiseTracking(config);
+        t.startTrackingSession(principal);
+        await flush();
+        expect(usergeek.init).not.toHaveBeenCalled();
+        chatsInitialisedStore.set(true);
+        await flush();
+        expect(usergeek.trackSession).toHaveBeenCalledTimes(1);
     });
 
     it("starts a session, tracks events and ends the session after init", async () => {

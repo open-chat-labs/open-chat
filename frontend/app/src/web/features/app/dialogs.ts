@@ -505,7 +505,20 @@ export function openLinkedDialog(query: URLSearchParams, dialog: LinkedDialog): 
     return `?${others === "" ? "" : `${others}&`}${param}`;
 }
 
-/** The screens of the dialogs built so far, to load ahead of their first opening. */
-export function builtDialogScreens(): (() => Promise<{ default: Component<never> }>)[] {
-    return Object.values(dialogs).filter((load) => load !== undefined);
+// only a platform moderator can open these
+const MODERATOR_DIALOGS = new Set<string>([
+    "suspend_user",
+    "confirm_freeze",
+    "vault_media",
+    "vault_access_log",
+    "nca_filing",
+] satisfies (keyof Dialogs)[]);
+
+/** The screens of the dialogs someone can open, to load ahead of their first opening. */
+export function dialogScreensAhead(
+    platformModerator: boolean,
+): (() => Promise<{ default: Component<never> }>)[] {
+    return Object.entries(dialogs).flatMap(([kind, load]) =>
+        load === undefined || (MODERATOR_DIALOGS.has(kind) && !platformModerator) ? [] : [load],
+    );
 }
