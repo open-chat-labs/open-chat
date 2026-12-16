@@ -175,6 +175,37 @@ fn cancel_invites_not_authorized() {
 
     let community_details = client::community::happy_path::selected_initial(env, user2.principal, community_id);
     assert_eq!(community_details.invited_users, vec![user3.user_id]);
+
+    // Invariant (#11060): a group's or channel's invite can only be cancelled by a member who may invite to it
+    let channel_id = client::community::happy_path::create_channel(env, user1.principal, community_id, true, random_string());
+    client::community::happy_path::join_channel(env, user2.principal, community_id, channel_id);
+
+    client::local_user_index::happy_path::invite_users_to_channel(
+        env,
+        &user1,
+        canister_ids.local_user_index(env, community_id),
+        community_id,
+        channel_id,
+        vec![user3.user_id],
+    );
+
+    let response = client::community::cancel_invites(
+        env,
+        user2.principal,
+        community_id.into(),
+        &community_canister::cancel_invites::Args {
+            channel_id: Some(channel_id),
+            user_ids: vec![user3.user_id],
+        },
+    );
+
+    assert!(matches!(
+        response,
+        community_canister::cancel_invites::Response::Error(e) if e.matches_code(OCErrorCode::InitiatorNotAuthorized)
+    ));
+
+    let channel_details = client::community::happy_path::selected_channel_initial(env, &user1, community_id, channel_id);
+    assert_eq!(channel_details.invited_users, vec![user3.user_id]);
 }
 
 fn init_test_data(env: &mut PocketIc, canister_ids: &CanisterIds, controller: Principal) -> TestData {
