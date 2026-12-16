@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+## [[2.0.2266](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2266-community)] - 2026-12-16
+
 ### Added
 
 - Record who pinned each channel message, and return each pin's time and pinner (`pinned_messages2` in `selected_channel_initial`, `pinned_messages_added2` in `selected_channel_updates_v2`) ([#10969](https://github.com/open-chat-labs/open-chat/pull/10969))
