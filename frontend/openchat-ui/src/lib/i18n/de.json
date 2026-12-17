@@ -2546,7 +2546,6 @@
       },
       "appearance": {
         "accent": "AKZENTFARBE",
-        "language": "SPRACHE",
         "sampleAnswer": "Viel besser, danke.",
         "sampleQuestion": "Ist diese Größe besser lesbar?",
         "size": "OBERFLÄCHENGRÖSSE",
@@ -2747,6 +2746,7 @@
         "changePhoto": "Foto ändern",
         "copyUserId": "Benutzer-ID kopieren",
         "diamondTag": "DIAMOND",
+        "language": "Sprache",
         "memberSince": "Mitglied seit",
         "online": "Online",
         "publicProfile": "ÖFFENTLICHES PROFIL",

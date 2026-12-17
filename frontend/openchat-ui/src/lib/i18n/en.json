@@ -2546,7 +2546,6 @@
       },
       "appearance": {
         "accent": "ACCENT COLOUR",
-        "language": "LANGUAGE",
         "sampleAnswer": "Much better, thanks.",
         "sampleQuestion": "Is this size easier to read?",
         "size": "INTERFACE SIZE",
@@ -2747,6 +2746,7 @@
         "changePhoto": "Change photo",
         "copyUserId": "Copy user ID",
         "diamondTag": "DIAMOND",
+        "language": "Language",
         "memberSince": "Member since",
         "online": "Online",
         "publicProfile": "PUBLIC PROFILE",

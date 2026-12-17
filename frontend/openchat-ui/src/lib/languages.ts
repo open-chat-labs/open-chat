@@ -45,7 +45,8 @@ const FLAGS: Record<string, string> = {
   hi: '🇮🇳',
   vi: '🇻🇳',
   id: '🇮🇩',
-  ar: '🇸🇦',
+  // spoken in many countries, none of which stands for it: the globe
+  ar: '🌐',
   th: '🇹🇭',
   fa: '🇮🇷',
   he: '🇮🇱',

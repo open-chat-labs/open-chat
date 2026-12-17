@@ -2546,7 +2546,6 @@
       },
       "appearance": {
         "accent": "MÀU NHẤN",
-        "language": "NGÔN NGỮ",
         "sampleAnswer": "Dễ hơn nhiều, cảm ơn.",
         "sampleQuestion": "Cỡ này có dễ đọc hơn không?",
         "size": "CỠ GIAO DIỆN",
@@ -2747,6 +2746,7 @@
         "changePhoto": "Đổi ảnh",
         "copyUserId": "Sao chép ID người dùng",
         "diamondTag": "DIAMOND",
+        "language": "Ngôn ngữ",
         "memberSince": "Thành viên từ",
         "online": "Trực tuyến",
         "publicProfile": "HỒ SƠ CÔNG KHAI",

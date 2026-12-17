@@ -214,10 +214,10 @@
   import { modal } from '../../lib/behaviours/modal';
   import { onDestroy, onMount, untrack, type Snippet } from 'svelte';
   import Badge from '../../lib/components/Badge.svelte';
-  import SelectInput from '../../lib/components/SelectInput.svelte';
   import Toggle from '../../lib/components/Toggle.svelte';
   import { getI18n, segments, useT, type I18nParams } from '../../lib/i18n';
   import CopyButton from '../../lib/components/CopyButton.svelte';
+  import LanguageSelect from './LanguageSelect.svelte';
   import Translate from '../../lib/components/Translate.svelte';
   import UndoToast from '../../lib/components/UndoToast.svelte';
   import { getToastHost, ToastLayer } from '../../lib/toasts.svelte';
@@ -280,12 +280,11 @@
     themePref?: 'system' | 'dark' | 'light';
     accentPref?: 'pink' | 'blue' | 'orange' | 'green';
     fontSize?: 'small' | 'default' | 'large' | 'larger';
-    /** The interface's languages, each its code and its own name, for Appearance's language menu (with onLanguage). */
-    languages?: { code: string; name: string }[];
+    /** The interface's languages, each its code, its own name and a flag (else its code's), for the Profile section's
+     *  Language row (with onLanguage). */
+    languages?: { code: string; name: string; flag?: string }[];
     /** The code of the language in use. */
     language?: string;
-    /** Literal text (the host's translation) in place of the language menu's own heading. */
-    languageTitle?: string;
     /** Literal text (the host's translation) for Appearance's switch to the host's other site (with onSiteSwitch). */
     siteSwitchText?: { title: string; hint: string; action: string };
     storageUsedMB?: number;
@@ -354,7 +353,7 @@
      *  settles; then the host's `chatSettings` show, so a change it didn't take goes back. */
     onChatSettings?: (settings: ChatSettings) => Promise<unknown> | void;
     onAppearance?: (patch: { theme?: string; accent?: string; font?: string }) => void;
-    /** Switch the interface to a language (its code). Without it, Appearance has no language menu. */
+    /** Switch the interface to a language (its code). Without it, the Profile section has no Language row. */
     onLanguage?: (code: string) => void;
     /** Switch to the host's other site (its layout for phones, say). Without it, or siteSwitchText, Appearance has no such row. */
     onSiteSwitch?: () => void;
@@ -415,7 +414,6 @@
     fontSize = 'default',
     languages = [],
     language,
-    languageTitle,
     siteSwitchText,
     storageUsedMB,
     storageLimitMB,
@@ -1086,6 +1084,8 @@
 
   onMount(() => {
     const key = (e: KeyboardEvent) => {
+      // already handled (the library's keyboard activation clicks it first): a second click would undo a toggle
+      if (e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
       if ((e.key === 'Enter' || e.key === ' ') && target?.getAttribute?.('role') === 'button') {
         e.preventDefault();
@@ -1284,6 +1284,18 @@
               <span class="kv-id">{userId}</span>
               <span class="copy"><CopyButton value={userId} label="ui.profileDialog.profile.copyUserId" size="md" onPress={onCopyUserId} /></span>
             </div>
+            {#if onLanguage && languages.length > 0}
+              <!-- TODO(design): the design has no language setting; a row like its neighbours, opening the searchable list -->
+              <LanguageSelect value={language ?? ''} languages={languages.map((l) => ({ code: l.code, label: l.name, flag: l.flag }))} onChange={onLanguage}>
+                {#snippet trigger({ flag, label, open })}
+                  <div class="kv-row editable ruled" class:open>
+                    <span class="kv-label">{t('ui.profileDialog.profile.language')}</span>
+                    <span class="kv-plain language"><span class="language-flag" aria-hidden="true">{flag}</span>{label}</span>
+                    {@render glyph('chevron-down', 'kv-edit language-chevron')}
+                  </div>
+                {/snippet}
+              </LanguageSelect>
+            {/if}
           </div>
         </div>
       {/if}
@@ -1650,14 +1662,6 @@
               </div>
             </div>
           </div>
-          {#if onLanguage && languages.length > 0}
-            {@const heading = languageTitle ?? t('ui.profileDialog.appearance.language')}
-            <!-- TODO(design): the design has no language setting; the browser's own menu of the host's languages -->
-            <div class="block wide-gap">
-              <span class="caps">{heading}</span>
-              <SelectInput value={language ?? ''} options={languages.map((l) => ({ value: l.code, label: l.name }))} ariaLabel={heading} onChange={onLanguage} />
-            </div>
-          {/if}
           {#if onSiteSwitch && siteSwitchText}
             <!-- TODO(design): the design has no switch to another site; a row like Storage's Clear cache -->
             <div class="list">
@@ -2683,6 +2687,26 @@
     flex: 1;
     font: var(--weight-medium) text-size(13px) / 1 var(--font-sans);
     color: var(--ink);
+  }
+
+  .kv-plain.language {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .language-flag {
+    flex: none;
+    font: 400 text-size(15px) / 1 var(--font-sans);
+  }
+
+  .kv-row.open {
+    background: var(--overlay-1);
+  }
+
+  .kv-row.open .language-chevron {
+    transform: rotate(180deg);
   }
 
   .kv-id {

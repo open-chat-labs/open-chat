@@ -2546,7 +2546,6 @@
       },
       "appearance": {
         "accent": "एक्सेंट रंग",
-        "language": "भाषा",
         "sampleAnswer": "बहुत बेहतर, धन्यवाद।",
         "sampleQuestion": "क्या यह साइज़ पढ़ने में आसान है?",
         "size": "इंटरफ़ेस का साइज़",
@@ -2747,6 +2746,7 @@
         "changePhoto": "फ़ोटो बदलें",
         "copyUserId": "यूज़र ID कॉपी करें",
         "diamondTag": "DIAMOND",
+        "language": "भाषा",
         "memberSince": "सदस्य कब से",
         "online": "ऑनलाइन",
         "publicProfile": "सार्वजनिक प्रोफ़ाइल",

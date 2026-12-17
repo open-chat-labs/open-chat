@@ -2546,7 +2546,6 @@
       },
       "appearance": {
         "accent": "强调色",
-        "language": "语言",
         "sampleAnswer": "好多了，谢谢。",
         "sampleQuestion": "这个大小是不是更容易阅读？",
         "size": "界面大小",
@@ -2747,6 +2746,7 @@
         "changePhoto": "更换照片",
         "copyUserId": "复制用户 ID",
         "diamondTag": "DIAMOND",
+        "language": "语言",
         "memberSince": "加入时间",
         "online": "在线",
         "publicProfile": "公开资料",

@@ -2546,7 +2546,6 @@
       },
       "appearance": {
         "accent": "لون التمييز",
-        "language": "اللغة",
         "sampleAnswer": "أفضل بكثير، شكرًا.",
         "sampleQuestion": "هل هذا الحجم أسهل للقراءة؟",
         "size": "حجم الواجهة",
@@ -2747,6 +2746,7 @@
         "changePhoto": "تغيير الصورة",
         "copyUserId": "نسخ معرّف المستخدم",
         "diamondTag": "DIAMOND",
+        "language": "اللغة",
         "memberSince": "عضو منذ",
         "online": "متصل",
         "publicProfile": "الملف الشخصي العام",

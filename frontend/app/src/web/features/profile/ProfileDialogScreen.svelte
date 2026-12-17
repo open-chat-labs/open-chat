@@ -748,7 +748,7 @@
     // opened from another dialog (the CHIT dialog's settings): its back arrow returns to it
     const back = $derived(canGoBack() ? goBack : undefined);
 
-    // Appearance's language menu (not spread: see below)
+    // the Profile section's Language row (not spread: see below)
     const language = $derived(languageMenu($menuLocale));
 </script>
 
@@ -795,7 +795,6 @@
     languages={language.languages}
     language={language.language}
     onLanguage={language.onLanguage}
-    languageTitle={$_("preferredLanguageCaps")}
     siteSwitchText={mobileSite
         ? {
               title: $_("layoutSwitch.toMobileSite"),
