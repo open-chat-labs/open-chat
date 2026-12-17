@@ -20,6 +20,7 @@
   import { SKELETON_DELAY_MS } from '../../lib/components/skeleton';
   import { SEARCH_TABS, searchSections, searchTabBadges, type SearchKind } from '../../lib/searchTabs';
   import { scrollbarGutter } from '../../lib/behaviours/scrollbarGutter';
+  import { pageSections } from '../../lib/pageSections';
 
   const SECTION_ORDER = ['', 'Pinned', 'Chats'];
   // sections and filters are identified by their English names (rows and logic use them); these keys are for display
@@ -40,8 +41,8 @@
     id: string;
     /** Section heading; "Pinned" also pins the row. Defaults to Chats. */
     section?: string;
-    /** Row menu. */
-    menu?: MenuItem[];
+    /** Row menu. As a function, it's only worked out for the rows that are rendered. */
+    menu?: MenuItem[] | (() => MenuItem[]);
   }
 
   type HeaderProps = ComponentProps<typeof ChatListHeader>;
@@ -239,6 +240,26 @@
     return order.sort((a, b) => rank(a.label) - rank(b.label));
   });
 
+  // the chats are rendered a page at a time, the next as the list's end comes within a screen or so. Another filter
+  // starts again from one page
+  const PAGE = 30;
+  let limit = $derived.by(() => {
+    void filterKey;
+    return PAGE;
+  });
+  const paged = $derived(pageSections(listSections, limit));
+  // on an element after the last row: it runs again with each page, as an observer reports an element only once while
+  // it stays in view
+  const nextPage = (el: HTMLElement) => {
+    const at = limit;
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && (limit = at + PAGE), {
+      root: scroller ?? el.parentElement,
+      rootMargin: '600px 0px',
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  };
+
   // a search's results: the chats in the list's section order (pinned first), then the people and the groups found
   const found = $derived({
     chats: listSections.flatMap((s) => s.rows),
@@ -276,7 +297,7 @@
       selected={row.selected}
       typing={row.typing}
       onClick={onSelect ? () => onSelect(row.id, row) : undefined}
-      menuItems={row.menu}
+      menuItems={typeof row.menu === 'function' ? row.menu() : row.menu}
     />
   </div>
 {/snippet}
@@ -350,16 +371,19 @@
       {#if loading}
         <Skeleton variant="chat" count={7} delay={SKELETON_DELAY_MS} />
       {:else}
-        {#each listSections as section, i}
+        {#each paged as section, i}
           <div class="section" class:first={i === 0}>
             {#if section.label}
-              <div class="section-label">{t(SECTION_KEYS[section.label] ?? section.label).toUpperCase()} <span class="section-count">{section.rows.length}</span></div>
+              <div class="section-label">{t(SECTION_KEYS[section.label] ?? section.label).toUpperCase()} <span class="section-count">{section.total}</span></div>
             {/if}
             {#each section.rows as row (row.id)}
               {@render chatRow(row, true)}
             {/each}
           </div>
         {/each}
+        {#if shown.length > limit}
+          <div {@attach nextPage}></div>
+        {/if}
       {/if}
     </div>
   {:else}

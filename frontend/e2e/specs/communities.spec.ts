@@ -1,4 +1,4 @@
-import { createCommunity, createExternalChannel } from "../fixtures/communities";
+import { createChannel, createCommunity, createExternalChannel } from "../fixtures/communities";
 import { expectMessage, sendText } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import { freshUsername, signUp, type User } from "../fixtures/users";
@@ -482,5 +482,39 @@ test(
         await dialog.getByRole("button", { name: "Permissions", exact: true }).click();
         await expect(dialog.getByText("Who can do what", { exact: true })).toBeVisible();
         await expect(dialog.getByRole("button", { name: "Reset to defaults" })).toHaveCount(0);
+    },
+);
+
+// The web's chat list (ChatListPanel, which lists DMs and groups too) renders 30 at first, and more
+// as its end comes near. Channels are the cheapest chats to make that many of.
+test(
+    "a list of more chats than it renders at first scrolls to the last of them",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { page } = owner;
+        const communityId = await createCommunity(owner, unique("e2e many channels"));
+        await Promise.all(
+            Array.from({ length: 31 }, (_, i) =>
+                createChannel(owner, communityId, `many ${i} channels`),
+            ),
+        );
+        await page.goto(`/community/${communityId}`);
+        await expect(page).toHaveURL(/\/channel\/\d+/);
+
+        // named by the channel's name, then when its last message was
+        const rows = page.getByRole("button", { name: /(many \d+ channels|general) / });
+        await expect(rows.first()).toBeVisible();
+        const names = async () => new Set(await rows.allInnerTexts()).size;
+        await expect.poll(names).toBeGreaterThanOrEqual(30);
+        await rows.first().hover();
+        await expect
+            .poll(async () => {
+                await page.mouse.wheel(0, 5_000);
+                return names();
+            })
+            .toBe(32);
+        await rows.last().click();
+        await expect(rows.last()).toBeVisible();
     },
 );
