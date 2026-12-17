@@ -123,22 +123,18 @@ export default {
         dir: "build",
         entryFileNames: "[name]-[hash].js",
         manualChunks,
+        // a module manualChunks leaves out stays out, rather than joining the first group that imports it
+        onlyExplicitManualChunks: true,
+    },
+    onwarn: (warning, warn) => {
+        // whichever of the two ran first would find the other's exports missing
+        if (warning.code === "CIRCULAR_CHUNK") throw new Error(warning.message);
+        warn(warning);
     },
     plugins: [
         resetManualChunksCache(),
         clean(),
-        svelte({
-            // the same as Vite's and vitest's: the legacy trees' scss with the app's mixins, the new UI's with the library's
-            preprocess: svelteConfig.preprocess,
-            compilerOptions: {
-                // runes: true,
-            },
-            onwarn: (warning, handler) => {
-                if (warning.code.startsWith("a11y-")) return;
-                handler(warning);
-            },
-        }),
-
+        // ahead of svelte(), which resolves packages with a "svelte" field (component-lib) itself
         alias({
             entries: [
                 // Resolve the former sub-packages from TypeScript source (see
@@ -153,6 +149,16 @@ export default {
                 {
                     find: /^tauri-plugin-oc-api$/,
                     replacement: path.resolve(__dirname, "../tauri-plugin-oc/guest-js/index.ts"),
+                },
+                // As is component-lib, whole or just its theme, so that each of its modules is loaded
+                // from one path however it's imported.
+                {
+                    find: /^component-lib\/theme$/,
+                    replacement: path.resolve(__dirname, "../component-lib/src/theme/index.ts"),
+                },
+                {
+                    find: /^component-lib$/,
+                    replacement: path.resolve(__dirname, "../component-lib/src/index.ts"),
                 },
                 { find: "@dfinity/agent", replacement: "@icp-sdk/core/agent" },
                 { find: "@dfinity/auth-client", replacement: "@icp-sdk/auth/client" },
@@ -170,6 +176,18 @@ export default {
             ],
         }),
 
+        svelte({
+            // the same as Vite's and vitest's: the legacy trees' scss with the app's mixins, the new UI's with the library's
+            preprocess: svelteConfig.preprocess,
+            compilerOptions: {
+                // runes: true,
+            },
+            onwarn: (warning, handler) => {
+                if (warning.code.startsWith("a11y-")) return;
+                handler(warning);
+            },
+        }),
+
         styles({ mode: "inject", plugins: [autoprefixer()] }),
 
         resolve({
@@ -183,7 +201,7 @@ export default {
             include: [
                 "./src/**/*",
                 "../vite-env.d.ts",
-                "../node_modules/component-lib/src/**/*.ts",
+                "../component-lib/src/**/*.ts",
                 // The former sub-packages are now compiled from source.
                 "../openchat-shared/src/**/*",
                 "../openchat-client/src/**/*",

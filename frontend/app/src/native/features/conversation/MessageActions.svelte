@@ -85,7 +85,8 @@
     import ReactionPicker from "./ReactionPicker.svelte";
     import ReminderSheet from "./ReminderSheet.svelte";
     import ReportSheet from "./ReportSheet.svelte";
-    import TipSheet, { type TipRequest } from "./TipSheet.svelte";
+    import type TipSheetComponent from "./TipSheet.svelte";
+    import type { TipRequest } from "./TipSheet.svelte";
     import PremiumItemSheet from "../you/PremiumItemSheet.svelte";
 
     type Props = {
@@ -244,7 +245,23 @@
      */
     export function openTip(evt: EventWrapper<Message>, ledger: string, where: MessageContext): void {
         const recipient = tipTo(evt.event);
-        if (recipient !== undefined) tipping = { where, message: evt.event, recipient, ledger };
+        if (recipient === undefined) return;
+        tipping = { where, message: evt.event, recipient, ledger };
+        void loadTipSheet();
+    }
+
+    // with the wallet's code, which a chat doesn't otherwise need: loaded the first time a message
+    // is tipped
+    let TipSheet = $state.raw<typeof TipSheetComponent>();
+    async function loadTipSheet() {
+        try {
+            TipSheet = (await import("./TipSheet.svelte")).default;
+        } catch (err) {
+            console.warn("Couldn't load the tip sheet", err);
+            tipping = undefined;
+            settle();
+            toastStore.showFailureToast(i18nKey("regionLoadFailed"));
+        }
     }
 
     /** Asks the sender to confirm taking the link's preview off their message (notes §1: a small alert). */
@@ -644,13 +661,15 @@
         if (at !== undefined) void remind(at, remindAt, note);
     }} />
 
-<TipSheet
-    tip={tipping}
-    {overlays}
-    onClose={() => {
-        tipping = undefined;
-        settle();
-    }} />
+{#if TipSheet}
+    <TipSheet
+        tip={tipping}
+        {overlays}
+        onClose={() => {
+            tipping = undefined;
+            settle();
+        }} />
+{/if}
 
 <NativeAlert
     open={deleting !== undefined}

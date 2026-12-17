@@ -1,5 +1,5 @@
 import { configKeys } from "@shared";
-import { theme as neon } from "component-lib";
+import { theme as neon } from "component-lib/theme";
 import { activeThemeV2Id, initThemeV2 } from "./themeV2";
 import { derived, readable, writable } from "svelte/store";
 import { createLocalStorageStore } from "../utils/store";
