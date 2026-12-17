@@ -4081,9 +4081,7 @@
         "backgroundUpdateFailed": "प्रोफ़ाइल पृष्ठभूमि अपडेट नहीं हो सकी",
         "block": "ब्लॉक करें",
         "card": {
-            "diamond": "Diamond",
             "edit": "प्रोफ़ाइल संपादित करें",
-            "lifetimeDiamond": "आजीवन Diamond",
             "role": {
                 "channel": {
                     "admin": "चैनल के व्यवस्थापक",
@@ -4100,8 +4098,7 @@
                     "moderator": "समूह के मॉडरेटर",
                     "owner": "समूह के मालिक"
                 }
-            },
-            "streak": "{days} दिन की स्ट्रीक"
+            }
         },
         "chat": "बात करना",
         "communities": "समुदाय",

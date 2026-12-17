@@ -15,7 +15,8 @@
     streak: number;
     /** Fill the nearest positioned ancestor instead of the window. */
     contained?: boolean;
-    /** Days of that year the streak insurance covered (0-based), outlined in the grid. */
+    /** Days of that year the streak insurance covered (0-based), outlined in the grid; the line about them (or "not one
+     *  missed") is left out without it. */
     insuredDays?: number[];
     /** CHIT earned in that year; the line is left out without it. */
     chit?: number;

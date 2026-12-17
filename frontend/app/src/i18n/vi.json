@@ -4081,9 +4081,7 @@
         "backgroundUpdateFailed": "Cập nhật nền hồ sơ không thành công",
         "block": "Khối",
         "card": {
-            "diamond": "Diamond",
             "edit": "Chỉnh sửa hồ sơ",
-            "lifetimeDiamond": "Diamond trọn đời",
             "role": {
                 "channel": {
                     "admin": "Quản trị viên kênh",
@@ -4100,8 +4098,7 @@
                     "moderator": "Người kiểm duyệt nhóm",
                     "owner": "Chủ sở hữu nhóm"
                 }
-            },
-            "streak": "Chuỗi {days} ngày"
+            }
         },
         "chat": "Trò chuyện",
         "communities": "Cộng đồng",

@@ -4081,9 +4081,7 @@
         "backgroundUpdateFailed": "Aktualisierung des Profilhintergrunds fehlgeschlagen",
         "block": "Block",
         "card": {
-            "diamond": "Diamond",
             "edit": "Profil bearbeiten",
-            "lifetimeDiamond": "Lebenslang Diamond",
             "role": {
                 "channel": {
                     "admin": "Kanaladmin",
@@ -4100,8 +4098,7 @@
                     "moderator": "Gruppenmoderator",
                     "owner": "Gruppeninhaber"
                 }
-            },
-            "streak": "{days}-Tage-Serie"
+            }
         },
         "chat": "Plaudern",
         "communities": "Gemeinschaften",

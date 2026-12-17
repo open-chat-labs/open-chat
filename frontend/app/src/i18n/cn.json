@@ -4081,9 +4081,7 @@
         "backgroundUpdateFailed": "个人资料背景更新失败",
         "block": "屏蔽",
         "card": {
-            "diamond": "Diamond",
             "edit": "编辑个人资料",
-            "lifetimeDiamond": "终身 Diamond",
             "role": {
                 "channel": {
                     "admin": "频道管理员",
@@ -4100,8 +4098,7 @@
                     "moderator": "群组版主",
                     "owner": "群组所有者"
                 }
-            },
-            "streak": "连续 {days} 天"
+            }
         },
         "chat": "聊天",
         "communities": "社区",

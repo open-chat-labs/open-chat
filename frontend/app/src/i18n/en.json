@@ -4128,9 +4128,7 @@
         "backgroundUpdateFailed": "Profile background update failed",
         "block": "Block",
         "card": {
-            "diamond": "Diamond",
             "edit": "Edit profile",
-            "lifetimeDiamond": "Lifetime Diamond",
             "role": {
                 "channel": {
                     "admin": "Channel admin",
@@ -4147,8 +4145,7 @@
                     "moderator": "Group moderator",
                     "owner": "Group owner"
                 }
-            },
-            "streak": "{days}-day streak"
+            }
         },
         "chat": "Chat",
         "communities": "Communities",

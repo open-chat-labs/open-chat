@@ -19,7 +19,8 @@ export interface CelebrationOptions {
   t: (key: string, params?: Record<string, string | number>) => string;
   /** BCP 47 locale for numbers and dates. */
   locale?: string;
-  /** Days of the celebrated year the streak insurance covered (0-based), outlined in the grid. */
+  /** Days of the celebrated year the streak insurance covered (0-based), outlined in the grid; without it the "not one
+   *  missed" / "saved by insurance" line is left out. */
   insuredDays?: number[];
   /** CHIT earned in the celebrated year; the line is left out without it. */
   chit?: number;
@@ -405,7 +406,8 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
     const ins = (o.insuredDays ?? []).length;
     return [
       ycFmt(from) + "  →  " + ycFmt(reached),
-      ins ? o.t("ui.yearCelebration.daysInsured", { count: ins }) : o.t("ui.yearCelebration.noneMissed"),
+      // without the insured days (not known) the line is left out: "not one missed" might not be so
+      ...(o.insuredDays != null ? [ins ? o.t("ui.yearCelebration.daysInsured", { count: ins }) : o.t("ui.yearCelebration.noneMissed")] : []),
       ...(o.chit != null ? [o.t("ui.yearCelebration.chitThisYear", { amount: o.chit.toLocaleString(o.locale) })] : []),
     ];
   }

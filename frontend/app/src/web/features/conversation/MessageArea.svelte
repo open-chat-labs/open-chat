@@ -439,8 +439,8 @@
 
     // a sender's badges after their name (in a group or channel: a DM's rows show no names), the
     // same object while they're the same, so a user update elsewhere doesn't redo the bubble; a
-    // relayed message's are the account's it's relayed for (none when it isn't linked), as the old
-    // trees' are
+    // relayed message's are the linked OpenChat account's, else its sender's (the bridge bot, which
+    // has none), as the old trees' are
     const keepBadges = badgeKeeper();
     const senderBadges = $derived.by(() => {
         const users = $allUsersStore;

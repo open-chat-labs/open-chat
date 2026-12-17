@@ -43,7 +43,6 @@
     <StreakYearsDialog
         {streak}
         onBack={back}
-        backLabel="ui.streakYearsDialog.backToChit"
         {onClose}
         onReplayYear={replay} />
 {:else}

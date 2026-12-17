@@ -28,14 +28,14 @@ component's props. Missing data is in issues labelled `needs-backend`.
   - rules acceptance: `captureRulesAcceptanceStore`.
 - **Users.** Names, avatars and presence come from `userStore.get(id)`, `getDisplayName`,
   `userAvatarUrl` / `groupAvatarUrl` and `getUserStatus` (presence is a polled last-online time).
+  The new web UI takes only own pictures (`ownUserAvatarUrl` / `ownGroupAvatarUrl`, a profile's
+  `profileAvatarUrl`, a community's `avatar.blobUrl`), so one with none shows its swatch rather than
+  those functions' default pictures, everywhere.
 - **Badges** next to names (`UserBadges`: the chat list's DMs, members, the DM's header and
   panel, the user card, sender names in groups, channels and threads): Diamond, streak and CHIT
   earned from the person's `UserSummary` (`diamondStatus`, `streak`, `totalChitEarned`) through
   `userBadges` (no streak or CHIT while the viewer has CHIT off), as `BadgeData` by `badgeData`
   (`logic/profile/userBadges`), kept the same object per person (`badgeKeeper`).
-  The new web UI takes only own pictures (`ownUserAvatarUrl` / `ownGroupAvatarUrl`, a profile's
-  `profileAvatarUrl`, a community's `avatar.blobUrl`), so one with none shows its swatch rather than
-  those functions' default pictures, everywhere.
 - **Theme and settings.**
   - The root already sets `data-mode` from `currentThemeMode`.
   - Accent: `accentStore` (`theme/accent.ts`), on `data-accent`.

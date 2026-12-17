@@ -2019,7 +2019,8 @@
 - Not in the design export: to take back to it.
 
 ## 2026-12-17 — Streak years' "Back to CHIT", by hand (#11168)
-- Strings: `ui.streakYearsDialog.backToChit` ("Back to CHIT") in every locale, for `StreakYearsDialog`'s `backLabel` when it's opened from the CHIT dialog. The docs' default for it (and the prototype) named `ui.chitDialog.backToChit`, which doesn't exist, so the arrow's label was the key's text. `meta.json`'s default now names the new key; the prototype still passes the old one (for its other dialogs' back arrows too), to take back with this.
+- Strings: `ui.streakYearsDialog.backToChit` ("Back to CHIT") in every locale, for `StreakYearsDialog`'s `backLabel` when it's opened from the CHIT dialog. The docs' default for it (and the prototype) named `ui.chitDialog.backToChit`, which doesn't exist, so the arrow's label was the key's text. `StreakYearsDialog`'s `backLabel` now defaults to it (it had none, so "Back"), and `meta.json`'s default names it; the prototype still passes the old key (for its other dialogs' back arrows too), to take back with this.
+- `YearCelebration` / `lib/yearCelebration.ts`: without `insuredDays` the story's insurance line is left out, as the CHIT line is without `chit`. It used to say "365 days · not one missed" whenever none were given, which a host that doesn't know them (the app) would show to someone whose insurance did cover days. An empty list still says "not one missed". `meta.json`.
 - `lib/yearCelebration.ts`: types written out where they were left implicit (its loose parts as `any`, the glow cache as a record, the glow canvas's context as present), so it passes the app's strict typecheck now the app imports it. No behaviour change.
 - Used by the app: the web's Streak years (`?chit=years`), along with the badges next to names (`userBadges`, `senderBadges`) and the year celebration replayed from Streak years.
 - Not in the design export: to take back to it.
