@@ -1,5 +1,5 @@
 // The screens' chunks (screens.ts), loaded once and kept: a screen whose chunk is in shows at once,
-// with nothing in between, and the shell loads the rest while it's idle (`preload`), so going to a
+// with nothing in between, and the shell loads the rest once the chats are in (`preload`), so going to a
 // screen doesn't wait on its chunk. Native screens never show a loader in the middle of the
 // screen while they come in (README.md, "Data").
 

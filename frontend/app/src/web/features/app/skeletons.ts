@@ -13,11 +13,12 @@ export type SkeletonProps = {
 
 type SkeletonModule = { default: Component<SkeletonProps> };
 
-// Each kind's skeleton is a chunk of its own, loaded as its region asks for it, alongside the
-// screen's: they're drawn from the screens' library components (ChatListPanel, the conversation's
-// header and composer, ThreadPanel, WalletMain …), which would otherwise all go into the eager web
-// chunk (`App`) through RegionScreen, for every user at startup (#10705, the review of #10752). The
-// chunks they share with their screens are downloaded once.
+// Each kind's skeleton is loaded as its region asks for it, alongside the screen's: they're drawn
+// from the screens' library components (ChatListPanel, the conversation's header and composer,
+// ThreadPanel, WalletMain …), which would otherwise all go into the eager web chunk (`App`) through
+// RegionScreen, for every user at startup (#10705, the review of #10752). The ones a signed-in
+// user's first page draws come with its preloads (`STARTS` in rollup.extras.mjs), and the rest are
+// chunks of their own. What they share with their screens is downloaded once.
 const loads: Record<RegionSkeleton["kind"], () => Promise<SkeletonModule>> = {
     chats: () => import("./skeletons/ChatsSkeleton.svelte"),
     conversation: () => import("./skeletons/ConversationRegionSkeleton.svelte"),

@@ -119,10 +119,11 @@ test("a private community's channel says so to someone invited, and shows its me
     const communityId = await createCommunity(owner, name, { public: false, invitees: [idB] });
     const openGeneral = async (user: User) => {
         await user.page.goto(`/community/${communityId}`);
-        await user.page
-            .getByRole("button", { name: /^#?\s*general\b/ })
-            .first()
-            .click();
+        const general = user.page.getByRole("button", { name: /^#?\s*general\b/ });
+        if (user.tree === "desktop") return general.first().click();
+        // the preview slides in over another community's channels
+        await expect(user.page.getByText(name, { exact: true }).first()).toBeVisible();
+        await general.last().click();
     };
     const text = unique("members only");
     await openGeneral(owner);

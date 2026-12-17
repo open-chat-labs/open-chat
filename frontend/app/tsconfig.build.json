@@ -8,7 +8,7 @@
         "./src/**/*",
         "../vite-env.d.ts",
         "../global.d.ts",
-        "../node_modules/component-lib/src/**/*.ts",
+        "../component-lib/src/**/*.ts",
         "../openchat-ui/src/lib/**/*.ts",
         "../openchat-ui/src/features/**/*.ts",
         "../openchat-ui/src/pages/**/*.ts",

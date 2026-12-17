@@ -65,7 +65,7 @@ native/
                      handed the screen's context (a join's sheet)
   features/      one folder per screen/feature, as in src/web:
     app/screens.ts   which screen shows for each kind; a new screen sets its entry there
-    app/screenModules.ts   the screens' chunks, loaded once and kept, preloaded while idle
+    app/screenModules.ts   the screens' chunks, loaded once and kept, preloaded once the chats are in
     app/ScreenHost.svelte  shows it, or a placeholder until it's built
     activity/        the Activity tab (N13): the feed, on the web feed's logic (logic/activity) and
                      the library's rules (lib/activityFeed); a row's message is pushed over the tab
@@ -244,7 +244,7 @@ link to one do, and a browser loads them in the tab, where the desktop site show
   has and fills in what's still on its way where it goes: the parts that need it disabled, or a
   small spinner in the card or row that's waiting, never one in place of the screen. Whatever can
   be fetched before the screen opens is (the You tab fetches what its settings pages show, as
-  `botConfig`). The screens' chunks are preloaded while the shell is idle (`screenModules`), and
+  `botConfig`). The screens' chunks are preloaded a few seconds after the chats are in (`screenModules`), and
   the shell goes to a screen whose chunk isn't in yet only once it is, so the screen before stays
   rather than a blank one; ScreenHost shows a small spinner only should a chunk take long.
 - **The keyboard** comes up over a screen with fields rather than the screen shrinking above it, so
