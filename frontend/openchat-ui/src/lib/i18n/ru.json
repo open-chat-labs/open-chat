@@ -3059,7 +3059,8 @@
       "reached": "Получен {date}",
       "cardTitle": "{years, select, 1 {Один год} 2 {Два года} 3 {Три года} 4 {Четыре года} other {Пять лет}}. {name}.",
       "cardBody": "{days} дн. подряд. И дальше: сегодня {streak} дн.",
-      "replay": "Повторить"
+      "replay": "Повторить",
+      "backToChit": "Назад к CHIT"
     },
     "swapOffer": {
       "acceptSwap": "Принять обмен",

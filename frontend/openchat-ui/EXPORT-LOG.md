@@ -2017,3 +2017,9 @@
 - `lib/languages.ts`: Arabic's flag is the globe (🌐), not Saudi Arabia's, since no one country stands for it. That changes every language picker that shows it: Create community, Manage, Explore and this row. Spec'd, along with a flag for each of the app's interface languages by its own codes (cn, jp, iw …).
 - Used by the app: the web's profile dialog, which passes no flags (the library's, by code).
 - Not in the design export: to take back to it.
+
+## 2026-12-17 — Streak years' "Back to CHIT", by hand (#11168)
+- Strings: `ui.streakYearsDialog.backToChit` ("Back to CHIT") in every locale, for `StreakYearsDialog`'s `backLabel` when it's opened from the CHIT dialog. The docs' default for it (and the prototype) named `ui.chitDialog.backToChit`, which doesn't exist, so the arrow's label was the key's text. `meta.json`'s default now names the new key; the prototype still passes the old one (for its other dialogs' back arrows too), to take back with this.
+- `lib/yearCelebration.ts`: types written out where they were left implicit (its loose parts as `any`, the glow cache as a record, the glow canvas's context as present), so it passes the app's strict typecheck now the app imports it. No behaviour change.
+- Used by the app: the web's Streak years (`?chit=years`), along with the badges next to names (`userBadges`, `senderBadges`) and the year celebration replayed from Streak years.
+- Not in the design export: to take back to it.

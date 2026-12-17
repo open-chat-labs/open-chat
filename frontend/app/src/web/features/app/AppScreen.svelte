@@ -79,6 +79,7 @@
     } from "../chats/communityMenu";
     import { chitRailProps } from "../chit/chit.adapter";
     import AchievementToastHost from "../chit/AchievementToastHost.svelte";
+    import YearCelebrationHost from "../chit/YearCelebrationHost.svelte";
     import { openLinked } from "./linkedDialogs.svelte";
     import { disableChit, hideChitIcon } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
@@ -401,3 +402,5 @@
 <!-- the dialogs: those the URL opens (?profile …), those the app opened itself, and the rules -->
 <DialogHost stack={dialogStack} {appDialog} onCloseAppDialog={closeAppDialog} />
 <AchievementToastHost />
+<!-- a streak year's celebration, replayed from Streak years, over everything -->
+<YearCelebrationHost />

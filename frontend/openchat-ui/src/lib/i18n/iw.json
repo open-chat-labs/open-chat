@@ -3059,7 +3059,8 @@
       "reached": "הושג ב-{date}",
       "cardTitle": "{years, select, 1 {שנה אחת} 2 {שנתיים} 3 {שלוש שנים} 4 {ארבע שנים} other {חמש שנים}}. {name}.",
       "cardBody": "{days} ימים ברצף. וממשיכים: {streak} ימים היום.",
-      "replay": "הפעל שוב"
+      "replay": "הפעל שוב",
+      "backToChit": "חזרה ל-CHIT"
     },
     "swapOffer": {
       "acceptSwap": "קבלת ההחלפה",

@@ -101,7 +101,10 @@ export const rows = [
             "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:195",
             "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:70",
         ],
-        desktop: { untested: "built: web/features/user/UserDialogScreen.svelte (userBadges)" },
+        desktop: {
+            untested:
+                "built: web/features/user/UserDialogScreen.svelte (badgeData, as UserBadges chips)",
+        },
         mobile: { missing: "#11031" },
     },
     {

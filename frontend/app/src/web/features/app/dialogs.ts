@@ -34,7 +34,8 @@ import type { Component } from "svelte";
 // - linked: a query param over whatever page is open, which people link to and Back closes
 //   (ROUTES.md, decision 6): ?profile, ?chit, ?hof, ?diamond. The CHIT dialog's own views, the
 //   ways to earn (?chit=earn), buying streak insurance (?chit=insurance), today's puzzle
-//   (?chit=puzzle), sharing its result (?chit=share:<gameId>) and the claim calendar (?chit=calendar), are linked dialogs too, so one takes the CHIT dialog's place over the same
+//   (?chit=puzzle), sharing its result (?chit=share:<gameId>), the claim calendar (?chit=calendar)
+//   and Streak years (?chit=years), are linked dialogs too, so one takes the CHIT dialog's place over the same
 //   backdrop. A dialog opened from another (linkedDialogs.svelte.ts) has a back arrow to it, the
 //   only way back; ×, the backdrop and Back close them all;
 // - local: opened by the app itself (a name clicked in a message …), kept in a DialogStack, and
@@ -52,6 +53,9 @@ export type LinkedDialog =
     // partner's achievement's name: ?chit=earn:<highlight>)
     | { kind: "achievements"; highlight?: string }
     | { kind: "streak_insurance" }
+    // the streak year by year (?chit=years), from the CHIT dialog's streak hero; an earned year's
+    // Replay plays its celebration over the app
+    | { kind: "streak_years" }
     // today's puzzle (with no `gameId`, the first on the rota: ?chit=puzzle), or that game's
     // (?chit=puzzle:<gameId>); `how`: opened on how to play (?chit=howto, ?chit=howto:<gameId>)
     | { kind: "puzzle"; gameId?: string; how?: boolean }
@@ -291,6 +295,9 @@ export const dialogs: Dialogs = {
     // buying streak insurance (8d)
     streak_insurance: () => import("../chit/StreakInsuranceDialogScreen.svelte"),
 
+    // the streak year by year, from the CHIT dialog's streak hero
+    streak_years: () => import("../chit/StreakYearsDialogScreen.svelte"),
+
     // today's daily puzzle (8d)
     puzzle: () => import("../chit/PuzzleDialogScreen.svelte"),
 
@@ -349,6 +356,7 @@ const PARAMS: Record<LinkedDialog["kind"], string> = {
     chit: "chit",
     achievements: "chit",
     streak_insurance: "chit",
+    streak_years: "chit",
     puzzle: "chit",
     puzzle_share: "chit",
     claim_history: "chit",
@@ -362,6 +370,7 @@ const PARAM_ORDER = ["profile", "diamond", "chit", "hof", "share"];
 // the CHIT dialog's views' values
 const EARN = "earn";
 const INSURANCE = "insurance";
+const YEARS = "years";
 const PUZZLE = "puzzle";
 const HOW_TO = "howto";
 const CALENDAR = "calendar";
@@ -386,6 +395,7 @@ export function linkedDialog(query: URLSearchParams): LinkedDialog | undefined {
             return { kind: "share", ...sharedFields(value) };
         default:
             if (value === INSURANCE) return { kind: "streak_insurance" };
+            if (value === YEARS) return { kind: "streak_years" };
             if (value === CALENDAR) return { kind: "claim_history" };
             if (value === PUZZLE) return { kind: "puzzle" };
             if (value.startsWith(`${PUZZLE}:`)) {
@@ -442,6 +452,8 @@ function valueOf(dialog: LinkedDialog): string | undefined {
             return dialog.highlight === undefined ? EARN : `${EARN}:${dialog.highlight}`;
         case "streak_insurance":
             return INSURANCE;
+        case "streak_years":
+            return YEARS;
         case "claim_history":
             return CALENDAR;
         case "share":
@@ -469,6 +481,7 @@ export function shownLinkedDialog(
         dialog?.kind === "chit" ||
         dialog?.kind === "achievements" ||
         dialog?.kind === "streak_insurance" ||
+        dialog?.kind === "streak_years" ||
         dialog?.kind === "puzzle" ||
         dialog?.kind === "puzzle_share" ||
         dialog?.kind === "claim_history";

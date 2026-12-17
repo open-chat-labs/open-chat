@@ -30,7 +30,7 @@ export interface CelebrationOptions {
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) {
-  const YC_TIERS = [
+  const YC_TIERS: any[] = [
     null,
     { name: "ui.userBadges.years.amethyst", title: "", solid: "#9C8CFF", fill: "#9C8CFF", soft: "color-mix(in oklch,#9C8CFF 26%,#0e0e12)", ring: null, glow: null, shim: false, pal: ["#9C8CFF", "#C7BDFF", "#7A6BFF", "#FFFFFF"] },
     { name: "ui.userBadges.years.rose", title: "", solid: "#FF8FC4", fill: "linear-gradient(135deg,#FF5FA2,#9C8CFF)", soft: "linear-gradient(135deg,rgba(255,95,162,.26),rgba(156,140,255,.26)),#0e0e12", ring: "#FF8FC4", glow: null, shim: false, pal: ["#FF5FA2", "#FF8FC4", "#C78BFF", "#9C8CFF"] },
@@ -52,10 +52,10 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
     if (name === "app") return document.querySelector("[data-yc-shake]") || yc.dummy;
     return yc.root ? yc.root.querySelector('[data-yc="' + name + '"]') : null;
   }
-  function ycLater(ms, fn) { yc.timers.push(setTimeout(fn, ms)); }
+  function ycLater(ms: any, fn: any) { yc.timers.push(setTimeout(fn, ms)); }
   function ycReduced() { return typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches; }
 
-  function ycPaintGlyph(g, t, holoClass?) {
+  function ycPaintGlyph(g: any, t: any, holoClass?: any) {
     const p = t === 0 ? YC_BEFORE : YC_TIERS[t];
     const mask = t === 0 ? "var(--icon-flame)" : t >= 5 ? "var(--icon-flame-solid)" : "var(--icon-flame-core)";
     g.style.background = p.fill;
@@ -66,8 +66,8 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
   }
 
   // a medallion's fill with its year ring drawn inside its edge, so the ring adds no size
-  function ycRingFill(p, w) {
-    const paint = (c) => (c.indexOf("gradient") >= 0 ? c : "linear-gradient(" + c + "," + c + ")");
+  function ycRingFill(p: any, w: any) {
+    const paint = (c: any) => (c.indexOf("gradient") >= 0 ? c : "linear-gradient(" + c + "," + c + ")");
     const m = /^(linear-gradient\(.*\)),(#[0-9a-fA-F]{6})$/.exec(p.soft);
     const fill = m ? m[1] : paint(p.soft), base = m ? m[2] : null;
     const layers = [fill + " padding-box"], sizes = [p.shim ? "300% 100%" : "100% 100%"];
@@ -76,7 +76,7 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
     return { background: layers.join(","), backgroundSize: sizes.join(","), border: p.ring ? w + "px solid transparent" : "0" };
   }
 
-  function ycApplyRing(el, p, w) {
+  function ycApplyRing(el: any, p: any, w: any) {
     const f = ycRingFill(p, w);
     el.style.background = f.background;
     el.style.backgroundSize = f.backgroundSize;
@@ -99,7 +99,7 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
     yc.pre = null;
     ycHoldOff();
     const st = ycEl("yc-story");
-    if (st) { st.getAnimations().forEach((a) => a.cancel()); st.innerHTML = ""; }
+    if (st) { st.getAnimations().forEach((a: any) => a.cancel()); st.innerHTML = ""; }
     const app = ycEl("yc-app");
     if (app) app.style.transform = "";
     yc.parts = [];
@@ -107,7 +107,7 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
     ["yc-dim", "yc-haze", "yc-glow", "yc-sweep", "yc-num", "yc-ring", "yc-medal", "yc-card", "yc-app", "yc-drop", "yc-drop-tail", "yc-flash", "yc-light"].forEach((id) => {
       const el = ycEl(id);
       if (!el) return;
-      el.getAnimations().forEach((a) => a.cancel());
+      el.getAnimations().forEach((a: any) => a.cancel());
       if (id !== "yc-app") el.style.opacity = "0";
     });
     const card = ycEl("yc-card");
@@ -116,9 +116,9 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
     if (cv) cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
   }
 
-  function ycSetTier(t) { yc.tier = t; }
+  function ycSetTier(t: any) { yc.tier = t; }
 
-  function ycCard(t) {
+  function ycCard(t: any) {
     const p = YC_TIERS[t];
     const days = (365 * t).toLocaleString(o.locale);
     const next = t < 5
@@ -139,7 +139,7 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
     );
   }
 
-  function ycShowCard(t, instant) {
+  function ycShowCard(t: any, instant: any) {
     const card = ycEl("yc-card");
     card.innerHTML = ycCard(t);
     ycPaintGlyph(card.querySelector(".yc-card-g"), t);
@@ -155,7 +155,7 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
 
   // while the particles linger, clicks go through to the app: the overlay and the host's wrapper(s) around it
   // (the elements that cover the same box, up to the page) stop catching the pointer, and get it back after
-  function ycPassThrough(on) {
+  function ycPassThrough(on: any) {
     if (on) {
       if (!yc.root || yc.passed) return;
       const box = yc.root.getBoundingClientRect();
@@ -166,16 +166,16 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
         list.push(el);
       }
       yc.passed = list.filter(Boolean).map((el) => ({ el, prev: el.style.pointerEvents }));
-      yc.passed.forEach((x) => { x.el.style.pointerEvents = "none"; });
+      yc.passed.forEach((x: any) => { x.el.style.pointerEvents = "none"; });
     } else if (yc.passed) {
-      yc.passed.forEach((x) => { x.el.style.pointerEvents = x.prev; });
+      yc.passed.forEach((x: any) => { x.el.style.pointerEvents = x.prev; });
       if (yc.root) yc.root.style.pointerEvents = "auto";
       yc.passed = null;
     }
   }
 
   // each particle's own fade once the card has closed (1 until then)
-  const ycF = (p) => (p.fd ? Math.max(0, 1 - (p.life - p.f0) / p.fd) : 1);
+  const ycF = (p: any) => (p.fd ? Math.max(0, 1 - (p.life - p.f0) / p.fd) : 1);
 
   function ycDismiss() {
     if (yc.closing) return;
@@ -216,27 +216,27 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
 
   // a soft glow per colour, drawn once and stamped: canvas shadowBlur on hundreds of particles a frame
   // is what made the burst crawl, so nothing in the particle loop uses it
-  const ycGlows = {};
-  function ycGlow(c) {
+  const ycGlows: Record<string, HTMLCanvasElement> = {};
+  function ycGlow(c: any) {
     if (ycGlows[c]) return ycGlows[c];
     const g = document.createElement("canvas"); g.width = g.height = 32;
-    const x = g.getContext("2d"), rg = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    const x = g.getContext("2d")!, rg = x.createRadialGradient(16, 16, 0, 16, 16, 16);
     rg.addColorStop(0, "#ffffff"); rg.addColorStop(0.18, c); rg.addColorStop(0.45, c + "55"); rg.addColorStop(1, c + "00");
     x.fillStyle = rg; x.fillRect(0, 0, 32, 32);
     return (ycGlows[c] = g);
   }
 
-  function ycPick(a) { return a[(Math.random() * a.length) | 0]; }
+  function ycPick(a: any) { return a[(Math.random() * a.length) | 0]; }
 
   // rising embers, falling petals and confetti all drift at 75% of their first speed (YC_DRIFT); lives are
   // stretched to match so they still travel as far
   const YC_DRIFT = 0.75;
 
-  function ycEmber(W, H, pal, big) {
+  function ycEmber(W: any, H: any, pal: any, big: any) {
     return { k: "ember", x: Math.random() * W, y: H + 6, vx: (Math.random() - 0.5) * 0.4, vy: -(0.7 + Math.random() * (big ? 2.6 : 1.8)) * YC_DRIFT, r: (big ? 1.6 : 1.1) + Math.random() * (big ? 2.6 : 1.8), c: ycPick(pal), life: 0, max: (160 + Math.random() * 140) / YC_DRIFT, ph: Math.random() * 6.28 };
   }
 
-  function ycBurst(cx, cy, pal, n, power) {
+  function ycBurst(cx: any, cy: any, pal: any, n: any, power: any) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, v = power * (0.35 + Math.random() * 0.65);
       yc.parts.push({ k: "spark", x: cx, y: cy, px: cx, py: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: ycPick(pal), life: 0, max: 50 + Math.random() * 50, r: 1.2 + Math.random() * 1.6 });
@@ -244,7 +244,7 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
   }
 
   // confetti: paper squares and strips thrown out of the burst, tumbling as they fall
-  function ycConfetti(cx, cy, pal, n, power) {
+  function ycConfetti(cx: any, cy: any, pal: any, n: any, power: any) {
     const cols = pal.concat(["#FFFFFF", "#FFFFFF"]);
     for (let i = 0; i < n; i++) {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.9, v = power * (0.45 + Math.random() * 0.75);
@@ -254,7 +254,7 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
   }
 
   // crackle: small bursts going off around the main one, a beat after it
-  function ycCrackle(cx, cy, pal, R, power) {
+  function ycCrackle(cx: any, cy: any, pal: any, R: any, power: any) {
     const n = 7, a0 = Math.random() * 6.28;
     for (let k = 0; k < n; k++) {
       ycLater(140 + k * 55 + Math.random() * 60, () => {
@@ -265,7 +265,7 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
     }
   }
 
-  function ycPetals(W, pal, n) {
+  function ycPetals(W: any, pal: any, n: any) {
     for (let i = 0; i < n; i++) {
       yc.parts.push({ k: "petal", x: Math.random() * W, y: -20 - Math.random() * 220, vx: (0.2 + Math.random() * 0.6) * YC_DRIFT, vy: (0.7 + Math.random() * 1.1) * YC_DRIFT, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.08 * YC_DRIFT, s: 5 + Math.random() * 6, c: ycPick(pal), life: 0, max: 600 / YC_DRIFT, ph: Math.random() * 6.28 });
     }
@@ -288,7 +288,7 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
       fx.aurora = Math.min(1, fx.aurora + 0.012);
       for (let b = 0; b < 3; b++) {
         const grad = ctx.createLinearGradient(0, 0, W, 0);
-        fx.pal.forEach((c, i) => grad.addColorStop(i / (fx.pal.length - 1), c));
+        fx.pal.forEach((c: any, i: any) => grad.addColorStop(i / (fx.pal.length - 1), c));
         ctx.save();
         ctx.globalAlpha = 0.16 * fx.aurora * (fx.spawn ? 1 : Math.max(0, 1 - (t - fx.offAt) / 0.6));
         ctx.filter = "blur(14px)";
@@ -308,7 +308,7 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
       const a0 = t * 0.35;
       const alpha = Math.min(1, fx.beams) * (fx.spawn ? 1 : Math.max(0, 1 - (t - fx.offAt) / 0.6));
       fx.beams += 0.02;
-      fx.pal.forEach((c, i) => {
+      fx.pal.forEach((c: any, i: any) => {
         const a = a0 + (i / fx.pal.length) * Math.PI * 2;
         const g = ctx.createLinearGradient(W / 2, H / 2, W / 2 + Math.cos(a) * W * 0.6, H / 2 + Math.sin(a) * W * 0.6);
         g.addColorStop(0, c);
@@ -396,10 +396,10 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
   // stillness · the burst
 
   // the day year t was reached, counting back from today along the current streak
-  function ycReachedOn(t) { const d = new Date(); d.setDate(d.getDate() - (yc.streak - 365 * t)); return d; }
-  function ycFmt(d) { return d.toLocaleDateString(o.locale, { day: "numeric", month: "short", year: "numeric" }); }
+  function ycReachedOn(t: any) { const d = new Date(); d.setDate(d.getDate() - (yc.streak - 365 * t)); return d; }
+  function ycFmt(d: any) { return d.toLocaleDateString(o.locale, { day: "numeric", month: "short", year: "numeric" }); }
 
-  function ycStoryLines(t) {
+  function ycStoryLines(t: any) {
     const reached = ycReachedOn(t);
     const from = new Date(reached); from.setDate(from.getDate() - 365);
     const ins = (o.insuredDays ?? []).length;
@@ -410,7 +410,7 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
     ];
   }
 
-  function ycGrid(t, W, H) {
+  function ycGrid(t: any, W: any, H: any) {
     // 53 weeks across; on a narrow screen the squares shrink to fit
     const unit = Math.max(5, Math.min(12, Math.floor((W - 32) / 53))), cols = 53, rows = 7, cell = unit - (unit >= 9 ? 3 : 2), gap = unit - cell, gw = cols * (cell + gap) - gap, gh = rows * (cell + gap) - gap;
     const x0 = (W - gw) / 2, y0 = Math.max(74, Math.round(H * 0.16));
@@ -543,7 +543,7 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
     if (yc.pre) yc.rumble = requestAnimationFrame(ycPre);
   }
 
-  function ycStoryIn(t) {
+  function ycStoryIn(t: any) {
     const st = ycEl("yc-story");
     const lines = ycStoryLines(t);
     st.innerHTML = lines.map((l, i) => "<span data-i=\"" + i + "\" style=\"display:block;opacity:0;font:" + (i === 0 ? "600 12px/1 var(--font-mono);letter-spacing:.08em;color:#9A9AA8" : "700 18px/1.2 var(--font-sans);color:#ECECF1") + "\">" + esc(l) + "</span>").join("");
@@ -562,15 +562,15 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
     ycHoldLabel(o.t("ui.yearCelebration.hold"));
     h.focus({ preventScroll: true });
   }
-  function ycHoldLabel(txt) { const l = ycEl("yc-hold-l"); if (l) l.textContent = txt; }
-  function ycHoldRing(c) {
+  function ycHoldLabel(txt: any) { const l = ycEl("yc-hold-l"); if (l) l.textContent = txt; }
+  function ycHoldRing(c: any) {
     const p = YC_TIERS[yc.pre.t];
     ycEl("yc-hold-r").style.background = "conic-gradient(" + p.solid + " " + (c * 360) + "deg,rgba(255,255,255,.14) 0)";
   }
   function ycHoldOff() {
     const h = ycEl("yc-hold");
     if (!h) return;
-    h.getAnimations().forEach((a) => a.cancel());
+    h.getAnimations().forEach((a: any) => a.cancel());
     h.style.display = "none";
   }
 
@@ -584,11 +584,11 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
       yc.pre.holding = false;
       if (yc.pre.phase === "hold" && yc.pre.charge >= 1) ycIgnite();
     };
-    h.addEventListener("pointerdown", (e) => { h.setPointerCapture?.(e.pointerId); down(e); });
+    h.addEventListener("pointerdown", (e: any) => { h.setPointerCapture?.(e.pointerId); down(e); });
     h.addEventListener("pointerup", up);
     h.addEventListener("pointercancel", up);
-    h.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) down(); } });
-    h.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") up(); });
+    h.addEventListener("keydown", (e: any) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) down(); } });
+    h.addEventListener("keyup", (e: any) => { if (e.key === " " || e.key === "Enter") up(); });
   }
 
   // letting go: everything stops for a breath, then it goes
@@ -604,7 +604,7 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
       const t = s.t, cx = s.cx, cy = s.cy;
       yc.pre = null;
       yc.parts = [];
-      ycEl("yc-dim").getAnimations().forEach((a) => a.cancel());
+      ycEl("yc-dim").getAnimations().forEach((a: any) => a.cancel());
       ycEl("yc-dim").style.opacity = "1";
       ycEl("yc-dim").style.background = "radial-gradient(70% 70% at 50% 50%,rgba(4,4,8,.45),rgba(4,4,8," + YC_DIM + "))";
       ycEl("yc-light").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: "forwards" });
@@ -613,7 +613,7 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
     });
   }
 
-  function ycPlay(t) {
+  function ycPlay(t: any) {
     ycStop();
     ycSetTier(t);
     ycHoldBind();
@@ -639,7 +639,7 @@ export function createYearCelebration(root: HTMLElement, o: CelebrationOptions) 
   }
 
   // the burst, and what follows it
-  function ycBoom(t, cx, cy) {
+  function ycBoom(t: any, cx: any, cy: any) {
     const p = YC_TIERS[t];
     const frame = ycEl("yc-frame");
     const fr = frame.getBoundingClientRect();

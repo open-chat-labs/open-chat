@@ -100,6 +100,8 @@
     import { chatListFilterStore, favouritesListFilterStore } from "@src/stores/settings";
     import { listFilterIndex, listFilterMemory, rememberListFilter } from "./listFilter";
     import { OnlineUsers } from "@src/logic/chats/onlineUsers.svelte";
+    import { badgeData, badgeKeeper } from "@src/logic/profile/userBadges";
+    import { disableChit } from "@src/stores/settings";
     import { canReadChannel, otherChannels } from "@src/logic/communities/otherChannels";
     import { FoundChannels } from "@src/logic/communities/foundChannels.svelte";
     import { TermSearch } from "@src/logic/chats/termSearch.svelte";
@@ -228,8 +230,12 @@
         }),
     );
 
-    // who's typing and who's online go over the built row (liveRow)
+    // a DM's badges after the person's name, each the same object while it's the same (badgeKeeper)
+    const keepBadges = badgeKeeper();
+
+    // who's typing and who's online go over the built row (liveRow), and a DM's badges
     function buildRow(chat: ChatSummary): ChatListPanelRow {
+        const them = chat.kind === "direct_chat" ? chat.them.userId : undefined;
         return {
             ...chatRow(chat, context, undefined, unsentFor(chat, unsent)),
             ...liveRow(chat, {
@@ -238,6 +244,11 @@
                 typers: $typersByContext,
                 online: onlineUsers.online,
             }),
+            userBadges:
+                them === undefined
+                    ? null
+                    : keepBadges(them, badgeData($allUsersStore.get(them), $disableChit)),
+            userBadgesMine: them !== undefined && them === $currentUserIdStore,
         };
     }
 

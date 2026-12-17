@@ -22,22 +22,15 @@ export type UserDialogInput = {
     joined: string;
     // their CHIT badges, which userBadges leaves out when the viewer has turned CHIT off
     chit: UserBadges["chit"];
-    // their badges' text (profileCardBadges), and their roles' where the card was opened
-    // (profileCardRoles)
-    diamond: string | undefined;
-    streak: string | undefined;
-    chitBand: string | undefined;
+    // their roles where the card was opened (profileCardRoles); their Diamond, streak and CHIT
+    // badges are UserBadges' chips after the name (the screen's `userBadges`)
     roles: string[];
 };
 
-type DialogBadge = { label: string; variant: "tag" | "neutral" | "chit" };
+type DialogBadge = { label: string; variant: "neutral" };
 
 function badges(input: UserDialogInput): DialogBadge[] {
-    const badges: DialogBadge[] = [];
-    if (input.diamond !== undefined) badges.push({ label: input.diamond, variant: "tag" });
-    if (input.streak !== undefined) badges.push({ label: input.streak, variant: "neutral" });
-    if (input.chitBand !== undefined) badges.push({ label: input.chitBand, variant: "chit" });
-    return [...badges, ...input.roles.map((label) => ({ label, variant: "neutral" as const }))];
+    return input.roles.map((label) => ({ label, variant: "neutral" }));
 }
 
 /**

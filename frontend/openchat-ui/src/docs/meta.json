@@ -22422,7 +22422,7 @@
       {
         "name": "backLabel",
         "type": "string",
-        "default": "ui.chitDialog.backToChit",
+        "default": "ui.streakYearsDialog.backToChit",
         "editor": "text",
         "options": null,
         "section": null,
