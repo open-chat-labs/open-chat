@@ -298,6 +298,8 @@
       avatarUrl={row.avatarUrl}
       online={row.online}
       suspended={row.suspended}
+      userBadges={row.userBadges}
+      userBadgesMine={row.userBadgesMine}
       titleLoading={row.titleLoading}
       verified={row.verified}
       locked={row.locked}

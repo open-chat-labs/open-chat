@@ -1988,3 +1988,22 @@
 - `GroupPanel`: passes its member rows through `keepSame`. No prop changes.
 - Used by the app: both chat lists, and both members lists.
 - Not in the design export: to take back to it.
+
+## 2026-12-17 — User badges, Streak years and the year celebration, by hand
+- `UserBadges`, new (library): a user's Diamond, streak and CHIT-earned badges next to their name, as overlapping medallions with a popover (hover, focus or tap) or as chips (`size` md spells them out). The rules (which badges show, each year's colours, ring, flame and progress) are `lib/userBadges.ts`, with `streakTimeline` for when each year is reached; specced.
+- `StreakYearsDialog`, new (features): your streak year by year (the current year's medallion, the next year, a bar through this one, five tiers), an earned year's card with Replay (`onReplayYear`).
+- `YearCelebration`, new (library): a streak year's celebration over the app (`contained` for a device frame). The engine is `lib/yearCelebration.ts`, ported from the prototype's script as it stands; the host mounts it with `pointer-events:none` and marks what rumbles with `data-yc-shake`.
+- Icons: `diamond-lifetime`, `flame-core` and `flame-solid` (filled, in `ICON_ATTRS`); `icons.css` and the manifest's count updated.
+- Strings: `ui.userBadges.*`, `ui.streakYearsDialog.*`, `ui.yearCelebration.*` in every locale.
+- `ChitDialog`: `streakYears` shows a Streak years row under the puzzle (this year's flame in its colours, the next year), reported as `onAction('streakYears')`. Nothing changes without it.
+- Not yet: demos on the docs page; the app's own badge, CHIT and Streak years wiring (the prototype in `frontend/openchat-prototype` uses them).
+
+## 2026-12-17 — Badges next to names, by hand
+- New optional props, nothing shows without them: `ChatRow userBadges` + `userBadgesMine` (medallions after a person's name; `ChatListPanel` passes a row's), `ConversationHeader userBadges` (chips), `MessageGroup senderBadges` + `senderBadgesMine` (medallions after the sender's name; `ThreadPanel` passes a reply group's `badges`), `MemberRow userBadges` (`GroupPanel` passes a member's), `DmPanel userBadges` (chips, spelled out, under the handle), `UserDialog userBadges` (chips; its `badges` stays the role and tag chips).
+- `BadgeData` (`lib/userBadges.ts`, exported): `{ diamond, streak, chit }`, the data UserBadges takes. `MessageGroupItem` gains `badges`.
+- `DmPanel`'s and `UserDialog`'s loading rows pass their skeleton to `DetailSection` as its content instead of a `{#snippet}` handed to `children`: same output, and a newer svelte-check (the prototype's) no longer misreads the snippet's type.
+
+## 2026-12-17 — CHIT's streak hero, by hand
+- `ChitDialog`: the ring, the milestones card and the "The longer you maintain…" line make way for a streak hero (the design prototype's option A): the balance on one line with the claim calendar as a button at its end, then a card with this year's medallion (UserBadges' year colours; an outline flame in the first year), "N-day streak", what it's working towards, a bar and the claim. In the first year the bar is the milestones bar and ends on the first year's badge, lit for the last stretch; from a year on it runs through the current year in the next year's colours.
+- `streakYears` now makes the hero open Streak years (it was a row under the puzzle). `progress` is no longer drawn; kept for hosts that pass it.
+- Strings: `ui.chitDialog.firstYear`, `firstYearBadge`, `nextYearBadge` in every locale.

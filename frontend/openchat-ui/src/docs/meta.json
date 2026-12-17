@@ -2931,6 +2931,28 @@
         "required": false,
         "componentDefault": "false",
         "doc": "A private channel or group: a lock before the title."
+      },
+      {
+        "name": "userBadges",
+        "type": "BadgeData | null",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "null",
+        "doc": "Users only: their badges after the name (UserBadges medallions); null for none."
+      },
+      {
+        "name": "userBadgesMine",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "They're the current user's own badges (the year celebration finds and pops them)."
       }
     ],
     "group": "library"
@@ -4526,6 +4548,17 @@
         "doc": ""
       },
       {
+        "name": "subtitle",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Resource key (or literal text): a line under the title, in the header."
+      },
+      {
         "name": "width",
         "type": "number",
         "default": 440,
@@ -5444,6 +5477,28 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "userBadges",
+        "type": "BadgeData | null",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "null",
+        "doc": "Their badges after the name (UserBadges medallions); null for none."
+      },
+      {
+        "name": "userBadgesMine",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "They're the current user's own badges."
       }
     ],
     "group": "library"
@@ -5983,6 +6038,28 @@
         "required": false,
         "componentDefault": "{}",
         "doc": "The host's own message kinds (by hand, 2026-11-25): a `kind: 'custom'` message is drawn by the snippet for its `customKind`, given the message's index, full width in the column; one with no snippet shows its `fallback` in a text bubble."
+      },
+      {
+        "name": "senderBadges",
+        "type": "BadgeData | null",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "null",
+        "doc": "The sender's badges after their name (groups and channels), as UserBadges medallions; null for none."
+      },
+      {
+        "name": "senderBadgesMine",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The sender is the current user (the year celebration finds and pops their badges)."
       }
     ],
     "group": "library"
@@ -8022,6 +8099,96 @@
       }
     ],
     "group": "library"
+  },
+  {
+    "name": "UserBadges",
+    "source": "lib/UserBadges.dc.html",
+    "hash": "",
+    "description": "A user's badges (Diamond, streak, CHIT earned) next to their name: overlapping medallions with a popover, or chips.",
+    "preview": {
+      "width": 200,
+      "height": 60
+    },
+    "group": "library",
+    "props": [
+      {
+        "name": "diamond",
+        "type": "'' | 'active' | 'lifetime'",
+        "default": "lifetime",
+        "editor": "enum",
+        "options": [
+          "",
+          "active",
+          "lifetime"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Diamond membership: '' for none (or lapsed)."
+      },
+      {
+        "name": "streak",
+        "type": "number",
+        "default": 812,
+        "editor": "int",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "0",
+        "doc": "Streak in days; shows from 3."
+      },
+      {
+        "name": "chit",
+        "type": "number",
+        "default": 262000,
+        "editor": "int",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "0",
+        "doc": "CHIT earned all time; shows from 10k."
+      },
+      {
+        "name": "variant",
+        "type": "'medallions' | 'chips'",
+        "default": "medallions",
+        "editor": "enum",
+        "options": [
+          "medallions",
+          "chips"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "'medallions'",
+        "doc": "Medallions for tight spots (rows, sender names), chips where there is room."
+      },
+      {
+        "name": "size",
+        "type": "'xs' | 'sm' | 'md'",
+        "default": "sm",
+        "editor": "enum",
+        "options": [
+          "xs",
+          "sm",
+          "md"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "'sm'",
+        "doc": "md spells each chip out."
+      },
+      {
+        "name": "mine",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The current user's own badges (for the year celebration to find)."
+      }
+    ]
   },
   {
     "name": "UnreadDivider",
@@ -11192,7 +11359,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "How full the streak ring is, 0 to 1 (not a finite number: the default). Defaults to the way from the last milestone reached (or 0) to the next: empty at 0, full on the day a milestone is reached, then empty on the next segment once the next claim opens, full from the last one on. Pass the same rule (@client's `streakRingProgress`) so the milestone heading agrees with it."
+        "doc": "No longer drawn (the streak ring became the streak hero, whose bar follows `streak`); kept so hosts that pass it still type-check."
       },
       {
         "name": "achievements",
@@ -11391,6 +11558,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": "The user's CHIT isn't known yet (till the first sync): the card, header and buttons as they'll be, the data as skeleton shapes after SKELETON_DELAY_MS, announced once as \"Loading…\"; no claim. Pass zeros for the numbers. By hand, #10705."
+      },
+      {
+        "name": "streakYears",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The streak hero opens Streak years (onAction('streakYears')), with a chevron."
       }
     ],
     "group": "features"
@@ -11462,6 +11640,91 @@
       }
     ],
     "group": "library"
+  },
+  {
+    "name": "YearCelebration",
+    "source": "lib/YearCelebration.dc.html",
+    "hash": "",
+    "description": "A streak year's celebration over the app: the year's days, an ember to hold and ignite, the burst, the year card.",
+    "preview": {
+      "width": 900,
+      "height": 600
+    },
+    "group": "library",
+    "props": [
+      {
+        "name": "tier",
+        "type": "1 | 2 | 3 | 4 | 5",
+        "default": 2,
+        "editor": "enum",
+        "options": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "The year: 1 Amethyst … 5 Prism."
+      },
+      {
+        "name": "streak",
+        "type": "number",
+        "default": 812,
+        "editor": "int",
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "The current streak, in days."
+      },
+      {
+        "name": "contained",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Fill the nearest positioned ancestor instead of the window (a device frame)."
+      },
+      {
+        "name": "insuredDays",
+        "type": "number[]",
+        "default": [],
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Days of that year the streak insurance covered (0-based), outlined in the grid."
+      },
+      {
+        "name": "chit",
+        "type": "number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "CHIT earned in that year; the line is left out without it."
+      },
+      {
+        "name": "onClose",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Once the celebration has closed and its last particle has gone."
+      }
+    ]
   },
   {
     "name": "ConversationHeader",
@@ -11853,6 +12116,28 @@
         "required": false,
         "componentDefault": "false",
         "doc": "The chat is still loading (by hand, 2026-12-02): avatar, name and line under it are Skeleton's shimmer at the same height; no statuses, calls, actions or menu; the panel toggle when given."
+      },
+      {
+        "name": "userBadges",
+        "type": "BadgeData | null",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "null",
+        "doc": "Users only: their badges after the name (UserBadges chips); null for none."
+      },
+      {
+        "name": "userBadgesMine",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "They're the current user's own badges."
       }
     ],
     "group": "features"
@@ -13235,6 +13520,28 @@
         "required": false,
         "componentDefault": "false",
         "doc": "The person's details are still loading (by hand, 2026-12-03): the cover and Close real and live; the pills, Member since's label, This chat and the footer real but inert; the picture, the name, the handle and Member since's value are Skeleton's shimmer, after the skeletons' delay. Switching it off on the same panel fills it in place."
+      },
+      {
+        "name": "userBadges",
+        "type": "BadgeData | null",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "null",
+        "doc": "Their badges under the handle (UserBadges chips, spelled out); null for none."
+      },
+      {
+        "name": "userBadgesMine",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "They're the current user's own badges."
       }
     ],
     "group": "features"
@@ -22069,6 +22376,85 @@
     "group": "features"
   },
   {
+    "name": "StreakYearsDialog",
+    "source": "lib/StreakYearsDialog.dc.html",
+    "hash": "",
+    "description": "Your streak year by year: the current year, the next, five tiers; an earned year opens its card with Replay.",
+    "preview": {
+      "width": 640,
+      "height": 620
+    },
+    "group": "features",
+    "props": [
+      {
+        "name": "streak",
+        "type": "number",
+        "default": 812,
+        "editor": "int",
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "The streak, in days."
+      },
+      {
+        "name": "today",
+        "type": "Date",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Today, for the dates (defaults to now)."
+      },
+      {
+        "name": "onBack",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Opened from another dialog: a back arrow to it."
+      },
+      {
+        "name": "backLabel",
+        "type": "string",
+        "default": "ui.chitDialog.backToChit",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Resource key (or literal text) for the back arrow."
+      },
+      {
+        "name": "onClose",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
+        "name": "onReplayYear",
+        "type": "(tier: 1 | 2 | 3 | 4 | 5) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Replay a year's celebration (from its card). Without it the card has no Replay."
+      }
+    ]
+  },
+  {
     "name": "SwapOffer",
     "source": "lib/SwapOffer.dc.html",
     "hash": "da54ba4f",
@@ -23899,6 +24285,28 @@
         "required": false,
         "componentDefault": "false",
         "doc": "The person's profile is still loading (by hand, 2026-12-03): the dialog opens at once, its cover and Close real and live, the pills, tabs and footer real but inert, the facts' labels real; the picture, the name, the handle and the facts' values are Skeleton's shimmer, after the skeletons' delay. Switching it off fills the same dialog in place."
+      },
+      {
+        "name": "userBadges",
+        "type": "BadgeData | null",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "null",
+        "doc": "Their badges after the name (UserBadges chips); null for none."
+      },
+      {
+        "name": "userBadgesMine",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "They're the current user's own badges."
       }
     ],
     "group": "features"

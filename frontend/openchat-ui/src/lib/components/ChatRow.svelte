@@ -12,6 +12,8 @@
   import ContextMenu from './ContextMenu.svelte';
   import Pill from './Pill.svelte';
   import SkeletonText from './SkeletonText.svelte';
+  import UserBadges from './UserBadges.svelte';
+  import type { BadgeData } from '../userBadges';
 
   type Rect = { left: number; right: number; top: number; bottom: number };
 
@@ -57,6 +59,10 @@
     titleLoading?: boolean;
     menuItems?: MenuItem[];
     onClick?: () => void;
+    /** Users only: their badges after the name: Diamond, streak and CHIT earned, as UserBadges medallions; null for none. */
+    userBadges?: BadgeData | null;
+    /** They're the current user's own badges (the year celebration finds and pops them). */
+    userBadgesMine?: boolean;
   }
 
   let {
@@ -84,6 +90,8 @@
     titleLoading = false,
     menuItems = [],
     onClick,
+    userBadges = null,
+    userBadgesMine = false,
   }: Props = $props();
   const t = useT();
 
@@ -234,6 +242,9 @@
         {#if verified && kind === 'user'}
           <span class="verified"></span>
         {/if}
+        {#if userBadges && kind === 'user' && !titleLoading}
+          <span class="user-badges"><UserBadges {...userBadges} size="xs" mine={userBadgesMine} /></span>
+        {/if}
         {#if suspended && kind === 'user' && !titleLoading}
           <!-- TODO(design): the Suspended tag and the avatar's mark aren't in the design export -->
           <Pill label="ui.chatRow.suspended" tone="danger" />
@@ -319,6 +330,12 @@
 
 <style lang="scss">
   @use '../styles/mixins' as *;
+
+  .user-badges {
+    flex: none;
+    display: inline-flex;
+    margin-inline-start: var(--space-4);
+  }
 
   .menu-host {
     display: contents;

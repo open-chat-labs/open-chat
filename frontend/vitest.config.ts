@@ -50,6 +50,7 @@ export default defineConfig({
             "app/*.{test,spec}.ts",
             "component-lib/src/**/*.{test,spec}.ts",
             "openchat-ui/src/**/*.{test,spec}.ts",
+            "openchat-prototype/src/**/*.{test,spec}.ts",
             "openchat-shared/src/**/*.{test,spec}.ts",
             "openchat-client/src/**/*.{test,spec}.ts",
             "openchat-agent/src/**/*.{test,spec}.ts",

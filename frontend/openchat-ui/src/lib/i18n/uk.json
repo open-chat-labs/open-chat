@@ -590,10 +590,13 @@
       "comeBackTomorrow": "Поверніться завтра, щоб продовжити серію!",
       "dayStreak": "ДНІВ СЕРІЇ",
       "earnedAllTime": "Усього зароблено: {amount}",
+      "firstYear": "Ваш перший рік",
+      "firstYearBadge": "{name}, значок першого року, через {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
       "insuredFor": "Застраховано на {count, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
       "insuredHint": "Пропустите день — витратиться один, а серія триватиме",
       "leaderboard": "Рейтинг",
       "milestoneReached": "Рубіж у {tier} дн. пройдено!",
+      "nextYearBadge": "Далі: {name} через {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
       "noInsurance": "Немає страховки",
       "perDay": "{amount} / день",
       "settings": "Налаштування CHIT",
@@ -3041,6 +3044,25 @@
       "title": "Страховка серії",
       "usedSoFar": "Використано: {days}"
     },
+    "streakYearsDialog": {
+      "title": "Роки серії",
+      "lede": "Нове полум’я за кожен рік поспіль",
+      "nextLabel": "Далі:",
+      "nextYear": "Далі: {year}-й рік · через {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+      "inDays": "через {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+      "inDaysCap": "Через {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+      "barLabel": "Пройдено {percent}% року",
+      "years": "{count, plural, one {# рік} few {# роки} many {# років} other {# року}}",
+      "yearsPlus": "{count} років +",
+      "now": "Зараз · {date}",
+      "tierEarned": "{name}, отримано {date}. Відкрити картку",
+      "tierLocked": "{name}, заблоковано",
+      "foot": "Кожен досягнутий рік відкриває своє полум’я і своє святкування. Торкніться досягнутого року, щоб знову побачити його картку й повторити.",
+      "reached": "Отримано {date}",
+      "cardTitle": "{years, select, 1 {Один рік} 2 {Два роки} 3 {Три роки} 4 {Чотири роки} other {П’ять років}}. {name}.",
+      "cardBody": "{days} дн. поспіль. І далі: сьогодні {streak} дн.",
+      "replay": "Повторити"
+    },
     "swapOffer": {
       "acceptSwap": "Прийняти обмін",
       "cancelOffer": "Скасувати пропозицію",
@@ -3152,6 +3174,30 @@
     },
     "upgradeBanner": {
       "upgrade": "Підвищити статус"
+    },
+    "userBadges": {
+      "chitEyebrow": "Зароблено CHIT",
+      "chitLabel": "Зароблено понад {band} CHIT",
+      "chitLong": "{band} CHIT",
+      "chitTitle": "Понад {band} CHIT",
+      "diamond": "Diamond",
+      "diamondEyebrow": "Diamond",
+      "diamondMember": "Учасник Diamond",
+      "lifetime": "Довічно",
+      "lifetimeDiamond": "Довічний Diamond",
+      "lifetimeMember": "Довічний учасник Diamond",
+      "streakEyebrow": "Серія",
+      "streakLabel": "Серія: {days} дн.",
+      "streakLong": "Серія: {days} дн.",
+      "streakYearsEyebrow": "{name} · {years, plural, one {# рік} few {# роки} many {# років} other {# року}}",
+      "streakYearsLabel": "Серія: {days} дн. ({years, plural, one {# рік} few {# роки} many {# років} other {# року}})",
+      "years": {
+        "amethyst": "Аметист",
+        "rose": "Троянда",
+        "sunset": "Захід",
+        "aurora": "Аврора",
+        "prism": "Призма"
+      }
     },
     "userDialog": {
       "about": "Про себе",
@@ -3695,6 +3741,21 @@
     },
     "textInput": {
       "paste": "Вставити"
+    },
+    "yearCelebration": {
+      "label": "Серія — {years, select, 1 {один рік} 2 {два роки} 3 {три роки} 4 {чотири роки} other {п’ять років}}: {name}",
+      "title": "{years, select, 1 {Один рік} 2 {Два роки} 3 {Три роки} 4 {Чотири роки} other {П’ять років}}. {name}.",
+      "daysInARow": "{days} дн. поспіль",
+      "body": "Значок вашої серії має нове полум’я, і весь наступний тиждень воно іскриться поруч із вашим ім’ям у кожному чаті.",
+      "next": "Далі: {name} через {days} дн.",
+      "keepsPrism": "Відтепер кожен рік лишається {name}",
+      "replay": "Повторити",
+      "keepGoing": "Так тримати",
+      "hold": "Утримуйте, щоб запалити",
+      "letGo": "Відпустіть",
+      "noneMissed": "365 днів · жодного пропуску",
+      "daysInsured": "365 днів · {count, plural, one {# день врятовано} few {# дні врятовано} many {# днів врятовано} other {# дня врятовано}} страховкою",
+      "chitThisYear": "+{amount} CHIT за цей рік"
     }
   }
 }

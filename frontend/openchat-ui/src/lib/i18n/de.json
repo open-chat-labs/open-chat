@@ -590,10 +590,13 @@
       "comeBackTomorrow": "Komm morgen wieder, um deine Serie zu verlängern!",
       "dayStreak": "TAGE IN FOLGE",
       "earnedAllTime": "Insgesamt {amount} verdient",
+      "firstYear": "Dein erstes Jahr",
+      "firstYearBadge": "{name}, dein Abzeichen fürs erste Jahr, in {days, plural, one {# Tag} other {# Tagen}}",
       "insuredFor": "Versichert für {count, plural, one {# Tag} other {# Tage}}",
       "insuredHint": "Verpasst du einen Tag, wird einer verbraucht – die Serie läuft weiter",
       "leaderboard": "Bestenliste",
       "milestoneReached": "{tier}-Tage-Meilenstein erreicht!",
+      "nextYearBadge": "Als Nächstes: {name} in {days, plural, one {# Tag} other {# Tagen}}",
       "noInsurance": "Keine Versicherung",
       "perDay": "{amount} / Tag",
       "settings": "CHIT-Einstellungen",
@@ -3041,6 +3044,25 @@
       "title": "Serienversicherung",
       "usedSoFar": "Bisher {days} verbraucht"
     },
+    "streakYearsDialog": {
+      "title": "Serienjahre",
+      "lede": "Eine neue Flamme für jedes Jahr am Stück",
+      "nextLabel": "Als Nächstes:",
+      "nextYear": "Als Nächstes: Jahr {year} · in {days, plural, one {# Tag} other {# Tage}}",
+      "inDays": "in {days, plural, one {# Tag} other {# Tage}}",
+      "inDaysCap": "In {days, plural, one {# Tag} other {# Tage}}",
+      "barLabel": "{percent} % dieses Jahres geschafft",
+      "years": "{count, plural, one {# Jahr} other {# Jahre}}",
+      "yearsPlus": "{count} Jahre +",
+      "now": "Jetzt · {date}",
+      "tierEarned": "{name}, erreicht am {date}. Karte öffnen",
+      "tierLocked": "{name}, gesperrt",
+      "foot": "Jedes erreichte Jahr schaltet seine Flamme und seine Feier frei. Tippe auf ein erreichtes Jahr, um seine Karte erneut zu sehen und abzuspielen.",
+      "reached": "Erreicht am {date}",
+      "cardTitle": "{years, select, 1 {Ein Jahr} 2 {Zwei Jahre} 3 {Drei Jahre} 4 {Vier Jahre} other {Fünf Jahre}}. {name}.",
+      "cardBody": "{days} Tage am Stück. Und weiter: heute {streak} Tage.",
+      "replay": "Wiederholen"
+    },
     "swapOffer": {
       "acceptSwap": "Tausch annehmen",
       "cancelOffer": "Angebot zurückziehen",
@@ -3152,6 +3174,30 @@
     },
     "upgradeBanner": {
       "upgrade": "Upgrade"
+    },
+    "userBadges": {
+      "chitEyebrow": "CHIT verdient",
+      "chitLabel": "Über {band} CHIT verdient",
+      "chitLong": "{band} CHIT",
+      "chitTitle": "Über {band} CHIT",
+      "diamond": "Diamond",
+      "diamondEyebrow": "Diamond",
+      "diamondMember": "Diamond-Mitglied",
+      "lifetime": "Lifetime",
+      "lifetimeDiamond": "Lifetime Diamond",
+      "lifetimeMember": "Lifetime-Diamond-Mitglied",
+      "streakEyebrow": "Serie",
+      "streakLabel": "{days} Tage Serie",
+      "streakLong": "{days}-Tage-Serie",
+      "streakYearsEyebrow": "{name} · {years, plural, one {# Jahr} other {# Jahre}}",
+      "streakYearsLabel": "{days} Tage Serie ({years, plural, one {# Jahr} other {# Jahre}})",
+      "years": {
+        "amethyst": "Amethyst",
+        "rose": "Rosé",
+        "sunset": "Abendrot",
+        "aurora": "Polarlicht",
+        "prism": "Prisma"
+      }
     },
     "userDialog": {
       "about": "Info",
@@ -3695,6 +3741,21 @@
     },
     "textInput": {
       "paste": "Einfügen"
+    },
+    "yearCelebration": {
+      "label": "{years, select, 1 {Ein Jahr} 2 {Zwei Jahre} 3 {Drei Jahre} 4 {Vier Jahre} other {Fünf Jahre}} Serie: {name}",
+      "title": "{years, select, 1 {Ein Jahr} 2 {Zwei Jahre} 3 {Drei Jahre} 4 {Vier Jahre} other {Fünf Jahre}}. {name}.",
+      "daysInARow": "{days} Tage am Stück",
+      "body": "Dein Serien-Abzeichen hat eine neue Flamme, und eine Woche lang funkelt sie in jedem Chat neben deinem Namen.",
+      "next": "Als Nächstes: {name} in {days} Tagen",
+      "keepsPrism": "Ab jetzt bleibt jedes Jahr {name}",
+      "replay": "Wiederholen",
+      "keepGoing": "Weiter so",
+      "hold": "Halten zum Zünden",
+      "letGo": "Loslassen",
+      "noneMissed": "365 Tage · keinen verpasst",
+      "daysInsured": "365 Tage · {count, plural, one {# Tag} other {# Tage}} durch die Versicherung gerettet",
+      "chitThisYear": "+{amount} CHIT in diesem Jahr"
     }
   }
 }
