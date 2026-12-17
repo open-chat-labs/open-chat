@@ -56,7 +56,7 @@
   const tierYears = (n: number) => (n === 5 ? t('ui.streakYearsDialog.yearsPlus', { count: 5 }) : t('ui.streakYearsDialog.years', { count: n }));
 </script>
 
-<DialogShell title="ui.streakYearsDialog.title" width={560} {onBack} {backLabel} {onClose}>
+<DialogShell title="ui.streakYearsDialog.title" width={560} height="auto" {onBack} {backLabel} {onClose}>
   <div class="body">
     <span class="lede">{t('ui.streakYearsDialog.lede')}</span>
 
@@ -324,7 +324,7 @@
   }
 
   .tier-years {
-    font: var(--weight-semibold) text-size(9.5) / 1 var(--font-mono);
+    font: var(--weight-semibold) text-size(9.5px) / 1 var(--font-mono);
     letter-spacing: 0.08em;
     color: var(--ink-4);
     text-transform: uppercase;
@@ -335,7 +335,7 @@
   }
 
   .tier-status {
-    font: var(--weight-medium) text-size(11) / 1.3 var(--font-sans);
+    font: var(--weight-medium) text-size(11px) / 1.3 var(--font-sans);
   }
 
   .foot {
@@ -394,19 +394,19 @@
   }
 
   .card-reached {
-    font: var(--weight-semibold) text-size(10) / 1 var(--font-mono);
+    font: var(--weight-semibold) text-size(10px) / 1 var(--font-mono);
     letter-spacing: 0.1em;
     text-transform: uppercase;
   }
 
   .card-title {
-    font: 800 text-size(24) / 1.15 var(--font-sans);
+    font: 800 text-size(24px) / 1.15 var(--font-sans);
     letter-spacing: -0.01em;
     color: var(--ink);
   }
 
   .card-body {
-    font: var(--weight-regular) text-size(13.5) / 1.5 var(--font-sans);
+    font: var(--weight-regular) text-size(13.5px) / 1.5 var(--font-sans);
     color: var(--ink-2);
     text-wrap: pretty;
   }
@@ -429,7 +429,7 @@
     border-radius: 12px;
     background: var(--overlay-2);
     color: var(--ink);
-    font: var(--weight-semibold) text-size(13.5) / 1 var(--font-sans);
+    font: var(--weight-semibold) text-size(13.5px) / 1 var(--font-sans);
     cursor: pointer;
 
     &.primary {

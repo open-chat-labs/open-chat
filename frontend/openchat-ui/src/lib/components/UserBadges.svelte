@@ -231,16 +231,16 @@
   }
 
   .chip-text {
-    font: var(--weight-bold) text-size(11) / 1 var(--font-sans);
+    font: var(--weight-bold) text-size(11px) / 1 var(--font-sans);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 
     .md & {
-      font-size: text-size(12);
+      font-size: text-size(12px);
     }
 
     .xs & {
-      font-size: text-size(10);
+      font-size: text-size(10px);
     }
   }
 
@@ -294,13 +294,13 @@
   .eyebrow {
     align-self: flex-start;
     text-transform: uppercase;
-    font: var(--weight-semibold) text-size(9.5) / 1 var(--font-mono);
+    font: var(--weight-semibold) text-size(9.5px) / 1 var(--font-mono);
     letter-spacing: 0.08em;
     color: var(--ink-4);
   }
 
   .title {
-    font: var(--weight-bold) text-size(13.5) / 1.2 var(--font-sans);
+    font: var(--weight-bold) text-size(13.5px) / 1.2 var(--font-sans);
     color: var(--ink);
   }
 

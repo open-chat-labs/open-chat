@@ -203,7 +203,7 @@
     top: calc(100% + 14px);
     transform: translateX(-50%);
     white-space: nowrap;
-    font: var(--weight-bold) text-size(13) / 1 var(--font-sans);
+    font: var(--weight-bold) text-size(13px) / 1 var(--font-sans);
     color: #ececf1;
     letter-spacing: 0.02em;
     animation: yc-hint 1.6s ease-in-out infinite;
