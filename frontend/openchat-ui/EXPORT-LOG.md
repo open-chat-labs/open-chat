@@ -1988,3 +1988,11 @@
 - `GroupPanel`: passes its member rows through `keepSame`. No prop changes.
 - Used by the app: both chat lists, and both members lists.
 - Not in the design export: to take back to it.
+
+## 2026-12-17 — User badges, Streak years and the year celebration, by hand
+- `UserBadges`, new (library): a user's Diamond, streak and CHIT-earned badges next to their name, as overlapping medallions with a popover (hover, focus or tap) or as chips (`size` md spells them out). The rules (which badges show, each year's colours, ring, flame and progress) are `lib/userBadges.ts`, with `streakTimeline` for when each year is reached; specced.
+- `StreakYearsDialog`, new (features): your streak year by year (the current year's medallion, the next year, a bar through this one, five tiers), an earned year's card with Replay (`onReplayYear`).
+- `YearCelebration`, new (library): a streak year's celebration over the app (`contained` for a device frame). The engine is `lib/yearCelebration.ts`, ported from the prototype's script as it stands; the host mounts it with `pointer-events:none` and marks what rumbles with `data-yc-shake`.
+- Icons: `diamond-lifetime`, `flame-core` and `flame-solid` (filled, in `ICON_ATTRS`); `icons.css` and the manifest's count updated.
+- Strings: `ui.userBadges.*`, `ui.streakYearsDialog.*`, `ui.yearCelebration.*` in every locale.
+- Not yet: demos on the docs page; the app's own badge, CHIT and Streak years wiring (the prototype in `frontend/openchat-prototype` uses them).

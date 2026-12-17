@@ -3041,6 +3041,25 @@
       "title": "Assurance de série",
       "usedSoFar": "{days} utilisés jusqu'ici"
     },
+    "streakYearsDialog": {
+      "title": "Années de série",
+      "lede": "Une nouvelle flamme pour chaque année d’affilée",
+      "nextLabel": "Prochaine :",
+      "nextYear": "Prochaine : année {year} · dans {days, plural, one {# jour} other {# jours}}",
+      "inDays": "dans {days, plural, one {# jour} other {# jours}}",
+      "inDaysCap": "Dans {days, plural, one {# jour} other {# jours}}",
+      "barLabel": "{percent} % de cette année",
+      "years": "{count, plural, one {# an} other {# ans}}",
+      "yearsPlus": "{count} ans +",
+      "now": "Maintenant · {date}",
+      "tierEarned": "{name}, atteinte le {date}. Ouvrir sa carte",
+      "tierLocked": "{name}, verrouillée",
+      "foot": "Chaque année atteinte débloque sa flamme et sa célébration. Touchez une année atteinte pour revoir sa carte et la rejouer.",
+      "reached": "Atteinte le {date}",
+      "cardTitle": "{years, select, 1 {Un an} 2 {Deux ans} 3 {Trois ans} 4 {Quatre ans} other {Cinq ans}}. {name}.",
+      "cardBody": "{days} jours d’affilée. Et ça continue : {streak} jours aujourd’hui.",
+      "replay": "Rejouer"
+    },
     "swapOffer": {
       "acceptSwap": "Accepter l'échange",
       "cancelOffer": "Annuler l'offre",
@@ -3152,6 +3171,30 @@
     },
     "upgradeBanner": {
       "upgrade": "Passer à Diamond"
+    },
+    "userBadges": {
+      "chitEyebrow": "CHIT gagnés",
+      "chitLabel": "Plus de {band} CHIT gagnés",
+      "chitLong": "{band} CHIT",
+      "chitTitle": "Plus de {band} CHIT",
+      "diamond": "Diamond",
+      "diamondEyebrow": "Diamond",
+      "diamondMember": "Membre Diamond",
+      "lifetime": "À vie",
+      "lifetimeDiamond": "Diamond à vie",
+      "lifetimeMember": "Membre Diamond à vie",
+      "streakEyebrow": "Série",
+      "streakLabel": "Série de {days} jours",
+      "streakLong": "Série de {days} jours",
+      "streakYearsEyebrow": "{name} · {years, plural, one {# an} other {# ans}}",
+      "streakYearsLabel": "Série de {days} jours ({years, plural, one {# an} other {# ans}})",
+      "years": {
+        "amethyst": "Améthyste",
+        "rose": "Rose",
+        "sunset": "Couchant",
+        "aurora": "Aurore",
+        "prism": "Prisme"
+      }
     },
     "userDialog": {
       "about": "À propos",
@@ -3695,6 +3738,21 @@
     },
     "textInput": {
       "paste": "Coller"
+    },
+    "yearCelebration": {
+      "label": "Série de {years, select, 1 {un an} 2 {deux ans} 3 {trois ans} 4 {quatre ans} other {cinq ans}} : {name}",
+      "title": "{years, select, 1 {Un an} 2 {Deux ans} 3 {Trois ans} 4 {Quatre ans} other {Cinq ans}}. {name}.",
+      "daysInARow": "{days} jours d’affilée",
+      "body": "Votre badge de série a une nouvelle flamme, et pendant une semaine elle scintille à côté de votre nom dans chaque chat.",
+      "next": "Prochaine : {name} dans {days} jours",
+      "keepsPrism": "Désormais, chaque année reste {name}",
+      "replay": "Rejouer",
+      "keepGoing": "Continuer",
+      "hold": "Maintenir pour allumer",
+      "letGo": "Relâchez",
+      "noneMissed": "365 jours · aucun manqué",
+      "daysInsured": "365 jours · {count, plural, one {# jour sauvé} other {# jours sauvés}} par l’assurance",
+      "chitThisYear": "+{amount} CHIT cette année"
     }
   }
 }

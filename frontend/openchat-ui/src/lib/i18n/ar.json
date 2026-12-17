@@ -3041,6 +3041,25 @@
       "title": "تأمين السلسلة",
       "usedSoFar": "{days} مستخدمة حتى الآن"
     },
+    "streakYearsDialog": {
+      "title": "سنوات السلسلة",
+      "lede": "شعلة جديدة لكل سنة متتالية",
+      "nextLabel": "التالي:",
+      "nextYear": "التالي: السنة {year} · بعد {days, plural, zero {# يوم} one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
+      "inDays": "بعد {days, plural, zero {# يوم} one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
+      "inDaysCap": "بعد {days, plural, zero {# يوم} one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
+      "barLabel": "{percent}% من هذه السنة",
+      "years": "{count, plural, zero {# سنة} one {سنة واحدة} two {سنتان} few {# سنوات} many {# سنة} other {# سنة}}",
+      "yearsPlus": "{count} سنوات +",
+      "now": "الآن · {date}",
+      "tierEarned": "{name}، تحقق في {date}. افتح بطاقته",
+      "tierLocked": "{name}، مقفل",
+      "foot": "كل سنة تبلغها تفتح شعلتها واحتفالها. اضغط على سنة بلغتها لترى بطاقتها مجددًا وتعيد تشغيلها.",
+      "reached": "تحقق في {date}",
+      "cardTitle": "{years, select, 1 {سنة واحدة} 2 {سنتان} 3 {ثلاث سنوات} 4 {أربع سنوات} other {خمس سنوات}}. {name}.",
+      "cardBody": "{days} يوم متتالٍ. وما زلت مستمرًا: {streak} يوم اليوم.",
+      "replay": "إعادة"
+    },
     "swapOffer": {
       "acceptSwap": "قبول المبادلة",
       "cancelOffer": "إلغاء العرض",
@@ -3152,6 +3171,30 @@
     },
     "upgradeBanner": {
       "upgrade": "ترقية"
+    },
+    "userBadges": {
+      "chitEyebrow": "CHIT المكتسبة",
+      "chitLabel": "اكتسب أكثر من {band} CHIT",
+      "chitLong": "{band} CHIT",
+      "chitTitle": "أكثر من {band} CHIT",
+      "diamond": "Diamond",
+      "diamondEyebrow": "Diamond",
+      "diamondMember": "عضو Diamond",
+      "lifetime": "مدى الحياة",
+      "lifetimeDiamond": "Diamond مدى الحياة",
+      "lifetimeMember": "عضو Diamond مدى الحياة",
+      "streakEyebrow": "السلسلة",
+      "streakLabel": "سلسلة {days} يوم",
+      "streakLong": "سلسلة {days} يوم",
+      "streakYearsEyebrow": "{name} · {years, plural, zero {# سنة} one {سنة واحدة} two {سنتان} few {# سنوات} many {# سنة} other {# سنة}}",
+      "streakYearsLabel": "سلسلة {days} يوم ({years, plural, zero {# سنة} one {سنة واحدة} two {سنتان} few {# سنوات} many {# سنة} other {# سنة}})",
+      "years": {
+        "amethyst": "الجمشت",
+        "rose": "الوردي",
+        "sunset": "الغروب",
+        "aurora": "الشفق",
+        "prism": "المنشور"
+      }
     },
     "userDialog": {
       "about": "نبذة",
@@ -3695,6 +3738,21 @@
     },
     "textInput": {
       "paste": "لصق"
+    },
+    "yearCelebration": {
+      "label": "سلسلة {years, select, 1 {سنة واحدة} 2 {سنتان} 3 {ثلاث سنوات} 4 {أربع سنوات} other {خمس سنوات}}: {name}",
+      "title": "{years, select, 1 {سنة واحدة} 2 {سنتان} 3 {ثلاث سنوات} 4 {أربع سنوات} other {خمس سنوات}}. {name}.",
+      "daysInARow": "{days} يوم متتالٍ",
+      "body": "لشارة سلسلتك شعلة جديدة، وطوال الأسبوع القادم تتلألأ بجانب اسمك في كل محادثة.",
+      "next": "التالي: {name} بعد {days} يوم",
+      "keepsPrism": "من الآن تبقى كل سنة {name}",
+      "replay": "إعادة",
+      "keepGoing": "واصل",
+      "hold": "اضغط مطولًا للإشعال",
+      "letGo": "أفلت",
+      "noneMissed": "365 يومًا · لم يفت أي يوم",
+      "daysInsured": "365 يومًا · {count, plural, zero {# يوم} one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}} أنقذها التأمين",
+      "chitThisYear": "+{amount} CHIT هذه السنة"
     }
   }
 }

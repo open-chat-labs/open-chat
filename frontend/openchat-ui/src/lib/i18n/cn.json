@@ -3041,6 +3041,25 @@
       "title": "连续天数保险",
       "usedSoFar": "目前已使用 {days}"
     },
+    "streakYearsDialog": {
+      "title": "连续年份",
+      "lede": "每连续一年，点亮一团新火焰",
+      "nextLabel": "下一个：",
+      "nextYear": "下一个：第 {year} 年 · {days, plural, other {# 天}}后",
+      "inDays": "{days, plural, other {# 天}}后",
+      "inDaysCap": "{days, plural, other {# 天}}后",
+      "barLabel": "今年已完成 {percent}%",
+      "years": "{count, plural, other {# 年}}",
+      "yearsPlus": "{count} 年以上",
+      "now": "当前 · {date}",
+      "tierEarned": "{name}，于 {date} 达成。打开卡片",
+      "tierLocked": "{name}，未解锁",
+      "foot": "每达成一年，就会解锁它的火焰和庆祝动画。轻点已达成的年份，可再次查看卡片并重播。",
+      "reached": "于 {date} 达成",
+      "cardTitle": "{years, select, 1 {一年} 2 {两年} 3 {三年} 4 {四年} other {五年}}。{name}。",
+      "cardBody": "连续 {days} 天。仍在继续：今天已 {streak} 天。",
+      "replay": "重播"
+    },
     "swapOffer": {
       "acceptSwap": "接受兑换",
       "cancelOffer": "取消报价",
@@ -3152,6 +3171,30 @@
     },
     "upgradeBanner": {
       "upgrade": "升级"
+    },
+    "userBadges": {
+      "chitEyebrow": "已赚取 CHIT",
+      "chitLabel": "已赚取超过 {band} CHIT",
+      "chitLong": "{band} CHIT",
+      "chitTitle": "超过 {band} CHIT",
+      "diamond": "Diamond",
+      "diamondEyebrow": "Diamond",
+      "diamondMember": "Diamond 会员",
+      "lifetime": "终身",
+      "lifetimeDiamond": "终身 Diamond",
+      "lifetimeMember": "终身 Diamond 会员",
+      "streakEyebrow": "连续",
+      "streakLabel": "连续 {days} 天",
+      "streakLong": "连续 {days} 天",
+      "streakYearsEyebrow": "{name} · {years, plural, other {# 年}}",
+      "streakYearsLabel": "连续 {days} 天（{years, plural, other {# 年}}）",
+      "years": {
+        "amethyst": "紫晶",
+        "rose": "玫瑰",
+        "sunset": "晚霞",
+        "aurora": "极光",
+        "prism": "棱镜"
+      }
     },
     "userDialog": {
       "about": "关于",
@@ -3695,6 +3738,21 @@
     },
     "textInput": {
       "paste": "粘贴"
+    },
+    "yearCelebration": {
+      "label": "连续{years, select, 1 {一年} 2 {两年} 3 {三年} 4 {四年} other {五年}}：{name}",
+      "title": "{years, select, 1 {一年} 2 {两年} 3 {三年} 4 {四年} other {五年}}。{name}。",
+      "daysInARow": "连续 {days} 天",
+      "body": "你的连续徽章有了新的火焰，接下来一周，它会在每个聊天中你的名字旁闪耀。",
+      "next": "下一个：{days} 天后的{name}",
+      "keepsPrism": "从此每一年都是{name}",
+      "replay": "重播",
+      "keepGoing": "继续加油",
+      "hold": "按住点燃",
+      "letGo": "松开",
+      "noneMissed": "365 天 · 一天未落",
+      "daysInsured": "365 天 · 保险挽回了 {count, plural, other {# 天}}",
+      "chitThisYear": "今年 +{amount} CHIT"
     }
   }
 }

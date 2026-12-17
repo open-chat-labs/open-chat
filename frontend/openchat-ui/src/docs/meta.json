@@ -8024,6 +8024,96 @@
     "group": "library"
   },
   {
+    "name": "UserBadges",
+    "source": "lib/UserBadges.dc.html",
+    "hash": "",
+    "description": "A user's badges (Diamond, streak, CHIT earned) next to their name: overlapping medallions with a popover, or chips.",
+    "preview": {
+      "width": 200,
+      "height": 60
+    },
+    "group": "library",
+    "props": [
+      {
+        "name": "diamond",
+        "type": "'' | 'active' | 'lifetime'",
+        "default": "lifetime",
+        "editor": "enum",
+        "options": [
+          "",
+          "active",
+          "lifetime"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "''",
+        "doc": "Diamond membership: '' for none (or lapsed)."
+      },
+      {
+        "name": "streak",
+        "type": "number",
+        "default": 812,
+        "editor": "int",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "0",
+        "doc": "Streak in days; shows from 3."
+      },
+      {
+        "name": "chit",
+        "type": "number",
+        "default": 262000,
+        "editor": "int",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "0",
+        "doc": "CHIT earned all time; shows from 10k."
+      },
+      {
+        "name": "variant",
+        "type": "'medallions' | 'chips'",
+        "default": "medallions",
+        "editor": "enum",
+        "options": [
+          "medallions",
+          "chips"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "'medallions'",
+        "doc": "Medallions for tight spots (rows, sender names), chips where there is room."
+      },
+      {
+        "name": "size",
+        "type": "'xs' | 'sm' | 'md'",
+        "default": "sm",
+        "editor": "enum",
+        "options": [
+          "xs",
+          "sm",
+          "md"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "'sm'",
+        "doc": "md spells each chip out."
+      },
+      {
+        "name": "mine",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The current user's own badges (for the year celebration to find)."
+      }
+    ]
+  },
+  {
     "name": "UnreadDivider",
     "source": "lib/UnreadDivider.dc.html",
     "hash": "d4f40e6e",
@@ -11462,6 +11552,91 @@
       }
     ],
     "group": "library"
+  },
+  {
+    "name": "YearCelebration",
+    "source": "lib/YearCelebration.dc.html",
+    "hash": "",
+    "description": "A streak year's celebration over the app: the year's days, an ember to hold and ignite, the burst, the year card.",
+    "preview": {
+      "width": 900,
+      "height": 600
+    },
+    "group": "library",
+    "props": [
+      {
+        "name": "tier",
+        "type": "1 | 2 | 3 | 4 | 5",
+        "default": 2,
+        "editor": "enum",
+        "options": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "The year: 1 Amethyst … 5 Prism."
+      },
+      {
+        "name": "streak",
+        "type": "number",
+        "default": 812,
+        "editor": "int",
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "The current streak, in days."
+      },
+      {
+        "name": "contained",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Fill the nearest positioned ancestor instead of the window (a device frame)."
+      },
+      {
+        "name": "insuredDays",
+        "type": "number[]",
+        "default": [],
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Days of that year the streak insurance covered (0-based), outlined in the grid."
+      },
+      {
+        "name": "chit",
+        "type": "number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "CHIT earned in that year; the line is left out without it."
+      },
+      {
+        "name": "onClose",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Once the celebration has closed and its last particle has gone."
+      }
+    ]
   },
   {
     "name": "ConversationHeader",
@@ -22067,6 +22242,85 @@
       }
     ],
     "group": "features"
+  },
+  {
+    "name": "StreakYearsDialog",
+    "source": "lib/StreakYearsDialog.dc.html",
+    "hash": "",
+    "description": "Your streak year by year: the current year, the next, five tiers; an earned year opens its card with Replay.",
+    "preview": {
+      "width": 640,
+      "height": 620
+    },
+    "group": "features",
+    "props": [
+      {
+        "name": "streak",
+        "type": "number",
+        "default": 812,
+        "editor": "int",
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "The streak, in days."
+      },
+      {
+        "name": "today",
+        "type": "Date",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Today, for the dates (defaults to now)."
+      },
+      {
+        "name": "onBack",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Opened from another dialog: a back arrow to it."
+      },
+      {
+        "name": "backLabel",
+        "type": "string",
+        "default": "ui.chitDialog.backToChit",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Resource key (or literal text) for the back arrow."
+      },
+      {
+        "name": "onClose",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
+        "name": "onReplayYear",
+        "type": "(tier: 1 | 2 | 3 | 4 | 5) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Replay a year's celebration (from its card). Without it the card has no Replay."
+      }
+    ]
   },
   {
     "name": "SwapOffer",

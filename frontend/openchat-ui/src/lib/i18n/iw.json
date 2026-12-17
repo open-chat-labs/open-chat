@@ -3041,6 +3041,25 @@
       "title": "ביטוח רצף",
       "usedSoFar": "{days} נוצלו עד עכשיו"
     },
+    "streakYearsDialog": {
+      "title": "שנות רצף",
+      "lede": "להבה חדשה על כל שנה ברצף",
+      "nextLabel": "הבא:",
+      "nextYear": "הבא: שנה {year} · בעוד {days, plural, one {יום אחד} two {יומיים} other {# ימים}}",
+      "inDays": "בעוד {days, plural, one {יום אחד} two {יומיים} other {# ימים}}",
+      "inDaysCap": "בעוד {days, plural, one {יום אחד} two {יומיים} other {# ימים}}",
+      "barLabel": "{percent}% מהשנה הזו",
+      "years": "{count, plural, one {שנה אחת} two {שנתיים} other {# שנים}}",
+      "yearsPlus": "{count} שנים +",
+      "now": "עכשיו · {date}",
+      "tierEarned": "{name}, הושג ב-{date}. פתח את הכרטיס",
+      "tierLocked": "{name}, נעול",
+      "foot": "כל שנה שמגיעים אליה פותחת את הלהבה והחגיגה שלה. הקש על שנה שהושגה כדי לראות שוב את הכרטיס שלה ולהפעיל אותה מחדש.",
+      "reached": "הושג ב-{date}",
+      "cardTitle": "{years, select, 1 {שנה אחת} 2 {שנתיים} 3 {שלוש שנים} 4 {ארבע שנים} other {חמש שנים}}. {name}.",
+      "cardBody": "{days} ימים ברצף. וממשיכים: {streak} ימים היום.",
+      "replay": "הפעל שוב"
+    },
     "swapOffer": {
       "acceptSwap": "קבלת ההחלפה",
       "cancelOffer": "ביטול ההצעה",
@@ -3152,6 +3171,30 @@
     },
     "upgradeBanner": {
       "upgrade": "שדרוג"
+    },
+    "userBadges": {
+      "chitEyebrow": "CHIT שנצברו",
+      "chitLabel": "נצברו יותר מ-{band} CHIT",
+      "chitLong": "{band} CHIT",
+      "chitTitle": "יותר מ-{band} CHIT",
+      "diamond": "Diamond",
+      "diamondEyebrow": "Diamond",
+      "diamondMember": "חבר Diamond",
+      "lifetime": "לכל החיים",
+      "lifetimeDiamond": "Diamond לכל החיים",
+      "lifetimeMember": "חבר Diamond לכל החיים",
+      "streakEyebrow": "רצף",
+      "streakLabel": "רצף של {days} ימים",
+      "streakLong": "רצף של {days} ימים",
+      "streakYearsEyebrow": "{name} · {years, plural, one {שנה אחת} two {שנתיים} other {# שנים}}",
+      "streakYearsLabel": "רצף של {days} ימים ({years, plural, one {שנה אחת} two {שנתיים} other {# שנים}})",
+      "years": {
+        "amethyst": "אמטיסט",
+        "rose": "ורוד",
+        "sunset": "שקיעה",
+        "aurora": "זוהר",
+        "prism": "פריזמה"
+      }
     },
     "userDialog": {
       "about": "אודות",
@@ -3695,6 +3738,21 @@
     },
     "textInput": {
       "paste": "הדבקה"
+    },
+    "yearCelebration": {
+      "label": "רצף של {years, select, 1 {שנה אחת} 2 {שנתיים} 3 {שלוש שנים} 4 {ארבע שנים} other {חמש שנים}}: {name}",
+      "title": "{years, select, 1 {שנה אחת} 2 {שנתיים} 3 {שלוש שנים} 4 {ארבע שנים} other {חמש שנים}}. {name}.",
+      "daysInARow": "{days} ימים ברצף",
+      "body": "לתג הרצף שלך יש להבה חדשה, ובשבוע הקרוב היא מנצנצת ליד השם שלך בכל צ׳אט.",
+      "next": "הבא: {name} בעוד {days} ימים",
+      "keepsPrism": "מכאן והלאה כל שנה נשארת {name}",
+      "replay": "הפעל שוב",
+      "keepGoing": "ממשיכים",
+      "hold": "החזק כדי להצית",
+      "letGo": "שחרר",
+      "noneMissed": "365 ימים · אף יום לא הוחמץ",
+      "daysInsured": "365 ימים · {count, plural, one {יום אחד ניצל} two {יומיים ניצלו} other {# ימים ניצלו}} בזכות הביטוח",
+      "chitThisYear": "+{amount} CHIT השנה"
     }
   }
 }

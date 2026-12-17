@@ -3041,6 +3041,25 @@
       "title": "連続記録の保険",
       "usedSoFar": "これまでに {days}使用"
     },
+    "streakYearsDialog": {
+      "title": "連続記録の年",
+      "lede": "1年続くごとに新しい炎",
+      "nextLabel": "次：",
+      "nextYear": "次：{year}年目 · あと{days, plural, other {# 日}}",
+      "inDays": "あと{days, plural, other {# 日}}",
+      "inDaysCap": "あと{days, plural, other {# 日}}",
+      "barLabel": "今年の {percent}% を達成",
+      "years": "{count, plural, other {# 年}}",
+      "yearsPlus": "{count}年以上",
+      "now": "現在 · {date}",
+      "tierEarned": "{name}、{date} に達成。カードを開く",
+      "tierLocked": "{name}、未解除",
+      "foot": "達成した年ごとに、その炎とお祝いが解除されます。達成した年をタップすると、カードをもう一度見て再生できます。",
+      "reached": "{date} に達成",
+      "cardTitle": "{years, select, 1 {1年} 2 {2年} 3 {3年} 4 {4年} other {5年}}。{name}。",
+      "cardBody": "{days}日連続。まだ続いています：今日で{streak}日。",
+      "replay": "もう一度"
+    },
     "swapOffer": {
       "acceptSwap": "スワップを受け入れる",
       "cancelOffer": "オファーを取り消す",
@@ -3152,6 +3171,30 @@
     },
     "upgradeBanner": {
       "upgrade": "アップグレード"
+    },
+    "userBadges": {
+      "chitEyebrow": "獲得した CHIT",
+      "chitLabel": "{band} CHIT 以上を獲得",
+      "chitLong": "{band} CHIT",
+      "chitTitle": "{band} CHIT 以上",
+      "diamond": "Diamond",
+      "diamondEyebrow": "Diamond",
+      "diamondMember": "Diamond メンバー",
+      "lifetime": "永久",
+      "lifetimeDiamond": "永久 Diamond",
+      "lifetimeMember": "永久 Diamond メンバー",
+      "streakEyebrow": "連続記録",
+      "streakLabel": "{days}日連続",
+      "streakLong": "{days}日連続",
+      "streakYearsEyebrow": "{name} · {years, plural, other {# 年}}",
+      "streakYearsLabel": "{days}日連続（{years, plural, other {# 年}}）",
+      "years": {
+        "amethyst": "アメジスト",
+        "rose": "ローズ",
+        "sunset": "サンセット",
+        "aurora": "オーロラ",
+        "prism": "プリズム"
+      }
     },
     "userDialog": {
       "about": "概要",
@@ -3695,6 +3738,21 @@
     },
     "textInput": {
       "paste": "貼り付け"
+    },
+    "yearCelebration": {
+      "label": "{years, select, 1 {1年} 2 {2年} 3 {3年} 4 {4年} other {5年}}連続：{name}",
+      "title": "{years, select, 1 {1年} 2 {2年} 3 {3年} 4 {4年} other {5年}}。{name}。",
+      "daysInARow": "{days}日連続",
+      "body": "連続記録バッジに新しい炎が加わりました。これから1週間、すべてのチャットであなたの名前の横で輝きます。",
+      "next": "次：{days}日後に{name}",
+      "keepsPrism": "これからは毎年{name}のまま",
+      "replay": "もう一度",
+      "keepGoing": "続けよう",
+      "hold": "長押しで点火",
+      "letGo": "指を離す",
+      "noneMissed": "365日 · 1日も欠かさず",
+      "daysInsured": "365日 · 保険で{count, plural, other {#日}}救済",
+      "chitThisYear": "今年 +{amount} CHIT"
     }
   }
 }
