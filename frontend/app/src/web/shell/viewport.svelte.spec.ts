@@ -37,18 +37,18 @@ describe("the current shell layout", () => {
     test("doesn't re-run its readers on resizes between breakpoints", () => {
         resize(1300);
         const seen = watch();
-        for (const width of [1310, 1350, 1400, 1450, 1500]) resize(width);
+        for (const width of [1310, 1350, 1400, 1450, 1500, 1600, 1700]) resize(width);
         expect(seen.runs).toBe(1);
-        resize(1501);
+        resize(1876);
         expect(seen.runs).toBe(2);
     });
 
     test("before the shell reports a width, takes the page's, at least the shell's minimum", () => {
         const width = vi.spyOn(document.documentElement, "clientWidth", "get");
-        width.mockReturnValue(1550);
+        width.mockReturnValue(1290);
         expect(currentShellLayout().right).toBe("dock");
         // a scrollbar narrows the page, and the shell, below the docking width
-        width.mockReturnValue(1490);
+        width.mockReturnValue(1275);
         expect(currentShellLayout().right).toBe("modal");
         // the shell is never narrower than its minimum, so never one column
         width.mockReturnValue(600);

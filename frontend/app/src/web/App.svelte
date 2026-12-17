@@ -25,8 +25,8 @@
     import { installConsoleHooks } from "@src/logic/moderation/consoleHooks";
     import { botState, fontScaleStore, identityStateStore, OpenChat } from "@client";
     import { warmRichTextEditor } from "@src/core/richText/richTextEditorLoader";
-    import { textScaleOf } from "@src/logic/profile/appearance";
     import { onMount, setContext } from "svelte";
+    import { MediaQuery } from "svelte/reactivity";
     import { accentStore } from "@theme/accent";
     import { _, isLoading, json, locale } from "svelte-i18n";
     import { addUiMessages, uiTranslate } from "@i18n/openchatUi";
@@ -36,6 +36,7 @@
     import { createWebCall } from "./features/call/webCall";
     import type { CallSession } from "@src/logic/video/callSession.svelte";
     import LayoutSwitchBanner from "./shell/LayoutSwitchBanner.svelte";
+    import { FULL_SIZE_QUERY, webTextScale } from "./shell/textScale";
     import Toasts from "./shell/Toasts.svelte";
     import Router from "./router/Router.svelte";
 
@@ -80,12 +81,14 @@
     });
 
     // The library's --text-* sizes follow --text-scale: the font size setting (Profile's), as in
-    // the native tree, with no platform font scale of its own (the browser's zoom applies on top).
+    // the native tree, 5% smaller in a window narrower than 1680px (shell/textScale.ts; the
+    // browser's zoom applies on top). A number rather than a calc(), since the tooltip reads it.
     // On <html>, so dialogs and menus follow it too; removed when the tree goes (onMount).
+    const fullSizeText = new MediaQuery(FULL_SIZE_QUERY);
     $effect(() => {
         document.documentElement.style.setProperty(
             "--text-scale",
-            String(textScaleOf($fontScaleStore, 1)),
+            String(webTextScale($fontScaleStore, fullSizeText.current)),
         );
     });
 

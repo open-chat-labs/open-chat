@@ -34,7 +34,8 @@ component's props. Missing data is in issues labelled `needs-backend`.
 - **Theme and settings.**
   - The root already sets `data-mode` from `currentThemeMode`.
   - Accent: `accentStore` (`theme/accent.ts`), on `data-accent`.
-  - Font size: `fontScaleStore`, onto `--text-*` through `--text-scale` (`textScaleOf`, L4).
+  - Font size: `fontScaleStore`, onto `--text-*` through `--text-scale` (`textScaleOf`, L4), 5% smaller
+    in a window narrower than 1680px (`shell/textScale.ts`).
   - Toggles: `app/src/stores/settings.ts` (enterSend, lowBandwidth, hideTokenBalances,
     chatListFilterStore …).
   - Locale: `setLocale`.
