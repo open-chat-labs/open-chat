@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { addMessage, chatOf, threadFor, type ThreadItem } from './chats';
 import { COMMUNITIES } from './data';
+import { searchMatches } from './dialogs';
 
 describe('chatOf', () => {
   test('a title is one of your chats, by default the first', () => {
@@ -46,5 +47,15 @@ describe('addMessage', () => {
     const t = addMessage([{ side: 'received', name: 'Alice', messages: [] }], 'b', at);
     expect(t).toHaveLength(2);
     expect(t[1]).toMatchObject({ side: 'sent', name: 'You' });
+  });
+});
+
+describe('searchMatches', () => {
+  const thread = [{ messages: [{ text: 'Ship it' }, { text: 'no' }] }, {}, { messages: [{ text: 'shipping notes' }, { kind: 'voice' } as { text?: unknown }] }];
+
+  test("finds every message containing the query, any case, oldest first", () => {
+    expect(searchMatches(thread, 'SHIP')).toEqual([[0, 0], [2, 0]]);
+    expect(searchMatches(thread, '  ')).toEqual([]);
+    expect(searchMatches(thread, 'zzz')).toEqual([]);
   });
 });

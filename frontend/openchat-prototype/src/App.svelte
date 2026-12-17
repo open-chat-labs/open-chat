@@ -13,9 +13,11 @@
   } from '@openchat/ui/src/features/index';
   import ManageDialog from '@openchat/ui/src/features/components/ManageDialog.svelte';
   import type { MessageMenuPos } from '@openchat/ui/src/lib/components/MessageGroup.svelte';
-  import { demo } from './demo';
+  import type { Component } from 'svelte';
+  import { demo, demoData } from './demo';
   import { CHANNEL_PINS, CHAT_ROWS, COMMUNITIES, DEFAULT_PINS, DM_THREAD, GROUP_THREAD, IDENTITY, RAIL_ITEMS, USER_BADGES } from './data';
   import { addMessage, chatOf, threadFor, type ChatRef, type ThreadItem } from './chats';
+  import { DEMO_NAME, DIALOGS, FROM_CHIT, searchMatches, type DialogKey } from './dialogs';
   import { GRADIENTS, threadEntries, threadGroups, threadView, unreadThreads, withThreadLinks, type ThreadEntry, type ThreadState } from './threads';
 
   // ── theme ──
@@ -61,6 +63,8 @@
 
   function pickChat(id: string) {
     selected = community ? id.slice(id.indexOf('/') + 1) : id;
+    searchOpen = false;
+    searchQuery = '';
     menu = null;
     context = null;
   }
@@ -125,6 +129,37 @@
     void baseThread;
     void chat.id;
     queueMicrotask(() => log && (log.scrollTop = log.scrollHeight));
+  });
+
+  // ── search in this chat: the header's field, older / newer through the matches ──
+  let searchOpen = $state(false);
+  let searchQuery = $state('');
+  let searchAt = $state(0);
+  const matches = $derived(searchOpen ? searchMatches(baseThread as never, searchQuery) : []);
+  const match = $derived(matches.length ? matches[Math.min(searchAt, matches.length - 1)] : null);
+  function step(by: number) {
+    if (!matches.length) return;
+    searchAt = (Math.min(searchAt, matches.length - 1) + by + matches.length) % matches.length;
+  }
+  $effect(() => {
+    const m = match;
+    if (!m || !log) return;
+    queueMicrotask(() => log?.querySelector<HTMLElement>(`[data-gi="${m[0]}"]`)?.firstElementChild?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  });
+  const search = $derived({
+    open: searchOpen,
+    query: searchQuery,
+    status: !searchQuery.trim() ? { kind: 'idle' as const } : matches.length ? { kind: 'matches' as const, current: Math.min(searchAt, matches.length - 1) + 1, total: matches.length } : { kind: 'none' as const },
+    onInput: (q: string) => {
+      searchQuery = q;
+      searchAt = Math.max(0, searchMatches(baseThread as never, q).length - 1);
+    },
+    onOlder: () => step(-1),
+    onNewer: () => step(1),
+    onClose: () => {
+      searchOpen = false;
+      searchQuery = '';
+    },
   });
 
   // ── a message's menu: react, reply, reply in thread, forward, copy, pin, edit and delete your own ──
@@ -278,13 +313,41 @@
       { key: 'bots', label: 'Bots', icon: 'bots' },
     ] },
   ];
-  function onGroupDialog(kind: string) {
+  function onGroupDialog(kind: string, payload?: unknown) {
     if (kind === 'invite') manage = { current: 'invite' };
     else if (kind === 'settings') manage = { current: 'settings' };
+    else if (kind in DIALOGS) {
+      manage = null;
+      open(kind as DialogKey, undefined, (payload ?? undefined) as Record<string, unknown> | undefined);
+    }
   }
   const groupMembers = $derived(
     (demo<typeof GroupPanel>('GroupPanel').members ?? []).map((m) => ({ ...m, userBadges: badgesOf(m.title) })),
   );
+
+  // ── the other dialogs, on the library docs' demo data: from CHIT (they come back to it), the profile, the composer's
+  //    attach menu, a group's panel ──
+  let other = $state<{ key: DialogKey; back?: 'chit' | 'profile'; payload?: Record<string, unknown> } | null>(null);
+  function open(key: DialogKey, back?: 'chit' | 'profile', payload?: Record<string, unknown>) {
+    dialog = null;
+    other = { key, back, payload };
+  }
+  function otherProps(o: NonNullable<typeof other>): Record<string, unknown> {
+    const base: Record<string, unknown> = { ...demoData(DEMO_NAME[o.key]), onClose: () => (other = null), onCancel: () => (other = null) };
+    if (o.back) {
+      base.onBack = () => {
+        dialog = o.back!;
+        other = null;
+      };
+      base.backLabel = o.back === 'chit' ? 'ui.chitDialog.backToChit' : 'ui.common.back';
+    }
+    if (o.key === 'insurance' || o.key === 'history') Object.assign(base, { streak, balance });
+    if (o.key === 'user' && o.payload) Object.assign(base, { title: o.payload.title, handle: o.payload.handle, color: o.payload.color, userBadges: badgesOf(String(o.payload.title)) });
+    if (o.key === 'bot' && o.payload) Object.assign(base, { bot: { ...(base.bot as object), ...o.payload } });
+    if ((o.key === 'leave' || o.key === 'delete' || o.key === 'webhook' || o.key === 'newchannel' || o.key === 'convert') && chat) Object.assign(base, { groupName: chat.title, name: chat.title });
+    return base;
+  }
+  const Other = $derived(other ? (DIALOGS[other.key] as unknown as Component<Record<string, unknown>>) : null);
 
   // ── dialogs: CHIT → Streak years → a year's celebration; your profile ──
   let dialog = $state<'chit' | 'streakYears' | 'profile' | null>(null);
@@ -381,6 +444,7 @@
                 showThreads
                 threadCount={unreadThreads(entries, ts)}
                 threadsAction={() => (listMode = 'threads')}
+                onCreateGroup={() => open('createGroup')}
               />
             </div>
           {/if}
@@ -433,6 +497,8 @@
               openDetails={() => (panelOpen = true)}
               onCall={() => joinCall('video')}
               onVoiceCall={() => joinCall('voice')}
+              actionHandlers={{ search: () => (searchOpen = true) }}
+              {search}
             />
             {#if pinShown}
               <div class="pin-strip">
@@ -461,6 +527,7 @@
                     onLeave={() => (call = null)}
                   />
                 {:else}
+                  <div class="group-slot" data-gi={gi}>
                   <MessageGroup
                     side={item.side}
                     senderName={item.name}
@@ -471,13 +538,14 @@
                     messages={item.messages}
                     recentReactions={recent}
                     activeMenu={menu?.gi === gi ? menu.mi : undefined}
-                    marked={context?.at?.[0] === gi ? context.at[1] : menu?.gi === gi ? menu.mi : undefined}
+                    marked={match?.[0] === gi ? match[1] : context?.at?.[0] === gi ? context.at[1] : menu?.gi === gi ? menu.mi : undefined}
                     onMessageMenu={(mi, pos) => (menu = { gi, mi, pos })}
                     onReactPicker={(mi, pos) => (menu = { gi, mi, pos })}
                     onReact={(mi, emoji) => react(gi, mi, emoji)}
                     onReply={(mi) => (context = { key: `${gi}:${mi}`, mode: 'reply', name: item.side === 'sent' ? 'You' : item.name, quote: String(item.messages[mi]?.text ?? 'Message') })}
                     onEdit={(mi) => (context = { key: `${gi}:${mi}`, mode: 'edit', quote: String(item.messages[mi]?.text ?? ''), original: String(item.messages[mi]?.text ?? ''), at: [gi, mi] })}
                   />
+                  </div>
                 {/if}
               {/each}
             </div>
@@ -487,6 +555,9 @@
               onCancelContext={() => (context = null)}
               onSubmitEdit={submitEdit}
               onSend={(text) => send(text)}
+              onAttach={(kind) => {
+                if (kind in DIALOGS) open(kind as DialogKey);
+              }}
             />
           </section>
         {/if}
@@ -533,7 +604,7 @@
               pinned={pinList.map((p, i) => ({ messageId: String(i), date: p.date, time: p.time, author: p.author, color: p.color as never, text: p.text, code: p.code }))}
               viewRequest={panelView}
               onManage={(view) => (manage = { current: view === 'main' ? 'main' : view })}
-              onDialog={(kind) => onGroupDialog(kind)}
+              onDialog={(kind, payload) => onGroupDialog(kind, payload)}
               storageKey=""
             />
           {/key}
@@ -629,7 +700,7 @@
             embedded
             viewRequest={manage.current}
             onViewChange={(view) => manage && view !== manage.current && (manage = { current: view })}
-            onDialog={(kind) => onGroupDialog(kind)}
+            onDialog={(kind, payload) => onGroupDialog(kind, payload)}
             storageKey=""
           />
         {/key}
@@ -648,7 +719,7 @@
       achievements={{ total: 51, left: 12 }}
       streakYears
       onClaim={claim}
-      onAction={(k) => k === 'streakYears' && openStreakYears('chit')}
+      onAction={(k) => (k === 'streakYears' ? openStreakYears('chit') : FROM_CHIT[k] ? open(FROM_CHIT[k]!, 'chit') : undefined)}
       onClose={() => (dialog = null)}
     />
   {:else if dialog === 'streakYears'}
@@ -674,8 +745,17 @@
       isDiamond
       themePref={mode}
       accentPref={accent}
+      onDiamond={() => open('diamond', 'profile')}
+      onEarn={() => open('achievements', 'profile')}
+      onChitHistory={() => open('history', 'profile')}
       onClose={() => (dialog = null)}
     />
+  {/if}
+
+  {#if other && Other}
+    {#key other}
+      <Other {...otherProps(other)} />
+    {/key}
   {/if}
 
   {#if celebrate}
@@ -876,6 +956,10 @@
     flex-direction: column;
     gap: var(--space-18);
     padding: var(--space-10) var(--space-18) var(--space-16);
+  }
+
+  .group-slot {
+    display: contents;
   }
 
   .push {
