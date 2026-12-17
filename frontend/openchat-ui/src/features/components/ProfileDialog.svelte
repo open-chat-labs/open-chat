@@ -610,6 +610,8 @@
   const mixTop = $derived(Math.max(1, ...messageMix.map((x) => x.count)));
   const onlinePct = $derived(onlineMinutesPrev ? Math.round(((onlineMinutes - onlineMinutesPrev) / onlineMinutesPrev) * 1000) / 10 : 0);
   // neutral until it becomes a signal worth flagging
+  // the Profile section's Language row, first under Account
+  const languageRow = $derived(!!onLanguage && languages.length > 0);
   const reportTone = $derived(reported >= 25 ? 'var(--status-danger)' : reported >= 10 ? 'var(--status-warning)' : null);
 
   // ---- CHIT ----
@@ -1271,11 +1273,19 @@
 
           <span class="caps lead-caps">{t('ui.profileDialog.profile.account')}</span>
           <div class="list pull-up">
-            <div class="kv-row">
-              <span class="kv-label">{t('ui.profileDialog.profile.status')}</span>
-              <span class="status"><span class="online-dot"></span>{t('ui.profileDialog.profile.online')}</span>
-            </div>
-            <div class="kv-row ruled">
+            {#if languageRow && onLanguage}
+              <!-- TODO(design): the design has no language setting (it had a Status row here); a row like its neighbours, opening the searchable list -->
+              <LanguageSelect value={language ?? ''} languages={languages.map((l) => ({ code: l.code, label: l.name, flag: l.flag }))} onChange={onLanguage}>
+                {#snippet trigger({ flag, label, open })}
+                  <div class="kv-row editable" class:open>
+                    <span class="kv-label">{t('ui.profileDialog.profile.language')}</span>
+                    <span class="kv-plain language"><span class="language-flag" aria-hidden="true">{flag}</span>{label}</span>
+                    {@render glyph('chevron-down', 'kv-edit language-chevron')}
+                  </div>
+                {/snippet}
+              </LanguageSelect>
+            {/if}
+            <div class="kv-row" class:ruled={languageRow}>
               <span class="kv-label">{t('ui.profileDialog.profile.memberSince')}</span>
               <span class="kv-plain">{memberSince ?? (joinedProp === undefined ? '' : new Intl.DateTimeFormat(i18n.locale ?? 'en', { day: 'numeric', month: 'short', year: 'numeric' }).format(joinedProp))}</span>
             </div>
@@ -1284,18 +1294,6 @@
               <span class="kv-id">{userId}</span>
               <span class="copy"><CopyButton value={userId} label="ui.profileDialog.profile.copyUserId" size="md" onPress={onCopyUserId} /></span>
             </div>
-            {#if onLanguage && languages.length > 0}
-              <!-- TODO(design): the design has no language setting; a row like its neighbours, opening the searchable list -->
-              <LanguageSelect value={language ?? ''} languages={languages.map((l) => ({ code: l.code, label: l.name, flag: l.flag }))} onChange={onLanguage}>
-                {#snippet trigger({ flag, label, open })}
-                  <div class="kv-row editable ruled" class:open>
-                    <span class="kv-label">{t('ui.profileDialog.profile.language')}</span>
-                    <span class="kv-plain language"><span class="language-flag" aria-hidden="true">{flag}</span>{label}</span>
-                    {@render glyph('chevron-down', 'kv-edit language-chevron')}
-                  </div>
-                {/snippet}
-              </LanguageSelect>
-            {/if}
           </div>
         </div>
       {/if}
@@ -2665,22 +2663,6 @@
   .save.blocked {
     opacity: 0.4;
     pointer-events: none;
-  }
-
-  .status {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font: var(--weight-medium) text-size(13px) / 1 var(--font-sans);
-    color: var(--ink);
-  }
-
-  .online-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: var(--radius-pill);
-    background: var(--status-online);
   }
 
   .kv-plain {
