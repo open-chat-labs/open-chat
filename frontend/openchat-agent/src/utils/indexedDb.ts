@@ -12,6 +12,13 @@ export type IndexedDbStore<Schema extends DBSchema> = {
     indexes?: Record<IndexNames<Schema, StoreNames<Schema>>, string>;
 };
 
+// Whether a failed request or aborted transaction failed with IndexedDB's UnknownError, which
+// the spec leaves to transient failures such as a broken connection to the database
+function isUnknownError(target: EventTarget | null): boolean {
+    const error = target !== null && "error" in target ? target.error : undefined;
+    return error instanceof DOMException && error.name === "UnknownError";
+}
+
 export class IndexedDbConnectionManager<Schema extends DBSchema> {
     private readonly migrations: Map<
         number,
@@ -56,6 +63,19 @@ export class IndexedDbConnectionManager<Schema extends DBSchema> {
                         this.openDbPromise = undefined;
                     }
                 });
+                // Safari can break a connection without closing it, after iOS suspends the app:
+                // every request on it then fails with an UnknownError ("Attempt to get records
+                // from database without an in-progress transaction") until the page is reloaded.
+                // A failed request bubbles up to its database as "error", and the transaction it
+                // aborts as "abort", so on either the next request opens a new connection.
+                const reopenAfterUnknownError = (event: Event) => {
+                    if (this.openDbPromise !== promise || !isUnknownError(event.target)) return;
+                    console.warn("DB: reopening the connection after an UnknownError", this.name);
+                    this.openDbPromise = undefined;
+                    db.close();
+                };
+                db.addEventListener("error", reopenAfterUnknownError);
+                db.addEventListener("abort", reopenAfterUnknownError);
                 return db;
             });
             this.openDbPromise = promise;
