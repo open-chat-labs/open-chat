@@ -369,6 +369,21 @@ describe("shouldReportError", () => {
         }
     });
 
+    test("silences Chrome's IndexedDB failing to open the database (#27442)", () => {
+        const message = "Internal error opening database with version 161";
+        expect(shouldReportError({ name: "UnknownError", message })).toBe(false);
+        expect(shouldReportMessage("UnknownError", message)).toBe(false);
+    });
+
+    test("still reports an IndexedDB open asking for an older version than exists (#27442)", () => {
+        expect(
+            shouldReportError({
+                name: "VersionError",
+                message: "The requested version (160) is less than the existing version (161).",
+            }),
+        ).toBe(true);
+    });
+
     test("silences an external wallet approval the account can't fund (#32090)", () => {
         expect(
             shouldReportError(new Error('Approval failed: InsufficientFunds {"balance":"0"}')),
