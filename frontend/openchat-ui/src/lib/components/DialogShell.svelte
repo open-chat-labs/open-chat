@@ -17,6 +17,8 @@
   interface Props {
     /** Resource key (or literal text). */
     title: string;
+    /** Resource key (or literal text): a line under the title, in the header. */
+    subtitle?: string;
     /** Max width, px. */
     width?: number;
     height?: string;
@@ -31,7 +33,7 @@
     children?: Snippet;
   }
 
-  let { title, width = 440, height = 'min(560px,100%)', flush = false, z = 80, onBack, backLabel = 'ui.common.back', onClose, children }: Props = $props();
+  let { title, subtitle, width = 440, height = 'min(560px,100%)', flush = false, z = 80, onBack, backLabel = 'ui.common.back', onClose, children }: Props = $props();
   const t = useT();
 
   let box: HTMLDivElement;
@@ -102,9 +104,13 @@
     aria-modal="true"
     aria-label={t(title)}
   >
-    <div class="header" class:back={!!onBack}>
+    <div class="header" class:back={!!onBack} class:subtitled={!!subtitle}>
       {#if onBack}<div class="back-button"><IconButton label={backLabel} variant="ghost" icon="back" onClick={onBack}></IconButton></div>{/if}
-      <span class="title">{t(title)}</span>
+      {#if subtitle}
+        <span class="titles"><span class="title">{t(title)}</span><span class="subtitle">{t(subtitle)}</span></span>
+      {:else}
+        <span class="title">{t(title)}</span>
+      {/if}
       <div class="close"><IconButton label="ui.common.close" variant="ghost" icon="close" onClick={onClose}></IconButton></div>
     </div>
     <div class="body" class:flush>{@render children?.()}</div>
@@ -160,6 +166,17 @@
     &.back {
       padding-inline-start: var(--space-12);
     }
+
+    /* with a subtitle: the CHIT dialog's header (its padding, the arrow and close in from the edge), so a dialog
+       opened from it, or next to it, keeps its frame */
+    &.subtitled {
+      height: auto;
+      padding: var(--space-24) var(--space-22) var(--space-24) var(--space-32);
+
+      &.back {
+        padding-inline-start: var(--space-22);
+      }
+    }
   }
 
   .title {
@@ -169,6 +186,25 @@
     color: var(--ink);
     @include truncate;
     @include glyph-room;
+  }
+
+  .titles {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    .title {
+      flex: none;
+      line-height: 1.25;
+    }
+  }
+
+  .subtitle {
+    font: var(--weight-regular) var(--text-sm) / 1.3 var(--font-sans);
+    color: var(--ink-4);
+    @include truncate;
   }
 
   .close,

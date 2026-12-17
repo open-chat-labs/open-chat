@@ -4548,6 +4548,17 @@
         "doc": ""
       },
       {
+        "name": "subtitle",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Resource key (or literal text): a line under the title, in the header."
+      },
+      {
         "name": "width",
         "type": "number",
         "default": 440,

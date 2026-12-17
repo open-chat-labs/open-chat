@@ -56,9 +56,8 @@
   const tierYears = (n: number) => (n === 5 ? t('ui.streakYearsDialog.yearsPlus', { count: 5 }) : t('ui.streakYearsDialog.years', { count: n }));
 </script>
 
-<DialogShell title="ui.streakYearsDialog.title" width={560} height="auto" {onBack} {backLabel} {onClose}>
+<DialogShell title="ui.streakYearsDialog.title" subtitle="ui.streakYearsDialog.lede" width={560} height="auto" flush {onBack} {backLabel} {onClose}>
   <div class="body">
-    <span class="lede">{t('ui.streakYearsDialog.lede')}</span>
 
     <div class="hero">
       {#if year}
@@ -169,16 +168,13 @@
 <style lang="scss">
   @use '../../lib/styles/mixins' as *;
 
+  /* the CHIT dialog's body padding: Streak years opens from it */
   .body {
     display: flex;
     flex-direction: column;
     gap: var(--space-22);
-  }
-
-  .lede {
-    margin-top: calc(-1 * var(--space-10));
-    font: var(--weight-regular) var(--text-sm) / 1.3 var(--font-sans);
-    color: var(--ink-4);
+    padding: var(--space-26) var(--space-32) var(--space-32);
+    overflow-y: auto;
   }
 
   .glyph {
