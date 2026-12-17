@@ -48,6 +48,7 @@
     } from "@client";
     import Field from "@openchat/ui/src/lib/components/Field.svelte";
     import SegmentedTabs from "@openchat/ui/src/lib/components/SegmentedTabs.svelte";
+    import { keepSame } from "@openchat/ui/src/lib/keepSame";
     import AnchoredMenu from "@openchat/ui/src/native/AnchoredMenu.svelte";
     import NativeAlert from "@openchat/ui/src/native/NativeAlert.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
@@ -180,19 +181,23 @@
         isMe: boolean;
     };
 
+    // a row that comes out the same isn't rendered again
+    const keep = keepSame<Row>();
     const rows = $derived.by((): Row[] => {
         if (management === undefined) return [];
         return knownMembers($allUsersStore, management.members.values())
             .filter((m) => !context.removals.has(removalKey(m.userId)))
             .filter((m) => memberMatchesSearch(term, m))
-            .map((m) => ({
-                userId: m.userId,
-                role: m.role,
-                name: m.displayName ?? m.username,
-                username: m.username,
-                photoUrl: ownUserAvatarUrl(m),
-                isMe: m.userId === me,
-            }));
+            .map((m) =>
+                keep(m.userId, {
+                    userId: m.userId,
+                    role: m.role,
+                    name: m.displayName ?? m.username,
+                    username: m.username,
+                    photoUrl: ownUserAvatarUrl(m),
+                    isMe: m.userId === me,
+                }),
+            );
     });
     const sections = $derived(memberSections(rows, me));
 

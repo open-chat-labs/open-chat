@@ -42,6 +42,7 @@
     import { interpolateNewUi } from "@i18n/i18n";
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
     import ChatRow from "@openchat/ui/src/lib/components/ChatRow.svelte";
+    import { keepSame } from "@openchat/ui/src/lib/keepSame";
     import AnchoredMenu from "@openchat/ui/src/native/AnchoredMenu.svelte";
     import LongPressMenu from "@openchat/ui/src/native/LongPressMenu.svelte";
     import { longPress } from "@openchat/ui/src/native/longPress";
@@ -64,7 +65,11 @@
     import { _ } from "svelte-i18n";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenContext } from "../app/screens";
-    import { nativeChatRow, rowMenuItems as chatMenuItems } from "../chats/chats.adapter";
+    import {
+        nativeChatRow,
+        rowMenuItems as chatMenuItems,
+        type NativeChatRow,
+    } from "../chats/chats.adapter";
     import { runRowAction } from "../chats/rowActions";
     import {
         channelsNotJoined,
@@ -138,12 +143,17 @@
         ),
     );
 
-    function rowProps({ chat, row }: Listed) {
+    // a row that comes out the same isn't rendered again
+    const keep = keepSame<NativeChatRow>();
+    function rowProps({ chat, row, key }: Listed) {
         // who's typing goes over the built row (typingIn), as the Chats tab's
-        return nativeChatRow(
-            row,
-            $favouritesStore.has(chat.id),
-            typingIn(chat, { formatter: $_, users: $allUsersStore, typers: $typersByContext }),
+        return keep(
+            key,
+            nativeChatRow(
+                row,
+                $favouritesStore.has(chat.id),
+                typingIn(chat, { formatter: $_, users: $allUsersStore, typers: $typersByContext }),
+            ),
         );
     }
 
@@ -525,8 +535,9 @@
 
     <div class="list">
         {#each listed as item (item.key)}
+            {@const row = rowProps(item)}
             <div class="row" use:longPress={(el) => pressChannel(item, el)}>
-                <ChatRow {...rowProps(item)} {previewText} onClick={() => open(item.chat)} />
+                <ChatRow {...row} {previewText} onClick={() => open(item.chat)} />
             </div>
         {/each}
         {#each notJoined as channel (channel.key)}

@@ -1981,3 +1981,10 @@
 - `ChatListPanel`: renders its first 30 chats, then 30 more as the list's end comes near (`lib/pageSections.ts`, new); section counts are still the whole section's. Another filter starts again from one page. A row's `menu` may be a function, worked out only for the rows rendered.
 - `ChatRow`: its `ContextMenu` is only mounted while the menu is open.
 - Not in the design export: to take back to it.
+
+## 2026-12-16 — Rows that come out the same aren't rendered again, by hand
+- `lib/keepSame.ts`, new: `keepSame` gives a list's row back as the object it was when nothing in it changed, so its component redoes nothing. `sameFields` is the comparison.
+- `ChatListPanel`: passes its rows through `keepSame`. A row in `rows` may be the part the list needs (`id`, `section`, `title`, `kind`, `pinned`, `unreadCount`, `menu`) with a `build` for the rest, called only while the row is rendered. Whole rows still work.
+- `GroupPanel`: passes its member rows through `keepSame`. No prop changes.
+- Used by the app: both chat lists, and both members lists.
+- Not in the design export: to take back to it.
