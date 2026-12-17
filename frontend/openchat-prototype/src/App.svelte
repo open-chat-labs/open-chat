@@ -16,8 +16,8 @@
   import type { Component } from 'svelte';
   import { demo, demoData } from './demo';
   import { CHANNEL_PINS, CHAT_ROWS, COMMUNITIES, DEFAULT_PINS, DM_THREAD, GROUP_THREAD, IDENTITY, RAIL_ITEMS, USER_BADGES } from './data';
-  import { addMessage, chatOf, threadFor, type ChatRef, type ThreadItem } from './chats';
-  import { DEMO_NAME, DIALOGS, FROM_CHIT, searchMatches, type DialogKey } from './dialogs';
+  import { addMessage, chatOf, searchMatches, threadFor, type ChatRef, type ThreadItem } from './chats';
+  import { DEMO_NAME, DIALOGS, FROM_CHIT, type DialogKey } from './dialogs';
   import { GRADIENTS, threadEntries, threadGroups, threadView, unreadThreads, withThreadLinks, type ThreadEntry, type ThreadState } from './threads';
 
   // ── theme ──
@@ -26,7 +26,7 @@
 
   // ── you ──
   const me = { name: 'James Smith', handle: '@james_smith' };
-  let streak = $state(812);
+  let streak = $state(Number(new URLSearchParams(location.search).get("streak") ?? 812));
   let balance = $state(102_000);
   let earned = $state(539_400);
   let claimable = $state(true);

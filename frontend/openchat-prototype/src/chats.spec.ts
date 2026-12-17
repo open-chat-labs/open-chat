@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { addMessage, chatOf, threadFor, type ThreadItem } from './chats';
+import { addMessage, chatOf, searchMatches, threadFor, type ThreadItem } from './chats';
 import { COMMUNITIES } from './data';
-import { searchMatches } from './dialogs';
 
 describe('chatOf', () => {
   test('a title is one of your chats, by default the first', () => {

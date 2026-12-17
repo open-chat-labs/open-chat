@@ -14,5 +14,7 @@ export default defineConfig({
       { find: /^@openchat\/ui\/(.*)$/, replacement: ui('$1') },
     ],
   },
-  server: { fs: { allow: ['..'] } },
+  // a port of its own, clear of other Vite apps on the usual 5173
+  server: { port: 6173, strictPort: true, fs: { allow: ['..'] } },
+  preview: { port: 6174, strictPort: true },
 });

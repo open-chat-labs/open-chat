@@ -48,3 +48,12 @@ export function addMessage(thread: ThreadItem[], text: string, at: Date): Thread
   }
   return [...thread, { side: 'sent', name: 'You', color: 'plum', messages: [message] }];
 }
+
+/** A chat's messages that contain the query (case-insensitive), as [thread item, message], oldest first. */
+export function searchMatches(thread: { messages?: { text?: unknown }[] }[], query: string): [number, number][] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const out: [number, number][] = [];
+  thread.forEach((it, gi) => it.messages?.forEach((m, mi) => typeof m.text === 'string' && m.text.toLowerCase().includes(q) && out.push([gi, mi])));
+  return out;
+}
