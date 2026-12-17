@@ -304,8 +304,7 @@
           <div class="facts" style:grid-template-columns="repeat({facts.length},minmax(0,1fr))">
             {#each facts as f}
               {#if loading}
-                {#snippet shimmering()}<span class="oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="100px" /></span>{/snippet}
-                <div class="cell"><DetailSection label={t(f.label)} value="" variant="prose" children={shimmering} /></div>
+                <div class="cell"><DetailSection label={t(f.label)} value="" variant="prose"><span class="oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="100px" /></span></DetailSection></div>
               {:else}
                 <div class="cell"><DetailSection label={t(f.label)} value={t(f.value)} dot={f.dot ?? false} highlight={f.highlight ?? false} /></div>
               {/if}

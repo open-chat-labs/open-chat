@@ -248,7 +248,7 @@
            have them) -->
       <div class="cards">
         <div class="pair">
-          <div class="cell">{#snippet joining()}<span class="oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="110px" /></span>{/snippet}<DetailSection label="ui.dmPanel.memberSince" value="" variant="prose" children={joining} /></div>
+          <div class="cell"><DetailSection label="ui.dmPanel.memberSince" value="" variant="prose"><span class="oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="110px" /></span></DetailSection></div>
         </div>
       </div>
       {:else}
