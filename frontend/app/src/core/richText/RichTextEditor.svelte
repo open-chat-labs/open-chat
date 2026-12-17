@@ -32,7 +32,7 @@
         type User,
         type UserOrUserGroup,
     } from "@client";
-    import { getContext, onDestroy, onMount, type Snippet } from "svelte";
+    import { getContext, onDestroy, onMount, untrack, type Snippet } from "svelte";
     import { emojiQueryAt } from "@openchat/ui/src/lib/emojiQuery";
     import { CustomEmojiExtension } from "./customEmojiExtension";
     import { convertEmoticonAtCaret, EmoticonExtension } from "./emoticonExtension";
@@ -562,9 +562,9 @@
                 oninput?.();
                 checkSuggestion();
             },
-            onBlur: () => {
-                onblur?.();
-            },
+            // removing a focused editor blurs it in the middle of Svelte's update, where its host
+            // may not set state unless untracked (state_unsafe_mutation)
+            onBlur: () => untrack(() => onblur?.()),
             onFocus: () => {
                 onfocus?.();
             },

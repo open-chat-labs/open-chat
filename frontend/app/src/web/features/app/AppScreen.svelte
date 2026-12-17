@@ -27,9 +27,11 @@
         unreadCommunityChannelCountsStore,
         unreadDirectAndGroupCountsStore,
         unreadFavouriteCountsStore,
+        withEqCheck,
         type CommunitySummary,
     } from "@client";
     import NavRail from "@openchat/ui/src/features/components/NavRail.svelte";
+    import { sameFields } from "@openchat/ui/src/lib/keepSame";
     import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
     import { i18nKey } from "@i18n/i18n";
     import { toastStore } from "@src/stores/toast";
@@ -226,15 +228,20 @@
         ),
     );
     // the rail's CHIT button, which opens ?chit (8d)
-    const chit = $derived(
-        chitRailProps(
-            {
-                chit: $chitStateStore,
-                lastSync: $latestSuccessfulUpdatesLoop,
-                disabled: $disableChit,
-                now: $now500,
-            },
-            $hideChitIcon,
+    // it's read on the clock, so it stays the object it was while nothing in it changes
+    const chit = $derived.by(
+        withEqCheck(
+            () =>
+                chitRailProps(
+                    {
+                        chit: $chitStateStore,
+                        lastSync: $latestSuccessfulUpdatesLoop,
+                        disabled: $disableChit,
+                        now: $now500,
+                    },
+                    $hideChitIcon,
+                ),
+            sameFields,
         ),
     );
 

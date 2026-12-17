@@ -160,83 +160,139 @@ export function initEnv() {
     };
 }
 
-// Cache for the graph-based lazy-reachability check.  Shared across all manualChunks
-// calls within a single build so each module is only traversed once.  Reset via the
-// resetManualChunksCache plugin below before each Rollup build so that watch-mode
-// rebuilds always start with a clean slate.
-const lazyModuleCache = new Map();
-
-// The desktop and mobile App trees are loaded from main.ts via dynamic import() so
-// that only the selected tree is fetched. For chunking purposes they are still
-// treated as roots: a node_modules package statically reachable from either tree
-// belongs in the shared, separately-cached vendor chunk, exactly as it did when the
-// trees were imported statically. Without this, every dependency would count as
-// "only dynamically reachable" and the vendor chunk would dissolve into the app chunks.
 const DESKTOP_APP_ROOT = "/src/components/App.svelte";
 const MOBILE_APP_ROOT = "/src/components_mobile/App.svelte";
-// The new web UI (OC_WEB_LAYOUT=v3) is left out of APP_ROOTS on purpose: until it
-// replaces the desktop tree, its dependencies should not grow the vendor chunk that
-// every user of the existing trees downloads.
 const WEB_APP_ROOT = "/src/web/App.svelte";
-// The native tree (OC_NATIVE_LAYOUT=v4) is left out for the same reason until the cutover.
 const NATIVE_APP_ROOT = "/src/native/App.svelte";
-const APP_ROOTS = [DESKTOP_APP_ROOT, MOBILE_APP_ROOT];
-function isAppRoot(id) {
-    return APP_ROOTS.some((root) => id.endsWith(root));
-}
 
-// Returns true when every path from `id` back to a bundle entry point passes through
-// at least one dynamic import(), meaning the module will never be loaded on the initial
-// page render.  Circular imports are handled by optimistically treating a module as lazy
-// while its own reachability is still being computed (the sentinel value).
-function isOnlyDynamicallyReachable(id, getModuleInfo) {
-    const cached = lazyModuleCache.get(id);
-    if (cached !== undefined) return cached;
+// The ways the app can start, and the modules each one starts from: main.ts picks a tree and loads
+// its App, which in the new trees then loads its first screens. For a user those are nearly always
+// the chat list and a conversation, with the skeletons that stand in for them; for a visitor who
+// has never signed in, the website's pages, or the native tree's start screen (App has it). The
+// legacy trees' App imports its screens itself.
+const STARTS = {
+    desktop: { tree: "desktop", roots: [DESKTOP_APP_ROOT] },
+    mobile: { tree: "mobile", roots: [MOBILE_APP_ROOT] },
+    webUser: {
+        tree: "web",
+        roots: [
+            WEB_APP_ROOT,
+            "/src/web/features/chats/ChatsScreen.svelte",
+            "/src/web/features/conversation/ConversationScreen.svelte",
+            "/src/web/features/app/skeletons/ChatsSkeleton.svelte",
+            "/src/web/features/app/skeletons/ConversationRegionSkeleton.svelte",
+            "/src/web/features/app/skeletons/ThreadRegionSkeleton.svelte",
+        ],
+    },
+    webVisitor: {
+        tree: "web",
+        roots: [WEB_APP_ROOT, "/src/web/features/marketing/MarketingScreen.svelte"],
+    },
+    nativeUser: {
+        tree: "native",
+        roots: [
+            NATIVE_APP_ROOT,
+            "/src/native/features/chats/ChatsScreen.svelte",
+            "/src/native/features/conversation/ConversationScreen.svelte",
+        ],
+    },
+    nativeVisitor: { tree: "native", roots: [NATIVE_APP_ROOT] },
+};
 
-    // Sentinel: treat as lazy while we compute (handles cycles correctly — if a cycle
-    // exists entirely within lazy modules the optimistic true will be confirmed, and if
-    // the cycle includes a statically-reachable module the sentinel will be overwritten
-    // with false once a non-lazy importer is found).
-    lazyModuleCache.set(id, true);
+const LEGACY_TREES = new Set(["desktop", "mobile"]);
 
-    const info = getModuleInfo(id);
-    if (!info || info.isEntry || isAppRoot(id)) {
-        lazyModuleCache.set(id, false);
-        return false;
-    }
+// The chunk of each module some start needs, worked out once per build. Reset by
+// resetManualChunksCache below, so that watch-mode rebuilds start again.
+let startupChunks = undefined;
 
-    // No static importers and at least one dynamic importer → only reachable via
-    // dynamic import().  Guard against orphaned/unreachable modules (zero importers of
-    // any kind) by requiring at least one dynamic importer.
-    if (info.importers.length === 0) {
-        const result = info.dynamicImporters.length > 0;
-        lazyModuleCache.set(id, result);
-        return result;
-    }
+const isDependency = (id) => /node_modules|\/component-lib\/|^\0/.test(id);
 
-    // Lazy only when every static importer is itself only lazily reachable.
-    const result = info.importers.every((importer) =>
-        isOnlyDynamicallyReachable(importer, getModuleInfo),
-    );
-    lazyModuleCache.set(id, result);
-    return result;
-}
-
-// Put external dependencies into their own bundle so that they get cached separately.
-// Any node_modules package that is exclusively reachable through dynamic import() calls
-// (i.e. no static import path exists from any entry point) is left out of the vendor
-// chunk so Rollup can co-locate it with the lazy chunk that first requires it.  This
-// automatically covers transitive deps of lazy flows like wallet sign-in or meme builder
-// without needing to maintain a manual exclusion list.
-export function manualChunks(id, { getModuleInfo }) {
-    if (id.includes("node_modules")) {
-        if (isOnlyDynamicallyReachable(id, getModuleInfo)) {
-            // Return undefined — Rollup places this module in whichever lazy chunk
-            // imports it (or a shared lazy chunk when multiple lazy importers exist).
-            return undefined;
+// Groups the modules the starts need by exactly which of them need each one: what only the web
+// tree's user needs is one chunk, what they share with the native tree's is another, and so on. So
+// each start downloads all it needs and nothing it doesn't, in a few chunks the startup script can
+// ask for at once. Left to itself Rollup makes a chunk for every combination of lazy screens that
+// share a module, which was 130 requests before a chat showed.
+//
+// A module's imports are needed by at least the starts it is, so these chunks can't import each
+// other in a circle. Dependencies are kept apart from the app's own code, which changes with every
+// release, so that they stay cached from one to the next.
+//
+// A module some other tree uses too, but not to start, is grouped apart, or one of that tree's
+// screens would bring the whole of the group with it. What only the legacy trees start with is too
+// much to bring even so, and is left to Rollup.
+//
+// `built` is the trees the build has. The others' modules are still in Rollup's graph, which drops
+// them only once the chunks are made.
+export function groupStartupModules(moduleIds, getModuleInfo, built) {
+    const ids = [...moduleIds];
+    const reachable = (roots, lazily) => {
+        const seen = new Set();
+        const queue = [...roots];
+        while (queue.length > 0) {
+            const id = queue.pop();
+            if (seen.has(id)) continue;
+            seen.add(id);
+            const info = getModuleInfo(id);
+            queue.push(...(info?.importedIds ?? []));
+            if (lazily) queue.push(...(info?.dynamicallyImportedIds ?? []));
         }
-        return "vendor";
+        return seen;
+    };
+    const starts = Object.entries(STARTS)
+        .filter(([, { tree }]) => built.includes(tree))
+        .map(([name, { tree, roots: paths }]) => {
+            const roots = ids.filter((id) => paths.some((path) => id.endsWith(path)));
+            return { name, tree, roots, needs: reachable(roots, false) };
+        });
+    const trees = [...new Set(starts.map((s) => s.tree))].map((tree) => {
+        const roots = starts.filter((s) => s.tree === tree).flatMap((s) => s.roots);
+        return { tree, uses: reachable(roots, true) };
+    });
+    const chunks = new Map();
+    const assign = (id, group) => chunks.set(id, isDependency(id) ? `vendor-${group}` : group);
+
+    // every start has what main.ts needs
+    const entries = ids.filter((id) => getModuleInfo(id)?.isEntry);
+    for (const id of reachable(entries, false)) assign(id, "main");
+
+    for (const id of new Set(starts.flatMap((s) => [...s.needs]))) {
+        if (chunks.has(id)) continue;
+        const neededBy = starts.filter((s) => s.needs.has(id));
+        const startsIn = new Set(neededBy.map((s) => s.tree));
+        // the trees which use it, but only on a screen opened later
+        const later = trees.filter((t) => !startsIn.has(t.tree) && t.uses.has(id));
+        if (later.length > 0 && [...startsIn].every((tree) => LEGACY_TREES.has(tree))) continue;
+        const names = [...neededBy.map((s) => s.name), ...later.map((t) => `${t.tree}Later`)];
+        assign(id, names.join("-"));
     }
+
+    // What more than one of the new trees' later screens and dialogs share
+    const shared = new Map();
+    for (const entry of ids.filter((id) => getModuleInfo(id)?.dynamicImporters.length > 0)) {
+        for (const id of reachable([entry], false)) shared.set(id, shared.has(id));
+    }
+    for (const [id, isShared] of shared) {
+        if (!isShared || chunks.has(id) || isDependency(id)) continue;
+        const usedBy = trees.filter((t) => t.uses.has(id)).map((t) => t.tree);
+        if (usedBy.length > 0 && !usedBy.some((tree) => LEGACY_TREES.has(tree))) {
+            assign(id, `screens-${usedBy.join("-")}`);
+        }
+    }
+    return chunks;
+}
+
+function builtTrees() {
+    return [
+        ...LEGACY_TREES,
+        ...(webLayoutFlag() === "v3" ? ["web"] : []),
+        ...(nativeLayoutFlag() === "v4" ? ["native"] : []),
+    ];
+}
+
+// The other modules are left to Rollup, which puts them with the lazy chunks that import them
+export function manualChunks(id, { getModuleIds, getModuleInfo }) {
+    startupChunks ??= groupStartupModules(getModuleIds(), getModuleInfo, builtTrees());
+    return startupChunks.get(id);
 }
 
 // Rollup plugin that clears the manualChunks cache before every build.  Add it to the
@@ -245,7 +301,7 @@ export function resetManualChunksCache() {
     return {
         name: "reset-manual-chunks-cache",
         buildStart() {
-            lazyModuleCache.clear();
+            startupChunks = undefined;
         },
     };
 }
@@ -357,14 +413,17 @@ export function generateStartupScript({
     // The entry's own imports are preloaded by <link> tags, which the preload scanner can see
     const alreadyPreloaded = staticImports(entry, chunksByFileName);
 
-    const appChunks = (root) => {
-        const app = chunks.find((c) => c.moduleIds.some((id) => id.endsWith(root)));
-        if (app === undefined) {
-            throw new Error(`No chunk found for ${root}, so it cannot be preloaded`);
+    const startChunks = (start) => {
+        const files = new Set();
+        for (const root of STARTS[start].roots) {
+            const chunk = chunks.find((c) => c.moduleIds.some((id) => id.endsWith(root)));
+            if (chunk === undefined) {
+                throw new Error(`No chunk found for ${root}, so it cannot be preloaded`);
+            }
+            files.add(chunk.fileName);
+            staticImports(chunk, chunksByFileName, files);
         }
-        return [app.fileName, ...staticImports(app, chunksByFileName)].filter(
-            (f) => !alreadyPreloaded.has(f),
-        );
+        return JSON.stringify([...files].filter((f) => !alreadyPreloaded.has(f)));
     };
 
     const localeChunks = (pattern) =>
@@ -405,14 +464,23 @@ export function generateStartupScript({
               web: webLayout ? MOUNTS_WEB_LAYOUT : "false",
           };
 
+    const web = webLayout
+        ? `visitor ? ${startChunks("webVisitor")} : ${startChunks("webUser")}`
+        : "[]";
+    const native = nativeLayout
+        ? `visitor ? ${startChunks("nativeVisitor")} : ${startChunks("nativeUser")}`
+        : "[]";
+
     return `(function () {
     var narrow = window.innerWidth < 768;
     var native = ${mounts.native};
     var mobile = ${mounts.mobile};
     var web = ${mounts.web};
     var mode;
+    var signedInBefore = false;
     try {
         mode = localStorage.getItem("openchat_startup_theme_mode");
+        signedInBefore = localStorage.getItem("openchat_selected_auth_provider") !== null;
     } catch (e) {}
     if (mode ? mode === "dark" : mobile || window.matchMedia("(prefers-color-scheme: dark)").matches) {
         document.documentElement.style.backgroundColor = "${STARTUP_DARK_BACKGROUND}";
@@ -423,7 +491,9 @@ export function generateStartupScript({
         link.href = "/" + file;
         document.head.appendChild(link);
     }
-    (native ? ${JSON.stringify(nativeLayout ? appChunks(NATIVE_APP_ROOT) : [])} : mobile ? ${JSON.stringify(appChunks(MOBILE_APP_ROOT))} : web ? ${JSON.stringify(webLayout ? appChunks(WEB_APP_ROOT) : [])} : ${JSON.stringify(appChunks(DESKTOP_APP_ROOT))}).forEach(preload);
+    // someone who hasn't signed in here, unless they followed a link to a chat
+    var visitor = !signedInBefore && location.pathname.split("/").filter(Boolean).length < 2;
+    (native ? (${native}) : mobile ? ${startChunks("mobile")} : web ? (${web}) : ${startChunks("desktop")}).forEach(preload);
     var locales = ${JSON.stringify(locales)};
     var uiLocales = ${JSON.stringify(uiLocales)};
     var locale;

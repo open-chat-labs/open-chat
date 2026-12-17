@@ -20,6 +20,7 @@
     import { previewingCommunity } from "@src/logic/join/previewBar";
     import { shownAsPreview } from "../features/communities/community.adapter";
     import { disableWalletFeature } from "@src/utils/features";
+    import { loadAhead } from "@src/utils/loadAhead";
     import { navigate } from "@src/utils/navigation";
     import {
         allUsersStore,
@@ -226,7 +227,7 @@
 
     // The stacks go where the URL is once the screens it shows can show at once (their chunks in:
     // screenModules), so the screen before stays until then rather than a blank one or a spinner.
-    // The shell preloads every screen's chunk when it's idle, so that's almost always at once. A
+    // The shell preloads every screen's chunk once the chats are in, so that's almost always at once. A
     // conversation pushed anew also waits for its first messages, from the device's cache, so it
     // slides in with them (messagesIn), up to MESSAGES_WAIT_MS.
     const MESSAGES_WAIT_MS = 600;
@@ -302,16 +303,8 @@
         return true;
     }
 
-    // every screen's chunk, loaded while nothing else is going on, the tabs' roots first
-    onMount(() => {
-        const preload = () => void screenModules.preload();
-        if ("requestIdleCallback" in window) {
-            const id = requestIdleCallback(preload, { timeout: 4000 });
-            return () => cancelIdleCallback(id);
-        }
-        const timer = setTimeout(preload, 1500);
-        return () => clearTimeout(timer);
-    });
+    // every screen's chunk, the tabs' roots first
+    $effect(() => loadAhead($chatsInitialisedStore, () => void screenModules.preload()));
 
     // the marketing pages (Landing, Learn, the terms …) are the website's: one the app is sent to
     // opens in the browser, and the app goes back where it was (the start or the chats when it was

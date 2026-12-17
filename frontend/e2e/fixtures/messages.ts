@@ -59,6 +59,10 @@ export async function messageAction(
 ): Promise<void> {
     await openMessageMenu(user, text, menuItem(user, item));
     await menuItem(user, item).click();
+    if (item === "thread") {
+        // on a phone the thread slides in over the chat, whose composer is found until it has
+        await expect(user.page.getByRole("textbox", { name: /^Reply to/ })).toBeVisible();
+    }
 }
 
 /**

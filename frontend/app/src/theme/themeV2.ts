@@ -4,7 +4,7 @@ import {
     getBuiltinThemeNames,
     type ThemeAppearance,
     type ThemeMode,
-} from "component-lib";
+} from "component-lib/theme";
 import { derived, readable } from "svelte/store";
 import { createLocalStorageStore } from "../utils/store";
 

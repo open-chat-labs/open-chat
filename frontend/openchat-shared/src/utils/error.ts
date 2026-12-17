@@ -118,6 +118,8 @@ function isTransientNetworkError(error: unknown): boolean {
 // failing to fetch its own service worker script. Nothing to fix per-occurrence.
 const ENVIRONMENT_NOISE_PATTERNS: RegExp[] = [
     /internal error opening backing store/i,
+    // Chrome's IndexedDB failing to open the database's files at a version we asked for (#27442)
+    /internal error opening database with version \d+/i,
     /file_error_no_space/i,
     /failed to read large indexeddb value/i,
     /failed to write blobs/i,

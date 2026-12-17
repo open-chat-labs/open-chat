@@ -9,7 +9,8 @@
             "default": "./src/index.ts",
             "svelte": "./src/index.ts",
             "types": "./dist/index.d.ts"
-        }
+        },
+        "./theme": "./src/theme/index.ts"
     },
     "svelte": "./src/index.ts",
     "type": "module",

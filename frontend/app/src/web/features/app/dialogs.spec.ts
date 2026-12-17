@@ -1,5 +1,5 @@
 import {
-    builtDialogScreens,
+    dialogScreensAhead,
     dialogs,
     linkedDialog,
     linkedDialogNeedsAccount,
@@ -193,10 +193,11 @@ describe("opening a linked dialog", () => {
 });
 
 describe("the dialogs loaded ahead", () => {
-    test("are the ones built so far", () => {
+    test("are the ones the user can open: a moderator's only for a platform moderator", () => {
         const built = Object.values(dialogs).filter((load) => load !== undefined);
-        expect(builtDialogScreens()).toEqual(built);
-        expect(builtDialogScreens().length).toBeGreaterThan(0);
+        expect(dialogScreensAhead(true)).toEqual(built);
+        expect(dialogScreensAhead(false)).toContain(dialogs.profile);
+        expect(dialogScreensAhead(false)).not.toContain(dialogs.nca_filing);
     });
 });
 

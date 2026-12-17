@@ -81,6 +81,7 @@
         selectedThreadIdStore,
         routeForChatIdentifier,
         threadsFollowedByMeStore,
+        withEqCheck,
         type MessageContext,
         type ChatEvent,
         type ChatSummary,
@@ -212,6 +213,7 @@
     import { pollVotesList, votePoll } from "@src/logic/conversation/pollVote";
     import { toggleReaction } from "@src/logic/conversation/reaction";
     import { RowCache } from "@src/logic/conversation/rowCache";
+    import { sameFields } from "@openchat/ui/src/lib/keepSame";
     import {
         externalContentHost,
         externalContentView,
@@ -407,14 +409,22 @@
     // ---- the rows' context, as the web's conversation makes it (logic/conversation/messageRow)
 
     // what a prize's requirements ask of the reader; rows are made again when it changes
-    const claimant = $derived({
-        previewingOrLapsed: chat !== undefined && isPreviewingOrLapsed(chat, $communitiesStore),
-        diamond: $isDiamondStore,
-        lifetimeDiamond: $isLifetimeDiamondStore,
-        streak: $chitStateStore.streak,
-        chitEarned: $chitStateStore.totalChitEarned,
-        accountCreated: Number($currentUserStore.dateCreated),
-    });
+    // the same object until one of them changes: a new one redoes every bubble (rows.clear, below),
+    // and these stores are set again by any community's messages
+    const claimant = $derived.by(
+        withEqCheck(
+            () => ({
+                previewingOrLapsed:
+                    chat !== undefined && isPreviewingOrLapsed(chat, $communitiesStore),
+                diamond: $isDiamondStore,
+                lifetimeDiamond: $isLifetimeDiamondStore,
+                streak: $chitStateStore.streak,
+                chitEarned: $chitStateStore.totalChitEarned,
+                accountCreated: Number($currentUserStore.dateCreated),
+            }),
+            sameFields,
+        ),
+    );
 
     // the exchange rates load after the first rows; once they do, rows are made again
     const ratesLoaded = $derived($exchangeRatesLookupStore.size > 0);

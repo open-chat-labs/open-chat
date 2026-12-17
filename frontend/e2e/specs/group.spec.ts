@@ -388,7 +388,8 @@ test("a group made in the app reaches the person invited to it", async ({ pair }
         await a.page.getByRole("button", { name: "Chats options" }).click();
         await a.page.getByRole("menuitem", { name: "New group" }).click();
         await a.page.getByPlaceholder("Search name or @username").fill(nameB);
-        await a.page.getByText(nameB).first().click();
+        // not a chat under the screen, which can have the name in its last message
+        await a.page.getByRole("checkbox", { name: nameB }).click();
         await a.page.getByRole("button", { name: "Next" }).click();
         await a.page.getByPlaceholder("Group name").fill(name);
         await a.page.getByRole("button", { name: "Create group" }).click();

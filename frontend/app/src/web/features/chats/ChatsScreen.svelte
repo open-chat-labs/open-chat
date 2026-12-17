@@ -80,12 +80,13 @@
         type FoundTarget,
     } from "./chatList.adapter";
     import {
+        chatListEntry,
         chatRow,
         groupAvatarLookups,
         listed,
         liveRow,
         rowContext,
-        type ChatListRow,
+        type ChatListEntry,
         type RowContext,
     } from "@src/logic/chats/chatRow";
     import {
@@ -197,12 +198,7 @@
         });
     });
 
-    const listedRows = $derived(
-        chats.flatMap((chat) => {
-            const row = chatRow(chat, context, undefined, unsentFor(chat, unsent));
-            return listed(chat, query, $allUsersStore) ? [{ chat, row }] : [];
-        }),
-    );
+    const listedChats = $derived(chats.filter((chat) => listed(chat, query, $allUsersStore)));
 
     // a DM's online dot, looked up on the app's clock: only this follows the clock, and its set
     // changes only when someone comes online or goes offline, so the rows aren't built again on
@@ -212,8 +208,8 @@
     // joined, so a list rebuilt with the same DMs (a keystroke, a message read) looks nobody up
     // again: only a change to the DM set or the clock does
     const dmUserIds = $derived(
-        listedRows
-            .flatMap(({ chat }) => (chat.kind === "direct_chat" ? [chat.them.userId] : []))
+        listedChats
+            .flatMap((chat) => (chat.kind === "direct_chat" ? [chat.them.userId] : []))
             .join(" "),
     );
     $effect(() => {
@@ -223,21 +219,27 @@
         untrack(() => void onlineUsers.refresh(userIds, at));
     });
 
-    // who's typing and who's online go over the built rows (liveRow), with each row's menu
+    // every chat's entry, with the rest of its row and its menu worked out by the panel as it
+    // renders them
     const chatRows = $derived(
-        listedRows.map(
-            ({ chat, row }): ChatListPanelRow => ({
-                ...row,
-                ...liveRow(chat, {
-                    formatter: $_,
-                    users: $allUsersStore,
-                    typers: $typersByContext,
-                    online: onlineUsers.online,
-                }),
-                menu: menuFor(chat, row),
-            }),
-        ),
+        listedChats.map((chat) => {
+            const entry = chatListEntry(chat, context);
+            return { ...entry, build: () => buildRow(chat), menu: () => menuFor(chat, entry) };
+        }),
     );
+
+    // who's typing and who's online go over the built row (liveRow)
+    function buildRow(chat: ChatSummary): ChatListPanelRow {
+        return {
+            ...chatRow(chat, context, undefined, unsentFor(chat, unsent)),
+            ...liveRow(chat, {
+                formatter: $_,
+                users: $allUsersStore,
+                typers: $typersByContext,
+                online: onlineUsers.online,
+            }),
+        };
+    }
 
     // ---- the community's channels the user isn't in that they can read (public, or invited to),
     // found once per community (FoundChannels), below the joined ones as "Other channels".
@@ -348,7 +350,7 @@
 
     // the row menu, in the app's words (chatRowMenu); a preview's row has none, a guest's or
     // anyone's (chatRowHasMenu)
-    function menuFor(chat: ChatSummary, row: ChatListRow): MenuItem[] {
+    function menuFor(chat: ChatSummary, row: ChatListEntry): MenuItem[] {
         if (!chatRowHasMenu(chat)) return [];
         const actions = chatRowMenu(chat, {
             pinned: row.pinned,
@@ -361,7 +363,7 @@
         return actions.map((action) => menuItem(action, chat, row));
     }
 
-    function menuItem(action: ChatRowAction, chat: ChatSummary, row: ChatListRow): MenuItem {
+    function menuItem(action: ChatRowAction, chat: ChatSummary, row: ChatListEntry): MenuItem {
         const label = interpolateNewUi($_, chatRowActionLabel(action, chat));
         switch (action) {
             case "favourite":

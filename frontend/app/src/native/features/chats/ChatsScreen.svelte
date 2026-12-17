@@ -39,6 +39,7 @@
         unrestrictedChats,
         userGroupSummariesStore,
         usersLoadingStore,
+        withEqCheck,
         type ChatListSearchResults,
         type ChatSummary,
         type DirectChatIdentifier,
@@ -51,6 +52,7 @@
     import GettingStartedCard from "@openchat/ui/src/native/GettingStartedCard.svelte";
     import SegmentedTabs from "@openchat/ui/src/lib/components/SegmentedTabs.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
+    import { keepSame, sameFields } from "@openchat/ui/src/lib/keepSame";
     import VirtualList from "@openchat/ui/src/lib/virtual/VirtualList.svelte";
     import AnchoredMenu from "@openchat/ui/src/native/AnchoredMenu.svelte";
     import LongPressMenu from "@openchat/ui/src/native/LongPressMenu.svelte";
@@ -67,11 +69,12 @@
         passesChatListFilter,
     } from "@src/logic/chats/chatListFilter";
     import {
+        chatListEntry,
         chatRow,
         groupAvatarLookups,
         rowContext,
         typingIn,
-        type ChatListRow,
+        type ChatListEntry,
     } from "@src/logic/chats/chatRow";
     import {
         latestUnsentByChat,
@@ -97,6 +100,7 @@
         HEADER_MENU_ACTIONS,
         headerMenuItems,
         nativeChatRow,
+        type NativeChatRow,
         rowMenuItems,
         searchSections,
         type FoundResults,
@@ -164,27 +168,21 @@
     // a chat waiting to be left or deleted is gone already, from the list and the search alike
     const kept = $derived(chats.filter((chat) => !removals.has(chatIdentifierToString(chat.id))));
 
-    type Listed = { chat: ChatSummary; row: ChatListRow; key: string };
+    type Listed = { chat: ChatSummary; entry: ChatListEntry };
 
     const listed = $derived(
         kept.flatMap((chat): Listed[] => {
             // archived chats show only in a search
             if (chat.membership.archived) return [];
-            return [
-                {
-                    chat,
-                    row: chatRow(chat, rowCtx, undefined, unsentFor(chat, unsent)),
-                    key: chatIdentifierToString(chat.id),
-                },
-            ];
+            return [{ chat, entry: chatListEntry(chat, rowCtx) }];
         }),
     );
 
     const filter = $derived(chatListFilterFrom($chatListFilterStore));
     const shown = $derived(
-        listed.filter(({ chat, row }) => passesChatListFilter(chat, filter, row.unreadCount)),
+        listed.filter(({ chat, entry }) => passesChatListFilter(chat, filter, entry.unreadCount)),
     );
-    const anyUnread = $derived(listed.some(({ row }) => row.unreadCount > 0));
+    const anyUnread = $derived(listed.some(({ entry }) => entry.unreadCount > 0));
 
     const filterLabels = CHAT_LIST_FILTERS.map((f) => `ui.chatListPanel.filters.${f}`);
     const unreadIndex = CHAT_LIST_FILTERS.indexOf("unread");
@@ -193,12 +191,17 @@
         chatListFilterStore.set(CHAT_LIST_FILTERS[i] ?? "all");
     }
 
-    // who's typing goes over the built row (typingIn), so the rows aren't built again as it changes
-    function rowProps({ chat, row }: Listed) {
-        return nativeChatRow(
-            row,
-            $favouritesStore.has(chat.id),
-            typingIn(chat, { formatter: $_, users: $allUsersStore, typers: $typersByContext }),
+    // a chat's row, worked out only while it's rendered, again at almost any change: one that comes
+    // out the same isn't rendered again
+    const keep = keepSame<NativeChatRow>();
+    function rowProps({ chat, entry }: Listed) {
+        return keep(
+            entry.id,
+            nativeChatRow(
+                chatRow(chat, rowCtx, undefined, unsentFor(chat, unsent)),
+                $favouritesStore.has(chat.id),
+                typingIn(chat, { formatter: $_, users: $allUsersStore, typers: $typersByContext }),
+            ),
         );
     }
 
@@ -273,22 +276,27 @@
     }
 
     // the chats, under the card while it shows
-    type ListItem = Listed | { key: "getting_started" };
+    type ListItem = Listed | { entry: { id: "getting_started" } };
     const listItems = $derived<ListItem[]>(
-        startText !== undefined ? [{ key: "getting_started" }, ...shown] : shown,
+        startText !== undefined ? [{ entry: { id: "getting_started" } }, ...shown] : shown,
     );
 
     // ---- the header: CHIT, and the kebab's menu
 
-    const chit = $derived(
-        chitButton(
-            {
-                chit: $chitStateStore,
-                lastSync: $latestSuccessfulUpdatesLoop,
-                disabled: $disableChit,
-                now: $now500,
-            },
-            $hideChitIcon,
+    // it's read on the clock, so it stays the object it was while nothing in it changes
+    const chit = $derived.by(
+        withEqCheck(
+            () =>
+                chitButton(
+                    {
+                        chit: $chitStateStore,
+                        lastSync: $latestSuccessfulUpdatesLoop,
+                        disabled: $disableChit,
+                        now: $now500,
+                    },
+                    $hideChitIcon,
+                ),
+            sameFields,
         ),
     );
 
@@ -336,15 +344,15 @@
 
     const pressedActions = $derived.by((): ChatRowAction[] => {
         if (pressed === null) return [];
-        const { chat, row } = pressed.listed;
+        const { chat, entry } = pressed.listed;
         const community =
             chat.kind === "channel"
                 ? $communitiesStore.get({ kind: "community", communityId: chat.id.communityId })
                 : undefined;
         return chatRowMenu(chat, {
-            pinned: row.pinned,
+            pinned: entry.pinned,
             favourite: $favouritesStore.has(chat.id),
-            unread: row.unreadCount,
+            unread: entry.unreadCount,
             canLeave: chat.kind !== "direct_chat" && client.canLeaveGroup(chat.id),
             canRemove: canRemoveFromList(chat, community),
             bot: directBotStatus(chat, botState.externalBots, $directChatBotsStore),
@@ -369,8 +377,8 @@
         const item = pressed?.listed;
         const action = pressedActions.find((a) => a === id);
         if (item === undefined || action === undefined) return;
-        const { chat, row, key } = item;
-        void runRowAction(action, { chat, title: row.title, key }, client, context, $_);
+        const { chat, entry } = item;
+        void runRowAction(action, { chat, title: entry.title, key: entry.id }, client, context, $_);
     }
 
     // ---- search: the user's chats that match, and the people and public groups found on
@@ -625,15 +633,12 @@
                 />
             </div>
         {:else}
-            <VirtualList items={listItems} keyFn={(item) => item.key}>
+            <VirtualList items={listItems} keyFn={(item) => item.entry.id}>
                 {#snippet children(item)}
                     {#if "chat" in item}
+                        {@const row = rowProps(item)}
                         <div class="row" use:longPress={(el) => pressRow(item, el)}>
-                            <ChatRow
-                                {...rowProps(item)}
-                                {previewText}
-                                onClick={() => open(item.chat)}
-                            />
+                            <ChatRow {...row} {previewText} onClick={() => open(item.chat)} />
                         </div>
                     {:else}
                         {@render startCard()}
@@ -680,7 +685,7 @@
     open={rowMenuOpen}
     target={pressed?.target ?? null}
     items={pressedItems}
-    label={$_("native.chats.rowOptions", { values: { name: pressed?.listed.row.title ?? "" } })}
+    label={$_("native.chats.rowOptions", { values: { name: pressed?.listed.entry.title ?? "" } })}
     onSelect={onRowMenu}
     onClose={() => (rowMenuOpen = false)}
 >
