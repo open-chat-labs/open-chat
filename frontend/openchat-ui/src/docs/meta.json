@@ -2931,6 +2931,28 @@
         "required": false,
         "componentDefault": "false",
         "doc": "A private channel or group: a lock before the title."
+      },
+      {
+        "name": "userBadges",
+        "type": "BadgeData | null",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "null",
+        "doc": "Users only: their badges after the name (UserBadges medallions); null for none."
+      },
+      {
+        "name": "userBadgesMine",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "They're the current user's own badges (the year celebration finds and pops them)."
       }
     ],
     "group": "library"
@@ -5444,6 +5466,28 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "userBadges",
+        "type": "BadgeData | null",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "null",
+        "doc": "Their badges after the name (UserBadges medallions); null for none."
+      },
+      {
+        "name": "userBadgesMine",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "They're the current user's own badges."
       }
     ],
     "group": "library"
@@ -5983,6 +6027,28 @@
         "required": false,
         "componentDefault": "{}",
         "doc": "The host's own message kinds (by hand, 2026-11-25): a `kind: 'custom'` message is drawn by the snippet for its `customKind`, given the message's index, full width in the column; one with no snippet shows its `fallback` in a text bubble."
+      },
+      {
+        "name": "senderBadges",
+        "type": "BadgeData | null",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "null",
+        "doc": "The sender's badges after their name (groups and channels), as UserBadges medallions; null for none."
+      },
+      {
+        "name": "senderBadgesMine",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The sender is the current user (the year celebration finds and pops their badges)."
       }
     ],
     "group": "library"
@@ -12039,6 +12105,28 @@
         "required": false,
         "componentDefault": "false",
         "doc": "The chat is still loading (by hand, 2026-12-02): avatar, name and line under it are Skeleton's shimmer at the same height; no statuses, calls, actions or menu; the panel toggle when given."
+      },
+      {
+        "name": "userBadges",
+        "type": "BadgeData | null",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "null",
+        "doc": "Users only: their badges after the name (UserBadges chips); null for none."
+      },
+      {
+        "name": "userBadgesMine",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "They're the current user's own badges."
       }
     ],
     "group": "features"
@@ -13421,6 +13509,28 @@
         "required": false,
         "componentDefault": "false",
         "doc": "The person's details are still loading (by hand, 2026-12-03): the cover and Close real and live; the pills, Member since's label, This chat and the footer real but inert; the picture, the name, the handle and Member since's value are Skeleton's shimmer, after the skeletons' delay. Switching it off on the same panel fills it in place."
+      },
+      {
+        "name": "userBadges",
+        "type": "BadgeData | null",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "null",
+        "doc": "Their badges under the handle (UserBadges chips, spelled out); null for none."
+      },
+      {
+        "name": "userBadgesMine",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "They're the current user's own badges."
       }
     ],
     "group": "features"
@@ -24164,6 +24274,28 @@
         "required": false,
         "componentDefault": "false",
         "doc": "The person's profile is still loading (by hand, 2026-12-03): the dialog opens at once, its cover and Close real and live, the pills, tabs and footer real but inert, the facts' labels real; the picture, the name, the handle and the facts' values are Skeleton's shimmer, after the skeletons' delay. Switching it off fills the same dialog in place."
+      },
+      {
+        "name": "userBadges",
+        "type": "BadgeData | null",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "null",
+        "doc": "Their badges after the name (UserBadges chips); null for none."
+      },
+      {
+        "name": "userBadgesMine",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "They're the current user's own badges."
       }
     ],
     "group": "features"

@@ -19,6 +19,8 @@
   import { useT } from '../../lib/i18n';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
   import type { MuteKey } from '../../lib/types';
+  import UserBadges from '../../lib/components/UserBadges.svelte';
+  import type { BadgeData } from '../../lib/userBadges';
 
   const GRADIENTS = {
     // a person's, chat's or community's swatch is Avatar's, as everywhere (one gradient per name)
@@ -91,6 +93,10 @@
         and the facts' values are Skeleton's shimmer, after the skeletons' delay. `title` may be empty, and `facts` give
         their labels with empty values. Switching it off fills the same dialog in place. */
     loading?: boolean;
+    /** Their badges after the name: Diamond, streak and CHIT earned, as UserBadges chips; null for none. */
+    userBadges?: BadgeData | null;
+    /** They're the current user's own badges (the year celebration finds and pops them). */
+    userBadgesMine?: boolean;
   }
 
   let {
@@ -128,6 +134,8 @@
     profileAction,
     onCancel,
     loading = false,
+    userBadges = null,
+    userBadgesMine = false,
   }: Props = $props();
   const t = useT();
 
@@ -250,6 +258,9 @@
           <span class="title">{#if loading}<span class="oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="150px" /></span>{:else}{title}{/if}</span>
           {#if verified}
             <span class="badge"><Badge variant="verified" /></span>
+          {/if}
+          {#if userBadges && !loading}
+            <span class="badge"><UserBadges {...userBadges} variant="chips" mine={userBadgesMine} /></span>
           {/if}
           {#if suspended}
             <!-- TODO(design): the Suspended tag isn't in the design export (ChatRow's) -->

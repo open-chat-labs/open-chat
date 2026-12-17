@@ -234,3 +234,10 @@ export function streakTimeline(days: number, today: Date = new Date()) {
     tiers,
   };
 }
+
+/** A person's badges as the rows, headers and sender names take them (UserBadges' data); null or empty for none. */
+export interface BadgeData {
+  diamond?: DiamondStatus;
+  streak?: number;
+  chit?: number;
+}

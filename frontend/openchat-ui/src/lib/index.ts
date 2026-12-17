@@ -115,5 +115,5 @@ export type * from './types';
 export { setI18n, getI18n, useT, segments, durationText, messages, dictionaryTranslator, fallbackI18n, lookup, interpolate } from './i18n';
 export type { I18n, I18nParams, TranslateFn, Segment } from './i18n';
 export { userBadges, streakTimeline, streakYear, streakYears, chitBand, STREAK_YEARS } from './userBadges';
-export type { DiamondStatus, UserBadge, StreakYear, YearTier } from './userBadges';
+export type { BadgeData, DiamondStatus, UserBadge, StreakYear, YearTier } from './userBadges';
 export type { CelebrationTier } from './yearCelebration';

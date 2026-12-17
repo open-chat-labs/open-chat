@@ -1095,7 +1095,7 @@ export const headerMenu: MenuItem[] = [
 ];
 
 export const patternRows = [
-  { id: 'dm-danielle', title: 'Danielle Moreau', section: 'Pinned', preview: 'Pushed the updated flow', time: '10:42', unreadCount: 3, color: 'violet', online: true, selected: true },
+  { id: 'dm-danielle', title: 'Danielle Moreau', section: 'Pinned', preview: 'Pushed the updated flow', time: '10:42', unreadCount: 3, color: 'violet', online: true, selected: true, userBadges: { diamond: 'lifetime', streak: 812, chit: 262000 } },
   { id: 'g-awesome', title: 'The Awesome Group', kind: 'group', section: 'Pinned', preview: 'Priya: see you at 4', time: '09:18', color: 'teal', typing: true },
   { id: 'g-release', title: 'Release Train', kind: 'group', preview: 'Julian: v2.0.2054 is on prod test', time: '08:02', unreadCount: 12, color: 'amber', muted: true },
   { id: 'dm-marcus', title: 'Marcus Webb', preview: 'Okay mate, that sounds good', previewIcon: 'forward', time: 'Yest', color: 'blue', verified: true },

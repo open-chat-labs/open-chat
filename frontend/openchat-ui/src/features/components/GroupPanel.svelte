@@ -34,6 +34,7 @@
   import { cssUrl } from '../../lib/cssUrl';
   import { changedPermissions, generalPermissionRows, startingPermissions } from '../../lib/groupPermissions';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
+  import type { BadgeData } from '../../lib/userBadges';
 
   type MemberColor = ComponentProps<typeof MemberRow>['color'];
   type View = 'main' | 'usergroups' | 'usergroup' | 'members' | 'bots' | 'permissions' | 'gates' | 'rules' | 'stats' | 'pinned';
@@ -52,6 +53,8 @@
     image?: string;
     /** Presence from the host; nobody is shown online without it. */
     online?: boolean;
+    /** Their badges after the name (MemberRow's `userBadges`). */
+    userBadges?: BadgeData | null;
     /** "typing", "now", "2m", or last seen ("3h") for people who are offline. */
     activity?: string;
     /** What the viewer may do to this member, as the host's permissions say: the roles it can be given, and
@@ -1219,6 +1222,7 @@
                       color={m.color}
                       image={m.image}
                       online={m.online}
+                      userBadges={m.userBadges}
                       ringColor="var(--surface-2)"
                       hoverBg="var(--overlay-2)"
                       activity={m.activity}
@@ -1256,7 +1260,7 @@
             {@render sectionHead(t('ui.groupPanel.membersHeading', { scope }), total, () => go('members'))}
             <div class="rows">
               {#each members.slice(0, allBots.length ? 3 : 5) as m}
-                <div class="cell"><MemberRow title={m.title} subtitle={m.handle} tag={m.tag} color={m.color} image={m.image} onClick={openUser(m)} /></div>
+                <div class="cell"><MemberRow title={m.title} subtitle={m.handle} tag={m.tag} color={m.color} image={m.image} userBadges={m.userBadges} onClick={openUser(m)} /></div>
               {/each}
             </div>
           </div>
@@ -1385,7 +1389,7 @@
               {/if}
               {#each memberRows as m}
                 <!-- worked out again at any user's change: one that comes out the same isn't rendered again -->
-                {@const row = keep(m.handle, { title: m.title, subtitle: m.handle, tag: m.tag, isYou: m.isYou, color: m.color, image: m.image, online: m.online, activity: m.activity, showMenu: m.hasMenu })}
+                {@const row = keep(m.handle, { title: m.title, subtitle: m.handle, tag: m.tag, isYou: m.isYou, color: m.color, image: m.image, online: m.online, activity: m.activity, showMenu: m.hasMenu, userBadges: m.userBadges })}
                 <div class="cell anchor">
                   <MemberRow
                     {...row}

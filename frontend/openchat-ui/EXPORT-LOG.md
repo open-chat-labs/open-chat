@@ -1997,3 +1997,7 @@
 - Strings: `ui.userBadges.*`, `ui.streakYearsDialog.*`, `ui.yearCelebration.*` in every locale.
 - `ChitDialog`: `streakYears` shows a Streak years row under the puzzle (this year's flame in its colours, the next year), reported as `onAction('streakYears')`. Nothing changes without it.
 - Not yet: demos on the docs page; the app's own badge, CHIT and Streak years wiring (the prototype in `frontend/openchat-prototype` uses them).
+
+## 2026-12-17 — Badges next to names, by hand
+- New optional props, nothing shows without them: `ChatRow userBadges` + `userBadgesMine` (medallions after a person's name; `ChatListPanel` passes a row's), `ConversationHeader userBadges` (chips), `MessageGroup senderBadges` + `senderBadgesMine` (medallions after the sender's name; `ThreadPanel` passes a reply group's `badges`), `MemberRow userBadges` (`GroupPanel` passes a member's), `DmPanel userBadges` (chips, spelled out, under the handle), `UserDialog userBadges` (chips; its `badges` stays the role and tag chips).
+- `BadgeData` (`lib/userBadges.ts`, exported): `{ diamond, streak, chit }`, the data UserBadges takes. `MessageGroupItem` gains `badges`.
