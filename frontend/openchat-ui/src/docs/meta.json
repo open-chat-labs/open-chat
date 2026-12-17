@@ -11348,7 +11348,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "How full the streak ring is, 0 to 1 (not a finite number: the default). Defaults to the way from the last milestone reached (or 0) to the next: empty at 0, full on the day a milestone is reached, then empty on the next segment once the next claim opens, full from the last one on. Pass the same rule (@client's `streakRingProgress`) so the milestone heading agrees with it."
+        "doc": "No longer drawn (the streak ring became the streak hero, whose bar follows `streak`); kept so hosts that pass it still type-check."
       },
       {
         "name": "achievements",
@@ -11557,7 +11557,7 @@
         "section": null,
         "required": false,
         "componentDefault": "false",
-        "doc": "Shows the Streak years row under the puzzle (this year's flame and colours, the next year): onAction('streakYears')."
+        "doc": "The streak hero opens Streak years (onAction('streakYears')), with a chevron."
       }
     ],
     "group": "features"
