@@ -11481,6 +11481,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": "The user's CHIT isn't known yet (till the first sync): the card, header and buttons as they'll be, the data as skeleton shapes after SKELETON_DELAY_MS, announced once as \"Loading…\"; no claim. Pass zeros for the numbers. By hand, #10705."
+      },
+      {
+        "name": "streakYears",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Shows the Streak years row under the puzzle (this year's flame and colours, the next year): onAction('streakYears')."
       }
     ],
     "group": "features"

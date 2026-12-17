@@ -8,7 +8,7 @@
 <script lang="ts" module>
   import type { PuzzleAction } from './DailyPuzzleCard.svelte';
 
-  export type ChitAction = 'settings' | 'leaderboard' | 'insurance' | 'earn' | 'calendar' | PuzzleAction;
+  export type ChitAction = 'settings' | 'leaderboard' | 'insurance' | 'earn' | 'calendar' | 'streakYears' | PuzzleAction;
 </script>
 
 <script lang="ts">
@@ -20,6 +20,7 @@
   import { getI18n, useT } from '../../lib/i18n';
   import { claimMadeToday, milestoneReachedToday, ringFill, streakRingProgress } from '../../lib/streakRing';
   import { pinSkeletonWait, SKELETON_DELAY_MS } from '../../lib/components/skeleton';
+  import { gradient, streakIcon, streakTimeline, streakYear } from '../../lib/userBadges';
 
   // milestone days that pay a bonus on top of the daily claim, with the position each one takes on the bar —
   // hand-spaced so the early run stays readable and the long haul to 365 still reads as long
@@ -67,6 +68,8 @@
     puzzleCountdown?: string;
     /** The user's CHIT isn't known yet: the data drawn as skeleton shapes, no claim. */
     loading?: boolean;
+    /** Shows the Streak years row under the puzzle (this year's flame and colours, the next year): onAction('streakYears'). */
+    streakYears?: boolean;
     /** Shows a back arrow (opened from another dialog). */
     onBack?: () => void;
     /** Resource key (or literal text). */
@@ -100,6 +103,7 @@
     puzzleMenu,
     puzzleCountdown,
     loading = false,
+    streakYears = false,
     onBack,
     backLabel = 'ui.common.back',
     onClaim,
@@ -181,6 +185,11 @@
   const close = () => flow.dismiss(onClose);
   // other dialogs open from here: not while a claim is pending or the dialog is leaving
   const act = (kind: ChitAction) => !flow.locked && onAction?.(kind);
+  // the Streak years row: this year's flame in its colours, and the next year
+  const years = $derived(streakTimeline(streak));
+  const yearNow = $derived(streakYear(years.years));
+  const yearNext = $derived(streakYear(Math.min(years.years + 1, 5))!);
+  const yearInk = $derived(yearNow ? (yearNow.stops ? gradient(yearNow.stops, null, yearNow.shimmer) : yearNow.solid) : 'var(--status-chit)');
   const back = () => !flow.locked && onBack?.();
 </script>
 
@@ -330,6 +339,22 @@
 
       <div class="extras">
         <DailyPuzzleCard state={puzzleState} sub={puzzleSub} countdown={puzzleCountdown ?? countdown} remind={puzzleRemind} title={puzzleTitle} menu={puzzleMenu} onAction={(k) => act(k)} />
+        {#if streakYears}
+          <div class="row link years" onclick={() => act('streakYears')} role="button" tabindex="0">
+            <span class="tile" class:holo={yearNow?.shimmer} style:background={yearNow ? (yearNow.stops ? gradient(yearNow.stops, 0.24, yearNow.shimmer) : `color-mix(in oklch,${yearNow.solid} 22%,transparent)`) : undefined}>
+              <span class="tile-glyph year-glyph" class:holo={yearNow?.shimmer} style:background={yearInk} style:--year-mask="var(--icon-{streakIcon(years.years)})"></span>
+            </span>
+            <div class="row-text">
+              <span class="row-title">{t('ui.streakYearsDialog.title')}</span>
+              <span class="row-hint">
+                {#if yearNow}<b style:color={yearNow.solid === '#FFFFFF' ? '#FF8FC4' : yearNow.solid}>{t('ui.userBadges.streakYearsEyebrow', { name: t(yearNow.name), years: years.years })}</b> · {/if}{years.years >= 5
+                  ? t('ui.streakYearsDialog.nextYear', { year: years.years + 1, days: years.daysToNext })
+                  : `${t(yearNext.name)} · ${t('ui.streakYearsDialog.inDays', { days: years.daysToNext })}`}
+              </span>
+            </div>
+            <span class="chevron"></span>
+          </div>
+        {/if}
         <div class="row cover" class:insured={insuredLeft > 0} onclick={() => act('insurance')} role="button" tabindex="0">
           <span class="tile cover-tile"><span class="tile-glyph shield"></span></span>
           <div class="row-text">
@@ -852,6 +877,35 @@
 
   .spark {
     mask: var(--icon-spark) center/contain no-repeat;
+  }
+
+  .year-glyph {
+    background-size: 300% 100%;
+    mask: var(--year-mask) center/contain no-repeat;
+  }
+
+  .years .row-hint b {
+    font-weight: var(--weight-semibold);
+  }
+
+  .holo {
+    background-size: 300% 100% !important;
+    animation: chit-holo 6s linear infinite;
+  }
+
+  @include reduced-motion {
+    .holo {
+      animation: none;
+    }
+  }
+
+  @keyframes chit-holo {
+    from {
+      background-position: 0% 50%;
+    }
+    to {
+      background-position: 300% 50%;
+    }
   }
 
   .row-text {

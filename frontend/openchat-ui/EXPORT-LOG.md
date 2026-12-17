@@ -1995,4 +1995,5 @@
 - `YearCelebration`, new (library): a streak year's celebration over the app (`contained` for a device frame). The engine is `lib/yearCelebration.ts`, ported from the prototype's script as it stands; the host mounts it with `pointer-events:none` and marks what rumbles with `data-yc-shake`.
 - Icons: `diamond-lifetime`, `flame-core` and `flame-solid` (filled, in `ICON_ATTRS`); `icons.css` and the manifest's count updated.
 - Strings: `ui.userBadges.*`, `ui.streakYearsDialog.*`, `ui.yearCelebration.*` in every locale.
+- `ChitDialog`: `streakYears` shows a Streak years row under the puzzle (this year's flame in its colours, the next year), reported as `onAction('streakYears')`. Nothing changes without it.
 - Not yet: demos on the docs page; the app's own badge, CHIT and Streak years wiring (the prototype in `frontend/openchat-prototype` uses them).
