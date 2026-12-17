@@ -2546,7 +2546,6 @@
       },
       "appearance": {
         "accent": "رنگ تأکیدی",
-        "language": "زبان",
         "sampleAnswer": "خیلی بهتر است، ممنون.",
         "sampleQuestion": "این اندازه خواناتر است؟",
         "size": "اندازهٔ رابط",
@@ -2747,10 +2746,9 @@
         "changePhoto": "تغییر عکس",
         "copyUserId": "کپی شناسهٔ کاربر",
         "diamondTag": "DIAMOND",
+        "language": "زبان",
         "memberSince": "عضو از",
-        "online": "آنلاین",
         "publicProfile": "نمایهٔ عمومی",
-        "status": "وضعیت",
         "userId": "شناسهٔ کاربر"
       },
       "ringtones": {

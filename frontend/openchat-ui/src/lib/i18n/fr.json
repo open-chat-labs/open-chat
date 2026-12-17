@@ -2546,7 +2546,6 @@
       },
       "appearance": {
         "accent": "COULEUR D'ACCENT",
-        "language": "LANGUE",
         "sampleAnswer": "Beaucoup mieux, merci.",
         "sampleQuestion": "Cette taille est-elle plus facile à lire ?",
         "size": "TAILLE DE L'INTERFACE",
@@ -2747,10 +2746,9 @@
         "changePhoto": "Changer la photo",
         "copyUserId": "Copier l'ID utilisateur",
         "diamondTag": "DIAMOND",
+        "language": "Langue",
         "memberSince": "Membre depuis",
-        "online": "En ligne",
         "publicProfile": "PROFIL PUBLIC",
-        "status": "Statut",
         "userId": "ID utilisateur"
       },
       "ringtones": {

@@ -2546,7 +2546,6 @@
       },
       "appearance": {
         "accent": "アクセントカラー",
-        "language": "言語",
         "sampleAnswer": "ずっと読みやすいです、ありがとう。",
         "sampleQuestion": "このサイズの方が読みやすいですか？",
         "size": "インターフェースのサイズ",
@@ -2747,10 +2746,9 @@
         "changePhoto": "写真を変更",
         "copyUserId": "ユーザー ID をコピー",
         "diamondTag": "DIAMOND",
+        "language": "言語",
         "memberSince": "登録日",
-        "online": "オンライン",
         "publicProfile": "公開プロフィール",
-        "status": "ステータス",
         "userId": "ユーザー ID"
       },
       "ringtones": {

@@ -2546,7 +2546,6 @@
       },
       "appearance": {
         "accent": "АКЦЕНТНЫЙ ЦВЕТ",
-        "language": "ЯЗЫК",
         "sampleAnswer": "Гораздо лучше, спасибо.",
         "sampleQuestion": "Так читать удобнее?",
         "size": "РАЗМЕР ИНТЕРФЕЙСА",
@@ -2747,10 +2746,9 @@
         "changePhoto": "Изменить фото",
         "copyUserId": "Копировать ID пользователя",
         "diamondTag": "DIAMOND",
+        "language": "Язык",
         "memberSince": "Участник с",
-        "online": "В сети",
         "publicProfile": "ПУБЛИЧНЫЙ ПРОФИЛЬ",
-        "status": "Статус",
         "userId": "ID пользователя"
       },
       "ringtones": {

@@ -1,9 +1,10 @@
 <!-- A community's language, as CreateGroupDialog and GroupSettingsDialog ask for it: a field showing the language
      picked (its flag and name) that opens a searchable list over the content, below the field or above it when there's
      no room (it never scrolls the form). A click outside, Esc, a scroll or a resize closes the list (the Esc is handled
-     here, so an enclosing dialog stays open). Codes are what reach the host. -->
+     here, so an enclosing dialog stays open). Codes are what reach the host. With `trigger`, the host's own element (a
+     settings row) opens the list as a menu in place of the field. -->
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
+  import { onMount, untrack, type Snippet } from 'svelte';
   import Field from '../../lib/components/Field.svelte';
   import { useT } from '../../lib/i18n';
   import { LANGUAGES, languageFlag } from '../../lib/languages';
@@ -18,9 +19,12 @@
     /** Resource key (or literal text): under the field. */
     hint?: string;
     onChange: (code: string) => void;
+    /** In place of the field (its label, box and hint): what opens the list, such as a settings row, given the language
+     * picked and whether the list is open. The list is then a menu, at most MENU_WIDTH wide, lined up with its end. */
+    trigger?: Snippet<[{ flag: string; label: string; open: boolean }]>;
   }
 
-  let { value, languages: languagesProp, label = 'ui.createGroupDialog.language', hint = 'ui.createGroupDialog.languageHint', onChange }: Props = $props();
+  let { value, languages: languagesProp, label = 'ui.createGroupDialog.language', hint = 'ui.createGroupDialog.languageHint', onChange, trigger }: Props = $props();
   const t = useT();
 
   // without the host's list, the library's; codes are what reach the host
@@ -39,11 +43,22 @@
 
   const MARGIN = 12;
   const GAP = 6;
+  const MENU_WIDTH = 280;
+
+  // as wide as the field; a menu (from a trigger) no wider than MENU_WIDTH
+  const listWidth = (a: DOMRect) => (trigger ? Math.min(MENU_WIDTH, a.width) : a.width);
 
   function toggle() {
     open = !open;
     query = '';
-    place = { top: 0, left: 0, width: box?.getBoundingClientRect().width ?? 0, placed: false };
+    place = { top: 0, left: 0, width: box ? listWidth(box.getBoundingClientRect()) : 0, placed: false };
+  }
+
+  // closed; focus that was in the list (gone with it) goes back to the field, so a keyboard user keeps their place
+  function close() {
+    const hadFocus = !!dropdown && dropdown.contains(document.activeElement);
+    open = false;
+    if (hadFocus) box?.focus({ preventScroll: true });
   }
 
   // below the field, or above it when it doesn't fit below and does above. Measured against where it actually sits:
@@ -55,7 +70,10 @@
     const offX = r.left - place.left, offY = r.top - place.top;
     let y = a.bottom + GAP;
     if (y + r.height > window.innerHeight - MARGIN && a.top - GAP - r.height >= MARGIN) y = a.top - GAP - r.height;
-    place = { top: y - offY, left: a.left - offX, width: a.width, placed: true };
+    const width = listWidth(a);
+    // a menu lines up with the trigger's end (its right, or its left right-to-left)
+    const x = trigger && getComputedStyle(box).direction !== 'rtl' ? a.right - width : a.left;
+    place = { top: y - offY, left: x - offX, width, placed: true };
   }
 
   // placed when it opens, and again as its height changes (a search narrowing the list)
@@ -73,7 +91,7 @@
       if (!open || e.key !== 'Escape') return;
       e.preventDefault();
       e.stopPropagation();
-      open = false;
+      close();
     };
     // the field moved from under it: closed, as a menu is
     const gone = (e: Event) => {
@@ -91,15 +109,21 @@
 </script>
 
 <div class="field-block">
-  <span class="field-label">{t(label)}</span>
-  <div class="input-box" class:open bind:this={box} onclick={toggle} role="button" tabindex="0">
-    <span class="flag" aria-hidden="true">{pickedFlag}</span>
-    <span class="value">{pickedLabel}</span>
-    <span class="chevron" class:open></span>
-  </div>
-  <span class="hint">{t(hint)}</span>
+  {#if trigger}
+    <div class="trigger" bind:this={box} onclick={toggle} role="button" tabindex="0" aria-haspopup="listbox" aria-expanded={open}>
+      {@render trigger({ flag: pickedFlag, label: pickedLabel, open })}
+    </div>
+  {:else}
+    <span class="field-label">{t(label)}</span>
+    <div class="input-box" class:open bind:this={box} onclick={toggle} role="button" tabindex="0" aria-haspopup="listbox" aria-expanded={open}>
+      <span class="flag" aria-hidden="true">{pickedFlag}</span>
+      <span class="value">{pickedLabel}</span>
+      <span class="chevron" class:open></span>
+    </div>
+    <span class="hint">{t(hint)}</span>
+  {/if}
   {#if open}
-    <div class="catcher" onclick={() => (open = false)} role="presentation"></div>
+    <div class="catcher" onclick={close} role="presentation"></div>
     <div
       class="dropdown"
       bind:this={dropdown}
@@ -109,14 +133,14 @@
       style:visibility={place.placed ? 'visible' : 'hidden'}
     >
       <div class="cell"><Field placeholder={t('ui.createGroupDialog.searchLanguages')} value={query} onInput={(e) => (query = e.currentTarget.value)} onClear={() => (query = '')} showShortcut={false} /></div>
-      <div class="dropdown-list">
+      <div class="dropdown-list" role="listbox" aria-label={t(label)}>
         {#each shown as l (l.code)}
           <div
             class="option"
             class:selected={l.code === value}
             onclick={() => {
               onChange(l.code);
-              open = false;
+              close();
             }}
             tabindex="0"
             role="option"
@@ -143,6 +167,12 @@
   .field-label {
     font: var(--weight-semibold) var(--text-sm) / 1 var(--font-sans);
     color: var(--ink-2);
+  }
+
+  .trigger {
+    min-width: 0;
+    cursor: pointer;
+    user-select: none;
   }
 
   .input-box {

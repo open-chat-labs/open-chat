@@ -2546,7 +2546,6 @@
       },
       "appearance": {
         "accent": "АКЦЕНТНИЙ КОЛІР",
-        "language": "МОВА",
         "sampleAnswer": "Набагато краще, дякую.",
         "sampleQuestion": "Так читати зручніше?",
         "size": "РОЗМІР ІНТЕРФЕЙСУ",
@@ -2747,10 +2746,9 @@
         "changePhoto": "Змінити фото",
         "copyUserId": "Копіювати ID користувача",
         "diamondTag": "DIAMOND",
+        "language": "Мова",
         "memberSince": "Учасник з",
-        "online": "У мережі",
         "publicProfile": "ПУБЛІЧНИЙ ПРОФІЛЬ",
-        "status": "Статус",
         "userId": "ID користувача"
       },
       "ringtones": {

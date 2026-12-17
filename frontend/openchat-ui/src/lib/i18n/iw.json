@@ -2546,7 +2546,6 @@
       },
       "appearance": {
         "accent": "צבע הדגשה",
-        "language": "שפה",
         "sampleAnswer": "הרבה יותר טוב, תודה.",
         "sampleQuestion": "קל יותר לקרוא בגודל הזה?",
         "size": "גודל הממשק",
@@ -2747,10 +2746,9 @@
         "changePhoto": "שינוי התמונה",
         "copyUserId": "העתקת מזהה המשתמש",
         "diamondTag": "DIAMOND",
+        "language": "שפה",
         "memberSince": "חבר/ה מאז",
-        "online": "מחובר/ת",
         "publicProfile": "פרופיל ציבורי",
-        "status": "מצב",
         "userId": "מזהה משתמש"
       },
       "ringtones": {

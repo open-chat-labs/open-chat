@@ -843,6 +843,16 @@ export const samples: Record<string, Record<string, unknown>> = {
       await wait(300);
       return !['admin', 'openchat'].includes(h.toLowerCase());
     },
+    // the Profile section's Language row; the flags are the library's, by code
+    languages: [
+      { code: 'en', name: 'English' },
+      { code: 'de', name: 'Deutsch' },
+      { code: 'fr', name: 'Français' },
+      { code: 'jp', name: '日本' },
+      { code: 'ar', name: 'عربي' },
+    ],
+    language: 'de',
+    onLanguage: () => {},
     onLogout: () => wait(800),
     onDeleteAccount: () => wait(1200),
     onClearCache: () => wait(1000),
