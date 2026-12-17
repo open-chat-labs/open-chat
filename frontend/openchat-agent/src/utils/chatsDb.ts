@@ -58,6 +58,7 @@ import {
     emptyEventsResponse,
     isSuccessfulEventsResponse,
     noRulesAgreed,
+    offline,
     updateCreatedUser,
     Version,
 } from "@shared";
@@ -1663,6 +1664,10 @@ async function iterateCachedEvents(
     const dirty = new Set<number>();
     let messageCount = 0;
     let expectedNextIndex: number = startIndex;
+    // A gap with too many missing ends the page: were the events past it returned too, the page
+    // would be taken to cover the gap, and the messages in it would never be loaded. Offline nothing
+    // can fill the gap, and the events past it may be all there is to show.
+    const stopAtGap = !offline();
 
     while (events.length < maxEvents) {
         const next = await iterator.getNext();
@@ -1692,6 +1697,7 @@ async function iterateCachedEvents(
             for (let i = expectedNextIndex; i < startIndex; i++) {
                 missing.add(i);
                 if (missing.size + dirty.size > maxMissing) {
+                    if (stopAtGap) return [events, expiredEventRanges, missing, dirty];
                     break;
                 }
             }
@@ -1704,6 +1710,7 @@ async function iterateCachedEvents(
             for (let i = expectedNextIndex; i > startIndex; i--) {
                 missing.add(i);
                 if (missing.size + dirty.size > maxMissing) {
+                    if (stopAtGap) return [events, expiredEventRanges, missing, dirty];
                     break;
                 }
             }

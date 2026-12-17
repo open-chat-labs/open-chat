@@ -1,6 +1,7 @@
 import type { ChatIdentifier, GroupChatIdentifier, QueuedSendExtras } from "@shared";
+import { MAX_MISSING } from "@shared";
 import type { Principal } from "@icp-sdk/core/principal";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { ChatsDb, createCacheKey } from "./chatsDb";
 
 const chatId: GroupChatIdentifier = { kind: "group_chat", groupId: "gid" };
@@ -45,6 +46,20 @@ function fakeDb(entries: Record<string, any>, byMessageIdx: Record<string, any> 
     const store = {
         get: boundedGet,
         index: (_name: string) => ({ get: indexGet }),
+        openCursor: (range: Range, direction: "next" | "prev") => {
+            const found = keys.filter((k) => k >= range.lower && k <= range.upper);
+            if (direction === "prev") found.reverse();
+            let at = 0;
+            return Promise.resolve({
+                get value() {
+                    return entries[found[at]];
+                },
+                advance: (by: number) => {
+                    at += by;
+                    return Promise.resolve();
+                },
+            });
+        },
     };
     const db = {
         transaction(_storeName: string, _mode: string) {
@@ -125,6 +140,51 @@ describe("getCachedEventsByIndex", () => {
             { kind: "expired_events_range", start: 4, end: 6 },
         ]);
         expect([...missing]).toEqual([]);
+    });
+});
+
+describe("getCachedEvents", () => {
+    const context = { chatId: chatId as ChatIdentifier, threadRootMessageIndex: undefined };
+
+    // What's cached once more messages than fit a page have come in since the chat was last open
+    function chatsDbWithGap() {
+        const cached = [1, 2, 3, 398, 399, 400];
+        return chatsDbWith(Object.fromEntries(cached.map((i) => [key(i), messageEvent(i, i)])))
+            .chatsDb;
+    }
+
+    const indexes = (events: { index: number }[]) => events.map((e) => e.index);
+
+    afterEach(() => vi.restoreAllMocks());
+
+    // Invariant: a page never holds events from both sides of a gap it leaves unloaded
+    test.each([
+        { start: 400, ascending: false, page: [400, 399, 398], nextMissing: 397 },
+        { start: 1, ascending: true, page: [1, 2, 3], nextMissing: 4 },
+    ])(
+        "events past a gap too big to fill aren't in the page (ascending: $ascending)",
+        async ({ start, ascending, page, nextMissing }) => {
+            const [result, missing] = await chatsDbWithGap().getCachedEvents(
+                [0, 400],
+                context,
+                start,
+                ascending,
+            );
+
+            expect(indexes(result.events)).toEqual(page);
+            expect([...missing][0]).toBe(nextMissing);
+            // more than the caller fills in one by one, so it asks the canister for the page
+            expect(missing.size).toBeGreaterThan(MAX_MISSING);
+        },
+    );
+
+    // Invariant: offline, whatever is cached is still shown
+    test("offline, the events past the gap are still returned", async () => {
+        vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+
+        const [result] = await chatsDbWithGap().getCachedEvents([0, 400], context, 400, false);
+
+        expect(indexes(result.events)).toEqual([400, 399, 398, 3, 2, 1]);
     });
 });
 
