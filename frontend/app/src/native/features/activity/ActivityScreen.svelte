@@ -63,10 +63,8 @@
     // that failed waits for Retry
     const feed = new ActivityFeedLoad(client);
     $effect(() => {
-        const latest = $chatsInitialisedStore
-            ? $messageActivitySummaryStore.latestTimestamp
-            : undefined;
-        if (feed.needed(latest)) untrack(() => feed.load());
+        const latest = $messageActivitySummaryStore.latestTimestamp;
+        if (feed.needed($chatsInitialisedStore, latest)) untrack(() => feed.load());
     });
 
     const ctx = $derived.by(() => {
