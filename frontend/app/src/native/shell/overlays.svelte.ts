@@ -1,7 +1,7 @@
 // What's open over the screens (a bottom sheet, an anchored or long-press menu), newest last, so
-// Android's system back closes it before it pops a screen (native design notes §2). The kit's
-// sheets and menus take `open` / `onClose`; the screen that opens one registers its close here
-// while it's open (`useOverlay`).
+// Android's system back, and a browser's (backEntries.ts), closes it before it pops a screen (native
+// design notes §2). The kit's sheets and menus take `open` / `onClose`; the screen that opens one
+// registers its close here while it's open (`useOverlay`).
 
 import { untrack } from "svelte";
 
@@ -10,6 +10,10 @@ import { untrack } from "svelte";
 type Entry = { id: number; close: () => void; busy?: () => boolean };
 
 export class Overlays {
+    // what's open, and the same list for what shows it. Only the first is read to change it: one
+    // thing closing as another opens unregisters in an effect's teardown, where Svelte gives the
+    // state as it was before, without the other
+    #entries: Entry[] = [];
     #open = $state.raw<Entry[]>([]);
     #nextId = 1;
 
@@ -18,26 +22,34 @@ export class Overlays {
         return this.#open.length > 0;
     }
 
+    /** How many are open. */
+    get count(): number {
+        return this.#open.length;
+    }
+
     /**
      * Registers something open, with how to close it. Returns the call that unregisters it. Neither
      * tracks what's open, so an effect can register. While `busy()`, it can't be closed.
      */
     add(close: () => void, busy?: () => boolean): () => void {
         const id = this.#nextId++;
-        this.#open = [...untrack(() => this.#open), { id, close, busy }];
-        return () => {
-            this.#open = untrack(() => this.#open).filter((entry) => entry.id !== id);
-        };
+        this.#set([...this.#entries, { id, close, busy }]);
+        return () => this.#set(this.#entries.filter((entry) => entry.id !== id));
     }
 
     /** Closes what was opened last, unless it's busy; whether there was anything to close. */
     closeTop(): boolean {
-        const top = this.#open[this.#open.length - 1];
+        const top = this.#entries[this.#entries.length - 1];
         if (top === undefined) return false;
         if (top.busy?.()) return true;
-        this.#open = this.#open.slice(0, -1);
+        this.#set(this.#entries.slice(0, -1));
         top.close();
         return true;
+    }
+
+    #set(entries: Entry[]): void {
+        this.#entries = entries;
+        this.#open = entries;
     }
 }
 

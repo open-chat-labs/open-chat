@@ -130,3 +130,13 @@ export async function groupOfTwo(
     await expect(member.page.getByRole("textbox", { name: /message/i })).toBeVisible();
     return groupId;
 }
+
+/** Opens the open group's details: desktop's Manage dialog, a phone's details screen. */
+export async function openGroupDetails(user: User) {
+    if (user.tree === "desktop") {
+        await user.page.getByRole("main").getByRole("button", { name: "More options" }).click();
+        await user.page.getByRole("menuitem", { name: /^(Manage group|Group details)$/ }).click();
+    } else {
+        await user.page.getByRole("button", { name: "Group details" }).click();
+    }
+}
