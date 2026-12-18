@@ -1,4 +1,5 @@
 import { customEmojis, type Message, type MessageActivityEvent } from "@client";
+import { ActivityReadMarks } from "@openchat/ui/src/lib/activityFeed.svelte";
 import {
     activityChatLink,
     activityItem,
@@ -52,7 +53,7 @@ function event(fields: Partial<MessageActivityEvent> = {}, message: Partial<Mess
 describe("an activity item", () => {
     test("says what happened, where, and to which message", () => {
         expect(activityItem(event(), ctx)).toMatchObject({
-            id: '{"chatId":{"kind":"group_chat","groupId":"g1"}}_7_mention',
+            id: '{"chatId":{"kind":"group_chat","groupId":"g1"}}_7_mention_9',
             day: "day9",
             title: 'activity.mention{"username":"Alice"}',
             context: "Group",
@@ -62,6 +63,20 @@ describe("an activity item", () => {
             chatId: "g1",
             messageId: "42",
         });
+    });
+
+    // Another reaction, tip or vote on the same message replaces its event in the feed under a
+    // later time. The feed's screen stays mounted, so the marks from the earlier one are still
+    // there. With an id that didn't change, the new event showed as read, with nothing to open or
+    // "Mark all read" to clear it, and the tab bar's dot stayed until a reload.
+    test("an event that replaces one marked read here is unread", async () => {
+        const marks = new ActivityReadMarks();
+        const first = activityItem(event({ activity: "reaction", timestamp: 9n }), ctx);
+        await marks.mark([first.id], () => undefined);
+        expect(marks.isUnread(first)).toBe(false);
+
+        const replacement = activityItem(event({ activity: "reaction", timestamp: 12n }), ctx);
+        expect(marks.isUnread(replacement)).toBe(true);
     });
 
     test("shows its message's mentions as the @names typed", () => {

@@ -134,11 +134,14 @@ export class ActivityFeedLoad {
         return this.#failed;
     }
 
-    /** Whether to load now: the summary's `latest` is newer than the feed has, and nothing failed. */
-    needed(latest: bigint): boolean {
-        const upToDate =
-            activityFeedState.initialised && latest <= activityFeedState.latestTimestamp;
-        return !upToDate && !this.#failed;
+    /**
+     * Whether to load now: the summary's `latest` is newer than the feed has, and nothing failed.
+     * Not until the summary is in (`summaryIn`: the chats are): its read-up-to time is 0 till
+     * then, which would show every row unread.
+     */
+    needed(summaryIn: boolean, latest: bigint): boolean {
+        if (!summaryIn || this.#failed) return false;
+        return !(activityFeedState.initialised && latest <= activityFeedState.latestTimestamp);
     }
 
     load(): void {

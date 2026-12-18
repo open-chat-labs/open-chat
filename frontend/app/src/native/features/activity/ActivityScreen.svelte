@@ -12,6 +12,7 @@
         allChatsStore,
         allUsersStore,
         bridgedUsersStore,
+        chatsInitialisedStore,
         communitiesStore,
         cryptoLookup,
         currentUserIdStore,
@@ -40,7 +41,10 @@
         markActivityRead,
     } from "@src/logic/activity/activityFeed.svelte";
     import { activityId, activityItem, activityLink, readUpTo } from "@src/logic/activity/activityItem";
-    import { unrestrictedActivity } from "@src/logic/activity/unrestrictedActivity";
+    import {
+        hiddenUnreadUpTo,
+        unrestrictedActivity,
+    } from "@src/logic/activity/unrestrictedActivity";
     import { navigate } from "@src/utils/navigation";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
@@ -55,7 +59,8 @@
     // that failed waits for Retry
     const feed = new ActivityFeedLoad(client);
     $effect(() => {
-        if (feed.needed($messageActivitySummaryStore.latestTimestamp)) untrack(() => feed.load());
+        const latest = $messageActivitySummaryStore.latestTimestamp;
+        if (feed.needed($chatsInitialisedStore, latest)) untrack(() => feed.load());
     });
 
     const ctx = $derived.by(() => {
@@ -125,6 +130,18 @@
             .markAll(items, () => markRead(activityFeedState.latestTimestamp), undefined)
             .then(sayIfFailed);
     }
+
+    // an app store build's hidden events, once they're all that's unread: marked read, or the tab
+    // bar's dot would stay lit with nothing here to clear it. One that fails is tried again when
+    // the feed or the summary next changes.
+    $effect(() => {
+        const upTo = hiddenUnreadUpTo(
+            activityFeedState.activityEvents,
+            events,
+            $messageActivitySummaryStore.readUpToTimestamp,
+        );
+        if (upTo !== undefined) untrack(() => void markRead(upTo).catch(() => undefined));
+    });
 </script>
 
 <div class="activity">

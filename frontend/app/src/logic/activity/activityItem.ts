@@ -80,9 +80,13 @@ const ICONS: Record<MessageActivityEvent["activity"], NonNullable<ActivityItem["
     poll_vote: "poll",
 };
 
-/** An event's id: its message, where in the chat, and what happened (the old feed's key). */
+/**
+ * An event's id: its message, where in the chat, what happened (the old feed's key), and when.
+ * Another reaction, tip or vote on the same message replaces its event under a later time, and
+ * that is a new item: a read mark on the one before mustn't cover it.
+ */
 export function activityId(event: MessageActivityEvent): string {
-    return `${messageContextToString(event.messageContext)}_${event.eventIndex}_${event.activity}`;
+    return `${messageContextToString(event.messageContext)}_${event.eventIndex}_${event.activity}_${event.timestamp}`;
 }
 
 export function activityItem(event: MessageActivityEvent, ctx: ActivityContext): ActivityItem {
