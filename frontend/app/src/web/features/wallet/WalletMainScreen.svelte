@@ -95,8 +95,7 @@
     import {
         addressNetworkName,
         receiveNetworks,
-        searchContacts,
-        sendContacts,
+        sendPeople,
         walletRecipients,
     } from "@src/logic/wallet/walletFlows";
     import {
@@ -393,11 +392,10 @@
         if (outcome.kind !== "posted") throw new Error(`address not shared: ${outcome.kind}`);
     }
 
-    // Send: the people are the users already DM'd (mobile's rule); the client asks for the PIN
+    // Send: the people are the users already DM'd (mobile's rule), the latest of them as quick
+    // picks and all of them searched (sendPeople); the client asks for the PIN
     const sending = $derived(region.view === "send");
-    const contacts = $derived(
-        sendContacts(directChatUsers($serverDirectChatsStore, $allUsersStore)),
-    );
+    const people = $derived(sendPeople(directChatUsers($serverDirectChatsStore, $allUsersStore)));
 
     // a Bitcoin send's minter fee and minimum, asked each time Send opens while BTC is held (Send
     // may pick BTC itself when opened without a token), and again 10 s after a failure; only the
@@ -810,7 +808,7 @@
         slippagePct: SWAP_SLIPPAGE_PCT,
         minFees: SWAP_MIN_FEES,
     }}
-    {contacts}
+    contacts={people.quick}
     {btcFees}
     {btcDeducted}
     btcRoutes={["btc"]}
@@ -823,7 +821,7 @@
     sendAddressMemo={false}
     onSent={send}
     onMessage={openDm}
-    onSearchUsers={async (query) => searchContacts(contacts, query)}
+    onSearchUsers={async (query) => people.search(query)}
     onPickSaved={pickSaved}
     onScanQr={scanQr}
     recipients={walletRecipients($namedAccountsStore, recipientLedgers)}

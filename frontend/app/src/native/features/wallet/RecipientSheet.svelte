@@ -11,6 +11,7 @@
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
     import Field from "@openchat/ui/src/lib/components/Field.svelte";
     import ListSectionLabel from "@openchat/ui/src/lib/components/ListSectionLabel.svelte";
+    import { PAGE, pageEnd } from "@openchat/ui/src/lib/pageEnd";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
     import { swatchFor } from "@src/logic/swatch";
     import type { Recipient, SendContact } from "@src/logic/wallet/walletFlows";
@@ -56,6 +57,14 @@
 
     $effect(() => {
         if (!open) query = "";
+    });
+
+    // the people can be everyone DM'd, or a chat's members: a page of them at a time, from the
+    // first again as the sheet opens or the search changes. The search is of all of them.
+    let limit = $derived.by(() => {
+        void open;
+        void query;
+        return PAGE;
     });
 
     const short = shortAddress;
@@ -150,7 +159,7 @@
                 <ListSectionLabel
                     label={$_(members ? "native.builders.crypto.members" : "native.walletFlows.recent")} />
             </div>
-            {#each sheet.people as p (p.userId)}
+            {#each sheet.people.slice(0, limit) as p (p.userId)}
                 {@const to = personTo(p)}
                 <button type="button" class="row" class:selected={isSelected(to)} onclick={() => onPick(to)}>
                     <Avatar size={40} color={swatchFor(p.userId)} url={$allUsersStore.get(p.userId)?.blobUrl} />
@@ -160,6 +169,9 @@
                     </span>
                 </button>
             {/each}
+            {#if sheet.people.length > limit}
+                <div {@attach pageEnd(limit, (next) => (limit = next))}></div>
+            {/if}
         {:else if query.trim() !== "" && sheet.address === undefined && sheet.saved.length === 0}
             <p class="none">{$_("native.walletFlows.noRecipients")}</p>
         {/if}

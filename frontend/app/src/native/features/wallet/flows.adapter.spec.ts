@@ -194,6 +194,17 @@ describe("the recipient sheet", () => {
         });
     });
 
+    // #11180: the sheet renders a page at a time, but holds and searches everyone
+    test("everyone, however many: none are left out, and a search finds the last", () => {
+        const many = Array.from({ length: 50 }, (_, i) => ({
+            userId: `u${i}`,
+            name: `Person ${i}`,
+            handle: `@person_${i}`,
+        }));
+        expect(recipientSheet("", many, [], takes).people).toHaveLength(50);
+        expect(recipientSheet("person_49", many, [], takes).people).toEqual([many[49]]);
+    });
+
     test("a search narrows both; an address the token takes is offered itself", () => {
         expect(recipientSheet("@lu", people, saved, takes).people.map((p) => p.name)).toEqual([
             "Lucy",

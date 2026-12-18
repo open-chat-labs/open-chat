@@ -70,6 +70,7 @@
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import { sendingNote, txRefOf } from '../../lib/wallet';
   import { PIN_LENGTH } from '../../lib/pinBoxes';
+  import { PAGE, pageEnd } from '../../lib/pageEnd';
 
   const mask = (n: string) => `var(--icon-${n}) center/contain no-repeat`;
   const FALLBACK_GRAD = 'linear-gradient(140deg,#8B7BFF,#5B3FD9)';
@@ -169,6 +170,11 @@
   let picked = $state<SendContact | null>(null);
   let userQuery = $state('');
   let userResults = $state<SendContact[]>([]);
+  // a search can match thousands of people: a page of them at a time, from the first again at each search
+  let resultLimit = $derived.by(() => {
+    void userResults;
+    return PAGE;
+  });
   let searching = $state(false);
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
   let searchRun = 0;
@@ -549,13 +555,16 @@
             </div>
             {#if userQuery.trim()}
               <div class="results" role="listbox" aria-busy={searching}>
-                {#each userResults as c (c.userId)}
+                {#each userResults.slice(0, resultLimit) as c (c.userId)}
                   <span class="result" onclick={() => pickUser(c)} role="option" aria-selected="false" tabindex="0"
                     ><span class="quick-avatar" style:background={c.grad ?? FALLBACK_GRAD}></span><span class="person-text"
                       ><span class="person-name">{c.name}</span><span class="person-handle">{c.handle}</span></span
                     ></span
                   >
                 {/each}
+                {#if userResults.length > resultLimit}
+                  <span {@attach pageEnd(resultLimit, (next) => (resultLimit = next), (el) => el.closest('.scroll'))}></span>
+                {/if}
                 {#if !searching && !userResults.length}<span class="no-results">{t('ui.walletSend.noUsersFound')}</span>{/if}
               </div>
             {/if}

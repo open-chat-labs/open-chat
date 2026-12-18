@@ -5,6 +5,7 @@ import {
     receiveNetworks,
     searchContacts,
     sendContacts,
+    sendPeople,
     walletRecipients,
 } from "./walletFlows";
 
@@ -135,5 +136,17 @@ describe("Send's user search", () => {
         expect(searchContacts(contacts, "@bob").map((c) => c.userId)).toEqual(["u2"]);
         expect(searchContacts(contacts, "smith").map((c) => c.userId)).toEqual(["u2"]);
         expect(searchContacts(contacts, "  ")).toEqual([]);
+    });
+
+    // #11180: the quick picks are capped, and the cap must never reach the search
+    test("is of everyone DM'd, though only the latest of them are quick picks", () => {
+        const users = Array.from(
+            { length: 50 },
+            (_, i) => ({ userId: `u${i}`, username: `person_${i}` }) as UserSummary,
+        );
+        const people = sendPeople(users);
+        expect(people.quick.length).toBeLessThan(users.length);
+        expect(people.quick[0].userId).toBe("u0");
+        expect(people.search("person_49").map((c) => c.userId)).toEqual(["u49"]);
     });
 });
