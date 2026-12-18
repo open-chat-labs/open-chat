@@ -60,6 +60,8 @@
     } from "@src/logic/members/memberManagement.svelte";
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
     import { typedMentions } from "@src/logic/conversation/typedMentions";
+    import { textAsMarkdown } from "@src/logic/conversation/messageHandlers";
+    import Markdown from "@src/core/Markdown.svelte";
     import { messageAuthorId, messageAuthorName } from "@src/logic/chats/latestMessagePreview";
     import { muteChat, OFFERED_MUTE_SPANS } from "@src/logic/chats/muteChat";
     import { signInFirst, signInFirstOrCancel } from "@src/logic/auth/guestPass";
@@ -326,6 +328,23 @@
     const pinnedEvents = $derived(
         pinned.messages.kind === "success" ? pinned.messages.data.flat() : [],
     );
+    // a text pin's markdown, as the conversation renders it (mentions, links), by message id; none
+    // for a lone emoji or another kind, which show the panel's plain text
+    const pinMarkdown = $derived(
+        new Map(
+            pinnedEvents.flatMap((ev) => {
+                const content = ev.event.content;
+                return content.kind === "text_content" && textAsMarkdown(content.text)
+                    ? [
+                          [
+                              String(ev.event.messageId),
+                              { text: content.text, inline: !ev.event.blockLevelMarkdown },
+                          ] as const,
+                      ]
+                    : [];
+            }),
+        ),
+    );
     const pins = $derived.by(() => {
         // a pin's mentions as the @names typed, every community's groups as the conversation's
         // own rows (conversationContext)
@@ -352,6 +371,7 @@
                 sender: $allUsersStore.get(senderId),
                 author: messageAuthorName(ev.event, authors),
                 text: typed(client.getContentAsText($_, ev.event.content)),
+                rich: pinMarkdown.has(String(ev.event.messageId)),
                 date: client.formatMessageDate(ev.timestamp, $_("today"), $_("yesterday")),
                 time: client.toShortTimeString(sent),
             });
@@ -564,6 +584,15 @@
     }
 </script>
 
+<!-- a pinned message's text as the conversation renders it; its links are off, as they are
+     wherever a message is shown outside its chat: Go to message takes you to them -->
+{#snippet pinnedBody(pin: { messageId: string })}
+    {@const markdown = pinMarkdown.get(pin.messageId)}
+    {#if markdown !== undefined}
+        <Markdown text={markdown.text} inline={markdown.inline} suppressLinks />
+    {/if}
+{/snippet}
+
 {#if collection !== undefined && header !== undefined && members !== undefined}
     <GroupPanel
         scope={collection.kind === "community"
@@ -609,6 +638,7 @@
         gateSystems={assets.gateSystems}
         {rules}
         pinned={pins}
+        {pinnedBody}
         pinnedLoading={pinnedLoading(pinned.messages.kind, $offlineStore)}
         mutedUntil={collection.kind === "community"
             ? undefined

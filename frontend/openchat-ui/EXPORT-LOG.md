@@ -2026,3 +2026,8 @@
 - `GroupPanel`: your own member row (`YOU`) passes `MemberRow`'s `userBadgesMine`, in the members list, the overview's online members and its members section, so the year celebration finds and pops your medallion there too. No prop changes.
 - Used by the app: the web's Streak years (`?chit=years`), along with the badges next to names (`userBadges`, `senderBadges`) and the year celebration replayed from Streak years.
 - Not in the design export: to take back to it.
+
+## 2026-12-18 — GroupPanel: a pinned message's text as the host renders it, by hand
+- `GroupPanel`: `pinnedBody` (a snippet, given the pin) draws the text of a pin marked `rich`, in its bubble in `text`'s place (ChatBubble's `body`). The pinned list showed a message's markdown as typed: `**bold**`, a link's brackets. A pin without `rich`, or a host without `pinnedBody`, shows `text` as before. `meta.json`.
+- Used by the app: the web's pinned messages, whose text is the conversation's markdown with its links off.
+- Not in the design export: to take back to it.

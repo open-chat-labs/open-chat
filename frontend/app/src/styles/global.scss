@@ -436,13 +436,6 @@ a {
     th {
         font-weight: 500;
     }
-
-    &.suppressLinks {
-        a {
-            pointer-events: none;
-            color: inherit;
-        }
-    }
 }
 
 html,

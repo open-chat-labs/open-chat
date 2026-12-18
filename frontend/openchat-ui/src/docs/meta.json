@@ -15096,6 +15096,17 @@
         "doc": "The pinned messages are still loading: the message skeleton (after SKELETON_DELAY_MS), not \"Nothing pinned\" (by hand, 2026-11-30)."
       },
       {
+        "name": "pinnedBody",
+        "type": "Snippet<[Pin]>",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "A `rich` pin's text as the host renders it (markdown, mentions), in the bubble in `text`'s place (by hand, 2026-12-18)."
+      },
+      {
         "name": "loading",
         "type": "boolean",
         "default": false,
