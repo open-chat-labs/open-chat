@@ -49,6 +49,8 @@
     import Field from "@openchat/ui/src/lib/components/Field.svelte";
     import SegmentedTabs from "@openchat/ui/src/lib/components/SegmentedTabs.svelte";
     import { keepSame } from "@openchat/ui/src/lib/keepSame";
+    import { PAGE, pageEnd } from "@openchat/ui/src/lib/pageEnd";
+    import { pageSections } from "@openchat/ui/src/lib/pageSections";
     import AnchoredMenu from "@openchat/ui/src/native/AnchoredMenu.svelte";
     import NativeAlert from "@openchat/ui/src/native/NativeAlert.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
@@ -208,6 +210,21 @@
             : tab === "blocked"
               ? blockedAll.filter((u) => memberMatchesSearch(term, u))
               : [],
+    );
+
+    // A group can hold a thousand members, so a tab's rows are rendered a page at a time, the next
+    // as the end of those comes near (pageEnd); another tab or search starts again from one page.
+    // Only the rendering is paged: the search and each section's count are of everyone held.
+    let limit = $derived.by(() => {
+        void tab;
+        void term;
+        return PAGE;
+    });
+    const paged = $derived(
+        pageSections(
+            sections.map((section) => ({ label: section.id, rows: section.members })),
+            limit,
+        ),
     );
 
     const SECTION_LABELS = {
@@ -466,7 +483,7 @@
                     i18nKey(`native.details.members.${on}Note`, undefined, target?.level, true),
                 )}
             </p>
-            {#each listed as user (user.userId)}
+            {#each listed.slice(0, limit) as user (user.userId)}
                 {@const name = user.displayName ?? user.username}
                 {@const isMe = user.userId === me}
                 <MemberListRow
@@ -508,11 +525,11 @@
                 </button>
             {/if}
 
-            {#each sections as section (section.id)}
+            {#each paged as section (section.label)}
                 <span class="label">
-                    {t(SECTION_LABELS[section.id], { count: section.members.length })}
+                    {t(SECTION_LABELS[section.label], { count: section.total })}
                 </span>
-                {#each section.members as row (row.userId)}
+                {#each section.rows as row (row.userId)}
                     <MemberListRow
                         name={row.name}
                         username={row.username}
@@ -532,6 +549,9 @@
             {#if term !== "" && sections.length === 0}
                 <span class="none">{$_("native.details.members.noMatch")}</span>
             {/if}
+        {/if}
+        {#if (tab === "members" ? rows.length : listed.length) > limit}
+            <div {@attach pageEnd(limit, (next) => (limit = next))}></div>
         {/if}
     </div>
 </div>

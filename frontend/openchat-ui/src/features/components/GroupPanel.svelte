@@ -21,6 +21,7 @@
   import IconButton from '../../lib/components/IconButton.svelte';
   import MemberRow from '../../lib/components/MemberRow.svelte';
   import { keepSame } from '../../lib/keepSame';
+  import { PAGE, pageEnd } from '../../lib/pageEnd';
   import Menu from '../../lib/components/Menu.svelte';
   import MessageGroup from '../../lib/components/MessageGroup.svelte';
   import PanelCover from '../../lib/components/PanelCover.svelte';
@@ -690,11 +691,20 @@
   const viewerIsOwner = $derived(viewerRole.toUpperCase() === 'OWNER');
 
   const keep = keepSame<ComponentProps<typeof MemberRow>>();
-  const memberRows = $derived.by(() => {
-    const all = memberSets[tabIdx];
+  // A group can hold a thousand members, so a tab's people are rendered a page at a time, the next as the end of those
+  // comes near (pageEnd); another tab or search starts again from one page. Only the rendering is paged: the search
+  // and the counts are of everyone held.
+  const shownMembers = $derived(memberSets[tabIdx]);
+  let memberLimit = $derived.by(() => {
+    void tabIdx;
+    void memberNeedle;
+    return PAGE;
+  });
+  // a row with its menu, worked out for the rows rendered only
+  const memberRow = $derived.by(() => {
     const blockedTab = tabIdx === 2;
     const otherOwners = memberSets[0].filter((x) => x.tag === 'OWNER').length;
-    return all.map((m) => {
+    return (m: Person) => {
       const self = m.tag === 'YOU';
       const rank = LADDER.indexOf(m.tag === 'LAPSED' ? '' : m.tag || '');
       // members can't act on anyone; moderators can remove regular members; owners are only managed by owners,
@@ -801,7 +811,7 @@
         items,
         confirmOwner: () => setRole('OWNER'),
       };
-    });
+    };
   });
 
   // ── quick panel ──
@@ -1385,10 +1395,11 @@
               <span class="list-note">{t(MEMBER_NOTES[tabIdx], { scope })}</span>
             {/if}
             <div class="rows">
-              {#if membersLoading && memberRows.length === 0}
+              {#if membersLoading && shownMembers.length === 0}
                 <Skeleton variant="member" count={6} delay={SKELETON_DELAY_MS} />
               {/if}
-              {#each memberRows as m}
+              {#each shownMembers.slice(0, memberLimit) as person}
+                {@const m = memberRow(person)}
                 <!-- worked out again at any user's change: one that comes out the same isn't rendered again -->
                 {@const row = keep(m.handle, { title: m.title, subtitle: m.handle, tag: m.tag, isYou: m.isYou, color: m.color, image: m.image, online: m.online, activity: m.activity, showMenu: m.hasMenu, userBadges: m.userBadges, userBadgesMine: m.isYou })}
                 <div class="cell anchor">
@@ -1408,6 +1419,9 @@
                   {/if}
                 </div>
               {/each}
+              {#if shownMembers.length > memberLimit}
+                <div {@attach pageEnd(memberLimit, (next) => (memberLimit = next), (el) => el.closest('.sub-body'))}></div>
+              {/if}
             </div>
           </div>
         </div>
