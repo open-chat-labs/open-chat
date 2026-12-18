@@ -108,11 +108,13 @@
             case "edit_profile":
                 context.push({ kind: "edit_profile" });
                 return;
+            // "overlay": a screen at a URL of its own over this one gets its own entry in the
+            // history, so a browser's back comes back here
             case "diamond":
-                navigate(DIAMOND_URL);
+                navigate(DIAMOND_URL, "overlay");
                 return;
             case "chit":
-                navigate(CHIT_SETTINGS_URL);
+                navigate(CHIT_SETTINGS_URL, "overlay");
                 return;
             default:
                 context.push({ kind: "settings", page: id });
