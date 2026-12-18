@@ -43,7 +43,6 @@
     import { unitsInput } from "@openchat/ui/src/lib/amount";
     import WalletMain from "@openchat/ui/src/features/components/WalletMain.svelte";
     import type { ComponentProps } from "svelte";
-    import { SUGGESTED_LIMIT } from "@src/logic/members/invitePeople";
     import { ReceiveAccount, type ReceiveToken } from "@src/logic/wallet/receiveAccount.svelte";
     import QRCode from "@src/core/QRCode.svelte";
     import type { ShareChat } from "@openchat/ui/src/features/components/WalletReceive.svelte";
@@ -96,8 +95,7 @@
     import {
         addressNetworkName,
         receiveNetworks,
-        searchContacts,
-        sendContacts,
+        sendPeople,
         walletRecipients,
     } from "@src/logic/wallet/walletFlows";
     import {
@@ -395,11 +393,9 @@
     }
 
     // Send: the people are the users already DM'd (mobile's rule), the latest of them as quick
-    // picks and all of them searched; the client asks for the PIN
+    // picks and all of them searched (sendPeople); the client asks for the PIN
     const sending = $derived(region.view === "send");
-    const contacts = $derived(
-        sendContacts(directChatUsers($serverDirectChatsStore, $allUsersStore)),
-    );
+    const people = $derived(sendPeople(directChatUsers($serverDirectChatsStore, $allUsersStore)));
 
     // a Bitcoin send's minter fee and minimum, asked each time Send opens while BTC is held (Send
     // may pick BTC itself when opened without a token), and again 10 s after a failure; only the
@@ -812,7 +808,7 @@
         slippagePct: SWAP_SLIPPAGE_PCT,
         minFees: SWAP_MIN_FEES,
     }}
-    contacts={contacts.slice(0, SUGGESTED_LIMIT)}
+    contacts={people.quick}
     {btcFees}
     {btcDeducted}
     btcRoutes={["btc"]}
@@ -825,7 +821,7 @@
     sendAddressMemo={false}
     onSent={send}
     onMessage={openDm}
-    onSearchUsers={async (query) => searchContacts(contacts, query)}
+    onSearchUsers={async (query) => people.search(query)}
     onPickSaved={pickSaved}
     onScanQr={scanQr}
     recipients={walletRecipients($namedAccountsStore, recipientLedgers)}
