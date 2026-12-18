@@ -626,17 +626,26 @@
     }
 
     // Tapping a tab opens it where it was left (its root the first time); tapping the tab showing
-    // takes its stack back to the root
+    // takes its stack back to the root, and on the root already, scrolls it to the top
     function selectTab(id: string) {
         const tab = NATIVE_TABS.find((t) => t === id);
         if (tab === undefined) return;
         if (tab === stacks.tab && location.area === "tabs") {
-            stacks.popLocals();
+            const atRoot = !stacks.popLocals() && stacks.steps.length === 1;
             const root = stacks.root(tab);
             if (root !== undefined && stacks.steps.length > 1) navigate(root.url, "dismiss");
+            if (atRoot) scrollToTop(panes[tab]);
             return;
         }
         navigate(stacks.topUrl(tab) ?? tabRootUrl(tab, communityShown() ?? defaultCommunityId));
+    }
+
+    // each screen has its own scroller, so whichever ones in the pane have moved
+    function scrollToTop(pane: HTMLElement | undefined) {
+        const behavior = reducedMotion() ? "instant" : "smooth";
+        for (const el of pane?.querySelectorAll("*") ?? []) {
+            if (el.scrollTop > 0) el.scrollTo({ top: 0, behavior });
+        }
     }
 
     // ---- iOS's edge swipe back (native design notes §2; edgeSwipe.ts): a touch drag from the
