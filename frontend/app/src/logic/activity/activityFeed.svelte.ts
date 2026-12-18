@@ -144,8 +144,10 @@ export function activityEntries(
  */
 export class ActivityFeedLoad {
     #failed = $state(false);
-    // from a load's start until it first answers or fails
-    #loading = $state(false);
+    // from a load's start until it first answers or fails. Not state: a load that answered would
+    // then run the screen's effect again, and one that left the feed behind the summary (a lagging
+    // replica) would start the next at once, and so on
+    #loading = false;
     #attempt = 0;
     #client: Pick<OpenChat, "subscribeToMessageActivityFeed">;
 

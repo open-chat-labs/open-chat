@@ -2583,10 +2583,11 @@ describe("OpenChatAgent streams whose setup fails", () => {
         const now = vi.spyOn(Date, "now").mockReturnValue(0);
         expect(await results()).toEqual([true]);
 
-        // chats that answer slowly: what's in so far, each interval
+        // chats that answer 150ms apart: what's in so far once an interval has passed since the
+        // last result, so after the second chat and not again after the third
         let time = 0;
-        now.mockImplementation(() => (time += 1000));
-        expect((await results()).length).toBeGreaterThan(1);
+        now.mockImplementation(() => (time += 150));
+        expect(await results()).toEqual([false, true]);
     });
 
     test("swapping tokens, when the pools can't be loaded", async () => {
