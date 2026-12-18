@@ -43,6 +43,7 @@
     import { unitsInput } from "@openchat/ui/src/lib/amount";
     import WalletMain from "@openchat/ui/src/features/components/WalletMain.svelte";
     import type { ComponentProps } from "svelte";
+    import { SUGGESTED_LIMIT } from "@src/logic/members/invitePeople";
     import { ReceiveAccount, type ReceiveToken } from "@src/logic/wallet/receiveAccount.svelte";
     import QRCode from "@src/core/QRCode.svelte";
     import type { ShareChat } from "@openchat/ui/src/features/components/WalletReceive.svelte";
@@ -393,7 +394,8 @@
         if (outcome.kind !== "posted") throw new Error(`address not shared: ${outcome.kind}`);
     }
 
-    // Send: the people are the users already DM'd (mobile's rule); the client asks for the PIN
+    // Send: the people are the users already DM'd (mobile's rule), the latest of them as quick
+    // picks and all of them searched; the client asks for the PIN
     const sending = $derived(region.view === "send");
     const contacts = $derived(
         sendContacts(directChatUsers($serverDirectChatsStore, $allUsersStore)),
@@ -810,7 +812,7 @@
         slippagePct: SWAP_SLIPPAGE_PCT,
         minFees: SWAP_MIN_FEES,
     }}
-    {contacts}
+    contacts={contacts.slice(0, SUGGESTED_LIMIT)}
     {btcFees}
     {btcDeducted}
     btcRoutes={["btc"]}
