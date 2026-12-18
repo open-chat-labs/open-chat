@@ -33,6 +33,13 @@ describe("the activity feed's loading", () => {
         expect(load.needed(6n)).toBe(true);
     });
 
+    // The summary's read-up-to time is 0 until the chats are in. A feed loaded before that showed
+    // every row unread until they were.
+    test("doesn't load before the summary is in", () => {
+        const { client: c } = client();
+        expect(new ActivityFeedLoad(c).needed(undefined)).toBe(false);
+    });
+
     test("a failed load waits for Retry", () => {
         const { calls, client: c } = client();
         const load = new ActivityFeedLoad(c);

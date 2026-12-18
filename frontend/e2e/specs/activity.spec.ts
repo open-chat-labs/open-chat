@@ -154,4 +154,16 @@ test("the feed's unread marker shows for a new event, and Mark all read clears i
     await expect(feedNav(a)).toHaveAccessibleName(
         a.tree === "desktop" ? "Notifications" : "Activity",
     );
+
+    // another reaction to the same message replaces its event in the feed: it's unread, though the
+    // one before was marked read on this screen (the marker used to stay until a reload, with
+    // nothing unread in the feed to clear it)
+    await react(b, text, "😂");
+    await expect(feedNav(a)).toHaveAccessibleName(
+        a.tree === "desktop" ? /^Notifications, 1 unread/ : /^Activity, new/,
+    );
+    await a.page.getByRole("button", { name: "Mark all read" }).click();
+    await expect(feedNav(a)).toHaveAccessibleName(
+        a.tree === "desktop" ? "Notifications" : "Activity",
+    );
 });

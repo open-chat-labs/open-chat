@@ -10,6 +10,7 @@
         allChatsStore,
         allUsersStore,
         bridgedUsersStore,
+        chatsInitialisedStore,
         communitiesStore,
         cryptoLookup,
         currentUserIdStore,
@@ -48,7 +49,10 @@
     // the old feed did; a load that failed waits for Retry
     const feed = new ActivityFeedLoad(client);
     $effect(() => {
-        if (feed.needed($messageActivitySummaryStore.latestTimestamp)) untrack(() => feed.load());
+        const latest = $chatsInitialisedStore
+            ? $messageActivitySummaryStore.latestTimestamp
+            : undefined;
+        if (feed.needed(latest)) untrack(() => feed.load());
     });
 
     const ctx = $derived.by(() => {
