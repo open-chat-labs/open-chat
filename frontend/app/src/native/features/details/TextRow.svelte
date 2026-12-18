@@ -17,4 +17,17 @@
         color: var(--ink-2);
         overflow-wrap: anywhere;
     }
+
+    // the row's padding is the only space around the text
+    .text :global(.markdown-wrapper) {
+        margin: 0;
+    }
+
+    .text :global(.markdown-wrapper > :first-child) {
+        margin-block-start: 0;
+    }
+
+    .text :global(.markdown-wrapper > :last-child) {
+        margin-block-end: 0;
+    }
 </style>
