@@ -48,9 +48,10 @@ native/
                      signed out, the start (features/start); a marketing page opens in the browser
                      from the apps, and loads in the tab in a browser (onWeb.ts)
     tabStacks.svelte.ts  each tab's stack, kept across tab switches
-    overlays.svelte.ts   open sheets and menus, which Android's back closes first
+    overlays.svelte.ts   open sheets and menus, which back closes first
     back.ts          what Android's system back does
     systemBack.ts    where it comes from (Tauri's back button and MainActivity's)
+    backEntries.ts   a browser's back: entries in its history for what's open with no URL of its own
     motion.ts        the push transitions, iOS's: a push slides in over the screen under it, which
                      moves 28% out (.34s); Back slides it off as that one comes back (.24s)
     tabBar.adapter.ts    the tab bar's tabs
@@ -223,6 +224,12 @@ link to one do, and a browser loads them in the tab, where the desktop site show
   has no URL on the web (New chat, details, a settings page, a builder) is pushed without one, as
   the web opens a local dialog: `context.push` (a `LocalScreen`, `TabStacks.push`) puts it over the screen
   showing, at that screen's URL; Back takes it off, and the URL moving on replaces it.
+- **A browser's back** closes what Android's does, one thing a press. The browser only goes back
+  through its history, so each screen pushed without a URL, open sheet or menu, and step of the
+  signed-out start has an entry there, at the URL of the page it's over. Nothing that opens or closes
+  touches the history: the shell says how many are open and `BackEntries` makes the entries match,
+  and `navigate()` waits until it has gone back over them. Don't call `history` yourself, nor change
+  the URL any way but `navigate()`. The apps have none.
 - **Navigate by URL.** Going deeper is `navigate(url)`; the stacks follow the URL (`TabStacks.arrive`):
   a screen already in the stack is popped back to, a deeper one is pushed, a sideways one replaces
   what's above the screen in common. Back is `navigate(stacks.backUrl(), "dismiss")`, which goes back
@@ -265,7 +272,7 @@ link to one do, and a browser loads them in the tab, where the desktop site show
   screen that shows a selection holds what it last showed of it while it slides out (the
   conversation: `HeldWhileLeaving`).
 - **Sheets and menus** register while they're open (`useOverlay(context.overlays, …)`), so Android's
-  system back closes them before it pops the screen.
+  system back, and a browser's, closes them before it pops the screen.
 - **The tab bar** shows only on a tab's root; every pushed screen has the whole window (`showsTabBar`).
   A root can take the whole window for a while (the Chats tab's search) with
   `context.hideTabBar(true)`: the bar slides down, the root reaching the window's bottom

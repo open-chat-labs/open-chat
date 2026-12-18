@@ -30,7 +30,7 @@
     } from "@src/logic/explore/exploreSearch";
     import { communitySearchState, heldCommunitySearch } from "@src/stores/search.svelte";
     import { disableRestrictedContent } from "@src/utils/features";
-    import { navigate, replaceQuery } from "@src/utils/navigation";
+    import { hasPendingNavigation, navigate } from "@src/utils/navigation";
     import { getContext, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import { SvelteSet } from "svelte/reactivity";
@@ -68,7 +68,8 @@
             }
             const { pathname, search } = window.location;
             const to = exploreTextUrl(pathname, new URLSearchParams(search), shown);
-            if (to !== `${pathname}${search}`) replaceQuery(to);
+            // unless the page is about to change
+            if (to !== `${pathname}${search}` && !hasPendingNavigation()) navigate(to, "auto");
         });
     });
 

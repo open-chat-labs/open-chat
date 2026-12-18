@@ -5,6 +5,7 @@ import {
     createPrivateGroup,
     createPublicGroup,
     groupOfTwo,
+    openGroupDetails,
     setGroupRules,
 } from "../fixtures/groups";
 import { openGroup } from "../fixtures/routes";
@@ -123,16 +124,6 @@ const unique = (label: string) =>
  */
 function chatRow(user: User, name: string) {
     return user.page.getByRole("button", { name: new RegExp(`^(Private )?${name}`) });
-}
-
-/** Opens the open group's details: desktop's Manage dialog, a phone's details screen. */
-async function openGroupDetails(user: User) {
-    if (user.tree === "desktop") {
-        await user.page.getByRole("main").getByRole("button", { name: "More options" }).click();
-        await user.page.getByRole("menuitem", { name: /^(Manage group|Group details)$/ }).click();
-    } else {
-        await user.page.getByRole("button", { name: "Group details" }).click();
-    }
 }
 
 // #11094 invariant 1: the group's rules come with its details, which are held back here

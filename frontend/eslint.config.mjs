@@ -269,6 +269,8 @@ export default defineConfig([
             "openchat-client/src/state/path/stores.ts",
             // for specs: resolves URLs with the route table (src/web, src/native) as page.js does
             "app/src/utils/routeTable.testing.ts",
+            // runs the router for real: what it checks is the history page.js and it both write
+            "app/src/native/shell/backEntries.spec.ts",
         ],
         rules: {
             "local/no-pagejs-direct": "off",
