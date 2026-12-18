@@ -49,13 +49,13 @@ export type ActivityTab = (typeof ACTIVITY_TABS)[number];
 export const ACTIVITY_TAB_LABELS = ['ui.activityPanel.tabAll', 'ui.activityPanel.tabMentions', 'ui.activityPanel.tabPayments'];
 
 /** The items a tab shows: everything under All, else the items of its type. */
-export function activityTabItems(items: ActivityItem[], tab: number): ActivityItem[] {
+export function activityTabItems<T extends Pick<ActivityItem, 'type'>>(items: T[], tab: number): T[] {
   const type = ACTIVITY_TABS[tab];
   return type === 'all' ? items : items.filter((it) => it.type === type);
 }
 
 /** Each tab's unread count, in `ACTIVITY_TABS` order: null where there's none, so it has no badge. */
-export function activityTabCounts(items: ActivityItem[], isUnread: (item: ActivityItem) => boolean): (number | null)[] {
+export function activityTabCounts<T extends Pick<ActivityItem, 'type'>>(items: T[], isUnread: (item: T) => boolean): (number | null)[] {
   return ACTIVITY_TABS.map((_, tab) => activityTabItems(items, tab).filter(isUnread).length || null);
 }
 
@@ -65,9 +65,18 @@ export function foldTips(tips: ActivityTip[], max = 4): { shown: ActivityTip[]; 
 }
 
 /** Whether the item at `index` of a tab's items starts a new day, so a heading goes above it. */
-export function startsDay(shown: ActivityItem[], index: number): boolean {
+export function startsDay(shown: Pick<ActivityItem, 'day'>[], index: number): boolean {
   return index === 0 || shown[index - 1].day !== shown[index].day;
 }
+
+/**
+ * What the tabs, badges, day headings and read marks need of an item. A long feed has one of these for every event and
+ * makes a row's whole item only while it's on screen.
+ */
+export type ActivityFeedEntry = Pick<ActivityItem, 'id' | 'day' | 'unread' | 'type'>;
+
+/** What a read mark needs of an item. */
+type MarkedItem = Pick<ActivityItem, 'id' | 'unread'>;
 
 /**
  * The items marked read here until the host's items catch up: a mark shows at once, and rolls back
@@ -82,7 +91,7 @@ export class ActivityReadMarks {
     return this.#failed;
   }
 
-  isUnread(item: ActivityItem): boolean {
+  isUnread(item: MarkedItem): boolean {
     return !!item.unread && !this.#read.includes(item.id);
   }
 
@@ -101,7 +110,7 @@ export class ActivityReadMarks {
   }
 
   /** Opening an unread item marks it read (through `onMarkRead`). Settles when the mark has. */
-  async open(item: ActivityItem, onMarkRead: ((ids: string[]) => Promise<unknown> | void) | undefined): Promise<void> {
+  async open(item: MarkedItem, onMarkRead: ((ids: string[]) => Promise<unknown> | void) | undefined): Promise<void> {
     if (this.isUnread(item) && onMarkRead) await this.mark([item.id], () => onMarkRead([item.id]));
   }
 
@@ -110,7 +119,7 @@ export class ActivityReadMarks {
    * Settles when the mark has.
    */
   async markAll(
-    items: ActivityItem[],
+    items: MarkedItem[],
     onMarkAllRead: (() => Promise<unknown> | void) | undefined,
     onMarkRead: ((ids: string[]) => Promise<unknown> | void) | undefined,
   ): Promise<void> {

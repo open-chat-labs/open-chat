@@ -10,7 +10,7 @@ import {
     type MessageContext,
     type ResourceKey,
 } from "@client";
-import type { ActivityItem } from "@openchat/ui/src/lib/activityFeed.svelte";
+import type { ActivityFeedEntry, ActivityItem } from "@openchat/ui/src/lib/activityFeed.svelte";
 import { activitySummary, isByRelayedAuthor } from "@src/logic/activity/activitySummary";
 import {
     reactionChips,
@@ -89,12 +89,32 @@ export function activityId(event: MessageActivityEvent): string {
     return `${messageContextToString(event.messageContext)}_${event.eventIndex}_${event.activity}_${event.timestamp}`;
 }
 
+/**
+ * What the feed's tabs, badges, day headings and read marks need of an event. It's cheap, so a
+ * long feed can have one for every event and make the rest of an item (`activityItem`: the names,
+ * preview and chips) only for the rows on screen.
+ */
+export type ActivityEntry = ActivityFeedEntry & { event: MessageActivityEvent };
+
+export function activityEntry(
+    event: MessageActivityEvent,
+    ctx: Pick<ActivityContext, "day" | "readUpTo">,
+): ActivityEntry {
+    return {
+        id: activityId(event),
+        day: ctx.day(event.timestamp),
+        unread: event.timestamp > ctx.readUpTo,
+        type: TYPES[event.activity],
+        event,
+    };
+}
+
 export function activityItem(event: MessageActivityEvent, ctx: ActivityContext): ActivityItem {
-    const id = activityId(event);
+    const { id, day, unread, type } = activityEntry(event, ctx);
     const message = event.message;
     return {
         id,
-        day: ctx.day(event.timestamp),
+        day,
         title: ctx.text(
             activitySummary(event, message, {
                 me: ctx.me,
@@ -113,7 +133,7 @@ export function activityItem(event: MessageActivityEvent, ctx: ActivityContext):
                 ? ctx.missing
                 : `${ctx.author(message)}: ${ctx.mentionsAsTyped(ctx.contentText(message.content))}`,
         time: ctx.time(event.timestamp),
-        unread: event.timestamp > ctx.readUpTo,
+        unread,
         // their swatch, as everywhere (swatchFor), under their own picture if they have one (the
         // event's user, as the old rows showed)
         color: swatchFor(event.userId ?? id),
@@ -127,7 +147,7 @@ export function activityItem(event: MessageActivityEvent, ctx: ActivityContext):
                 : [],
         // only a tip shows the message's tips, as the old rows did
         tips: event.activity === "tip" && message !== undefined ? tipChips(message.tips, ctx) : [],
-        type: TYPES[event.activity],
+        type,
         chatId: chatIdentifierToString(event.messageContext.chatId),
         messageId: String(event.messageId),
     };

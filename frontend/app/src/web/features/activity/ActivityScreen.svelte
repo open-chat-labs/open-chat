@@ -25,6 +25,7 @@
     import {
         ActivityFeedLoad,
         activityContext,
+        activityEntries,
         markActivityRead,
     } from "@src/logic/activity/activityFeed.svelte";
     import {
@@ -72,7 +73,11 @@
     });
 
     const events = $derived(activityFeedState.activityEvents);
-    const items = $derived(events.map((event) => activityItem(event, ctx)));
+    // one for every event, and a row's item only while it's on screen (`build`)
+    const summaryReadUpTo = $derived($messageActivitySummaryStore.readUpToTimestamp);
+    const entries = $derived(
+        activityEntries(events, { client, formatter: $_, readUpTo: summaryReadUpTo }),
+    );
 
     function eventsFor(ids: string[]): MessageActivityEvent[] {
         const wanted = new Set(ids);
@@ -99,17 +104,13 @@
     </div>
 {:else}
     <ActivityPanel
-        {items}
+        items={entries}
+        build={(entry) => activityItem(entry.event, ctx)}
         loading={!activityFeedState.initialised}
-        onOpen={(item) => {
-            const event = eventsFor([item.id])[0];
+        onOpen={(entry) =>
             // a narrow screen shows the message alone
-            if (event !== undefined) navigate(activityLink(event, !screen.narrow));
-        }}
-        onOpenChat={(item) => {
-            const event = eventsFor([item.id])[0];
-            if (event !== undefined) navigate(activityChatLink(event));
-        }}
+            navigate(activityLink(entry.event, !screen.narrow))}
+        onOpenChat={(entry) => navigate(activityChatLink(entry.event))}
         onMarkRead={(ids) => markRead(readUpTo(eventsFor(ids)))}
         onMarkAllRead={() => markRead(activityFeedState.latestTimestamp)}
         onBack={region.over

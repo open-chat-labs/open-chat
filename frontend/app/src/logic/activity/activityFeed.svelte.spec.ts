@@ -40,6 +40,17 @@ describe("the activity feed's loading", () => {
         expect(new ActivityFeedLoad(c).needed(undefined)).toBe(false);
     });
 
+    // Each load asks every chat in the feed for its messages, and sends the whole feed back for
+    // each: the summary changing while the first one runs mustn't start another.
+    test("doesn't load again while a load has yet to answer", () => {
+        const { calls, client: c } = client();
+        const load = new ActivityFeedLoad(c);
+        load.load();
+        expect(load.needed(5n)).toBe(false);
+        calls[0].onResult(response(5n), false);
+        expect(load.needed(6n)).toBe(true);
+    });
+
     test("a failed load waits for Retry", () => {
         const { calls, client: c } = client();
         const load = new ActivityFeedLoad(c);

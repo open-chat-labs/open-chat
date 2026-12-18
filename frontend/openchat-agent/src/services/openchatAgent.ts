@@ -416,6 +416,8 @@ const POOL_PAYOUT_CHECK_INTERVAL_MS = 1000;
 // `withdrawAllHeldByPool`)
 const POOL_RECHECK_DELAY_MS = 60_000;
 const TOKEN_SWAPS_PAGE_SIZE = 1000;
+// How often the activity feed's messages loaded so far are sent while the rest come in
+const ACTIVITY_FEED_PARTIAL_INTERVAL_MS = 250;
 const PINNED_STABLECOIN_LEDGERS = [
     "xevnm-gaaaa-aaaar-qafnq-cai", // ckUSDC
     "cngnf-vqaaa-aaaar-qag4q-cai", // ckUSDT
@@ -5939,10 +5941,15 @@ export class OpenChatAgent extends EventTarget {
         });
     }
 
+    // Every chat's messages come back on their own, and each result sent is the whole feed, cloned
+    // to the page, which redraws it. So what's loaded so far goes at intervals, not once per chat:
+    // messages that are all cached make one result, and a chat that's slow to answer doesn't hold
+    // back the rest.
     async hydrateActivityFeedEvents(
         activityEvents: MessageActivityEvent[],
         callback: (events: MessageActivityEvent[], final: boolean) => void,
     ) {
+        let lastSent = Date.now();
         const messageIndexesByMessageContext = activityEvents.reduce((map, event) => {
             const messageIndexes = map.get(event.messageContext) ?? [];
             messageIndexes.push(event.messageIndex);
@@ -5971,7 +5978,11 @@ export class OpenChatAgent extends EventTarget {
                     ev.message = lookup[ev.messageIndex] ?? ev.message;
                 }
             });
-            callback(activityEvents, false);
+            const now = Date.now();
+            if (now - lastSent >= ACTIVITY_FEED_PARTIAL_INTERVAL_MS) {
+                lastSent = now;
+                callback(activityEvents, false);
+            }
             return [cxt, []];
         });
         callback(activityEvents, true);

@@ -9433,18 +9433,29 @@
     "props": [
       {
         "name": "items",
-        "type": "ActivityItem[]",
+        "type": "E[]",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": "Items with id, chatId and optional messageId; `unread` is the source of read state."
+        "doc": "One per event: an item, or only what the tabs, badges and day headings need of it (id, day, type, unread); `unread` is the source of read state."
+      },
+      {
+        "name": "build",
+        "type": "(item: E) => ActivityItem",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "A row's item, asked for only while the row is on screen."
       },
       {
         "name": "onOpen",
-        "type": "(item: ActivityItem) => void",
+        "type": "(item: E) => void",
         "default": null,
         "editor": null,
         "options": null,
@@ -9455,7 +9466,7 @@
       },
       {
         "name": "onOpenChat",
-        "type": "(item: ActivityItem) => void",
+        "type": "(item: E) => void",
         "default": null,
         "editor": null,
         "options": null,

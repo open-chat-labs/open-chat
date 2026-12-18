@@ -2546,6 +2546,49 @@ describe("OpenChatAgent streams whose setup fails", () => {
         expect(final).toEqual({ total: 1, events: [event] });
     });
 
+    // Each result is the whole feed, cloned to the page, which redraws it. One per chat, as it
+    // was, made a feed of 1,000 events in 200 chats 200 of them.
+    test("the activity feed sends what's loaded at intervals, not once per chat", async () => {
+        const events = [1, 2, 3].map((n) => ({
+            messageContext: { chatId: { kind: "group_chat", groupId: `g${n}` } },
+            activity: "reaction",
+            eventIndex: n,
+            messageIndex: n,
+            timestamp: BigInt(n),
+        }));
+        agent._chatsDb = {
+            getActivityFeedEvents: () => Promise.resolve([]),
+            setActivityFeedEvents: () => Promise.resolve(),
+        };
+        agent._userClient = {
+            messageActivityFeed: () => Promise.resolve({ total: 3, events }),
+        };
+        const loaded = { events: [], expiredEventRanges: [], latestEventIndex: undefined };
+        agent.getMessagesByMessageIndex = () =>
+            new Stream((resolve) => queueMicrotask(() => resolve(loaded, true)));
+
+        const results = (): Promise<boolean[]> =>
+            new Promise((resolve, reject) => {
+                const finals: boolean[] = [];
+                agent.messageActivityFeed().subscribe({
+                    onResult: (_: unknown, final: boolean) => {
+                        finals.push(final);
+                        if (final) resolve(finals);
+                    },
+                    onError: reject,
+                });
+            });
+
+        // every chat's messages in at once: the one result
+        const now = vi.spyOn(Date, "now").mockReturnValue(0);
+        expect(await results()).toEqual([true]);
+
+        // chats that answer slowly: what's in so far, each interval
+        let time = 0;
+        now.mockImplementation(() => (time += 1000));
+        expect((await results()).length).toBeGreaterThan(1);
+    });
+
     test("swapping tokens, when the pools can't be loaded", async () => {
         agent._registryValue = { tokenDetails: [], swapProviders: ["icpswap"] };
         agent._dexesAgent = { get: () => ({ getSwapPools: () => Promise.reject(failure) }) };
