@@ -80,6 +80,7 @@
     import { chitRailProps } from "../chit/chit.adapter";
     import AchievementToastHost from "../chit/AchievementToastHost.svelte";
     import YearCelebrationHost from "../chit/YearCelebrationHost.svelte";
+    import { provideYearCelebration } from "../chit/yearCelebrationContext";
     import { openLinked } from "./linkedDialogs.svelte";
     import { disableChit, hideChitIcon } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
@@ -95,6 +96,8 @@
     let { regions }: { regions: Extract<Regions, { area: "app" }> } = $props();
 
     const client = getContext<OpenChat>("client");
+    // a streak year's celebration: asked for by Streak years, played over the app (the host below)
+    const celebration = provideYearCelebration();
     const pendingToasts = getPendingToastHost();
 
     const rightMode = $derived(currentShellLayout().right);
@@ -403,4 +406,4 @@
 <DialogHost stack={dialogStack} {appDialog} onCloseAppDialog={closeAppDialog} />
 <AchievementToastHost />
 <!-- a streak year's celebration, replayed from Streak years, over everything -->
-<YearCelebrationHost />
+<YearCelebrationHost {celebration} />

@@ -1,7 +1,7 @@
 <!-- Streak years (?chit=years), StreakYearsDialog in the CHIT dialog's place over the same backdrop,
      from its streak hero, its back arrow returning to it: the streak year by year. An earned year's
-     Replay closes the dialogs and plays that year's celebration over the app (yearCelebration), as
-     the design prototype does. The streak is the CHIT dialog's (dailyClaim). -->
+     Replay plays that year's celebration over the app (YearCelebration, logic/chit) and closes the
+     dialogs, as the design prototype does. The streak is the CHIT dialog's (dailyClaim). -->
 <script lang="ts">
     import { chitStateStore, latestSuccessfulUpdatesLoop, offlineStore } from "@client";
     import StreakYearsDialog from "@openchat/ui/src/features/components/StreakYearsDialog.svelte";
@@ -13,8 +13,9 @@
     import type { DialogProps, LinkedDialog } from "../app/dialogs";
     import { canGoBack, goBack } from "../app/linkedDialogs.svelte";
     import { dailyClaim } from "@src/logic/chit/dailyClaim";
+    import type { CelebrationTier } from "@openchat/ui/src/lib/yearCelebration";
     import { chitView } from "./chitLoading";
-    import { celebrateYear } from "./yearCelebration.svelte";
+    import { yearCelebration } from "./yearCelebrationContext";
 
     let { onClose }: DialogProps<Extract<LinkedDialog, { kind: "streak_years" }>> = $props();
 
@@ -32,10 +33,12 @@
     // opened from the CHIT dialog: its back arrow returns to it
     const back = $derived(canGoBack() ? goBack : undefined);
 
-    function replay(tier: 1 | 2 | 3 | 4 | 5) {
-        if (streak === undefined) return;
-        onClose();
-        celebrateYear(tier, streak);
+    const celebration = yearCelebration();
+
+    // the dialog makes way for the celebration; a year it can't play (not reached, or the streak
+    // not known yet) leaves it as it is
+    function replay(tier: CelebrationTier) {
+        if (celebration.replay(tier, streak).kind === "playing") onClose();
     }
 </script>
 
