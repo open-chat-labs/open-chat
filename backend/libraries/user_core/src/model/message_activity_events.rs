@@ -36,7 +36,6 @@ impl MessageActivityEvents {
             event.timestamp = event.timestamp.max(newest.saturating_add(1));
 
             let timestamp_bytes = event.timestamp.to_be_bytes().to_vec();
-
             let previous_timestamp = match m.entry(id_key) {
                 Entry::Occupied(e) => Some(timestamp_from_bytes(&e.insert(timestamp_bytes).into_value())),
                 Entry::Vacant(e) => {
