@@ -3059,7 +3059,8 @@
       "reached": "{date} に達成",
       "cardTitle": "{years, select, 1 {1年} 2 {2年} 3 {3年} 4 {4年} other {5年}}。{name}。",
       "cardBody": "{days}日連続。まだ続いています：今日で{streak}日。",
-      "replay": "もう一度"
+      "replay": "もう一度",
+      "backToChit": "CHIT に戻る"
     },
     "swapOffer": {
       "acceptSwap": "スワップを受け入れる",

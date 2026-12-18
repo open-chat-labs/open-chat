@@ -3059,7 +3059,8 @@
       "reached": "Отримано {date}",
       "cardTitle": "{years, select, 1 {Один рік} 2 {Два роки} 3 {Три роки} 4 {Чотири роки} other {П’ять років}}. {name}.",
       "cardBody": "{days} дн. поспіль. І далі: сьогодні {streak} дн.",
-      "replay": "Повторити"
+      "replay": "Повторити",
+      "backToChit": "Назад до CHIT"
     },
     "swapOffer": {
       "acceptSwap": "Прийняти обмін",

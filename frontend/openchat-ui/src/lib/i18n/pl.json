@@ -3059,7 +3059,8 @@
       "reached": "Osiągnięto {date}",
       "cardTitle": "{years, select, 1 {Jeden rok} 2 {Dwa lata} 3 {Trzy lata} 4 {Cztery lata} other {Pięć lat}}. {name}.",
       "cardBody": "{days} dni z rzędu. I dalej: dziś {streak} dni.",
-      "replay": "Odtwórz"
+      "replay": "Odtwórz",
+      "backToChit": "Wróć do CHIT"
     },
     "swapOffer": {
       "acceptSwap": "Zaakceptuj wymianę",

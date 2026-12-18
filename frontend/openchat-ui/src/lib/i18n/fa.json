@@ -3059,7 +3059,8 @@
       "reached": "رسیده در {date}",
       "cardTitle": "{years, select, 1 {یک سال} 2 {دو سال} 3 {سه سال} 4 {چهار سال} other {پنج سال}}. {name}.",
       "cardBody": "{days} روز پیاپی. و ادامه دارد: امروز {streak} روز.",
-      "replay": "پخش دوباره"
+      "replay": "پخش دوباره",
+      "backToChit": "بازگشت به CHIT"
     },
     "swapOffer": {
       "acceptSwap": "پذیرفتن مبادله",

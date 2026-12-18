@@ -75,6 +75,8 @@
     import { profileClickedEvent } from "@src/web-components/profileLink";
     import { getContext, onDestroy, onMount, untrack } from "svelte";
     import { OnlineUsers } from "@src/logic/chats/onlineUsers.svelte";
+    import { badgeData, badgeKeeper } from "@src/logic/profile/userBadges";
+    import { disableChit } from "@src/stores/settings";
     import { membersWithPresenceShown } from "@src/logic/groupOrCommunity/memberPresence";
     import { now } from "@src/stores/time";
     import { _ } from "svelte-i18n";
@@ -209,12 +211,15 @@
         // only the members and the clock: nothing the look-up reads along the way
         untrack(() => void onlineUsers.refresh(userIds, at));
     });
+    // each member's badges after their name, the same object while they're the same
+    const keepBadges = badgeKeeper();
     const people = $derived(
         members === undefined
             ? []
             : held.map((m) => ({
                   ...memberPerson(m, me, members.actionsFor(m.role, m.userId === me)),
                   online: onlineUsers.online.has(m.userId),
+                  userBadges: keepBadges(m.userId, badgeData(m, $disableChit)),
               })),
     );
     const lapsed = $derived(

@@ -3059,7 +3059,8 @@
       "reached": "تحقق في {date}",
       "cardTitle": "{years, select, 1 {سنة واحدة} 2 {سنتان} 3 {ثلاث سنوات} 4 {أربع سنوات} other {خمس سنوات}}. {name}.",
       "cardBody": "{days} يوم متتالٍ. وما زلت مستمرًا: {streak} يوم اليوم.",
-      "replay": "إعادة"
+      "replay": "إعادة",
+      "backToChit": "العودة إلى CHIT"
     },
     "swapOffer": {
       "acceptSwap": "قبول المبادلة",

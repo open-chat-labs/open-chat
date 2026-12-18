@@ -4081,9 +4081,7 @@
         "backgroundUpdateFailed": "Aggiornamento dello sfondo del profilo non riuscito",
         "block": "Bloccare",
         "card": {
-            "diamond": "Diamond",
             "edit": "Modifica profilo",
-            "lifetimeDiamond": "Diamond a vita",
             "role": {
                 "channel": {
                     "admin": "Amministratore del canale",
@@ -4100,8 +4098,7 @@
                     "moderator": "Moderatore del gruppo",
                     "owner": "Proprietario del gruppo"
                 }
-            },
-            "streak": "Serie di {days} giorni"
+            }
         },
         "chat": "Chiacchierata",
         "communities": "Comunità",

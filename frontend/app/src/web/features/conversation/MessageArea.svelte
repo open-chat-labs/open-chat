@@ -339,6 +339,7 @@
     import { VoicePlayer } from "@src/logic/conversation/voicePlayer.svelte";
     import { SwapOfferFlow } from "@src/logic/conversation/swapOffer.svelte";
     import { RowCache } from "@src/logic/conversation/rowCache";
+    import { badgeData, badgeKeeper } from "@src/logic/profile/userBadges";
     import { sameFields } from "@openchat/ui/src/lib/keepSame";
     import {
         EphemeralReply,
@@ -435,6 +436,17 @@
 
     // the exchange rates load after the first rows; once they do, rows are made again (below)
     const ratesLoaded = $derived($exchangeRatesLookupStore.size > 0);
+
+    // a sender's badges after their name (in a group or channel: a DM's rows show no names), the
+    // same object while they're the same, so a user update elsewhere doesn't redo the bubble; a
+    // relayed message's are the linked OpenChat account's, else its sender's (the bridge bot, which
+    // has none), as the old trees' are
+    const keepBadges = badgeKeeper();
+    const senderBadges = $derived.by(() => {
+        const users = $allUsersStore;
+        const chitOff = $disableChit;
+        return (userId: string) => keepBadges(userId, badgeData(users.get(userId), chitOff));
+    });
 
     const ctx = $derived.by((): ConversationContext => {
         void day;
@@ -2227,6 +2239,10 @@
                     avatarBadge={row.avatarBadge}
                     showAvatar={item.first}
                     showName={showsSenderName(item.first, chat.kind === "direct_chat")}
+                    senderBadges={showsSenderName(item.first, chat.kind === "direct_chat")
+                        ? senderBadges(ctx.relayed(msg.senderContext)?.userId ?? msg.sender)
+                        : null}
+                    senderBadgesMine={row.side === "sent"}
                     botBadge={sentByBot(msg) ? $_("bots.badge") : undefined}
                     avatarSpace
                     endsRun={item.last}

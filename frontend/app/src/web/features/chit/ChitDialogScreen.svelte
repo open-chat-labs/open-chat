@@ -1,7 +1,8 @@
 <!-- The daily CHIT (?chit), ChitDialog over the page (8d, #10130): the streak, today's claim, the
      balance, and the ways to the CHIT settings (the profile's CHIT section), the leaderboard
-     (?hof), the ways to earn (?chit=earn) and buying streak insurance (?chit=insurance), each
-     opened in its place over the same backdrop, as is today's puzzle (?chit=puzzle). Claiming is
+     (?hof), the ways to earn (?chit=earn), buying streak insurance (?chit=insurance) and the
+     streak hero's Streak years (?chit=years), each opened in its place over the same backdrop, as
+     is today's puzzle (?chit=puzzle). Claiming is
      as the old CHIT modal's: an already claimed day just moves the countdown on (the client does
      it); a claim made bursts confetti (ChitDialog's own). -->
 <script lang="ts">
@@ -108,6 +109,9 @@
             case "calendar":
                 openFromDialog({ kind: "claim_history" });
                 return;
+            case "streakYears":
+                openFromDialog({ kind: "streak_years" });
+                return;
             case "puzzle":
                 if (puzzle.opens !== undefined) openFromDialog(puzzle.opens);
                 return;
@@ -146,6 +150,7 @@
         puzzleTitle={puzzle.puzzleTitle}
         puzzleCountdown={puzzle.puzzleCountdown}
         puzzleMenu={["puzzleHow"]}
+        streakYears={chit !== undefined}
         onClaim={chit === undefined ? undefined : claim}
         onAction={act}
         onBack={back}

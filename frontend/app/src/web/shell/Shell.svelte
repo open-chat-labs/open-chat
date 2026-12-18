@@ -181,7 +181,8 @@
                 {/key}
             </div>
         </div>
-        <div class="shell-row">
+        <!-- the columns, which rumble under a streak year's celebration (YearCelebration) -->
+        <div class="shell-row" data-yc-shake>
             <!-- the left column and the middle share one panel, the left's border the only divider -->
             <div class="island" bind:clientWidth={islandWidth}>
                 {#if left}

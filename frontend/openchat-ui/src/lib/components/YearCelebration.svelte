@@ -2,9 +2,11 @@
      a device frame). Replayed from Streak years. The sequence and its rules are in lib/yearCelebration.ts. The host mounts
      it with pointer-events:none on its own wrapper: the overlay takes the pointer itself while it plays and lets it
      through while the particles fade after closing. Mark the part of the app that rumbles with data-yc-shake. Esc or
-     "Keep it going" closes; onClose fires once the last particle has gone. -->
+     "Keep it going" closes; onClose fires once the last particle has gone. It joins the dialog stack (use:modal) while
+     it's mounted, so Esc is the celebration's alone, not the page's (a docked panel's) too. -->
 <script lang="ts">
-  import { onDestroy, onMount, untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
+  import { modal } from '../behaviours/modal';
   import { getI18n, useT } from '../i18n';
   import { createYearCelebration, type CelebrationTier } from '../yearCelebration';
 
@@ -15,7 +17,8 @@
     streak: number;
     /** Fill the nearest positioned ancestor instead of the window. */
     contained?: boolean;
-    /** Days of that year the streak insurance covered (0-based), outlined in the grid. */
+    /** Days of that year the streak insurance covered (0-based), outlined in the grid; the line about them (or "not one
+     *  missed") is left out without it. */
     insuredDays?: number[];
     /** CHIT earned in that year; the line is left out without it. */
     chit?: number;
@@ -43,17 +46,6 @@
     requestAnimationFrame(() => engine?.play(tier));
   }
 
-  onMount(() => {
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        engine?.dismiss();
-      }
-    };
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  });
-
   // a new tier or streak replays it from the start
   $effect(() => {
     void tier;
@@ -74,6 +66,7 @@
   class:contained
   role="dialog"
   aria-modal="true"
+  use:modal={() => engine?.dismiss()}
   aria-label={t('ui.yearCelebration.label', { years: tier, name: t(['', 'ui.userBadges.years.amethyst', 'ui.userBadges.years.rose', 'ui.userBadges.years.sunset', 'ui.userBadges.years.aurora', 'ui.userBadges.years.prism'][tier]) })}
 >
   <div data-yc="dim" class="layer dim"></div>

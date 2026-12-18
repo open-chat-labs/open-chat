@@ -3059,7 +3059,8 @@
       "reached": "{date} को मिला",
       "cardTitle": "{years, select, 1 {एक साल} 2 {दो साल} 3 {तीन साल} 4 {चार साल} other {पाँच साल}}। {name}।",
       "cardBody": "लगातार {days} दिन। और जारी है: आज {streak} दिन।",
-      "replay": "दोबारा चलाएँ"
+      "replay": "दोबारा चलाएँ",
+      "backToChit": "CHIT पर वापस"
     },
     "swapOffer": {
       "acceptSwap": "स्वैप स्वीकार करें",
