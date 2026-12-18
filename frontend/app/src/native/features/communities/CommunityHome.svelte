@@ -205,7 +205,8 @@
     );
 
     function openThreads() {
-        navigate(`/community/${community.id.communityId}?threads`);
+        // its own entry in the history, as the You tab's (YouScreen)
+        navigate(`/community/${community.id.communityId}?threads`, "overlay");
     }
 
     // ---- the header's kebab, and a community's long-press menu in the switcher

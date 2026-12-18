@@ -145,3 +145,33 @@ test("the browser's back goes back a step before signing in", { tag }, async ({ 
     await expect(username).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
 });
+
+// #11170 invariant 10
+test(
+    "the browser's back from a You tab screen at its own URL goes to the You tab",
+    { tag },
+    async ({ users }) => {
+        const { page } = await users.signedIn("opens-rows");
+        await page.goto("/chats");
+        await page.getByRole("tab", { name: "You" }).click();
+        const url = page.url();
+        const diamond = page.getByRole("button", { name: /^Diamond membership/ });
+        for (const [row, at] of [
+            [diamond, /\?diamond$/],
+            [page.getByRole("button", { name: "CHIT", exact: true }), /\?profile=chit$/],
+        ] as const) {
+            await row.click();
+            await expect(page).toHaveURL(at);
+            await page.goBack();
+            await expect(page).toHaveURL(url);
+        }
+
+        // closed by its own arrow, it leaves nothing for back to stop at
+        await diamond.click();
+        await expect(page).toHaveURL(/\?diamond$/);
+        await page.getByRole("button", { name: "Back" }).click();
+        await expect(page).toHaveURL(url);
+        await page.goBack();
+        await expect(page).toHaveURL(/\/chats$/);
+    },
+);
