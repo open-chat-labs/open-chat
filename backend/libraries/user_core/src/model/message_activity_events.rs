@@ -23,12 +23,18 @@ pub struct MessageActivityEvents {
 impl MessageActivityEvents {
     const MAX_EVENTS: u32 = 1000;
 
-    pub fn push(&mut self, event: MessageActivityEvent, now: TimestampMillis) {
+    pub fn push(&mut self, mut event: MessageActivityEvent, now: TimestampMillis) {
         let id = event_id(&event);
         let id_key = MessageActivityEventIdKeyPrefix::new().create_key(&id);
         let prefix = MessageActivityEventKeyPrefix::new();
 
         with_map_mut(|m| {
+            // Events come from each chat's canister in batches, so this one may have happened
+            // before the newest already here. A client asks for the events newer than the newest
+            // it has, so the event is filed after that one, or the client would never be given it.
+            let newest = m.range(all_keys()).next_back().map_or(0, |(k, _)| k.timestamp());
+            event.timestamp = event.timestamp.max(newest.saturating_add(1));
+
             let timestamp_bytes = event.timestamp.to_be_bytes().to_vec();
             let previous_timestamp = match m.entry(id_key) {
                 Entry::Occupied(e) => Some(timestamp_from_bytes(&e.insert(timestamp_bytes).into_value())),
@@ -300,6 +306,28 @@ mod tests {
         let summary = events.summary();
         assert_eq!(summary.read_up_to, 150);
         assert_eq!(summary.unread_count, 5);
+    }
+
+    // Events come from each chat's canister in batches, so one can arrive after a later one from
+    // another chat. A client asks for the events newer than the newest it has
+    #[test]
+    fn event_arriving_after_a_newer_one_is_newer_than_it() {
+        init_stable_memory_map();
+        let mut events = MessageActivityEvents::default();
+
+        events.push(random_event(1, MessageActivity::Mention, 200), 200);
+        let client_has_up_to = events.summary().latest_event_timestamp;
+        events.mark_read_up_to(client_has_up_to, 210);
+
+        // Happened before the mention, arrived after it
+        events.push(random_event(2, MessageActivity::Reaction, 100), 220);
+
+        let newer = events.latest_events(client_has_up_to);
+        assert_eq!(newer.len(), 1);
+        assert_eq!(newer[0].message_index, 2.into());
+        let summary = events.summary();
+        assert_eq!(summary.unread_count, 1);
+        assert!(summary.latest_event_timestamp > client_has_up_to);
     }
 
     fn random_event(message_index: u32, activity: MessageActivity, timestamp: TimestampMillis) -> MessageActivityEvent {
