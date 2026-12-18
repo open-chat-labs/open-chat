@@ -16,6 +16,7 @@
   import TextArea from './TextArea.svelte';
   import { cssUrl } from '../cssUrl';
   import { useT } from '../i18n';
+  import { PAGE, pageEnd } from '../pageEnd';
   import { pinSkeletonWait, SKELETON_DELAY_MS } from './skeleton';
 
   interface Item {
@@ -105,6 +106,12 @@
   const list = $derived(
     filter ? filter(query.trim()) : needle ? chats.filter((c) => `${c.name} ${c.kind ?? ''}`.toLowerCase().includes(needle)) : chats,
   );
+  // Someone can have thousands of chats, so the list is rendered a page at a time, the next as the end of those comes
+  // near (pageEnd); a search starts again from one page. Only the rendering is paged: the search is of every chat.
+  let limit = $derived.by(() => {
+    void needle;
+    return PAGE;
+  });
   // whether the list is in sections (the host gave them): a header starts each, in place of "Recent chats"
   const sectioned = $derived(list.some((c) => c.group !== undefined));
 
@@ -196,7 +203,7 @@
             {/each}
           </div>
         {:else}
-        {#each list as chat, i}
+        {#each list.slice(0, limit) as chat, i}
           {#if sectioned && chat.group !== list[i - 1]?.group}<span class="list-label">{chat.group}</span>{/if}
           {@const on = multi && isTicked(chat)}
           <div class="chat" onclick={() => pick(chat)} role="option" aria-selected={on} tabindex="0">
@@ -209,6 +216,7 @@
             {/if}
           </div>
         {/each}
+        {#if list.length > limit}<div {@attach pageEnd(limit, (next) => (limit = next))}></div>{/if}
         {#if needle && list.length === 0}<span class="empty">{t('ui.chatPicker.noMatches', { query })}</span>
         {:else if list.length === 0}<span class="empty">{t(emptyLabel)}</span>{/if}
         {/if}
