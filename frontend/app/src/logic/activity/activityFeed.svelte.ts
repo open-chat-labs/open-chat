@@ -5,6 +5,7 @@ import {
     type BridgedUserSummary,
     type CommunityIdentifier,
     type CryptocurrencyDetails,
+    type MessageActivityEvent,
     type MessageFormatter,
     type OpenChat,
     type UserLookup,
@@ -16,7 +17,7 @@ import { typedMentions } from "@src/logic/conversation/typedMentions";
 import { buildDisplayName } from "@src/utils/user";
 import { activityFeedState } from "./activity.svelte";
 import { activityChatName, activityPlaceName } from "./activityChatName";
-import type { ActivityContext } from "./activityItem";
+import { activityEntry, type ActivityContext, type ActivityEntry } from "./activityItem";
 
 // What the web's feed (web/features/activity) and the native Activity tab (native/features/activity)
 // share besides the items: the context the items are made in, the feed's loading, and marking it
@@ -116,6 +117,26 @@ export function activityContext(deps: ActivityContextDeps): ActivityContext {
 }
 
 /**
+ * The feed's entries, one for every event (`activityEntry`). They're not made from the items'
+ * context (`activityContext`), which is new at any change to the chats or users: a feed can be
+ * 1,000 events long, and a row's item is made only while it's on screen.
+ */
+export function activityEntries(
+    events: MessageActivityEvent[],
+    deps: Pick<ActivityContextDeps, "formatter" | "readUpTo"> & {
+        client: Pick<OpenChat, "formatMessageDate">;
+    },
+): ActivityEntry[] {
+    const today = deps.formatter("today");
+    const yesterday = deps.formatter("yesterday");
+    const ctx = {
+        day: (timestamp: bigint) => deps.client.formatMessageDate(timestamp, today, yesterday),
+        readUpTo: deps.readUpTo,
+    };
+    return events.map((event) => activityEntry(event, ctx));
+}
+
+/**
  * The feed's loading, as the old feed loaded it: (again) whenever the summary says there's newer
  * activity than it has. A load that fails says so (`failed`, with Retry) rather than loading for
  * ever. Retry only clears the failure, and the screen loads again, so one load runs at a time; a
@@ -123,6 +144,10 @@ export function activityContext(deps: ActivityContextDeps): ActivityContext {
  */
 export class ActivityFeedLoad {
     #failed = $state(false);
+    // from a load's start until it first answers or fails. Not state: a load that answered would
+    // then run the screen's effect again, and one that left the feed behind the summary (a lagging
+    // replica) would start the next at once, and so on
+    #loading = false;
     #attempt = 0;
     #client: Pick<OpenChat, "subscribeToMessageActivityFeed">;
 
@@ -135,21 +160,27 @@ export class ActivityFeedLoad {
     }
 
     /**
-     * Whether to load now: the summary's `latest` is newer than the feed has, and nothing failed.
-     * Not until the summary is in (`summaryIn`: the chats are): its read-up-to time is 0 till
-     * then, which would show every row unread.
+     * Whether to load now: the summary's `latest` is newer than the feed has, and no load is
+     * running or has failed. Not until the summary is in (`summaryIn`: the chats are): its
+     * read-up-to time is 0 till then, which would show every row unread.
      */
     needed(summaryIn: boolean, latest: bigint): boolean {
-        if (!summaryIn || this.#failed) return false;
+        if (!summaryIn || this.#failed || this.#loading) return false;
         return !(activityFeedState.initialised && latest <= activityFeedState.latestTimestamp);
     }
 
     load(): void {
         const mine = ++this.#attempt;
+        this.#loading = true;
         this.#client.subscribeToMessageActivityFeed(
-            (response) => (activityFeedState.activityEvents = response.events),
+            (response) => {
+                activityFeedState.activityEvents = response.events;
+                if (mine === this.#attempt) this.#loading = false;
+            },
             () => {
-                if (mine === this.#attempt) this.#failed = true;
+                if (mine !== this.#attempt) return;
+                this.#loading = false;
+                this.#failed = true;
             },
         );
     }

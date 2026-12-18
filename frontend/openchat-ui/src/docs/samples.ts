@@ -608,7 +608,7 @@ export const samples: Record<string, Record<string, unknown>> = {
     onDelete: () => wait(400),
   },
   GroupStats: groupStats,
-  ActivityPanel: { items: activityItems, onOpenChat: () => {}, onMarkRead: () => wait(200), onMarkAllRead: () => wait(200) },
+  ActivityPanel: { items: activityItems, build: <T,>(item: T): T => item, onOpenChat: () => {}, onMarkRead: () => wait(200), onMarkAllRead: () => wait(200) },
   ChatListPanel: { rows: chatListRows },
   ThreadPanel: { root: { author: 'Ana Ferreira', color: 'violet', text: "Agreed. Let's decide on the scale before anyone touches a component.", time: '11:15' } },
   ThreadList: { groups: [] },

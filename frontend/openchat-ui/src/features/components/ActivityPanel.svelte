@@ -2,27 +2,22 @@
      By hand (web L3): each row's picture (`avatarUrl`) and tips.
      Opening a row calls onOpen(item) (chatId + messageId land on the message, payments included) and marks it read through
      onMarkRead; "Mark all read" calls onMarkAllRead. Read state comes from `unread` on each item; local marks are optimistic
-     and roll back with an error if the host rejects. Items are identified by `id`, never by title. -->
+     and roll back with an error if the host rejects. Items are identified by `id`, never by title.
+     The feed can be 1,000 events long: `items` need only be what the tabs, badges and day headings use (ActivityFeedEntry),
+     and a row's item is made (`build`) while it's on screen, in a virtual list. -->
 <script lang="ts" module>
   // the item and the feed's rules are activityFeed's, shared with the native Activity tab
+  import type { ActivityFeedEntry, ActivityItem as Item } from '../../lib/activityFeed.svelte';
   export type { ActivityItem } from '../../lib/activityFeed.svelte';
-</script>
 
-<script lang="ts">
-  import { useT } from '../../lib/i18n';
-  import ActivityRow from '../../lib/components/ActivityRow.svelte';
-  import EmptyState from '../../lib/components/EmptyState.svelte';
-  import IconButton from '../../lib/components/IconButton.svelte';
-  import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
-  import Skeleton from '../../lib/components/Skeleton.svelte';
-  import { SKELETON_DELAY_MS } from '../../lib/components/skeleton';
-  import { ACTIVITY_TAB_LABELS, ActivityReadMarks, activityTabCounts, activityTabItems, startsDay, type ActivityItem as Item } from '../../lib/activityFeed.svelte';
-
-  interface Props {
-    items: Item[];
-    onOpen?: (item: Item) => void;
+  export interface Props<E extends ActivityFeedEntry> {
+    /** One per event: an item, or only what the tabs, badges and day headings need of it. */
+    items: E[];
+    /** A row's item, asked for only while the row is on screen. */
+    build: (item: E) => Item;
+    onOpen?: (item: E) => void;
     /** Open the item's chat, from its name. The item stays unread. Without it the name is plain text. */
-    onOpenChat?: (item: Item) => void;
+    onOpenChat?: (item: E) => void;
     /** Mark these items read (opening one marks it). Rolls back if it rejects. */
     onMarkRead?: (ids: string[]) => Promise<unknown> | void;
     /** "Mark all read"; hidden without it (or onMarkRead). Rolls back if it rejects. */
@@ -31,8 +26,35 @@
     /** A back button beside the title (the panel opened over another page); hidden without it. */
     onBack?: () => void;
   }
+</script>
 
-  let { items, onOpen, onOpenChat, onMarkRead, onMarkAllRead, loading = false, onBack }: Props = $props();
+<script lang="ts" generics="E extends ActivityFeedEntry">
+  import { useT } from '../../lib/i18n';
+  import ActivityRow from '../../lib/components/ActivityRow.svelte';
+  import EmptyState from '../../lib/components/EmptyState.svelte';
+  import IconButton from '../../lib/components/IconButton.svelte';
+  import SegmentedTabs from '../../lib/components/SegmentedTabs.svelte';
+  import Skeleton from '../../lib/components/Skeleton.svelte';
+  import { SKELETON_DELAY_MS } from '../../lib/components/skeleton';
+  import VirtualList from '../../lib/virtual/VirtualList.svelte';
+  import {
+    ACTIVITY_TAB_LABELS,
+    ActivityReadMarks,
+    activityTabCounts,
+    activityTabItems,
+    startsDay,
+  } from '../../lib/activityFeed.svelte';
+
+  let {
+    items,
+    build,
+    onOpen,
+    onOpenChat,
+    onMarkRead,
+    onMarkAllRead,
+    loading = false,
+    onBack,
+  }: Props<E> = $props();
   const t = useT();
 
   let tab = $state(0);
@@ -45,13 +67,13 @@
   // ids marked read here, until the host's items catch up (activityFeed, shared with the native tab)
   const marks = new ActivityReadMarks();
 
-  const isUnread = (it: Item) => marks.isUnread(it);
+  const isUnread = (it: E) => marks.isUnread(it);
   const shown = $derived(activityTabItems(items, tab));
   // each tab's new (unread) activity; none, no badge
   const counts = $derived(activityTabCounts(items, isUnread));
   const hasUnread = $derived(items.some(isUnread));
 
-  function open(it: Item) {
+  function open(it: E) {
     void marks.open(it, onMarkRead);
     onOpen?.(it);
   }
@@ -79,29 +101,35 @@
   <div class="feed">
     {#if loading}
       <Skeleton variant="activity" count={7} delay={SKELETON_DELAY_MS} />
-    {:else}
-      {#each shown as it, i (it.id)}
-        {#if startsDay(shown, i)}
-          <span class="day" class:first={i === 0}>{it.day}</span>
-        {/if}
-        <div class="row">
-          <ActivityRow
-            title={it.title}
-            context={it.context}
-            preview={it.preview ?? ''}
-            time={it.time}
-            unread={isUnread(it)}
-            color={it.color ?? 'violet'}
-            avatarUrl={it.avatarUrl}
-            kind={it.kind ?? 'user'}
-            icon={it.icon}
-            reactions={it.reactions ?? []}
-            tips={it.tips ?? []}
-            onClick={() => open(it)}
-            onContext={onOpenChat ? () => onOpenChat(it) : undefined}
-          />
-        </div>
-      {/each}
+    {:else if shown.length > 0}
+      <!-- a list of its own per tab, so each starts at its top -->
+      {#key tab}
+        <VirtualList items={shown} keyFn={(entry) => entry.id}>
+          {#snippet children(entry, i)}
+            {@const it = build(entry)}
+            {#if startsDay(shown, i)}
+              <span class="day" class:first={i === 0}>{entry.day}</span>
+            {/if}
+            <div class="row">
+              <ActivityRow
+                title={it.title}
+                context={it.context}
+                preview={it.preview ?? ''}
+                time={it.time}
+                unread={isUnread(entry)}
+                color={it.color ?? 'violet'}
+                avatarUrl={it.avatarUrl}
+                kind={it.kind ?? 'user'}
+                icon={it.icon}
+                reactions={it.reactions ?? []}
+                tips={it.tips ?? []}
+                onClick={() => open(entry)}
+                onContext={onOpenChat ? () => onOpenChat(entry) : undefined}
+              />
+            </div>
+          {/snippet}
+        </VirtualList>
+      {/key}
     {/if}
     {#if !loading && shown.length === 0}
       <div class="empty">
@@ -188,6 +216,7 @@
   }
 
   .feed {
+    position: relative;
     flex: 1;
     min-width: 0;
     min-height: 0;
@@ -198,7 +227,20 @@
     gap: var(--space-4);
   }
 
+  /* the rows' list scrolls itself, over the feed's whole box, with the feed's gap between its rows */
+  .feed :global(svelte-virtual-list-viewport) {
+    position: absolute;
+    inset: 0;
+    overflow-x: hidden;
+  }
+
+  .feed :global(svelte-virtual-list-row + svelte-virtual-list-row) {
+    margin-top: var(--space-4);
+  }
+
   .day {
+    display: block;
+    margin-bottom: var(--space-4);
     padding: var(--space-26) var(--space-8) var(--space-6);
     font: var(--weight-semibold) var(--text-sm) / 1 var(--font-mono);
     letter-spacing: var(--tracking-wide);
