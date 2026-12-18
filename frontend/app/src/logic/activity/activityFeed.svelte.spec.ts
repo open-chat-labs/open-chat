@@ -25,19 +25,19 @@ describe("the activity feed's loading", () => {
     test("loads until the feed has the summary's latest activity", () => {
         const { calls, client: c } = client();
         const load = new ActivityFeedLoad(c);
-        expect(load.needed(5n)).toBe(true);
+        expect(load.needed(true, 5n)).toBe(true);
         load.load();
         calls[0].onResult(response(5n), true);
-        expect(load.needed(5n)).toBe(false);
+        expect(load.needed(true, 5n)).toBe(false);
         // newer activity than the feed has
-        expect(load.needed(6n)).toBe(true);
+        expect(load.needed(true, 6n)).toBe(true);
     });
 
     // The summary's read-up-to time is 0 until the chats are in. A feed loaded before that showed
     // every row unread until they were.
     test("doesn't load before the summary is in", () => {
         const { client: c } = client();
-        expect(new ActivityFeedLoad(c).needed(undefined)).toBe(false);
+        expect(new ActivityFeedLoad(c).needed(false, 5n)).toBe(false);
     });
 
     test("a failed load waits for Retry", () => {
@@ -46,10 +46,10 @@ describe("the activity feed's loading", () => {
         load.load();
         calls[0].onError?.(new Error("no"));
         expect(load.failed).toBe(true);
-        expect(load.needed(99n)).toBe(false);
+        expect(load.needed(true, 99n)).toBe(false);
         load.retry();
         expect(load.failed).toBe(false);
-        expect(load.needed(99n)).toBe(true);
+        expect(load.needed(true, 99n)).toBe(true);
     });
 
     test("a superseded load's failure doesn't fail the later one", () => {
