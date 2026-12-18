@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
 import { expectMessage, messageAction, sendText } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
@@ -54,9 +55,24 @@ test("a pinned message is in the other person's pinned messages, until it's unpi
     await expect(pinsIndicator(b)).toHaveCount(0);
 });
 
-// Invariant: on a phone's Pinned messages screen a tap on a pinned message goes to it in the chat,
-// a tap on a link in it too. The link is only followed from the message itself. (Desktop's list
-// shows the text without links, and has Go to message.)
+/**
+ * Taps where `link` is inside `within`, as a finger would. The link takes no taps there, so the tap
+ * is `within`'s. Waits for `within` to stop moving (a screen sliding in) and for nothing to be over
+ * the spot (a toast).
+ */
+async function tapLinkIn(within: Locator, link: string): Promise<void> {
+    await within.click({ trial: true });
+    const outer = await within.boundingBox();
+    const inner = await within.getByRole("link", { name: link }).boundingBox();
+    // just inside the link's start: the strip's one line can cut its end off
+    await within.click({
+        position: { x: inner!.x - outer!.x + 8, y: inner!.y - outer!.y + inner!.height / 2 },
+    });
+}
+
+// Invariant: on a phone, a tap on a link in a pinned message goes to the message in the chat, from
+// the strip under the header and from the Pinned messages screen. The link is only followed from
+// the message itself. (Desktop's list has Go to message, and its links are off too.)
 test(
     "a tap on a link in a pinned message goes to the message, and doesn't follow the link",
     { tag: "@mobile-only" },
@@ -69,18 +85,20 @@ test(
         await sendText(a, `${label} ${link}`);
         await expectMessage(a, label);
         await messageAction(a, label, "pin");
-        await pinsIndicator(a).click();
-        await expect(pinnedList(a)).toBeVisible();
 
         let followed = 0;
         a.context.on("page", () => followed++);
-        // the pin's bubble in the list (the chat's row and the strip show the link too), once the
-        // screen has slid in. The tap is at the link's place, as a finger's would be: the link
-        // itself takes no taps there
-        const bubble = a.page.getByRole("button").filter({ hasText: label }).getByRole("group");
-        await bubble.click({ trial: true });
-        const box = await bubble.getByRole("link", { name: link }).boundingBox();
-        await a.page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+
+        // the strip: its tap goes to the pin, which is already in view here
+        await tapLinkIn(a.page.getByRole("button", { name: /^Pinned message/ }), link);
+
+        // the list: the pin's bubble (the chat's row and the strip show the link too)
+        await pinsIndicator(a).click();
+        await expect(pinnedList(a)).toBeVisible();
+        await tapLinkIn(
+            a.page.getByRole("button").filter({ hasText: label }).getByRole("group"),
+            link,
+        );
 
         await expect(pinnedList(a)).toBeHidden();
         await expectMessage(a, label);

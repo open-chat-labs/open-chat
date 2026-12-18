@@ -178,6 +178,14 @@
         }
     }
 
+    // suppressLinks: its links take no clicks and read as the text around them, where a click is
+    // the row's or the bubble's own. Here, not in a tree's stylesheet, so every tree gets it (a
+    // mention and a cashtag go by the attribute)
+    .suppressLinks :global(a) {
+        pointer-events: none;
+        color: inherit;
+    }
+
     .singleEmoji:not(.oneLine) {
         display: block;
         text-align: center;

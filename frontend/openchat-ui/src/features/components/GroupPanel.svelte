@@ -13,7 +13,7 @@
   import { Optimistic } from '../../lib/behaviours/optimistic.svelte';
   import { getI18n, useT, durationText } from '../../lib/i18n';
   import Translate from '../../lib/components/Translate.svelte';
-  import { onDestroy, onMount, tick, untrack, type ComponentProps } from 'svelte';
+  import { onDestroy, onMount, tick, untrack, type ComponentProps, type Snippet } from 'svelte';
   import type { GroupRole, GroupSettings, MenuItem, MuteKey } from '../../lib/types';
   import type { GateAsset } from './AccessGates.svelte';
   import Field from '../../lib/components/Field.svelte';
@@ -105,6 +105,8 @@
     /** The author's picture over their colour (MessageGroup's `avatarUrl`). */
     avatarUrl?: string;
     text?: string;
+    /** Its text is the host's to render (markdown, mentions): `pinnedBody` draws it in the bubble, in `text`'s place. */
+    rich?: boolean;
     code?: string;
     time: string;
   }
@@ -325,6 +327,8 @@
     gateCount?: number;
     rules?: { enabled: boolean; text: string };
     pinned?: Pin[];
+    /** A `rich` pin's text as the host renders it (ChatBubble's `body`). */
+    pinnedBody?: Snippet<[Pin]>;
     /** The pinned messages are still loading: the message skeleton (after SKELETON_DELAY_MS), not "Nothing pinned". */
     pinnedLoading?: boolean;
     /** Narrow windows open the pinned list on its own: close only. */
@@ -434,6 +438,7 @@
     gateCount,
     rules = { enabled: false, text: '' },
     pinned = [],
+    pinnedBody,
     pinnedLoading = false,
     pinnedOnly = false,
     stats = null,
@@ -1640,7 +1645,8 @@
             <div class="pin-day">
               <span class="pin-date">{day.date}</span>
               {#each day.items as p (p.messageId)}
-                <div class="cell"><MessageGroup side="received" senderName={p.author} color={p.color} avatarUrl={p.avatarUrl} showAvatar={true} showName={true} messages={p.messages} /></div>
+                {#snippet body()}{@render pinnedBody?.(p)}{/snippet}
+                <div class="cell"><MessageGroup side="received" senderName={p.author} color={p.color} avatarUrl={p.avatarUrl} showAvatar={true} showName={true} messages={p.rich && pinnedBody ? p.messages.map((m) => ({ ...m, body })) : p.messages} /></div>
                 {#if onOpenPinned || (canPin && onUnpin)}
                   <div class="pin-actions">
                     {#if onOpenPinned}<span class="pin-action" onclick={() => onOpenPinned(p.messageId)} role="button" tabindex="0">{t('ui.groupPanel.goToMessage')}</span>{/if}

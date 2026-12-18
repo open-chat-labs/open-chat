@@ -89,6 +89,8 @@ export function pinRow(pin: {
     sender: UserSummary | undefined;
     author: string;
     text: string;
+    /** Its text is markdown, which the panel's `pinnedBody` renders. */
+    rich: boolean;
     date: string;
     time: string;
 }) {
@@ -100,6 +102,7 @@ export function pinRow(pin: {
         color: swatchFor(pin.senderId),
         avatarUrl: ownUserAvatarUrl(pin.sender),
         text: pin.text,
+        rich: pin.rich,
         time: pin.time,
     };
 }
