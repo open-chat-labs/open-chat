@@ -432,6 +432,11 @@
     // what the reader asked to see full size in low bandwidth, and what's open in the viewer
     const revealed = new Set<bigint>();
     let viewing = $state<EventWrapper<Message>>();
+    useOverlay(
+        overlays,
+        () => viewing !== undefined,
+        () => (viewing = undefined),
+    );
     // bumped when a revealed image needs its row redone
     let rowsVersion = $state(0);
 

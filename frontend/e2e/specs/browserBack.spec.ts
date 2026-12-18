@@ -1,12 +1,16 @@
 import { createPrivateGroup, openGroupDetails } from "../fixtures/groups";
+import { messageRow, sendPhoto } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
-import { followLink } from "../fixtures/routes";
+import { followLink, openDirectChat } from "../fixtures/routes";
 
 // The browser's back on a phone (#11170): screens with no URL of their own, sheets and menus close
 // one at a time, as Android's back closes them, before the page is left. The rest of its rules are
 // backEntries.spec.ts's.
 
 const tag = "@mobile-only";
+
+const unique = (label: string) =>
+    `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
 // #11170 invariant 1
 test(
@@ -173,5 +177,30 @@ test(
         await expect(page).toHaveURL(url);
         await page.goBack();
         await expect(page).toHaveURL(/\/chats$/);
+    },
+);
+
+// #11170 invariant 11
+test(
+    "the browser's back closes a photo open full screen, and the conversation stays",
+    { tag },
+    async ({ pair }) => {
+        const { a, idB } = pair;
+        const { page } = a;
+        const caption = unique("zooms");
+        await openDirectChat(a, idB);
+        await sendPhoto(a, caption);
+        await messageRow(a, caption)
+            .getByRole("button", { name: /^Open image/ })
+            .click();
+        const viewer = page.getByRole("dialog", { name: /^Image from/ });
+        await expect(viewer).toBeVisible();
+        // its entry follows it a moment later, as above
+        await expect.poll(() => page.evaluate(() => history.state?.layer)).toBe(1);
+
+        await page.goBack();
+        await expect(viewer).toHaveCount(0);
+        await expect(messageRow(a, caption)).toBeVisible();
+        await expect(page).toHaveURL(new RegExp(`${idB}$`));
     },
 );
