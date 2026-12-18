@@ -70,22 +70,21 @@ describe("the CHIT dialog's puzzle card", () => {
             puzzleState: "new",
             puzzleTitle: "dailyPuzzle.todaysPuzzle · dailyPuzzle.games.tents.name",
             gameId: "tents",
-            opens: { kind: "puzzle", gameId: "tents" },
+            howToPlay: true,
         });
         expect(puzzleCardProps([row("slant", "continue")], NOW, translate)).toMatchObject({
             puzzleState: "progress",
-            opens: { kind: "puzzle", gameId: "slant" },
+            gameId: "slant",
         });
     });
 
-    test("once all are solved, shows the last one solved and its time, and opens the leaderboard", () => {
+    test("once all are solved, shows the last one solved and its time, opens that puzzle, and offers no How to play", () => {
         expect(puzzleCardProps([row("loopy", "solved", 252_000n)], NOW, translate)).toEqual({
             puzzleState: "solved",
             puzzleSub: "dailyPuzzle.solved · 4:12",
             // the puzzle's own end, not the CHIT claim's
             puzzleCountdown: "01:01:05",
             gameId: "loopy",
-            opens: { kind: "leaderboard" },
         });
     });
 

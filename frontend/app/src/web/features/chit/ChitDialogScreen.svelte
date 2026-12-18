@@ -81,8 +81,8 @@
         return resp.kind === "success";
     }
 
-    // today's puzzle card: the first not solved, or the last solved once all are (which opens the
-    // leaderboard), or that there's none today
+    // today's puzzle card: the first not solved, or the last solved once all are (which opens on
+    // its result), or that there's none today
     const puzzle = $derived(
         puzzleCardProps(playableDailyPuzzleRows($dailyPuzzleStore), $now500, (key: ResourceKey) =>
             interpolateNewUi($_, key),
@@ -113,7 +113,9 @@
                 openFromDialog({ kind: "streak_years" });
                 return;
             case "puzzle":
-                if (puzzle.opens !== undefined) openFromDialog(puzzle.opens);
+                if (puzzle.gameId !== undefined) {
+                    openFromDialog({ kind: "puzzle", gameId: puzzle.gameId });
+                }
                 return;
             case "puzzleHow":
                 openFromDialog({ kind: "puzzle", gameId: puzzle.gameId, how: true });
@@ -149,7 +151,7 @@
         puzzleSub={puzzle.puzzleSub}
         puzzleTitle={puzzle.puzzleTitle}
         puzzleCountdown={puzzle.puzzleCountdown}
-        puzzleMenu={["puzzleHow"]}
+        puzzleMenu={puzzle.howToPlay ? ["puzzleHow"] : []}
         streakYears={chit !== undefined}
         onClaim={chit === undefined ? undefined : claim}
         onAction={act}
