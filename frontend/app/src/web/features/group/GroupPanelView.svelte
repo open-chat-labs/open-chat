@@ -39,6 +39,7 @@
         botState,
         hydrateBots,
         type BotInstallationLocation,
+        type MemberRole,
         type ExternalBotLike,
         usersFromIds,
         userGroupSummariesStore,
@@ -213,15 +214,23 @@
     });
     // each member's badges after their name, the same object while they're the same
     const keepBadges = badgeKeeper();
-    const people = $derived(
-        members === undefined
-            ? []
-            : held.map((m) => ({
-                  ...memberPerson(m, me, members.actionsFor(m.role, m.userId === me)),
-                  online: onlineUsers.online.has(m.userId),
-                  userBadges: keepBadges(m.userId, badgeData(m, $disableChit)),
-              })),
-    );
+    const people = $derived.by(() => {
+        if (members === undefined) return [];
+        // what the viewer may do to a member follows from the member's role alone (and whether
+        // it's the viewer), so it's worked out once for each role, not for each of a thousand
+        const actions = new Map<string, ReturnType<typeof members.actionsFor>>();
+        const actionsFor = (role: MemberRole, isMe: boolean) => {
+            const key = `${role}:${isMe}`;
+            let found = actions.get(key);
+            if (found === undefined) actions.set(key, (found = members.actionsFor(role, isMe)));
+            return found;
+        };
+        return held.map((m) => ({
+            ...memberPerson(m, me, actionsFor(m.role, m.userId === me)),
+            online: onlineUsers.online.has(m.userId),
+            userBadges: keepBadges(m.userId, badgeData(m, $disableChit)),
+        }));
+    });
     const lapsed = $derived(
         members === undefined
             ? []

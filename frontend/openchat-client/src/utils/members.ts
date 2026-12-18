@@ -160,6 +160,10 @@ const SECTIONS: [MemberSectionId, MemberRole][] = [
 /** What a members list row needs to be sorted into its section. */
 export type SectionMember = { userId: string; role: MemberRole; name: string };
 
+// One collator for every comparison: `localeCompare` with options makes one for each, which for a
+// thousand members is most of the sort
+const byName = new Intl.Collator(undefined, { sensitivity: "base" });
+
 /**
  * The members in their role sections, highest role first, leaving out empty ones. In each, you
  * come first, then the others by name.
@@ -172,11 +176,7 @@ export function memberSections<M extends SectionMember>(
         const held = members
             .filter((m) => sectionRole(m.role) === role)
             .sort((a, b) =>
-                a.userId === me
-                    ? -1
-                    : b.userId === me
-                      ? 1
-                      : a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+                a.userId === me ? -1 : b.userId === me ? 1 : byName.compare(a.name, b.name),
             );
         return held.length === 0 ? [] : [{ id, role, members: held }];
     });
