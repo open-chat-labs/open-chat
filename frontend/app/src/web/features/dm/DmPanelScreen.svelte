@@ -6,6 +6,7 @@
         allUsersStore,
         blockedUsersStore,
         buildUserBackgroundUrl,
+        currentUserIdStore,
         favouritesStore,
         lastOnlineStatus,
         OpenChat,
@@ -26,6 +27,7 @@
     import { profileAvatarUrl } from "@src/logic/profile/profileAvatar";
     import { favouriteDm, muteDm, setDmDisappearing } from "@src/logic/chats/dmSettings";
     import { OFFERED_MUTE_SPANS } from "@src/logic/chats/muteChat";
+    import { badgeData, badgeKeeper } from "@src/logic/profile/userBadges";
 
     let { region, context }: ScreenProps<Extract<RightRegion, { kind: "direct_chat_details" }>> =
         $props();
@@ -75,6 +77,18 @@
         });
     });
 
+    // their badges under the handle, as the users store has them (the card's copy is loaded once),
+    // the same object while they're the same; none till the panel's loaded
+    const keepBadges = badgeKeeper();
+    const badges = $derived(
+        userId === undefined || panel === undefined
+            ? null
+            : keepBadges(
+                  userId,
+                  badgeData($allUsersStore.get(userId) ?? card?.user, $disableChit),
+              ),
+    );
+
     // DmPanel shows its own error and rolls back when one of these rejects
     function succeeded(success: boolean) {
         if (!success) throw new Error("not saved");
@@ -116,6 +130,8 @@
                 }),
         )}
     loading={panel === undefined}
+    userBadges={badges}
+    userBadgesMine={userId !== undefined && userId === $currentUserIdStore}
     coverHandlers={{ close }}
     muteSpans={OFFERED_MUTE_SPANS}
     onMuteChange={(key) => chat && muteDm(client, chat, key !== null, $_)}

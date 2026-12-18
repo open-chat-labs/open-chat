@@ -36,6 +36,8 @@
     import { hasProposals } from "@src/logic/conversation/messageRow";
     import { now } from "@src/stores/time";
     import { chatHeaderAvatar, userLoading } from "@src/logic/chats/chatRow";
+    import { badgeData, badgeKeeper } from "@src/logic/profile/userBadges";
+    import { disableChit } from "@src/stores/settings";
     import {
         headerMenuItems,
         headerSearchStatus,
@@ -90,6 +92,14 @@
     // what the presence line says; the old words
     const them = $derived(
         chat?.kind === "direct_chat" ? $allUsersStore.get(chat.them.userId) : undefined,
+    );
+    // a DM's badges after the person's name, the same object while they're the same: the users
+    // store changes with anyone's update
+    const keepBadges = badgeKeeper();
+    const themBadges = $derived(
+        chat?.kind === "direct_chat"
+            ? keepBadges(chat.them.userId, badgeData(them, $disableChit))
+            : null,
     );
     const dmLine = new LastOnline(client, {
         userId: () => (chat?.kind === "direct_chat" ? chat.them.userId : undefined),
@@ -319,6 +329,8 @@
                 {title}
                 {titleLoading}
                 kind={headerKind}
+                userBadges={themBadges}
+                userBadgesMine={chat.kind === "direct_chat" && chat.them.userId === $currentUserIdStore}
                 avatarUrl={avatar?.url}
                 color={avatar?.color}
                 verified={chat.kind === "group_chat" && chat.verified}

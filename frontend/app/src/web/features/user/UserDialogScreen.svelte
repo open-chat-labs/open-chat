@@ -23,16 +23,12 @@
         selectedChatWebhooksStore,
         selectedCommunityMembersStore,
         userBadges,
-        type ResourceKey,
     } from "@client";
     import { interpolateNewUi } from "@i18n/i18n";
     import UserDialog from "@openchat/ui/src/features/components/UserDialog.svelte";
     import Markdown from "@src/core/Markdown.svelte";
-    import {
-        profileCardBadges,
-        profileCardChat,
-        profileCardRoles,
-    } from "@src/logic/profile/profileCard";
+    import { profileCardChat, profileCardRoles } from "@src/logic/profile/profileCard";
+    import { badgeData, badgeKeeper } from "@src/logic/profile/userBadges";
     import { askToSignIn } from "@src/logic/auth/guestPass";
     import { chatWithRoute } from "@src/logic/appEvents/appEvents";
     import {
@@ -103,9 +99,6 @@
             },
             $disableChit,
         );
-        const shown = profileCardBadges(badges);
-        const text = (key: ResourceKey | undefined) =>
-            key === undefined ? undefined : interpolateNewUi($_, key);
         return userDialogProps({
             name,
             profile,
@@ -117,12 +110,19 @@
             lastSeen,
             joined: client.toMonthYearString(new Date(Number(profile.created))),
             chit: badges.chit,
-            diamond: text(shown.diamond),
-            streak: text(shown.streak),
-            chitBand: shown.chitBand,
             roles: roles.map((role) => interpolateNewUi($_, role)),
         });
     });
+
+    // their Diamond, streak and CHIT badges after the name, as the users store has them (the card's
+    // own copy of the user is loaded once), the same object while they're the same; none till the
+    // card's loaded
+    const keepBadges = badgeKeeper();
+    const shownBadges = $derived(
+        userProps === undefined
+            ? null
+            : keepBadges(userId, badgeData($allUsersStore.get(userId) ?? card.user, $disableChit)),
+    );
 
     // the DM it was opened from, while it's still the open chat
     const dm = $derived(
@@ -212,6 +212,8 @@
 <UserDialog
     {...userProps ?? userDialogLoadingProps(userId, !$disableChit)}
     isSelf={isMe}
+    userBadges={shownBadges}
+    userBadgesMine={isMe}
     blocked={block.kind === "unblock"}
     onBlock={block.kind === "block" ? blockUser : undefined}
     onUnblock={block.kind === "unblock" ? unblockUser : undefined}

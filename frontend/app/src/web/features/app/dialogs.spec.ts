@@ -52,6 +52,7 @@ describe("the dialog a URL's query opens", () => {
         expect(linkedDialog(new URLSearchParams("chit=insurance"))).toEqual({
             kind: "streak_insurance",
         });
+        expect(linkedDialog(new URLSearchParams("chit=years"))).toEqual({ kind: "streak_years" });
         expect(linkedDialog(new URLSearchParams("chit=puzzle"))).toEqual({ kind: "puzzle" });
         expect(linkedDialog(new URLSearchParams("chit=puzzle%3Abridges"))).toEqual({
             kind: "puzzle",
@@ -99,6 +100,7 @@ describe("the linked dialog shown", () => {
         expect(shownLinkedDialog({ kind: "profile" }, true)).toEqual({ kind: "profile" });
         expect(shownLinkedDialog({ kind: "achievements" }, true)).toBeUndefined();
         expect(shownLinkedDialog({ kind: "streak_insurance" }, true)).toBeUndefined();
+        expect(shownLinkedDialog({ kind: "streak_years" }, true)).toBeUndefined();
         expect(shownLinkedDialog({ kind: "puzzle" }, true)).toBeUndefined();
         expect(shownLinkedDialog({ kind: "puzzle_share", gameId: "tents" }, true)).toBeUndefined();
         expect(shownLinkedDialog({ kind: "claim_history" }, true)).toBeUndefined();
@@ -149,6 +151,9 @@ describe("opening a linked dialog", () => {
             }),
         ).toBe("?chit=earn%3APartner%20quest");
         expect(openLinkedDialog(new URLSearchParams("chit=earn"), { kind: "chit" })).toBe("?chit");
+        expect(openLinkedDialog(new URLSearchParams("chit"), { kind: "streak_years" })).toBe(
+            "?chit=years",
+        );
         expect(
             openLinkedDialog(new URLSearchParams("chit=insurance"), { kind: "streak_insurance" }),
         ).toBeUndefined();

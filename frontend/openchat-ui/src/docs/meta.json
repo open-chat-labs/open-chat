@@ -11711,7 +11711,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Days of that year the streak insurance covered (0-based), outlined in the grid."
+        "doc": "Days of that year the streak insurance covered (0-based), outlined in the grid; the line about them (or \"not one missed\") is left out without it."
       },
       {
         "name": "chit",
@@ -22433,13 +22433,13 @@
       {
         "name": "backLabel",
         "type": "string",
-        "default": "ui.chitDialog.backToChit",
+        "default": "ui.streakYearsDialog.backToChit",
         "editor": "text",
         "options": null,
         "section": null,
         "required": false,
-        "componentDefault": null,
-        "doc": "Resource key (or literal text) for the back arrow."
+        "componentDefault": "'ui.streakYearsDialog.backToChit'",
+        "doc": "Resource key (or literal text) for the back arrow; \"Back to CHIT\" by default."
       },
       {
         "name": "onClose",

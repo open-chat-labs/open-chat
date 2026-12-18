@@ -16,14 +16,14 @@
     today?: Date;
     /** Opened from another dialog: a back arrow to it. */
     onBack?: () => void;
-    /** Resource key (or literal text) for the back arrow ("Back to CHIT"). */
+    /** Resource key (or literal text) for the back arrow; "Back to CHIT" by default. */
     backLabel?: string;
     onClose?: () => void;
     /** Replay a year's celebration (from its card). Without it the card has no Replay. */
     onReplayYear?: (tier: 1 | 2 | 3 | 4 | 5) => void;
   }
 
-  let { streak, today, onBack, backLabel, onClose, onReplayYear }: Props = $props();
+  let { streak, today, onBack, backLabel = 'ui.streakYearsDialog.backToChit', onClose, onReplayYear }: Props = $props();
   const t = useT();
   const i18n = getI18n();
 

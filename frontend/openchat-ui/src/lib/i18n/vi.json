@@ -3059,7 +3059,8 @@
       "reached": "Đạt ngày {date}",
       "cardTitle": "{years, select, 1 {Một năm} 2 {Hai năm} 3 {Ba năm} 4 {Bốn năm} other {Năm năm}}. {name}.",
       "cardBody": "{days} ngày liên tiếp. Vẫn tiếp tục: hôm nay {streak} ngày.",
-      "replay": "Phát lại"
+      "replay": "Phát lại",
+      "backToChit": "Quay lại CHIT"
     },
     "swapOffer": {
       "acceptSwap": "Chấp nhận hoán đổi",

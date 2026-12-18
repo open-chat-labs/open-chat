@@ -1223,6 +1223,7 @@
                       image={m.image}
                       online={m.online}
                       userBadges={m.userBadges}
+                      userBadgesMine={m.tag === 'YOU'}
                       ringColor="var(--surface-2)"
                       hoverBg="var(--overlay-2)"
                       activity={m.activity}
@@ -1260,7 +1261,7 @@
             {@render sectionHead(t('ui.groupPanel.membersHeading', { scope }), total, () => go('members'))}
             <div class="rows">
               {#each members.slice(0, allBots.length ? 3 : 5) as m}
-                <div class="cell"><MemberRow title={m.title} subtitle={m.handle} tag={m.tag} color={m.color} image={m.image} userBadges={m.userBadges} onClick={openUser(m)} /></div>
+                <div class="cell"><MemberRow title={m.title} subtitle={m.handle} tag={m.tag} color={m.color} image={m.image} userBadges={m.userBadges} userBadgesMine={m.tag === 'YOU'} onClick={openUser(m)} /></div>
               {/each}
             </div>
           </div>
@@ -1389,7 +1390,7 @@
               {/if}
               {#each memberRows as m}
                 <!-- worked out again at any user's change: one that comes out the same isn't rendered again -->
-                {@const row = keep(m.handle, { title: m.title, subtitle: m.handle, tag: m.tag, isYou: m.isYou, color: m.color, image: m.image, online: m.online, activity: m.activity, showMenu: m.hasMenu, userBadges: m.userBadges })}
+                {@const row = keep(m.handle, { title: m.title, subtitle: m.handle, tag: m.tag, isYou: m.isYou, color: m.color, image: m.image, online: m.online, activity: m.activity, showMenu: m.hasMenu, userBadges: m.userBadges, userBadgesMine: m.isYou })}
                 <div class="cell anchor">
                   <MemberRow
                     {...row}

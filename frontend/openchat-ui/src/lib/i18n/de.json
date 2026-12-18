@@ -3059,7 +3059,8 @@
       "reached": "Erreicht am {date}",
       "cardTitle": "{years, select, 1 {Ein Jahr} 2 {Zwei Jahre} 3 {Drei Jahre} 4 {Vier Jahre} other {Fünf Jahre}}. {name}.",
       "cardBody": "{days} Tage am Stück. Und weiter: heute {streak} Tage.",
-      "replay": "Wiederholen"
+      "replay": "Wiederholen",
+      "backToChit": "Zurück zu CHIT"
     },
     "swapOffer": {
       "acceptSwap": "Tausch annehmen",

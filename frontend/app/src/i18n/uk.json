@@ -4081,9 +4081,7 @@
         "backgroundUpdateFailed": "Не вдалося оновити фон профілю",
         "block": "Блокувати",
         "card": {
-            "diamond": "Diamond",
             "edit": "Редагувати профіль",
-            "lifetimeDiamond": "Довічний Diamond",
             "role": {
                 "channel": {
                     "admin": "Адміністратор каналу",
@@ -4100,8 +4098,7 @@
                     "moderator": "Модератор групи",
                     "owner": "Власник групи"
                 }
-            },
-            "streak": "Серія: {days} дн."
+            }
         },
         "chat": "Чат",
         "communities": "Спільноти",
