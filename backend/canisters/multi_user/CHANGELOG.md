@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+### Fixed
+
+- An activity feed event that arrives after a newer one is filed after it, so clients fetch it and it counts as unread ([#11172](https://github.com/open-chat-labs/open-chat/pull/11172))
+
 ## [[2.0.2252](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2252-multi_user)] - 2026-12-08
 
 ### Changed
