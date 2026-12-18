@@ -36,6 +36,7 @@ impl MessageActivityEvents {
             event.timestamp = event.timestamp.max(newest.saturating_add(1));
 
             let timestamp_bytes = event.timestamp.to_be_bytes().to_vec();
+
             let previous_timestamp = match m.entry(id_key) {
                 Entry::Occupied(e) => Some(timestamp_from_bytes(&e.insert(timestamp_bytes).into_value())),
                 Entry::Vacant(e) => {
@@ -328,6 +329,11 @@ mod tests {
         let summary = events.summary();
         assert_eq!(summary.unread_count, 1);
         assert!(summary.latest_event_timestamp > client_has_up_to);
+
+        // and it's still the event that the next one for the same message replaces
+        events.push(random_event(2, MessageActivity::Reaction, 300), 300);
+        assert_eq!(events.len(), 2);
+        assert_eq!(events.latest_events(0).len(), 2);
     }
 
     fn random_event(message_index: u32, activity: MessageActivity, timestamp: TimestampMillis) -> MessageActivityEvent {
