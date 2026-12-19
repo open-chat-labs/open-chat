@@ -25,6 +25,7 @@ import {
     WEBM,
 } from "mediabunny";
 import { sha3_256 } from "js-sha3";
+import { fitTo } from "./transcodeTarget";
 
 // Only the containers a browser will hand us; ALL_FORMATS drags in mp3/ogg/
 // wav/flac/mpeg-ts/hls demuxers too and roughly doubles the bundle.
@@ -48,8 +49,6 @@ export type TranscodeResponse =
     | { kind: "unsupported"; reason: string }
     | { kind: "error"; message: string };
 
-const TARGET_SHORT_SIDE = 720;
-const TARGET_LONG_SIDE = 1280;
 const TARGET_BITRATE = 2_000_000;
 // Sources a little over the target are not worth a lossy generation.
 const BITRATE_TOLERANCE = 1.25;
@@ -69,14 +68,6 @@ async function hashBlob(blob: Blob): Promise<Uint8Array> {
         hasher.update(await blob.slice(offset, offset + SLICE).arrayBuffer());
     }
     return new Uint8Array(hasher.arrayBuffer());
-}
-
-function fitTo(width: number, height: number): { width: number; height: number } {
-    const landscape = width >= height;
-    const maxW = landscape ? TARGET_LONG_SIDE : TARGET_SHORT_SIDE;
-    const maxH = landscape ? TARGET_SHORT_SIDE : TARGET_LONG_SIDE;
-    const scale = Math.min(1, maxW / width, maxH / height);
-    return { width: Math.round(width * scale), height: Math.round(height * scale) };
 }
 
 async function transcode(file: Blob, maxBytes: number): Promise<void> {
