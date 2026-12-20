@@ -210,7 +210,6 @@ type SelectedGroupUpdates = record {
     blocked_users_added : vec UserId;
     blocked_users_removed : vec UserId;
     invited_users : opt vec UserId;
-    pinned_messages_added : vec MessageIndex;
     pinned_messages_removed : vec MessageIndex;
     chat_rules : opt VersionedRules;
 };

@@ -299,21 +299,18 @@ impl GroupChatCore {
             None
         };
 
-        let pinned_messages_added2: Vec<PinnedMessage> = self
-            .pinned_messages
-            .iter()
-            .rev()
-            .take_while(|p| p.timestamp > since)
-            .map(|p| p.into())
-            .collect();
-
         let mut result = SelectedGroupUpdates {
             timestamp: last_updated,
             last_updated,
             latest_event_index,
             invited_users,
-            pinned_messages_added: pinned_messages_added2.iter().map(|p| p.message_index).collect(),
-            pinned_messages_added2,
+            pinned_messages_added2: self
+                .pinned_messages
+                .iter()
+                .rev()
+                .take_while(|p| p.timestamp > since)
+                .map(|p| p.into())
+                .collect(),
             pinned_messages_removed: self
                 .pinned_messages_removed
                 .iter()
@@ -1405,13 +1402,6 @@ impl GroupChatCore {
         } else {
             Err(OCErrorCode::NoChange.into())
         }
-    }
-
-    pub fn pinned_messages(&self, min_visible_message_index: MessageIndex) -> Vec<MessageIndex> {
-        self.pinned_messages2(min_visible_message_index)
-            .into_iter()
-            .map(|p| p.message_index)
-            .collect()
     }
 
     // The pinned messages in the order they were pinned, with when and by whom
@@ -2739,7 +2729,7 @@ mod tests {
             .unwrap();
         assert!(results.iter().all(|(_, result)| result.is_ok()));
 
-        assert!(chat.pinned_messages(MessageIndex::default()).is_empty());
+        assert!(chat.pinned_messages2(MessageIndex::default()).is_empty());
         assert_eq!(chat.selected_details_last_updated(), 40);
         let updates = chat
             .selected_group_updates(30, chat.details_last_updated(), Some(owner))
@@ -2771,6 +2761,7 @@ mod tests {
             .selected_group_updates(35, chat.details_last_updated(), Some(owner))
             .unwrap();
         assert_eq!(updates.pinned_messages_added2, vec![pin(0, 40)]);
+        assert!(updates.has_updates());
 
         let chat: GroupChatCore = msgpack::deserialize_then_unwrap(&msgpack::serialize_then_unwrap(&chat));
         assert_eq!(chat.pinned_messages2(MessageIndex::default()), pins);
@@ -2795,7 +2786,7 @@ mod tests {
             .unwrap();
         assert!(results.iter().all(|(_, result)| result.is_ok()));
 
-        assert!(chat.pinned_messages(MessageIndex::default()).is_empty());
+        assert!(chat.pinned_messages2(MessageIndex::default()).is_empty());
         assert_eq!(chat.events.main_events_list().latest_event_index(), event_count);
     }
 

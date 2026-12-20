@@ -19,8 +19,7 @@ export function unpinKey(chatKey: string, messageIndex: number): string {
 
 /**
  * The pins the strip goes through, the most recently pinned first. A pin whose time isn't known yet
- * is one just made here, so it comes first; pins none of whose times are known (a canister that
- * doesn't send them) go by the message, the latest first.
+ * is one just made here, so it comes first; several of those go by the message, the latest first.
  */
 export function stripOrder(
     pinned: Iterable<number>,

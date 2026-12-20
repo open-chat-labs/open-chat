@@ -6477,7 +6477,6 @@ export const SelectedGroupUpdates = /* @__PURE__ */ Type.Object({
     blocked_users_added: Type.Optional(Type.Array(UserId)),
     blocked_users_removed: Type.Optional(Type.Array(UserId)),
     invited_users: Type.Optional(Type.Array(UserId)),
-    pinned_messages_added: Type.Optional(Type.Array(MessageIndex)),
     pinned_messages_removed: Type.Optional(Type.Array(MessageIndex)),
     pinned_messages_added2: Type.Optional(Type.Array(PinnedMessage)),
     chat_rules: Type.Optional(VersionedRules),
@@ -7417,7 +7416,6 @@ export const CommunitySelectedChannelInitialSuccessResult = /* @__PURE__ */ Type
     more_members_after: Type.Optional(UserId),
     blocked_users: Type.Optional(Type.Array(UserId)),
     invited_users: Type.Optional(Type.Array(UserId)),
-    pinned_messages: Type.Optional(Type.Array(MessageIndex)),
     pinned_messages2: Type.Optional(Type.Array(PinnedMessage)),
     chat_rules: Type.Optional(VersionedRules),
     webhooks: Type.Optional(Type.Array(WebhookDetails)),
@@ -7697,7 +7695,6 @@ export const GroupSelectedInitialSuccessResult = /* @__PURE__ */ Type.Object({
     more_members_after: Type.Optional(UserId),
     blocked_users: Type.Optional(Type.Array(UserId)),
     invited_users: Type.Optional(Type.Array(UserId)),
-    pinned_messages: Type.Optional(Type.Array(MessageIndex)),
     pinned_messages2: Type.Optional(Type.Array(PinnedMessage)),
     chat_rules: Type.Optional(VersionedRules),
 });
