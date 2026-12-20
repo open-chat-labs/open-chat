@@ -219,9 +219,10 @@ test("your own profile card leads to your settings, where the language picked is
 
     if (a.tree === "desktop") {
         await a.page.getByRole("button", { name: "Edit profile" }).click();
-        await a.page.getByRole("button", { name: "Appearance", exact: true }).click();
-        await a.page.getByRole("combobox", { name: "Language" }).selectOption("fr");
-        await expect(a.page.getByRole("combobox", { name: "Langue" })).toHaveValue("fr");
+        // the Profile section's Language row, under Account
+        await a.page.getByRole("button", { name: /^Language/ }).click();
+        await a.page.getByRole("option", { name: /Français/ }).click();
+        await expect(a.page.getByRole("button", { name: /^Langue.*Français/ })).toBeVisible();
     } else {
         await a.page.getByRole("button", { name: "Profile", exact: true }).click();
         await expect(a.page).toHaveURL(/\/profile_summary$/);

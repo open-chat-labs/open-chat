@@ -819,10 +819,13 @@ describe("joining a community from one of its channels", () => {
             expect(serverEventsStore.value).toEqual([]);
 
             expect(await client.joinCommunity(community(ROLE_NONE))).toEqual({ kind: "success" });
-            await new Promise((r) => setTimeout(r, 10));
+            // the events load in the background: wait for them, as a fixed wait can be too short
+            // on a busy CI runner
+            await vi.waitFor(() =>
+                expect(serverEventsStore.value.map((e) => e.index)).toEqual([1, 2]),
+            );
 
             expect(selectedChatSummaryStore.value?.id).toEqual(channelId);
-            expect(serverEventsStore.value.map((e) => e.index)).toEqual([1, 2]);
         },
     );
 
@@ -830,18 +833,15 @@ describe("joining a community from one of its channels", () => {
         open([], true);
         // not awaited: it waits for the chat's details, which never come here
         void client.setSelectedChat(channelId);
-        await new Promise((r) => setTimeout(r, 10));
-        expect(serverEventsStore.value.map((e) => e.index)).toEqual([1]);
+        await vi.waitFor(() => expect(serverEventsStore.value.map((e) => e.index)).toEqual([1]));
         // as the timeline does
         const unsubscribe = subscribe("chatUpdated", ({ chatId }) =>
             client.loadNewMessages(chatId),
         );
 
         await client.joinCommunity(community(ROLE_NONE));
-        await new Promise((r) => setTimeout(r, 10));
+        await vi.waitFor(() => expect(serverEventsStore.value.map((e) => e.index)).toEqual([1, 2]));
         unsubscribe();
-
-        expect(serverEventsStore.value.map((e) => e.index)).toEqual([1, 2]);
     });
 
     // #11126 invariant 2: a join that took the community's gate payment shows the community

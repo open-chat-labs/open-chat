@@ -15,13 +15,13 @@
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import { navigate } from "@src/utils/navigation";
-    import { getContext } from "svelte";
+    import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
+    import { LazyModule } from "../../lazyModule.svelte";
     import { regionsFor } from "../../router/regions";
     import { showsSignedOut } from "@src/logic/auth/authFlow";
     import AuthScreen from "../auth/AuthScreen.svelte";
     import { pageSignIns } from "@src/logic/auth/authDialog.svelte";
-    import MarketingScreen from "../marketing/MarketingScreen.svelte";
     import AppScreen from "./AppScreen.svelte";
     import { appGate } from "./appGate";
 
@@ -48,10 +48,33 @@
             $storageUnavailableStore,
         ),
     );
+
+    // the website's pages, loaded when one first shows: someone signed in rarely sees them. A start
+    // that shows one preloads their code (generateStartupScript)
+    const marketing = new LazyModule(() => import("../marketing/MarketingScreen.svelte"));
+    $effect(() => {
+        if (regions.area === "marketing") untrack(() => marketing.want());
+    });
 </script>
 
 {#if regions.area === "marketing"}
-    <MarketingScreen route={regions.route} />
+    {#if marketing.module}
+        <marketing.module.default route={regions.route} />
+    {:else}
+        <div class="page">
+            {#if marketing.failed}
+                <!-- as RegionScreen's: the browser keeps a failed import failed, so reload -->
+                <EmptyState
+                    preset="error"
+                    title={$_("unexpectedError")}
+                    body={$_("regionLoadFailed")}
+                    actionLabel="ui.common.retry"
+                    actionHandler={() => location.reload()} />
+            {:else}
+                <Spinner delay={1000} />
+            {/if}
+        </div>
+    {/if}
 {:else if regions.area === "not_found"}
     <div class="page">
         <!-- TODO(design): no not-found page in the design; this is the existing page's copy -->

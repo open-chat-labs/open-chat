@@ -49,7 +49,8 @@ export function fontScaleFor(size: FontSize, stored: FontScale): FontScale {
 // The new trees' text scale: tokens.css's --text-scale, which the --text-* sizes follow. The native and web apps
 // set it on <html>, so it reaches what's portalled to <body> as well (dialogs, menus, the call screen).
 // It's the font size setting's factor times the platform's own font scale (dynamic type on iOS, the font scale
-// on Android, 1 on mobile web and on the web, where the browser's zoom applies on top), kept between
+// on Android, 1 on mobile web, and on the web the web tree's factor for the window's width (web/shell/textScale.ts),
+// with the browser's zoom on top), kept between
 // TEXT_SCALE_MIN and TEXT_SCALE_MAX so screens stay usable at the extremes, and rounded to 3 places so the style
 // it's written to only changes when the scale does.
 

@@ -52,6 +52,7 @@
     } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenProps } from "../app/screens";
+    import TextRow from "../details/TextRow.svelte";
     import { botConfig } from "./settings/botConfig.svelte";
     import { isDiamond, youLists, type YouRowId } from "./you.adapter";
 
@@ -108,11 +109,13 @@
             case "edit_profile":
                 context.push({ kind: "edit_profile" });
                 return;
+            // "overlay": a screen at a URL of its own over this one gets its own entry in the
+            // history, so a browser's back comes back here
             case "diamond":
-                navigate(DIAMOND_URL);
+                navigate(DIAMOND_URL, "overlay");
                 return;
             case "chit":
-                navigate(CHIT_SETTINGS_URL);
+                navigate(CHIT_SETTINGS_URL, "overlay");
                 return;
             default:
                 context.push({ kind: "settings", page: id });
@@ -288,7 +291,7 @@
 
             <SettingsGroup label={$_("native.you.about")}>
                 {#if profile.bio !== ""}
-                    <p class="settings-row bio">{profile.bio}</p>
+                    <TextRow text={profile.bio} />
                 {/if}
                 <div class="settings-row id-row">
                     <span class="id-text">
@@ -621,16 +624,6 @@
     }
 
     // ---- About: rows in the kit's card (its dividers come with .settings-row)
-
-    .bio {
-        margin: 0;
-        padding: 14px 16px;
-        font: var(--weight-regular) text-size(14.5px) / 1.5 var(--font-sans);
-        color: var(--ink-2);
-        text-wrap: pretty;
-        overflow-wrap: anywhere;
-        white-space: pre-line;
-    }
 
     .id-row {
         display: flex;

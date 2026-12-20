@@ -590,10 +590,13 @@
       "comeBackTomorrow": "Wróć jutro, aby przedłużyć serię!",
       "dayStreak": "DNI SERII",
       "earnedAllTime": "Łącznie zdobyto {amount}",
+      "firstYear": "Twój pierwszy rok",
+      "firstYearBadge": "{name}, odznaka za pierwszy rok, za {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
       "insuredFor": "Ubezpieczenie na {count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
       "insuredHint": "Jeśli opuścisz dzień, zużyty zostanie jeden — seria trwa dalej",
       "leaderboard": "Ranking",
       "milestoneReached": "Osiągnięto kamień milowy {tier} dni!",
+      "nextYearBadge": "Następny: {name} za {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
       "noInsurance": "Brak ubezpieczenia",
       "perDay": "{amount} / dzień",
       "settings": "Ustawienia CHIT",
@@ -2543,7 +2546,6 @@
       },
       "appearance": {
         "accent": "KOLOR AKCENTU",
-        "language": "JĘZYK",
         "sampleAnswer": "Dużo lepiej, dzięki.",
         "sampleQuestion": "Czy ten rozmiar łatwiej się czyta?",
         "size": "ROZMIAR INTERFEJSU",
@@ -2744,10 +2746,9 @@
         "changePhoto": "Zmień zdjęcie",
         "copyUserId": "Kopiuj ID użytkownika",
         "diamondTag": "DIAMOND",
+        "language": "Język",
         "memberSince": "Członek od",
-        "online": "Online",
         "publicProfile": "PROFIL PUBLICZNY",
-        "status": "Status",
         "userId": "ID użytkownika"
       },
       "ringtones": {
@@ -3041,6 +3042,26 @@
       "title": "Ubezpieczenie serii",
       "usedSoFar": "Wykorzystano dotąd: {days}"
     },
+    "streakYearsDialog": {
+      "title": "Lata serii",
+      "lede": "Nowy płomień za każdy rok z rzędu",
+      "nextLabel": "Następny:",
+      "nextYear": "Następny: rok {year} · za {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+      "inDays": "za {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+      "inDaysCap": "Za {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+      "barLabel": "{percent}% tego roku",
+      "years": "{count, plural, one {# rok} few {# lata} many {# lat} other {# roku}}",
+      "yearsPlus": "{count} lat +",
+      "now": "Teraz · {date}",
+      "tierEarned": "{name}, osiągnięto {date}. Otwórz kartę",
+      "tierLocked": "{name}, zablokowany",
+      "foot": "Każdy osiągnięty rok odblokowuje swój płomień i swoje świętowanie. Stuknij osiągnięty rok, aby znowu zobaczyć jego kartę i odtworzyć ją.",
+      "reached": "Osiągnięto {date}",
+      "cardTitle": "{years, select, 1 {Jeden rok} 2 {Dwa lata} 3 {Trzy lata} 4 {Cztery lata} other {Pięć lat}}. {name}.",
+      "cardBody": "{days} dni z rzędu. I dalej: dziś {streak} dni.",
+      "replay": "Odtwórz",
+      "backToChit": "Wróć do CHIT"
+    },
     "swapOffer": {
       "acceptSwap": "Zaakceptuj wymianę",
       "cancelOffer": "Anuluj ofertę",
@@ -3152,6 +3173,30 @@
     },
     "upgradeBanner": {
       "upgrade": "Przejdź na Diamond"
+    },
+    "userBadges": {
+      "chitEyebrow": "Zdobyte CHIT",
+      "chitLabel": "Zdobyto ponad {band} CHIT",
+      "chitLong": "{band} CHIT",
+      "chitTitle": "Ponad {band} CHIT",
+      "diamond": "Diamond",
+      "diamondEyebrow": "Diamond",
+      "diamondMember": "Członek Diamond",
+      "lifetime": "Dożywotni",
+      "lifetimeDiamond": "Dożywotni Diamond",
+      "lifetimeMember": "Dożywotni członek Diamond",
+      "streakEyebrow": "Seria",
+      "streakLabel": "Seria {days} dni",
+      "streakLong": "Seria {days} dni",
+      "streakYearsEyebrow": "{name} · {years, plural, one {# rok} few {# lata} many {# lat} other {# roku}}",
+      "streakYearsLabel": "Seria {days} dni ({years, plural, one {# rok} few {# lata} many {# lat} other {# roku}})",
+      "years": {
+        "amethyst": "Ametyst",
+        "rose": "Róża",
+        "sunset": "Zachód",
+        "aurora": "Zorza",
+        "prism": "Pryzmat"
+      }
     },
     "userDialog": {
       "about": "Informacje",
@@ -3695,6 +3740,21 @@
     },
     "textInput": {
       "paste": "Wklej"
+    },
+    "yearCelebration": {
+      "label": "Seria: {years, select, 1 {jeden rok} 2 {dwa lata} 3 {trzy lata} 4 {cztery lata} other {pięć lat}}: {name}",
+      "title": "{years, select, 1 {Jeden rok} 2 {Dwa lata} 3 {Trzy lata} 4 {Cztery lata} other {Pięć lat}}. {name}.",
+      "daysInARow": "{days} dni z rzędu",
+      "body": "Twoja odznaka serii ma nowy płomień i przez najbliższy tydzień iskrzy przy Twoim imieniu w każdym czacie.",
+      "next": "Następny: {name} za {days} dni",
+      "keepsPrism": "Od teraz każdy rok to {name}",
+      "replay": "Odtwórz",
+      "keepGoing": "Tak trzymaj",
+      "hold": "Przytrzymaj, aby rozpalić",
+      "letGo": "Puść",
+      "noneMissed": "365 dni · żadnego nie opuszczono",
+      "daysInsured": "365 dni · {count, plural, one {# dzień uratowany} few {# dni uratowane} many {# dni uratowanych} other {# dnia uratowanego}} przez ubezpieczenie",
+      "chitThisYear": "+{amount} CHIT w tym roku"
     }
   }
 }

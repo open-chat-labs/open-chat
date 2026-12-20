@@ -250,6 +250,16 @@ describe("where a URL is in the native tree", () => {
         expect(stack("/community/c2/channel/9/4?panel=activity")).toBe(
             "activity: activity@/notifications > conversation@/community/c2/channel/9/4?panel=activity",
         );
+        // Invariant: every screen under one opened from the feed is on the Activity tab too, so
+        // Back from a thread, or the tab opened again, never lands on the chat's own tab
+        const thread = at("/chats/group/g1/3?open=true&panel=activity");
+        if (thread.area !== "tabs") throw new Error(`the thread is ${thread.area}`);
+        expect(thread.steps.map((s) => s.screen.kind)).toEqual([
+            "activity",
+            "conversation",
+            "thread",
+        ]);
+        for (const s of thread.steps) expect(stack(s.url).split(":")[0]).toBe("activity");
         // the same message without it is in its own tab
         expect(stack("/chats/group/g1/3")).toBe(
             "chats: chats@/chats > conversation@/chats/group/g1/3",

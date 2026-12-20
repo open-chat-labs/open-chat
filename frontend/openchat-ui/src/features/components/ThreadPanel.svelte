@@ -211,12 +211,12 @@
         <span class="empty">{t('ui.threadPanel.empty')}</span>
       {/if}
       {#each replies as r}
-        <div class="cell"><MessageGroup side={r.side} senderName={r.name ?? ''} color={r.color} messages={r.messages} /></div>
+        <div class="cell"><MessageGroup side={r.side} senderName={r.name ?? ''} color={r.color} senderBadges={r.badges} messages={r.messages} /></div>
       {/each}
       {#if newReplies.length > 0}
         <div class="cell"><UnreadDivider label={t('ui.threadPanel.new')} tone="accent" /></div>
         {#each newReplies as r}
-          <div class="cell"><MessageGroup side={r.side} senderName={r.name ?? ''} color={r.color} messages={r.messages} /></div>
+          <div class="cell"><MessageGroup side={r.side} senderName={r.name ?? ''} color={r.color} senderBadges={r.badges} messages={r.messages} /></div>
         {/each}
       {/if}
     </div>

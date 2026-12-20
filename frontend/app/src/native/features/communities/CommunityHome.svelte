@@ -42,6 +42,8 @@
     import { interpolateNewUi } from "@i18n/i18n";
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
     import ChatRow from "@openchat/ui/src/lib/components/ChatRow.svelte";
+    import { keepSame } from "@openchat/ui/src/lib/keepSame";
+    import { PAGE, pageEnd } from "@openchat/ui/src/lib/pageEnd";
     import AnchoredMenu from "@openchat/ui/src/native/AnchoredMenu.svelte";
     import LongPressMenu from "@openchat/ui/src/native/LongPressMenu.svelte";
     import { longPress } from "@openchat/ui/src/native/longPress";
@@ -64,7 +66,11 @@
     import { _ } from "svelte-i18n";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenContext } from "../app/screens";
-    import { nativeChatRow, rowMenuItems as chatMenuItems } from "../chats/chats.adapter";
+    import {
+        nativeChatRow,
+        rowMenuItems as chatMenuItems,
+        type NativeChatRow,
+    } from "../chats/chats.adapter";
     import { runRowAction } from "../chats/rowActions";
     import {
         channelsNotJoined,
@@ -126,24 +132,34 @@
         });
     });
 
-    type Listed = { chat: ChatSummary; row: ChatListRow; key: string };
+    type Listed = { chat: ChatSummary; key: string };
 
     const listed = $derived(
-        channels.map(
-            (chat): Listed => ({
-                chat,
-                row: chatRow(chat, rowCtx, undefined, unsentFor(chat, unsent)),
-                key: chatIdentifierToString(chat.id),
-            }),
-        ),
+        channels.map((chat): Listed => ({ chat, key: chatIdentifierToString(chat.id) })),
     );
 
-    function rowProps({ chat, row }: Listed) {
+    // a page of channels at a time, from the first again in another community (communityId, below)
+    let limit = $derived.by(() => {
+        void communityId;
+        return PAGE;
+    });
+
+    // a channel's row, worked out only while it's rendered, as the Chats tab's
+    function rowOf(chat: ChatSummary): ChatListRow {
+        return chatRow(chat, rowCtx, undefined, unsentFor(chat, unsent));
+    }
+
+    // a row that comes out the same isn't rendered again
+    const keep = keepSame<NativeChatRow>();
+    function rowProps({ chat, key }: Listed) {
         // who's typing goes over the built row (typingIn), as the Chats tab's
-        return nativeChatRow(
-            row,
-            $favouritesStore.has(chat.id),
-            typingIn(chat, { formatter: $_, users: $allUsersStore, typers: $typersByContext }),
+        return keep(
+            key,
+            nativeChatRow(
+                rowOf(chat),
+                $favouritesStore.has(chat.id),
+                typingIn(chat, { formatter: $_, users: $allUsersStore, typers: $typersByContext }),
+            ),
         );
     }
 
@@ -195,7 +211,8 @@
     );
 
     function openThreads() {
-        navigate(`/community/${community.id.communityId}?threads`);
+        // its own entry in the history, as the You tab's (YouScreen)
+        navigate(`/community/${community.id.communityId}?threads`, "overlay");
     }
 
     // ---- the header's kebab, and a community's long-press menu in the switcher
@@ -363,9 +380,14 @@
         pressOpen = true;
     }
 
+    const pressedRow = $derived(
+        pressed?.kind === "channel" ? rowOf(pressed.listed.chat) : undefined,
+    );
+
     const channelActions = $derived.by((): ChatRowAction[] => {
-        if (pressed?.kind !== "channel") return [];
-        const { chat, row } = pressed.listed;
+        if (pressed?.kind !== "channel" || pressedRow === undefined) return [];
+        const chat = pressed.listed.chat;
+        const row = pressedRow;
         return chatRowMenu(chat, {
             pinned: row.pinned,
             favourite: $favouritesStore.has(chat.id),
@@ -400,7 +422,7 @@
             ? ""
             : $_("native.chats.rowOptions", {
                   values: {
-                      name: pressed.kind === "channel" ? pressed.listed.row.title : pressed.community.name,
+                      name: pressed.kind === "channel" ? pressedRow?.title : pressed.community.name,
                   },
               }),
     );
@@ -410,9 +432,9 @@
         if (now === null) return;
         if (now.kind === "channel") {
             const action = channelActions.find((a) => a === id);
-            const { chat, row, key } = now.listed;
-            if (action !== undefined) {
-                void runRowAction(action, { chat, title: row.title, key }, client, context, $_);
+            const { chat, key } = now.listed;
+            if (action !== undefined && pressedRow !== undefined) {
+                void runRowAction(action, { chat, title: pressedRow.title, key }, client, context, $_);
             }
             return;
         }
@@ -524,12 +546,17 @@
     {/if}
 
     <div class="list">
-        {#each listed as item (item.key)}
+        {#each listed.slice(0, limit) as item (item.key)}
+            {@const row = rowProps(item)}
             <div class="row" use:longPress={(el) => pressChannel(item, el)}>
-                <ChatRow {...rowProps(item)} {previewText} onClick={() => open(item.chat)} />
+                <ChatRow {...row} {previewText} onClick={() => open(item.chat)} />
             </div>
         {/each}
-        {#each notJoined as channel (channel.key)}
+        {#if listed.length > limit}
+            <div {@attach pageEnd(limit, (next) => (limit = next))}></div>
+        {/if}
+        <!-- after the last of the channels the user is in -->
+        {#each listed.length > limit ? [] : notJoined as channel (channel.key)}
             <div class="row">
                 <ChatRow
                     title={channel.title}

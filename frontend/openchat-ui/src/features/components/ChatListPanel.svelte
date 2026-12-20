@@ -20,6 +20,8 @@
   import { SKELETON_DELAY_MS } from '../../lib/components/skeleton';
   import { SEARCH_TABS, searchSections, searchTabBadges, type SearchKind } from '../../lib/searchTabs';
   import { scrollbarGutter } from '../../lib/behaviours/scrollbarGutter';
+  import { pageSections } from '../../lib/pageSections';
+  import { keepSame } from '../../lib/keepSame';
 
   const SECTION_ORDER = ['', 'Pinned', 'Chats'];
   // sections and filters are identified by their English names (rows and logic use them); these keys are for display
@@ -40,14 +42,17 @@
     id: string;
     /** Section heading; "Pinned" also pins the row. Defaults to Chats. */
     section?: string;
-    /** Row menu. */
-    menu?: MenuItem[];
+    /** Row menu. As a function, it's only worked out for the rows that are rendered. */
+    menu?: MenuItem[] | (() => MenuItem[]);
   }
+
+  /** What the list needs of every row; the rest of it is only worked out (`build`) while it's rendered. */
+  type ListedRow = Pick<Row, 'id' | 'section' | 'title' | 'kind' | 'pinned' | 'unreadCount' | 'menu'> & { build: () => Row };
 
   type HeaderProps = ComponentProps<typeof ChatListHeader>;
 
   interface Props {
-    rows: Row[];
+    rows: (Row | ListedRow)[];
     /** People (and bots) a search found, for its People tab and All's People section; unused with no search. With
         onSearch the host has found them for the query; without, they're filtered by title as `rows` are. */
     people?: Row[];
@@ -206,13 +211,16 @@
     searchCell?.querySelector('input')?.focus();
   }
 
-  const withDefaults = (r: Row) => ({ ...r, kind: r.kind ?? 'user', pinned: r.pinned ?? r.section === 'Pinned' });
+  const withDefaults = <R extends Row | ListedRow>(r: R) => ({ ...r, kind: r.kind ?? 'user', pinned: r.pinned ?? r.section === 'Pinned' });
+  // a row is worked out again at almost any change: one that comes out the same isn't rendered again
+  const keep = keepSame<Row>();
+  const built = (r: Row | ListedRow) => keep(r.id, 'build' in r ? withDefaults(r.build()) : r);
   const all = $derived(rows.map(withDefaults));
   // hidden tabs filter nothing: a filter picked where they show doesn't carry over to a list without them
   const filterKey = $derived(searching || !showTabs ? 'all' : (filterLabels[filter] ?? 'All').toLowerCase());
   // with onSearch the host has already filtered `rows` and `people`
   const localTerm = $derived(searchable && !onSearch ? query.trim().toLowerCase() : '');
-  const matches = (r: Row) => !localTerm || r.title.toLowerCase().includes(localTerm);
+  const matches = (r: Row | ListedRow) => !localTerm || r.title.toLowerCase().includes(localTerm);
   const shown = $derived.by(() => {
     return all
       .filter(matches)
@@ -239,6 +247,26 @@
     return order.sort((a, b) => rank(a.label) - rank(b.label));
   });
 
+  // the chats are rendered a page at a time, the next as the list's end comes within a screen or so. Another filter
+  // starts again from one page
+  const PAGE = 30;
+  let limit = $derived.by(() => {
+    void filterKey;
+    return PAGE;
+  });
+  const paged = $derived(pageSections(listSections, limit));
+  // on an element after the last row: it runs again with each page, as an observer reports an element only once while
+  // it stays in view
+  const nextPage = (el: HTMLElement) => {
+    const at = limit;
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && (limit = at + PAGE), {
+      root: scroller ?? el.parentElement,
+      rootMargin: '600px 0px',
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  };
+
   // a search's results: the chats in the list's section order (pinned first), then the people and the groups found
   const found = $derived({
     chats: listSections.flatMap((s) => s.rows),
@@ -251,7 +279,8 @@
 
 <!-- `rendered`: the row's preview is the host's (previewText), a chat's latest message; the people and groups a search
      found have plain text (a username, a bot's description, a member count) -->
-{#snippet chatRow(row: (typeof all)[number], rendered: boolean)}
+{#snippet chatRow(listed: Row | ListedRow, rendered: boolean)}
+  {@const row = built(listed)}
   <div class="cell">
     <ChatRow
       liveCall={row.liveCall}
@@ -269,6 +298,8 @@
       avatarUrl={row.avatarUrl}
       online={row.online}
       suspended={row.suspended}
+      userBadges={row.userBadges}
+      userBadgesMine={row.userBadgesMine}
       titleLoading={row.titleLoading}
       verified={row.verified}
       locked={row.locked}
@@ -276,7 +307,7 @@
       selected={row.selected}
       typing={row.typing}
       onClick={onSelect ? () => onSelect(row.id, row) : undefined}
-      menuItems={row.menu}
+      menuItems={typeof listed.menu === 'function' ? listed.menu() : listed.menu}
     />
   </div>
 {/snippet}
@@ -350,16 +381,19 @@
       {#if loading}
         <Skeleton variant="chat" count={7} delay={SKELETON_DELAY_MS} />
       {:else}
-        {#each listSections as section, i}
+        {#each paged as section, i}
           <div class="section" class:first={i === 0}>
             {#if section.label}
-              <div class="section-label">{t(SECTION_KEYS[section.label] ?? section.label).toUpperCase()} <span class="section-count">{section.rows.length}</span></div>
+              <div class="section-label">{t(SECTION_KEYS[section.label] ?? section.label).toUpperCase()} <span class="section-count">{section.total}</span></div>
             {/if}
             {#each section.rows as row (row.id)}
               {@render chatRow(row, true)}
             {/each}
           </div>
         {/each}
+        {#if shown.length > limit}
+          <div {@attach nextPage}></div>
+        {/if}
       {/if}
     </div>
   {:else}

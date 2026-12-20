@@ -40,6 +40,8 @@
   import IconButton from '../../lib/components/IconButton.svelte';
   import Menu from '../../lib/components/Menu.svelte';
   import SkeletonText from '../../lib/components/SkeletonText.svelte';
+  import UserBadges from '../../lib/components/UserBadges.svelte';
+  import type { BadgeData } from '../../lib/userBadges';
 
   const mask = (name: string) => `var(--icon-${name}) center/contain no-repeat`;
   // built-in menu labels are resource keys; onMenu reports an item's id
@@ -104,6 +106,10 @@
     panelOpen?: boolean;
     /** Search in this chat: while open, it takes the buttons' place. */
     search?: HeaderSearch;
+    /** Users only: their badges after the name: Diamond, streak and CHIT earned, as UserBadges chips; null for none. */
+    userBadges?: BadgeData | null;
+    /** They're the current user's own badges (the year celebration finds and pops them). */
+    userBadgesMine?: boolean;
   }
 
   let {
@@ -140,6 +146,8 @@
     onTogglePanel,
     panelOpen = false,
     search,
+    userBadges = null,
+    userBadgesMine = false,
   }: Props = $props();
   const t = useT();
 
@@ -304,6 +312,9 @@
         {/if}
         {#if verified && user}
           <span class="badge"><Badge variant="verified" /></span>
+        {/if}
+        {#if userBadges && user && !titleLoading}
+          <span class="badge"><UserBadges {...userBadges} variant="chips" mine={userBadgesMine} /></span>
         {/if}
         {#if statusFav || statusMuted || statusEveryone}
           <span class="statuses">

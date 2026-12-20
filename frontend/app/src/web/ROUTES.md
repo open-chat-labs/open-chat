@@ -108,8 +108,8 @@ Agreed on 2026-10-16; the tables below follow them.
 ## Regions
 
 The nav rail is on every in-app route. The left column is the list or panel, the middle is the
-conversation or workspace, and the right is details, docked at ≥1501px and a modal below that
-(brief §3). Columns that are "—" are hidden. A right column marked _on demand_ is driven by the
+conversation or workspace, and the right is details, docked from 1256px of the shell (a 1280px
+window; the brief's was 1476px) and a modal below that (brief §3). Columns that are "—" are hidden. A right column marked _on demand_ is driven by the
 existing `rightPanelHistory` store (members, pinned, profile, thread …), not by the URL, except
 the thread, which comes from the URL.
 
@@ -133,7 +133,7 @@ the native tree has no screen for them, and going between them and the app loads
 |---|---|---|---|---|---|---|
 | `/` (signed in) | `home_route` | – | – | – | – | redirects to `/favourite` if the user has favourites, else `/chats`, once the chats are in. A new account goes on once its own chats are in (`currentUserChatsLoadedStore`: they load afresh after the sign-up, without the loader, the anonymous session's standing in meanwhile), and lands on the OpenChat Bot's DM; the default chat (decision 7) waits for them too |
 | `/chats` | `chat_list_route` (chats) | `ChatListPanel` | selects the chat last opened in this list, else its first (decision 7); `EmptyState` without one (`NoChatScreen`, the old desktop's words: `noChatSelectedText`), blank while the list is empty (`middleWithoutChatText`) | – | list | yes |
-| `/chats/user/:id/:mi?/:tmi?` · `/user/:id/…` | `global_chat_selected_route` direct (chats) | `ChatListPanel` | conversation (DM) | `DmPanel` docked, `UserDialog` "This chat" tab (`dmTabs`) below 1501px; thread → `ThreadPanel`. The OpenChat Bot's DM has none, and no panel toggle or pinned-messages button (`chatHasRightColumn`, TODO(design)) | conversation | sign in, then the DM |
+| `/chats/user/:id/:mi?/:tmi?` · `/user/:id/…` | `global_chat_selected_route` direct (chats) | `ChatListPanel` | conversation (DM) | `DmPanel` docked, `UserDialog` "This chat" tab (`dmTabs`) below the docking width; thread → `ThreadPanel`. The OpenChat Bot's DM has none, and no panel toggle or pinned-messages button (`chatHasRightColumn`, TODO(design)) | conversation | sign in, then the DM |
 | `/chats/group/:id/…` · `/group/:id/…` · legacy `/:id/…` (`:id` a principal, else not found) | `global_chat_selected_route` group (chats) | `ChatListPanel` | conversation (group) | `GroupPanel` on demand; thread → `ThreadPanel` | conversation | preview (read-only) |
 | `/favourite` | `chat_list_route` (favourite) | `ChatListPanel` favourites | selects the favourite last opened, else the first (decision 7); `EmptyState` without one | – | list | sign in, then the page |
 | `/favourite/user/:id/…` · `/favourite/group/:id/…` · `/favourite/community/:cid/channel/:chid/…` | as above, favourite scope | `ChatListPanel` favourites | conversation | as above | conversation | – (redirects to the non-favourite URL if not a favourite) |
@@ -195,7 +195,7 @@ accent (`theme/accent.ts`). Signed-in users on `/` go to the app as today.
 | `?threads` **(new)** | `ThreadList` (All / Unread) in the left column, in place of the chat list; the middle is unchanged (the list's default chat when nothing is selected, decision 7) |
 | `?profile` **(new)** | `ProfileDialog`, over the current page |
 | `?diamond` | `DiamondDialog` |
-| `?chit` **(new)** | `ChitDialog`; `?chit=earn` (`AchievementsDialog`, `?chit=earn:<id>` with that achievement picked out) `?chit=insurance` (`StreakInsuranceDialog`) and `?chit=puzzle` (today's puzzle, `?chit=puzzle:<gameId>` for that game's, `?chit=howto[:<gameId>]` opened on how to play; its Share, `?chit=share:<gameId>`, the chat picker for today's result of that game, in the puzzle's place with a back arrow to it, #10236) and `?chit=calendar` (`ClaimHistoryDialog`, also from the profile's CHIT section) in its place, over the same backdrop, with a back arrow to it (×, the backdrop and Back close both) |
+| `?chit` **(new)** | `ChitDialog`; `?chit=earn` (`AchievementsDialog`, `?chit=earn:<id>` with that achievement picked out) `?chit=insurance` (`StreakInsuranceDialog`) and `?chit=puzzle` (today's puzzle, `?chit=puzzle:<gameId>` for that game's, `?chit=howto[:<gameId>]` opened on how to play; its Share, `?chit=share:<gameId>`, the chat picker for today's result of that game, in the puzzle's place with a back arrow to it, #10236) `?chit=calendar` (`ClaimHistoryDialog`, also from the profile's CHIT section) and `?chit=years` (`StreakYearsDialog`, from the streak hero; an earned year's Replay closes the dialogs and plays its celebration over the app) in its place, over the same backdrop, with a back arrow to it (×, the backdrop and Back close both) |
 | `?profile=chit` **(new)** | `ProfileDialog` on its CHIT section (the CHIT dialog's settings) |
 | `?hof` | `LeaderboardDialog` |
 | `?faq=<topic>` | navigates to `/faq?q=<topic>` |

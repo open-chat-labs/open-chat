@@ -11,7 +11,7 @@
   },
   "icons": {
     "source": "lib/icons.js",
-    "count": 163
+    "count": 166
   },
   "components": {
     "ActivityRow": {
@@ -1210,6 +1210,35 @@
       "files": [
         "src/features/components/WebhookDialog.svelte"
       ]
+    },
+    "UserBadges": {
+      "source": "lib/UserBadges.dc.html",
+      "sourceHash": "",
+      "exportedAt": "2026-12-17",
+      "files": [
+        "src/lib/components/UserBadges.svelte",
+        "src/lib/userBadges.ts"
+      ],
+      "group": "library"
+    },
+    "YearCelebration": {
+      "source": "lib/YearCelebration.dc.html",
+      "sourceHash": "",
+      "exportedAt": "2026-12-17",
+      "files": [
+        "src/lib/components/YearCelebration.svelte",
+        "src/lib/yearCelebration.ts"
+      ],
+      "group": "library"
+    },
+    "StreakYearsDialog": {
+      "source": "lib/StreakYearsDialog.dc.html",
+      "sourceHash": "",
+      "exportedAt": "2026-12-17",
+      "files": [
+        "src/features/components/StreakYearsDialog.svelte"
+      ],
+      "group": "features"
     }
   },
   "converter": "export/tools/dc2svelte.js (prototype project)",

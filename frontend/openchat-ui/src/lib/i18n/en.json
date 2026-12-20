@@ -590,10 +590,13 @@
       "comeBackTomorrow": "Come back tomorrow to extend your streak!",
       "dayStreak": "DAY STREAK",
       "earnedAllTime": "{amount} earned all time",
+      "firstYear": "Your first year",
+      "firstYearBadge": "{name}, your first year badge, in {days, plural, one {# day} other {# days}}",
       "insuredFor": "Insured for {count, plural, one {# day} other {# days}}",
       "insuredHint": "Miss a day and one is spent — the streak carries on",
       "leaderboard": "Leaderboard",
       "milestoneReached": "{tier}-day milestone reached!",
+      "nextYearBadge": "Next: {name} in {days, plural, one {# day} other {# days}}",
       "noInsurance": "No insurance",
       "perDay": "{amount} / day",
       "settings": "CHIT settings",
@@ -2543,7 +2546,6 @@
       },
       "appearance": {
         "accent": "ACCENT COLOUR",
-        "language": "LANGUAGE",
         "sampleAnswer": "Much better, thanks.",
         "sampleQuestion": "Is this size easier to read?",
         "size": "INTERFACE SIZE",
@@ -2744,10 +2746,9 @@
         "changePhoto": "Change photo",
         "copyUserId": "Copy user ID",
         "diamondTag": "DIAMOND",
+        "language": "Language",
         "memberSince": "Member since",
-        "online": "Online",
         "publicProfile": "PUBLIC PROFILE",
-        "status": "Status",
         "userId": "User ID"
       },
       "ringtones": {
@@ -3041,6 +3042,26 @@
       "title": "Streak insurance",
       "usedSoFar": "{days} used so far"
     },
+    "streakYearsDialog": {
+      "title": "Streak years",
+      "lede": "A new flame for every year in a row",
+      "nextLabel": "Next:",
+      "nextYear": "Next: year {year} · in {days, plural, one {# day} other {# days}}",
+      "inDays": "in {days, plural, one {# day} other {# days}}",
+      "inDaysCap": "In {days, plural, one {# day} other {# days}}",
+      "barLabel": "{percent}% through this year",
+      "years": "{count, plural, one {# year} other {# years}}",
+      "yearsPlus": "{count} years +",
+      "now": "Now · {date}",
+      "tierEarned": "{name}, reached {date}. Open its card",
+      "tierLocked": "{name}, locked",
+      "foot": "Each year you reach unlocks its flame and its celebration. Tap an earned year to see its card again and replay it.",
+      "reached": "Reached {date}",
+      "cardTitle": "{years, select, 1 {One year} 2 {Two years} 3 {Three years} 4 {Four years} other {Five years}}. {name}.",
+      "cardBody": "{days} days in a row. Still going: {streak} days today.",
+      "replay": "Replay",
+      "backToChit": "Back to CHIT"
+    },
     "swapOffer": {
       "acceptSwap": "Accept swap",
       "cancelOffer": "Cancel offer",
@@ -3152,6 +3173,30 @@
     },
     "upgradeBanner": {
       "upgrade": "Upgrade"
+    },
+    "userBadges": {
+      "chitEyebrow": "CHIT earned",
+      "chitLabel": "Earned over {band} CHIT",
+      "chitLong": "{band} CHIT",
+      "chitTitle": "Over {band} CHIT",
+      "diamond": "Diamond",
+      "diamondEyebrow": "Diamond",
+      "diamondMember": "Diamond member",
+      "lifetime": "Lifetime",
+      "lifetimeDiamond": "Lifetime Diamond",
+      "lifetimeMember": "Lifetime Diamond member",
+      "streakEyebrow": "Streak",
+      "streakLabel": "{days} day streak",
+      "streakLong": "{days}-day streak",
+      "streakYearsEyebrow": "{name} · {years, plural, one {# year} other {# years}}",
+      "streakYearsLabel": "{days} day streak ({years, plural, one {# year} other {# years}})",
+      "years": {
+        "amethyst": "Amethyst",
+        "rose": "Rose",
+        "sunset": "Sunset",
+        "aurora": "Aurora",
+        "prism": "Prism"
+      }
     },
     "userDialog": {
       "about": "About",
@@ -3695,6 +3740,21 @@
     },
     "textInput": {
       "paste": "Paste"
+    },
+    "yearCelebration": {
+      "label": "{years, select, 1 {One year} 2 {Two years} 3 {Three years} 4 {Four years} other {Five years}} streak: {name}",
+      "title": "{years, select, 1 {One year} 2 {Two years} 3 {Three years} 4 {Four years} other {Five years}}. {name}.",
+      "daysInARow": "{days} days in a row",
+      "body": "Your streak badge has a new flame, and for the next week it sparks next to your name in every chat.",
+      "next": "Next: {name} in {days} days",
+      "keepsPrism": "Every year from here keeps {name}",
+      "replay": "Replay",
+      "keepGoing": "Keep it going",
+      "hold": "Hold to ignite",
+      "letGo": "Let go",
+      "noneMissed": "365 days · not one missed",
+      "daysInsured": "365 days · {count, plural, one {# day} other {# days}} saved by insurance",
+      "chitThisYear": "+{amount} CHIT this year"
     }
   }
 }

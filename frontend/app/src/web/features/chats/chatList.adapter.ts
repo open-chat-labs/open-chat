@@ -17,7 +17,7 @@ import type { ComponentProps } from "svelte";
 // chats' rows are logic/chats/chatRow's, shared with the native Chats tab.
 
 /** ChatListPanel's row: a chat list row (logic/chats/chatRow) with its menu. */
-export type ChatListPanelRow = ComponentProps<typeof ChatListPanel>["rows"][number];
+export type ChatListPanelRow = NonNullable<ComponentProps<typeof ChatListPanel>["people"]>[number];
 
 const icon = (name: string) => `var(--icon-${name}) center/contain no-repeat`;
 

@@ -14,6 +14,8 @@
   import SkeletonText from '../../lib/components/SkeletonText.svelte';
   import { pinSkeletonWait } from '../../lib/components/skeleton';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
+  import UserBadges from '../../lib/components/UserBadges.svelte';
+  import type { BadgeData } from '../../lib/userBadges';
 
   const MUTE_SPANS: { key: MuteKey; label: string; tile: string }[] = [
     { key: '8h', label: 'ui.mute.for8h', tile: 'ui.mute.muted8h' },
@@ -71,6 +73,10 @@
         name, the handle and Member since's value are Skeleton's shimmer, after the skeletons' delay. Switching it off
         on the same panel fills it in place. `title` and `memberSince` may be empty meanwhile. */
     loading?: boolean;
+    /** Their badges under the handle: Diamond, streak and CHIT earned, as UserBadges chips (md, spelled out); null for none. */
+    userBadges?: BadgeData | null;
+    /** They're the current user's own badges (the year celebration finds and pops them). */
+    userBadgesMine?: boolean;
   }
 
   let {
@@ -102,6 +108,8 @@
     onBlock,
     onUnblock,
     loading = false,
+    userBadges = null,
+    userBadgesMine = false,
   }: Props = $props();
   const t = useT();
 
@@ -214,6 +222,9 @@
         {#if handle}
           <span class="handle">{handle}</span>
         {/if}
+        {#if userBadges}
+          <span class="user-badges"><UserBadges {...userBadges} variant="chips" size="md" mine={userBadgesMine} /></span>
+        {/if}
         {/if}
         {#if suspended && !loading}
           <!-- TODO(design): the Suspended tag isn't in the design export (ChatRow's) -->
@@ -237,7 +248,7 @@
            have them) -->
       <div class="cards">
         <div class="pair">
-          <div class="cell">{#snippet joining()}<span class="oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="110px" /></span>{/snippet}<DetailSection label="ui.dmPanel.memberSince" value="" variant="prose" children={joining} /></div>
+          <div class="cell"><DetailSection label="ui.dmPanel.memberSince" value="" variant="prose"><span class="oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="110px" /></span></DetailSection></div>
         </div>
       </div>
       {:else}
@@ -298,6 +309,12 @@
 
 <style lang="scss">
   @use '../../lib/styles/mixins' as *;
+
+  .user-badges {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--space-6);
+  }
 
   .panel {
     position: relative;

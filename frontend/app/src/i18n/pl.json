@@ -4012,7 +4012,6 @@
         "votersPublic": "Wyborcy będą jawni"
     },
     "preferredLanguage": "Preferowany język",
-    "preferredLanguageCaps": "JĘZYK",
     "premiumItem": {
         "botEmojis": "Pakiet emoji bota",
         "customProfileBackground": "Niestandardowe tło profilu",
@@ -4082,9 +4081,7 @@
         "backgroundUpdateFailed": "Nie udało się zaktualizować tła profilu",
         "block": "Blok",
         "card": {
-            "diamond": "Diamond",
             "edit": "Edytuj profil",
-            "lifetimeDiamond": "Dożywotni Diamond",
             "role": {
                 "channel": {
                     "admin": "Administrator kanału",
@@ -4101,8 +4098,7 @@
                     "moderator": "Moderator grupy",
                     "owner": "Właściciel grupy"
                 }
-            },
-            "streak": "Seria {days} dni"
+            }
         },
         "chat": "Czat",
         "communities": "Społeczności",

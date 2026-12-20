@@ -263,6 +263,11 @@ export class TabStacks {
         return steps[steps.length - 1]?.local === true;
     }
 
+    /** How many screens with no URL the stack showing has. */
+    get localCount(): number {
+        return this.steps.filter((s) => s.local).length;
+    }
+
     #set(steps: StackStep[], change: StackChange): void {
         this.#stacks = { ...this.#stacks, [this.#tab]: steps };
         this.#change = change;

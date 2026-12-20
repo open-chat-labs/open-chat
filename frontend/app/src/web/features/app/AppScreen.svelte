@@ -27,9 +27,11 @@
         unreadCommunityChannelCountsStore,
         unreadDirectAndGroupCountsStore,
         unreadFavouriteCountsStore,
+        withEqCheck,
         type CommunitySummary,
     } from "@client";
     import NavRail from "@openchat/ui/src/features/components/NavRail.svelte";
+    import { sameFields } from "@openchat/ui/src/lib/keepSame";
     import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
     import { i18nKey } from "@i18n/i18n";
     import { toastStore } from "@src/stores/toast";
@@ -77,6 +79,8 @@
     } from "../chats/communityMenu";
     import { chitRailProps } from "../chit/chit.adapter";
     import AchievementToastHost from "../chit/AchievementToastHost.svelte";
+    import YearCelebrationHost from "../chit/YearCelebrationHost.svelte";
+    import { provideYearCelebration } from "../chit/yearCelebrationContext";
     import { openLinked } from "./linkedDialogs.svelte";
     import { disableChit, hideChitIcon } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
@@ -92,6 +96,8 @@
     let { regions }: { regions: Extract<Regions, { area: "app" }> } = $props();
 
     const client = getContext<OpenChat>("client");
+    // a streak year's celebration: asked for by Streak years, played over the app (the host below)
+    const celebration = provideYearCelebration();
     const pendingToasts = getPendingToastHost();
 
     const rightMode = $derived(currentShellLayout().right);
@@ -226,15 +232,20 @@
         ),
     );
     // the rail's CHIT button, which opens ?chit (8d)
-    const chit = $derived(
-        chitRailProps(
-            {
-                chit: $chitStateStore,
-                lastSync: $latestSuccessfulUpdatesLoop,
-                disabled: $disableChit,
-                now: $now500,
-            },
-            $hideChitIcon,
+    // it's read on the clock, so it stays the object it was while nothing in it changes
+    const chit = $derived.by(
+        withEqCheck(
+            () =>
+                chitRailProps(
+                    {
+                        chit: $chitStateStore,
+                        lastSync: $latestSuccessfulUpdatesLoop,
+                        disabled: $disableChit,
+                        now: $now500,
+                    },
+                    $hideChitIcon,
+                ),
+            sameFields,
         ),
     );
 
@@ -394,3 +405,5 @@
 <!-- the dialogs: those the URL opens (?profile …), those the app opened itself, and the rules -->
 <DialogHost stack={dialogStack} {appDialog} onCloseAppDialog={closeAppDialog} />
 <AchievementToastHost />
+<!-- a streak year's celebration, replayed from Streak years, over everything -->
+<YearCelebrationHost {celebration} />

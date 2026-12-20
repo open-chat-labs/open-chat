@@ -4012,7 +4012,6 @@
         "votersPublic": "رای دهندگان عمومی خواهند بود"
     },
     "preferredLanguage": "زبان ترجیحی",
-    "preferredLanguageCaps": "زبان",
     "premiumItem": {
         "botEmojis": "بسته ایموجی ربات",
         "customProfileBackground": "پس‌زمینه پروفایل سفارشی",
@@ -4082,9 +4081,7 @@
         "backgroundUpdateFailed": "به‌روزرسانی پس‌زمینه پروفایل ناموفق بود",
         "block": "مسدود کردن",
         "card": {
-            "diamond": "Diamond",
             "edit": "ویرایش نمایه",
-            "lifetimeDiamond": "Diamond مادام‌العمر",
             "role": {
                 "channel": {
                     "admin": "مدیر کانال",
@@ -4101,8 +4098,7 @@
                     "moderator": "ناظر گروه",
                     "owner": "مالک گروه"
                 }
-            },
-            "streak": "{days} روز پیاپی"
+            }
         },
         "chat": "چت کنید",
         "communities": "جوامع",

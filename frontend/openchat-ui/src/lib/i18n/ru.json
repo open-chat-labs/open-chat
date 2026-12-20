@@ -590,10 +590,13 @@
       "comeBackTomorrow": "Возвращайтесь завтра, чтобы продлить серию!",
       "dayStreak": "ДНЕЙ СЕРИИ",
       "earnedAllTime": "Всего заработано: {amount}",
+      "firstYear": "Ваш первый год",
+      "firstYearBadge": "{name}, значок первого года, через {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
       "insuredFor": "Застраховано на {count, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
       "insuredHint": "Пропустите день — потратится один, а серия продолжится",
       "leaderboard": "Рейтинг",
       "milestoneReached": "Рубеж в {tier} дн. пройден!",
+      "nextYearBadge": "Далее: {name} через {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
       "noInsurance": "Нет страховки",
       "perDay": "{amount} / день",
       "settings": "Настройки CHIT",
@@ -2543,7 +2546,6 @@
       },
       "appearance": {
         "accent": "АКЦЕНТНЫЙ ЦВЕТ",
-        "language": "ЯЗЫК",
         "sampleAnswer": "Гораздо лучше, спасибо.",
         "sampleQuestion": "Так читать удобнее?",
         "size": "РАЗМЕР ИНТЕРФЕЙСА",
@@ -2744,10 +2746,9 @@
         "changePhoto": "Изменить фото",
         "copyUserId": "Копировать ID пользователя",
         "diamondTag": "DIAMOND",
+        "language": "Язык",
         "memberSince": "Участник с",
-        "online": "В сети",
         "publicProfile": "ПУБЛИЧНЫЙ ПРОФИЛЬ",
-        "status": "Статус",
         "userId": "ID пользователя"
       },
       "ringtones": {
@@ -3041,6 +3042,26 @@
       "title": "Страховка серии",
       "usedSoFar": "Использовано: {days}"
     },
+    "streakYearsDialog": {
+      "title": "Годы серии",
+      "lede": "Новое пламя за каждый год подряд",
+      "nextLabel": "Далее:",
+      "nextYear": "Далее: {year}-й год · через {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+      "inDays": "через {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+      "inDaysCap": "Через {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
+      "barLabel": "Пройдено {percent}% года",
+      "years": "{count, plural, one {# год} few {# года} many {# лет} other {# года}}",
+      "yearsPlus": "{count} лет +",
+      "now": "Сейчас · {date}",
+      "tierEarned": "{name}, получен {date}. Открыть карточку",
+      "tierLocked": "{name}, закрыт",
+      "foot": "Каждый пройденный год открывает своё пламя и своё празднование. Нажмите на пройденный год, чтобы снова увидеть его карточку и повторить.",
+      "reached": "Получен {date}",
+      "cardTitle": "{years, select, 1 {Один год} 2 {Два года} 3 {Три года} 4 {Четыре года} other {Пять лет}}. {name}.",
+      "cardBody": "{days} дн. подряд. И дальше: сегодня {streak} дн.",
+      "replay": "Повторить",
+      "backToChit": "Назад к CHIT"
+    },
     "swapOffer": {
       "acceptSwap": "Принять обмен",
       "cancelOffer": "Отменить предложение",
@@ -3152,6 +3173,30 @@
     },
     "upgradeBanner": {
       "upgrade": "Повысить статус"
+    },
+    "userBadges": {
+      "chitEyebrow": "Заработано CHIT",
+      "chitLabel": "Заработано более {band} CHIT",
+      "chitLong": "{band} CHIT",
+      "chitTitle": "Более {band} CHIT",
+      "diamond": "Diamond",
+      "diamondEyebrow": "Diamond",
+      "diamondMember": "Участник Diamond",
+      "lifetime": "Навсегда",
+      "lifetimeDiamond": "Пожизненный Diamond",
+      "lifetimeMember": "Пожизненный участник Diamond",
+      "streakEyebrow": "Серия",
+      "streakLabel": "Серия: {days} дн.",
+      "streakLong": "Серия: {days} дн.",
+      "streakYearsEyebrow": "{name} · {years, plural, one {# год} few {# года} many {# лет} other {# года}}",
+      "streakYearsLabel": "Серия: {days} дн. ({years, plural, one {# год} few {# года} many {# лет} other {# года}})",
+      "years": {
+        "amethyst": "Аметист",
+        "rose": "Роза",
+        "sunset": "Закат",
+        "aurora": "Аврора",
+        "prism": "Призма"
+      }
     },
     "userDialog": {
       "about": "О себе",
@@ -3695,6 +3740,21 @@
     },
     "textInput": {
       "paste": "Вставить"
+    },
+    "yearCelebration": {
+      "label": "Серия — {years, select, 1 {один год} 2 {два года} 3 {три года} 4 {четыре года} other {пять лет}}: {name}",
+      "title": "{years, select, 1 {Один год} 2 {Два года} 3 {Три года} 4 {Четыре года} other {Пять лет}}. {name}.",
+      "daysInARow": "{days} дн. подряд",
+      "body": "У значка вашей серии новое пламя, и всю следующую неделю оно сверкает рядом с вашим именем в каждом чате.",
+      "next": "Далее: {name} через {days} дн.",
+      "keepsPrism": "Отныне каждый год остаётся {name}",
+      "replay": "Повторить",
+      "keepGoing": "Так держать",
+      "hold": "Удерживайте, чтобы зажечь",
+      "letGo": "Отпустите",
+      "noneMissed": "365 дней · ни одного пропуска",
+      "daysInsured": "365 дней · {count, plural, one {# день спасён} few {# дня спасены} many {# дней спасено} other {# дня спасено}} страховкой",
+      "chitThisYear": "+{amount} CHIT за этот год"
     }
   }
 }

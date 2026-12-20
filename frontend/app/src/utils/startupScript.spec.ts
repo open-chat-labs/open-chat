@@ -9,6 +9,7 @@ import {
     APP_FONTS_URL,
     fontsLink,
     generateStartupScript,
+    groupStartupModules,
     nativeLayoutFlag,
     WEB_FONTS_URL,
     webLayoutFlag,
@@ -41,6 +42,27 @@ const chunks: Chunk[] = [
     chunk("mobile.js", [`${root}/src/components_mobile/App.svelte`], ["main.js", "shared.js"]),
     chunk("web.js", [`${root}/src/web/App.svelte`], ["vendor.js", "deep.js"]),
     chunk("native.js", [`${root}/src/native/App.svelte`], ["vendor.js", "deep.js"]),
+    chunk(
+        "web-chats.js",
+        [
+            `${root}/src/web/features/chats/ChatsScreen.svelte`,
+            `${root}/src/web/features/conversation/ConversationScreen.svelte`,
+            `${root}/src/web/features/app/skeletons/ChatsSkeleton.svelte`,
+            `${root}/src/web/features/app/skeletons/ConversationRegionSkeleton.svelte`,
+            `${root}/src/web/features/app/skeletons/ThreadRegionSkeleton.svelte`,
+        ],
+        ["web.js", "message.js"],
+    ),
+    chunk("message.js", [`${root}/src/core/Markdown.svelte`]),
+    chunk("web-landing.js", [`${root}/src/web/features/marketing/MarketingScreen.svelte`]),
+    chunk(
+        "native-chats.js",
+        [
+            `${root}/src/native/features/chats/ChatsScreen.svelte`,
+            `${root}/src/native/features/conversation/ConversationScreen.svelte`,
+        ],
+        ["message.js"],
+    ),
     chunk("shared.js", [`${root}/src/utils/urls.ts`], ["vendor.js", "deep.js"]),
     chunk("deep.js", [`${root}/src/utils/share.ts`]),
     chunk("lazy.js", [`${root}/src/components/Admin.svelte`], ["desktop.js"]),
@@ -123,6 +145,7 @@ describe("the startup script in index.html", () => {
         pointer.coarse = false;
         pointer.hover = true;
         localStorage.clear();
+        history.replaceState(null, "", "/");
         window.OC_PRESTARTED_WORKER = undefined;
     });
 
@@ -162,13 +185,33 @@ describe("the startup script in index.html", () => {
         expect(run()).toEqual(["/mobile.js", "/shared.js", "/deep.js", "/en.js"]);
     });
 
-    test("preloads the new web App chunk in a v3 build on a wide viewport", () => {
-        expect(run(withWebLayout())).toEqual(["/web.js", "/deep.js", "/en.js"]);
+    const WEB_CHATS = ["/web.js", "/deep.js", "/web-chats.js", "/message.js", "/en.js"];
+
+    test("preloads the new web App and the chats with it for someone who has signed in here", () => {
+        localStorage.setItem("openchat_selected_auth_provider", "passkey");
+        expect(run(withWebLayout())).toEqual(WEB_CHATS);
+    });
+
+    test("preloads the website's pages instead for a visitor, but not on a link to a chat", () => {
+        expect(run(withWebLayout())).toEqual(["/web.js", "/deep.js", "/web-landing.js", "/en.js"]);
+        document.head.innerHTML = "";
+        history.replaceState(null, "", "/community/abc/channel/123");
+        expect(run(withWebLayout())).toEqual(WEB_CHATS);
     });
 
     test("preloads the native App chunk in a v4 build in the apps and on a phone", () => {
         configure("v2", 1200, true);
         expect(run(withLayouts(true, true))).toEqual(["/native.js", "/deep.js", "/en.js"]);
+        document.head.innerHTML = "";
+        localStorage.setItem("openchat_selected_auth_provider", "passkey");
+        expect(run(withLayouts(true, true))).toEqual([
+            "/native.js",
+            "/deep.js",
+            "/native-chats.js",
+            "/message.js",
+            "/en.js",
+        ]);
+        document.head.innerHTML = "";
         configure("v2", 390);
         pointer.coarse = true;
         pointer.hover = false;
@@ -298,7 +341,87 @@ describe("the startup script in index.html", () => {
         expect(() =>
             generateStartupScript({ ...without("native.js"), nativeLayout: true }),
         ).toThrow(/App\.svelte/);
+        expect(() => generateStartupScript(without("web-chats.js"))).toThrow(/ChatsScreen/);
         expect(() => generateStartupScript(without("en.js"))).toThrow(/en locale/);
+    });
+});
+
+// that no two chunks import each other is checked by the build itself (rollup.config.mjs, onwarn)
+describe("the chunks of what the App trees start with", () => {
+    type Module = { imports?: string[]; lazy?: string[]; entry?: boolean };
+
+    // `modules`: what each one imports, by path
+    function group(
+        modules: Record<string, Module>,
+        built = ["desktop", "mobile", "web", "native"],
+    ) {
+        const lazilyImportedBy = (id: string) =>
+            Object.keys(modules).filter((from) => modules[from].lazy?.includes(id));
+        return groupStartupModules(
+            Object.keys(modules),
+            (id: string) => ({
+                isEntry: modules[id].entry ?? false,
+                importedIds: modules[id].imports ?? [],
+                dynamicallyImportedIds: modules[id].lazy ?? [],
+                dynamicImporters: lazilyImportedBy(id),
+            }),
+            built,
+        );
+    }
+
+    const DESKTOP = "/src/components/App.svelte";
+    const WEB = "/src/web/App.svelte";
+    const WEB_CHATS = "/src/web/features/chats/ChatsScreen.svelte";
+    const NATIVE = "/src/native/App.svelte";
+
+    const modules: Record<string, Module> = {
+        "/src/main.ts": { entry: true, imports: ["/src/client.ts"], lazy: [DESKTOP, WEB, NATIVE] },
+        "/src/client.ts": {},
+        [DESKTOP]: { imports: ["/src/client.ts", "/src/legacy.ts", "/src/wallet.ts"] },
+        "/src/legacy.ts": {},
+        [WEB]: {
+            imports: ["/src/client.ts", "/src/ui.ts", "/node_modules/lib.js"],
+            lazy: [WEB_CHATS, "/src/web/A.svelte", "/src/web/B.svelte"],
+        },
+        [WEB_CHATS]: { imports: ["/src/ui.ts", "/src/row.ts"] },
+        [NATIVE]: { imports: ["/src/ui.ts"] },
+        "/src/ui.ts": {},
+        "/src/row.ts": {},
+        "/node_modules/lib.js": {},
+        "/src/web/A.svelte": { imports: ["/src/wallet.ts", "/src/form.ts"] },
+        "/src/web/B.svelte": { imports: ["/src/form.ts"] },
+        "/src/wallet.ts": {},
+        "/src/form.ts": {},
+    };
+    const chunkOf = group(modules);
+
+    test("put apart what one tree, or one of its starts, needs and another doesn't", () => {
+        expect(chunkOf.get("/src/client.ts")).toBe("main");
+        const chunks = [DESKTOP, WEB, WEB_CHATS, "/src/ui.ts"].map((id) => chunkOf.get(id));
+        expect(chunks).not.toContain(undefined);
+        expect(new Set(chunks).size).toBe(chunks.length);
+        expect(chunkOf.get("/src/legacy.ts")).toBe(chunkOf.get(DESKTOP));
+        expect(chunkOf.get("/src/row.ts")).toBe(chunkOf.get(WEB_CHATS));
+    });
+
+    test("keep dependencies apart from the app's own code", () => {
+        expect(chunkOf.get("/node_modules/lib.js")).toBe(`vendor-${chunkOf.get(WEB)}`);
+    });
+
+    test("leave what a legacy tree starts with out of the new trees' screens", () => {
+        expect(chunkOf.get("/src/wallet.ts")).toBeUndefined();
+    });
+
+    test("put together what the new trees' later screens share, and leave the screens alone", () => {
+        expect(chunkOf.get("/src/form.ts")).toBe("screens-web");
+        expect(chunkOf.get("/src/web/A.svelte")).toBeUndefined();
+    });
+
+    // they're still among the modules
+    test("aren't split for trees the build leaves out", () => {
+        const legacyOnly = group(modules, ["desktop", "mobile"]);
+        expect(legacyOnly.get("/src/wallet.ts")).toBe(legacyOnly.get(DESKTOP));
+        expect(legacyOnly.get("/src/form.ts")).toBeUndefined();
     });
 });
 

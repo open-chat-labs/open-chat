@@ -1976,3 +1976,58 @@
 - `ProfileDialog`: `ABOUT_LINKS` (each About page's label and icon) and `ABOUT_GROUPS` (the pages in their groups) are exported from its module script. No prop changes.
 - Used by the app: the native You tab's About page.
 - Not in the design export: to take back to it.
+
+## 2026-12-16 — The chat list renders a page at a time, by hand
+- `ChatListPanel`: renders its first 30 chats, then 30 more as the list's end comes near (`lib/pageSections.ts`, new); section counts are still the whole section's. Another filter starts again from one page. A row's `menu` may be a function, worked out only for the rows rendered.
+- `ChatRow`: its `ContextMenu` is only mounted while the menu is open.
+- Not in the design export: to take back to it.
+
+## 2026-12-16 — Rows that come out the same aren't rendered again, by hand
+- `lib/keepSame.ts`, new: `keepSame` gives a list's row back as the object it was when nothing in it changed, so its component redoes nothing. `sameFields` is the comparison.
+- `ChatListPanel`: passes its rows through `keepSame`. A row in `rows` may be the part the list needs (`id`, `section`, `title`, `kind`, `pinned`, `unreadCount`, `menu`) with a `build` for the rest, called only while the row is rendered. Whole rows still work.
+- `GroupPanel`: passes its member rows through `keepSame`. No prop changes.
+- Used by the app: both chat lists, and both members lists.
+- Not in the design export: to take back to it.
+
+## 2026-12-17 — User badges, Streak years and the year celebration, by hand
+- `UserBadges`, new (library): a user's Diamond, streak and CHIT-earned badges next to their name, as overlapping medallions with a popover (hover, focus or tap) or as chips (`size` md spells them out). The rules (which badges show, each year's colours, ring, flame and progress) are `lib/userBadges.ts`, with `streakTimeline` for when each year is reached; specced.
+- `StreakYearsDialog`, new (features): your streak year by year (the current year's medallion, the next year, a bar through this one, five tiers), an earned year's card with Replay (`onReplayYear`).
+- `YearCelebration`, new (library): a streak year's celebration over the app (`contained` for a device frame). The engine is `lib/yearCelebration.ts`, ported from the prototype's script as it stands; the host mounts it with `pointer-events:none` and marks what rumbles with `data-yc-shake`.
+- Icons: `diamond-lifetime`, `flame-core` and `flame-solid` (filled, in `ICON_ATTRS`); `icons.css` and the manifest's count updated.
+- Strings: `ui.userBadges.*`, `ui.streakYearsDialog.*`, `ui.yearCelebration.*` in every locale.
+- `ChitDialog`: `streakYears` shows a Streak years row under the puzzle (this year's flame in its colours, the next year), reported as `onAction('streakYears')`. Nothing changes without it.
+- Not yet: demos on the docs page; the app's own badge, CHIT and Streak years wiring (the prototype in `frontend/openchat-prototype` uses them).
+
+## 2026-12-17 — Badges next to names, by hand
+- New optional props, nothing shows without them: `ChatRow userBadges` + `userBadgesMine` (medallions after a person's name; `ChatListPanel` passes a row's), `ConversationHeader userBadges` (chips), `MessageGroup senderBadges` + `senderBadgesMine` (medallions after the sender's name; `ThreadPanel` passes a reply group's `badges`), `MemberRow userBadges` (`GroupPanel` passes a member's), `DmPanel userBadges` (chips, spelled out, under the handle), `UserDialog userBadges` (chips; its `badges` stays the role and tag chips).
+- `BadgeData` (`lib/userBadges.ts`, exported): `{ diamond, streak, chit }`, the data UserBadges takes. `MessageGroupItem` gains `badges`.
+- `DmPanel`'s and `UserDialog`'s loading rows pass their skeleton to `DetailSection` as its content instead of a `{#snippet}` handed to `children`: same output, and a newer svelte-check (the prototype's) no longer misreads the snippet's type.
+
+## 2026-12-17 — CHIT's streak hero, by hand
+- `ChitDialog`: the ring, the milestones card and the "The longer you maintain…" line make way for a streak hero (the design prototype's option A): the balance on one line with the claim calendar as a button at its end, then a card with this year's medallion (UserBadges' year colours; an outline flame in the first year), "N-day streak", what it's working towards, a bar and the claim. In the first year the bar is the milestones bar and ends on the first year's badge, lit for the last stretch; from a year on it runs through the current year in the next year's colours.
+- `streakYears` now makes the hero open Streak years (it was a row under the puzzle). `progress` is no longer drawn; kept for hosts that pass it.
+- Strings: `ui.chitDialog.firstYear`, `firstYearBadge`, `nextYearBadge` in every locale.
+- Not in the design export: to take back to it.
+
+## 2026-12-17 — ProfileDialog: language as a row under Account (#11158), by hand
+- `ProfileDialog`: the language picker moved from Appearance to the Profile section, as a Language row at the top of Account showing the language's flag and own name with a chevron. The row opens `LanguageSelect`'s searchable list as a menu. `languages` entries take an optional `flag` (else their code's); `languageTitle` removed (the row's label is the library's `ui.profileDialog.profile.language`, in every locale). `ui.profileDialog.appearance.language` removed. `meta.json`.
+- `LanguageSelect`: `trigger`, a snippet in place of the field (label, box and hint) that opens the list as a menu, at most 280px wide and lined up with the trigger's end (its left right-to-left). The field and the trigger say they open a list (`aria-haspopup`, `aria-expanded`), and the list is a labelled `listbox`. When the list closes with focus inside it (a pick, Esc, a click outside), focus goes back to the field or trigger. `meta.json`.
+- `ProfileDialog`: Account's Status row is gone, and Language takes its place. Status always said "Online", since no prop fed it. Its `ui.profileDialog.profile.status` and `.online` strings are removed from every locale. No prop changes.
+- `ProfileDialog`: Enter or Space on one of its buttons clicked it twice (the library's keyboard activation, then the dialog's own), so a toggle such as this row opened and closed at once. The dialog's handler now leaves a key that was already handled.
+- `lib/languages.ts`: Arabic's flag is the globe (🌐), not Saudi Arabia's, since no one country stands for it. That changes every language picker that shows it: Create community, Manage, Explore and this row. Spec'd, along with a flag for each of the app's interface languages by its own codes (cn, jp, iw …).
+- Used by the app: the web's profile dialog, which passes no flags (the library's, by code).
+- Not in the design export: to take back to it.
+
+## 2026-12-17 — Streak years' "Back to CHIT", by hand (#11168)
+- Strings: `ui.streakYearsDialog.backToChit` ("Back to CHIT") in every locale, for `StreakYearsDialog`'s `backLabel` when it's opened from the CHIT dialog. The docs' default for it (and the prototype) named `ui.chitDialog.backToChit`, which doesn't exist, so the arrow's label was the key's text. `StreakYearsDialog`'s `backLabel` now defaults to it (it had none, so "Back"), and `meta.json`'s default names it; the prototype still passes the old key (for its other dialogs' back arrows too), to take back with this.
+- `YearCelebration` / `lib/yearCelebration.ts`: without `insuredDays` the story's insurance line is left out, as the CHIT line is without `chit`. It used to say "365 days · not one missed" whenever none were given, which a host that doesn't know them (the app) would show to someone whose insurance did cover days. An empty list still says "not one missed". `meta.json`.
+- `lib/yearCelebration.ts`: typed throughout, so it passes the app's strict typecheck now the app imports it (it had `no-explicit-any` turned off and left most types implicit). The years are a record by tier (with the year after each) in place of an array with a hole at 0; particles, the motes before the burst, the grid, the run-up and the burst's effects are interfaces (`Particle` and `Mote` unions by `k`); the engine it returns is `YearCelebrationEngine`. The motes (the ember's trail, what the charge pulls in) are kept apart from the burst's particles, as only one set is ever alive at a time. An element the overlay always has is looked up with a check that throws with its name, where it would have thrown on `null`. Otherwise no behaviour change: the same sequence, timings and drawing.
+- `YearCelebration`: Esc goes through the dialog stack (`use:modal`, dismissing it) in place of its own window listener, so while it's mounted the page counts a dialog as open (`dialogOpen()`) and Esc is the celebration's alone. It used to also close a docked thread, whose Esc handler saw no dialog open. Its doc comment says so.
+- `GroupPanel`: your own member row (`YOU`) passes `MemberRow`'s `userBadgesMine`, in the members list, the overview's online members and its members section, so the year celebration finds and pops your medallion there too. No prop changes.
+- Used by the app: the web's Streak years (`?chit=years`), along with the badges next to names (`userBadges`, `senderBadges`) and the year celebration replayed from Streak years.
+- Not in the design export: to take back to it.
+
+## 2026-12-18 — GroupPanel: a pinned message's text as the host renders it, by hand
+- `GroupPanel`: `pinnedBody` (a snippet, given the pin) draws the text of a pin marked `rich`, in its bubble in `text`'s place (ChatBubble's `body`). The pinned list showed a message's markdown as typed: `**bold**`, a link's brackets. A pin without `rich`, or a host without `pinnedBody`, shows `text` as before. `meta.json`.
+- Used by the app: the web's pinned messages, whose text is the conversation's markdown with its links off.
+- Not in the design export: to take back to it.

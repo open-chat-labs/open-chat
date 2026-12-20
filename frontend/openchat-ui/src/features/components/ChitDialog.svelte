@@ -1,14 +1,18 @@
-<!-- Daily CHIT: streak ring (fills toward the next milestone), collected balance, milestone bar, claim button,
-     the daily puzzle card, streak insurance and "ways to earn". Claiming goes to the host (onClaim): the button waits
-     on its promise, shows the claim only once it resolves and an error if it rejects; the host then passes the new
-     streak / balance. Without onClaim there is no claim button. onAction: settings | leaderboard | insurance | earn | calendar |
-     puzzle… (see DailyPuzzleCard). `loading`: the user's CHIT isn't known yet (till the first sync): the card, header and
-     buttons as they'll be, the data as skeleton shapes (after SKELETON_DELAY_MS, announced once as "Loading…"), no
-     claim; pass zeros for the numbers. -->
+<!-- Daily CHIT. The balance on one line (the claim calendar at its end), then the streak hero: this year's medallion
+     (UserBadges' year colours; an outline flame in the first year), the streak, what it's working towards, a bar and the
+     claim. In the first year the bar is the milestones bar and ends on the first year's badge (lit for the last
+     stretch); from a year on it runs through the current year in the next year's colours. With `streakYears` the hero
+     opens Streak years (onAction('streakYears')). Then the daily puzzle card, streak insurance and "ways to earn".
+     Claiming goes to the host (onClaim): the button waits on its promise, shows the claim only once it resolves and an
+     error if it rejects; the host then passes the new streak / balance. Without onClaim there is no claim button.
+     onAction: settings | leaderboard | insurance | earn | calendar | streakYears | puzzle… (see DailyPuzzleCard).
+     `loading`: the user's CHIT isn't known yet (till the first sync): the card, header and buttons as they'll be, the
+     data as skeleton shapes (after SKELETON_DELAY_MS, announced once as "Loading…"), no claim; pass zeros for the
+     numbers. -->
 <script lang="ts" module>
   import type { PuzzleAction } from './DailyPuzzleCard.svelte';
 
-  export type ChitAction = 'settings' | 'leaderboard' | 'insurance' | 'earn' | 'calendar' | PuzzleAction;
+  export type ChitAction = 'settings' | 'leaderboard' | 'insurance' | 'earn' | 'calendar' | 'streakYears' | PuzzleAction;
 </script>
 
 <script lang="ts">
@@ -18,8 +22,10 @@
   import { modal } from '../../lib/behaviours/modal';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import { getI18n, useT } from '../../lib/i18n';
-  import { claimMadeToday, milestoneReachedToday, ringFill, streakRingProgress } from '../../lib/streakRing';
+  import { claimMadeToday, milestoneReachedToday } from '../../lib/streakRing';
   import { pinSkeletonWait, SKELETON_DELAY_MS } from '../../lib/components/skeleton';
+  import Translate from '../../lib/components/Translate.svelte';
+  import { STREAK_YEARS, gradient, rgba, ringPaint, streakIcon, streakTimeline, streakYear, type StreakYear } from '../../lib/userBadges';
 
   // milestone days that pay a bonus on top of the daily claim, with the position each one takes on the bar —
   // hand-spaced so the early run stays readable and the long haul to 365 still reads as long
@@ -42,10 +48,8 @@
     claimedToday?: boolean;
     /** Milestone days that pay a bonus (backend schedule); defaults to 3, 7, 14, 30, 100, 365. */
     milestones?: number[];
-    /** How full the streak ring is, 0 to 1 (not a finite number: the default). Defaults to the way from the last
-     *  milestone reached (or 0) to the next: empty at 0, full on the day a milestone is reached, then empty on the next
-     *  segment once the next claim opens, full from the last one on. Pass the same rule (@client's
-     *  `streakRingProgress`) so the milestone heading agrees with it. */
+    /** No longer drawn (the streak ring became the streak hero, whose bar follows `streak`); kept so hosts that pass it
+     *  still type-check. */
     progress?: number;
     /** Achievements for the "Ways to earn" row; the count is hidden without it. */
     achievements?: { total: number; left: number };
@@ -67,6 +71,8 @@
     puzzleCountdown?: string;
     /** The user's CHIT isn't known yet: the data drawn as skeleton shapes, no claim. */
     loading?: boolean;
+    /** The streak hero opens Streak years (onAction('streakYears')), with a chevron. */
+    streakYears?: boolean;
     /** Shows a back arrow (opened from another dialog). */
     onBack?: () => void;
     /** Resource key (or literal text). */
@@ -86,7 +92,6 @@
     claimable = false,
     claimedToday,
     milestones,
-    progress,
     achievements,
     countdown = '',
     insured = 0,
@@ -100,6 +105,7 @@
     puzzleMenu,
     puzzleCountdown,
     loading = false,
+    streakYears = false,
     onBack,
     backLabel = 'ui.common.back',
     onClaim,
@@ -147,7 +153,6 @@
   // reached (the heading then names it), and on the next segment, empty, once the next claim opens (the heading
   // counts the days to the next), so a claim never empties it; full from the last one on (lib/streakRing)
   const madeToday = $derived(claimMadeToday(claimedHere, claimedToday, claimable));
-  const within = $derived(ringFill(progress, () => streakRingProgress(days, madeToday, TIERS)));
   const reachedToday = $derived(milestoneReachedToday(days, madeToday, TIERS));
 
   // the streak sits between its two bracketing milestones, in their spacing
@@ -161,11 +166,7 @@
     return loPos + (TIER_POS[hi] - loPos) * ((days - lo) / (hi - lo));
   });
 
-  // the filled arc is exactly `within` of the turn: none at 0, the whole ring at 1
-  const ring = $derived(
-    `conic-gradient(var(--accent) 0turn, var(--status-chit) ${within.toFixed(3)}turn, ` +
-      `var(--overlay-2) ${within.toFixed(3)}turn, var(--overlay-2) 1turn)`,
-  );
+
 
   async function claim() {
     if (!onClaim || claimedHere) return;
@@ -181,11 +182,67 @@
   const close = () => flow.dismiss(onClose);
   // other dialogs open from here: not while a claim is pending or the dialog is leaving
   const act = (kind: ChitAction) => !flow.locked && onAction?.(kind);
+  // the streak hero: this year's medallion (as UserBadges), and what the streak is working towards: in the first year
+  // the milestones, on a bar that ends on the first year's badge; after that the next year, on a bar through this one
+  const years = $derived(streakTimeline(days));
+  const yearNow = $derived(streakYear(years.years));
+  const yearNext = $derived(streakYear(Math.min(years.years + 1, 5))!);
+  const firstYear = STREAK_YEARS[0];
+  const inkOf = (y: StreakYear) => (y.stops ? gradient(y.stops, null, y.shimmer) : y.solid);
+  // Prism's colour is white; where it's text it reads as its pink
+  const textInk = (y: StreakYear) => (y.solid === '#FFFFFF' ? '#FF8FC4' : y.solid);
+  const yearInk = $derived(yearNow ? inkOf(yearNow) : 'var(--status-chit)');
+  const yearNextInk = $derived(inkOf(yearNext));
+  const lastStretch = $derived(!yearNow && nextTier === TIERS[TIERS.length - 1] && reachedToday == null);
+  const medalFill = $derived.by(() => {
+    const flat = (c: string) => `linear-gradient(${c},${c})`;
+    if (!yearNow) return `${flat('var(--status-chit-soft)')} padding-box, ${flat('var(--surface-1)')} padding-box, ${flat('color-mix(in oklch, var(--status-chit) 55%, transparent)')} border-box`;
+    const tint = yearNow.stops ? gradient(yearNow.stops, 0.24, yearNow.shimmer) : flat(rgba(yearNow.solid, 0.2));
+    const ring = yearNow.ring ? ringPaint(yearNow.ring) : flat(yearNow.solid);
+    return `${tint} padding-box, ${flat('var(--surface-1)')} padding-box, ${ring} border-box`;
+  });
+  const medalBorder = '2px solid transparent';
+  const kickerStyle = $derived(
+    yearNow?.stops ? `color:transparent;background:${yearInk};background-size:${yearNow.shimmer ? '300% 100%' : 'auto'};-webkit-background-clip:text;background-clip:text` : yearNow ? `color:${yearNow.solid}` : 'color:var(--status-chit)',
+  );
+  const heroWash = $derived(`color-mix(in oklch, ${yearNow ? (yearNow.stops ? yearNow.stops[0] : yearNow.solid) : 'var(--status-chit)'} 16%, transparent)`);
+  const heroEdge = $derived(`color-mix(in oklch, ${yearNow ? (yearNow.stops ? yearNow.stops[0] : yearNow.solid) : 'var(--status-chit)'} 28%, transparent)`);
   const back = () => !flow.locked && onBack?.();
 </script>
 
-{#snippet calendarLink(label: string)}
-  <button type="button" class="calendar-link" onclick={() => act('calendar')}><span class="calendar-glyph" aria-hidden="true"></span>{t(label)}</button>
+{#snippet balanceLine()}
+  <div class="balance-line">
+    <span class="balance">{t('ui.chitDialog.amount', { amount: fmt(balance) })}</span>
+    <span class="muted">{t('ui.chitDialog.earnedAllTime', { amount: fmt(earned) })}</span>
+    <span class="icon-button calendar-button" onclick={() => act('calendar')} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), act('calendar'))} role="button" tabindex="0" aria-label={t(claimed ? 'ui.chitDialog.claimedViewCalendar' : 'ui.chitDialog.viewCalendar')} title={t(claimed ? 'ui.chitDialog.claimedViewCalendar' : 'ui.chitDialog.viewCalendar')}
+      ><span class="glyph calendar-glyph"></span></span
+    >
+  </div>
+{/snippet}
+
+{#snippet heroHead()}
+  <span class="medal" class:pop={!!claimedHere}>
+    <span class="medal-disc" class:holo={yearNow?.shimmer} style:background={medalFill} style:border={medalBorder}>
+      <span class="medal-glyph" class:holo={yearNow?.shimmer} style:background={yearInk} style:--medal-mask="var(--icon-{streakIcon(years.years)})"></span>
+    </span>
+  </span>
+  <span class="hero-words">
+    <span class="kicker" class:holo={yearNow?.shimmer} style={kickerStyle}>{yearNow ? t('ui.userBadges.streakYearsEyebrow', { name: t(yearNow.name), years: years.years }) : t('ui.chitDialog.firstYear')}</span>
+    <span class="streak-title">{t('ui.userBadges.streakLong', { days: fmt(days) })}</span>
+    <span class="hero-line">
+      {#if yearNow && years.years >= 5}
+        {t('ui.streakYearsDialog.nextYear', { year: years.years + 1, days: years.daysToNext })}
+      {:else if yearNow}
+        <Translate key="ui.chitDialog.nextYearBadge" params={{ days: years.daysToNext }}>{#snippet name()}<b style:color={textInk(yearNext)}>{t(yearNext.name)}</b>{/snippet}</Translate>
+      {:else if reachedToday != null}
+        {t('ui.chitDialog.milestoneReached', { tier: reachedToday })}
+      {:else if lastStretch}
+        <Translate key="ui.chitDialog.firstYearBadge" params={{ days: years.daysToNext }}>{#snippet name()}<b style:color={firstYear.solid}>{t(firstYear.name)}</b>{/snippet}</Translate>
+      {:else}
+        {t('ui.chitDialog.toNextMilestone', { count: nextTier - days, tier: nextTier })}
+      {/if}
+    </span>
+  </span>
 {/snippet}
 
 <div class="layer oc-dialog-layer" class:closing={flow.closing} data-screen-label="CHIT" role="dialog" aria-modal="true" use:modal={flow.escape(onClose)}>
@@ -218,33 +275,21 @@
            claim, the rows' tiles -->
       <div class="body" style:--skeleton-delay="{SKELETON_DELAY_MS}ms" {@attach pinSkeletonWait} aria-busy="true">
         <span class="status" role="status">{t('ui.common.loading')}</span>
-        <div class="summary" aria-hidden="true">
-          <div class="ring" style:background="var(--overlay-2)">
-            <div class="ring-hole">
-              <span class="streak"><span class="sk block" style:width="38px" style:height="22px" style:margin-block-end="6px"></span></span>
-              <span class="caps">{t('ui.chitDialog.dayStreak')}</span>
-            </div>
-          </div>
-          <div class="totals">
-            <span class="caps wide">{t('ui.chitDialog.collected')}</span>
-            <span class="balance"><span class="sk block" style:width="150px" style:height="26px"></span></span>
-            <span class="muted"><span class="sk" style:width="130px"></span></span>
-          </div>
+        <div class="balance-line" aria-hidden="true">
+          <span class="balance"><span class="sk block" style:width="140px" style:height="22px"></span></span>
+          <span class="muted"><span class="sk" style:width="120px"></span></span>
         </div>
-        <div class="milestones" aria-hidden="true">
-          <div class="milestone-head">
-            <span class="milestone-title"><span class="sk" style:width="55%"></span></span>
-            <span class="rate"><span class="sk" style:width="64px"></span></span>
+        <div class="hero" aria-hidden="true">
+          <div class="hero-head">
+            <span class="medal sk-medal"></span>
+            <span class="hero-words">
+              <span class="kicker"><span class="sk" style:width="80px"></span></span>
+              <span class="streak-title"><span class="sk block" style:width="180px" style:height="26px"></span></span>
+              <span class="hero-line"><span class="sk" style:width="60%"></span></span>
+            </span>
           </div>
-          <div class="bar-wrap">
-            <div class="bar"></div>
-            <div class="labels"></div>
-          </div>
-        </div>
-        <div class="claim-area" aria-hidden="true">
+          <div class="year-bar"></div>
           <span class="sk block claim-sk"></span>
-          <span class="note"><span class="sk" style:width="70%"></span></span>
-          <span class="calendar-link"><span class="sk" style:width="110px"></span></span>
         </div>
         <div class="extras" aria-hidden="true">
           {#each [0, 1, 2] as i (i)}
@@ -268,64 +313,57 @@
       </div>
     {:else}
     <div class="body">
-      <div class="summary">
-        <div class="ring" class:pop={!!claimedHere} style:background={ring}>
-          <div class="ring-hole">
-            <span class="streak">{days}</span>
-            <span class="caps">{t('ui.chitDialog.dayStreak')}</span>
-          </div>
-        </div>
-        <div class="totals">
-          <span class="caps wide">{t('ui.chitDialog.collected')}</span>
-          <span class="balance">{t('ui.chitDialog.amount', { amount: fmt(balance) })}</span>
-          <span class="muted">{t('ui.chitDialog.earnedAllTime', { amount: fmt(earned) })}</span>
-        </div>
-      </div>
+      {@render balanceLine()}
 
-      <div class="milestones">
-        <div class="milestone-head">
-          <span class="milestone-title"
-            >{days >= TIERS[TIERS.length - 1]
-              ? t('ui.chitDialog.allMilestones', { daily: fmt(daily) })
-              : reachedToday != null
-                ? t('ui.chitDialog.milestoneReached', { tier: reachedToday })
-                : t('ui.chitDialog.toNextMilestone', { count: nextTier - days, tier: nextTier })}</span
-          >
-          <span class="rate">{t('ui.chitDialog.perDay', { amount: fmt(daily) })}</span>
-        </div>
-        <div class="bar-wrap">
-          <div class="bar"><div class="fill" style:width="{barPct.toFixed(1)}%"></div></div>
-          <!-- the bar's own end reads as the last milestone, so it needs no notch -->
-          {#each TIERS.slice(0, -1) as tier}
-            <span class="notch" style:inset-inline-start="{TIER_POS[tier]}%"></span>
-          {/each}
-          <div class="labels">
-            {#each TIERS as tier}
-              <span class="tier" class:reached={tier <= days} style:inset-inline-start="{TIER_POS[tier]}%">{tier}</span>
+      <div class="hero" style:--hero-wash={heroWash} style:--hero-edge={heroEdge}>
+        {#if streakYears}
+          <div class="hero-head link" onclick={() => act('streakYears')} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), act('streakYears'))} role="button" tabindex="0" aria-label={t('ui.streakYearsDialog.title')}>
+            {@render heroHead()}
+            <span class="chevron"></span>
+          </div>
+        {:else}
+          <div class="hero-head">{@render heroHead()}</div>
+        {/if}
+
+        {#if yearNow}
+          <div class="year-bar" role="img" aria-label={t('ui.streakYearsDialog.barLabel', { percent: Math.round(years.progress * 100) })}>
+            <span class:holo={yearNext.shimmer} style:width="{Math.max(2, Math.round(years.progress * 100))}%" style:background={yearNextInk}></span>
+          </div>
+        {:else}
+          <div class="bar-wrap">
+            <div class="bar"><div class="fill" style:width="{barPct.toFixed(1)}%"></div></div>
+            {#each TIERS.slice(0, -1) as tier}
+              <span class="notch" style:inset-inline-start="{TIER_POS[tier]}%"></span>
             {/each}
+            <div class="labels">
+              {#each TIERS.slice(0, -1) as tier}
+                <span class="tier" class:reached={tier <= days} style:inset-inline-start="{TIER_POS[tier]}%">{tier}</span>
+              {/each}
+            </div>
+            <!-- the bar ends on the first year's badge, lit for the last stretch -->
+            <span class="first-badge" class:lit={lastStretch} title={t(firstYear.name)}><span class="first-badge-glyph"></span></span>
           </div>
-        </div>
-      </div>
+        {/if}
 
-      <div class="claim-area">
-        {#if !claimed}
-          {#if onClaim}
-            <div class="claim" onclick={claim} role="button" tabindex="0" aria-disabled={flow.locked}>
-              <span class="flame"></span>
-              <span class="claim-label">{t(flow.busy ? 'ui.chitDialog.claiming' : 'ui.chitDialog.claim', { amount: fmt(daily) })}</span>
+        <div class="claim-area">
+          {#if !claimed}
+            {#if onClaim}
+              <div class="claim" onclick={claim} role="button" tabindex="0" aria-disabled={flow.locked}>
+                <span class="flame"></span>
+                <span class="claim-label">{t(flow.busy ? 'ui.chitDialog.claiming' : 'ui.chitDialog.claim', { amount: fmt(daily) })}</span>
+              </div>
+            {/if}
+            {#if flow.failed}
+              <span class="note error" role="alert">{t('ui.chitDialog.claimFailed')}</span>
+            {/if}
+          {:else}
+            <div class="claimed">
+              <span class="check"></span>
+              <span class="claimed-label">{t('ui.chitDialog.comeBackIn', { countdown })}</span>
             </div>
           {/if}
-          <span class="note" class:error={flow.failed} role={flow.failed ? 'alert' : undefined}>{t(flow.failed ? 'ui.chitDialog.claimFailed' : 'ui.chitDialog.claimNote')}</span>
-          {@render calendarLink('ui.chitDialog.viewCalendar')}
-        {:else}
-          <div class="claimed">
-            <span class="check"></span>
-            <span class="claimed-label">{t('ui.chitDialog.comeBackIn', { countdown })}</span>
-          </div>
-          <span class="note strong">{t('ui.chitDialog.comeBackTomorrow')}</span>
-          {@render calendarLink('ui.chitDialog.claimedViewCalendar')}
-        {/if}
-        <div class="burst" aria-hidden="true"><Confetti fire={claimBurst} /></div>
+          <div class="burst" aria-hidden="true"><Confetti fire={claimBurst} /></div>
+        </div>
       </div>
 
       <div class="extras">
@@ -381,9 +419,6 @@
     width: 100%;
     height: 46px;
     border-radius: var(--radius-md);
-  }
-  .calendar-link .sk {
-    cursor: default;
   }
   .sk-row {
     cursor: default;
@@ -504,60 +539,112 @@
     padding: var(--space-26) var(--space-32) var(--space-32);
   }
 
-  .summary {
+  /* the balance on one line, the claim calendar at its end */
+  .balance-line {
     flex: none;
     display: flex;
-    align-items: center;
-    gap: var(--space-22);
+    align-items: baseline;
+    gap: var(--space-10);
     min-width: 0;
   }
 
-  .ring {
-    flex: none;
-    position: relative;
-    width: 136px;
-    height: 136px;
-    border-radius: var(--radius-pill);
-  }
-
-  .ring.pop {
-    animation: oc-chit-pop 420ms var(--ease-out);
-  }
-
-  .ring-hole {
-    position: absolute;
-    inset: 14px;
-    border-radius: var(--radius-pill);
-    background: var(--surface-1);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1px;
-  }
-
-  .streak,
   .balance {
-    font: var(--weight-bold) var(--text-3xl) / 1 var(--font-sans);
+    flex: none;
+    font: var(--weight-bold) var(--text-2xl) / 1 var(--font-sans);
     letter-spacing: var(--tracking-tight);
     color: var(--ink);
   }
 
-  .balance {
-    line-height: 1.1;
-  }
-
-  .caps {
-    font: var(--weight-semibold) var(--text-2xs) / 1 var(--font-mono);
-    letter-spacing: var(--tracking-wide);
+  .muted {
+    flex: 1;
+    min-width: 0;
+    font: var(--weight-regular) var(--text-sm) / 1 var(--font-sans);
     color: var(--ink-4);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .caps.wide {
-    font-size: var(--text-xs);
+  .calendar-button {
+    align-self: center;
+    margin-inline-end: -8px;
   }
 
-  .totals {
+  .calendar-glyph {
+    background: var(--ink-3);
+    mask: var(--icon-calendar) center/contain no-repeat;
+  }
+
+  /* the streak hero: this year's medallion, the streak, what's next, a bar and the claim */
+  .hero {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+    padding: var(--space-22);
+    border-radius: var(--radius-xl);
+    background: radial-gradient(120% 90% at 0% 0%, var(--hero-wash, transparent), transparent 60%), var(--overlay-1);
+    box-shadow: inset 0 0 0 1px var(--hero-edge, var(--line-2));
+  }
+
+  .hero-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-16);
+    min-width: 0;
+    margin: -6px;
+    padding: 6px;
+    border-radius: var(--radius-lg);
+
+    &.link {
+      cursor: pointer;
+
+      &:hover {
+        background: var(--overlay-1);
+      }
+
+      &:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+      }
+    }
+  }
+
+  .medal {
+    flex: none;
+    display: block;
+    border-radius: 50%;
+
+    &.pop {
+      animation: oc-chit-pop 420ms var(--ease-out);
+    }
+
+    &.sk-medal {
+      width: 72px;
+      height: 72px;
+      background: var(--overlay-2);
+    }
+  }
+
+  .medal-disc {
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    box-sizing: border-box;
+    border-radius: 50%;
+  }
+
+  .medal-glyph {
+    display: block;
+    width: 37px;
+    height: 37px;
+    background-size: 300% 100%;
+    mask: var(--medal-mask) center/contain no-repeat;
+    -webkit-mask: var(--medal-mask) center/contain no-repeat;
+  }
+
+  .hero-words {
     flex: 1;
     min-width: 0;
     display: flex;
@@ -565,46 +652,80 @@
     gap: var(--space-6);
   }
 
-  .muted {
-    font: var(--weight-regular) var(--text-sm) / 1.35 var(--font-sans);
-    color: var(--ink-4);
+  .kicker {
+    align-self: flex-start;
+    font: var(--weight-semibold) var(--text-2xs) / 1 var(--font-mono);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
   }
 
-  .milestones {
-    flex: none;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-12);
-    padding: var(--space-14);
-    border-radius: var(--radius-lg);
-    background: var(--overlay-1);
-    box-shadow: inset 0 0 0 1px var(--line-2);
-  }
-
-  .milestone-head {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-10);
-    min-width: 0;
-    margin: 0 10px;
-  }
-
-  .milestone-title {
-    flex: 1;
-    min-width: 0;
-    font: var(--weight-semibold) var(--text-md) / 1.3 var(--font-sans);
+  .streak-title {
+    font: var(--weight-bold) var(--text-3xl) / 1.05 var(--font-sans);
+    letter-spacing: var(--tracking-tight);
     color: var(--ink);
   }
 
-  .rate {
-    flex: none;
-    font: var(--weight-medium) var(--text-sm) / 1 var(--font-mono);
+  .hero-line {
+    font: var(--weight-regular) var(--text-sm) / 1.3 var(--font-sans);
     color: var(--ink-3);
+    text-wrap: pretty;
+
+    :global(b) {
+      font-weight: var(--weight-semibold);
+    }
+  }
+
+  .year-bar {
+    height: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--overlay-2);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      background-size: 300% 100%;
+    }
   }
 
   .bar-wrap {
     position: relative;
-    margin: 0 10px;
+    margin-inline-end: 22px;
+  }
+
+  /* the first year's badge at the bar's end, its edge on the claim button's */
+  .first-badge {
+    position: absolute;
+    inset-inline-end: -22px;
+    top: -9px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1.5px rgba(156, 140, 255, 0.45);
+
+    &.lit {
+      box-shadow:
+        inset 0 0 0 1.5px #9c8cff,
+        0 0 0 4px rgba(156, 140, 255, 0.16),
+        0 0 18px rgba(156, 140, 255, 0.55);
+
+      .first-badge-glyph {
+        opacity: 1;
+      }
+    }
+  }
+
+  .first-badge-glyph {
+    width: 14px;
+    height: 14px;
+    background: #9c8cff;
+    opacity: 0.6;
+    mask: var(--icon-flame-core) center/contain no-repeat;
+    -webkit-mask: var(--icon-flame-core) center/contain no-repeat;
   }
 
   .bar {
@@ -635,14 +756,14 @@
 
   .labels {
     position: relative;
-    height: 18px;
+    height: 14px;
     margin-block-start: var(--space-8);
   }
 
   .tier {
     position: absolute;
     transform: translateX(-50%);
-    font: var(--weight-semibold) var(--text-sm) / 1 var(--font-mono);
+    font: var(--weight-semibold) var(--text-xs) / 1 var(--font-mono);
     color: var(--ink-4);
     white-space: nowrap;
   }
@@ -715,61 +836,15 @@
   }
 
   .note {
-    padding-block-start: var(--space-4);
+    padding-block-start: var(--space-2);
     font: var(--weight-regular) var(--text-sm) / 1.5 var(--font-sans);
     color: var(--ink-4);
     text-align: center;
     text-wrap: pretty;
   }
 
-  /* a real button (Enter / Space, the shared focus ring), sized to its content */
-  .calendar-link {
-    position: relative;
-    align-self: center;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    height: 32px;
-    padding: 0 10px;
-    margin: 0;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: none;
-    font: var(--weight-semibold) var(--text-sm) / 1 var(--font-sans);
-    color: var(--ink-2);
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .calendar-link:hover {
-    color: var(--ink);
-    background: var(--overlay-1);
-  }
-
-  /* on touch, a 44px hit area round the 32px link */
-  @media (pointer: coarse) {
-    .calendar-link::before {
-      content: '';
-      position: absolute;
-      inset: -6px 0;
-    }
-  }
-
-  .calendar-glyph {
-    flex: none;
-    width: 14px;
-    height: 14px;
-    background: var(--status-chit);
-    mask: var(--icon-calendar) center/contain no-repeat;
-  }
-
   .note.error {
     color: var(--status-danger);
-  }
-
-  .note.strong {
-    font-weight: var(--weight-semibold);
-    color: var(--ink);
   }
 
   .extras {
@@ -852,6 +927,26 @@
 
   .spark {
     mask: var(--icon-spark) center/contain no-repeat;
+  }
+
+  .holo {
+    background-size: 300% 100% !important;
+    animation: chit-holo 6s linear infinite;
+  }
+
+  @include reduced-motion {
+    .holo {
+      animation: none;
+    }
+  }
+
+  @keyframes chit-holo {
+    from {
+      background-position: 0% 50%;
+    }
+    to {
+      background-position: 300% 50%;
+    }
   }
 
   .row-text {

@@ -3,6 +3,8 @@
 // groups.mjs (group-pin). Legacy refs are under frontend/app/src.
 
 const PIN = "a pinned message is in the other person's pinned messages, until it's unpinned";
+const PIN_LINK =
+    "a tap on a link in a pinned message goes to the message, and doesn't follow the link";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -44,7 +46,8 @@ export const rows = [
             "components/home/pinned/PinnedMessage.svelte:115",
             "components_mobile/home/pinned/PinnedMessage.svelte:92",
         ],
-        ...both({ untested: "not yet" }),
+        desktop: { untested: "not yet" },
+        mobile: PIN_LINK,
     },
     {
         id: "pin-list-unpin",

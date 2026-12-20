@@ -5,6 +5,7 @@ import {
     type MessageActivityFeedResponse,
     type OpenChat,
 } from "@client";
+import { flushSync, untrack } from "svelte";
 import { activityFeedState } from "./activity.svelte";
 import { ActivityFeedLoad, markActivityRead } from "./activityFeed.svelte";
 
@@ -25,12 +26,52 @@ describe("the activity feed's loading", () => {
     test("loads until the feed has the summary's latest activity", () => {
         const { calls, client: c } = client();
         const load = new ActivityFeedLoad(c);
-        expect(load.needed(5n)).toBe(true);
+        expect(load.needed(true, 5n)).toBe(true);
         load.load();
         calls[0].onResult(response(5n), true);
-        expect(load.needed(5n)).toBe(false);
+        expect(load.needed(true, 5n)).toBe(false);
         // newer activity than the feed has
-        expect(load.needed(6n)).toBe(true);
+        expect(load.needed(true, 6n)).toBe(true);
+    });
+
+    // The summary's read-up-to time is 0 until the chats are in. A feed loaded before that showed
+    // every row unread until they were.
+    test("doesn't load before the summary is in", () => {
+        const { client: c } = client();
+        expect(new ActivityFeedLoad(c).needed(false, 5n)).toBe(false);
+    });
+
+    // Each load asks every chat in the feed for its messages, and sends the whole feed back for
+    // each: the summary changing while the first one runs mustn't start another.
+    test("doesn't load again while a load has yet to answer", () => {
+        const { calls, client: c } = client();
+        const load = new ActivityFeedLoad(c);
+        load.load();
+        expect(load.needed(true, 5n)).toBe(false);
+        calls[0].onResult(response(5n), false);
+        expect(load.needed(true, 6n)).toBe(true);
+    });
+
+    // A lagging replica can answer with a feed that's still behind the summary. The screen loads
+    // again when the summary or the feed changes, not because the load answered: that was query
+    // after query for as long as the replica lagged.
+    test("a load that leaves the feed behind the summary doesn't start another by answering", () => {
+        const { calls, client: c } = client();
+        const load = new ActivityFeedLoad(c);
+        // as the screens load
+        const stop = $effect.root(() => {
+            $effect(() => {
+                if (load.needed(true, 5n)) untrack(() => load.load());
+            });
+        });
+        flushSync();
+        calls[0].onResult(response(4n), true);
+        flushSync();
+        // the feed changed, so it asked once more, and got the same again
+        calls[1].onResult(response(4n), true);
+        flushSync();
+        expect(calls.length).toBe(2);
+        stop();
     });
 
     test("a failed load waits for Retry", () => {
@@ -39,10 +80,10 @@ describe("the activity feed's loading", () => {
         load.load();
         calls[0].onError?.(new Error("no"));
         expect(load.failed).toBe(true);
-        expect(load.needed(99n)).toBe(false);
+        expect(load.needed(true, 99n)).toBe(false);
         load.retry();
         expect(load.failed).toBe(false);
-        expect(load.needed(99n)).toBe(true);
+        expect(load.needed(true, 99n)).toBe(true);
     });
 
     test("a superseded load's failure doesn't fail the later one", () => {

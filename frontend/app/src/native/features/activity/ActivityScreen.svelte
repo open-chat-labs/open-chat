@@ -12,12 +12,12 @@
         allChatsStore,
         allUsersStore,
         bridgedUsersStore,
+        chatsInitialisedStore,
         communitiesStore,
         cryptoLookup,
         currentUserIdStore,
         messageActivitySummaryStore,
         userGroupSummariesStore,
-        type MessageActivityEvent,
         type OpenChat,
     } from "@client";
     import {
@@ -26,21 +26,29 @@
         activityTabCounts,
         activityTabItems,
         startsDay,
-        type ActivityItem,
     } from "@openchat/ui/src/lib/activityFeed.svelte";
     import ActivityRow from "@openchat/ui/src/lib/components/ActivityRow.svelte";
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
     import SegmentedTabs from "@openchat/ui/src/lib/components/SegmentedTabs.svelte";
     import Skeleton from "@openchat/ui/src/lib/components/Skeleton.svelte";
+    import VirtualList from "@openchat/ui/src/lib/virtual/VirtualList.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import { activityFeedState } from "@src/logic/activity/activity.svelte";
     import {
         ActivityFeedLoad,
         activityContext,
+        activityEntries,
         markActivityRead,
     } from "@src/logic/activity/activityFeed.svelte";
-    import { activityId, activityItem, activityLink, readUpTo } from "@src/logic/activity/activityItem";
-    import { unrestrictedActivity } from "@src/logic/activity/unrestrictedActivity";
+    import {
+        activityItem,
+        activityLink,
+        type ActivityEntry,
+    } from "@src/logic/activity/activityItem";
+    import {
+        hiddenUnreadUpTo,
+        unrestrictedActivity,
+    } from "@src/logic/activity/unrestrictedActivity";
     import { navigate } from "@src/utils/navigation";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
@@ -55,7 +63,8 @@
     // that failed waits for Retry
     const feed = new ActivityFeedLoad(client);
     $effect(() => {
-        if (feed.needed($messageActivitySummaryStore.latestTimestamp)) untrack(() => feed.load());
+        const latest = $messageActivitySummaryStore.latestTimestamp;
+        if (feed.needed($chatsInitialisedStore, latest)) untrack(() => feed.load());
     });
 
     const ctx = $derived.by(() => {
@@ -80,7 +89,9 @@
     const events = $derived(
         unrestrictedActivity(activityFeedState.activityEvents, (id) => $allChatsStore.get(id)),
     );
-    const items = $derived(events.map((event) => activityItem(event, ctx)));
+    // one for every event, and a row's item only while it's on screen: this tab stays mounted
+    const readUpTo = $derived($messageActivitySummaryStore.readUpToTimestamp);
+    const entries = $derived(activityEntries(events, { client, formatter: $_, readUpTo }));
 
     let tab = $state(0);
     // what an empty tab says, the prototype's line for each
@@ -90,15 +101,10 @@
         "native.activity.empty.payments",
     ];
     const marks = new ActivityReadMarks();
-    const isUnread = (item: ActivityItem) => marks.isUnread(item);
-    const shown = $derived(activityTabItems(items, tab));
-    const counts = $derived(activityTabCounts(items, isUnread));
-    const anyUnread = $derived(items.some(isUnread));
-
-    function eventsFor(ids: string[]): MessageActivityEvent[] {
-        const wanted = new Set(ids);
-        return events.filter((event) => wanted.has(activityId(event)));
-    }
+    const isUnread = (entry: ActivityEntry) => marks.isUnread(entry);
+    const shown = $derived(activityTabItems(entries, tab));
+    const counts = $derived(activityTabCounts(entries, isUnread));
+    const anyUnread = $derived(entries.some(isUnread));
 
     function markRead(upTo: bigint | undefined): Promise<void> {
         return markActivityRead(
@@ -113,18 +119,24 @@
         if (marks.failed) context.toast($_("ui.activityPanel.markFailed"));
     }
 
-    function open(item: ActivityItem) {
-        const event = eventsFor([item.id])[0];
-        if (event === undefined) return;
-        void marks.open(item, (ids) => markRead(readUpTo(eventsFor(ids)))).then(sayIfFailed);
-        navigate(activityLink(event));
+    function open(entry: ActivityEntry) {
+        void marks.open(entry, () => markRead(entry.event.timestamp)).then(sayIfFailed);
+        navigate(activityLink(entry.event));
     }
 
     function markAll() {
         void marks
-            .markAll(items, () => markRead(activityFeedState.latestTimestamp), undefined)
+            .markAll(entries, () => markRead(activityFeedState.latestTimestamp), undefined)
             .then(sayIfFailed);
     }
+
+    // an app store build's hidden events, once they're all that's unread: marked read, or the tab
+    // bar's dot would stay lit with nothing here to clear it. One that fails is tried again when
+    // the feed or the summary next changes.
+    $effect(() => {
+        const upTo = hiddenUnreadUpTo(activityFeedState.activityEvents, events, readUpTo);
+        if (upTo !== undefined) untrack(() => void markRead(upTo).catch(() => undefined));
+    });
 </script>
 
 <div class="activity">
@@ -170,26 +182,32 @@
             {:else if shown.length === 0}
                 <span class="empty">{$_(EMPTY[tab])}</span>
             {:else}
-                {#each shown as item, i (item.id)}
-                    {#if startsDay(shown, i)}
-                        <span class="day" class:first={i === 0}>{item.day}</span>
-                    {/if}
-                    <div class="row">
-                        <ActivityRow
-                            title={item.title}
-                            context={item.context}
-                            preview={item.preview ?? ""}
-                            time={item.time}
-                            unread={isUnread(item)}
-                            color={item.color ?? "violet"}
-                            avatarUrl={item.avatarUrl}
-                            kind={item.kind ?? "user"}
-                            reactions={item.reactions ?? []}
-                            tips={item.tips ?? []}
-                            onClick={() => open(item)}
-                        />
-                    </div>
-                {/each}
+                <!-- a list of its own per tab, so each starts at its top -->
+                {#key tab}
+                    <VirtualList items={shown} keyFn={(entry) => entry.id}>
+                        {#snippet children(entry, i)}
+                            {@const item = activityItem(entry.event, ctx)}
+                            {#if startsDay(shown, i)}
+                                <span class="day" class:first={i === 0}>{entry.day}</span>
+                            {/if}
+                            <div class="row">
+                                <ActivityRow
+                                    title={item.title}
+                                    context={item.context}
+                                    preview={item.preview ?? ""}
+                                    time={item.time}
+                                    unread={isUnread(entry)}
+                                    color={item.color ?? "violet"}
+                                    avatarUrl={item.avatarUrl}
+                                    kind={item.kind ?? "user"}
+                                    reactions={item.reactions ?? []}
+                                    tips={item.tips ?? []}
+                                    onClick={() => open(entry)}
+                                />
+                            </div>
+                        {/snippet}
+                    </VirtualList>
+                {/key}
             {/if}
         </div>
     {/if}
@@ -235,6 +253,7 @@
     }
 
     .feed {
+        position: relative;
         flex: 1;
         min-height: 0;
         overflow-y: auto;
@@ -242,9 +261,18 @@
         display: flex;
         flex-direction: column;
         padding: 0 var(--space-10) calc(var(--space-24) * 2);
+
+        // the rows' list scrolls itself, over the feed's whole box
+        :global(svelte-virtual-list-viewport) {
+            position: absolute;
+            inset: 0;
+            padding: inherit;
+            scrollbar-width: none;
+        }
     }
 
     .day {
+        display: block;
         padding: var(--space-22) var(--space-12) var(--space-8);
         font: var(--weight-semibold) text-size(11.5px) / 1 var(--font-mono);
         letter-spacing: 0.08em;

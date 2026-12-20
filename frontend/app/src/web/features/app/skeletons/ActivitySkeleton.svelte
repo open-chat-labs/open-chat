@@ -11,6 +11,7 @@
 <div class="panel" inert>
     <ActivityPanel
         items={[]}
+        build={(item) => item}
         loading
         onMarkRead={nothing}
         onMarkAllRead={nothing}

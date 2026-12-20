@@ -181,7 +181,8 @@
                 {/key}
             </div>
         </div>
-        <div class="shell-row">
+        <!-- the columns, which rumble under a streak year's celebration (YearCelebration) -->
+        <div class="shell-row" data-yc-shake>
             <!-- the left column and the middle share one panel, the left's border the only divider -->
             <div class="island" bind:clientWidth={islandWidth}>
                 {#if left}
@@ -330,9 +331,11 @@
         min-width: 0;
         display: flex;
         gap: var(--space-10);
-        /* the docked right column's steps as the shell grows: the brief's 375 / 425 / 500px, each
-           50px wider (#10764); layout.ts's docking width moved with them */
-        --right-width: 400px;
+        /* the docked right column's steps as the shell grows: 350px from layout.ts's docking width
+           (1256px, a 1280px window), the most the island can spare there; then the brief's
+           375 / 425 / 500px, each 25px wider (#10764, #10778), from 1501px, where it used to
+           dock, so the island beside a 400px column still has 1021px */
+        --right-width: 350px;
     }
 
     /* the panels: the island (left column and middle) and the right column */
@@ -423,6 +426,12 @@
     @container (max-width: 1255px) {
         .island {
             min-width: 825px;
+        }
+    }
+
+    @container (min-width: 1501px) {
+        .shell-row {
+            --right-width: 400px;
         }
     }
 

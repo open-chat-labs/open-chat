@@ -7,10 +7,12 @@
 export const BREAKPOINTS = {
     // below this the app is one column at a time (list or conversation)
     wide: 768,
-    // the right column docks; below it, it opens as a modal. The brief's 1476px, 25px later since
-    // the right column is 25px wider (#10764, then the user's 400px of 2026-12-03, from 375px), so
-    // the island beside it never has less than it had: 1501 − 60 rail − 2 × 10 gaps − 400 = 1021px
-    dockRight: 1501,
+    // the right column docks; below it, it opens as a modal. From a 1280px window (the shell's
+    // 12px padding either side), so a laptop's 1440–1512px window docks it too (the user,
+    // 2026-12-15; it was 1501). Up to 1500 the column is 350px (Shell), the narrowest that still
+    // leaves the island its minimum, the left column's default 400px and the middle's least
+    // 425px: 1256 − 60 rail − 2 × 10 gaps − 350 = 826px ≥ 825px
+    dockRight: 1256,
     // the nav rail pushes the layout when expanded; below it, it floats over it
     pushRail: 1876,
 } as const;

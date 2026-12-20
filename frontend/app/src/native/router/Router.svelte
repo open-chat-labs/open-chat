@@ -30,11 +30,16 @@
         type RouteParams,
     } from "@client";
     import page from "page";
+    import { BackEntries, provideBackEntries } from "../shell/backEntries";
     import { getContext, onMount, untrack, type Snippet } from "svelte";
 
     let { children }: { children: Snippet } = $props();
 
     const client = getContext<OpenChat>("client");
+
+    // a browser's back closes what's open over the page first (the shell says what is)
+    const backEntries = new BackEntries(!client.isNativeApp());
+    provideBackEntries(backEntries);
 
     function parsePathParams(fn: (ctx: PageJS.Context) => RouteParams) {
         return (ctx: PageJS.Context, next: () => void) => {
@@ -62,15 +67,19 @@
                 notFoundStore.set(path === "*");
             });
         }
+        const stopBackEntries = backEntries.listen();
         page.start({ click: false });
         const stopHistoryTracking = initNavigationHistoryTracking();
-        // navigate() waits for the modal stack to close before it goes anywhere
-        const unsubscribe = subscribe("closeModalStack", flushPendingNavigation);
+        // navigate() waits until what's open over the page has no entries left in the history
+        const unsubscribe = subscribe("closeModalStack", () =>
+            backEntries.onPage(flushPendingNavigation),
+        );
         routerReadyStore.set(true);
 
         return () => {
             unsubscribe();
             stopHistoryTracking();
+            stopBackEntries();
             document.removeEventListener("click", onLinkClick, { capture: true });
             page.stop();
         };

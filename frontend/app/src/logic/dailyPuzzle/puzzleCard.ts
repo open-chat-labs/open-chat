@@ -12,25 +12,21 @@ import { formatSolveTime, gameNameKey, tierKey } from "./dailyPuzzle.svelte";
 // row show it, from today's rota (playableDailyPuzzleRows); the puzzle's title; and what the chat
 // picker says it's sharing. Moved from the web's puzzle adapter for the native tree (N11).
 
-/** What the puzzle card opens: a puzzle (the web's ?chit=puzzle), or the leaderboard (?hof). */
-export type PuzzleCardOpens = { kind: "puzzle"; gameId: string } | { kind: "leaderboard" };
-
 /** The card's props, as ChitDialog takes them (its puzzle card's). */
 export type PuzzleCardProps = {
     puzzleState: "new" | "progress" | "solved" | "unavailable" | "off";
     puzzleSub?: string;
     puzzleTitle?: string;
     puzzleCountdown?: string;
-    // the game its "How to play" opens, if any
+    // the game pressing the card opens (a solved one shows its result); none without a puzzle today
     gameId?: string;
-    // what pressing the card opens: the puzzle, or once all are solved the leaderboard; nothing
-    // without a puzzle today
-    opens?: PuzzleCardOpens;
+    // "How to play" is offered: only for a puzzle still to solve (a solved one has no tutorial)
+    howToPlay?: boolean;
 };
 
 /**
  * ChitDialog's puzzle card: the first puzzle on today's rota not yet solved (to play, or to go on
- * with), or, once all are, the last solved, which opens the leaderboard and counts down to when it
+ * with), or, once all are, the last solved, which opens on its result and counts down to when it
  * ends (`now`, ms). Without a puzzle today it still shows, saying so, with nothing to press; none
  * while today's are still loading (`rows` undefined). Text is given translated (`translate`), as
  * the card takes text.
@@ -55,7 +51,7 @@ export function puzzleCardProps(
                 i18nKey(gameNameKey(open.puzzle.gameId)),
             )}`,
             gameId: open.puzzle.gameId,
-            opens: { kind: "puzzle", gameId: open.puzzle.gameId },
+            howToPlay: true,
         };
     }
     const done = rows[rows.length - 1];
@@ -74,7 +70,6 @@ export function puzzleCardProps(
             true,
         ),
         gameId: done.puzzle.gameId,
-        opens: { kind: "leaderboard" },
     };
 }
 

@@ -199,7 +199,7 @@ export async function signInPooled(
                     "suite's replica has them (npm run seed), a developer's own replica doesn't",
             );
         }
-        user.username = freshUsername(`e2e${user.label}`);
+        user.username = freshUsername(`e2e${user.label.replace(/\W/g, "")}`);
         await signUp(user, user.username);
         return;
     }

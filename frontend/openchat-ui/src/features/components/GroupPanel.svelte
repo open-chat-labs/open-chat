@@ -13,13 +13,15 @@
   import { Optimistic } from '../../lib/behaviours/optimistic.svelte';
   import { getI18n, useT, durationText } from '../../lib/i18n';
   import Translate from '../../lib/components/Translate.svelte';
-  import { onDestroy, onMount, tick, untrack, type ComponentProps } from 'svelte';
+  import { onDestroy, onMount, tick, untrack, type ComponentProps, type Snippet } from 'svelte';
   import type { GroupRole, GroupSettings, MenuItem, MuteKey } from '../../lib/types';
   import type { GateAsset } from './AccessGates.svelte';
   import Field from '../../lib/components/Field.svelte';
   import GroupStats from './GroupStats.svelte';
   import IconButton from '../../lib/components/IconButton.svelte';
   import MemberRow from '../../lib/components/MemberRow.svelte';
+  import { keepSame } from '../../lib/keepSame';
+  import { PAGE, pageEnd } from '../../lib/pageEnd';
   import Menu from '../../lib/components/Menu.svelte';
   import MessageGroup from '../../lib/components/MessageGroup.svelte';
   import PanelCover from '../../lib/components/PanelCover.svelte';
@@ -33,6 +35,7 @@
   import { cssUrl } from '../../lib/cssUrl';
   import { changedPermissions, generalPermissionRows, startingPermissions } from '../../lib/groupPermissions';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
+  import type { BadgeData } from '../../lib/userBadges';
 
   type MemberColor = ComponentProps<typeof MemberRow>['color'];
   type View = 'main' | 'usergroups' | 'usergroup' | 'members' | 'bots' | 'permissions' | 'gates' | 'rules' | 'stats' | 'pinned';
@@ -51,6 +54,8 @@
     image?: string;
     /** Presence from the host; nobody is shown online without it. */
     online?: boolean;
+    /** Their badges after the name (MemberRow's `userBadges`). */
+    userBadges?: BadgeData | null;
     /** "typing", "now", "2m", or last seen ("3h") for people who are offline. */
     activity?: string;
     /** What the viewer may do to this member, as the host's permissions say: the roles it can be given, and
@@ -100,6 +105,8 @@
     /** The author's picture over their colour (MessageGroup's `avatarUrl`). */
     avatarUrl?: string;
     text?: string;
+    /** Its text is the host's to render (markdown, mentions): `pinnedBody` draws it in the bubble, in `text`'s place. */
+    rich?: boolean;
     code?: string;
     time: string;
   }
@@ -320,6 +327,8 @@
     gateCount?: number;
     rules?: { enabled: boolean; text: string };
     pinned?: Pin[];
+    /** A `rich` pin's text as the host renders it (ChatBubble's `body`). */
+    pinnedBody?: Snippet<[Pin]>;
     /** The pinned messages are still loading: the message skeleton (after SKELETON_DELAY_MS), not "Nothing pinned". */
     pinnedLoading?: boolean;
     /** Narrow windows open the pinned list on its own: close only. */
@@ -429,6 +438,7 @@
     gateCount,
     rules = { enabled: false, text: '' },
     pinned = [],
+    pinnedBody,
     pinnedLoading = false,
     pinnedOnly = false,
     stats = null,
@@ -685,11 +695,21 @@
   const tabIdx = $derived(canModerate ? memberTab : 0);
   const viewerIsOwner = $derived(viewerRole.toUpperCase() === 'OWNER');
 
-  const memberRows = $derived.by(() => {
-    const all = memberSets[tabIdx];
+  const keep = keepSame<ComponentProps<typeof MemberRow>>();
+  // A group can hold a thousand members, so a tab's people are rendered a page at a time, the next as the end of those
+  // comes near (pageEnd); another tab or search starts again from one page. Only the rendering is paged: the search
+  // and the counts are of everyone held.
+  const shownMembers = $derived(memberSets[tabIdx]);
+  let memberLimit = $derived.by(() => {
+    void tabIdx;
+    void memberNeedle;
+    return PAGE;
+  });
+  // a row with its menu, worked out for the rows rendered only
+  const memberRow = $derived.by(() => {
     const blockedTab = tabIdx === 2;
     const otherOwners = memberSets[0].filter((x) => x.tag === 'OWNER').length;
-    return all.map((m) => {
+    return (m: Person) => {
       const self = m.tag === 'YOU';
       const rank = LADDER.indexOf(m.tag === 'LAPSED' ? '' : m.tag || '');
       // members can't act on anyone; moderators can remove regular members; owners are only managed by owners,
@@ -796,7 +816,7 @@
         items,
         confirmOwner: () => setRole('OWNER'),
       };
-    });
+    };
   });
 
   // ── quick panel ──
@@ -1217,6 +1237,8 @@
                       color={m.color}
                       image={m.image}
                       online={m.online}
+                      userBadges={m.userBadges}
+                      userBadgesMine={m.tag === 'YOU'}
                       ringColor="var(--surface-2)"
                       hoverBg="var(--overlay-2)"
                       activity={m.activity}
@@ -1254,7 +1276,7 @@
             {@render sectionHead(t('ui.groupPanel.membersHeading', { scope }), total, () => go('members'))}
             <div class="rows">
               {#each members.slice(0, allBots.length ? 3 : 5) as m}
-                <div class="cell"><MemberRow title={m.title} subtitle={m.handle} tag={m.tag} color={m.color} image={m.image} onClick={openUser(m)} /></div>
+                <div class="cell"><MemberRow title={m.title} subtitle={m.handle} tag={m.tag} color={m.color} image={m.image} userBadges={m.userBadges} userBadgesMine={m.tag === 'YOU'} onClick={openUser(m)} /></div>
               {/each}
             </div>
           </div>
@@ -1378,23 +1400,18 @@
               <span class="list-note">{t(MEMBER_NOTES[tabIdx], { scope })}</span>
             {/if}
             <div class="rows">
-              {#if membersLoading && memberRows.length === 0}
+              {#if membersLoading && shownMembers.length === 0}
                 <Skeleton variant="member" count={6} delay={SKELETON_DELAY_MS} />
               {/if}
-              {#each memberRows as m}
+              {#each shownMembers.slice(0, memberLimit) as person}
+                {@const m = memberRow(person)}
+                <!-- worked out again at any user's change: one that comes out the same isn't rendered again -->
+                {@const row = keep(m.handle, { title: m.title, subtitle: m.handle, tag: m.tag, isYou: m.isYou, color: m.color, image: m.image, online: m.online, activity: m.activity, showMenu: m.hasMenu, userBadges: m.userBadges, userBadgesMine: m.isYou })}
                 <div class="cell anchor">
                   <MemberRow
-                    title={m.title}
-                    subtitle={m.handle}
-                    tag={m.tag}
-                    isYou={m.isYou}
-                    color={m.color}
-                    image={m.image}
-                    online={m.online}
-                    activity={m.activity}
+                    {...row}
                     onClick={openUser(m)}
                     onMenu={m.hasMenu ? () => (popover = popover === m.menuKey ? null : m.menuKey) : undefined}
-                    showMenu={m.hasMenu}
                   />
                   {#if popover === `m:${m.handle}` && m.hasMenu}
                     {@render rowMenu(m.heading, m.items, '220px')}
@@ -1407,6 +1424,9 @@
                   {/if}
                 </div>
               {/each}
+              {#if shownMembers.length > memberLimit}
+                <div {@attach pageEnd(memberLimit, (next) => (memberLimit = next), (el) => el.closest('.sub-body'))}></div>
+              {/if}
             </div>
           </div>
         </div>
@@ -1625,7 +1645,8 @@
             <div class="pin-day">
               <span class="pin-date">{day.date}</span>
               {#each day.items as p (p.messageId)}
-                <div class="cell"><MessageGroup side="received" senderName={p.author} color={p.color} avatarUrl={p.avatarUrl} showAvatar={true} showName={true} messages={p.messages} /></div>
+                {#snippet body()}{@render pinnedBody?.(p)}{/snippet}
+                <div class="cell"><MessageGroup side="received" senderName={p.author} color={p.color} avatarUrl={p.avatarUrl} showAvatar={true} showName={true} messages={p.rich && pinnedBody ? p.messages.map((m) => ({ ...m, body })) : p.messages} /></div>
                 {#if onOpenPinned || (canPin && onUnpin)}
                   <div class="pin-actions">
                     {#if onOpenPinned}<span class="pin-action" onclick={() => onOpenPinned(p.messageId)} role="button" tabindex="0">{t('ui.groupPanel.goToMessage')}</span>{/if}

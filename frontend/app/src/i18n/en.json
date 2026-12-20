@@ -4059,7 +4059,6 @@
         "votersPublic": "Voters will be public"
     },
     "preferredLanguage": "Preferred language",
-    "preferredLanguageCaps": "LANGUAGE",
     "premiumItem": {
         "botEmojis": "Bot emoji pack",
         "customProfileBackground": "Custom profile background",
@@ -4129,9 +4128,7 @@
         "backgroundUpdateFailed": "Profile background update failed",
         "block": "Block",
         "card": {
-            "diamond": "Diamond",
             "edit": "Edit profile",
-            "lifetimeDiamond": "Lifetime Diamond",
             "role": {
                 "channel": {
                     "admin": "Channel admin",
@@ -4148,8 +4145,7 @@
                     "moderator": "Group moderator",
                     "owner": "Group owner"
                 }
-            },
-            "streak": "{days}-day streak"
+            }
         },
         "chat": "Chat",
         "communities": "Communities",

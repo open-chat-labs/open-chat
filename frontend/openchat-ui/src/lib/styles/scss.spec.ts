@@ -33,3 +33,12 @@ test('every style block in the library is SCSS', () => {
 test('the mixins output no CSS of their own', () => {
   expect(sass.compile(fileURLToPath(new URL('lib/styles/_mixins.scss', src))).css).toBe('');
 });
+
+// text-size() multiplies its argument by --text-scale, so a bare number makes a unitless font size: the whole `font`
+// declaration is then invalid and the text falls back to the browser's default.
+test('text-size() always gets a length in px', () => {
+  const bare = readdirSync(src, { recursive: true, encoding: 'utf8' })
+    .filter((path) => path.endsWith('.svelte') || path.endsWith('.scss'))
+    .flatMap((path) => [...readFileSync(new URL(path, src), 'utf8').matchAll(/text-size\(\s*([\d.]+)\s*\)/g)].map((m) => `${path}: text-size(${m[1]})`));
+  expect(bare).toEqual([]);
+});

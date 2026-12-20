@@ -608,7 +608,7 @@ export const samples: Record<string, Record<string, unknown>> = {
     onDelete: () => wait(400),
   },
   GroupStats: groupStats,
-  ActivityPanel: { items: activityItems, onOpenChat: () => {}, onMarkRead: () => wait(200), onMarkAllRead: () => wait(200) },
+  ActivityPanel: { items: activityItems, build: <T,>(item: T): T => item, onOpenChat: () => {}, onMarkRead: () => wait(200), onMarkAllRead: () => wait(200) },
   ChatListPanel: { rows: chatListRows },
   ThreadPanel: { root: { author: 'Ana Ferreira', color: 'violet', text: "Agreed. Let's decide on the scale before anyone touches a component.", time: '11:15' } },
   ThreadList: { groups: [] },
@@ -843,6 +843,16 @@ export const samples: Record<string, Record<string, unknown>> = {
       await wait(300);
       return !['admin', 'openchat'].includes(h.toLowerCase());
     },
+    // the Profile section's Language row; the flags are the library's, by code
+    languages: [
+      { code: 'en', name: 'English' },
+      { code: 'de', name: 'Deutsch' },
+      { code: 'fr', name: 'Français' },
+      { code: 'jp', name: '日本' },
+      { code: 'ar', name: 'عربي' },
+    ],
+    language: 'de',
+    onLanguage: () => {},
     onLogout: () => wait(800),
     onDeleteAccount: () => wait(1200),
     onClearCache: () => wait(1000),
@@ -1095,7 +1105,7 @@ export const headerMenu: MenuItem[] = [
 ];
 
 export const patternRows = [
-  { id: 'dm-danielle', title: 'Danielle Moreau', section: 'Pinned', preview: 'Pushed the updated flow', time: '10:42', unreadCount: 3, color: 'violet', online: true, selected: true },
+  { id: 'dm-danielle', title: 'Danielle Moreau', section: 'Pinned', preview: 'Pushed the updated flow', time: '10:42', unreadCount: 3, color: 'violet', online: true, selected: true, userBadges: { diamond: 'lifetime', streak: 812, chit: 262000 } },
   { id: 'g-awesome', title: 'The Awesome Group', kind: 'group', section: 'Pinned', preview: 'Priya: see you at 4', time: '09:18', color: 'teal', typing: true },
   { id: 'g-release', title: 'Release Train', kind: 'group', preview: 'Julian: v2.0.2054 is on prod test', time: '08:02', unreadCount: 12, color: 'amber', muted: true },
   { id: 'dm-marcus', title: 'Marcus Webb', preview: 'Okay mate, that sounds good', previewIcon: 'forward', time: 'Yest', color: 'blue', verified: true },

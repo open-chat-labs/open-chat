@@ -1,7 +1,7 @@
 import type { ChatIdentifier, GroupChatSummary, MessageActivityEvent } from "@client";
 import { ModerationFlags } from "@shared";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { unrestrictedActivity } from "./unrestrictedActivity";
+import { hiddenUnreadUpTo, unrestrictedActivity } from "./unrestrictedActivity";
 
 const group = (groupId: string, moderationFlags: number) =>
     ({
@@ -38,5 +38,25 @@ describe("the activity a build shows", () => {
         expect(store.unrestrictedActivity([mention("adult"), mention("fine")], lookup)).toEqual([
             mention("fine"),
         ]);
+    });
+});
+
+// The summary counts the events a store build hides. With only those unread, the feed has no row
+// to open and no "Mark all read", and the tab bar's dot stayed lit.
+describe("unread activity that's all hidden", () => {
+    const at = (timestamp: bigint) => ({ timestamp }) as MessageActivityEvent;
+    const [newest, middle, oldest] = [at(30n), at(20n), at(10n)];
+
+    test("is marked read up to the newest event", () => {
+        expect(hiddenUnreadUpTo([newest, middle, oldest], [oldest], 10n)).toBe(30n);
+    });
+
+    test("is left alone while something unread shows, which Mark all read will take with it", () => {
+        expect(hiddenUnreadUpTo([newest, middle, oldest], [middle, oldest], 10n)).toBeUndefined();
+    });
+
+    test("is nothing when the feed is all shown, or all read", () => {
+        expect(hiddenUnreadUpTo([newest, oldest], [newest, oldest], 10n)).toBeUndefined();
+        expect(hiddenUnreadUpTo([newest, middle, oldest], [oldest], 30n)).toBeUndefined();
     });
 });

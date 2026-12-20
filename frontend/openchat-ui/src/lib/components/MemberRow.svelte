@@ -5,6 +5,8 @@
   import { useT } from '../i18n';
   import { cssUrl } from '../cssUrl';
   import { AVATAR_GRADIENTS } from './Avatar.svelte';
+  import UserBadges from './UserBadges.svelte';
+  import type { BadgeData } from '../userBadges';
 
   const ICONS = {
     check: 'check',
@@ -60,6 +62,10 @@
     showMenu?: boolean;
     onMenu?: () => void;
     onClick?: () => void;
+    /** Their badges after the name: Diamond, streak and CHIT earned, as UserBadges medallions; null for none. */
+    userBadges?: BadgeData | null;
+    /** They're the current user's own badges (the year celebration finds and pops them). */
+    userBadgesMine?: boolean;
   }
 
   let {
@@ -86,6 +92,8 @@
     showMenu = true,
     onMenu,
     onClick,
+    userBadges = null,
+    userBadgesMine = false,
   }: Props = $props();
   // role tags are ids ('OWNER', 'YOU' …) that hosts compare against; only the displayed text is translated
   const TAGS: Record<string, string> = {
@@ -137,6 +145,9 @@
   <div class="body">
     <div class="name-line">
       <span class="name" class:invite class:muted>{invite ? t(title) : title}</span>
+      {#if userBadges && !invite}
+        <span class="user-badges"><UserBadges {...userBadges} size="xs" mine={userBadgesMine} /></span>
+      {/if}
       {#if tag}
         <span class="chip">{t(TAGS[tag] ?? tag)}</span>
       {/if}
@@ -179,6 +190,12 @@
 
 <style lang="scss">
   @use '../styles/mixins' as *;
+
+  .user-badges {
+    flex: none;
+    display: inline-flex;
+    margin-inline-start: var(--space-4);
+  }
 
   .member {
     --row-hover: var(--overlay-1);

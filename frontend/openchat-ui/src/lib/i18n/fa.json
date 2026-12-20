@@ -590,10 +590,13 @@
       "comeBackTomorrow": "فردا برگردید تا زنجیرهٔ خود را ادامه دهید!",
       "dayStreak": "زنجیرهٔ روزانه",
       "earnedAllTime": "{amount} کسب‌شده در کل",
+      "firstYear": "سال اول شما",
+      "firstYearBadge": "{name}، نشان سال اول شما، تا {days, plural, one {# روز} other {# روز}} دیگر",
       "insuredFor": "{count, plural, one {بیمه برای # روز} other {بیمه برای # روز}}",
       "insuredHint": "اگر روزی را از دست بدهید یک روز بیمه مصرف می‌شود — زنجیره ادامه می‌یابد",
       "leaderboard": "جدول رتبه‌بندی",
       "milestoneReached": "به مرحلهٔ {tier} روزه رسیدید!",
+      "nextYearBadge": "بعدی: {name} تا {days, plural, one {# روز} other {# روز}} دیگر",
       "noInsurance": "بدون بیمه",
       "perDay": "{amount} / روز",
       "settings": "تنظیمات CHIT",
@@ -2543,7 +2546,6 @@
       },
       "appearance": {
         "accent": "رنگ تأکیدی",
-        "language": "زبان",
         "sampleAnswer": "خیلی بهتر است، ممنون.",
         "sampleQuestion": "این اندازه خواناتر است؟",
         "size": "اندازهٔ رابط",
@@ -2744,10 +2746,9 @@
         "changePhoto": "تغییر عکس",
         "copyUserId": "کپی شناسهٔ کاربر",
         "diamondTag": "DIAMOND",
+        "language": "زبان",
         "memberSince": "عضو از",
-        "online": "آنلاین",
         "publicProfile": "نمایهٔ عمومی",
-        "status": "وضعیت",
         "userId": "شناسهٔ کاربر"
       },
       "ringtones": {
@@ -3041,6 +3042,26 @@
       "title": "بیمهٔ زنجیره",
       "usedSoFar": "{days} تاکنون مصرف شده"
     },
+    "streakYearsDialog": {
+      "title": "سال‌های پیوستگی",
+      "lede": "یک شعله‌ی تازه برای هر سال پیاپی",
+      "nextLabel": "بعدی:",
+      "nextYear": "بعدی: سال {year} · تا {days, plural, one {# روز} other {# روز}} دیگر",
+      "inDays": "تا {days, plural, one {# روز} other {# روز}} دیگر",
+      "inDaysCap": "تا {days, plural, one {# روز} other {# روز}} دیگر",
+      "barLabel": "{percent}٪ از امسال",
+      "years": "{count, plural, one {# سال} other {# سال}}",
+      "yearsPlus": "{count} سال +",
+      "now": "اکنون · {date}",
+      "tierEarned": "{name}، رسیده در {date}. باز کردن کارت",
+      "tierLocked": "{name}، قفل",
+      "foot": "هر سالی که به آن می‌رسید شعله و جشن خودش را باز می‌کند. روی سالی که رسیده‌اید بزنید تا کارتش را دوباره ببینید و پخش کنید.",
+      "reached": "رسیده در {date}",
+      "cardTitle": "{years, select, 1 {یک سال} 2 {دو سال} 3 {سه سال} 4 {چهار سال} other {پنج سال}}. {name}.",
+      "cardBody": "{days} روز پیاپی. و ادامه دارد: امروز {streak} روز.",
+      "replay": "پخش دوباره",
+      "backToChit": "بازگشت به CHIT"
+    },
     "swapOffer": {
       "acceptSwap": "پذیرفتن مبادله",
       "cancelOffer": "لغو پیشنهاد",
@@ -3152,6 +3173,30 @@
     },
     "upgradeBanner": {
       "upgrade": "ارتقا"
+    },
+    "userBadges": {
+      "chitEyebrow": "CHIT کسب‌شده",
+      "chitLabel": "بیش از {band} CHIT کسب کرده",
+      "chitLong": "{band} CHIT",
+      "chitTitle": "بیش از {band} CHIT",
+      "diamond": "Diamond",
+      "diamondEyebrow": "Diamond",
+      "diamondMember": "عضو Diamond",
+      "lifetime": "مادام‌العمر",
+      "lifetimeDiamond": "Diamond مادام‌العمر",
+      "lifetimeMember": "عضو مادام‌العمر Diamond",
+      "streakEyebrow": "پیوستگی",
+      "streakLabel": "پیوستگی {days} روزه",
+      "streakLong": "پیوستگی {days} روزه",
+      "streakYearsEyebrow": "{name} · {years, plural, one {# سال} other {# سال}}",
+      "streakYearsLabel": "پیوستگی {days} روزه ({years, plural, one {# سال} other {# سال}})",
+      "years": {
+        "amethyst": "آمتیست",
+        "rose": "رز",
+        "sunset": "غروب",
+        "aurora": "شفق",
+        "prism": "منشور"
+      }
     },
     "userDialog": {
       "about": "درباره",
@@ -3695,6 +3740,21 @@
     },
     "textInput": {
       "paste": "جای‌گذاری"
+    },
+    "yearCelebration": {
+      "label": "پیوستگی {years, select, 1 {یک سال} 2 {دو سال} 3 {سه سال} 4 {چهار سال} other {پنج سال}}: {name}",
+      "title": "{years, select, 1 {یک سال} 2 {دو سال} 3 {سه سال} 4 {چهار سال} other {پنج سال}}. {name}.",
+      "daysInARow": "{days} روز پیاپی",
+      "body": "نشان پیوستگی شما شعله‌ی تازه‌ای دارد و تا یک هفته کنار نامتان در همه‌ی گفتگوها می‌درخشد.",
+      "next": "بعدی: {name} تا {days} روز دیگر",
+      "keepsPrism": "از این پس هر سال {name} می‌ماند",
+      "replay": "پخش دوباره",
+      "keepGoing": "ادامه بده",
+      "hold": "برای روشن کردن نگه دارید",
+      "letGo": "رها کنید",
+      "noneMissed": "۳۶۵ روز · هیچ روزی از دست نرفت",
+      "daysInsured": "۳۶۵ روز · {count, plural, one {# روز} other {# روز}} با بیمه نجات یافت",
+      "chitThisYear": "+{amount} CHIT امسال"
     }
   }
 }

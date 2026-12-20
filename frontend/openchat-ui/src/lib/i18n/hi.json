@@ -590,10 +590,13 @@
       "comeBackTomorrow": "अपनी स्ट्रीक बढ़ाने के लिए कल वापस आएँ!",
       "dayStreak": "दिन की स्ट्रीक",
       "earnedAllTime": "कुल {amount} कमाए",
+      "firstYear": "आपका पहला साल",
+      "firstYearBadge": "{name}, आपके पहले साल का बैज, {days, plural, one {# दिन} other {# दिन}} में",
       "insuredFor": "{count, plural, one {# दिन के लिए बीमित} other {# दिनों के लिए बीमित}}",
       "insuredHint": "एक दिन छूटे तो एक दिन खर्च होता है — स्ट्रीक जारी रहती है",
       "leaderboard": "लीडरबोर्ड",
       "milestoneReached": "{tier} दिन का माइलस्टोन पूरा!",
+      "nextYearBadge": "अगला: {name}, {days, plural, one {# दिन} other {# दिन}} में",
       "noInsurance": "कोई बीमा नहीं",
       "perDay": "{amount} / दिन",
       "settings": "CHIT सेटिंग्स",
@@ -2543,7 +2546,6 @@
       },
       "appearance": {
         "accent": "एक्सेंट रंग",
-        "language": "भाषा",
         "sampleAnswer": "बहुत बेहतर, धन्यवाद।",
         "sampleQuestion": "क्या यह साइज़ पढ़ने में आसान है?",
         "size": "इंटरफ़ेस का साइज़",
@@ -2744,10 +2746,9 @@
         "changePhoto": "फ़ोटो बदलें",
         "copyUserId": "यूज़र ID कॉपी करें",
         "diamondTag": "DIAMOND",
+        "language": "भाषा",
         "memberSince": "सदस्य कब से",
-        "online": "ऑनलाइन",
         "publicProfile": "सार्वजनिक प्रोफ़ाइल",
-        "status": "स्थिति",
         "userId": "यूज़र ID"
       },
       "ringtones": {
@@ -3041,6 +3042,26 @@
       "title": "स्ट्रीक बीमा",
       "usedSoFar": "अब तक {days} इस्तेमाल हुए"
     },
+    "streakYearsDialog": {
+      "title": "स्ट्रीक के साल",
+      "lede": "हर लगातार साल के लिए एक नई लौ",
+      "nextLabel": "अगला:",
+      "nextYear": "अगला: साल {year} · {days, plural, one {# दिन} other {# दिन}} में",
+      "inDays": "{days, plural, one {# दिन} other {# दिन}} में",
+      "inDaysCap": "{days, plural, one {# दिन} other {# दिन}} में",
+      "barLabel": "इस साल का {percent}%",
+      "years": "{count, plural, one {# साल} other {# साल}}",
+      "yearsPlus": "{count} साल +",
+      "now": "अभी · {date}",
+      "tierEarned": "{name}, {date} को मिला। इसका कार्ड खोलें",
+      "tierLocked": "{name}, लॉक",
+      "foot": "हर साल जिस तक आप पहुँचते हैं, उसकी लौ और उसका जश्न खुल जाता है। किसी पाए हुए साल पर टैप करके उसका कार्ड फिर देखें और दोबारा चलाएँ।",
+      "reached": "{date} को मिला",
+      "cardTitle": "{years, select, 1 {एक साल} 2 {दो साल} 3 {तीन साल} 4 {चार साल} other {पाँच साल}}। {name}।",
+      "cardBody": "लगातार {days} दिन। और जारी है: आज {streak} दिन।",
+      "replay": "दोबारा चलाएँ",
+      "backToChit": "CHIT पर वापस"
+    },
     "swapOffer": {
       "acceptSwap": "स्वैप स्वीकार करें",
       "cancelOffer": "ऑफ़र रद्द करें",
@@ -3152,6 +3173,30 @@
     },
     "upgradeBanner": {
       "upgrade": "अपग्रेड करें"
+    },
+    "userBadges": {
+      "chitEyebrow": "कमाए गए CHIT",
+      "chitLabel": "{band} से ज़्यादा CHIT कमाए",
+      "chitLong": "{band} CHIT",
+      "chitTitle": "{band} से ज़्यादा CHIT",
+      "diamond": "Diamond",
+      "diamondEyebrow": "Diamond",
+      "diamondMember": "Diamond सदस्य",
+      "lifetime": "आजीवन",
+      "lifetimeDiamond": "आजीवन Diamond",
+      "lifetimeMember": "आजीवन Diamond सदस्य",
+      "streakEyebrow": "स्ट्रीक",
+      "streakLabel": "{days} दिन की स्ट्रीक",
+      "streakLong": "{days} दिन की स्ट्रीक",
+      "streakYearsEyebrow": "{name} · {years, plural, one {# साल} other {# साल}}",
+      "streakYearsLabel": "{days} दिन की स्ट्रीक ({years, plural, one {# साल} other {# साल}})",
+      "years": {
+        "amethyst": "जामुनी",
+        "rose": "गुलाबी",
+        "sunset": "सूर्यास्त",
+        "aurora": "ध्रुवज्योति",
+        "prism": "प्रिज़्म"
+      }
     },
     "userDialog": {
       "about": "परिचय",
@@ -3695,6 +3740,21 @@
     },
     "textInput": {
       "paste": "चिपकाएँ"
+    },
+    "yearCelebration": {
+      "label": "{years, select, 1 {एक साल} 2 {दो साल} 3 {तीन साल} 4 {चार साल} other {पाँच साल}} की स्ट्रीक: {name}",
+      "title": "{years, select, 1 {एक साल} 2 {दो साल} 3 {तीन साल} 4 {चार साल} other {पाँच साल}}। {name}।",
+      "daysInARow": "लगातार {days} दिन",
+      "body": "आपके स्ट्रीक बैज को नई लौ मिली है, और अगले हफ़्ते भर यह हर चैट में आपके नाम के पास चमकेगी।",
+      "next": "अगला: {name}, {days} दिन में",
+      "keepsPrism": "अब से हर साल {name} रहेगा",
+      "replay": "दोबारा चलाएँ",
+      "keepGoing": "जारी रखें",
+      "hold": "जलाने के लिए दबाए रखें",
+      "letGo": "छोड़ें",
+      "noneMissed": "365 दिन · एक भी नहीं छूटा",
+      "daysInsured": "365 दिन · {count, plural, one {# दिन} other {# दिन}} बीमा से बचे",
+      "chitThisYear": "इस साल +{amount} CHIT"
     }
   }
 }

@@ -1,17 +1,13 @@
 import {
-    chitBands,
-    findClosestChitBand,
     i18nKey,
     roleAsText,
     ROLE_MEMBER,
-    streakBand,
     type ChatSummary,
     type DirectChatIdentifier,
     type Member,
     type MemberRole,
     type ReadonlyMap,
     type ResourceKey,
-    type UserBadges,
     type UserSummary,
 } from "@client";
 import type { ProfileLinkClickedEvent } from "@webcomponents/profileLink";
@@ -47,35 +43,6 @@ export function profileCardShows(user: UserSummary | undefined): boolean {
 /** The chat the card's Chat button opens (`chatWith`): a DM with its user. */
 export function profileCardChat(card: ProfileCard): DirectChatIdentifier {
     return { kind: "direct_chat", userId: card.userId };
-}
-
-/**
- * The badges a card shows under the name, as the old card's (`Badges`): Diamond unless it has
- * lapsed, the streak milestone reached from three days, and the CHIT band reached from 10k (the
- * CHIT ones only while the viewer has CHIT on: `userBadges`).
- */
-export type ProfileCardBadges = {
-    diamond: ResourceKey | undefined;
-    streak: ResourceKey | undefined;
-    // "10k", "1m" …
-    chitBand: string | undefined;
-};
-
-export function profileCardBadges(badges: UserBadges): ProfileCardBadges {
-    const streak = badges.chit === undefined ? 0 : streakBand(badges.chit.streak);
-    return {
-        diamond:
-            badges.diamond === "lifetime"
-                ? i18nKey("profile.card.lifetimeDiamond")
-                : badges.diamond === "active"
-                  ? i18nKey("profile.card.diamond")
-                  : undefined,
-        streak: streak === 0 ? undefined : i18nKey("profile.card.streak", { days: streak }),
-        chitBand:
-            badges.chit === undefined
-                ? undefined
-                : chitBands.get(findClosestChitBand(badges.chit.earned)),
-    };
 }
 
 /**

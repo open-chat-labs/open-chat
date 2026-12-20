@@ -31,6 +31,7 @@
     import ListSectionLabel from "@openchat/ui/src/lib/components/ListSectionLabel.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import UserChip from "@openchat/ui/src/lib/components/UserChip.svelte";
+    import { PAGE, pageEnd } from "@openchat/ui/src/lib/pageEnd";
     import NativeAlert from "@openchat/ui/src/native/NativeAlert.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import SettingsAction from "@openchat/ui/src/native/SettingsAction.svelte";
@@ -130,6 +131,12 @@
     const shown = $derived(
         userGroupPeople(members, (m) => memberMatchesSearch(term.toLowerCase(), m)),
     );
+    // a community can hold a thousand members: they're rendered a page at a time, the next as
+    // the end of those comes near (pageEnd), and a search starts again from one page
+    let limit = $derived.by(() => {
+        void term;
+        return PAGE;
+    });
     const searching = $derived(term !== "" && finder.results.kind === "searching");
     const chips = $derived(
         [...picked].flatMap((id) => {
@@ -288,7 +295,7 @@
                     {$_("native.communitySettings.userGroups.people")}
                     {#if searching}<Spinner size={12} />{/if}
                 </span>
-                {#each shown as user (user.userId)}
+                {#each shown.slice(0, limit) as user (user.userId)}
                     <InviteRow
                         name={displayName(user)}
                         sub={`@${user.username}`}
@@ -304,6 +311,9 @@
                         <span class="hint">{$_("native.groupSettings.create.noMatches")}</span>
                     {/if}
                 {/each}
+                {#if shown.length > limit}
+                    <div {@attach pageEnd(limit, (next) => (limit = next))}></div>
+                {/if}
             {/if}
 
             {#if editable && original !== undefined}

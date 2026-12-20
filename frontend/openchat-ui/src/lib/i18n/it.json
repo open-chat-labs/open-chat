@@ -590,10 +590,13 @@
       "comeBackTomorrow": "Torna domani per prolungare la tua serie!",
       "dayStreak": "GIORNI DI SERIE",
       "earnedAllTime": "{amount} guadagnati in totale",
+      "firstYear": "Il tuo primo anno",
+      "firstYearBadge": "{name}, il badge del tuo primo anno, tra {days, plural, one {# giorno} other {# giorni}}",
       "insuredFor": "Assicurata per {count, plural, one {# giorno} other {# giorni}}",
       "insuredHint": "Se salti un giorno ne viene usato uno: la serie continua",
       "leaderboard": "Classifica",
       "milestoneReached": "Traguardo di {tier} giorni raggiunto!",
+      "nextYearBadge": "Prossimo: {name} tra {days, plural, one {# giorno} other {# giorni}}",
       "noInsurance": "Nessuna assicurazione",
       "perDay": "{amount} / giorno",
       "settings": "Impostazioni CHIT",
@@ -2543,7 +2546,6 @@
       },
       "appearance": {
         "accent": "COLORE DI ACCENTO",
-        "language": "LINGUA",
         "sampleAnswer": "Molto meglio, grazie.",
         "sampleQuestion": "Questa dimensione è più facile da leggere?",
         "size": "DIMENSIONE DELL’INTERFACCIA",
@@ -2744,10 +2746,9 @@
         "changePhoto": "Cambia foto",
         "copyUserId": "Copia ID utente",
         "diamondTag": "DIAMOND",
+        "language": "Lingua",
         "memberSince": "Membro dal",
-        "online": "Online",
         "publicProfile": "PROFILO PUBBLICO",
-        "status": "Stato",
         "userId": "ID utente"
       },
       "ringtones": {
@@ -3041,6 +3042,26 @@
       "title": "Assicurazione della serie",
       "usedSoFar": "{days} usati finora"
     },
+    "streakYearsDialog": {
+      "title": "Anni di serie",
+      "lede": "Una nuova fiamma per ogni anno di fila",
+      "nextLabel": "Prossimo:",
+      "nextYear": "Prossimo: anno {year} · tra {days, plural, one {# giorno} other {# giorni}}",
+      "inDays": "tra {days, plural, one {# giorno} other {# giorni}}",
+      "inDaysCap": "Tra {days, plural, one {# giorno} other {# giorni}}",
+      "barLabel": "{percent}% di quest’anno",
+      "years": "{count, plural, one {# anno} other {# anni}}",
+      "yearsPlus": "{count} anni +",
+      "now": "Ora · {date}",
+      "tierEarned": "{name}, raggiunto il {date}. Apri la sua scheda",
+      "tierLocked": "{name}, bloccato",
+      "foot": "Ogni anno raggiunto sblocca la sua fiamma e la sua celebrazione. Tocca un anno raggiunto per rivedere la sua scheda e rigiocarla.",
+      "reached": "Raggiunto il {date}",
+      "cardTitle": "{years, select, 1 {Un anno} 2 {Due anni} 3 {Tre anni} 4 {Quattro anni} other {Cinque anni}}. {name}.",
+      "cardBody": "{days} giorni di fila. E si continua: {streak} giorni oggi.",
+      "replay": "Rivedi",
+      "backToChit": "Torna a CHIT"
+    },
     "swapOffer": {
       "acceptSwap": "Accetta lo scambio",
       "cancelOffer": "Annulla offerta",
@@ -3152,6 +3173,30 @@
     },
     "upgradeBanner": {
       "upgrade": "Passa a Diamond"
+    },
+    "userBadges": {
+      "chitEyebrow": "CHIT guadagnati",
+      "chitLabel": "Oltre {band} CHIT guadagnati",
+      "chitLong": "{band} CHIT",
+      "chitTitle": "Oltre {band} CHIT",
+      "diamond": "Diamond",
+      "diamondEyebrow": "Diamond",
+      "diamondMember": "Membro Diamond",
+      "lifetime": "A vita",
+      "lifetimeDiamond": "Diamond a vita",
+      "lifetimeMember": "Membro Diamond a vita",
+      "streakEyebrow": "Serie",
+      "streakLabel": "Serie di {days} giorni",
+      "streakLong": "Serie di {days} giorni",
+      "streakYearsEyebrow": "{name} · {years, plural, one {# anno} other {# anni}}",
+      "streakYearsLabel": "Serie di {days} giorni ({years, plural, one {# anno} other {# anni}})",
+      "years": {
+        "amethyst": "Ametista",
+        "rose": "Rosa",
+        "sunset": "Tramonto",
+        "aurora": "Aurora",
+        "prism": "Prisma"
+      }
     },
     "userDialog": {
       "about": "Info",
@@ -3695,6 +3740,21 @@
     },
     "textInput": {
       "paste": "Incolla"
+    },
+    "yearCelebration": {
+      "label": "Serie di {years, select, 1 {un anno} 2 {due anni} 3 {tre anni} 4 {quattro anni} other {cinque anni}}: {name}",
+      "title": "{years, select, 1 {Un anno} 2 {Due anni} 3 {Tre anni} 4 {Quattro anni} other {Cinque anni}}. {name}.",
+      "daysInARow": "{days} giorni di fila",
+      "body": "Il tuo badge della serie ha una nuova fiamma e, per la prossima settimana, brilla accanto al tuo nome in ogni chat.",
+      "next": "Prossimo: {name} tra {days} giorni",
+      "keepsPrism": "Da qui in poi ogni anno resta {name}",
+      "replay": "Rivedi",
+      "keepGoing": "Continua così",
+      "hold": "Tieni premuto per accendere",
+      "letGo": "Rilascia",
+      "noneMissed": "365 giorni · nessuno perso",
+      "daysInsured": "365 giorni · {count, plural, one {# giorno salvato} other {# giorni salvati}} dall’assicurazione",
+      "chitThisYear": "+{amount} CHIT quest’anno"
     }
   }
 }

@@ -188,12 +188,17 @@ describe("memberSections", () => {
         expect(sections[2].members.map((x) => x.userId)).toEqual(["a", "d"]);
     });
 
-    test("lists you first in your section, then the others by name", () => {
+    test("lists you first in your section, then the others by name, whatever its case", () => {
         const [section] = memberSections(
-            [m("z", ROLE_MEMBER, "zoe"), m("me", ROLE_MEMBER, "Yan"), m("b", ROLE_MEMBER, "Ben")],
+            [
+                m("z", ROLE_MEMBER, "zoe"),
+                m("me", ROLE_MEMBER, "Yan"),
+                m("b", ROLE_MEMBER, "Ben"),
+                m("a", ROLE_MEMBER, "adam"),
+            ],
             "me",
         );
-        expect(section.members.map((x) => x.userId)).toEqual(["me", "b", "z"]);
+        expect(section.members.map((x) => x.userId)).toEqual(["me", "a", "b", "z"]);
     });
 
     test("counts a member without a role as a member", () => {

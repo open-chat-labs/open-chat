@@ -20,6 +20,7 @@
     import { chatAvatarUrl, groupAvatarLookups } from "@src/logic/chats/chatRow";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import Field from "@openchat/ui/src/lib/components/Field.svelte";
+    import { PAGE, pageEnd } from "@openchat/ui/src/lib/pageEnd";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
     import { chatsToShareTo } from "@src/logic/share/chatsToShareTo";
@@ -88,6 +89,15 @@
         ),
     );
 
+    // Someone can have thousands of chats, so the rows are rendered a page at a time, the next as
+    // the end of those comes near (pageEnd); a search, or the sheet opening, starts again from one
+    // page. Only the rendering is paged: the search is of every chat.
+    let limit = $derived.by(() => {
+        void message;
+        void picks.query;
+        return PAGE;
+    });
+
     function forward() {
         const picked = picks.picked();
         if (picked === undefined) return;
@@ -115,7 +125,7 @@
             showShortcut={false} />
     </div>
     <div class="list" role="listbox" aria-multiselectable="true">
-        {#each rows as row, i (`${row.section}:${row.id}`)}
+        {#each rows.slice(0, limit) as row, i (`${row.section}:${row.id}`)}
             {#if row.section !== rows[i - 1]?.section}
                 <span class="section">{row.section}</span>
             {/if}
@@ -148,6 +158,9 @@
                       })}
             </p>
         {/each}
+        {#if rows.length > limit}
+            <div {@attach pageEnd(limit, (next) => (limit = next))}></div>
+        {/if}
     </div>
     <div class="foot">
         <input

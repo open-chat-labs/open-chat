@@ -99,4 +99,30 @@ describe("what's open over the screens", () => {
         expect(sheet.open).toBe(false);
         cleanup();
     });
+
+    // #11170 invariant 5: every back asks, not only the first (SettingsEditorFrame's guard)
+    test("keeps what registers again as what was over it closes", () => {
+        const overlays = new Overlays();
+        const editor = $state({ discarding: false });
+        const cleanup = $effect.root(() => {
+            useOverlay(
+                overlays,
+                () => !editor.discarding,
+                () => (editor.discarding = true),
+            );
+            useOverlay(
+                overlays,
+                () => editor.discarding,
+                () => (editor.discarding = false),
+            );
+        });
+        flushSync();
+        for (const asked of [true, false, true, false]) {
+            overlays.closeTop();
+            flushSync();
+            expect(editor.discarding).toBe(asked);
+            expect(overlays.count).toBe(1);
+        }
+        cleanup();
+    });
 });

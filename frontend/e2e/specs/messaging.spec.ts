@@ -17,7 +17,7 @@ import {
 import { groupOfTwo, setGroupRules } from "../fixtures/groups";
 import { expect, test } from "../fixtures/pair";
 import { userIdOf, type User, type Users } from "../fixtures/users";
-import { openDirectChat, openGroup } from "../fixtures/routes";
+import { goToDirectChat, openDirectChat, openGroup } from "../fixtures/routes";
 
 // Messaging basics (#10550 phase 3): what one person does to a message is what the other sees.
 // The two people are the worker's pair, in their DM; each test works on its own messages.
@@ -267,4 +267,24 @@ test("a message refused for rules its sender hadn't heard of goes back in the co
     await submit(member);
     await answerRules(member, "Be brief.", "accept");
     await expect(messageRow(owner, text)).toContainText(first);
+});
+
+// The editor blurs as it's removed, in the middle of Svelte's update, where its host setting state
+// threw (state_unsafe_mutation)
+test("leaving a chat with the composer focused raises no error", async ({ pair }) => {
+    const { a, b, idB } = pair;
+    const groupId = await groupOfTwo(a, b, idB, unique("left while typing"));
+    await openGroup(a, groupId);
+    const errors: string[] = [];
+    const onError = (err: Error) => errors.push(err.message);
+    a.page.on("pageerror", onError);
+    // the rich-text editor, rather than the box it stands in for until it's loaded
+    const editor = a.page.locator("[contenteditable=true]");
+    await editor.click();
+    await editor.pressSequentially("not sent");
+    await goToDirectChat(a, idB);
+    await expect(composer(a)).not.toContainText("not sent");
+    await expect(a.page).toHaveURL(new RegExp(`/user/${idB}`));
+    a.page.off("pageerror", onError);
+    expect(errors).toEqual([]);
 });

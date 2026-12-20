@@ -1,6 +1,7 @@
 // Shared prop types. The export referenced these by name without defining them;
 // each shape mirrors what the matching .logic.js file produces or reads.
 import type { Component } from 'svelte';
+import type { BadgeData } from './userBadges';
 import type { AVATAR_GRADIENTS } from './avatarGradients';
 import type ChatBubble from './components/ChatBubble.svelte';
 import type DailyResultMessage from './components/DailyResultMessage.svelte';
@@ -112,6 +113,8 @@ export interface MessageGroupItem {
   side?: 'received' | 'sent';
   name?: string;
   color?: 'violet' | 'blue' | 'teal' | 'amber' | 'plum';
+  /** The sender's badges after their name (MessageGroup's senderBadges). */
+  badges?: BadgeData | null;
   messages: GroupMessage[];
 }
 

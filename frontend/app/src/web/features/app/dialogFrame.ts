@@ -19,24 +19,6 @@ export function dialogFrame(kind: AppDialog["kind"]): DialogFrameKind | undefine
     return FRAMED.has(kind) ? (kind as DialogFrameKind) : undefined;
 }
 
-/** The framed dialogs whose screens are big (the CHIT flows, the puzzles): loaded ahead, once idle. */
-export const PRELOADED_DIALOGS = ["chit", "claim_history"] as const satisfies DialogFrameKind[];
-
-/**
- * Whether to load the CHIT dialogs' code ahead (PRELOADED_DIALOGS): once the first route's screens
- * and data are in (the chat list's first load), not for a guest (no CHIT to show) or with CHIT
- * turned off, and not offline. DialogHost then does it when the browser is idle, so it never
- * competes with the first paint.
- */
-export function shouldPreloadChitDialogs(state: {
-    guest: boolean;
-    chitOff: boolean;
-    online: boolean;
-    firstLoadDone: boolean;
-}): boolean {
-    return state.firstLoadDone && state.online && !state.guest && !state.chitOff;
-}
-
 /** Where a framed dialog's library dialog is (dialogFrameLoaders): none for the other kinds. */
 export type FrameLibrary = "none" | "loading" | "ready";
 

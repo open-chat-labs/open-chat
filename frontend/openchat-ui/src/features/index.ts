@@ -48,6 +48,7 @@ export { default as ProfileDialog } from './components/ProfileDialog.svelte';
 export { default as PuzzleDialog } from './components/PuzzleDialog.svelte';
 export { default as SendCryptoDialog } from './components/SendCryptoDialog.svelte';
 export { default as StreakInsuranceDialog } from './components/StreakInsuranceDialog.svelte';
+export { default as StreakYearsDialog } from './components/StreakYearsDialog.svelte';
 export { default as SwapOfferDialog } from './components/SwapOfferDialog.svelte';
 export { default as ThreadList } from './components/ThreadList.svelte';
 export { default as ThreadPanel } from './components/ThreadPanel.svelte';

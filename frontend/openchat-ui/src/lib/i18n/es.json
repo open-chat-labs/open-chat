@@ -590,10 +590,13 @@
       "comeBackTomorrow": "¡Vuelve mañana para ampliar tu racha!",
       "dayStreak": "DÍAS DE RACHA",
       "earnedAllTime": "{amount} ganados en total",
+      "firstYear": "Tu primer año",
+      "firstYearBadge": "{name}, tu insignia del primer año, en {days, plural, one {# día} other {# días}}",
       "insuredFor": "Asegurada durante {count, plural, one {# día} other {# días}}",
       "insuredHint": "Si te saltas un día, se gasta uno — la racha continúa",
       "leaderboard": "Clasificación",
       "milestoneReached": "¡Hito de {tier} días alcanzado!",
+      "nextYearBadge": "Siguiente: {name} en {days, plural, one {# día} other {# días}}",
       "noInsurance": "Sin seguro",
       "perDay": "{amount} / día",
       "settings": "Configuración de CHIT",
@@ -2543,7 +2546,6 @@
       },
       "appearance": {
         "accent": "COLOR DE ACENTO",
-        "language": "IDIOMA",
         "sampleAnswer": "Mucho mejor, gracias.",
         "sampleQuestion": "¿Se lee mejor con este tamaño?",
         "size": "TAMAÑO DE LA INTERFAZ",
@@ -2744,10 +2746,9 @@
         "changePhoto": "Cambiar foto",
         "copyUserId": "Copiar ID de usuario",
         "diamondTag": "DIAMOND",
+        "language": "Idioma",
         "memberSince": "Miembro desde",
-        "online": "En línea",
         "publicProfile": "PERFIL PÚBLICO",
-        "status": "Estado",
         "userId": "ID de usuario"
       },
       "ringtones": {
@@ -3041,6 +3042,26 @@
       "title": "Seguro de racha",
       "usedSoFar": "{days} usados hasta ahora"
     },
+    "streakYearsDialog": {
+      "title": "Años de racha",
+      "lede": "Una llama nueva por cada año seguido",
+      "nextLabel": "Siguiente:",
+      "nextYear": "Siguiente: año {year} · en {days, plural, one {# día} other {# días}}",
+      "inDays": "en {days, plural, one {# día} other {# días}}",
+      "inDaysCap": "En {days, plural, one {# día} other {# días}}",
+      "barLabel": "{percent} % de este año",
+      "years": "{count, plural, one {# año} other {# años}}",
+      "yearsPlus": "{count} años +",
+      "now": "Ahora · {date}",
+      "tierEarned": "{name}, alcanzado el {date}. Abrir su tarjeta",
+      "tierLocked": "{name}, bloqueado",
+      "foot": "Cada año que alcanzas desbloquea su llama y su celebración. Toca un año alcanzado para ver su tarjeta otra vez y repetirla.",
+      "reached": "Alcanzado el {date}",
+      "cardTitle": "{years, select, 1 {Un año} 2 {Dos años} 3 {Tres años} 4 {Cuatro años} other {Cinco años}}. {name}.",
+      "cardBody": "{days} días seguidos. Y sigues: {streak} días hoy.",
+      "replay": "Repetir",
+      "backToChit": "Volver a CHIT"
+    },
     "swapOffer": {
       "acceptSwap": "Aceptar intercambio",
       "cancelOffer": "Cancelar oferta",
@@ -3152,6 +3173,30 @@
     },
     "upgradeBanner": {
       "upgrade": "Pásate a Diamond"
+    },
+    "userBadges": {
+      "chitEyebrow": "CHIT ganado",
+      "chitLabel": "Más de {band} CHIT ganados",
+      "chitLong": "{band} CHIT",
+      "chitTitle": "Más de {band} CHIT",
+      "diamond": "Diamond",
+      "diamondEyebrow": "Diamond",
+      "diamondMember": "Miembro Diamond",
+      "lifetime": "Vitalicio",
+      "lifetimeDiamond": "Diamond vitalicio",
+      "lifetimeMember": "Miembro Diamond vitalicio",
+      "streakEyebrow": "Racha",
+      "streakLabel": "Racha de {days} días",
+      "streakLong": "Racha de {days} días",
+      "streakYearsEyebrow": "{name} · {years, plural, one {# año} other {# años}}",
+      "streakYearsLabel": "Racha de {days} días ({years, plural, one {# año} other {# años}})",
+      "years": {
+        "amethyst": "Amatista",
+        "rose": "Rosa",
+        "sunset": "Atardecer",
+        "aurora": "Aurora",
+        "prism": "Prisma"
+      }
     },
     "userDialog": {
       "about": "Acerca de",
@@ -3695,6 +3740,21 @@
     },
     "textInput": {
       "paste": "Pegar"
+    },
+    "yearCelebration": {
+      "label": "Racha de {years, select, 1 {un año} 2 {dos años} 3 {tres años} 4 {cuatro años} other {cinco años}}: {name}",
+      "title": "{years, select, 1 {Un año} 2 {Dos años} 3 {Tres años} 4 {Cuatro años} other {Cinco años}}. {name}.",
+      "daysInARow": "{days} días seguidos",
+      "body": "Tu insignia de racha tiene una llama nueva y, durante la próxima semana, brilla junto a tu nombre en todos los chats.",
+      "next": "Siguiente: {name} en {days} días",
+      "keepsPrism": "A partir de ahora, cada año sigue siendo {name}",
+      "replay": "Repetir",
+      "keepGoing": "Sigue así",
+      "hold": "Mantén para encender",
+      "letGo": "Suelta",
+      "noneMissed": "365 días · ninguno perdido",
+      "daysInsured": "365 días · {count, plural, one {# día salvado} other {# días salvados}} por el seguro",
+      "chitThisYear": "+{amount} CHIT este año"
     }
   }
 }

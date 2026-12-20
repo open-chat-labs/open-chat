@@ -5,6 +5,7 @@
 import type { NamedAccount, UserSummary } from "@client";
 import { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/avatarGradients";
 import { addressNetwork, type AddressNetwork } from "@src/utils/cryptoAddress";
+import { SUGGESTED_LIMIT } from "../members/invitePeople";
 import { swatchFor } from "../swatch";
 import type { DepositNote } from "./receiveAccount.svelte";
 
@@ -127,6 +128,22 @@ export function sendContacts(users: UserSummary[]): SendContact[] {
         handle: `@${u.username}`,
         grad: AVATAR_GRADIENTS[swatchFor(u.userId)],
     }));
+}
+
+/**
+ * The web Send's people, from the users DM'd, latest first (`directChatUsers`): the latest of them
+ * as its quick picks (as many as the invite screen suggests), and its search, which is of all of
+ * them. Someone with thousands of DMs can't have a quick pick each, but must be able to pay any.
+ */
+export function sendPeople(users: UserSummary[]): {
+    quick: SendContact[];
+    search: (query: string) => SendContact[];
+} {
+    const all = sendContacts(users);
+    return {
+        quick: all.slice(0, SUGGESTED_LIMIT),
+        search: (query) => searchContacts(all, query),
+    };
 }
 
 /** The ledgers Send can open on for a saved address: ICP's, and BTC's and ckSOL's when the app has them. */

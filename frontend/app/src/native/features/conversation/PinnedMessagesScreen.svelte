@@ -224,13 +224,12 @@
         }
     }
 
-    // a tap on a bubble goes to it; not the release of the long-press that opened its menu, nor a
-    // link in it
+    // a tap on a bubble goes to it, a link in it too (its links are dead here: suppressLinks, and
+    // .bubble a below); not the release of the long-press that opened its menu
     let menuOpenedAt = 0;
-    function tapped(e: MouseEvent, evt: EventWrapper<Message>) {
+    function tapped(evt: EventWrapper<Message>) {
         if (pressed !== undefined && menuOpen) return;
         if (Date.now() - menuOpenedAt < 700) return;
-        if ((e.target as Element | null)?.closest?.("a")) return;
         goTo(evt);
     }
 
@@ -351,6 +350,7 @@
                                 <Markdown
                                     text={content.text}
                                     inline={!evt.event.blockLevelMarkdown}
+                                    suppressLinks
                                 />
                             {/if}
                         {/snippet}
@@ -370,7 +370,7 @@
                                     class="bubble"
                                     role="button"
                                     tabindex="0"
-                                    onclick={(e) => tapped(e, evt)}
+                                    onclick={() => tapped(evt)}
                                     onkeydown={(e) => e.key === "Enter" && goTo(evt)}
                                 >
                                     <MessageGroup
@@ -637,6 +637,12 @@
         width: 14px;
         height: 14px;
         background: var(--accent-bright);
+    }
+
+    // a link in a pin (its text's, a preview card's) isn't followed here: the tap is the bubble's,
+    // and goes to the message, where its links work
+    .bubble :global(a) {
+        pointer-events: none;
     }
 
     /* the old UI's markdown, inside the bubble's own text: no outer spacing */

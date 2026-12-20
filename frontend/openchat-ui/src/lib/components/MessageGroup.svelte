@@ -40,6 +40,8 @@
   import ThreadLink from './ThreadLink.svelte';
   import TransferMessage from './TransferMessage.svelte';
   import VoiceMessage from './VoiceMessage.svelte';
+  import UserBadges from './UserBadges.svelte';
+  import type { BadgeData } from '../userBadges';
 
   type Rect = { left: number; right: number; top: number; bottom: number; width: number; height: number };
   type SwipeAction = 'reply' | 'edit' | 'forward';
@@ -118,6 +120,10 @@
      * text bubble. The library stays out of what they are.
      */
     customContent?: Record<string, Snippet<[index: number]>>;
+    /** The sender's badges after their name (groups and channels), as UserBadges medallions; null for none. */
+    senderBadges?: BadgeData | null;
+    /** The sender is the current user (the year celebration finds and pops their badges). */
+    senderBadgesMine?: boolean;
   }
 
   let {
@@ -152,6 +158,8 @@
     pressVibration = true,
     pressScale = false,
     customContent = {},
+    senderBadges = null,
+    senderBadgesMine = false,
   }: Props = $props();
   const t = useT();
 
@@ -581,9 +589,9 @@
   <div class="column">
     {#if showName}
       {#if onSenderClick}
-        <span class="name sender" class:badged={botBadge} data-group-head onclick={(e) => onSenderClick(e.currentTarget)} onkeydown={(e) => senderKey(e)} role="button" tabindex="0"><span class="name-text">{senderName}</span>{@render botMark()}</span>
+        <span class="name-row"><span class="name sender" class:badged={botBadge} data-group-head onclick={(e) => onSenderClick(e.currentTarget)} onkeydown={(e) => senderKey(e)} role="button" tabindex="0"><span class="name-text">{senderName}</span>{@render botMark()}</span>{@render senderMarks()}</span>
       {:else}
-        <span class="name" class:badged={botBadge} data-group-head><span class="name-text">{senderName}</span>{@render botMark()}</span>
+        <span class="name-row"><span class="name" class:badged={botBadge} data-group-head><span class="name-text">{senderName}</span>{@render botMark()}</span>{@render senderMarks()}</span>
       {/if}
     {/if}
     {#each messages as m, i (m.id ?? i)}
@@ -746,6 +754,8 @@
 </div>
 
 <!-- the bot mark after a bot's name -->
+{#snippet senderMarks()}{#if senderBadges}<span class="sender-badges"><UserBadges {...senderBadges} mine={senderBadgesMine} /></span>{/if}{/snippet}
+
 {#snippet botMark()}{#if botBadge}<span class="bot-badge" role="img" aria-label={t(botBadge)} title={t(botBadge)}></span>{/if}{/snippet}
 
 <style lang="scss">
@@ -814,6 +824,24 @@
     gap: var(--space-6);
     align-items: stretch;
     text-align: start;
+  }
+
+  .name-row {
+    align-self: flex-start;
+    max-width: 100%;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+
+    .name {
+      min-width: 0;
+    }
+  }
+
+  .sender-badges {
+    flex: none;
+    display: inline-flex;
   }
 
   .name {

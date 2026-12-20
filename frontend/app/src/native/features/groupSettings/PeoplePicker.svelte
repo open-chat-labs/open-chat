@@ -19,6 +19,7 @@
     import { searchTerm } from "@src/logic/chats/chatSearch";
     import { TermSearch } from "@src/logic/chats/termSearch.svelte";
     import { senderColor } from "@src/logic/conversation/messageRow";
+    import { SUGGESTED_LIMIT } from "@src/logic/members/invitePeople";
     import { getContext, onDestroy } from "svelte";
     import { _ } from "svelte-i18n";
     import { aboveKeyboard } from "../../aboveKeyboard.svelte";
@@ -49,8 +50,11 @@
         people.set(searchTerm(next));
     }
 
+    // the latest of the people DM'd, as many as the invite screen suggests; the search is of everyone
     const suggested = $derived(
-        directChatUsers($serverDirectChatsStore, $allUsersStore).filter((u) => invitable(u, me)),
+        directChatUsers($serverDirectChatsStore, $allUsersStore)
+            .filter((u) => invitable(u, me))
+            .slice(0, SUGGESTED_LIMIT),
     );
     const found = $derived.by((): UserSummary[] => {
         const results = people.results;

@@ -590,10 +590,13 @@
       "comeBackTomorrow": "Hãy quay lại vào ngày mai để kéo dài chuỗi của bạn!",
       "dayStreak": "NGÀY LIÊN TIẾP",
       "earnedAllTime": "Tổng cộng đã kiếm {amount}",
+      "firstYear": "Năm đầu tiên của bạn",
+      "firstYearBadge": "{name}, huy hiệu năm đầu tiên, sau {days, plural, other {# ngày}}",
       "insuredFor": "Được bảo hiểm {count, plural, other {# ngày}}",
       "insuredHint": "Lỡ một ngày thì dùng một ngày bảo hiểm — chuỗi vẫn tiếp tục",
       "leaderboard": "Bảng xếp hạng",
       "milestoneReached": "Đã đạt mốc {tier} ngày!",
+      "nextYearBadge": "Tiếp theo: {name} sau {days, plural, other {# ngày}}",
       "noInsurance": "Chưa có bảo hiểm",
       "perDay": "{amount} / ngày",
       "settings": "Cài đặt CHIT",
@@ -2543,7 +2546,6 @@
       },
       "appearance": {
         "accent": "MÀU NHẤN",
-        "language": "NGÔN NGỮ",
         "sampleAnswer": "Dễ hơn nhiều, cảm ơn.",
         "sampleQuestion": "Cỡ này có dễ đọc hơn không?",
         "size": "CỠ GIAO DIỆN",
@@ -2744,10 +2746,9 @@
         "changePhoto": "Đổi ảnh",
         "copyUserId": "Sao chép ID người dùng",
         "diamondTag": "DIAMOND",
+        "language": "Ngôn ngữ",
         "memberSince": "Thành viên từ",
-        "online": "Trực tuyến",
         "publicProfile": "HỒ SƠ CÔNG KHAI",
-        "status": "Trạng thái",
         "userId": "ID người dùng"
       },
       "ringtones": {
@@ -3041,6 +3042,26 @@
       "title": "Bảo hiểm chuỗi",
       "usedSoFar": "Đã dùng {days}"
     },
+    "streakYearsDialog": {
+      "title": "Các năm của chuỗi",
+      "lede": "Một ngọn lửa mới cho mỗi năm liên tiếp",
+      "nextLabel": "Tiếp theo:",
+      "nextYear": "Tiếp theo: năm {year} · sau {days, plural, other {# ngày}}",
+      "inDays": "sau {days, plural, other {# ngày}}",
+      "inDaysCap": "Sau {days, plural, other {# ngày}}",
+      "barLabel": "Đã đi {percent}% năm nay",
+      "years": "{count, plural, other {# năm}}",
+      "yearsPlus": "{count} năm +",
+      "now": "Hiện tại · {date}",
+      "tierEarned": "{name}, đạt ngày {date}. Mở thẻ",
+      "tierLocked": "{name}, chưa mở khóa",
+      "foot": "Mỗi năm bạn đạt được sẽ mở khóa ngọn lửa và màn ăn mừng của năm đó. Chạm vào một năm đã đạt để xem lại thẻ và phát lại.",
+      "reached": "Đạt ngày {date}",
+      "cardTitle": "{years, select, 1 {Một năm} 2 {Hai năm} 3 {Ba năm} 4 {Bốn năm} other {Năm năm}}. {name}.",
+      "cardBody": "{days} ngày liên tiếp. Vẫn tiếp tục: hôm nay {streak} ngày.",
+      "replay": "Phát lại",
+      "backToChit": "Quay lại CHIT"
+    },
     "swapOffer": {
       "acceptSwap": "Chấp nhận hoán đổi",
       "cancelOffer": "Hủy đề nghị",
@@ -3152,6 +3173,30 @@
     },
     "upgradeBanner": {
       "upgrade": "Nâng cấp"
+    },
+    "userBadges": {
+      "chitEyebrow": "CHIT đã kiếm",
+      "chitLabel": "Đã kiếm hơn {band} CHIT",
+      "chitLong": "{band} CHIT",
+      "chitTitle": "Hơn {band} CHIT",
+      "diamond": "Diamond",
+      "diamondEyebrow": "Diamond",
+      "diamondMember": "Thành viên Diamond",
+      "lifetime": "Trọn đời",
+      "lifetimeDiamond": "Diamond trọn đời",
+      "lifetimeMember": "Thành viên Diamond trọn đời",
+      "streakEyebrow": "Chuỗi",
+      "streakLabel": "Chuỗi {days} ngày",
+      "streakLong": "Chuỗi {days} ngày",
+      "streakYearsEyebrow": "{name} · {years, plural, other {# năm}}",
+      "streakYearsLabel": "Chuỗi {days} ngày ({years, plural, other {# năm}})",
+      "years": {
+        "amethyst": "Thạch anh tím",
+        "rose": "Hồng",
+        "sunset": "Hoàng hôn",
+        "aurora": "Cực quang",
+        "prism": "Lăng kính"
+      }
     },
     "userDialog": {
       "about": "Giới thiệu",
@@ -3695,6 +3740,21 @@
     },
     "textInput": {
       "paste": "Dán"
+    },
+    "yearCelebration": {
+      "label": "Chuỗi {years, select, 1 {một năm} 2 {hai năm} 3 {ba năm} 4 {bốn năm} other {năm năm}}: {name}",
+      "title": "{years, select, 1 {Một năm} 2 {Hai năm} 3 {Ba năm} 4 {Bốn năm} other {Năm năm}}. {name}.",
+      "daysInARow": "{days} ngày liên tiếp",
+      "body": "Huy hiệu chuỗi của bạn có ngọn lửa mới, và trong tuần tới nó sẽ lấp lánh cạnh tên bạn trong mọi cuộc trò chuyện.",
+      "next": "Tiếp theo: {name} sau {days} ngày",
+      "keepsPrism": "Từ nay mỗi năm vẫn là {name}",
+      "replay": "Phát lại",
+      "keepGoing": "Tiếp tục nhé",
+      "hold": "Giữ để đốt lửa",
+      "letGo": "Thả ra",
+      "noneMissed": "365 ngày · không bỏ lỡ ngày nào",
+      "daysInsured": "365 ngày · {count, plural, other {# ngày}} được bảo hiểm cứu",
+      "chitThisYear": "+{amount} CHIT năm nay"
     }
   }
 }

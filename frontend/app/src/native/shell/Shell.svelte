@@ -20,6 +20,7 @@
     import { previewingCommunity } from "@src/logic/join/previewBar";
     import { shownAsPreview } from "../features/communities/community.adapter";
     import { disableWalletFeature } from "@src/utils/features";
+    import { loadAhead } from "@src/utils/loadAhead";
     import { navigate } from "@src/utils/navigation";
     import {
         allUsersStore,
@@ -85,6 +86,7 @@
     } from "@openchat/ui/src/native/toastQueue.svelte";
     import { toastStore } from "@src/stores/toast";
     import { backAction } from "./back";
+    import { useBackEntries } from "./backEntries";
     import { listenForSystemBack } from "./systemBack";
     import { openOnWeb, websiteOpener } from "./onWeb";
     import {
@@ -226,11 +228,13 @@
 
     // The stacks go where the URL is once the screens it shows can show at once (their chunks in:
     // screenModules), so the screen before stays until then rather than a blank one or a spinner.
-    // The shell preloads every screen's chunk when it's idle, so that's almost always at once. A
+    // The shell preloads every screen's chunk once the chats are in, so that's almost always at once. A
     // conversation pushed anew also waits for its first messages, from the device's cache, so it
     // slides in with them (messagesIn), up to MESSAGES_WAIT_MS.
     const MESSAGES_WAIT_MS = 600;
     let arrival = 0;
+    // where the stacks last went
+    let arrived = $state.raw<TabsLocation>();
     $effect(() => {
         const here = location;
         if (here.area !== "tabs") return;
@@ -279,6 +283,7 @@
 
     function arriveAt(at: TabsLocation) {
         stacks.arrive(at);
+        arrived = at;
         // a chat opened while its leave or delete waits out the Undo: opening it takes that back,
         // or it would go while they're in it (search, New chat, a link alike)
         const chat = openChat(at);
@@ -302,16 +307,8 @@
         return true;
     }
 
-    // every screen's chunk, loaded while nothing else is going on, the tabs' roots first
-    onMount(() => {
-        const preload = () => void screenModules.preload();
-        if ("requestIdleCallback" in window) {
-            const id = requestIdleCallback(preload, { timeout: 4000 });
-            return () => cancelIdleCallback(id);
-        }
-        const timer = setTimeout(preload, 1500);
-        return () => clearTimeout(timer);
-    });
+    // every screen's chunk, the tabs' roots first
+    $effect(() => loadAhead($chatsInitialisedStore, () => void screenModules.preload()));
 
     // the marketing pages (Landing, Learn, the terms …) are the website's: one the app is sent to
     // opens in the browser, and the app goes back where it was (the start or the chats when it was
@@ -629,17 +626,26 @@
     }
 
     // Tapping a tab opens it where it was left (its root the first time); tapping the tab showing
-    // takes its stack back to the root
+    // takes its stack back to the root, and on the root already, scrolls it to the top
     function selectTab(id: string) {
         const tab = NATIVE_TABS.find((t) => t === id);
         if (tab === undefined) return;
         if (tab === stacks.tab && location.area === "tabs") {
-            stacks.popLocals();
+            const atRoot = !stacks.popLocals() && stacks.steps.length === 1;
             const root = stacks.root(tab);
             if (root !== undefined && stacks.steps.length > 1) navigate(root.url, "dismiss");
+            if (atRoot) scrollToTop(panes[tab]);
             return;
         }
         navigate(stacks.topUrl(tab) ?? tabRootUrl(tab, communityShown() ?? defaultCommunityId));
+    }
+
+    // each screen has its own scroller, so whichever ones in the pane have moved
+    function scrollToTop(pane: HTMLElement | undefined) {
+        const behavior = reducedMotion() ? "instant" : "smooth";
+        for (const el of pane?.querySelectorAll("*") ?? []) {
+            if (el.scrollTop > 0) el.scrollTo({ top: 0, behavior });
+        }
     }
 
     // ---- iOS's edge swipe back (native design notes §2; edgeSwipe.ts): a touch drag from the
@@ -820,9 +826,30 @@
         }
     }
 
+    // In a browser, what's open with no URL of its own has an entry in the history, for its back to
+    // close it as Android's does (backEntries.ts)
+    const layersOpen = $derived.by(() => {
+        switch (location.area) {
+            case "tabs":
+                // on its way to the URL's screen: what's open may go with the one before
+                return arrived === location ? overlays.count + stacks.localCount : undefined;
+            case "signed_out":
+                return overlays.count + start.steps.length - 1;
+            default:
+                return overlays.count;
+        }
+    });
+    const backEntries = useBackEntries();
+    onDestroy(backEntries.follow({ count: () => layersOpen, closeTop: systemBack }));
+    $effect(() => {
+        void location;
+        void layersOpen;
+        backEntries.changed();
+    });
+
     onMount(() => {
         // Android's system back reaches the app as a plugin event (systemBack.ts); iOS has none. A
-        // browser's back is its history, which the stacks follow.
+        // browser's back is its history, which the stacks and backEntries follow.
         if (!client.isNativeApp()) return;
         let stop: (() => void) | undefined;
         let mounted = true;

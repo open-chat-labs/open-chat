@@ -1,0 +1,22 @@
+{
+  "name": "openchat-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The OpenChat design prototype (web, v3) as a Svelte 5 app on @openchat/ui, with sample data and no backend",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^6.0.0",
+    "@tsconfig/svelte": "^5.0.0",
+    "sass": "^1.107.1",
+    "svelte": "^5.0.0",
+    "svelte-check": "^4.0.0",
+    "typescript": "^5.6.0",
+    "vite": "^7.0.0"
+  }
+}
