@@ -279,7 +279,7 @@ export function locationFor(
     // a message opened from the activity feed (the web's ?panel=activity, its feed kept beside
     // the message): pushed over the Activity tab, so Back returns to the feed (native plan 16)
     if (fromActivity(query) && isChatRoute(route)) {
-        return tabs("activity", url, [activityRoot(), ...chatSteps(route, query)]);
+        return tabs("activity", url, [activityRoot(), ...chatSteps(route, query).map(onActivity)]);
     }
     switch (route.kind) {
         case "global_chat_selected_route":
@@ -497,6 +497,12 @@ function isChatRoute(route: RouteParams): route is ChatRoute {
 // a chat opened from the activity feed, which is pushed over the Activity tab
 function fromActivity(query: URLSearchParams): boolean {
     return query.get("panel") === "activity";
+}
+
+// a screen under one opened from the feed keeps the feed's mark in its URL: Back to it, or the tab
+// opened again where it was left, stays on the Activity tab instead of the chat's own
+function onActivity(s: StackStep): StackStep {
+    return { ...s, url: `${s.url}${s.url.includes("?") ? "&" : "?"}panel=activity` };
 }
 
 /**
