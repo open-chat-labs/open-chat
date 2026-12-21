@@ -29,6 +29,14 @@ export function notificationSwitch(status: NotificationStatus): NotificationSwit
     }
 }
 
+/**
+ * Whether the app itself offers notifications: only to a signed-in browser that has never been
+ * asked. Declining is the switch's off (soft-denied), which the browser keeps, so it's offered once.
+ */
+export function offersNotifications(status: NotificationStatus): boolean {
+    return status === "prompt";
+}
+
 /** How the switch reaches the browser (askForNotificationPermission, setSoftDisabled). */
 export type NotificationControls = {
     ask: () => Promise<unknown>;

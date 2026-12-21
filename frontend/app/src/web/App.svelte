@@ -37,6 +37,7 @@
     import { createWebCall } from "./features/call/webCall";
     import type { CallSession } from "@src/logic/video/callSession.svelte";
     import LayoutSwitchBanner from "./shell/LayoutSwitchBanner.svelte";
+    import NotificationsBanner from "./shell/NotificationsBanner.svelte";
     import { FULL_SIZE_QUERY, webTextScale } from "./shell/textScale";
     import Toasts from "./shell/Toasts.svelte";
     import Router from "./router/Router.svelte";
@@ -148,6 +149,7 @@
         </Router>
         <Toasts library={libraryToasts} />
         <LayoutSwitchBanner />
+        <NotificationsBanner />
         <CallHost session={call} />
     {/if}
 

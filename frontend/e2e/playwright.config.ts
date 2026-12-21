@@ -33,6 +33,10 @@ export default defineConfig({
     outputDir: "results",
     use: {
         baseURL,
+        // The app registers its service worker once someone is signed in (#11203). The build's
+        // worker caches scripts and answers for them itself, where a test's `route` can't hold or
+        // fail them, and no test's browser can receive a push, so the suite runs without it.
+        serviceWorkers: "block",
         trace: "retain-on-failure",
         screenshot: "only-on-failure",
     },

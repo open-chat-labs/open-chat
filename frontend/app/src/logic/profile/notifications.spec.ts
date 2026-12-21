@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { notificationSwitch, setNotifications } from "./notifications";
+import { notificationSwitch, offersNotifications, setNotifications } from "./notifications";
 
 function controls(ask: () => Promise<unknown> = async () => "granted") {
     return { ask: vi.fn(ask), softDisable: vi.fn() };
@@ -40,5 +40,16 @@ describe("the notifications switch", () => {
             throw new Error("no");
         });
         await expect(setNotifications(true, "prompt", failing)).resolves.toBeUndefined();
+    });
+
+    /** #11203 invariant 2: a browser that has never been asked is asked, and one that said no,
+     * to the app or to the browser, isn't asked again. */
+    test("are offered only to a browser that has never been asked", () => {
+        expect(offersNotifications("prompt")).toBe(true);
+        expect(offersNotifications("soft-denied")).toBe(false);
+        expect(offersNotifications("hard-denied")).toBe(false);
+        expect(offersNotifications("granted")).toBe(false);
+        expect(offersNotifications("unsupported")).toBe(false);
+        expect(offersNotifications("pending-init")).toBe(false);
     });
 });

@@ -119,6 +119,7 @@
     import Toasts from "./Toasts.svelte";
     import PinSheet from "./PinSheet.svelte";
     import RecoveryEmailPrompt from "./RecoveryEmailPrompt.svelte";
+    import NotificationsPrompt from "./NotificationsPrompt.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -142,6 +143,9 @@
         navigate(dismissedRoute(client));
     }
     useOverlay(overlays, () => restricted, closeRestricted);
+    // a push that arrived (a browser's, from the service worker) brings that chat up to date at
+    // once, as the other trees' app events do (logic/appEvents)
+    onMount(() => subscribe("notification", (n) => client.notificationReceived(n)));
     // the offline strip across the top, while the app is offline (#10564): its height, 0 while
     // it's closed, goes on the root as --offline-strip, so the screens under it (the stage's
     // --safe-top) and the call's overlays outside the shell keep clear of it
@@ -1013,6 +1017,8 @@
         <PinSheet {overlays} />
         <!-- the recovery email a sign-up typed, to confirm -->
         <RecoveryEmailPrompt {overlays} />
+        <!-- a browser that hasn't been asked is offered notifications, once -->
+        <NotificationsPrompt {overlays} />
     </div>
 {:else if location.area === "signed_out"}
     <div class="outside">

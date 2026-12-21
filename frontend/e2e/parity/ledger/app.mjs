@@ -209,8 +209,8 @@ export const rows = [
         capability:
             "A signed-in browser that allows notifications is subscribed to push once the chats are in",
         legacy: ["components/home/Home.svelte:277", "components_mobile/home/Home.svelte:176"],
-        desktop: { missing: "#11203" },
-        mobile: { missing: "#11203" },
+        desktop: { untested: "built: logic/notifications/webPush.ts" },
+        mobile: { untested: "built: logic/notifications/webPush.ts" },
     },
     {
         id: "app-push-prompt",
@@ -218,19 +218,20 @@ export const rows = [
             "A browser that hasn't been asked is offered notifications by a bar across the top",
         legacy: [
             "components/App.svelte:306",
-            "components/home/NotificationsBar.svelte:28",
+            "components/home/NotificationsBar.svelte:29",
             "components_mobile/App.svelte:231",
-            "components_mobile/home/NotificationsBar.svelte:15",
+            "components_mobile/home/NotificationsBar.svelte:16",
         ],
-        desktop: { missing: "#11203" },
-        mobile: { missing: "#11203" },
+        desktop:
+            "a browser that hasn't been asked is offered notifications, and a no is remembered",
+        mobile: "a browser that hasn't been asked is offered notifications, and a no is remembered",
     },
     {
         id: "app-push-click",
         capability: "Clicking a notification while a tab is open takes that tab to the chat",
         legacy: ["components/home/Home.svelte:277", "components_mobile/home/Home.svelte:176"],
-        desktop: { missing: "#11203" },
-        mobile: { missing: "#11203" },
+        desktop: { untested: "built: logic/notifications/webPush.ts" },
+        mobile: { untested: "built: logic/notifications/webPush.ts" },
     },
     {
         id: "app-push-refresh",
@@ -240,16 +241,16 @@ export const rows = [
             "components/home/Home.svelte:277",
             "components_mobile/home/Home.svelte:176",
         ],
-        desktop: { missing: "#11203" },
-        mobile: { missing: "#11203" },
+        desktop: { untested: "built: logic/notifications/webPush.ts" },
+        mobile: { untested: "built: native/shell/Shell.svelte" },
     },
     {
         id: "app-service-worker-cache",
         capability:
             "A browser new to OpenChat gets the service worker, which caches the app's assets and its page",
         legacy: ["components/home/Home.svelte:277", "components_mobile/home/Home.svelte:176"],
-        desktop: { missing: "#11203" },
-        mobile: { missing: "#11203" },
+        desktop: { untested: "built: logic/notifications/webPush.ts" },
+        mobile: { untested: "built: logic/notifications/webPush.ts" },
     },
     {
         id: "app-push-clear-on-focus",
@@ -258,8 +259,8 @@ export const rows = [
             "components/home/CurrentChat.svelte:181",
             "components_mobile/home/CurrentChat.svelte:113",
         ],
-        desktop: { missing: "#11203" },
-        mobile: { missing: "#11203" },
+        desktop: { untested: "built: logic/notifications/webPush.ts" },
+        mobile: { untested: "built: logic/notifications/webPush.ts" },
     },
 
     // ── the browser tab ──

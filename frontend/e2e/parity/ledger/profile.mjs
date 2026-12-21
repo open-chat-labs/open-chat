@@ -244,10 +244,10 @@ export const rows = [
         capability: "Turn this device's notifications on or off",
         legacy: [
             "components/home/profile/UserProfile.svelte:465",
-            "components_mobile/home/NotificationsBar.svelte:15",
+            "components_mobile/home/NotificationsBar.svelte:16",
         ],
-        desktop: { missing: "#11203" },
-        mobile: { missing: "#11203" },
+        desktop: { untested: "built: logic/profile/notifications.ts" },
+        mobile: { untested: "built: logic/profile/notifications.ts" },
     },
     {
         id: "profile-low-bandwidth",
