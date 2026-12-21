@@ -1,7 +1,7 @@
 import { Version } from "@client";
 import type { VersionState } from "@src/utils/version.svelte";
 import { describe, expect, it } from "vitest";
-import { closable, updateView, type UpdateInputs } from "./appUpdate.adapter";
+import { closable, failureStaysClosed, updateView, type UpdateInputs } from "./appUpdate.adapter";
 
 const available = Version.parse("2.0.101");
 
@@ -47,6 +47,23 @@ describe("updateView", () => {
         expect(view(failed, { failureClosed: true })).toEqual({ kind: "none" });
     });
 
+    it("#11198 invariant 4: a failure sheet, once closed, stays closed while the check retries and fails", () => {
+        const failed: VersionState = { kind: "failed_update", available, error: "no zip" };
+        const retrying: VersionState = { kind: "out_of_date", available, downloadProgress: 0 };
+        // closed, then the check's own tries a minute apart, each failing
+        let closed = true;
+        for (const state of [failed, retrying, failed, retrying, failed]) {
+            closed = failureStaysClosed(closed, state);
+            if (state === failed) {
+                expect(view(state, { failureClosed: closed })).toEqual({ kind: "none" });
+            }
+        }
+        // a download that's all here ends it
+        expect(
+            failureStaysClosed(closed, { kind: "out_of_date", available, downloadProgress: 100 }),
+        ).toBe(false);
+    });
+
     it("#11198 invariant 6: a pre-rename install is told to reinstall while the app still runs", () => {
         expect(view({ kind: "up_to_date" }, { legacyInstall: true })).toEqual({
             kind: "reinstall",
@@ -58,6 +75,10 @@ describe("updateView", () => {
         expect(view({ kind: "incompatible", available }, { legacyInstall: true }).kind).toBe(
             "required",
         );
+        expect(
+            view({ kind: "out_of_date", available, downloadProgress: 10 }, { legacyInstall: true })
+                .kind,
+        ).toBe("downloading");
     });
 
     it("announces a newer build only when the notice has one, and shows nothing otherwise", () => {

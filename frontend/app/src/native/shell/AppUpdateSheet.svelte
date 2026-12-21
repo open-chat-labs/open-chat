@@ -25,7 +25,12 @@
     import { onDestroy, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { openUrl } from "tauri-plugin-oc-api";
-    import { closable, updateView, type UpdateView } from "./appUpdate.adapter";
+    import {
+        closable,
+        failureStaysClosed,
+        updateView,
+        type UpdateView,
+    } from "./appUpdate.adapter";
     import { useOverlay, type Overlays } from "./overlays.svelte";
 
     let { overlays }: { overlays: Overlays } = $props();
@@ -41,10 +46,14 @@
         void legacy.check();
     });
 
-    // a failure's sheet, closed, stays closed until the next try
+    // a failure's sheet, closed, stays closed while the check tries again by itself
     let failureClosed = $state(false);
     $effect.pre(() => {
-        if (checker.versionState.kind !== "failed_update") failureClosed = false;
+        const state = checker.versionState;
+        failureClosed = failureStaysClosed(
+            untrack(() => failureClosed),
+            state,
+        );
     });
 
     const view = $derived(

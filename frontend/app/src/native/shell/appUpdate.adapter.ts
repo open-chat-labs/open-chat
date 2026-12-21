@@ -24,9 +24,24 @@ export type UpdateInputs = {
     notice: string | undefined;
     /** An install from before the package rename, not dismissed lately (LegacyInstall.show). */
     legacyInstall: boolean;
-    /** This failure's sheet was closed. */
+    /** A failure's sheet was closed, and no download has succeeded since (failureStaysClosed). */
     failureClosed: boolean;
 };
+
+/**
+ * Whether a failure sheet the user closed is still closed, now the bundle check is in `state`. The
+ * check tries again by itself every minute, and a download that fails every time (a missing zip, a
+ * full disk) would otherwise put the sheet back each minute for the user to close again. So it
+ * stays closed through every later try and failure, until a download is all here. The old mobile
+ * app showed nothing for a failure at all.
+ */
+export function failureStaysClosed(closed: boolean, state: VersionState): boolean {
+    return closed && !downloaded(state);
+}
+
+function downloaded(state: VersionState): boolean {
+    return state.kind === "out_of_date" && state.downloadProgress >= 100;
+}
 
 export function updateView({
     state,
@@ -42,7 +57,7 @@ export function updateView({
             kind: "downloading",
             version: state.available.toText(),
             percent: Math.min(100, Math.max(0, Math.round(state.downloadProgress))),
-            ready: state.downloadProgress >= 100,
+            ready: downloaded(state),
         };
     }
     if (legacyInstall) return { kind: "reinstall" };
