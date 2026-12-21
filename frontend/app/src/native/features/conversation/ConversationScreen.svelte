@@ -115,6 +115,7 @@
     import CallEvent from "@openchat/ui/src/lib/components/CallEvent.svelte";
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
     import MessageGroup from "@openchat/ui/src/lib/components/MessageGroup.svelte";
+    import UserBadges from "@openchat/ui/src/lib/components/UserBadges.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import TypingIndicator from "@openchat/ui/src/lib/components/TypingIndicator.svelte";
     import UnreadDivider from "@openchat/ui/src/lib/components/UnreadDivider.svelte";
@@ -238,6 +239,7 @@
     import { VoicePlayer } from "@src/logic/conversation/voicePlayer.svelte";
     import { claimPrizeFromClick } from "@src/logic/prize/prizeClaim";
     import { claimsStore } from "@src/stores/claims";
+    import { badgeData, badgeKeeper } from "@src/logic/profile/userBadges";
     import { disableChit, lowBandwidth } from "@src/stores/settings";
     import { cardOffersPlayWith } from "@src/logic/dailyPuzzle/dailyResultCard";
     import { applyShared, sharedHere } from "@src/logic/dailyPuzzle/shareResult";
@@ -527,6 +529,19 @@
     );
     const favourite = $derived(chat !== undefined && $favouritesStore.has(chat.id));
     const readonly = $derived(chat !== undefined && client.isChatReadOnly(chat.id));
+
+    // people's badges after their names, each the same object while it's the same, so a user update
+    // elsewhere doesn't redo the header or a message: a DM's other user's in the header, and a
+    // sender's in a group or channel (a DM's messages show no names)
+    const keepBadges = badgeKeeper();
+    const themBadges = $derived(
+        them === undefined ? null : keepBadges(them.userId, badgeData(them, $disableChit)),
+    );
+    const senderBadges = $derived.by(() => {
+        const users = $allUsersStore;
+        const chitOff = $disableChit;
+        return (userId: string) => keepBadges(userId, badgeData(users.get(userId), chitOff));
+    });
 
     // a DM: when they were last online (a suspended account says so; a bot, nothing)
     const dmLine = new LastOnline(client, {
@@ -2024,6 +2039,7 @@
         <NativePageHeader
             {title}
             {titleLoading}
+            titleMarks={themBadges === null ? undefined : headerBadges}
             {sub}
             onBack={context.back}
             onTitleClick={chat === undefined ? undefined : openDetails}
@@ -2045,6 +2061,10 @@
         </NativePageHeader>
     {/if}
 
+    <!-- plain marks: the title is the button to the details -->
+    {#snippet headerBadges()}
+        {#if themBadges}<UserBadges {...themBadges} size="xs" popovers={false} />{/if}
+    {/snippet}
     {#snippet pinLine()}
         <Markdown oneLine suppressLinks text={pinStrip?.line ?? ""} />
     {/snippet}
@@ -2312,6 +2332,12 @@
                                             avatarBadge={row.avatarBadge}
                                             showAvatar={!direct && received && item.first}
                                             showName={!direct && received && item.first}
+                                            senderBadges={!direct && received && item.first
+                                                ? senderBadges(
+                                                      ctx.relayed(msg.senderContext)?.userId ??
+                                                          msg.sender,
+                                                  )
+                                                : null}
                                             botBadge={sentByBot(msg) ? $_("bots.badge") : undefined}
                                             avatarSpace={!direct && received}
                                             avatarSize={28}

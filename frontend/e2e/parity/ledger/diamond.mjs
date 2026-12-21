@@ -147,8 +147,7 @@ export const rows = [
             "components_mobile/home/message/MessageBubble.svelte:254",
             "components_mobile/home/User.svelte:111",
         ],
-        desktop: { missing: "#11031" },
-        mobile: { missing: "#11031" },
+        ...both("others see a Diamond member's badge by their name in messages, members and chats"),
     },
     {
         id: "diamond-page",

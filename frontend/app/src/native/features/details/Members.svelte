@@ -48,6 +48,9 @@
     } from "@client";
     import Field from "@openchat/ui/src/lib/components/Field.svelte";
     import SegmentedTabs from "@openchat/ui/src/lib/components/SegmentedTabs.svelte";
+    import type { BadgeData } from "@openchat/ui/src/lib/userBadges";
+    import { disableChit } from "@src/stores/settings";
+    import { badgeData, badgeKeeper } from "@src/logic/profile/userBadges";
     import { keepSame } from "@openchat/ui/src/lib/keepSame";
     import { PAGE, pageEnd } from "@openchat/ui/src/lib/pageEnd";
     import { pageSections } from "@openchat/ui/src/lib/pageSections";
@@ -181,10 +184,12 @@
         username: string;
         photoUrl: string | undefined;
         isMe: boolean;
+        badges: BadgeData | null;
     };
 
     // a row that comes out the same isn't rendered again
     const keep = keepSame<Row>();
+    const keepBadges = badgeKeeper();
     const rows = $derived.by((): Row[] => {
         if (management === undefined) return [];
         return knownMembers($allUsersStore, management.members.values())
@@ -198,6 +203,7 @@
                     username: m.username,
                     photoUrl: ownUserAvatarUrl(m),
                     isMe: m.userId === me,
+                    badges: keepBadges(m.userId, badgeData(m, $disableChit)),
                 }),
             );
     });
@@ -492,6 +498,7 @@
                     photoUrl={ownUserAvatarUrl(user)}
                     color={senderColor(user.userId)}
                     {isMe}
+                    badges={keepBadges(user.userId, badgeData(user, $disableChit))}
                     onOpen={() => (profile = { userId: user.userId, name, isMe })}
                     onMore={isMe
                         ? undefined
@@ -536,6 +543,7 @@
                         photoUrl={row.photoUrl}
                         color={senderColor(row.userId)}
                         isMe={row.isMe}
+                        badges={row.badges}
                         onOpen={() =>
                             (profile = { userId: row.userId, name: row.name, isMe: row.isMe })}
                         onMore={management === undefined ||

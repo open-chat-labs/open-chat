@@ -69,6 +69,17 @@ describe("a native chat row", () => {
             titleLoading: false,
             fav: true,
             typing: "Lucy is typing",
+            userBadges: null,
+            userBadgesPopovers: false,
+        });
+    });
+
+    test("carries a DM's badges, without popovers, which would take the tap that opens the chat", () => {
+        const badges = { diamond: "lifetime", streak: 6, chit: 0 } as const;
+        const dm: ChatListRow = { ...row, kind: "user", locked: false };
+        expect(nativeChatRow(dm, false, undefined, badges)).toMatchObject({
+            userBadges: badges,
+            userBadgesPopovers: false,
         });
     });
 
