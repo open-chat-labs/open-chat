@@ -71,6 +71,21 @@ export async function createCommunity(
 }
 
 /**
+ * Deletes every channel of `owner`'s community, through the owner's client: someone who isn't a
+ * member then has no channel of it to open, as in a community whose channels are all private.
+ */
+export async function deleteChannels(owner: User, communityId: string): Promise<void> {
+    const deleted = await owner.page.evaluate(async (communityId) => {
+        const client = window.__ocTest!.client;
+        const community = await client.getCommunitySummary({ kind: "community", communityId });
+        const channels = community?.channels ?? [];
+        const done = await Promise.all(channels.map((c) => client.deleteGroup(c.id, true)));
+        return channels.length > 0 && done.every((d) => d);
+    }, communityId);
+    expect(deleted, "the community's channels were deleted").toBe(true);
+}
+
+/**
  * Adds a public channel to `owner`'s community, with any other `settings` of a candidate's,
  * through the owner's client. Returns its channel id.
  */

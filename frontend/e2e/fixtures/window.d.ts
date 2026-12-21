@@ -87,6 +87,11 @@ declare global {
                     defaultChannels: string[],
                     invitees: string[],
                 ): Promise<{ kind: string; id?: { kind: "community"; communityId: string } }>;
+                getCommunitySummary(id: {
+                    kind: "community";
+                    communityId: string;
+                }): Promise<{ channels: { id: ChannelId }[] } | undefined>;
+                deleteGroup(chatId: ChannelId, narrow: boolean): Promise<boolean>;
                 changeRole(
                     chatId: GroupId,
                     userId: string,
