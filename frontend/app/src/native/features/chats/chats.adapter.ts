@@ -9,6 +9,7 @@ import {
 } from "@client";
 import type { NativeMenuItem } from "@openchat/ui/src/native/types";
 import type { ChatRowAction } from "@src/logic/chats/chatMenu";
+import type { BadgeData } from "@openchat/ui/src/lib/userBadges";
 import { swatchFor, type ChatListRow, type Swatch } from "@src/logic/chats/chatRow";
 import {
     botAvatarUrl,
@@ -23,17 +24,21 @@ import {
 
 /**
  * ChatRow's props for a list row (`chatRow`), with the favourite's heart and who's typing
- * (`typingIn`), in place of the preview. No online dot: the design has none here.
+ * (`typingIn`), in place of the preview, and a DM's badges after the name (`badgeData`), which are
+ * plain marks: a tap on the row opens the chat. No online dot: the design has none here.
  */
 export type NativeChatRow = Omit<ChatListRow, "id" | "section" | "selected"> & {
     fav: boolean;
     typing: string | undefined;
+    userBadges: BadgeData | null;
+    userBadgesPopovers: false;
 };
 
 export function nativeChatRow(
     row: ChatListRow,
     favourite: boolean,
     typing: string | undefined,
+    userBadges: BadgeData | null = null,
 ): NativeChatRow {
     return {
         title: row.title,
@@ -54,6 +59,8 @@ export function nativeChatRow(
         titleLoading: row.titleLoading,
         fav: favourite,
         typing,
+        userBadges,
+        userBadgesPopovers: false,
     };
 }
 

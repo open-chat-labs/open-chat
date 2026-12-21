@@ -1,9 +1,11 @@
 <!-- A row of the Members screen (native plan 10; picker rows, notes §1 Spacing): the avatar (their
-     photo, else their swatch, as the conversation's), the name with a You chip on your own row and
-     the @username, and the ⋯ at the end (horizontal dots on iOS, vertical on Android) where there's
+     photo, else their swatch, as the conversation's), the name with their badges
+     (plain marks: the row's a button) and a You chip on your own row, the @username, and the ⋯ at the end (horizontal dots on iOS, vertical on Android) where there's
      one. Tapping the row opens their profile sheet. -->
 <script lang="ts">
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
+    import UserBadges from "@openchat/ui/src/lib/components/UserBadges.svelte";
+    import type { BadgeData } from "@openchat/ui/src/lib/userBadges";
     import type { SenderColor } from "@src/logic/conversation/messageRow";
     import { _ } from "svelte-i18n";
 
@@ -13,6 +15,7 @@
         photoUrl: string | undefined;
         color: SenderColor;
         isMe: boolean;
+        badges: BadgeData | null;
         onOpen: () => void;
         /** The ⋯, given the button to anchor its menu to; none without it. */
         onMore: ((anchor: HTMLElement) => void) | undefined;
@@ -20,8 +23,17 @@
         moreLabel?: string;
     };
 
-    let { name, username, photoUrl, color, isMe, onOpen, onMore, moreLabel = "" }: Props =
-        $props();
+    let {
+        name,
+        username,
+        photoUrl,
+        color,
+        isMe,
+        badges,
+        onOpen,
+        onMore,
+        moreLabel = "",
+    }: Props = $props();
 </script>
 
 <div class="row">
@@ -34,6 +46,7 @@
         <span class="text">
             <span class="name-line">
                 <span class="name">{name}</span>
+                {#if badges}<UserBadges {...badges} size="xs" mine={isMe} popovers={false} />{/if}
                 {#if isMe}<span class="chip">{$_("native.details.members.you")}</span>{/if}
             </span>
             <span class="handle">@{username}</span>

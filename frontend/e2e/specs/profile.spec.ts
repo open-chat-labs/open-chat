@@ -386,3 +386,65 @@ test(
         await expect(a.page).toHaveURL(/\/whitepaper$/);
     },
 );
+
+// #11031
+test("others see a Diamond member's badge by their name in messages, members and chats", async ({
+    users,
+}) => {
+    const [diamond, other] = await Promise.all([
+        users.signedIn("diamond", { diamond: true }),
+        users.signedIn("other"),
+    ]);
+    const [diamondId, otherId] = (await Promise.all([userIdOf(diamond), userIdOf(other)])) as [
+        string,
+        string,
+    ];
+    const { page, tree } = other;
+    const badge = "Lifetime Diamond member";
+    const membership = "Lifetime Diamond";
+
+    // messages: by their name over what they send to a group, opening what it's for
+    const groupId = await groupOfTwo(diamond, other, otherId, unique("e2e badges"));
+    await openGroup(diamond, groupId);
+    const text = unique("hello");
+    await sendText(diamond, text);
+    await openGroup(other, groupId);
+    await expectMessage(other, text);
+    await page.getByRole("button", { name: badge, exact: true }).first().click();
+    const tooltip = page.getByRole("tooltip").filter({ hasText: membership });
+    await expect(tooltip).toBeInViewport({ ratio: 1 });
+
+    // members: by their name in the group's members
+    if (tree === "desktop") {
+        // the side panel, docked at this width: a second badge, beside the message's
+        await expect(page.getByRole("button", { name: badge, exact: true })).toHaveCount(2);
+    } else {
+        await page.getByRole("button", { name: "Group details" }).click();
+        await page.getByRole("button", { name: /^Members/ }).click();
+        const member = page.getByRole("button", { name: new RegExp(`@${diamond.username}$`) });
+        await expect(member.getByRole("img", { name: badge })).toBeVisible();
+        // and on the profile it opens
+        await member.click();
+        await expect(page.getByRole("dialog").getByTitle(badge)).toBeVisible();
+    }
+
+    // chats: by their name in the chat list's row for a DM with them
+    const dm = unique("hi");
+    await openDirectChat(diamond, otherId);
+    await sendText(diamond, dm);
+    await openDirectChat(other, diamondId);
+    await expectMessage(other, dm);
+    if (tree === "desktop") {
+        const row = page.getByRole("button", { name: new RegExp(`^${diamond.username} `) });
+        await expect(row.getByRole("button", { name: badge, exact: true })).toBeVisible();
+    } else {
+        // the header's, then the row's, where a tap on the badge opens the chat as the row does
+        await expect(
+            page.getByRole("button", { name: "Contact details" }).getByRole("img", { name: badge }),
+        ).toBeVisible();
+        await page.goto("/");
+        await page.getByRole("img", { name: badge }).click();
+        await expect(page).toHaveURL(new RegExp(diamondId));
+        await expectMessage(other, dm);
+    }
+});

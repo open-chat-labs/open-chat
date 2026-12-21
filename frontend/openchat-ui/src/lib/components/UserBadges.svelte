@@ -18,9 +18,11 @@
     size?: 'xs' | 'sm' | 'md';
     /** The current user's own badges (marks the discs, `data-ub-mine`, for the year celebration to find). */
     mine?: boolean;
+    /** Medallions open their popovers. Off where the whole row or header is the tap target (native): they're plain marks. */
+    popovers?: boolean;
   }
 
-  let { diamond = '', streak = 0, chit = 0, variant = 'medallions', size = 'sm', mine = false }: Props = $props();
+  let { diamond = '', streak = 0, chit = 0, variant = 'medallions', size = 'sm', mine = false, popovers = true }: Props = $props();
   const t = useT();
   const i18n = getI18n();
   // a badge's copy: days with the host locale's digit grouping ("1,204-day streak"); years stay a number for the plural
@@ -37,6 +39,11 @@
   let below = $state(false);
   let x = $state(0);
   let y = $state(0);
+  let root = $state<HTMLElement>();
+
+  // half the popover's width, and its gap from the window's edges
+  const HALF = 118;
+  const EDGE = 8;
 
   function origin(el: HTMLElement) {
     for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
@@ -52,8 +59,11 @@
   function show(i: number, el: HTMLElement, pin: boolean) {
     const r = el.getBoundingClientRect();
     const o = origin(el);
-    below = (r.top - o.top) / o.k < 150;
-    x = (r.left + r.width / 2 - o.left) / o.k;
+    // under the badge near the top of the window
+    below = r.top / o.k < 150;
+    // kept on screen: a sender's badges sit near the edge of a phone
+    const centre = Math.max(EDGE + HALF * o.k, Math.min(r.left + r.width / 2, window.innerWidth - EDGE - HALF * o.k));
+    x = (centre - o.left) / o.k;
     y = ((below ? r.bottom : r.top) - o.top) / o.k + (below ? 10 : -10);
     open = i;
     pinned = pin;
@@ -61,6 +71,20 @@
   function hide() {
     open = -1;
     pinned = false;
+  }
+
+  // while it's open: a press anywhere but on the badges closes it (a touch may send no blur), as does a scroll, which it
+  // wouldn't follow
+  function dismissable() {
+    const press = (e: PointerEvent) => {
+      if (!root?.contains(e.target as Node)) hide();
+    };
+    window.addEventListener('pointerdown', press, true);
+    window.addEventListener('scroll', hide, true);
+    return () => {
+      window.removeEventListener('pointerdown', press, true);
+      window.removeEventListener('scroll', hide, true);
+    };
   }
 
   // the disc: its tint on an opaque base so overlapping discs don't show through; a year's ring drawn inside the edge
@@ -98,9 +122,19 @@
   const popped = $derived(medallions && open >= 0 && open < list.length ? list[open] : null);
 </script>
 
+{#snippet face(b: UserBadge, i: number)}
+  <span data-ub-disc={b.kind} class="disc" class:holo={b.shimmer} style={discStyle(b, i)}>
+    <span class="glyph" class:holo={b.shimmer} style={glyph(b, Math.round(disc * 0.68))}></span>
+  </span>
+{/snippet}
+
 {#if list.length}
-  <span class="user-badges" class:chips={!medallions} class:md={size === 'md'} class:xs={size === 'xs'} data-ub-mine={mine ? 'true' : undefined}>
-    {#if medallions}
+  <span bind:this={root} class="user-badges" class:chips={!medallions} class:md={size === 'md'} class:xs={size === 'xs'} data-ub-mine={mine ? 'true' : undefined}>
+    {#if medallions && !popovers}
+      {#each list as b, i (b.kind)}
+        <span class="medallion still" role="img" aria-label={tc(b.label)}>{@render face(b, i)}</span>
+      {/each}
+    {:else if medallions}
       {#each list as b, i (b.kind)}
         <span
           class="medallion"
@@ -118,9 +152,7 @@
           }}
           onkeydown={(e) => { if (e.key === 'Escape') hide(); }}
         >
-          <span data-ub-disc={b.kind} class="disc" class:holo={b.shimmer} style={discStyle(b, i)}>
-            <span class="glyph" class:holo={b.shimmer} style={glyph(b, Math.round(disc * 0.68))}></span>
-          </span>
+          {@render face(b, i)}
         </span>
       {/each}
     {:else}
@@ -138,7 +170,8 @@
 {/if}
 
 {#if popped}
-  <div class="popover" class:below role="tooltip" style="left:{x}px;top:{y}px">
+  <!-- data-oc-popover-open brings its MessageGroup over the messages next to it -->
+  <div class="popover" class:below role="tooltip" data-oc-popover-open {@attach dismissable} style="left:{x}px;top:{y}px">
     <span class="pop-head">
       <span class="pop-tile" class:holo={popped.shimmer} style="background:{popped.soft};background-size:{popped.shimmer ? '300% 100%' : 'auto'};box-shadow:{badgeHairline(popped)}">
         <span class="glyph" class:holo={popped.shimmer} style={glyph(popped, 19)}></span>
@@ -180,6 +213,10 @@
     outline: none;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+
+    &.still {
+      cursor: inherit;
+    }
 
     &:hover,
     &:focus {

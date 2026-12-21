@@ -63,6 +63,8 @@
     userBadges?: BadgeData | null;
     /** They're the current user's own badges (the year celebration finds and pops them). */
     userBadgesMine?: boolean;
+    /** Their badges open popovers. Off on native, where a tap anywhere on the row opens the chat. */
+    userBadgesPopovers?: boolean;
   }
 
   let {
@@ -92,6 +94,7 @@
     onClick,
     userBadges = null,
     userBadgesMine = false,
+    userBadgesPopovers = true,
   }: Props = $props();
   const t = useT();
 
@@ -243,7 +246,7 @@
           <span class="verified"></span>
         {/if}
         {#if userBadges && kind === 'user' && !titleLoading}
-          <span class="user-badges"><UserBadges {...userBadges} size="xs" mine={userBadgesMine} /></span>
+          <span class="user-badges"><UserBadges {...userBadges} size="xs" mine={userBadgesMine} popovers={userBadgesPopovers} /></span>
         {/if}
         {#if suspended && kind === 'user' && !titleLoading}
           <!-- TODO(design): the Suspended tag and the avatar's mark aren't in the design export -->

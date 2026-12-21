@@ -35,6 +35,7 @@
     import { dmDisappearingAllowed } from "@src/logic/chats/chatDisappearing.svelte";
     import { chatMenuActions } from "@src/logic/chats/chatMenu";
     import { senderColor } from "@src/logic/conversation/messageRow";
+    import { badgeData, badgeKeeper } from "@src/logic/profile/userBadges";
     import { ProfileCardData } from "@src/logic/profile/profileCardData.svelte";
     import { disableChit } from "@src/stores/settings";
     import { navigate } from "@src/utils/navigation";
@@ -90,6 +91,11 @@
         ),
     );
     const coverSearch = $derived(searchOnCover(tiles));
+
+    // their Diamond, streak and CHIT badges, as the users store has them, the same object while
+    // they're the same
+    const keepBadges = badgeKeeper();
+    const badges = $derived(keepBadges(userId, badgeData(them ?? card.user, $disableChit)));
 
     // ---- About
 
@@ -228,6 +234,7 @@
     <DetailsHead
         {title}
         sub={them?.username ? `@${them.username}` : ""}
+        {badges}
         {coverUrl}
         photoUrl={ownUserAvatarUrl(them)}
         color={senderColor(userId)}

@@ -19,6 +19,8 @@
     sub?: string;
     /** Resource key (or literal text): a pill right after the title (a token page's price), as PageHeader's. */
     titleTag?: string;
+    /** Marks right after the title (a person's badges); plain ones, as the title is a button with onTitleClick. */
+    titleMarks?: Snippet;
     /** md: a pushed page's 17px title. lg: a tab root's 21px title, without back. */
     size?: 'md' | 'lg';
     /** The avatar before the name (the conversation's header): an Avatar or TokenAvatar, about 36px. */
@@ -43,7 +45,7 @@
   }
 
   let {
-    title, titleLoading = false, sub = '', titleTag, size = 'md', avatar, onBack, backLabel = 'ui.common.back', onTitleClick, titleLabel = '', actions = [],
+    title, titleLoading = false, sub = '', titleTag, titleMarks, size = 'md', avatar, onBack, backLabel = 'ui.common.back', onTitleClick, titleLabel = '', actions = [],
     onMore, moreLabel = 'ui.common.moreOptions', divider = false, children,
   }: Props = $props();
   const t = useT();
@@ -54,8 +56,8 @@
 {#snippet heading()}
   {#if avatar}{@render avatar()}{/if}
   <span class="text">
-    {#if titleLoading}<SkeletonText />{:else if titleTag}<span class="title-line"
-        ><span class="title">{t(title)}</span><span class="tag">{t(titleTag)}</span></span
+    {#if titleLoading}<SkeletonText />{:else if titleTag || titleMarks}<span class="title-line"
+        ><span class="title">{t(title)}</span>{#if titleTag}<span class="tag">{t(titleTag)}</span>{/if}{@render titleMarks?.()}</span
       >{:else}<span class="title">{t(title)}</span>{/if}
     {#if sub}<span class="sub">{t(sub)}</span>{/if}
   </span>
@@ -218,7 +220,7 @@
     }
   }
 
-  // the title with its pill (a token's price), the pill never shrinking
+  // the title with its pill (a token's price) or marks, which never shrink
   .title-line {
     display: flex;
     align-items: center;

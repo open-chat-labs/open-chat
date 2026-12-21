@@ -2,10 +2,12 @@
      with back, favourite and the kebab (a DM's) or Edit (a group's, for those who may edit it) as
      solid round buttons (the kebab only with something in it; Search before favourite where it's
      the only tile, a bot's DM); the 88px avatar with its 4px cut-out ring, overlapping the cover; the name and the line
-     under it. The cover is their profile's background where they have one, else the accent's
+     under it, and a person's badges, spelled out. The cover is their profile's background where they have one, else the accent's
      gradient (as the You tab's); the avatar their photo, else the chat's swatch (the header's). -->
 <script lang="ts">
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
+    import UserBadges from "@openchat/ui/src/lib/components/UserBadges.svelte";
+    import type { BadgeData } from "@openchat/ui/src/lib/userBadges";
     import type { SenderColor } from "@src/logic/conversation/messageRow";
     import { _ } from "svelte-i18n";
 
@@ -13,6 +15,8 @@
         title: string;
         /** The line under the name: an @username, "Private · 48 members". */
         sub: string;
+        /** A person's badges, under that; none without it. */
+        badges?: BadgeData | null;
         /** A lock before the line (a private group's or channel's). */
         locked?: boolean;
         coverUrl: string | undefined;
@@ -40,6 +44,7 @@
     let {
         title,
         sub,
+        badges = null,
         locked = false,
         coverUrl,
         photoUrl,
@@ -127,6 +132,7 @@
     </span>
     <span class="name">{title}</span>
     {#if sub}<span class="sub">{#if locked}<span class="lock" aria-hidden="true"></span>{/if}{sub}</span>{/if}
+    {#if badges}<span class="badges"><UserBadges {...badges} variant="chips" size="md" /></span>{/if}
 </div>
 
 <style lang="scss">
@@ -277,6 +283,16 @@
         font: var(--weight-medium) text-size(13.5px) / 1.3 var(--font-sans);
         color: var(--ink-4);
         overflow-wrap: anywhere;
+    }
+
+    // on narrow phones or in long languages the chips wrap
+    .badges {
+        display: flex;
+
+        :global(.user-badges) {
+            flex: 0 1 auto;
+            flex-wrap: wrap;
+        }
     }
 
     // a private chat's lock, before "Private"

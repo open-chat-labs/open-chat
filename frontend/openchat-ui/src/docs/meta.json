@@ -2953,6 +2953,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": "They're the current user's own badges (the year celebration finds and pops them)."
+      },
+      {
+        "name": "userBadgesPopovers",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "Their badges open popovers. Off on native, where a tap anywhere on the row opens the chat."
       }
     ],
     "group": "library"
@@ -8187,6 +8198,17 @@
         "required": false,
         "componentDefault": "false",
         "doc": "The current user's own badges (for the year celebration to find)."
+      },
+      {
+        "name": "popovers",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "Medallions open their popovers. Off where the whole row or header is the tap target (native): they're plain marks."
       }
     ]
   },
@@ -27537,6 +27559,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "Resource key (or literal text): a pill right after the title (a token page's price), as PageHeader's."
+      },
+      {
+        "name": "titleMarks",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Marks right after the title (a person's badges); plain ones, as the title is a button with onTitleClick."
       },
       {
         "name": "size",
