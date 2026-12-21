@@ -55,6 +55,10 @@ describe("a community's mutes", () => {
             sameMutes(before, mutesByCommunity([channel("c1", true), channel("c2", false, true)])),
         ).toBe(true);
         expect(sameMutes(before, after)).toBe(false);
+        // @everyone alone: the rail's menu has to flip for it too
+        expect(
+            sameMutes(before, mutesByCommunity([channel("c1", true), channel("c2", false, false)])),
+        ).toBe(false);
     });
 
     // #11225 invariant 2: Mute and Unmute @everyone ask for @everyone only, each way, never a
