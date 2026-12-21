@@ -70,6 +70,20 @@ export function useOverlay(
 }
 
 /**
+ * As `useOverlay`, for a prompt that can't be dismissed (the terms to accept, #11196): while
+ * `isOpen()` every back (Android's, a browser's, iOS's edge swipe) is used up on it and closes
+ * nothing, neither the prompt nor what's under it.
+ */
+export function useBlockingOverlay(overlays: Overlays, isOpen: () => boolean): void {
+    useOverlay(
+        overlays,
+        isOpen,
+        () => {},
+        () => true,
+    );
+}
+
+/**
  * As `useOverlay`, for a sheet in a part of the screen that can go while it's open (the composer,
  * when the chat is blocked): it closes as that part goes, so it can't take a back press unseen, nor
  * come back with that part.
