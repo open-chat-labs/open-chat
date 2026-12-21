@@ -558,6 +558,47 @@ test(
     },
 );
 
+// #11262 invariant 1, for a member, who can't edit the community and so gets its About page, with
+// the switch (that a failed unmute rejects, which rolls the switch back, is muteAll.spec's)
+test(
+    "a community's member mutes and unmutes all its channels from its About page",
+    { tag: "@desktop-only" },
+    async ({ users, pair }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { b } = pair;
+        const { page } = b;
+        const name = unique("about mute");
+        const communityId = await createCommunity(owner, name);
+        await joinCommunity(b, communityId, name);
+        const dialog = page.getByRole("dialog");
+        const button = (label: string) => dialog.getByRole("button", { name: label, exact: true });
+        // presses the switch, and waits for the community to have taken it
+        const press = async (label: string) => {
+            const taken = page.waitForResponse((r) =>
+                Boolean(r.request().postDataBuffer()?.includes("toggle_mute_notifications")),
+            );
+            await button(label).click();
+            await taken;
+        };
+
+        await page.getByRole("button", { name: "More options" }).first().click();
+        await page.getByRole("menuitem", { name: "Members", exact: true }).click();
+        await button("About").click();
+        await press("Mute");
+        await expect(button("Muted")).toBeVisible();
+        await press("Muted");
+        await expect(button("Mute")).toBeVisible();
+
+        // the server's, once the page loads again: its menu offers the mute, not its undoing
+        await expect(async () => {
+            await openCommunityMenu(b, communityId);
+            await expect(
+                page.getByRole("menuitem", { name: "Mute all channels", exact: true }),
+            ).toBeVisible({ timeout: 5_000 });
+        }).toPass({ timeout: 60_000 });
+    },
+);
+
 // The web's chat list (ChatListPanel, which lists DMs and groups too) renders 30 at first, and more
 // as its end comes near. Channels are the cheapest chats to make that many of.
 test(

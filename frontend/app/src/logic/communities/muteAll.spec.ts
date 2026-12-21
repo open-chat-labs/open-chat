@@ -7,6 +7,7 @@ import {
     muteAll,
     mutesByCommunity,
     sameMutes,
+    switchMuteAll,
 } from "./muteAll";
 
 const channel = (communityId: string, muted: boolean, everyoneMuted = false) =>
@@ -78,5 +79,27 @@ describe("a community's mutes", () => {
             [id, true, true],
             [id, true, false],
         ]);
+    });
+
+    // #11262 invariants 1 and 2: a community's mute switch turned off asks the client to unmute
+    // every channel, and a change that didn't go through rejects, which rolls the switch back
+    test("a mute switch turned off unmutes every channel, and rejects when it fails", async () => {
+        const calls: unknown[][] = [];
+        let done = true;
+        const client = {
+            muteAllChannels: async (...args: unknown[]) => {
+                calls.push(args);
+                return done;
+            },
+        };
+        const id: CommunityIdentifier = { kind: "community", communityId: "c1" };
+        await switchMuteAll(client, id, true);
+        await switchMuteAll(client, id, false);
+        expect(calls).toEqual([
+            [id, false, true],
+            [id, false, false],
+        ]);
+        done = false;
+        await expect(switchMuteAll(client, id, false)).rejects.toThrow();
     });
 });
