@@ -277,9 +277,9 @@ export const rows = [
         capability:
             "A public chat or community's page has its own canonical link, description and share-preview tags",
         legacy: [
-            "components/Head.svelte:39",
-            "components/Head.svelte:104",
-            "components_mobile/Head.svelte:100",
+            "components/Head.svelte:37",
+            "components/Head.svelte:84",
+            "components_mobile/Head.svelte:83",
         ],
         desktop: { missing: "#11239" },
         mobile: { missing: "#11218" },
@@ -287,7 +287,7 @@ export const rows = [
     {
         id: "app-input-zoom",
         capability: "On iOS, giving a field the focus doesn't zoom the page",
-        legacy: ["components/Head.svelte:82", "components_mobile/Head.svelte:80"],
+        legacy: ["components/Head.svelte:62", "components_mobile/Head.svelte:63"],
         desktop: { missing: "#11239" },
         mobile: { untested: "built: native/viewport.ts (maximum-scale=1 on iOS)" },
     },
