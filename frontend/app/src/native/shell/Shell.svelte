@@ -651,7 +651,8 @@
     // ---- iOS's edge swipe back (native design notes §2; edgeSwipe.ts): a touch drag from the
     // window's inline start edge drags the top pushed screen off over the one under it, the push
     // motion following the finger (edgeBackTransforms), and goes Back if let go far enough or
-    // flicked; otherwise it springs back. Only in the iOS app: Android has its system back, and a
+    // flicked; otherwise it springs back. With something open over that screen (a sheet, a photo
+    // full screen) the swipe closes it instead and the screen stays. Only in the iOS app: Android has its system back, and a
     // browser its own edge swipe. With reduced motion nothing moves, and letting go still goes back.
 
     const EDGE_BACK = tauriApp() === "ios";
@@ -663,6 +664,8 @@
         width: number;
         axis: SwipeAxis;
         samples: DragSample[];
+        // something was open over the screen: the swipe closes that, and the screen doesn't move
+        overlayOpen: boolean;
     };
     let edgeGesture: EdgeGesture | undefined;
     // the top screen's (`key`) drag, `progress` of the way back; `settleMs` while it finishes or
@@ -698,6 +701,7 @@
             width: stage.width,
             axis: "undecided",
             samples: [{ t: e.timeStamp, y: e.clientX }],
+            overlayOpen: overlays.any,
         };
     }
 
@@ -716,7 +720,7 @@
         if (g.axis !== "sideways") return;
         // the samples' y is the pointer's x: releaseVelocity reads one axis
         g.samples.push({ t: e.timeStamp, y: e.clientX });
-        if (!reducedMotion()) {
+        if (!reducedMotion() && !g.overlayOpen) {
             edgeDrag = { key: g.key, progress: backProgress(dx, g.width, rtl()), settleMs: 0 };
         }
     }
@@ -735,12 +739,16 @@
                 width: g.width,
                 velocity: releaseVelocity(g.samples, e.timeStamp),
                 rtl: rtl(),
+                overlayOpen: g.overlayOpen,
             },
             edgeDrag?.progress,
         );
         clearTimeout(edgeTimer);
         switch (release.kind) {
             case "stay":
+                return;
+            case "close_overlay":
+                overlays.closeTop();
                 return;
             case "back_now":
                 back();
