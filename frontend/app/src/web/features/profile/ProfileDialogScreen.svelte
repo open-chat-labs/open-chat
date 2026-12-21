@@ -98,6 +98,7 @@
     import { saveCommunityName } from "@src/logic/profile/communityName";
     import { profileAvatarUrl } from "@src/logic/profile/profileAvatar";
     import { notificationSwitch, setNotifications } from "@src/logic/profile/notifications";
+    import { ownAccountAccess } from "@src/logic/profile/ownAccountAccess";
     import { achievementsCount } from "@src/logic/chit/achievements";
     import { loadExternalAchievements, type Loaded } from "@src/logic/chit/externalAchievements";
     // what the dialog's sign-in steps reject with to cancel quietly
@@ -178,7 +179,10 @@
     const user = $derived($allUsersStore.get(userId) ?? client.nullUser("unknown"));
     const profile = $derived($currentUserProfileStore);
 
-    const readOnly = $derived($suspendedUserStore || $anonUserStore);
+    // a suspended user can't change the profile, but can still link a way to sign in and delete
+    // the account, as logic/profile/ownAccountAccess decides
+    const access = $derived(ownAccountAccess($anonUserStore, $suspendedUserStore));
+    const readOnly = $derived(!access.editProfile);
     // username, display name and bio (app/src/logic/profile), saved as the client keeps them
     const form = new ProfileForm(
         client,
@@ -832,13 +836,13 @@
     onCoverEdit={readOnly ? undefined : editCover}
     onSectionChange={sectionShown}
     {signinMethods}
-    onLinkMethod={readOnly ? undefined : linkMethod}
-    onLinkEmail={readOnly ? undefined : linkEmail}
+    onLinkMethod={access.manageAccount ? linkMethod : undefined}
+    onLinkEmail={access.manageAccount ? linkEmail : undefined}
     emailToLink={emailToConfirm}
     oneSigninMethod={hasOneSignInMethod(linked)}
     onUnlinkMethod={unlinkMethod}
     onRequestLinkCode={client.accountLinkingCodeEnabled() ? requestLinkCode : undefined}
-    onDeleteAccount={readOnly ? undefined : deleteAccountAfterSignIn}>
+    onDeleteAccount={access.manageAccount ? deleteAccountAfterSignIn : undefined}>
     {#snippet qrCode(link: string)}
         <InviteQrCode {link} />
     {/snippet}

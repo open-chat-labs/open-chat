@@ -462,7 +462,8 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:640",
             "components/home/profile/UserProfile.svelte:381",
         ],
-        desktop: { missing: "#11229" },
+        desktop:
+            "a suspended user can still link a passkey and delete their account from the profile",
         mobile: {
             untested:
                 "built: native/features/you/DeleteAccountScreen.svelte and settings/AccountPage.svelte (no suspension check)",
