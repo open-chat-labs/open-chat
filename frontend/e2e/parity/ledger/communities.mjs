@@ -13,8 +13,7 @@ const CREATE_CHANNEL =
     "a channel made in the app's dialog opens once, and pressing Create again makes no second one";
 const CREATE_PHONE =
     "a community made on a phone has the channels named and the rules set, and reaches the person invited";
-const LANGUAGE =
-    "a community's language changed in Manage is still changed after a reload @desktop-only";
+const LANGUAGE = "a community's language changed in Manage is still changed after a reload";
 const MUTE_ALL =
     "a community's owner mutes and unmutes all its channels, and @everyone in them, from its menu";
 
