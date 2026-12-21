@@ -21,8 +21,8 @@ describe('pinchView', () => {
     // two fingers 100px apart at 1x, the hand since moved 40px to the right
     const at = (apart: number): View =>
       pinchView({ x: 0, y: 0, z: 1 }, [{ x: -50, y: 0 }, { x: 50, y: 0 }], [{ x: 40 - apart / 2, y: 0 }, { x: 40 + apart / 2, y: 0 }], 4);
-    expect(Math.abs(at(101).x - at(100).x)).toBeLessThan(1);
-    expect(Math.abs(at(100).x - at(99).x)).toBeLessThan(1);
+    // a pixel of spread at a time, from pinched in past 1x to well past where the image counts as zoomed
+    for (let apart = 98; apart < 106; apart++) expect(Math.abs(at(apart + 1).x - at(apart).x)).toBeLessThan(1);
   });
 });
 
