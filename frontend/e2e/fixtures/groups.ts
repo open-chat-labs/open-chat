@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 import { openGroup } from "./routes";
 import type { User } from "./users";
 
@@ -129,6 +129,19 @@ export async function groupOfTwo(
     await member.page.getByRole("button", { name: /^Join/ }).first().click();
     await expect(member.page.getByRole("textbox", { name: /message/i })).toBeVisible();
     return groupId;
+}
+
+/** Opens the open group's members list and gives `username`'s row in it. */
+export async function groupMemberRow(user: User, username: string): Promise<Locator> {
+    await openGroupDetails(user);
+    if (user.tree === "desktop") {
+        const manage = user.page.getByRole("dialog");
+        await manage.getByRole("button", { name: "Members" }).click();
+        // the row holds its own ⋯ button, so the row itself is the first
+        return manage.getByRole("button", { name: new RegExp(username) }).first();
+    }
+    await user.page.getByRole("button", { name: /^Members/ }).click();
+    return user.page.getByRole("button", { name: new RegExp(`@${username}$`) });
 }
 
 /** Opens the open group's details: desktop's Manage dialog, a phone's details screen. */
