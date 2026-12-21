@@ -133,7 +133,8 @@ test("a payment that recurs says how often before it's paid, on a gate that take
             "Recurring payment: you pay again every 30 days to stay a member.",
         ),
     ).toBeVisible();
-    await expect(joinAction(joiner, name)).toHaveText(/^Pay .*and join$/);
+    // by its name, not its text: a phone's button has an icon, and a space before its label
+    await expect(joinAction(joiner, name)).toHaveAccessibleName(/^Pay .*and join$/);
     // #11205 invariant 2: a phone's sheet gives the gate's own period too (desktop's lead is #11265's)
     if (joiner.tree === "mobile") {
         await expect(

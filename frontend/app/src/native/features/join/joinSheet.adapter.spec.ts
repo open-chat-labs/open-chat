@@ -295,6 +295,15 @@ describe("a gate that expires (#11205)", () => {
             key: "access.recurringPayment.day",
             params: { count: 30 },
         });
+        // two payments through one gate recur as one does
+        const payBoth: AccessGate = {
+            kind: "composite_gate",
+            operator: "and",
+            gates: [pay(300_000_000n), pay(200_000_000n, chat)],
+        };
+        const two = sheet(payBoth, rich);
+        expect(two.payments).toHaveLength(2);
+        expect(sheetCopy(expiring(payBoth, 30 * 24), two.payments, false).recurring).toBeDefined();
         // a Diamond member pays nothing, so nothing recurs for them
         const member = sheet(payOrDiamond, rich, true);
         expect(member.payments).toEqual([]);
