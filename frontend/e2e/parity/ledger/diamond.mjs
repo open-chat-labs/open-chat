@@ -50,10 +50,10 @@ export const rows = [
         id: "diamond-buy",
         capability: "Buy one month, three months, a year or lifetime of Diamond",
         legacy: [
-            "components/home/upgrade/Payment.svelte:72",
-            "components/home/upgrade/Payment.svelte:123",
+            "components/home/upgrade/Payment.svelte:75",
+            "components/home/upgrade/Payment.svelte:126",
             "components_mobile/home/upgrade/Payment.svelte:93",
-            "components_mobile/home/upgrade/Payment.svelte:177",
+            "components_mobile/home/upgrade/Payment.svelte:180",
         ],
         desktop: BUY,
         mobile: { missing: "#10994" },
@@ -63,7 +63,7 @@ export const rows = [
         capability: "Pay in CHAT or ICP at the backend's price in each",
         legacy: [
             "components/home/upgrade/Upgrade.svelte:77",
-            "components_mobile/home/upgrade/Payment.svelte:512",
+            "components_mobile/home/upgrade/Payment.svelte:515",
         ],
         desktop: { untested: "not yet (the local replica has a test CHAT ledger)" },
         mobile: { missing: "#10994" },
@@ -73,7 +73,7 @@ export const rows = [
         capability: "Have a timed membership renew itself, or not; lifetime never renews",
         legacy: [
             "components/home/upgrade/Payment.svelte:236",
-            "components_mobile/home/upgrade/Payment.svelte:318",
+            "components_mobile/home/upgrade/Payment.svelte:321",
         ],
         desktop: NOT_YET,
         mobile: { missing: "#10994" },
@@ -83,7 +83,7 @@ export const rows = [
         capability: "Extend a running membership from its end date, the new end shown first",
         legacy: [
             "components/home/profile/UserProfile.svelte:548",
-            "components/home/upgrade/Payment.svelte:199",
+            "components/home/upgrade/Payment.svelte:202",
             "components_mobile/home/upgrade/Upgrade.svelte:110",
         ],
         desktop: NEEDS_TIMED,
@@ -93,8 +93,8 @@ export const rows = [
         id: "diamond-to-lifetime",
         capability: "Upgrade a running membership to lifetime",
         legacy: [
-            "components/home/upgrade/Payment.svelte:90",
-            "components_mobile/home/upgrade/Payment.svelte:237",
+            "components/home/upgrade/Payment.svelte:93",
+            "components_mobile/home/upgrade/Payment.svelte:240",
         ],
         desktop: NEEDS_TIMED,
         mobile: { missing: "#10994" },
@@ -104,10 +104,10 @@ export const rows = [
         capability:
             "A plan the balance can't pay (with the approval fee) can't be bought; it says how to top up, with Refresh",
         legacy: [
-            "components/home/upgrade/Payment.svelte:181",
-            "components/home/upgrade/Payment.svelte:253",
-            "components_mobile/home/upgrade/Payment.svelte:206",
-            "components_mobile/home/upgrade/Payment.svelte:517",
+            "components/home/upgrade/Payment.svelte:184",
+            "components/home/upgrade/Payment.svelte:256",
+            "components_mobile/home/upgrade/Payment.svelte:209",
+            "components_mobile/home/upgrade/Payment.svelte:520",
         ],
         desktop: NOT_YET,
         mobile: { missing: "#10994" },
@@ -124,7 +124,7 @@ export const rows = [
         capability: "Pay for Diamond from an external wallet, approved in it first",
         legacy: [
             "components/home/upgrade/Upgrade.svelte:86",
-            "components_mobile/home/upgrade/Payment.svelte:351",
+            "components_mobile/home/upgrade/Payment.svelte:354",
         ],
         desktop: { missing: "#10978" },
         mobile: { missing: "#10994" },
@@ -172,7 +172,7 @@ export const rows = [
             "Diamond bought from a lifetime Diamond gate offers the lifetime plan only, with no auto-renew",
         legacy: [
             "components/home/access/DiamondGateEvaluator.svelte:83",
-            "components/home/upgrade/Payment.svelte:72",
+            "components/home/upgrade/Payment.svelte:75",
             "components/home/upgrade/Payment.svelte:236",
             "components_mobile/home/access/DiamondGateEvaluator.svelte:13",
             "components_mobile/home/upgrade/Payment.svelte:93",
