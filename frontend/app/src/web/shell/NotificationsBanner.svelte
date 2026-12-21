@@ -4,9 +4,17 @@
      that. The rule and both answers are logic/profile/notifications', the profile switch's too. -->
 <script lang="ts">
     import Banner from "@openchat/ui/src/lib/components/Banner.svelte";
-    import { askForNotificationPermission, notificationStatus, setSoftDisabled } from "@client";
+    import {
+        askForNotificationPermission,
+        notificationStatus,
+        setSoftDisabled,
+        type OpenChat,
+    } from "@client";
     import { offersNotifications, setNotifications } from "@src/logic/profile/notifications";
+    import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
+
+    const client = getContext<OpenChat>("client");
 
     function answer(on: boolean) {
         void setNotifications(on, $notificationStatus, {
@@ -16,7 +24,7 @@
     }
 </script>
 
-{#if offersNotifications($notificationStatus)}
+{#if offersNotifications($notificationStatus, client.isNativeApp())}
     <!-- TODO(design): no design for it; the library's Banner floating at the top of the window,
          over the app but under its dialogs, as LayoutSwitchBanner is -->
     <div class="notifications" role="status">

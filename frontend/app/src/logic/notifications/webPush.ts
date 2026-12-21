@@ -4,6 +4,8 @@
 // takes a clicked notification's tab to its chat, and says when a push arrives. The old trees start
 // it from Home.svelte.
 //
+// Only for someone signed in, once their chats are in. A guest gets none of it.
+//
 // Never in the apps: their notifications are the phone's own (FCM and APNs, through
 // setupNativeApp), and they must not register the web service worker.
 
@@ -17,13 +19,21 @@ type PushClient = Pick<
 // initialiseNotifications adds listeners it never takes away, so each client is started once
 const started = new WeakSet<PushClient>();
 
+/** Where the session has got to: whether the chats are in, and whether it's a guest's. */
+export type PushSession = { chatsIn: boolean; guest: boolean };
+
 /**
- * Starts web push for a browser, once per client, and from then on clears the open chat's
- * notifications when the window gets the focus back (the old trees' CurrentChat does that).
- * `openChat` is the chat that's open now, if any.
+ * Starts web push for a browser whose user is signed in and has their chats, once per client, and
+ * from then on clears the open chat's notifications when the window gets the focus back (the old
+ * trees' CurrentChat does that). Call it again whenever `session` changes: it does nothing until
+ * the session is ready. `openChat` is the chat that's open now, if any.
  */
-export function startWebPush(client: PushClient, openChat: () => ChatIdentifier | undefined): void {
-    if (client.isNativeApp() || started.has(client)) return;
+export function startWebPush(
+    client: PushClient,
+    { chatsIn, guest }: PushSession,
+    openChat: () => ChatIdentifier | undefined,
+): void {
+    if (!chatsIn || guest || client.isNativeApp() || started.has(client)) return;
     started.add(client);
     quietly(client.initialiseNotifications());
     window.addEventListener("focus", () => {

@@ -15,7 +15,7 @@
     $inspect(`PUSH STATUS: ${$notificationStatus}`);
 </script>
 
-{#if offersNotifications($notificationStatus)}
+{#if offersNotifications($notificationStatus, client.isNativeApp())}
     <Overlay dismissible>
         <ModalContent>
             {#snippet header()}

@@ -101,9 +101,8 @@
     // This browser's web push and service worker (logic/notifications/webPush), once someone is
     // signed in and the chats are in, as the old trees' Home starts theirs. Never in the apps.
     $effect(() => {
-        if ($chatsInitialisedStore && !$anonUserStore) {
-            untrack(() => startWebPush(client, () => selectedChatIdStore.value));
-        }
+        const session = { chatsIn: $chatsInitialisedStore, guest: $anonUserStore };
+        untrack(() => startWebPush(client, session, () => selectedChatIdStore.value));
     });
 
     $effect(() => {

@@ -43,13 +43,15 @@ describe("the notifications switch", () => {
     });
 
     /** #11203 invariant 2: a browser that has never been asked is asked, and one that said no,
-     * to the app or to the browser, isn't asked again. */
+     * to the app or to the browser, isn't asked again. Invariant 3: the native apps never offer
+     * the browser's notifications, even if their WebView says it could ask. */
     test("are offered only to a browser that has never been asked", () => {
-        expect(offersNotifications("prompt")).toBe(true);
-        expect(offersNotifications("soft-denied")).toBe(false);
-        expect(offersNotifications("hard-denied")).toBe(false);
-        expect(offersNotifications("granted")).toBe(false);
-        expect(offersNotifications("unsupported")).toBe(false);
-        expect(offersNotifications("pending-init")).toBe(false);
+        expect(offersNotifications("prompt", false)).toBe(true);
+        expect(offersNotifications("soft-denied", false)).toBe(false);
+        expect(offersNotifications("hard-denied", false)).toBe(false);
+        expect(offersNotifications("granted", false)).toBe(false);
+        expect(offersNotifications("unsupported", false)).toBe(false);
+        expect(offersNotifications("pending-init", false)).toBe(false);
+        expect(offersNotifications("prompt", true)).toBe(false);
     });
 });

@@ -249,8 +249,8 @@ export const rows = [
         capability:
             "A browser new to OpenChat gets the service worker, which caches the app's assets and its page",
         legacy: ["components/home/Home.svelte:277", "components_mobile/home/Home.svelte:176"],
-        desktop: { untested: "built: logic/notifications/webPush.ts" },
-        mobile: { untested: "built: logic/notifications/webPush.ts" },
+        desktop: "a signed-in browser registers the service worker",
+        mobile: "a signed-in browser registers the service worker",
     },
     {
         id: "app-push-clear-on-focus",

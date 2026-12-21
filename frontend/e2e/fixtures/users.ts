@@ -57,17 +57,9 @@ export function treeOf(info: ProjectInfo): Tree {
 
 // the project's device, for a context the test makes itself
 export function contextOptions(info: ProjectInfo): BrowserContextOptions {
-    const { baseURL, viewport, isMobile, hasTouch, userAgent, deviceScaleFactor, serviceWorkers } =
+    const { baseURL, viewport, isMobile, hasTouch, userAgent, deviceScaleFactor } =
         info.project.use;
-    return {
-        baseURL,
-        viewport,
-        isMobile,
-        hasTouch,
-        userAgent,
-        deviceScaleFactor,
-        serviceWorkers,
-    };
+    return { baseURL, viewport, isMobile, hasTouch, userAgent, deviceScaleFactor };
 }
 
 export async function newUser(

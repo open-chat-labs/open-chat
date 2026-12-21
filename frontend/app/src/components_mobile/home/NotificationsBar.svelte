@@ -13,7 +13,7 @@
     $inspect(`PUSH STATUS: ${$notificationStatus}`);
 </script>
 
-{#if offersNotifications($notificationStatus)}
+{#if offersNotifications($notificationStatus, client.isNativeApp())}
     <Sheet onDismiss={() => client.setSoftDisabled(true)}>
         <Container height={"hug"} padding={"xl"} gap={"xl"} direction={"vertical"}>
             <Container gap={"lg"} padding={"md"} direction={"vertical"}>
