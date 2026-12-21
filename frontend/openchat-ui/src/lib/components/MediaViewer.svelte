@@ -1,7 +1,7 @@
 <!-- A photo, video or GIF full screen (ported by hand from lib/MediaViewer.dc.html, #10804). Header: the sender's
      avatar, name and time; Download, Reply, Forward, Close. Several items: ‹ › and ←/→ (not while zoomed), dots and
      "2 / 5". Under the media: the caption, the quick reactions (the reader's most used, topped up to six) with the
-     full EmojiPicker above the viewer, and the zoom pill (− % +). Zoom 1×–4× (wheel, double click, pinch, + − 0 keys);
+     full EmojiPicker above the viewer, and the zoom pill (− % +). Zoom 1×–4× (wheel, double click, pinch toward the fingers (lib/imageGesture), + − 0 keys);
      pan only on an axis that overflows, with a rubber-band edge and a fling. The bar fades after 3s idle and comes
      back on pointer movement. Esc closes the picker, then the viewer. Fits its container (container query units).
      `touch` (native): no arrows or zoom pill; drag between items (past ~22% or a flick slides the next in), a tap
@@ -15,6 +15,7 @@
   import { flushSync, onMount } from 'svelte';
   import { useT } from '../i18n';
   import { modal } from '../behaviours/modal';
+  import { ImageFingers, panSpan, type Point, type View } from '../imageGesture';
   import type { AVATAR_GRADIENTS } from '../avatarGradients';
   import type { MediaViewerItem } from '../types';
   import Avatar from './Avatar.svelte';
@@ -154,16 +155,36 @@
   type Range = { x0: number; x1: number; y0: number; y1: number };
   let zT: ReturnType<typeof setTimeout> | undefined;
 
+  const view = (): View => ({ x, y, z: zs });
+
+  // the image's centre at rest, from the viewer's top left. From layout alone: a rectangle measured while a transform
+  // (the image's own, or the strip's) is part-way through its transition is somewhere else
+  function rest(): Point {
+    let cx = 0, cy = 0;
+    for (let el: Element | null | undefined = mediaEl; el instanceof HTMLElement && el !== rootEl; el = el.offsetParent) {
+      cx += el.offsetLeft;
+      cy += el.offsetTop;
+    }
+    return { x: cx + (mediaEl?.offsetWidth ?? 0) / 2, y: cy + (mediaEl?.offsetHeight ?? 0) / 2 };
+  }
+
   // how far the image may move on each axis at zoom z: only once it's bigger than the viewport, so it can't drift off-screen
   function range(z: number): Range {
     if (!mediaEl || !rootEl) return { x0: 0, x1: 0, y0: 0, y1: 0 };
-    const R = rootEl.getBoundingClientRect(), r = mediaEl.getBoundingClientRect();
-    const w = mediaEl.offsetWidth * z, h = mediaEl.offsetHeight * z;
-    const cx = r.left + r.width / 2 - x - R.left, cy = r.top + r.height / 2 - y - R.top;
-    // an axis unlocks once the image is wider/taller than the screen less EDGE on both sides
-    const ax = w > R.width - 2 * EDGE ? [R.width - EDGE - w / 2 - cx, EDGE + w / 2 - cx] : [0, 0];
-    const ay = h > R.height - 2 * EDGE ? [R.height - EDGE - h / 2 - cy, EDGE + h / 2 - cy] : [0, 0];
-    return { x0: ax[0], x1: ax[1], y0: ay[0], y1: ay[1] };
+    const c = rest();
+    const [x0, x1] = panSpan(mediaEl.offsetWidth * z, c.x, rootEl.clientWidth, EDGE);
+    const [y0, y1] = panSpan(mediaEl.offsetHeight * z, c.y, rootEl.clientHeight, EDGE);
+    return { x0, x1, y0, y1 };
+  }
+
+  // put the image there, as near as it may pan at that zoom
+  function place(v: View) {
+    const g = range(v.z);
+    zs = v.z;
+    x = clamp(v.x, g.x0, g.x1);
+    y = clamp(v.y, g.y0, g.y1);
+    clearTimeout(zT);
+    zT = setTimeout(() => (settled += 1), 320);
   }
 
   function zoomTo(next: number, cx?: number, cy?: number) {
@@ -178,12 +199,7 @@
     const k = next / zs;
     const nx = cx !== undefined ? cx - (cx - x) * k : x * k;
     const ny = cy !== undefined ? cy - (cy - y) * k : y * k;
-    const g = range(next);
-    zs = next;
-    x = clamp(nx, g.x0, g.x1);
-    y = clamp(ny, g.y0, g.y1);
-    clearTimeout(zT);
-    zT = setTimeout(() => (settled += 1), 320);
+    place({ x: nx, y: ny, z: next });
   }
 
   // rubber band past the edge: the further you pull, the less it moves
@@ -315,16 +331,17 @@
     if (touch) tapToggle();
   }
 
-  function centre(e: MouseEvent): [number, number] {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    return [e.clientX - (r.left + r.width / 2) + x, e.clientY - (r.top + r.height / 2) + y];
+  // where the pointer is, from the image's resting centre
+  function centre(e: MouseEvent): Point {
+    const R = rootEl?.getBoundingClientRect(), c = rest();
+    return { x: e.clientX - (R?.left ?? 0) - c.x, y: e.clientY - (R?.top ?? 0) - c.y };
   }
 
   function onWheel(e: WheelEvent) {
     if (video) return;
     e.preventDefault();
-    const [cx, cy] = centre(e);
-    zoomTo(zs * Math.exp(-e.deltaY * 0.0022), cx, cy);
+    const c = centre(e);
+    zoomTo(zs * Math.exp(-e.deltaY * 0.0022), c.x, c.y);
     wake();
   }
 
@@ -336,8 +353,8 @@
       zoomTo(1);
       return;
     }
-    const [cx, cy] = centre(e);
-    zoomTo(2.5, cx, cy);
+    const c = centre(e);
+    zoomTo(2.5, c.x, c.y);
   }
 
   function togglePlay(e: MouseEvent) {
@@ -359,11 +376,12 @@
 
   // ---- pointers: pan, pinch and (touch) the swipe between items
 
-  const pts = new Map<number, { x: number; y: number }>();
-  let pinch: { d: number; z: number } | null = null;
-  let pan: { x0: number; y0: number; x: number; y: number; t: number; px: number; py: number; vx: number; vy: number; g: Range } | null = null;
+  const fingers = new ImageFingers(MAX_ZOOM);
+  // one finger panning a zoomed image: where the image was when it took hold (x, y), and where and how fast it last took it
+  let pan: { x: number; y: number; t: number; px: number; py: number; vx: number; vy: number; g: Range } | null = null;
   let sw: { x: number; y: number; t: number; on: boolean } | null = null;
   let swT: ReturnType<typeof setTimeout> | undefined;
+  const swEase = () => `transform ${reduce() ? 0 : 0.28}s cubic-bezier(.22,.8,.24,1)`;
 
   function capture(e: PointerEvent) {
     try {
@@ -373,34 +391,42 @@
     }
   }
 
+  // a finger has landed or lifted: one pans a zoomed image from where it is now, and while fingers hold the image
+  // its transform follows them with no easing
+  function grip() {
+    pan = null;
+    if (fingers.count === 1 && zoomed) {
+      const g = range(zs);
+      if (g.x0 !== g.x1 || g.y0 !== g.y1) pan = { x, y, t: performance.now(), px: x, py: y, vx: 0, vy: 0, g };
+    }
+    drag = pan !== null || fingers.count > 1;
+  }
+
   function onPDown(e: PointerEvent) {
-    if (touch && !zoomed && !swAnim) sw = { x: e.clientX, y: e.clientY, t: performance.now(), on: false };
+    // a second finger is a pinch: a swipe the first had started goes back
+    if (sw?.on && stripEl) {
+      stripEl.style.transition = swEase();
+      stripEl.style.transform = 'translate3d(0,0,0)';
+    }
+    sw = touch && !zoomed && !swAnim && !fingers.count ? { x: e.clientX, y: e.clientY, t: performance.now(), on: false } : null;
     if (video) {
       if (sw) {
         capture(e);
-        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        fingers.down(e.pointerId, centre(e), view());
       }
       return;
     }
     stopGlide();
-    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     capture(e);
-    if (pts.size === 2) {
-      const [a, b] = [...pts.values()];
-      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: zs };
-    } else if (zoomed) {
-      const g = range(zs);
-      if (g.x0 === g.x1 && g.y0 === g.y1) return;
-      pan = { x0: e.clientX, y0: e.clientY, x, y, t: performance.now(), px: e.clientX, py: e.clientY, vx: 0, vy: 0, g };
-      drag = true;
-    }
+    fingers.down(e.pointerId, centre(e), view());
+    grip();
   }
 
   function onPMove(e: PointerEvent) {
-    if (!pts.has(e.pointerId)) return;
-    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const v = fingers.move(e.pointerId, centre(e));
+    if (!v) return;
     // touch gallery: at fit zoom the item follows the finger horizontally; past the first/last item it resists
-    if (sw && pts.size === 1) {
+    if (sw) {
       const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
       if (!sw.on && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) sw.on = true;
       if (sw.on) {
@@ -412,38 +438,37 @@
         return;
       }
     }
-    if (pinch && pts.size === 2) {
-      const [a, b] = [...pts.values()];
-      zoomTo((pinch.z * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.d);
+    if (fingers.count > 1) {
+      place(v);
       return;
     }
     if (pan) {
       const now = performance.now(), dt = Math.max(1, now - pan.t);
-      pan.vx = 0.6 * pan.vx + (0.4 * (e.clientX - pan.px)) / dt;
-      pan.vy = 0.6 * pan.vy + (0.4 * (e.clientY - pan.py)) / dt;
+      pan.vx = 0.6 * pan.vx + (0.4 * (v.x - pan.px)) / dt;
+      pan.vy = 0.6 * pan.vy + (0.4 * (v.y - pan.py)) / dt;
       pan.t = now;
-      pan.px = e.clientX;
-      pan.py = e.clientY;
-      x = rubber(pan.x + e.clientX - pan.x0, pan.g.x0, pan.g.x1);
-      y = rubber(pan.y + e.clientY - pan.y0, pan.g.y0, pan.g.y1);
+      pan.px = v.x;
+      pan.py = v.y;
+      x = rubber(v.x, pan.g.x0, pan.g.x1);
+      y = rubber(v.y, pan.g.y0, pan.g.y1);
     }
   }
 
   function onPUp(e: PointerEvent) {
+    if (!fingers.has(e.pointerId)) return;
     const s = sw;
     sw = null;
     if (s && s.on) {
       swipeEnd(e, s);
       return;
     }
-    pts.delete(e.pointerId);
-    if (pts.size < 2) pinch = null;
-    if (pts.size) return;
+    // a pinch let go at (as good as) 1x goes back to rest
+    if (fingers.count === 2 && !zoomed) zoomTo(1);
     const pn = pan;
-    pan = null;
-    if (pn && (Math.abs(x - pn.x) > 4 || Math.abs(y - pn.y) > 4)) dragEnd = performance.now();
-    if (drag) drag = false;
+    fingers.up(e.pointerId, view());
+    grip();
     if (!pn) return;
+    if (Math.abs(x - pn.x) > 4 || Math.abs(y - pn.y) > 4) dragEnd = performance.now();
     const g = pn.g;
     // pulled past an edge: snap back (the transform's transition animates it); otherwise keep the fling going
     if (x < g.x0 || x > g.x1 || y < g.y0 || y > g.y1) {
@@ -456,12 +481,12 @@
 
   function swipeEnd(e: PointerEvent, s: { x: number; t: number }) {
     dragEnd = performance.now();
-    pts.delete(e.pointerId);
+    fingers.up(e.pointerId, view());
     const W = rootEl?.getBoundingClientRect().width || 400, dx = e.clientX - s.x, v = dx / Math.max(1, performance.now() - s.t);
     const dir = (dx < -W * 0.22 || v < -0.5) && idx < n - 1 ? 1 : (dx > W * 0.22 || v > 0.5) && idx > 0 ? -1 : 0;
     const strip = stripEl;
     if (!strip) return;
-    const ease = `transform ${reduce() ? 0 : 0.28}s cubic-bezier(.22,.8,.24,1)`;
+    const ease = swEase();
     if (!dir) {
       strip.style.transition = ease;
       strip.style.transform = 'translate3d(0,0,0)';
