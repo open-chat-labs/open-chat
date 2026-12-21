@@ -630,6 +630,8 @@ test("a swap offer cancelled while it's being accepted says so, and one accepted
     await expect(b.page.getByText("This swap offer has been cancelled").first()).toBeVisible();
     // it stays until it's closed, over a phone's newest message
     await b.page.getByRole("button", { name: "Dismiss" }).click();
+    // an achievement toast plays where that one was, and stays for as long as the pointer is on it
+    await b.page.mouse.move(0, 0);
     expect(await chatBalance(b)).toBe(before);
 
     await postSwapOffer(a, idB, 60 * 60 * 1000);
