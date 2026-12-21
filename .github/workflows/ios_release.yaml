@@ -6,6 +6,13 @@ on:
             version:
                 description: 'App version, e.g. 2.0.2130 (the website version the bundled web assets report)'
                 required: true
+            layout:
+                description: 'Mobile UI the build ships. A tagged release always ships v2'
+                type: choice
+                options:
+                    - v2
+                    - v3-mobile
+                default: v2
     release:
         types: [published]
 
@@ -193,6 +200,10 @@ jobs:
                   APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
                   # OC_APP_STORE and OC_OTA_UPDATES are set by app/build_ios.sh,
                   # the beforeBuildCommand, since iOS has only the store channel.
+                  # "v4" builds in v3 mobile (src/native), which the app then
+                  # always mounts (selectLayout). Empty on a release event, so
+                  # a tagged build keeps v2 until the cutover (#10383).
+                  OC_NATIVE_LAYOUT: ${{ inputs.layout == 'v3-mobile' && 'v4' || '' }}
 
             - name: Verify IPA
               run: |
