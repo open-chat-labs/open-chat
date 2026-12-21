@@ -6,8 +6,13 @@ import {
     type EnhancedAccessGate,
     type MultiUserChat,
 } from "@client";
-import { describe, expect, test } from "vitest";
-import { hiddenMessagesNotice, previewBar, type PreviewBarInput } from "./previewBar";
+import { describe, expect, test, vi } from "vitest";
+import {
+    hiddenMessagesNotice,
+    noChatPreviewBar,
+    previewBar,
+    type PreviewBarInput,
+} from "./previewBar";
 
 const group = {
     kind: "group_chat",
@@ -230,6 +235,58 @@ describe("the preview bar", () => {
         expect(lapsedGroup.back).toBe("none");
         expect(lapsedGroup.lapsed).toBe(true);
         expect(previewBar(input({})).lapsed).toBe(false);
+    });
+});
+
+describe("a chat list with no chat open (#11224)", () => {
+    const list = { kind: "community", id: { kind: "community", communityId: "c" } } as const;
+
+    function client(gates: AccessGate[] = []) {
+        return {
+            accessGatesForCommunity: vi.fn(() => gates.map((g) => enhanced(g, "community"))),
+            doesUserMeetAccessGate: () => false,
+        };
+    }
+
+    test("invariant 1: beside the list of a community being previewed it offers to join that community, and nowhere else", () => {
+        const previewed = community(ROLE_NONE);
+        const bar = noChatPreviewBar(client(), list, previewed, false);
+
+        expect(bar?.target).toEqual({ kind: "community", community: previewed });
+        expect(bar?.locked).toBe(false);
+        expect(bar?.back).toBe("back");
+
+        // a member has nothing to join; the other lists aren't the community's
+        expect(noChatPreviewBar(client(), list, community(ROLE_MEMBER), false)).toBeUndefined();
+        expect(noChatPreviewBar(client(), { kind: "chats" }, previewed, false)).toBeUndefined();
+        expect(noChatPreviewBar(client(), undefined, previewed, false)).toBeUndefined();
+        expect(noChatPreviewBar(client(), list, undefined, false)).toBeUndefined();
+    });
+
+    test("invariant 2: it asks for the community's requirements as its channel's bar does", () => {
+        const previewed = community(ROLE_NONE);
+        const gates = [payment, diamond];
+        const ofChannel = previewBar(
+            input({
+                chat: channel,
+                community: previewed,
+                gates: gates.map((g) => enhanced(g, "community")),
+            }),
+        );
+        const bar = noChatPreviewBar(client(gates), list, previewed, false);
+
+        expect(ofChannel.state).toBe("gated");
+        expect(bar?.state).toBe(ofChannel.state);
+        expect(bar?.requirements).toBe(ofChannel.requirements);
+    });
+
+    test("invariant 3: someone invited is asked for no requirement an invitation bypasses", () => {
+        const invited = { ...community(ROLE_NONE), isInvited: true };
+        const stub = client();
+        noChatPreviewBar(stub, list, invited, false);
+
+        // `excludeInvited`: the client leaves out the gates of a community that invited the user
+        expect(stub.accessGatesForCommunity).toHaveBeenCalledWith(invited, true);
     });
 });
 

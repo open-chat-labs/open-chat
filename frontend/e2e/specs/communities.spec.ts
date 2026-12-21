@@ -1,4 +1,9 @@
-import { createChannel, createCommunity, createExternalChannel } from "../fixtures/communities";
+import {
+    createChannel,
+    createCommunity,
+    createExternalChannel,
+    deleteChannels,
+} from "../fixtures/communities";
 import { expectMessage, sendText } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import { freshUsername, signUp, type User } from "../fixtures/users";
@@ -143,6 +148,24 @@ test("a private community's channel says so to someone invited, and shows its me
     await b.page.getByRole("button", { name: "Join community", exact: true }).last().click();
     await expectMessage(b, text);
     await expect(notice).toHaveCount(0);
+});
+
+// #11224 invariants 1 and 3: with no channel to open, the community's own Join is the only one. On
+// the web its "You joined" comes from the join a channel's bar runs (invariant 2)
+test("someone invited to a private community with no channel to open can join it", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { b, idB } = pair;
+    const name = unique("no channels");
+    const communityId = await createCommunity(owner, name, { public: false, invitees: [idB] });
+    await deleteChannels(owner, communityId);
+
+    await joinCommunity(b, communityId, name);
+    await expect(b.page.getByRole("button", { name: "Join community", exact: true })).toHaveCount(
+        0,
+    );
 });
 
 // #11088: the app looks the community up as the guest first, and again as the account they make
