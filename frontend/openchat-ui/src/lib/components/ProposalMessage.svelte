@@ -7,14 +7,15 @@
      `deletedAt`). No tick: a proposal is never the viewer's own (it has no `side`).
      By hand (#10809): `collapsed` folds it to one line (its outcome and title), which `onExpand` opens again.
      By hand (2026-12-11): `onSummary` adds Read summary just above Proposal details, styled as it is but with a chevron,
-     so the reader can read what they're voting on without leaving the app. -->
+     so the reader can read what they're voting on without leaving the app.
+     By hand (#11204): voting follows the host's `canVote`, not the state, so a proposal decided before its deadline can
+     still be voted on. A decided one you voted on says which way in a pill beside its outcome (`lib/proposalCard.ts`). -->
 <script lang="ts">
   import { useT } from '../i18n';
   import MessageStamp from './MessageStamp.svelte';
   import Translate from './Translate.svelte';
   import ThresholdBar from './ThresholdBar.svelte';
-
-  type Vote = 'adopt' | 'reject';
+  import { offersVote, voteShownIn, type ProposalVote as Vote } from '../proposalCard';
 
   interface Props {
     title: string;
@@ -33,6 +34,7 @@
     when?: string;
     /** The viewer's vote, null for none: the host's. Left out, the card remembers a vote cast here. */
     myVote?: Vote | null;
+    /** Whether the viewer can vote now: the host's, which knows the deadline. Left out, an open proposal can be voted on. */
     canVote?: boolean;
     time: string;
     /** A deleted message revealed: a bin beside its time, with who deleted it and when. */
@@ -66,7 +68,7 @@
     hardThreshold,
     when,
     myVote,
-    canVote = true,
+    canVote,
     time,
     revealed = false,
     deletedBy = '',
@@ -85,6 +87,10 @@
 
   const open = $derived(status === 'open');
   const mine = $derived(myVote ?? castHere);
+  const votable = $derived(offersVote(status, mine, canVote));
+  const voteIn = $derived(voteShownIn(status, mine));
+  const voteTone = $derived(mine === 'adopt' ? 'good' : 'bad');
+  const voteLabel = $derived(mine === 'adopt' ? 'ui.proposalMessage.votedAdopt' : 'ui.proposalMessage.votedReject');
   const soft = $derived(softThreshold ?? (critical ? 20 : 3));
   const hard = $derived(hardThreshold ?? (critical ? 67 : 50));
   const passing = $derived(adopt >= soft);
@@ -93,10 +99,8 @@
   const hardLabel = $derived(t('ui.proposalMessage.passesImmediately', { percent: hard }));
 
   const tone = $derived(
-    mine
-      ? mine === 'adopt'
-        ? 'good'
-        : 'bad'
+    voteIn === 'outcome'
+      ? voteTone
       : status === 'rejected' || status === 'failed'
         ? 'bad'
         : status === 'expired'
@@ -108,8 +112,8 @@
   const outcome = $derived(
     t(
       open
-        ? mine
-          ? mine === 'adopt' ? 'ui.proposalMessage.votedAdopt' : 'ui.proposalMessage.votedReject'
+        ? voteIn === 'outcome'
+          ? voteLabel
           : adopted ? 'ui.proposalMessage.adopted' : passing ? 'ui.proposalMessage.passing' : 'ui.proposalMessage.open'
         : status === 'rejected'
           ? 'ui.proposalMessage.rejected'
@@ -123,11 +127,11 @@
     ),
   );
   const icon = $derived(
-    mine || status === 'executed' || status === 'adopted' ? 'check' : status === 'rejected' || status === 'failed' ? 'close' : status === 'expired' ? 'clock' : 'dot',
+    voteIn === 'outcome' || status === 'executed' || status === 'adopted' ? 'check' : status === 'rejected' || status === 'failed' ? 'close' : status === 'expired' ? 'clock' : 'dot',
   );
 
   function cast(side: Vote) {
-    if (!open || mine) return;
+    if (!votable) return;
     if (myVote === undefined) castHere = side;
     onVote?.(side);
   }
@@ -164,6 +168,7 @@
     <div class="head">
       <div class="pills">
         <span class="pill outcome {tone}"><span class="pill-icon" style:mask="var(--icon-{icon}) center/contain no-repeat"></span>{outcome}</span>
+        {#if voteIn === 'pill'}<span class="pill {voteTone}"><span class="pill-icon" style:mask="var(--icon-check) center/contain no-repeat"></span>{t(voteLabel)}</span>{/if}
         {#if critical}<span class="pill critical"><span class="shield"></span>{t('ui.proposalMessage.critical')}</span>{/if}
       </div>
       <span class="title">{title}</span>
@@ -187,7 +192,7 @@
       <div class="legend"><span class="key"><span class="soft-mark"></span>{softLabel}</span><span class="key"><span class="hard-mark"></span>{hardLabel}</span></div>
       <span class="when" class:open><span class="clock"></span>{t(when ?? (open ? '' : 'ui.proposalMessage.votingEnded'))}</span>
     </div>
-    {#if open && !mine && canVote}
+    {#if votable}
       <div class="votes">
         <span class="vote adopt" onclick={() => cast('adopt')} onkeydown={keys(() => cast('adopt'))} role="button" tabindex="0"><span class="vote-icon check"></span>{t('ui.proposalMessage.adopt')}</span>
         <span class="vote reject" onclick={() => cast('reject')} onkeydown={keys(() => cast('reject'))} role="button" tabindex="0"><span class="vote-icon cross"></span>{t('ui.proposalMessage.reject')}</span>

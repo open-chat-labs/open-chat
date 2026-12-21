@@ -57,7 +57,10 @@ export const rows = [
             "components/home/proposals/ProposalContent.svelte:171",
             "components_mobile/home/proposals/ProposalContent.svelte:98",
         ],
-        ...both({ missing: "#11204" }),
+        ...both({
+            untested:
+                "built: openchat-ui/src/lib/proposalCard.ts (offersVote), logic/conversation/messageRow.ts (proposalVoting)",
+        }),
     },
     {
         id: "proposal-your-vote",
@@ -66,7 +69,10 @@ export const rows = [
             "components/home/proposals/ProposalVoteButton.svelte:23",
             "components_mobile/home/proposals/ProposalVoteButton.svelte:30",
         ],
-        ...both({ missing: "#11204" }),
+        ...both({
+            untested:
+                "built: openchat-ui/src/lib/proposalCard.ts (voteShownIn), logic/conversation/messageRow.ts (proposalMessage)",
+        }),
     },
     {
         id: "proposal-title-link",
