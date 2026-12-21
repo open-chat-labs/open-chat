@@ -146,6 +146,7 @@ describe("a community's header menu", () => {
     const ids = (
         can: { canCreateChannel: boolean; canManageUserGroups: boolean },
         moderation?: { frozen: boolean },
+        anyUnread = false,
     ) =>
         communityHeaderMenu({
             member: true,
@@ -154,9 +155,17 @@ describe("a community's header menu", () => {
             canEdit: true,
             canInvite: true,
             ...can,
+            anyUnread,
             moderation,
             label: (key) => key,
         }).map((item) => item.id);
+
+    // #11222 invariant 3: Mark all as read can't be picked when its channels have nothing unread
+    test("offers Mark all as read only while its channels have something unread", () => {
+        const can = { canCreateChannel: false, canManageUserGroups: false };
+        expect(ids(can, undefined, true)).toContain("markAllRead");
+        expect(ids(can)).not.toContain("markAllRead");
+    });
 
     // 4b invariant 7: New user group only for someone who may manage user groups
     test("offers New user group only to someone who may manage them", () => {
@@ -199,6 +208,7 @@ describe("a community's header menu", () => {
                 canInvite: false,
                 canCreateChannel: false,
                 canManageUserGroups: false,
+                anyUnread: true,
                 moderation,
                 label: (key) => key,
             }).map((item) => item.id);

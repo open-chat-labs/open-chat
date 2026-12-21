@@ -466,7 +466,14 @@
     // the community loads, when it doesn't open)
     const headerMenuItems = $derived(
         community !== undefined
-            ? communityMenuItems(client, community, $anonUserStore, $platformModeratorStore, $_)
+            ? communityMenuItems(
+                  client,
+                  community,
+                  $anonUserStore,
+                  $platformModeratorStore,
+                  scopeUnread,
+                  $_,
+              )
             : scope.kind === "community"
               ? undefined
               : chatsHeaderMenu(anythingUnread(scopeUnread)),

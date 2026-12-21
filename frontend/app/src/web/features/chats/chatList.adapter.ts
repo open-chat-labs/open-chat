@@ -46,6 +46,8 @@ export type CommunityHeaderMenuState = CommunityMenuPermissions & {
     /** A member, not someone previewing the community (whose menu is Members only). */
     member: boolean;
     canManageUserGroups: boolean;
+    /** Its channels have something unread: Mark all as read is offered only then (#11222). */
+    anyUnread: boolean;
     /**
      * A platform moderator's Freeze or Unfreeze community (the old desktop menu's), with whether
      * it's frozen now; undefined for anyone else.
@@ -100,7 +102,7 @@ export function communityHeaderMenu(
             mask: icon("at"),
         });
     }
-    items.push(MARK_ALL_READ);
+    if (state.anyUnread) items.push(MARK_ALL_READ);
     if (state.canLeave) {
         items.push({
             id: "leave",
