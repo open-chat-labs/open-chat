@@ -133,7 +133,7 @@ export const rows = [
             "components_mobile/home/User.svelte:106",
         ],
         desktop: MEMBER_PROFILE,
-        mobile: { untested: "not yet" },
+        mobile: MEMBER_PROFILE,
     },
     {
         id: "group-remove-member",
