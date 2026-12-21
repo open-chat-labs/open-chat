@@ -113,33 +113,38 @@ test("a payment gate charges the joiner its price and pays the owner 98%", async
     await expect.poll(() => icpBalance(owner), { timeout: 60_000 }).toBe(ownerBefore + 98_000_000n);
 });
 
-// #11227: v3 mobile's sheet doesn't say it yet (#11205)
-test(
-    "a payment that recurs says how often before it's paid, on a gate that takes any one requirement",
-    { tag: "@desktop-only" },
-    async ({ users }) => {
-        const owner = await users.signedIn("owner", { diamond: true });
-        // their own person, not a Diamond member, so the payment is their way in
-        const joiner = await users.signedIn("payer");
-        await fundIcp(joiner, 2);
-        const name = unique("pay monthly");
-        const gate = anyOf(paymentGate(1), diamondGate);
-        const groupId = await createPublicGroup(owner, name, gate, false, 30);
+// #11227, #11205 invariant 1
+test("a payment that recurs says how often before it's paid, on a gate that takes any one requirement", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    // their own person, not a Diamond member, so the payment is their way in
+    const joiner = await users.signedIn("payer");
+    await fundIcp(joiner, 2);
+    const name = unique("pay monthly");
+    const gate = anyOf(paymentGate(1), diamondGate);
+    const groupId = await createPublicGroup(owner, name, gate, false, 30);
 
-        await openGroup(joiner, groupId);
-        await joinButton(joiner, name).click();
-        // nothing is paid yet: the notice is there with the charge, above "Pay and join"
+    await openGroup(joiner, groupId);
+    await joinButton(joiner, name).click();
+    // nothing is paid yet: the notice is there with the charge, above "Pay and join"
+    await expect(
+        requirements(joiner, name).getByText(
+            "Recurring payment: you pay again every 30 days to stay a member.",
+        ),
+    ).toBeVisible();
+    // by its name, not its text: a phone's button has an icon, and a space before its label
+    await expect(joinAction(joiner, name)).toHaveAccessibleName(/^Pay .*and join$/);
+    // #11205 invariant 2: a phone's sheet gives the gate's own period too (desktop's lead is #11265's)
+    if (joiner.tree === "mobile") {
         await expect(
-            requirements(joiner, name).getByText(
-                "Recurring payment: you pay again every 30 days to stay a member.",
-            ),
+            requirements(joiner, name).getByText("Members are re-checked every 30 days."),
         ).toBeVisible();
-        await expect(joinAction(joiner, name)).toHaveText(/^Pay .*and join$/);
-    },
-);
+    }
+});
 
 // #11265 invariants 1 and 2: the lead says so for any period, and one day reads "every day", not
-// "every 1 days". v3 mobile's sheet has no such line
+// "every 1 days". Desktop's lead: v3 mobile's sheet says it after its intro (the test above)
 test(
     "a gate that is checked again every day says so in the join dialog",
     { tag: "@desktop-only" },

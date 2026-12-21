@@ -11,7 +11,7 @@ import {
     type ResourceKey,
 } from "@client";
 import { gateLeaves, gateShortfalls } from "@src/logic/access/gateEvaluation.svelte";
-import { durationParts, ttlDurationId } from "@src/logic/chats/disappearingMessages";
+import { recheckNotice } from "@src/logic/join/joinGate";
 import { sheetRows, type SheetRow, type SheetRowState } from "../join/joinSheet.adapter";
 
 // A community's preview (N8b PR 3, native plan 12 "Preview and join"): the Requirements card, each
@@ -61,15 +61,8 @@ export function requirementCard(
             ),
         );
     }
-    const recheck =
-        gate.expiry === undefined || gate.expiry <= 0n
-            ? undefined
-            : durationParts(ttlDurationId(gate.expiry));
-    if (recheck !== undefined) {
-        notes.push(
-            i18nKey(`native.community.preview.recheck.${recheck.unit}`, { count: recheck.count }),
-        );
-    }
+    const recheck = recheckNotice(gate);
+    if (recheck !== undefined) notes.push(recheck);
     return { rows, notes };
 }
 

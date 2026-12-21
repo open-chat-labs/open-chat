@@ -152,6 +152,10 @@ describe("translations", () => {
             for (const notice of ["access.recurringPayment", "native.community.preview.recheck"]) {
                 for (const unit of ["minute", "hour", "day", "week"]) {
                     const message = strings.get(`${notice}.${unit}`) ?? "";
+                    // a count with no plural forms can't read right for one
+                    if (!/\{count,\s*plural,/.test(message)) {
+                        wrong.push(`${code}: ${notice}.${unit} has no plural forms`);
+                    }
                     for (const count of [21, 31]) {
                         const said = new IntlMessageFormat(message, locale, undefined, {
                             ignoreTag: true,
@@ -167,6 +171,11 @@ describe("translations", () => {
         const day = flatten(en).get("native.community.preview.recheck.day") ?? "";
         expect(new IntlMessageFormat(day, "en").format({ count: 1 })).toBe(
             "Members are re-checked every day.",
+        );
+        // Ukrainian keeps its word for "daily" at exactly one, and the count at 21
+        const ukDay = flatten(appLocales.uk).get("native.community.preview.recheck.day") ?? "";
+        expect(new IntlMessageFormat(ukDay, "uk").format({ count: 1 })).toBe(
+            "Учасників перевіряють щодня.",
         );
     });
 });
