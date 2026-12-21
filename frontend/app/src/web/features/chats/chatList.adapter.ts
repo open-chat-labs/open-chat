@@ -13,13 +13,34 @@ import type { CommunityMenuPermissions } from "@src/logic/groupOrCommunity/detai
 import { freezeLabel } from "@src/logic/moderation/freeze";
 import type { ComponentProps } from "svelte";
 
-// The chat list's community header menu and its search's rows for what isn't in the list. The
-// chats' rows are logic/chats/chatRow's, shared with the native Chats tab.
+// The chat list's header menus (Chats and Favourites', a community's) and its search's rows for
+// what isn't in the list. The chats' rows are logic/chats/chatRow's, shared with the native Chats
+// tab.
 
 /** ChatListPanel's row: a chat list row (logic/chats/chatRow) with its menu. */
 export type ChatListPanelRow = NonNullable<ComponentProps<typeof ChatListPanel>["people"]>[number];
 
 const icon = (name: string) => `var(--icon-${name}) center/contain no-repeat`;
+
+const MARK_ALL_READ: MenuItem & { id: string } = {
+    id: "markAllRead",
+    label: "ui.chatListHeader.markAllRead",
+    mask: icon("check-double"),
+};
+
+/**
+ * ChatListHeader's menu in Chats and Favourites, as the library's own (`DMS_MENU`): Create new
+ * group, then Mark all as read while the list has anything unread. The old UI greyed that item
+ * out with nothing unread; the library's menu has no disabled item, so it's left out, as a row's
+ * Mark as read is (#11222). Picking one reports its id (`onCreateGroup` for the first, `onMenu`).
+ */
+export function chatsHeaderMenu(anyUnread: boolean): (MenuItem & { id: string })[] {
+    const items: (MenuItem & { id: string })[] = [
+        { id: "createGroup", label: "ui.chatListHeader.createGroup", mask: icon("group") },
+    ];
+    if (anyUnread) items.push(MARK_ALL_READ);
+    return items;
+}
 
 export type CommunityHeaderMenuState = CommunityMenuPermissions & {
     /** A member, not someone previewing the community (whose menu is Members only). */
@@ -79,11 +100,7 @@ export function communityHeaderMenu(
             mask: icon("at"),
         });
     }
-    items.push({
-        id: "markAllRead",
-        label: "ui.chatListHeader.markAllRead",
-        mask: icon("check-double"),
-    });
+    items.push(MARK_ALL_READ);
     if (state.canLeave) {
         items.push({
             id: "leave",

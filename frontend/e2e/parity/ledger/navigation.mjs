@@ -21,7 +21,8 @@ export const rows = [
             "components/home/communities/GroupChatsMenu.svelte:60",
             "components/home/communities/FavouriteChatsHeader.svelte:41",
         ],
-        desktop: { missing: "#11222" },
+        desktop:
+            "Mark all as read clears what's unread in Chats, then in Favourites, and is offered only while something is",
         mobile: {
             untested: "built: native/features/chats/ChatsScreen.svelte (Mark all as read)",
         },

@@ -51,6 +51,7 @@
         type ChatSummary,
         type OpenChat,
         anonUserStore,
+        anythingUnread,
     } from "@client";
     import ChatListPanel from "@openchat/ui/src/features/components/ChatListPanel.svelte";
     import {
@@ -74,6 +75,7 @@
     import { communityMenuItems, pickCommunityMenuItem } from "./communityMenu";
     import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
     import {
+        chatsHeaderMenu,
         foundRows,
         type ChatListPanelRow,
         type FoundRows,
@@ -339,15 +341,14 @@
 
     // the route scope's thread replies: the unmuted count, else the muted one, in grey
     // (unreadCountShown)
-    const threadCount = $derived(
-        unreadCountShown(
-            scopeUnreadCounts(scope, {
-                directAndGroup: $unreadDirectAndGroupCountsStore,
-                favourite: $unreadFavouriteCountsStore,
-                communityChannels: $unreadCommunityChannelCountsStore,
-            }).threads,
-        ),
+    const scopeUnread = $derived(
+        scopeUnreadCounts(scope, {
+            directAndGroup: $unreadDirectAndGroupCountsStore,
+            favourite: $unreadFavouriteCountsStore,
+            communityChannels: $unreadCommunityChannelCountsStore,
+        }),
     );
+    const threadCount = $derived(unreadCountShown(scopeUnread.threads));
 
     async function setPinned(chatId: ChatSummary["id"], pin: boolean) {
         const success = await (pin ? client.pinChat(chatId) : client.unpinChat(chatId));
@@ -461,10 +462,14 @@
         }
     }
 
+    // Chats and Favourites have the list's own menu, a community its own (the library's while
+    // the community loads, when it doesn't open)
     const headerMenuItems = $derived(
-        community === undefined
-            ? undefined
-            : communityMenuItems(client, community, $anonUserStore, $platformModeratorStore, $_),
+        community !== undefined
+            ? communityMenuItems(client, community, $anonUserStore, $platformModeratorStore, $_)
+            : scope.kind === "community"
+              ? undefined
+              : chatsHeaderMenu(anythingUnread(scopeUnread)),
     );
 
     // a guest is asked to sign in first
@@ -475,7 +480,11 @@
 
     // TODO(4b): the community's stats and bot items
     function onHeaderMenu(item: string) {
-        if (community === undefined) return;
+        if (community === undefined) {
+            // Chats and Favourites: every chat the list's scope holds, as the old UI's item
+            if (item === "markAllRead") client.markAllReadForCurrentScope();
+            return;
+        }
         pickCommunityMenuItem(client, community, item, screen.dialogs, pendingToasts, $_);
     }
 </script>

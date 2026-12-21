@@ -8,7 +8,7 @@ import {
     openGroupDetails,
     setGroupRules,
 } from "../fixtures/groups";
-import { openGroup } from "../fixtures/routes";
+import { followLink, openGroup } from "../fixtures/routes";
 import { expect, test } from "../fixtures/pair";
 import { freshUsername, signUp, userIdOf, type User } from "../fixtures/users";
 import { registerWebhook } from "../fixtures/webhooks";
@@ -390,6 +390,63 @@ test("a group made in the app reaches the person invited to it", async ({ pair }
     await b.page.goto("/");
     await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toContainText(name);
 });
+
+// #11222 invariants 1 to 3: the chat list's own menu marks its chats read, in Chats and in
+// Favourites, and has the item only while something there is unread
+test(
+    "Mark all as read clears what's unread in Chats, then in Favourites, and is offered only while something is",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        // their own people: everything of a's is marked read, which the pair's tests would see
+        const [a, b] = await Promise.all([users.signedIn("a"), users.signedIn("b")]);
+        const idB = (await userIdOf(b))!;
+        const name = unique("unread here");
+        const groupId = await groupOfTwo(a, b, idB, name);
+        // a chat for a to have open meanwhile: the open chat's messages are read as they come
+        const elsewhereId = await createPrivateGroup(a, unique("open meanwhile"), []);
+
+        const menu = a.page.getByRole("button", { name: "More options" }).first();
+        const markAll = a.page.getByRole("menuitem", { name: "Mark all as read" });
+        const createGroup = a.page.getByRole("menuitem", { name: "Create new group" });
+        // the list's Unread filter: the chats with something unread, and no others
+        const unreadTab = a.page.getByRole("tab", { name: "Unread" });
+
+        // b's message is unread in a's list, until a marks the list read
+        const unreadThenMarkedRead = async (text: string) => {
+            await sendText(b, text);
+            await unreadTab.click();
+            await expect(chatRow(a, name)).toBeVisible({ timeout: 60_000 });
+            await menu.click();
+            await markAll.click();
+            await expect(chatRow(a, name)).toHaveCount(0);
+            // and with nothing left unread the menu doesn't offer it
+            await menu.click();
+            await expect(createGroup).toBeVisible();
+            await expect(markAll).toHaveCount(0);
+            await a.page.keyboard.press("Escape");
+        };
+
+        await openGroup(a, elsewhereId);
+        await unreadThenMarkedRead(unique("for chats"));
+
+        // the same two chats as favourites, in Favourites: from inside the app, which has them
+        // as favourites already
+        const favourites = await a.page.evaluate(
+            (groupIds) =>
+                Promise.all(
+                    groupIds.map((groupId) =>
+                        window.__ocTest!.client.addToFavourites({ kind: "group_chat", groupId }),
+                    ),
+                ),
+            [groupId, elsewhereId],
+        );
+        expect(favourites).toEqual([true, true]);
+        await followLink(a, `/favourite/group/${elsewhereId}`);
+        await expect(a.page).toHaveURL(new RegExp(`/favourite/group/${elsewhereId}`));
+        await unreadThenMarkedRead(unique("for favourites"));
+        await expect(a.page).toHaveURL(new RegExp(`/favourite/group/${elsewhereId}`));
+    },
+);
 
 // #10906: on a phone, New group opened while the app is still starting stays open once the chats
 // are in and "/" has gone on to the chat list. The chats are kept from loading until it's open:

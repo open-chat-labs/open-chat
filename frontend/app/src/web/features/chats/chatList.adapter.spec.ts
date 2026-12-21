@@ -8,7 +8,7 @@ import {
 } from "@client";
 import { swatchFor } from "@src/logic/swatch";
 import { botAvatarUrl } from "@src/logic/chats/chatSearch";
-import { communityHeaderMenu, foundRows } from "./chatList.adapter";
+import { chatsHeaderMenu, communityHeaderMenu, foundRows } from "./chatList.adapter";
 
 describe("the search's rows for what isn't in the list", () => {
     const user = { userId: "u1", username: "lucy", displayName: "Lucy" } as UserSummary;
@@ -130,6 +130,15 @@ describe("the search's rows for what isn't in the list", () => {
         expect(found.groups.map(({ target }) => target)).toEqual([
             { kind: "group", chatId: { kind: "group_chat", groupId: "g1" } },
         ]);
+    });
+});
+
+describe("the Chats and Favourites header menu", () => {
+    // #11222 invariant 3: Mark all as read can't be picked when the list has nothing unread
+    test("offers Mark all as read only while the list has something unread", () => {
+        const ids = (anyUnread: boolean) => chatsHeaderMenu(anyUnread).map((item) => item.id);
+        expect(ids(true)).toEqual(["createGroup", "markAllRead"]);
+        expect(ids(false)).toEqual(["createGroup"]);
     });
 });
 

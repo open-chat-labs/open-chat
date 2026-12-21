@@ -54,6 +54,17 @@ export function scopeUnreadCounts(
     }
 }
 
+/**
+ * Whether a scope has anything unread, in its chats or its threads, muted or not: what "Mark all
+ * as read" would clear.
+ */
+export function anythingUnread(unread: CombinedUnreadCounts): boolean {
+    return (
+        unread.chats.muted + unread.chats.unmuted + unread.threads.muted + unread.threads.unmuted >
+        0
+    );
+}
+
 /** The number an unread count shows, and whether it shows as muted. */
 export type UnreadCountShown = { count: number; muted: boolean };
 
