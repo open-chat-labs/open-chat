@@ -152,4 +152,35 @@ export const rows = [
         ],
         ...both({ untested: "the roles and permissions area" }),
     },
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "poll-duration-range",
+        capability: "Run a poll for anything from a minute to a year",
+        legacy: [
+            "components_mobile/home/PollBuilder.svelte:219",
+            "components_mobile/home/DurationSelector.svelte:30",
+        ],
+        ...both({ missing: "#11249" }),
+    },
+    {
+        id: "poll-vote-final-note",
+        capability: "A poll whose votes can't be changed says so before you vote",
+        legacy: ["components_mobile/home/PollContent.svelte:98"],
+        desktop: {
+            difference: "the old desktop UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+        mobile: { missing: "#11249" },
+    },
+    {
+        id: "poll-results-hidden-note",
+        capability:
+            "A poll that hides its results until it ends says so, and shows how many have voted all along",
+        legacy: [
+            "components/home/PollContent.svelte:86",
+            "components_mobile/home/PollContent.svelte:98",
+            "components_mobile/home/PollContent.svelte:185",
+        ],
+        ...both({ missing: "#11249" }),
+    },
 ];

@@ -3,8 +3,7 @@
 
 const THREAD = "a reply in a thread reaches the message's author, counted on its replies link";
 
-const LIST_MENU =
-    "a thread is marked read, then unfollowed, from its row in the list of threads";
+const LIST_MENU = "a thread is marked read, then unfollowed, from its row in the list of threads";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -85,7 +84,8 @@ export const rows = [
             "components_mobile/home/ThreadIndicator.svelte:33",
         ],
         desktop: { untested: "not yet" },
-        mobile: { untested: "not yet (a community's Threads row only, its unmuted count)" },
+        // the muted count the row leaves out is communities' community-threads-unread-muted
+        mobile: { untested: "not yet (a community's Threads row only)" },
     },
     {
         id: "thread-list-replies",
@@ -128,5 +128,40 @@ export const rows = [
             "components_mobile/home/CurrentChat.svelte:314",
         ],
         ...both({ untested: "the roles and permissions area" }),
+    },
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "thread-unfollowed-unread",
+        capability:
+            "A thread you don't follow shows a muted dot on its replies link while it has replies you haven't read",
+        legacy: ["components_mobile/home/message/ThreadSummary.svelte:39"],
+        desktop: {
+            difference: "the old desktop UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "thread-scroll-top",
+        capability: "A thread has a button to scroll to its top",
+        legacy: [
+            "components/home/ChatEventList.svelte:111",
+            "components/home/thread/Thread.svelte:373",
+            "components_mobile/home/ChatEventList.svelte:111",
+            "components_mobile/home/thread/Thread.svelte:329",
+        ],
+        desktop: { missing: "#11230" },
+        mobile: { missing: "#11248" },
+    },
+    {
+        id: "thread-root-message",
+        capability:
+            "A thread shows its root message in full (photo, video, file, poll or transfer), to react to and tip",
+        legacy: [
+            "components/home/thread/Thread.svelte:103",
+            "components_mobile/home/thread/Thread.svelte:91",
+        ],
+        desktop: { missing: "#11230" },
+        mobile: { missing: "#11208" },
     },
 ];

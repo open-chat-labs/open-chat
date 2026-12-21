@@ -132,4 +132,26 @@ export const rows = [
         ],
         ...both({ untested: "not yet" }),
     },
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "chit-achievement-partner-link",
+        capability:
+            "Open a partner achievement's page to earn it, your user id and username passed on",
+        legacy: [
+            "components/home/profile/LearnToEarn.svelte:188",
+            "components_mobile/home/profile/LearnToEarn.svelte:193",
+        ],
+        desktop: { missing: "#11239" },
+        mobile: { missing: "#11245" },
+    },
+    {
+        id: "chit-insurance-receive",
+        capability: "Short of CHAT for streak insurance, a shortcut opens Receive for it",
+        legacy: ["components_mobile/home/insurance/StreakInsuranceBuy.svelte:123"],
+        desktop: {
+            difference: "the old desktop UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+        mobile: { missing: "#11216" },
+    },
 ];

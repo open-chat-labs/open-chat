@@ -226,7 +226,10 @@ export const rows = [
             "components_mobile/home/wallet/WalletToken.svelte:116",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "#11017" },
+        mobile: {
+            untested:
+                "built: native/features/wallet/WalletScreen.svelte (long press, Hide, in a manual wallet)",
+        },
     },
     {
         id: "wallet-settings",
@@ -264,7 +267,7 @@ export const rows = [
             "components/home/PinNumberModal.svelte:28",
             "components_mobile/home/PinNumberModal.svelte:27",
         ],
-        desktop: { untested: "not yet" },
+        desktop: { untested: "not yet (Send; a swap's wrong PIN is wallet-pin-swap-wrong)" },
         mobile: {
             untested:
                 "built: native/shell/PinSheet.svelte; a wrong PIN shows on the screen that asked (SendFlow)",
@@ -279,5 +282,100 @@ export const rows = [
         ],
         desktop: { untested: "not yet" },
         mobile: { missing: "#10998" },
+    },
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "wallet-pin-swap-wrong",
+        capability:
+            "A wrong PIN on a wallet swap says the PIN was wrong, or that the attempts have run out",
+        legacy: [
+            "components/home/profile/SwapCrypto.svelte:73",
+            "components_mobile/home/wallet/SwapCrypto.svelte:60",
+        ],
+        desktop: { missing: "#11237" },
+        mobile: { missing: "#11216" },
+    },
+    {
+        id: "wallet-pin-paste",
+        capability: "Paste the PIN in",
+        legacy: [
+            "components/pincode/Pincode.svelte:90",
+            "components_mobile/pincode/Pincode.svelte:95",
+        ],
+        desktop: { untested: "built: openchat-ui/src/lib/components/PinBoxes.svelte" },
+        mobile: { missing: "#11216" },
+    },
+    {
+        id: "wallet-history-purpose",
+        capability:
+            "A token's history says what each transaction was for: a message, a send, a tip, a prize, its claim or refund, or streak insurance",
+        legacy: [
+            "components/home/profile/AccountTransactions.svelte:135",
+            "components_mobile/home/wallet/Transactions.svelte:70",
+            "logic/wallet/accountTransactions.ts:99",
+        ],
+        desktop: { missing: "#11237" },
+        mobile: { missing: "#11216" },
+    },
+    {
+        id: "wallet-send-user-id-refused",
+        capability:
+            "A user id given as a send address is refused saying why: anything sent there is lost, so send in a chat instead",
+        legacy: [
+            "components/home/profile/SendCrypto.svelte:187",
+            "components_mobile/home/wallet/SendToAddress.svelte:133",
+        ],
+        desktop: { missing: "#11237" },
+        mobile: { missing: "#11216" },
+    },
+    {
+        id: "wallet-send-saved-network",
+        capability: "A saved address in Send shows which network it's on",
+        legacy: [
+            "components/home/profile/AccountSelector.svelte:57",
+            "components_mobile/home/wallet/AccountSelector.svelte:95",
+        ],
+        desktop: {
+            untested:
+                "built: web/features/wallet/SavedAddressPicker.svelte (the network's name, not its icon)",
+        },
+        mobile: { missing: "#11216" },
+    },
+    {
+        id: "wallet-token-search",
+        capability: "Search the tokens when picking one to send or swap",
+        legacy: [
+            "components/home/CryptoSelector.svelte:24",
+            "components_mobile/home/wallet/TokenSelector.svelte:64",
+        ],
+        desktop: {
+            untested: "built: openchat-ui/src/lib/components/TokenPicker.svelte (Swap's pickers)",
+        },
+        mobile: { missing: "#11216" },
+    },
+    {
+        id: "wallet-disabled-tokens",
+        capability:
+            "A disabled token still held isn't offered to receive, swap, tip, give as a prize, send in a chat or offer in a swap",
+        legacy: [
+            "components/home/CryptoSelector.svelte:23",
+            "components_mobile/home/wallet/TokenSelector.svelte:36",
+        ],
+        desktop: { missing: "#11237" },
+        mobile: { missing: "#11216" },
+    },
+    {
+        id: "wallet-hide-balances-pickers",
+        capability: "With balances hidden, Send, Swap and the payment builders hide them too",
+        legacy: [
+            "components_mobile/home/wallet/SelectTokenItem.svelte:38",
+            "components_mobile/home/wallet/TokenCard.svelte:36",
+            "components_mobile/home/CryptoSelector.svelte:81",
+        ],
+        desktop: {
+            difference: "the old desktop UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+        mobile: { missing: "#11216" },
     },
 ];

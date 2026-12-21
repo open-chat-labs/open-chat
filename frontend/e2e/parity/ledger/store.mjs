@@ -65,12 +65,16 @@ export const rows = [
         },
     },
     {
-        // a v2 Diamond member can accept; native's swap card has no Accept in any build yet
+        // a v2 Diamond member can accept (v2 hides only the builder); native's card has no Cancel
+        // there either
         id: "store-swap-accept",
         capability: "In a store build a swap offer can't be accepted; the card still shows",
         legacy: ["components_mobile/home/P2PSwapContent.svelte:111"],
         desktop: DESKTOP,
-        mobile: NOT_YET,
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationScreen.svelte (no Accept or Cancel with disableP2PSwapFeature)",
+        },
     },
     {
         // v2's bottom-bar swipe still reaches the wallet, without Send, Receive or Swap
@@ -109,7 +113,10 @@ export const rows = [
         capability: "In a store build an upsell says Explore Diamond, never Get Diamond",
         legacy: ["components_mobile/home/DiamondUpgradeBox.svelte:21"],
         desktop: DESKTOP,
-        mobile: { untested: "#10846: the gates page and translate's alert say Explore Diamond" },
+        mobile: {
+            untested:
+                "#10846: the gates page and translate's alert say Explore Diamond; Create community's upsell has no button (to decide: #11218)",
+        },
     },
     {
         id: "store-streak-insurance",
@@ -159,7 +166,10 @@ export const rows = [
             "components_mobile/home/communities_sheet/CommunitiesScroller.svelte:55",
         ],
         desktop: DESKTOP,
-        mobile: { untested: "#10846: left out of the lists, not listed as not available" },
+        mobile: {
+            difference: "left out of the lists, not listed as not available",
+            decided: "#10846 invariant 2: a store build never shows a restricted chat or community",
+        },
     },
     {
         id: "store-restricted-notice",
@@ -173,7 +183,10 @@ export const rows = [
         capability: "In a store build a flagged message shows as not available",
         legacy: ["components_mobile/home/ChatMessageContent.svelte:104"],
         desktop: DESKTOP,
-        mobile: NOT_YET,
+        mobile: {
+            untested:
+                "built: logic/conversation/messageRow.ts (restricted_content reads appStore.messageNotAvailable)",
+        },
     },
     {
         id: "store-update",
@@ -183,6 +196,6 @@ export const rows = [
             "components_mobile/NativeUpgradeBanner.svelte:78",
         ],
         desktop: DESKTOP,
-        mobile: { missing: "#10383" },
+        mobile: { missing: "#11198" },
     },
 ];

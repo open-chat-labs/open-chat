@@ -66,7 +66,8 @@ export const rows = [
             "components/home/profile/ViewUserProfileModal.svelte:139",
             "components_mobile/home/profile/ViewUserProfileModal.svelte:105",
         ],
-        ...both({ untested: "not yet" }),
+        desktop: { untested: "not yet" },
+        mobile: { missing: "#11218" },
     },
     {
         id: "profile-open-from-message",
@@ -184,7 +185,8 @@ export const rows = [
             "components_mobile/home/user_profile/UserProfileSummary.svelte:55",
             "components_mobile/home/user_profile/Share.svelte:75",
         ],
-        ...both({ untested: "not yet" }),
+        desktop: { untested: "not yet" },
+        mobile: { missing: "#11218" },
     },
     {
         id: "profile-referred",
@@ -244,7 +246,8 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:464",
             "components_mobile/home/NotificationsBar.svelte:15",
         ],
-        ...both({ untested: "not yet" }),
+        desktop: { missing: "#11203" },
+        mobile: { missing: "#11203" },
     },
     {
         id: "profile-low-bandwidth",
@@ -292,7 +295,10 @@ export const rows = [
         id: "profile-signin-link",
         capability: "Link another way to sign in, or unlink one",
         legacy: ["components/home/profile/LinkedAuthAccounts.svelte:42"],
-        desktop: { missing: "#11005" },
+        desktop: {
+            untested:
+                "built: web/features/profile/ProfileDialogScreen.svelte (a passkey, Internet Identity or an email; wallets and NFID are profile-signin-wallets)",
+        },
         mobile: "a passkey linked in Account can be unlinked again, signing in again first",
     },
     {
@@ -364,5 +370,256 @@ export const rows = [
             "components_mobile/home/user_profile/UserProfileSummary.svelte:76",
         ],
         ...both({ untested: "not yet" }),
+    },
+
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "profile-verify-humanity",
+        capability:
+            "Verify humanity from your profile (the DecideAI unique person check), and be shown as verified",
+        legacy: [
+            "components/home/profile/UserProfile.svelte:373",
+            "components/home/Home.svelte:876",
+            "components_mobile/home/user_profile/Verify.svelte:12",
+        ],
+        ...both({
+            difference: "Verify humanity (the DecideAI unique person check) is not carried over",
+            decided: "Julian, 2026-12-21",
+        }),
+    },
+
+    // ── sign-in methods and the account ──
+    {
+        id: "profile-signin-wallets",
+        capability:
+            "See, link or unlink an Ethereum or Solana wallet, or NFID, among your sign-in methods",
+        legacy: [
+            "components/home/profile/LinkedAuthAccounts.svelte:71",
+            "components/home/profile/LinkAccounts.svelte:291",
+            "components_mobile/home/profile/LinkAccounts.svelte:301",
+        ],
+        desktop: { missing: "#11005" },
+        mobile: { missing: "#11217" },
+    },
+    {
+        id: "profile-unlink-confirm",
+        capability:
+            "Unlinking a sign-in method warns what that means and asks you to confirm before anything is removed",
+        legacy: [
+            "components/home/profile/UnlinkAccounts.svelte:59",
+            "components/home/profile/LinkedAuthAccounts.svelte:62",
+        ],
+        desktop: { missing: "#11228" },
+        mobile: {
+            untested:
+                "built: native/features/you/settings/AccountPage.svelte (unlinkAdvice on SignInAgainSheet, signing in again first)",
+        },
+    },
+    {
+        id: "profile-reauth-wallet",
+        capability:
+            "Sign in again with an Ethereum or Solana wallet where the account asks for it: deleting it, linking or unlinking a method",
+        legacy: [
+            "components/home/profile/ReAuthenticate.svelte:75",
+            "components_mobile/home/profile/ReAuthenticate.svelte:76",
+        ],
+        desktop: {
+            untested: "built: web/features/auth/SignInAgainDialog.svelte (AUTH_WALLETS)",
+        },
+        mobile: { missing: "#11217" },
+    },
+    {
+        id: "profile-recovery-email-no-passkey",
+        capability:
+            "Add or confirm a recovery email when signed in some other way than a passkey, by signing in again that way",
+        legacy: [
+            "components/home/profile/AddRecoveryEmail.svelte:28",
+            "components/home/Home.svelte:927",
+            "components_mobile/home/profile/AddRecoveryEmail.svelte:88",
+        ],
+        desktop: { missing: "#11238" },
+        mobile: { missing: "#11217" },
+    },
+    {
+        id: "profile-one-signin-warning",
+        capability:
+            "Your profile warns you while you have only one way to sign in, and offers a recovery email",
+        legacy: [
+            "components/home/profile/LinkedAuthAccounts.svelte:117",
+            "components_mobile/home/user_profile/UserProfileSummary.svelte:114",
+        ],
+        desktop: {
+            untested:
+                "built: web/features/profile/ProfileDialogScreen.svelte (oneSigninMethod, in sign-in methods)",
+        },
+        mobile: { missing: "#11217" },
+    },
+    {
+        id: "profile-suspended-account",
+        capability:
+            "A suspended user can still delete their account, and link another sign-in method or an email",
+        legacy: [
+            "components/home/profile/UserProfile.svelte:640",
+            "components/home/profile/UserProfile.svelte:381",
+        ],
+        desktop: { missing: "#11229" },
+        mobile: {
+            untested:
+                "built: native/features/you/DeleteAccountScreen.svelte and settings/AccountPage.svelte (no suspension check)",
+        },
+    },
+    {
+        id: "profile-guest-settings",
+        capability:
+            "A guest has settings: font size, Clear cache, the app's version and the bot connection details",
+        legacy: [
+            "components/home/nav/LeftNav.svelte:154",
+            "components/home/profile/UserProfile.svelte:300",
+        ],
+        desktop: { missing: "#11238" },
+        mobile: { missing: "#11015" },
+    },
+
+    // ── settings and About ──
+    {
+        id: "profile-font-size-smallest",
+        capability: "Pick the smallest of the five text sizes",
+        legacy: [
+            "components/home/profile/FontSize.svelte:8",
+            "components_mobile/home/user_profile/FontSize.svelte:12",
+        ],
+        desktop: { missing: "#11239" },
+        mobile: { missing: "#11218" },
+    },
+    {
+        id: "profile-help-link",
+        capability: "Get help: settings link to OpenChat's help channel",
+        legacy: ["components_mobile/home/user_profile/AppSettings.svelte:28"],
+        desktop: {
+            difference: "the old desktop UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+        mobile: { missing: "#11218" },
+    },
+    {
+        id: "profile-crash-log",
+        capability: "Tap the version five times to see the crash log, and copy or clear it",
+        legacy: [
+            "components/home/profile/UserProfile.svelte:165",
+            "components_mobile/home/user_profile/About.svelte:49",
+        ],
+        desktop: { missing: "#10987" },
+        mobile: { missing: "#11218" },
+    },
+    {
+        id: "profile-about-privacy",
+        capability:
+            "Open the Privacy policy from inside the app, and the website's Home page (desktop) or the Terms (mobile)",
+        legacy: [
+            "components/home/nav/MainMenu.svelte:66",
+            "components/home/nav/MainMenu.svelte:130",
+            "components_mobile/home/user_profile/About.svelte:130",
+        ],
+        desktop: { missing: "#11239" },
+        mobile: { missing: "#11218" },
+    },
+    {
+        id: "profile-about-metrics",
+        capability: "Open OpenChat's metrics page from the app's About links",
+        legacy: [
+            "components/home/nav/MainMenu.svelte:138",
+            "components_mobile/home/user_profile/About.svelte:126",
+        ],
+        desktop: { missing: "#11239" },
+        mobile: { missing: "#11218" },
+    },
+
+    // ── referrals, CHIT and Diamond, as the profile shows them ──
+    {
+        id: "profile-referral-card",
+        capability:
+            "The OpenChat bot's referral card shows your link's QR code, and copies the link when tapped",
+        legacy: [
+            "components/home/UserReferralCardContent.svelte:20",
+            "components_mobile/home/UserReferralCardContent.svelte:22",
+        ],
+        desktop: {
+            untested:
+                "built: web/features/conversation/MessageArea.svelte (user_referral_card, with InviteQrCode)",
+        },
+        mobile: { missing: "#11218" },
+    },
+    {
+        id: "profile-referral-rewards",
+        capability:
+            "The referral screen says what each referral earns: 5,000, 10,000 or 15,000 CHIT by tier",
+        legacy: [
+            "components/home/profile/ReferUsers.svelte:38",
+            "components_mobile/home/user_profile/Share.svelte:40",
+        ],
+        desktop: { missing: "#11239" },
+        mobile: { missing: "#11218" },
+    },
+    {
+        id: "profile-chit-balance",
+        capability:
+            "See someone's CHIT balance on their profile, and the streak milestones they've reached",
+        legacy: [
+            "components/home/profile/UserProfileCard.svelte:204",
+            "components/home/profile/ChitBalance.svelte:31",
+            "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:226",
+            "components_mobile/home/user_profile/ChitSummary.svelte:118",
+        ],
+        desktop: { missing: "#11239" },
+        mobile: { missing: "#11218" },
+    },
+    {
+        id: "profile-puzzle-solved-board",
+        capability: "Once the daily puzzle is solved, look at your solved board",
+        legacy: [
+            "components/home/dailypuzzle/DailyPuzzle.svelte:91",
+            "components_mobile/home/dailypuzzle/DailyPuzzle.svelte:97",
+        ],
+        desktop: {
+            untested:
+                "built: web/features/chit/PuzzleSession.svelte (the board stays, the solved summary under it)",
+        },
+        mobile: { missing: "#11218" },
+    },
+    {
+        id: "profile-diamond-limits-explained",
+        capability:
+            "The Diamond comparison explains its limits: media sizes, storage, that free files expire after 90 days",
+        legacy: [
+            "components/home/upgrade/Feature.svelte:39",
+            "components/home/upgrade/Features.svelte:125",
+            "components_mobile/home/upgrade/Feature.svelte:52",
+        ],
+        desktop: { missing: "#11239" },
+        mobile: { missing: "#11218" },
+    },
+    {
+        id: "profile-diamond-perks",
+        capability:
+            "What Diamond gives lists video calls, more private groups, translation, swap offers and airdrops",
+        legacy: [
+            "components/home/upgrade/Features.svelte:103",
+            "components_mobile/home/upgrade/Features.svelte:122",
+        ],
+        desktop: {
+            untested:
+                "built: openchat-ui/src/features/components/DiamondContent.svelte (groupsFor's rows)",
+        },
+        mobile: { missing: "#11218" },
+    },
+    {
+        id: "profile-edit-diamond-upsell",
+        capability: "Edit profile shows someone without Diamond the Diamond upgrade box",
+        legacy: ["components_mobile/home/user_profile/UserInformation.svelte:54"],
+        desktop: {
+            difference: "the old desktop UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+        mobile: { missing: "#11218" },
     },
 ];

@@ -77,4 +77,54 @@ export const rows = [
         ],
         ...both({ untested: "the roles and permissions area" }),
     },
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "pin-mark",
+        capability: "A pinned message carries a pin mark in the chat",
+        legacy: [
+            "components/home/CurrentChatMessages.svelte:312",
+            "components/home/TimeAndTicks.svelte:91",
+            "components_mobile/home/ChatMessage.svelte:111",
+            "components_mobile/home/message/MessageMetadata.svelte:133",
+        ],
+        desktop: { missing: "#11240" },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "pin-list-media",
+        capability:
+            "The pinned list shows each message as the chat does: its photo, video, file, poll or transfer, and its reply quote",
+        legacy: [
+            "components/home/pinned/PinnedMessage.svelte:143",
+            "components_mobile/home/pinned/PinnedMessage.svelte:121",
+        ],
+        desktop: { missing: "#11240" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/PinnedMessagesScreen.svelte (logic/conversation/messageRow)",
+        },
+    },
+    {
+        id: "pin-list-newest",
+        capability: "The pinned list opens at the newest pin",
+        legacy: [
+            "components/home/pinned/PinnedMessages.svelte:55",
+            "components_mobile/home/pinned/PinnedMessages.svelte:46",
+        ],
+        desktop: { missing: "#11240" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/PinnedMessagesScreen.svelte (the list starts at the bottom)",
+        },
+    },
+    {
+        id: "pin-list-sender-profile",
+        capability: "Open a pinned message's sender's profile from the pinned list",
+        legacy: [
+            "components/home/pinned/PinnedMessage.svelte:77",
+            "components_mobile/home/pinned/PinnedMessage.svelte:54",
+        ],
+        desktop: { missing: "#11240" },
+        mobile: { missing: "#11206" },
+    },
 ];

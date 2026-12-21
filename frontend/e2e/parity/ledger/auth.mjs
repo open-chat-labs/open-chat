@@ -99,10 +99,8 @@ export const rows = [
             "components/onboard/SignUp.svelte:137",
             "components_mobile/onboard/SignUp.svelte:126",
         ],
-        ...both({
-            untested:
-                "not yet (the form says why, and trying again goes without it; no proceed / cancel prompt)",
-        }),
+        desktop: { missing: "#11238" },
+        mobile: { missing: "#11217" },
     },
     {
         id: "auth-signup-terms",
@@ -111,13 +109,8 @@ export const rows = [
             "components/onboard/SignUp.svelte:186",
             "components_mobile/onboard/SignUp.svelte:176",
         ],
-        desktop: {
-            untested: "not yet (creating the account is agreeing; the terms open in a new tab)",
-        },
-        mobile: {
-            untested:
-                'not yet (Welcome\'s "By continuing you agree"; the terms open on the website)',
-        },
+        desktop: { missing: "#11238" },
+        mobile: { missing: "#11218" },
     },
     {
         id: "auth-signup-walk-away",
@@ -242,6 +235,62 @@ export const rows = [
             "components_mobile/onboard/OnboardModal.svelte:91",
         ],
         desktop: NOT_YET,
+        mobile: { missing: "#11015" },
+    },
+
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "auth-passkey-dismissed",
+        capability:
+            "A passkey prompt dismissed at sign-in goes straight on to signing in with a linking code",
+        legacy: ["components_mobile/onboard/OnboardModal.svelte:56"],
+        desktop: {
+            difference: "the old desktop UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+        mobile: { missing: "#11217" },
+    },
+    {
+        id: "auth-signup-lands",
+        capability: "A new account lands on the page of communities to join",
+        legacy: ["components_mobile/onboard/OnboardModal.svelte:87"],
+        desktop: {
+            difference: "the old desktop UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+        mobile: { missing: "#11217" },
+    },
+    {
+        id: "auth-passkey-explained",
+        capability:
+            "The sign-in screen says OpenChat uses passkeys, with a link to oc.app to find out more",
+        legacy: ["components_mobile/onboard/OnboardModal.svelte:172"],
+        desktop: {
+            difference: "the old desktop UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+        mobile: { missing: "#11217" },
+    },
+    {
+        id: "auth-returning-signin-first",
+        capability:
+            "The sign-in dialog leads with Sign in in a browser that has had an account, and with Create account otherwise",
+        legacy: ["components/onboard/ModeSelection.svelte:17"],
+        desktop: { missing: "#11238" },
+        mobile: {
+            difference: "the old mobile UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+    },
+    {
+        id: "auth-guest-carries-on",
+        capability:
+            "A guest who presses New group signs in and the new group dialog then opens, not left where they were",
+        legacy: [
+            "components/home/communities/GroupChatsMenu.svelte:23",
+            "components_mobile/home/communities/GroupChatsMenu.svelte:20",
+        ],
+        desktop: { missing: "#11238" },
         mobile: { missing: "#11015" },
     },
 ];

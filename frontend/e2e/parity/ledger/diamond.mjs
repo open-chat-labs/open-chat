@@ -33,7 +33,7 @@ export const rows = [
             "components_mobile/home/upgrade/Features.svelte:50",
         ],
         desktop: { untested: "not yet (the library's own limits table)" },
-        mobile: NOT_YET,
+        mobile: { missing: "#11218" },
     },
     {
         id: "diamond-status",
@@ -164,5 +164,20 @@ export const rows = [
         capability: "No Diamond payments in an app store build",
         legacy: ["components_mobile/home/upgrade/Upgrade.svelte:103"],
         ...both({ untested: "the suite doesn't run a store build" }),
+    },
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "diamond-lifetime-gate",
+        capability:
+            "Diamond bought from a lifetime Diamond gate offers the lifetime plan only, with no auto-renew",
+        legacy: [
+            "components/home/access/DiamondGateEvaluator.svelte:83",
+            "components/home/upgrade/Payment.svelte:72",
+            "components/home/upgrade/Payment.svelte:233",
+            "components_mobile/home/access/DiamondGateEvaluator.svelte:13",
+            "components_mobile/home/upgrade/Payment.svelte:90",
+        ],
+        desktop: { missing: "#11226" },
+        mobile: { missing: "#10994" },
     },
 ];

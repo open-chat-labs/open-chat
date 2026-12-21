@@ -39,7 +39,7 @@ export const rows = [
         legacy: ["components/home/communities/details/BrowseChannels.svelte:50"],
         desktop: {
             untested:
-                "built: web/features/chats/ChatsScreen.svelte (logic/communities/foundChannels.svelte.ts, otherChannels)",
+                "built: web/features/chats/ChatsScreen.svelte (logic/communities/foundChannels.svelte.ts, otherChannels): the first 100, public or invited ones only",
         },
         mobile: { untested: "not yet (the community details' Search)" },
     },
@@ -64,7 +64,7 @@ export const rows = [
             "components_mobile/home/CurrentChatSearchHeader.svelte:109",
         ],
         desktop: { missing: "#11004" },
-        mobile: { untested: "not yet (no @ picker; a typed @name still searches)" },
+        mobile: { missing: "#11210" },
     },
     {
         id: "search-explore",
@@ -74,5 +74,33 @@ export const rows = [
             "components_mobile/home/communities/explore/Explore.svelte:300",
         ],
         ...both(EXPLORE),
+    },
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "search-in-chat-wrap",
+        capability: "Stepping past a chat's oldest match goes round to the newest, and back",
+        legacy: [
+            "components/home/CurrentChatSearchHeader.svelte:67",
+            "components_mobile/home/CurrentChatSearchHeader.svelte:67",
+        ],
+        desktop: {
+            untested:
+                "built: web/features/conversation/ConversationScreen.svelte (search.older(true), newer(true))",
+        },
+        mobile: { missing: "#11210" },
+    },
+    {
+        id: "search-new-chat",
+        capability:
+            "New chat finds bots and public groups as well as people, and lists your group chats",
+        legacy: [
+            "components_mobile/home/NewMessage.svelte:140",
+            "components_mobile/home/NewMessage.svelte:205",
+        ],
+        desktop: {
+            untested:
+                "built: web/features/chats/ChatsScreen.svelte (the chat list's search finds all three; no New chat screen, as old desktop)",
+        },
+        mobile: { missing: "#11248" },
     },
 ];

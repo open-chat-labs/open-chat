@@ -314,4 +314,492 @@ export const rows = [
         ],
         ...both({ untested: "not yet" }),
     },
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "msg-caption-format",
+        capability:
+            "A caption on a photo, video, GIF, file, voice message, transfer or prize shows its markdown, links and mentions",
+        legacy: [
+            "components/home/ContentCaption.svelte:15",
+            "components_mobile/home/ContentCaption.svelte:16",
+            "components_mobile/home/MessageRenderer.svelte:57",
+        ],
+        desktop: { missing: "#11230" },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "msg-role-mark",
+        capability: "An owner's, admin's or moderator's messages carry a role mark by their name",
+        legacy: [
+            "components/home/ChatMessage.svelte:646",
+            "components/home/profile/RoleIcon.svelte",
+            "components_mobile/home/profile/RoleIcon.svelte:15",
+            "components_mobile/home/message/MessageBubble.svelte:263",
+        ],
+        desktop: { missing: "#11230" },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "msg-link-message-open",
+        capability: "A link to an OpenChat message shows as a preview that opens the message",
+        legacy: [
+            "components/home/MessagePreview.svelte:42",
+            "components_mobile/home/MessagePreview.svelte:42",
+        ],
+        desktop: {
+            untested:
+                "built: web/features/conversation/MessageArea.svelte (logic/conversation/messageHandlers.ts linkedFor)",
+        },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "msg-link-message-content",
+        capability:
+            "The preview of a linked OpenChat message shows its sender's picture and its photo or video",
+        legacy: [
+            "components/home/MessagePreview.svelte:42",
+            "components_mobile/home/MessagePreview.svelte:56",
+        ],
+        desktop: { missing: "#11230" },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "msg-reply-quote-media",
+        capability: "A reply's quote shows a picture of the quoted photo, video or GIF",
+        legacy: [
+            "components/home/RepliesTo.svelte:109",
+            "components_mobile/home/RepliesTo.svelte:73",
+            "components_mobile/home/ChatMessageReplyContent.svelte:95",
+        ],
+        desktop: { missing: "#11230" },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "msg-reply-unresolved",
+        capability: "A reply whose original can't be loaded still shows that it's a reply",
+        legacy: [
+            "components/home/ChatMessage.svelte:685",
+            "components/home/UnresolvedReply.svelte:9",
+            "components_mobile/home/message/MessageBubble.svelte:294",
+            "components_mobile/home/UnresolvedReply.svelte:18",
+        ],
+        desktop: { missing: "#11230" },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "msg-video-length",
+        capability: "A video message shows how long it runs",
+        legacy: ["components_mobile/home/VideoContent.svelte:170"],
+        desktop: {
+            difference: "the old desktop UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "msg-photo-fallback",
+        capability: "A photo that fails to load falls back to its blurred thumbnail",
+        legacy: [
+            "components/home/ImageContent.svelte:118",
+            "components_mobile/home/ImageContent.svelte:90",
+        ],
+        desktop: { missing: "#11230" },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "msg-voice-next",
+        capability: "When a voice message ends, the next one plays",
+        legacy: ["components_mobile/home/AudioContent.svelte:8"],
+        desktop: {
+            difference: "the old desktop UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "msg-moderated-rules-link",
+        capability: "A message removed by platform moderators links to the rules",
+        legacy: [
+            "components/home/DeletedContent.svelte:39",
+            "components_mobile/home/DeletedContent.svelte:46",
+        ],
+        desktop: { missing: "#11230" },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "msg-event-time",
+        capability: "Timeline events (joined, left, renamed) show when they happened",
+        legacy: [
+            "components/home/NonMessageEvent.svelte:17",
+            "components_mobile/home/NonMessageEvent.svelte:20",
+        ],
+        desktop: { untested: "built: web/features/conversation/MessageArea.svelte (event-time)" },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "msg-cashtag",
+        capability: "A cashtag ($CHAT) in a message opens the token's price card",
+        legacy: [
+            "components/home/Home.svelte:279",
+            "components_mobile/home/Home.svelte:178",
+            "components_mobile/home/TokenPriceCard.svelte:69",
+        ],
+        desktop: {
+            untested:
+                "built: web/features/app/DialogHost.svelte (cashtag-clicked opens cashtag/TokenDialogScreen.svelte)",
+        },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "msg-call-no-end",
+        capability:
+            "A call's message still shows as a call when it has no end time and isn't the chat's call in progress",
+        legacy: [
+            "components/home/VideoCallContent.svelte",
+            "components_mobile/home/VideoCallContent.svelte:56",
+        ],
+        desktop: { untested: "built: logic/conversation/callItem.ts (timelineCallState)" },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "msg-price-chart",
+        capability: "A bot's price chart message shows its chart",
+        legacy: [
+            "components/home/PriceChartContent.svelte",
+            "components_mobile/home/PriceChartContent.svelte",
+        ],
+        desktop: { untested: "built: web/features/cashtag/PriceChartCard.svelte" },
+        mobile: { missing: "#11201" },
+    },
+    {
+        id: "msg-mini-app",
+        capability: "A game message shows its card, and opens the game",
+        legacy: [
+            "components/home/MiniAppContent.svelte",
+            "components_mobile/home/MiniAppContent.svelte",
+            "components_mobile/home/MiniAppFrame.svelte",
+        ],
+        desktop: { untested: "built: web/features/miniApp/MiniAppCard.svelte" },
+        mobile: { missing: "#11201" },
+    },
+    {
+        id: "msg-gif-attribution",
+        capability:
+            "GIFs are marked Powered by KLIPY in messages, in the attached preview and in the picker",
+        legacy: [
+            "components/home/GiphyContent.svelte:102",
+            "components_mobile/home/GiphyContent.svelte:80",
+            "components_mobile/home/GiphyAttached.svelte:29",
+            "components_mobile/home/GiphySelector.svelte:140",
+        ],
+        ...both({ missing: "#11211" }),
+    },
+    {
+        id: "msg-low-bandwidth-memes",
+        capability: "Low bandwidth mode holds back Meme Fighter images until they're asked for",
+        legacy: [
+            "components/home/ImageContent.svelte:58",
+            "components/home/ChatMessageContent.svelte:178",
+            "components_mobile/home/ImageContent.svelte:70",
+        ],
+        desktop: { missing: "#11230" },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "msg-jump-latest-count",
+        capability:
+            "The jump-to-latest button shows whenever messages are unread, with how many (up to 999+)",
+        legacy: [
+            "components/home/ChatEventList.svelte:138",
+            "components_mobile/home/ChatEventList.svelte:137",
+        ],
+        desktop: { missing: "#11230" },
+        mobile: { missing: "#11248" },
+    },
+    {
+        id: "msg-chat-start",
+        capability:
+            "A group or channel starts with a welcome block: its name, verified badge, picture, description and member count",
+        legacy: [
+            "components/home/InitialChatMessage.svelte:48",
+            "components/home/CurrentChatMessages.svelte:218",
+            "components_mobile/home/InitialChatMessage.svelte:47",
+        ],
+        desktop: { missing: "#11230" },
+        mobile: { missing: "#11213" },
+    },
+    {
+        id: "msg-proposal-countdown",
+        capability: "A proposal's countdown reads dd:hh:mm:ss and ticks as you watch",
+        legacy: [
+            "components/home/proposals/ProposalVotingProgress.svelte:51",
+            "components_mobile/home/proposals/ProposalVotingProgress.svelte:79",
+        ],
+        desktop: { missing: "#11230" },
+        mobile: { missing: "#11212" },
+    },
+    {
+        id: "msg-max-streak-mark",
+        capability:
+            "Someone whose best streak reached 365 days has a lightning bolt on their picture: in the chat list, on messages and in member lists",
+        legacy: [
+            "components/Avatar.svelte:84",
+            "components/home/ChatSummary.svelte:163",
+            "components/home/ChatMessage.svelte:402",
+            "components_mobile/home/ChatSummary.svelte:193",
+        ],
+        desktop: { missing: "#11230" },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "msg-hover-bar",
+        capability: "The message hover bar offers four quick reactions and a start-thread button",
+        legacy: ["components/home/ChatMessageMenu.svelte:284"],
+        desktop: { missing: "#11230" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/MessageActions.svelte (the long-press menu's quick reactions and Reply in thread; a phone has no hover)",
+        },
+    },
+    {
+        id: "msg-revealed-menu",
+        capability:
+            "A revealed deleted message keeps the rest of its menu (reply, forward, pin, thread, report)",
+        legacy: [
+            "components/home/ChatMessageMenu.svelte:581",
+            "components_mobile/home/ChatMessageOptions.svelte:720",
+        ],
+        desktop: { missing: "#11230" },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "msg-disappearing-label",
+        capability:
+            "A chat whose messages disappear says so under its name in the header, and after how long",
+        legacy: [
+            "components/home/DisappearLabel.svelte:18",
+            "components/home/ChatSubtext.svelte:41",
+            "components_mobile/home/DisappearLabel.svelte:18",
+            "components_mobile/home/ChatSubtext.svelte:35",
+        ],
+        desktop: { missing: "#11231" },
+        mobile: { missing: "#11209" },
+    },
+    {
+        id: "msg-disappearing-countdown",
+        capability: "A disappearing message shows how long it has left",
+        legacy: [
+            "components/home/DisappearsAt.svelte:36",
+            "components/home/TimeAndTicks.svelte:87",
+            "components_mobile/home/DisappearsAt.svelte:36",
+            "components_mobile/home/message/MessageMetadata.svelte:129",
+        ],
+        desktop: { missing: "#11231" },
+        mobile: { missing: "#11209" },
+    },
+    {
+        id: "msg-disappearing-expiry",
+        capability:
+            "A disappearing message leaves the open chat when its time is up, closing a thread rooted on it",
+        legacy: [
+            "components/home/ChatMessage.svelte:191",
+            "components_mobile/home/ChatMessage.svelte:218",
+        ],
+        desktop: { missing: "#11231" },
+        mobile: { missing: "#11244" },
+    },
+    {
+        id: "msg-disappearing-chat-list",
+        capability: "A chat whose messages disappear has a timer on its picture in the chat list",
+        legacy: [
+            "components/home/ChatSummary.svelte:315",
+            "components_mobile/home/ChatSummary.svelte:408",
+        ],
+        desktop: { missing: "#11231" },
+        mobile: { missing: "#11209" },
+    },
+    {
+        id: "msg-disappearing-lengths",
+        capability:
+            "Messages can be set to disappear after any length of time (old desktop) or one of fifteen (old mobile)",
+        legacy: [
+            "components/home/DurationPicker.svelte:85",
+            "components/home/VisibilityControl.svelte:173",
+            "components/home/groupdetails/DirectChatDetails.svelte:233",
+            "components_mobile/home/DisappearingDuration.svelte:26",
+        ],
+        desktop: { missing: "#11231" },
+        mobile: { missing: "#11209" },
+    },
+    {
+        id: "msg-gif-caption",
+        capability: "Send a GIF with a caption",
+        legacy: [
+            "components/home/GiphySelector.svelte:141",
+            "components_mobile/home/EmojiOrGif.svelte:39",
+            "components_mobile/home/GiphyAttached.svelte:17",
+        ],
+        desktop: {
+            untested:
+                "built: web/features/conversation/Composer.svelte (a picked GIF is the draft's attachment, sent with its text)",
+        },
+        mobile: { missing: "#11210" },
+    },
+    {
+        id: "msg-voice-caption",
+        capability: "Send a voice message with a caption",
+        legacy: [
+            "components/home/MessageEntry.svelte:556",
+            "components_mobile/home/MessageEntry.svelte:908",
+        ],
+        desktop: { missing: "#11232" },
+        mobile: { missing: "#11210" },
+    },
+    {
+        id: "msg-emoji-skin-tone",
+        capability: "Choose a skin tone for emoji, kept for the picker and the quick reactions",
+        legacy: [
+            "components/home/EmojiPicker.svelte:91",
+            "components/home/ChatMessage.svelte:531",
+            "components_mobile/home/EmojiPicker.svelte:26",
+            "components_mobile/home/EmojiOrGif.svelte:84",
+        ],
+        desktop: { missing: "#11232" },
+        mobile: { missing: "#11210" },
+    },
+    {
+        id: "msg-command-only-bot",
+        capability:
+            "Plain text sent to a command-only bot is refused with a dialog saying to use its commands",
+        legacy: [
+            "components/home/MessageEntry.svelte:239",
+            "components_mobile/home/MessageEntry.svelte:454",
+        ],
+        desktop: { missing: "#11232" },
+        mobile: { missing: "#11210" },
+    },
+    {
+        id: "msg-snow",
+        capability: "Typing snow, xmas, christmas or noel makes it snow",
+        legacy: [
+            "components/home/MessageEntry.svelte:271",
+            "components/App.svelte:327",
+            "components_mobile/home/MessageEntry.svelte:485",
+            "components_mobile/App.svelte:251",
+        ],
+        desktop: { missing: "#11239" },
+        mobile: { missing: "#11210" },
+    },
+    {
+        id: "msg-camera-button",
+        capability: "A camera button beside the text box",
+        legacy: ["components_mobile/home/MessageEntry.svelte:879"],
+        desktop: {
+            difference: "the old desktop UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+        mobile: { missing: "#11210" },
+    },
+    {
+        id: "msg-attach-preview-play",
+        capability:
+            "Play an attached video or voice clip before sending, and see a daily puzzle result's card",
+        legacy: [
+            "components/home/DraftMediaMessage.svelte:17",
+            "components/home/VideoContent.svelte:39",
+            "components_mobile/home/DraftMediaMessage.svelte",
+        ],
+        desktop: { missing: "#11232" },
+        mobile: { missing: "#11210" },
+    },
+    {
+        id: "msg-reply-bridged-name",
+        capability:
+            "Replying to a bridged message names the person who wrote it above the composer",
+        legacy: [
+            "components/home/ReplyingTo.svelte:37",
+            "components_mobile/home/ReplyingTo.svelte:36",
+        ],
+        desktop: { missing: "#11232" },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "msg-links-note",
+        capability: "A note that link previews are hidden for a message with more than 5 links",
+        legacy: ["components/home/MessageEntry.svelte:341"],
+        desktop: { missing: "#11232" },
+        mobile: {
+            difference: "the old mobile UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+    },
+    // Builder dialogs opened from the composer
+    {
+        id: "msg-builder-swap-shortcut",
+        capability: "The swap offer builder sets the amount to 25, 50, 75 or 100% of the balance",
+        legacy: [
+            "components_mobile/home/P2PSwapContentBuilder.svelte:216",
+            "components_mobile/home/TokenInput.svelte:105",
+        ],
+        desktop: {
+            untested:
+                "built: openchat-ui/src/features/components/SwapOfferDialog.svelte (onQuickSelect)",
+        },
+        mobile: { missing: "#11210" },
+    },
+    {
+        id: "msg-builder-refresh",
+        capability: "Refresh the balance from Send crypto, Prize and Swap offer",
+        legacy: [
+            "components/home/BalanceWithRefresh.svelte:94",
+            "components/home/CryptoTransferBuilder.svelte:143",
+            "components/home/PrizeContentBuilder.svelte:303",
+            "components/home/P2PSwapContentBuilder.svelte:225",
+            "components_mobile/home/CryptoSelector.svelte:89",
+        ],
+        desktop: { missing: "#11232" },
+        mobile: { missing: "#11210" },
+    },
+    {
+        id: "msg-builder-transfer-message",
+        capability:
+            "Send crypto has its own field for the transfer's message, up to 200 characters",
+        legacy: ["components/home/CryptoTransferBuilder.svelte:193"],
+        desktop: { missing: "#11232" },
+        mobile: {
+            difference: "the old mobile UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+    },
+    {
+        id: "msg-builder-prize-any-token",
+        capability: "The prize builder lists every enabled token, held or not",
+        legacy: [
+            "components/home/PrizeContentBuilder.svelte:295",
+            "components_mobile/home/PrizeContentBuilder.svelte:170",
+        ],
+        desktop: { missing: "#11232" },
+        mobile: { missing: "#11210" },
+    },
+    {
+        id: "msg-builder-poll-no-question",
+        capability: "Make a poll with no question",
+        legacy: ["components/home/PollBuilder.svelte:150"],
+        desktop: { missing: "#11232" },
+        mobile: {
+            difference: "the old mobile UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+    },
+    {
+        id: "msg-builder-prize-exclude-members",
+        capability:
+            "The prize builder's search for users to exclude looks among the chat's members",
+        legacy: [
+            "components/home/PrizeContentBuilder.svelte:509",
+            "components_mobile/home/PrizeContentBuilder.svelte:350",
+        ],
+        desktop: { missing: "#11232" },
+        mobile: { missing: "#11210" },
+    },
 ];
