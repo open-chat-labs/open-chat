@@ -14,7 +14,9 @@ tree out of the bundle, and `components_mobile` stays the native UI.
 
 - dev: `npm run dev:native` (from `frontend/`; it has the new web UI too, for wide windows)
 - build: `OC_NATIVE_LAYOUT=v4 npm run build:prod_test`, or `export OC_NATIVE_LAYOUT=v4` in
-  `build_android.sh` / `build_ios.sh` for the apps (which also take the web build over the air)
+  `build_android.sh` / `build_ios.sh` for the apps. Such a build takes no web build over the air
+  until the cutover (#10383): the scripts set `OC_OTA_UPDATES=none` for it, because every
+  over-the-air bundle is still built from `components_mobile`
 
 `selectLayout` (`utils/layout.ts`) picks it once per load: always in the apps; in a browser, on a
 touch-first device (a coarse pointer that can't hover) below 1024px, or on any viewport below 768px
