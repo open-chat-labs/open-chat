@@ -148,7 +148,7 @@ export const rows = [
         id: "community-join",
         capability: "Join a public community",
         legacy: [
-            "components/home/ChatList.svelte:346",
+            "components/home/ChatList.svelte:336",
             "components_mobile/home/LeftPanel.svelte:130",
         ],
         ...both(FIND),
@@ -158,7 +158,7 @@ export const rows = [
         capability: "Join a private community you've been invited to, or through its invite link",
         legacy: [
             "../../openchat-client/src/openchat.ts:9770",
-            "components/home/ChatList.svelte:346",
+            "components/home/ChatList.svelte:336",
             "components_mobile/home/LeftPanel.svelte:130",
         ],
         ...both(NOT_YET),

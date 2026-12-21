@@ -108,7 +108,7 @@ export const rows = [
         capability:
             "A call you are in shows as a strip while you read a chat or the chat list, to go back to it, mute or leave",
         legacy: [
-            "components/home/ChatList.svelte:336",
+            "components/home/ChatList.svelte:326",
             "components_mobile/home/CurrentChat.svelte:355",
             "components_mobile/home/LeftPanel.svelte:102",
         ],
