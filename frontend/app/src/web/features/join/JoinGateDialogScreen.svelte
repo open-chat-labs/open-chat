@@ -176,7 +176,7 @@
             {depositAddress}
             isDiamond={$isDiamondStore}
             isLifetime={$isLifetimeDiamondStore}
-            recheckDays={gateProps.recheckDays}
+            recheckNotice={gateProps.recheckNotice}
             recurring={gateProps.recurring}
             ownerShare={PAYMENT_GATE_OWNER_PERCENT / 100}
             onGetDiamond={getDiamond}

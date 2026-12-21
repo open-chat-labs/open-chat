@@ -514,7 +514,7 @@
     <Button variant="secondary" label="docs.features.dialogs.mediaViewer" onClick={() => (dialog = 'media')} />
   </Frame>
   {#if dialog === 'join'}
-    <JoinGateDialog {...joinGate as unknown as ComponentProps<typeof JoinGateDialog>} chatBalance={60501} recheckDays={84} onClose={() => (dialog = '')} onJoin={() => {
+    <JoinGateDialog {...joinGate as unknown as ComponentProps<typeof JoinGateDialog>} chatBalance={60501} recheckNotice="docs.features.joinGate.recheck" onClose={() => (dialog = '')} onJoin={() => {
       dialog = '';
     }} />
   {:else if dialog === 'poll'}

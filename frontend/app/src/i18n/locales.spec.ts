@@ -142,23 +142,31 @@ describe("translations", () => {
 
     // #11227 invariant 1: the notice gives the period that is charged. A plural form that leaves
     // the count out reads "daily" for 31 days in a language whose "one" form also covers 21, 31…
-    test("#11227 invariant 1: every locale's recurring-payment notice gives a count over one", () => {
+    // #11265 invariant 2: the same for the period a gate is checked again after, which the join
+    // dialog's lead ends with, and a count of one reads without "1 days".
+    test("#11227 invariant 1, #11265 invariant 2: every locale's recurring-payment and re-check notices give a count over one", () => {
         const wrong: string[] = [];
         for (const [code, tree] of Object.entries({ en, ...appLocales })) {
             const locale = languages[code] ?? code;
             const strings = flatten(tree);
-            for (const unit of ["minute", "hour", "day", "week"]) {
-                const message = strings.get(`access.recurringPayment.${unit}`) ?? "";
-                for (const count of [21, 31]) {
-                    const said = new IntlMessageFormat(message, locale, undefined, {
-                        ignoreTag: true,
-                    }).format({ count }) as string;
-                    if (!said.includes(new Intl.NumberFormat(locale).format(count))) {
-                        wrong.push(`${code}: ${unit} ${count} reads "${said}"`);
+            for (const notice of ["access.recurringPayment", "native.community.preview.recheck"]) {
+                for (const unit of ["minute", "hour", "day", "week"]) {
+                    const message = strings.get(`${notice}.${unit}`) ?? "";
+                    for (const count of [21, 31]) {
+                        const said = new IntlMessageFormat(message, locale, undefined, {
+                            ignoreTag: true,
+                        }).format({ count }) as string;
+                        if (!said.includes(new Intl.NumberFormat(locale).format(count))) {
+                            wrong.push(`${code}: ${notice}.${unit} ${count} reads "${said}"`);
+                        }
                     }
                 }
             }
         }
         expect(wrong).toEqual([]);
+        const day = flatten(en).get("native.community.preview.recheck.day") ?? "";
+        expect(new IntlMessageFormat(day, "en").format({ count: 1 })).toBe(
+            "Members are re-checked every day.",
+        );
     });
 });

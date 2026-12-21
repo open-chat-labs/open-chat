@@ -7,7 +7,12 @@ import {
 } from "@client";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { GateEvaluation } from "../access/gateEvaluation.svelte";
-import { otherRequirement, recordGateChoice, recurringPaymentNotice } from "./joinGate";
+import {
+    otherRequirement,
+    recheckNotice,
+    recordGateChoice,
+    recurringPaymentNotice,
+} from "./joinGate";
 
 const icp = "ryjl3-tyaaa-aaaaa-aaaba-cai";
 const chat = "2ouva-viaaa-aaaaq-aaamq-cai";
@@ -356,5 +361,30 @@ describe("a payment that recurs (#11227)", () => {
         expect(recurringPaymentNotice(enhanced(payment(5n)))).toBeUndefined();
         expect(recurringPaymentNotice(enhanced(set("or")))).toBeUndefined();
         expect(recurringPaymentNotice(expiring(neuron, 30))).toBeUndefined();
+    });
+});
+
+describe("a gate that is checked again (#11265)", () => {
+    const HOUR = 60 * 60 * 1000;
+    const every = (hours: number): EnhancedAccessGate => ({
+        ...enhanced(neuron),
+        expiry: BigInt(hours * HOUR),
+    });
+    const notice = (unit: string, count: number) => ({
+        key: `native.community.preview.recheck.${unit}`,
+        params: { count },
+    });
+
+    test("#11265 invariant 1: a gate that expires says it is checked again, in the unit that fits the period, however short", () => {
+        // under half a day used to round to no days, and so to no notice
+        expect(recheckNotice(every(6))).toMatchObject(notice("hour", 6));
+        expect(recheckNotice(every(0.25))).toMatchObject(notice("minute", 15));
+        // a day and a half is not "2 days"
+        expect(recheckNotice(every(36))).toMatchObject(notice("hour", 36));
+        expect(recheckNotice(enhanced(neuron))).toBeUndefined();
+    });
+
+    test("#11265 invariant 2: a period of one day is a count of one, for the copy's plural form", () => {
+        expect(recheckNotice(every(24))).toMatchObject(notice("day", 1));
     });
 });

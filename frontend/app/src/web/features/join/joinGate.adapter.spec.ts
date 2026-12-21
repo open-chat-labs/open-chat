@@ -175,9 +175,12 @@ describe("the join gate dialog's props", () => {
         expect(props.gates).toMatchObject([{ kind: "balance", short: 0.5 }]);
     });
 
-    test("re-checked every so many days for a gate that expires", () => {
-        const expiry = BigInt(30 * 24 * 60 * 60 * 1000);
-        expect(joinGateProps(gate({ expiry }), [], tokens, text, new Map()).recheckDays).toBe(30);
+    test("#11265 invariant 1: a gate that expires hands the dialog the re-check notice, even for a period of under half a day", () => {
+        const expiry = BigInt(6 * 60 * 60 * 1000);
+        expect(joinGateProps(gate({ expiry }), [], tokens, text, new Map()).recheckNotice).toBe(
+            "t:native.community.preview.recheck.hour",
+        );
+        expect(joinGateProps(gate(), [], tokens, text, new Map()).recheckNotice).toBeUndefined();
     });
 
     test("#11227 invariant 1: an any-of gate with a payment that expires hands the dialog the recurring-payment notice", () => {

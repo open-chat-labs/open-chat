@@ -8,7 +8,7 @@ import {
     type ResourceKey,
 } from "@client";
 import type { EvaluatedLeafGate, GateEvaluation } from "../access/gateEvaluation.svelte";
-import { durationParts, ttlDurationId } from "../chats/disappearingMessages";
+import { durationParts, ttlDurationId, type DurationUnit } from "../chats/disappearingMessages";
 
 // The join gate dialog's answer, recorded on the gates' evaluation (GateEvaluation), one level at a
 // time: what the user agreed to pay and confirmed. The amounts approved are the gates' own, never
@@ -153,9 +153,28 @@ export function otherRequirement(leaf: EvaluatedLeafGate | LeafGate): Requiremen
  * Undefined for a gate that never expires, or that asks for no payment.
  */
 export function recurringPaymentNotice(gate: EnhancedAccessGate): ResourceKey | undefined {
-    if (gate.expiry === undefined || gate.expiry <= 0n) return undefined;
     const asked = isCompositeGate(gate) ? gate.gates : [gate];
     if (!asked.some(isPaymentGate)) return undefined;
-    const period = durationParts(ttlDurationId(gate.expiry));
+    const period = recheckPeriod(gate);
     return period && i18nKey(`access.recurringPayment.${period.unit}`, { count: period.count });
+}
+
+/**
+ * What someone joining through `gate` is told of its expiry: that members are checked again, and
+ * how often, in the unit that fits the period. Undefined for a gate that never expires.
+ */
+export function recheckNotice(gate: EnhancedAccessGate): ResourceKey | undefined {
+    const period = recheckPeriod(gate);
+    return (
+        period &&
+        i18nKey(`native.community.preview.recheck.${period.unit}`, { count: period.count })
+    );
+}
+
+// how often `gate` is checked again, as a count of the largest unit that divides its expiry
+function recheckPeriod(
+    gate: EnhancedAccessGate,
+): { unit: DurationUnit; count: number } | undefined {
+    if (gate.expiry === undefined || gate.expiry <= 0n) return undefined;
+    return durationParts(ttlDurationId(gate.expiry));
 }

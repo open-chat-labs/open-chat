@@ -16409,15 +16409,15 @@
         "doc": ""
       },
       {
-        "name": "recheckDays",
-        "type": "number",
-        "default": 84,
-        "editor": "int",
+        "name": "recheckNotice",
+        "type": "string",
+        "default": "docs.features.joinGate.recheck",
+        "editor": "text",
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": ""
+        "doc": "The gates are checked again: the host's sentence saying so and how often (a resource key or literal text), which ends the lead."
       },
       {
         "name": "recurring",

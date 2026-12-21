@@ -138,6 +138,27 @@ test(
     },
 );
 
+// #11265 invariants 1 and 2: the lead says so for any period, and one day reads "every day", not
+// "every 1 days". v3 mobile's sheet has no such line
+test(
+    "a gate that is checked again every day says so in the join dialog",
+    { tag: "@desktop-only" },
+    async ({ users, pair }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { b } = pair; // not a Diamond member, so the requirements open
+        const name = unique("checked daily");
+        const groupId = await createPublicGroup(owner, name, diamondGate, false, 1);
+
+        await openGroup(b, groupId);
+        await joinButton(b, name).click();
+        await expect(
+            requirements(b, name).getByText(
+                "Meet every requirement to join. Members are re-checked every day.",
+            ),
+        ).toBeVisible();
+    },
+);
+
 test("a token balance gate refuses someone short of it, and admits them once they hold it", async ({
     users,
 }) => {

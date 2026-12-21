@@ -9,7 +9,7 @@ import {
 import type { Gate } from "@openchat/ui/src/features/components/JoinGateDialog.svelte";
 import type { WalletToken } from "@openchat/ui/src/lib/types";
 import type { EvaluatedLeafGate } from "@src/logic/access/gateEvaluation.svelte";
-import { otherRequirement, recurringPaymentNotice } from "@src/logic/join/joinGate";
+import { otherRequirement, recheckNotice, recurringPaymentNotice } from "@src/logic/join/joinGate";
 import { diamondWalletTokens, units } from "../diamond/diamond.adapter";
 
 // JoinGateDialog's props for the gate being evaluated (one level: the community's, then the
@@ -19,8 +19,6 @@ import { diamondWalletTokens, units } from "../diamond/diamond.adapter";
 // not as the app found it. A requirement the backend refused the join for (the leaf's `refused`)
 // shows not met, saying so.
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 export type JoinGateProps = {
     community: { name: string };
     /** "Join channel", "Join community" …: the gate's level. */
@@ -28,7 +26,8 @@ export type JoinGateProps = {
     rule: "all" | "any";
     gates: Gate[];
     tokens: WalletToken[];
-    recheckDays: number | undefined;
+    /** The gate is checked again: the text saying so and how often (logic/join/joinGate). */
+    recheckNotice: string | undefined;
     /** The gate's payments recur: the text saying so and how often (logic/join/joinGate). */
     recurring: string | undefined;
 };
@@ -124,6 +123,7 @@ export function joinGateProps(
         ),
     );
     const held = [...ledgers].flatMap((ledger) => tokens.get(ledger) ?? []);
+    const recheck = recheckNotice(gate);
     const recurring = recurringPaymentNotice(gate);
     return {
         community: { name: gate.collectionName },
@@ -131,8 +131,7 @@ export function joinGateProps(
         rule: isCompositeGate(gate) && gate.operator === "or" ? "any" : "all",
         gates: leaves.map((leaf) => refusedRow(leaf, row(leaf, tokens, text, shortfalls), text)),
         tokens: diamondWalletTokens(held),
-        recheckDays:
-            gate.expiry === undefined ? undefined : Math.round(Number(gate.expiry) / DAY_MS),
+        recheckNotice: recheck && text(recheck),
         recurring: recurring && text(recurring),
     };
 }
