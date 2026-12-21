@@ -2031,3 +2031,10 @@
 - `GroupPanel`: `pinnedBody` (a snippet, given the pin) draws the text of a pin marked `rich`, in its bubble in `text`'s place (ChatBubble's `body`). The pinned list showed a message's markdown as typed: `**bold**`, a link's brackets. A pin without `rich`, or a host without `pinnedBody`, shows `text` as before. `meta.json`.
 - Used by the app: the web's pinned messages, whose text is the conversation's markdown with its links off.
 - Not in the design export: to take back to it.
+
+## 2026-12-21 — UserBadges on native: plain marks, and a popover that stays on screen, by hand (#11031)
+- `UserBadges`: `popovers` (on by default). Off, the medallions are plain marks (`role="img"`), for a row or header that is itself the tap target. `ChatRow`'s `userBadgesPopovers` passes it on. `meta.json`.
+- `UserBadges`' popover: brings its `MessageGroup` over the messages next to it (`data-oc-popover-open`), where the message above used to cover it; stays 8px inside the window's sides, as a sender's badges sit near a phone's edge; and closes on a press elsewhere or a scroll. Web-visible.
+- `NativePageHeader`: `titleMarks`, a snippet right after the title (a person's badges). `meta.json`.
+- Used by the app: native's chat rows, members, sender names, DM header and details, and the profile sheet. The design has no native frames for these: they follow the web's.
+- Not in the design export: to take back to it.

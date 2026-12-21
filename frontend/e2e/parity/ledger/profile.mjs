@@ -105,7 +105,10 @@ export const rows = [
             untested:
                 "built: web/features/user/UserDialogScreen.svelte (badgeData, as UserBadges chips)",
         },
-        mobile: { missing: "#11031" },
+        mobile: {
+            untested:
+                "built: native/features/details/ProfileSheet.svelte (badgeData, as UserBadges chips; last online under the handle)",
+        },
     },
     {
         id: "profile-message",

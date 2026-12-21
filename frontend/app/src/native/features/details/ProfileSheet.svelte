@@ -1,5 +1,5 @@
 <!-- Someone's profile, from a member's row (native plan 10: "tapping a member opens their profile
-     sheet"): a bottom sheet with their avatar, name and @username, About (bio, member since, CHIT
+     sheet"): a bottom sheet with their avatar, name, @username, when they were last online and their badges, About (bio, member since, CHIT
      earned: the web's user card's facts, filled in as their profile loads, logic/profile's
      ProfileCardData), and the web's user card's actions: Message, which opens your DM with them
      (on your own, Profile instead, which opens the You tab), and Block or Unblock where the card offers it here (ProfileCardBlock: in the
@@ -14,6 +14,7 @@
     import {
         allUsersStore,
         platformModeratorStore,
+        lastOnlineStatus,
         toMonthYearString,
         userBadges,
         ownUserAvatarUrl,
@@ -22,6 +23,7 @@
     } from "@client";
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
+    import UserBadges from "@openchat/ui/src/lib/components/UserBadges.svelte";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
     import SettingsAction from "@openchat/ui/src/native/SettingsAction.svelte";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
@@ -32,6 +34,7 @@
         ProfileCardBlock,
         ProfileCardData,
     } from "@src/logic/profile/profileCardData.svelte";
+    import { badgeData, badgeKeeper } from "@src/logic/profile/userBadges";
     import { disableChit } from "@src/stores/settings";
     import { navigate } from "@src/utils/navigation";
     import { getContext, untrack } from "svelte";
@@ -87,6 +90,17 @@
     // their own picture, else their swatch (no identicon), as the web's
     const photoUrl = $derived(ownUserAvatarUrl(user));
     const isBot = $derived(user?.kind === "bot");
+    // "" until it's known
+    const lastSeen = $derived(lastOnlineStatus($_, Date.now(), card?.lastOnline)[0]);
+
+    // their Diamond, streak and CHIT badges, as the users store has them, the same object while
+    // they're the same
+    const keepBadges = badgeKeeper();
+    const badges = $derived(
+        shownId === undefined
+            ? null
+            : keepBadges(shownId, badgeData(user ?? card?.user, $disableChit)),
+    );
 
     // suspend or unsuspend, for a platform moderator only, as the web's user card: as the users
     // store has it, so a moderator's change shows at once, once their profile is in
@@ -134,6 +148,12 @@
                 {/if}
                 <span class="name">{shown.name}</span>
                 {#if user !== undefined}<span class="handle">@{user.username}</span>{/if}
+                {#if lastSeen !== "" && !isBot}<span class="seen">{lastSeen}</span>{/if}
+                {#if badges}
+                    <span class="badges">
+                        <UserBadges {...badges} variant="chips" size="md" mine={shown.isMe} />
+                    </span>
+                {/if}
             </div>
 
             {#if profile !== undefined && (profile.bio !== "" || memberSince !== "" || chit !== undefined)}
@@ -235,5 +255,22 @@
         font: var(--weight-medium) text-size(13.5px) / 1.2 var(--font-mono);
         color: var(--ink-4);
         overflow-wrap: anywhere;
+    }
+
+    .seen {
+        font: var(--weight-regular) text-size(13.5px) / 1.3 var(--font-sans);
+        color: var(--ink-3);
+    }
+
+    // on narrow phones or in long languages the chips wrap
+    .badges {
+        display: flex;
+        margin-top: 4px;
+
+        :global(.user-badges) {
+            flex: 0 1 auto;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
     }
 </style>

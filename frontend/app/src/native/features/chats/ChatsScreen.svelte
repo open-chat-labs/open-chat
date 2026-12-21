@@ -84,6 +84,7 @@
     import { matchingChats, searchTerm } from "@src/logic/chats/chatSearch";
     import { TermSearch } from "@src/logic/chats/termSearch.svelte";
     import { chitButton } from "@src/logic/chit/chitButton";
+    import { badgeData, badgeKeeper } from "@src/logic/profile/userBadges";
     import { chatListFilterStore, disableChit, hideChitIcon } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
     import { navigate } from "@src/utils/navigation";
@@ -194,13 +195,18 @@
     // a chat's row, worked out only while it's rendered, again at almost any change: one that comes
     // out the same isn't rendered again
     const keep = keepSame<NativeChatRow>();
+    const keepBadges = badgeKeeper();
     function rowProps({ chat, entry }: Listed) {
+        const them = chat.kind === "direct_chat" ? chat.them.userId : undefined;
         return keep(
             entry.id,
             nativeChatRow(
                 chatRow(chat, rowCtx, undefined, unsentFor(chat, unsent)),
                 $favouritesStore.has(chat.id),
                 typingIn(chat, { formatter: $_, users: $allUsersStore, typers: $typersByContext }),
+                them === undefined
+                    ? null
+                    : keepBadges(them, badgeData($allUsersStore.get(them), $disableChit)),
             ),
         );
     }
