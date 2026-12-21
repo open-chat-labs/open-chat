@@ -3017,6 +3017,7 @@
                 "invite": "Invitar a personas",
                 "unmuteAll": "Activar el sonido de todos los canales",
                 "muteEveryone": "Silenciar @everyone en todos los canales",
+                "unmuteEveryone": "Activar el sonido de @everyone en todos los canales",
                 "manage": "Gestionar"
             },
             "toast": {

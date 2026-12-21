@@ -3017,6 +3017,7 @@
                 "invite": "Zaproś osoby",
                 "unmuteAll": "Wyłącz wyciszenie wszystkich kanałów",
                 "muteEveryone": "Wycisz @everyone we wszystkich kanałach",
+                "unmuteEveryone": "Wyłącz wyciszenie @everyone we wszystkich kanałach",
                 "manage": "Zarządzaj"
             },
             "toast": {

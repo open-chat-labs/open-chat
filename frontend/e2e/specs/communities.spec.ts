@@ -485,6 +485,48 @@ test(
     },
 );
 
+// #11225 invariants 1 and 2, for an owner, who can edit the community and so had neither mute (that
+// every member is offered both, whatever their role, is chatList.adapter.spec's)
+test(
+    "a community's owner mutes and unmutes all its channels, and @everyone in them, from its menu",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { page } = owner;
+        const communityId = await createCommunity(owner, unique("mute all"));
+        await createChannel(owner, communityId, "second channel");
+        const item = (name: string) => page.getByRole("menuitem", { name, exact: true });
+        // picks the item of the open menu, and waits for the community to have taken it
+        const pick = async (name: string) => {
+            const taken = page.waitForResponse((r) =>
+                Boolean(r.request().postDataBuffer()?.includes("toggle_mute_notifications")),
+            );
+            await item(name).click();
+            await taken;
+        };
+        const reopenMenu = () => page.getByRole("button", { name: "More options" }).first().click();
+        // a page just loaded can open on what it had cached, from before the mute
+        const expectOffered = (...names: string[]) =>
+            expect(async () => {
+                await openCommunityMenu(owner, communityId);
+                for (const name of names) {
+                    await expect(item(name)).toBeVisible({ timeout: 5_000 });
+                }
+            }).toPass({ timeout: 60_000 });
+
+        await openCommunityMenu(owner, communityId);
+        await pick("Mute all channels");
+        await reopenMenu();
+        await pick("Mute @everyone in all channels");
+        await expectOffered("Unmute all channels", "Unmute @everyone in all channels");
+
+        await pick("Unmute all channels");
+        await reopenMenu();
+        await pick("Unmute @everyone in all channels");
+        await expectOffered("Mute all channels", "Mute @everyone in all channels");
+    },
+);
+
 // The web's chat list (ChatListPanel, which lists DMs and groups too) renders 30 at first, and more
 // as its end comes near. Channels are the cheapest chats to make that many of.
 test(

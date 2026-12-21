@@ -3017,6 +3017,7 @@
                 "invite": "Запросити людей",
                 "unmuteAll": "Увімкнути звук усіх каналів",
                 "muteEveryone": "Вимкнути звук @everyone в усіх каналах",
+                "unmuteEveryone": "Увімкнути звук @everyone в усіх каналах",
                 "manage": "Керувати"
             },
             "toast": {

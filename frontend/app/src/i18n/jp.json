@@ -3017,6 +3017,7 @@
                 "invite": "メンバーを招待",
                 "unmuteAll": "すべてのチャンネルのミュートを解除",
                 "muteEveryone": "すべてのチャンネルで @everyone をミュート",
+                "unmuteEveryone": "すべてのチャンネルで @everyone のミュートを解除",
                 "manage": "管理"
             },
             "toast": {

@@ -2912,6 +2912,7 @@
                 "invite": "Invite people",
                 "unmuteAll": "Unmute all channels",
                 "muteEveryone": "Mute @everyone in all channels",
+                "unmuteEveryone": "Unmute @everyone in all channels",
                 "manage": "Manage"
             },
             "toast": {

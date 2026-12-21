@@ -15,6 +15,8 @@ const CREATE_PHONE =
     "a community made on a phone has the channels named and the rules set, and reaches the person invited";
 const LANGUAGE =
     "a community's language changed in Manage is still changed after a reload @desktop-only";
+const MUTE_ALL =
+    "a community's owner mutes and unmutes all its channels, and @everyone in them, from its menu";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -328,7 +330,7 @@ export const rows = [
             "components_mobile/home/communities/CommunityMenu.svelte:106",
             "components_mobile/home/communities/details/CommunitySummary.svelte:176",
         ],
-        desktop: { missing: "#11225" },
+        desktop: MUTE_ALL,
         mobile: NOT_YET,
     },
     {
@@ -339,7 +341,7 @@ export const rows = [
             "components_mobile/home/communities/CommunityMenu.svelte:111",
             "components_mobile/home/communities/details/CommunitySummary.svelte:184",
         ],
-        desktop: { missing: "#11225" },
+        desktop: MUTE_ALL,
         mobile: {
             untested:
                 "built: native/features/communities/CommunityHome.svelte's menu (Mute @everyone)",

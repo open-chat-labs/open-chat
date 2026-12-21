@@ -3017,6 +3017,7 @@
                 "invite": "הזמן אנשים",
                 "unmuteAll": "ביטול השתקת כל הערוצים",
                 "muteEveryone": "השתקת @everyone בכל הערוצים",
+                "unmuteEveryone": "ביטול השתקת @everyone בכל הערוצים",
                 "manage": "ניהול"
             },
             "toast": {

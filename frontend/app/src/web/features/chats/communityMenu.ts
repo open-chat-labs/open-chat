@@ -12,9 +12,16 @@ import type { MenuItem } from "@openchat/ui/src/lib/types";
 import type { PendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
 import { signInFirst } from "@src/logic/auth/guestPass";
 import {
+    muteAll,
+    muteAllFailureMessage,
+    type CommunityMutes,
+    type MuteAllAction,
+} from "@src/logic/communities/muteAll";
+import {
     communityDetailsPermissions,
     communityMenuPermissions,
 } from "@src/logic/groupOrCommunity/detailsPermissions";
+import { toastStore } from "@src/stores/toast";
 import { tick } from "svelte";
 import type { DialogStack } from "../../shell/dialogStack.svelte";
 import type { LocalDialog } from "../app/dialogs";
@@ -23,12 +30,16 @@ import { communityHeaderMenu } from "./chatList.adapter";
 
 // A community's menu: the chat list header's, and its pin's on the rail (#10801).
 
-/** The community's menu items (communityHeaderMenu), with the user's rights in it. */
+/**
+ * The community's menu items (communityHeaderMenu), with the user's rights in it and what's muted
+ * in all their channels of it (`mutes`).
+ */
 export function communityMenuItems(
     client: OpenChat,
     community: CommunitySummary,
     anon: boolean,
     platformModerator: boolean,
+    mutes: CommunityMutes,
     label: (key: string) => string,
 ): (MenuItem & { id: string })[] {
     return communityHeaderMenu({
@@ -36,6 +47,7 @@ export function communityMenuItems(
         member: community.membership.role !== ROLE_NONE,
         canManageUserGroups: communityDetailsPermissions(client, community, anon)
             .canManageUserGroups,
+        mutes,
         moderation: platformModerator ? { frozen: community.frozen } : undefined,
         label,
     });
@@ -73,6 +85,12 @@ export function pickCommunityMenuItem(
             // a guest has read nothing: they're asked to sign in (logic/auth/guestPass)
             if (signInFirst(client)) return;
             client.markAllReadForCommunity(community.id);
+            break;
+        case "mute_all":
+        case "unmute_all":
+        case "mute_everyone":
+        case "unmute_everyone":
+            void muteAllChannels(client, community, item, formatter);
             break;
         case "members":
             dialogs.open({ kind: "manage", target: community.id, section: "members" });
@@ -120,6 +138,18 @@ export function pickCommunityMenuItem(
                 name: community.name,
             });
             break;
+    }
+}
+
+// The client shows the mute meanwhile, and takes it back if it fails: only a failure is said
+async function muteAllChannels(
+    client: OpenChat,
+    community: CommunitySummary,
+    action: MuteAllAction,
+    formatter: MessageFormatter,
+): Promise<void> {
+    if (!(await muteAll(client, community.id, action))) {
+        toastStore.showFailureToast(muteAllFailureMessage(action, formatter));
     }
 }
 

@@ -76,7 +76,6 @@
         channelsNotJoined,
         communityAction,
         headerMenuItems,
-        muteAll,
         notJoinedRow,
         rowMenuItems,
         switcherCommunities,
@@ -85,7 +84,7 @@
         type MuteAllAction,
         type SwitcherCommunity,
     } from "./community.adapter";
-    import { allChannelsMuted } from "./communityDetails.adapter";
+    import { allChannelsMuted, muteAll } from "@src/logic/communities/muteAll";
     import CommunitySwitcher from "./CommunitySwitcher.svelte";
     import { removeCommunityWithUndo } from "./leaveCommunity";
 

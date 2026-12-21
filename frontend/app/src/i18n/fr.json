@@ -3017,6 +3017,7 @@
                 "invite": "Inviter des personnes",
                 "unmuteAll": "Réactiver toutes les chaînes",
                 "muteEveryone": "Mettre @everyone en sourdine dans toutes les chaînes",
+                "unmuteEveryone": "Réactiver @everyone dans toutes les chaînes",
                 "manage": "Gérer"
             },
             "toast": {
