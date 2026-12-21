@@ -39,7 +39,10 @@ export const rows = [
             "components_mobile/home/membership/MemberList.svelte:29",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "#11013" },
+        mobile: {
+            untested:
+                "built: native/features/details/Members.svelte (memberMenu: a peer's row, and your own to step down)",
+        },
     },
     {
         id: "perm-step-down",
@@ -49,7 +52,10 @@ export const rows = [
             "components_mobile/home/membership/MemberList.svelte:29",
         ],
         desktop: { untested: "not yet (the only owner is told so instead)" },
-        mobile: { missing: "#11013" },
+        mobile: {
+            untested:
+                "built: native/features/details/Members.svelte (memberMenu: a peer's row, and your own to step down)",
+        },
     },
     {
         id: "perm-remove-block",
@@ -69,10 +75,7 @@ export const rows = [
             "components_mobile/home/groupdetails/GroupDetails.svelte:97",
         ],
         desktop: { untested: "not yet" },
-        mobile: {
-            untested:
-                "not yet (Manage shows by role, owners and admins, not by the permission: details.adapter showsManage)",
-        },
+        mobile: { untested: "not yet" },
     },
     {
         id: "perm-view",
@@ -83,8 +86,15 @@ export const rows = [
             "components_mobile/home/groupdetails/GroupDetails.svelte:305",
             "components_mobile/home/communities/details/CommunitySummary.svelte:221",
         ],
-        desktop: { missing: "#11013" },
-        mobile: { missing: "#11013" },
+        desktop: {
+            untested:
+                "built: Manage's Permissions page, read only for someone who can't edit (logic/groupOrCommunity/manage.svelte.ts manageNav)",
+        },
+        // a community's, which v3 mobile shows only to those who can edit it, is perm-view-community
+        mobile: {
+            untested:
+                "built: native/features/details/GroupDetails.svelte (Permissions, read only), a group's and a channel's",
+        },
     },
     {
         id: "perm-owner-only",
@@ -183,10 +193,7 @@ export const rows = [
             "components_mobile/home/communities/details/UserGroupSummary.svelte:53",
         ],
         desktop: { untested: "not yet" },
-        mobile: {
-            untested:
-                "built: native/features/communitySettings/ChannelsPage.svelte (canCreateChannel), UserGroupsPage.svelte (canManageUserGroups)",
-        },
+        mobile: { missing: "#11243" },
     },
     {
         id: "perm-composer-read-only",
@@ -276,5 +283,50 @@ export const rows = [
             "components_mobile/home/CurrentChatHeader.svelte:57",
         ],
         ...both({ untested: "not yet" }),
+    },
+
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "perm-view-community",
+        capability: "Every member can see a community's permissions",
+        legacy: [
+            "components/home/communities/details/CommunityDetails.svelte:124",
+            "components_mobile/home/communities/details/CommunitySummary.svelte:221",
+        ],
+        desktop: {
+            untested:
+                "built: Manage's Permissions page, read only for someone who can't edit (logic/groupOrCommunity/manage.svelte.ts manageNav)",
+        },
+        mobile: { missing: "#11215" },
+    },
+    {
+        id: "perm-add-members-at-creation",
+        capability: "Set who may add members while making a channel in a private community",
+        legacy: [
+            "components_mobile/home/createOrUpdateGroup/Permissions.svelte:208",
+            "components/home/GroupPermissionsEditor.svelte:65",
+        ],
+        desktop: { missing: "#11235" },
+        mobile: { missing: "#11215" },
+    },
+    {
+        id: "perm-public-everyone",
+        capability: "A new public group starts with @everyone kept to admins",
+        legacy: ["components/home/GroupPermissionsEditor.svelte:37"],
+        desktop: { missing: "#11235" },
+        mobile: {
+            difference: "the old mobile UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+    },
+    {
+        id: "perm-public-calls",
+        capability: "A new public group starts with starting calls kept to admins",
+        legacy: ["components/home/createOrUpdateGroup/CreateOrUpdateGroup.svelte:141"],
+        desktop: { missing: "#11235" },
+        mobile: {
+            difference: "the old mobile UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
     },
 ];

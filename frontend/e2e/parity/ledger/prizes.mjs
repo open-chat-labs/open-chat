@@ -75,7 +75,7 @@ export const rows = [
             "components/home/PrizeContentBuilder.svelte:401",
             "components_mobile/home/PrizeContentBuilder.svelte:235",
         ],
-        desktop: { untested: "not yet (1 hour to 90 days, as the old mobile builder)" },
+        desktop: { untested: "not yet (six lengths, 1 hour to 90 days)" },
         mobile: BUILDER,
     },
     {
@@ -105,10 +105,7 @@ export const rows = [
             "components/home/PrizeContentBuilder.svelte:463",
             "components_mobile/home/PrizeContentBuilder.svelte:286",
         ],
-        desktop: {
-            untested:
-                "not yet (offers 1k to 100k, where the old builders offered 10k to 1m: to decide)",
-        },
+        desktop: NOT_YET,
         mobile: BUILDER,
     },
     {
@@ -118,7 +115,7 @@ export const rows = [
             "components/home/PrizeContentBuilder.svelte:484",
             "components_mobile/home/PrizeContentBuilder.svelte:312",
         ],
-        desktop: { untested: "not yet (7 to 365 days from a list, not any duration)" },
+        desktop: { untested: "not yet (7 to 365 days from a list, or a typed number of days)" },
         mobile: BUILDER,
     },
     {
@@ -246,5 +243,41 @@ export const rows = [
             "components_mobile/home/PrizeContent.svelte:155",
         ],
         ...both({ untested: "not yet (the shortest prize runs an hour)" }),
+    },
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "prize-duration-range",
+        capability: "Run a prize for anything from a minute to a year",
+        legacy: [
+            "components_mobile/home/PrizeContentBuilder.svelte:235",
+            "components_mobile/home/DurationSelector.svelte:30",
+        ],
+        ...both({ missing: "#11249" }),
+    },
+    {
+        id: "prize-gate-age-day",
+        capability: "Ask for an account as little as a day old",
+        legacy: [
+            "components/home/PrizeContentBuilder.svelte:481",
+            "components_mobile/home/PrizeContentBuilder.svelte:322",
+            "components_mobile/home/DurationSelector.svelte:30",
+        ],
+        desktop: {
+            untested:
+                "built: openchat-ui/src/features/components/PrizeBuilderDialog.svelte (a typed age)",
+        },
+        mobile: { missing: "#11249" },
+    },
+    {
+        id: "prize-claim-automation",
+        capability:
+            "Claim is refused in an automated browser, and with a mouse when the click comes within 10 ms of its last move",
+        legacy: [
+            "components/SecureButton.svelte:31",
+            "components/home/PrizeContent.svelte:250",
+            "components_mobile/SecureButton.svelte:30",
+            "components_mobile/home/PrizeContent.svelte:348",
+        ],
+        ...both({ missing: "#11219" }),
     },
 ];

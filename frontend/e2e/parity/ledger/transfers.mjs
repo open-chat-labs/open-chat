@@ -72,10 +72,7 @@ export const rows = [
         id: "transfer-warning",
         capability: "Warned that a transfer can't be reversed before it's sent",
         legacy: ["components/home/CryptoTransferBuilder.svelte:211"],
-        desktop: {
-            untested:
-                "not yet (a note in the dialog, no Confirm step: the old desktop asked to confirm)",
-        },
+        desktop: { untested: "not yet (the dialog's Confirm step carries the warning)" },
         mobile: BUILDER,
     },
     {
@@ -91,7 +88,7 @@ export const rows = [
         id: "transfer-top-up",
         capability: "Holding none of the token, Send crypto shows where to deposit it",
         legacy: ["components/home/CryptoTransferBuilder.svelte:162"],
-        desktop: { untested: "built: web/features/builders/NoTokensDialog.svelte (Receive)" },
+        desktop: { missing: "#11232" },
         mobile: { untested: "built: native/features/builders/NoTokens.svelte (Receive)" },
     },
     {

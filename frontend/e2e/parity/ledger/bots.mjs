@@ -46,7 +46,10 @@ export const rows = [
             "components_mobile/bots/BotDetailsPage.svelte:292",
         ],
         desktop: { untested: "not yet (Manage's Bots, BotDialog)" },
-        mobile: NATIVE_BOTS_PAGE,
+        mobile: {
+            untested:
+                "built: native/features/botsSettings/BotScreen.svelte (the owner is bot-details-owner)",
+        },
     },
     {
         id: "bot-profile-from-message",
@@ -291,7 +294,10 @@ export const rows = [
             "components_mobile/home/SlidingModals.svelte:827",
         ],
         desktop: REGISTERED,
-        mobile: NATIVE_BOTS_PAGE,
+        mobile: {
+            untested:
+                "built: native/features/botsSettings/WebhookScreen.svelte (the picture is webhook-picture)",
+        },
     },
     {
         id: "webhook-url",
@@ -321,7 +327,10 @@ export const rows = [
             "components_mobile/bots/WebhookMember.svelte:60",
         ],
         desktop: NOT_YET,
-        mobile: NATIVE_BOTS_PAGE,
+        mobile: {
+            untested:
+                "built: native/features/botsSettings/WebhookScreen.svelte renames it (the picture is webhook-picture)",
+        },
     },
     {
         id: "webhook-regenerate",
@@ -342,5 +351,198 @@ export const rows = [
         ],
         desktop: NOT_YET,
         mobile: NATIVE_BOTS_PAGE,
+    },
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "bot-working-dots",
+        capability: "A bot's reply shows working dots until the bot has finished writing it",
+        legacy: [
+            "components/bots/BotMessageContext.svelte:90",
+            "components_mobile/bots/BotMessageContext.svelte:85",
+        ],
+        desktop: { missing: "#11233" },
+        mobile: { missing: "#11213" },
+    },
+    {
+        id: "bot-ephemeral-message",
+        capability:
+            "A bot's private reply shows as a full message of any kind, with the bot's picture and a bar counting down the minute, paused while held",
+        legacy: [
+            "components/bots/EphemeralMessage.svelte:68",
+            "components_mobile/bots/EphemeralMessage.svelte:80",
+        ],
+        desktop: { missing: "#11233" },
+        mobile: { missing: "#11213" },
+    },
+    {
+        id: "bot-install-commands-greyed",
+        capability: "Installing a bot, a command greys out while a permission it needs is withheld",
+        legacy: [
+            "components/bots/BotCommands.svelte:28",
+            "components_mobile/bots/BotCommands.svelte:33",
+        ],
+        desktop: {
+            untested:
+                "built: openchat-ui BotDialog's blocked commands (logic/bots/botPermissions.ts commandNeeds)",
+        },
+        mobile: { missing: "#11213" },
+    },
+    {
+        id: "bot-command-markers",
+        capability: "A bot's commands are marked admin-only or as working in direct chats",
+        legacy: [
+            "components/bots/BotCommands.svelte:40",
+            "components_mobile/bots/BotCommands.svelte:40",
+        ],
+        desktop: { missing: "#11233" },
+        mobile: { missing: "#11213" },
+    },
+    {
+        id: "bot-permissions-explained",
+        capability:
+            "Installing a bot explains its command and autonomous permissions, with a Find out more link on mobile",
+        legacy: [
+            "components/bots/install/BotInstaller.svelte:80",
+            "components_mobile/bots/BotsPermissionInfo.svelte:13",
+        ],
+        desktop: {
+            untested:
+                "built: openchat-ui BotDialog's intro line (the old desktop installer had no link either)",
+        },
+        mobile: { missing: "#11213" },
+    },
+    {
+        id: "bot-install-permissions-on",
+        capability: "Installing a bot starts with every permission it asks for switched on",
+        legacy: [
+            "components/bots/install/BotInstaller.svelte:35",
+            "components_mobile/bots/install/BotInstaller.svelte:56",
+        ],
+        desktop: { missing: "#11233" },
+        mobile: {
+            untested:
+                "built: native/features/botsSettings/BotScreen.svelte (logic/bots/botPermissions.ts permissionToggles)",
+        },
+    },
+    {
+        id: "bot-details-owner",
+        capability: "A bot's details name its owner",
+        legacy: [
+            "components/bots/install/BotProperties.svelte:60",
+            "components_mobile/bots/BotDetailsPage.svelte:207",
+        ],
+        desktop: {
+            untested:
+                "built: openchat-ui BotDialog's Created by (web/features/group/BotDialogScreen.svelte)",
+        },
+        mobile: { missing: "#11213" },
+    },
+    {
+        id: "bot-details-published",
+        capability:
+            "A bot's details mark whether it is published, and show its description with links and formatting",
+        legacy: [
+            "components/bots/install/BotProperties.svelte:54",
+            "components/bots/install/BotProperties.svelte:68",
+            "components_mobile/bots/BotDetailsPage.svelte:203",
+            "components_mobile/bots/BotDetailsPage.svelte:285",
+        ],
+        desktop: { missing: "#11233" },
+        mobile: { missing: "#11213" },
+    },
+    {
+        id: "bot-details-picture",
+        capability: "A bot's details show its picture",
+        legacy: [
+            "components/bots/install/BotProperties.svelte:48",
+            "components_mobile/bots/BotDetailsPage.svelte:199",
+        ],
+        desktop: { missing: "#11233" },
+        mobile: { untested: "built: native/features/botsSettings/BotScreen.svelte (avatarUrl)" },
+    },
+    {
+        id: "bot-details-id",
+        capability: "A bot's owner sees its id in its details",
+        legacy: [
+            "components/bots/install/BotProperties.svelte:72",
+            "components_mobile/bots/install/BotProperties.svelte:72",
+        ],
+        desktop: { missing: "#11233" },
+        mobile: {
+            difference: "the old mobile UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+    },
+    {
+        id: "bot-dm-start-card",
+        capability: "The start of a bot's direct chat shows its description and its commands",
+        legacy: [
+            "components/home/InitialChatMessage.svelte:107",
+            "components_mobile/home/InitialChatMessage.svelte:106",
+        ],
+        desktop: { missing: "#11233" },
+        mobile: { missing: "#11213" },
+    },
+    {
+        id: "bot-badge-chat-list",
+        capability: "A bot's chat carries a bot badge in the chat list",
+        legacy: [
+            "components/home/ChatSummary.svelte:342",
+            "components_mobile/home/ChatSummary.svelte:437",
+        ],
+        desktop: { missing: "#11233" },
+        mobile: { missing: "#11213" },
+    },
+    {
+        id: "bot-command-param-hint",
+        capability: "The command list shows each parameter's description, on hover or a press",
+        legacy: [
+            "components/bots/CommandSelector.svelte:165",
+            "components_mobile/bots/CommandSelector.svelte:182",
+        ],
+        desktop: { missing: "#11233" },
+        mobile: { missing: "#11213" },
+    },
+    {
+        id: "bot-config-guide-link",
+        capability: "The profile's bot settings link to the bot developer documentation",
+        legacy: [
+            "components/home/profile/UserProfile.svelte:632",
+            "components_mobile/home/user_profile/BotConfig.svelte:42",
+        ],
+        desktop: { untested: "built: openchat-ui ProfileDialog's bots section (botDocsUrl)" },
+        mobile: { missing: "#11213" },
+    },
+    {
+        id: "webhook-picture",
+        capability: "Choose a webhook's picture, which shows on its row in the list",
+        legacy: [
+            "components/bots/WebhookModal.svelte:156",
+            "components/bots/WebhookMember.svelte:54",
+            "components_mobile/bots/WebhookModal.svelte:196",
+            "components_mobile/bots/WebhookMember.svelte:65",
+        ],
+        desktop: {
+            untested:
+                "built: web/features/group/WebhookDialogScreen.svelte (WebhookDialog's avatar)",
+        },
+        mobile: { missing: "#11213" },
+    },
+    {
+        id: "webhook-guide-link",
+        capability: "Add webhook links to the bots developer guide",
+        legacy: ["components_mobile/bots/WebhookModal.svelte:163"],
+        desktop: { missing: "#11233" },
+        mobile: { missing: "#11213" },
+    },
+    {
+        id: "webhook-badge",
+        capability: "A webhook's messages carry a webhook mark",
+        legacy: [
+            "components/home/ChatMessage.svelte:645",
+            "components_mobile/home/message/MessageBubble.svelte:262",
+        ],
+        desktop: { missing: "#11233" },
+        mobile: { missing: "#11213" },
     },
 ];

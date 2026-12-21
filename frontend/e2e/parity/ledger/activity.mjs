@@ -41,7 +41,7 @@ export const rows = [
             "components/home/activity/ActivityFeed.svelte:36",
             "components_mobile/home/activity/ActivityFeed.svelte:68",
         ],
-        // the old feeds marked everything read on opening; the new ones follow the design
+        // the old feeds marked everything read on opening: activity-open-marks-read
         ...both(UNREAD),
     },
     {
@@ -203,5 +203,16 @@ export const rows = [
             untested:
                 "built: native/features/chats/ChatsScreen.svelte (logic/chats/chatRow.ts mentions, ChatRow's @)",
         },
+    },
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "activity-open-marks-read",
+        capability: "Opening the feed marks everything in it read",
+        legacy: [
+            "components/home/activity/ActivityFeed.svelte:36",
+            "components_mobile/home/activity/ActivityFeed.svelte:68",
+        ],
+        desktop: { missing: "#11239" },
+        mobile: { missing: "#11218" },
     },
 ];

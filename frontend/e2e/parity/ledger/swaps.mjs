@@ -211,4 +211,82 @@ export const rows = [
         ],
         ...both(ACCEPT),
     },
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "swap-failed-step",
+        capability:
+            "A swap that fails keeps its reason, and the step it failed at, on screen until dismissed",
+        legacy: [
+            "components/home/profile/SwapProgress.svelte:38",
+            "components_mobile/home/wallet/SwapProgress.svelte:59",
+        ],
+        desktop: { missing: "#11237" },
+        mobile: { missing: "#11216" },
+    },
+    {
+        id: "swap-quotes-all",
+        capability: "See every exchange's quote, or that it gave none, not only the best",
+        legacy: [
+            "components/home/profile/SwapQuotes.svelte:21",
+            "components_mobile/home/wallet/SwapQuotes.svelte:27",
+        ],
+        desktop: { missing: "#11237" },
+        mobile: { missing: "#11216" },
+    },
+    {
+        id: "swap-offer-details-links",
+        capability: "An offer's details link each escrow transfer to its transaction",
+        legacy: [
+            "components/home/P2PSwapProgress.svelte:29",
+            "components_mobile/home/P2PSwapProgress.svelte:41",
+        ],
+        desktop: { missing: "#11237" },
+        mobile: { missing: "#11216" },
+    },
+    {
+        id: "swap-offer-accept-top-up",
+        capability:
+            "Short of funds to accept an offer, see the balance and where to deposit, and refresh, without leaving",
+        legacy: [
+            "components/home/AcceptP2PSwapModal.svelte:97",
+            "components_mobile/home/AcceptP2PSwapModal.svelte:93",
+        ],
+        desktop: { missing: "#11237" },
+        mobile: { missing: "#11216" },
+    },
+    {
+        id: "swap-offer-taken-by",
+        capability: "An offer's card names who took it, linked to their profile",
+        legacy: [
+            "components/home/P2PSwapContent.svelte:132",
+            "components_mobile/home/P2PSwapContent.svelte:278",
+        ],
+        desktop: { missing: "#11237" },
+        mobile: { missing: "#11216" },
+    },
+    {
+        id: "swap-offer-cancel-store-build",
+        capability: "In an app store build you can still cancel your own offer",
+        legacy: [
+            "components_mobile/home/CustomMessageTrigger.svelte:222",
+            "components_mobile/home/P2PSwapContent.svelte:121",
+        ],
+        // store.mjs's entry for the desktop tree
+        desktop: {
+            difference:
+                "a store build never mounts the desktop tree (utils/layout.ts selectLayout)",
+            decided: "epic #10363: store builds are the apps",
+        },
+        mobile: { missing: "#11216" },
+    },
+    {
+        id: "swap-offer-duration-range",
+        capability: "Keep an offer open for anything from a minute to 90 days",
+        legacy: [
+            "components/home/P2PSwapContentBuilder.svelte:281",
+            "components_mobile/home/P2PSwapContentBuilder.svelte:258",
+            "components_mobile/home/DurationSelector.svelte:30",
+        ],
+        ...both({ missing: "#11249" }),
+    },
 ];

@@ -131,7 +131,8 @@ export const rows = [
             "components/home/groupdetails/User.svelte:73",
             "components_mobile/home/User.svelte:106",
         ],
-        ...both({ untested: "not yet" }),
+        desktop: { missing: "#11223" },
+        mobile: { untested: "not yet" },
     },
     {
         id: "group-remove-member",
@@ -193,7 +194,10 @@ export const rows = [
             "components_mobile/home/groupdetails/GroupDetails.svelte:284",
         ],
         desktop: { untested: "not yet (needs clipboard permission)" },
-        mobile: { untested: "not yet (Invite people's link tab; needs clipboard permission)" },
+        mobile: {
+            untested:
+                "not yet (Invite people's link tab, for a public chat's members and those who may invite by link; needs clipboard permission)",
+        },
     },
     {
         id: "group-join-link",
@@ -344,5 +348,147 @@ export const rows = [
         ],
         desktop: FREEZE,
         mobile: FREEZE,
+    },
+
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "group-verified-header",
+        capability: "A verified group shows its badge in the chat's header",
+        legacy: [
+            "components/home/CurrentChatHeader.svelte:180",
+            "components_mobile/home/CurrentChatHeader.svelte:179",
+        ],
+        desktop: {
+            untested: "built: web/features/conversation/ConversationScreen.svelte (verified)",
+        },
+        mobile: { missing: "#11215" },
+    },
+    {
+        id: "group-verified-list",
+        capability: "A verified group shows its badge on its row in the chat list",
+        legacy: [
+            "components/home/ChatSummary.svelte:85",
+            "components_mobile/home/ChatSummary.svelte:91",
+        ],
+        desktop: { missing: "#11236" },
+        mobile: { missing: "#11215" },
+    },
+    {
+        id: "group-convert-upgrade",
+        capability:
+            "Someone without Diamond who asks to convert a group to a community is offered Diamond",
+        legacy: [
+            "components/home/CurrentChatMenu.svelte:257",
+            "components_mobile/home/groupdetails/GroupDetails.svelte:114",
+        ],
+        desktop: { missing: "#11235" },
+        mobile: { missing: "#11215" },
+    },
+    {
+        id: "group-public-upgrade",
+        capability: "Someone without Diamond making a group is offered it beside the Public switch",
+        legacy: [
+            "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:226",
+            "components_mobile/home/DiamondUpgradeBox.svelte:20",
+        ],
+        desktop: {
+            untested:
+                "built: openchat-ui's CreateGroupDialog, its upgrade banner (web/features/group/CreateGroupDialogScreen.svelte onUpgrade)",
+        },
+        mobile: { missing: "#11215" },
+    },
+    {
+        id: "group-public-edit",
+        capability:
+            "Make a group or channel public while editing it without Diamond, which is asked for only when making a group",
+        legacy: ["components/home/VisibilityControl.svelte:45"],
+        desktop: { missing: "#11235" },
+        mobile: {
+            untested:
+                "built: native/features/groupSettings/NewGroupScreen.svelte (publicNeedsDiamond, only when making a group)",
+        },
+    },
+    {
+        id: "group-details-owner",
+        capability: "A group's details name its current owner",
+        legacy: ["components_mobile/home/groupdetails/GroupDetails.svelte:224"],
+        desktop: {
+            untested: "built: web/features/group/GroupPanelView.svelte (the owner byline)",
+        },
+        mobile: { missing: "#11215" },
+    },
+    {
+        id: "group-details-formatted",
+        capability:
+            "A group's, channel's or community's description and rules show formatted in its details, their links working",
+        legacy: [
+            "components/home/groupdetails/GroupDetailsBody.svelte:92",
+            "components/home/communities/details/CommunityDetails.svelte:108",
+        ],
+        desktop: { missing: "#11235" },
+        mobile: { untested: "built: native/features/details/TextRow.svelte (core/Markdown)" },
+    },
+    {
+        id: "group-members-lists",
+        capability: "Any member can see who is invited, lapsed or blocked",
+        legacy: [
+            "components/home/groupdetails/Members.svelte:204",
+            "components_mobile/home/membership/BlockedList.svelte:63",
+            "components_mobile/home/membership/MemberManagement.svelte:169",
+        ],
+        desktop: { missing: "#11235" },
+        mobile: { missing: "#11215" },
+    },
+    {
+        id: "group-lapsed-block",
+        capability: "Block a lapsed member from the Lapsed list",
+        legacy: [
+            "components/home/groupdetails/LapsedUser.svelte:37",
+            "components_mobile/home/membership/LapsedList.svelte:34",
+        ],
+        desktop: { missing: "#11235" },
+        mobile: { missing: "#11215" },
+    },
+    {
+        id: "group-create-crop",
+        capability: "Crop the picture chosen while making a group, channel or community",
+        legacy: [
+            "components/EditableImageWrapper.svelte:63",
+            "components/home/createOrUpdateGroup/GroupDetails.svelte:2",
+            "components/home/communities/edit/Details.svelte:2",
+        ],
+        desktop: { missing: "#11235" },
+        mobile: {
+            untested:
+                "built: native/features/groupSettings/GeneralPage.svelte, communitySettings/CommunityGeneralPage.svelte (the crop sheet)",
+        },
+    },
+    {
+        id: "group-webhook-crop",
+        capability: "Crop the picture chosen for a webhook",
+        legacy: [
+            "components/EditableImageWrapper.svelte:63",
+            "components/bots/WebhookModal.svelte:22",
+            "components_mobile/EditableImageWrapper.svelte:62",
+            "components_mobile/bots/WebhookModal.svelte:196",
+        ],
+        desktop: { missing: "#11235" },
+        // no picture can be chosen at all there: bots.mjs webhook-picture
+        mobile: { missing: "#11213" },
+    },
+    {
+        id: "group-link-menu",
+        capability:
+            "Copy a group's or channel's link from its menu, as any member or while previewing it",
+        legacy: [
+            "components/home/CurrentChatMenu.svelte:434",
+            "components_mobile/home/CurrentChatMenu.svelte:163",
+            "components_mobile/home/groupdetails/GroupDetails.svelte:235",
+        ],
+        desktop: {
+            untested:
+                "built: web/features/conversation/conversation.adapter.ts (copyUrl, in a preview's menu too)",
+        },
+        mobile: { missing: "#11242" },
     },
 ];

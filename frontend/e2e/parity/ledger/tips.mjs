@@ -124,8 +124,7 @@ export const rows = [
     },
     {
         id: "tip-shown",
-        capability:
-            "A tip shows on the message for everyone: a chip per token with its total, and who tipped",
+        capability: "A tip shows on the message for everyone: a chip per token with its total",
         legacy: [
             "components/home/ChatMessage.svelte:874",
             "components/home/TipThumbnail.svelte:34",
@@ -202,5 +201,54 @@ export const rows = [
         ],
         desktop: { untested: "the suite doesn't run a store build" },
         mobile: { untested: "the suite doesn't run a store build" },
+    },
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "tip-tippers",
+        capability: "See who tipped a message, and how much each gave",
+        legacy: [
+            "components/home/TipThumbnail.svelte:40",
+            "components_mobile/home/message/Tip.svelte:47",
+        ],
+        desktop: { missing: "#11230" },
+        mobile: { missing: "#11208" },
+    },
+    {
+        id: "tip-balance-refresh",
+        capability:
+            "Refresh the balance from the tip dialog, and see where to deposit while there's still a balance",
+        legacy: [
+            "components/home/TipBuilder.svelte:204",
+            "components/home/TipBuilder.svelte:221",
+            "components/home/BalanceWithRefresh.svelte:108",
+            "components_mobile/home/TipBuilder.svelte:154",
+            "components_mobile/home/CryptoSelector.svelte:89",
+        ],
+        desktop: { missing: "#11237" },
+        mobile: { missing: "#11210" },
+    },
+    {
+        id: "tip-empty-deposit-view",
+        capability: "An empty account's deposit view has a QR code and a network picker",
+        legacy: [
+            "components/home/TipBuilder.svelte:221",
+            "components/home/AccountInfo.svelte:60",
+            "components_mobile/home/TipBuilder.svelte:162",
+        ],
+        desktop: { missing: "#11237" },
+        mobile: {
+            untested:
+                "built: holding nothing, NoTokens' Receive opens native/features/wallet/ReceiveFlow.svelte (QR code, networks)",
+        },
+    },
+    {
+        id: "tip-money-mouth",
+        capability: "Adding to a tip sends a money-mouth face bouncing up from the button",
+        legacy: [
+            "components/home/TipBuilder.svelte:108",
+            "components_mobile/home/TipBuilder.svelte:74",
+        ],
+        desktop: { missing: "#11237" },
+        mobile: { missing: "#11216" },
     },
 ];

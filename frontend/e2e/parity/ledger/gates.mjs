@@ -29,7 +29,7 @@ export const rows = [
             "components_mobile/home/SlidingModals.svelte:720",
         ],
         desktop: NOT_YET,
-        mobile: { untested: "not yet (no New channel on native: communities.mjs)" },
+        mobile: NOT_YET,
     },
     {
         id: "gate-diamond-only",
@@ -38,11 +38,10 @@ export const rows = [
             "components/home/VisibilityControl.svelte:45",
             "components_mobile/home/access_gates/AccessGates.svelte:122",
         ],
-        desktop: {
+        ...both({
             untested:
-                "not yet (editing needs Diamond too, as the old mobile; the old desktop asked only when making a group or community, never for a channel)",
-        },
-        mobile: { untested: "not yet (gates already set can be taken off without it)" },
+                "not yet (asked only when making a group or community, never for a channel or an edit, as the old desktop: Julian, 2026-12-03, #10817)",
+        }),
     },
     {
         id: "gate-set-diamond",
@@ -60,10 +59,7 @@ export const rows = [
             "components/home/access/LeafGateBuilder.svelte:308",
             "components_mobile/home/access_gates/EditPaymentGate.svelte:50",
         ],
-        ...both({
-            untested:
-                "not yet (any price above 0, where the old editors asked at least 100 × the token's fee)",
-        }),
+        ...both(NOT_YET),
     },
     {
         id: "gate-set-balance",
@@ -72,10 +68,7 @@ export const rows = [
             "components/home/access/LeafGateBuilder.svelte:328",
             "components_mobile/home/access_gates/EditBalanceGate.svelte:46",
         ],
-        ...both({
-            untested:
-                "not yet (only the tokens a payment gate can take, and any amount above 0: #10817)",
-        }),
+        ...both({ untested: "not yet (any amount above 0: #10817)" }),
     },
     {
         id: "gate-set-neuron",
@@ -145,9 +138,7 @@ export const rows = [
             "components/home/access/AccessGateControl.svelte:36",
             "components_mobile/home/access_gates/AccessGates.svelte:117",
         ],
-        desktop: {
-            untested: "not yet (said only while no gate is set: the library's empty state)",
-        },
+        desktop: { missing: "#11235" },
         mobile: NOT_YET,
     },
 
@@ -279,7 +270,7 @@ export const rows = [
         desktop: NOT_YET,
         mobile: {
             untested:
-                "not yet (takes a requirement already met, else the first payment the wallet covers; no picking: #10844)",
+                "built: native/features/join/JoinSheet.svelte (sheetChoice: a requirement already met, else the payment picked)",
         },
     },
     {
@@ -358,5 +349,139 @@ export const rows = [
             "components_mobile/home/membership/MemberManagement.svelte:171",
         ],
         ...both(NOT_YET),
+    },
+
+    // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
+    {
+        id: "gate-unique-person",
+        capability:
+            "Gate on being a verified unique person, and verify your humanity to join through one",
+        legacy: [
+            "components/home/access/UniqueHumanGateEvaluator.svelte:1",
+            "components_mobile/home/access/UniqueHumanGateEvaluator.svelte:1",
+        ],
+        ...both({
+            difference: "Verify humanity (the DecideAI unique person check) is not carried over",
+            decided: "Julian, 2026-12-21",
+        }),
+    },
+    {
+        id: "gate-join-recurring",
+        capability:
+            "Told, before paying to join, that the payment recurs and how often; any gate that expires shows its period",
+        legacy: [
+            "components/home/access/PaymentGateEvaluator.svelte:122",
+            "components_mobile/home/access/PaymentGateEvaluator.svelte:169",
+            "components_mobile/home/access/AccessGateEvaluator.svelte:185",
+        ],
+        desktop: { missing: "#11227" },
+        mobile: { missing: "#11205" },
+    },
+    {
+        id: "gate-join-neuron-details",
+        capability:
+            "A neuron requirement names its nervous system, its minimum stake and dissolve delay, and what confirming means",
+        legacy: [
+            "components_mobile/home/access_gates/AccessGateText.svelte:24",
+            "components_mobile/home/access/AccessGateSummary.svelte:59",
+            "components/home/access/AccessGateIcon.svelte:186",
+            "components/home/access/AccessGateEvaluator.svelte:148",
+        ],
+        desktop: { missing: "#11235" },
+        mobile: { missing: "#11205" },
+    },
+    {
+        id: "gate-join-refresh-balance",
+        capability: "Refresh your balance from a join's token requirement",
+        legacy: ["components_mobile/home/access/AccessGateSummary.svelte:142"],
+        desktop: {
+            untested:
+                "built: openchat-ui's JoinGateDialog, its Check again (web/features/join/JoinGateDialogScreen.svelte refreshBalances)",
+        },
+        mobile: { missing: "#11205" },
+    },
+    {
+        id: "gate-join-chit-own",
+        capability: "A CHIT requirement shows how much CHIT you've earned",
+        legacy: ["components_mobile/home/access/AccessGateSummary.svelte:217"],
+        desktop: {
+            difference: "the old desktop UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+        mobile: { missing: "#11205" },
+    },
+    {
+        id: "gate-join-pay-details",
+        capability:
+            "A payment you can afford shows your balance, and how it splits between the owners and the treasury, in tokens",
+        legacy: [
+            "components_mobile/home/access/AccessGateSummary.svelte:164",
+            "components_mobile/home/access/PaymentGateEvaluator.svelte:85",
+        ],
+        desktop: {
+            untested:
+                "built: openchat-ui's JoinGateDialog (You have, and the charge's split: web/features/join/JoinGateDialogScreen.svelte ownerShare)",
+        },
+        mobile: { missing: "#11205" },
+    },
+    {
+        id: "gate-set-neuron-delay",
+        capability: "Set a neuron gate's minimum dissolve delay to any number of days",
+        legacy: ["components_mobile/home/access_gates/EditNeuronGate.svelte:41"],
+        desktop: { untested: "built: openchat-ui's AccessGates (the days are typed)" },
+        mobile: { missing: "#11205" },
+    },
+    {
+        id: "gate-recheck-days",
+        capability: "Set the re-check interval to any number of days",
+        legacy: [
+            "components/home/DurationPicker.svelte:85",
+            "components/home/access/AccessGateBuilder.svelte:228",
+            "components_mobile/home/access_gates/AccessGates.svelte:38",
+        ],
+        desktop: { missing: "#11235" },
+        mobile: { missing: "#11205" },
+    },
+    {
+        id: "gate-preview-which",
+        capability:
+            "See which gates a community or channel has, and their amounts, before pressing Join",
+        legacy: [
+            "components/home/access/AccessGateIcon.svelte:117",
+            "components/home/communities/explore/CommunityCard.svelte:62",
+            "components/home/communities/details/ChannelCard.svelte:83",
+            "components_mobile/home/communities/explore/CommunityCard.svelte:127",
+        ],
+        desktop: { missing: "#11235" },
+        mobile: { missing: "#11205" },
+    },
+    {
+        id: "gate-learn-more",
+        capability: "Read what each kind of access gate does, from the gates editor's Learn more",
+        legacy: ["components_mobile/home/access_gates/AccessGates.svelte:107"],
+        desktop: {
+            difference: "the old desktop UI never had it",
+            decided: "nothing to carry over (triage, 2026-12-21)",
+        },
+        mobile: { missing: "#11205" },
+    },
+    {
+        id: "gate-link-warning",
+        capability:
+            "The invite link's screen says anyone with the link joins without meeting the gates, and that a Diamond member earns referral rewards",
+        legacy: ["components_mobile/home/membership/Share.svelte:89"],
+        desktop: { missing: "#11235" },
+        mobile: { missing: "#11205" },
+    },
+    {
+        id: "gate-two-levels-any",
+        capability:
+            "Pick which payment meets an any-of gate when joining a community and its channel together",
+        legacy: ["components_mobile/home/SlidingModals.svelte:911"],
+        desktop: {
+            untested:
+                "not yet (the join dialog offers the pick at each level: web/features/join/JoinGateDialogScreen.svelte)",
+        },
+        mobile: { missing: "#11205" },
     },
 ];
