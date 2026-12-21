@@ -8,7 +8,7 @@
      unmet starts the requirements again, with the one it named not met (`refusal`) until "Check again" or Diamond.
      Closing drops the join.
      "Get Diamond" hands over to the Diamond dialog, whose back arrow hands back to this one, the evaluation as it
-     was and the Diamond row re-evaluated. -->
+     was and the Diamond row re-evaluated. For a join that asks for lifetime Diamond it offers the lifetime plan only. -->
 <script lang="ts">
     import {
         currentUserIdStore,
@@ -150,9 +150,18 @@
         return refreshed;
     }
 
-    // Diamond in this dialog's place; its back arrow hands back to this evaluation
+    // Diamond in this dialog's place; its back arrow hands back to this evaluation. A join that
+    // asks for lifetime Diamond offers that plan only (#11226)
     function getDiamond() {
-        dialogs.handOff(dialog, { kind: "join_diamond", back: { ...dialog, evaluation } }, "scrim");
+        dialogs.handOff(
+            dialog,
+            {
+                kind: "join_diamond",
+                back: { ...dialog, evaluation },
+                lifetimeOnly: evaluation.lifetimeDiamondNeeded,
+            },
+            "scrim",
+        );
     }
 </script>
 

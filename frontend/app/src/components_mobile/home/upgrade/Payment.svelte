@@ -54,6 +54,7 @@
         DiamondPayment,
         insufficientFunds,
         membershipEnd,
+        offeredDurations,
         walletCostE8s,
     } from "@src/logic/diamond/diamondPayment.svelte";
     import SelectMembershipHeader from "./SelectMembershipHeader.svelte";
@@ -80,24 +81,26 @@
     let confirming = $state(false);
 
     const client = getContext<OpenChat>("client");
-    // the backend's fees and the payment (logic/diamond)
-    const payment = new DiamondPayment(client);
+    // the plans on offer (lifetime alone for a lifetime Diamond gate), the backend's fees and the
+    // payment (logic/diamond)
+    const offered = offeredDurations(lifetime);
+    const payment = new DiamondPayment(client, offered);
 
     const options: Option[] = [
         {
             index: 0,
             duration: i18nKey("upgrade.oneMonth"),
-            enabled: !lifetime,
+            enabled: offered.includes("one_month"),
         },
         {
             index: 1,
             duration: i18nKey("upgrade.threeMonths"),
-            enabled: !lifetime,
+            enabled: offered.includes("three_months"),
         },
         {
             index: 2,
             duration: i18nKey("upgrade.oneYear"),
-            enabled: !lifetime,
+            enabled: offered.includes("one_year"),
         },
         {
             index: 3,

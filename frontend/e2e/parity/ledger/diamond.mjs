@@ -177,7 +177,7 @@ export const rows = [
             "components_mobile/home/access/DiamondGateEvaluator.svelte:13",
             "components_mobile/home/upgrade/Payment.svelte:90",
         ],
-        desktop: { missing: "#11226" },
+        desktop: "Diamond bought from a lifetime Diamond gate offers the lifetime plan only",
         mobile: { missing: "#10994" },
     },
 ];

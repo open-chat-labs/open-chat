@@ -147,8 +147,9 @@ export type LocalDialog =
           evaluation?: GateEvaluation;
       }
     // Diamond, from the join gate dialog's "Get Diamond", in its place over the same backdrop
-    // (DialogStack.handOff), its back arrow handing back to `back`
-    | { kind: "join_diamond"; back: JoinGateDialog }
+    // (DialogStack.handOff), its back arrow handing back to `back`; `lifetimeOnly`, when the join
+    // asks for lifetime Diamond, so no other plan is offered (#11226)
+    | { kind: "join_diamond"; back: JoinGateDialog; lifetimeOnly: boolean }
     // the rules of what's being joined, agreed to before the join (and its gates, which take
     // this dialog's place); `name` as the join gate's
     | { kind: "join_rules"; target: JoinTarget; rules: RulesToAccept; name: string }

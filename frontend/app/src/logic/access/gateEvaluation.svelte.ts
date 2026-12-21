@@ -4,6 +4,7 @@ import {
     isCompositeGate,
     isUniquePersonGate,
     type EnhancedAccessGate,
+    type AccessGate,
     type EnhancedLeafGate,
     type GateCheckFailedReason,
     type GateCheckSucceeded,
@@ -57,6 +58,19 @@ export function refusalNamesRequirement(
 }
 
 /**
+ * Whether Diamond bought to meet these gates has to be lifetime (#11226 invariant 3): one of them
+ * asks for lifetime Diamond, which no membership that ends meets. An "any" gate that asks for it
+ * counts too, so no plan that can be paid for leaves the requirement shown unmet.
+ */
+export function lifetimeDiamondNeeded(gates: AccessGate[]): boolean {
+    return gates.some((gate) =>
+        (isCompositeGate(gate) ? gate.gates : [gate]).some(
+            (g) => g.kind === "lifetime_diamond_gate",
+        ),
+    );
+}
+
+/**
  * Walks the user through the gates they must meet before a join, one gate per level (community, then channel),
  * and collects the credentials and payment approvals to send with the join. Both trees render it.
  */
@@ -105,6 +119,11 @@ export class GateEvaluation {
         const gate = this.gate;
         return gate === undefined ? [] : gateLeaves(gate);
     });
+
+    /** Whether Diamond bought for this join has to be lifetime: the gate under way, or one after it, asks for it. */
+    get lifetimeDiamondNeeded(): boolean {
+        return lifetimeDiamondNeeded(this.#gates.slice(this.#index));
+    }
 
     /** The current gate's leaves, satisfied ones first */
     get leaves(): EvaluatedLeafGate[] {

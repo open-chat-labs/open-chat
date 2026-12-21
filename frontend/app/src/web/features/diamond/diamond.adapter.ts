@@ -28,23 +28,33 @@ export function units(e8s: bigint, decimals: number): number {
     return Number(e8s) / 10 ** decimals;
 }
 
+/** The plans for the membership lengths a purchase offers (logic/diamond's `offeredDurations`), shortest first. */
+function offeredPlans(offered: DiamondMembershipDuration[]): PlanKey[] {
+    return (Object.keys(PLAN_DURATIONS) as PlanKey[]).filter((plan) =>
+        offered.includes(PLAN_DURATIONS[plan]),
+    );
+}
+
 /**
- * Each plan's price per token, the backend's own (whole tokens, 8 decimals for CHAT and ICP): the
- * dialog offers only these tokens, at these prices, and the price sent is looked up again from the
- * fees, never taken from the dialog (logic/diamond).
+ * Each offered plan's price per token, the backend's own (whole tokens, 8 decimals for CHAT and
+ * ICP): the dialog offers only these tokens and plans (one without a price isn't offered), at these
+ * prices, and the price sent is looked up again from the fees, never taken from the dialog
+ * (logic/diamond).
  */
 export function diamondTokenPrices(
     fees: DiamondMembershipFees[],
+    offered: DiamondMembershipDuration[],
 ): Record<string, Partial<Record<PlanKey, number>>> {
+    const plans = offeredPlans(offered);
     return Object.fromEntries(
         fees.map((f) => [
             f.token,
-            {
-                "1m": units(f.oneMonth, 8),
-                "3m": units(f.threeMonths, 8),
-                "1y": units(f.oneYear, 8),
-                life: units(f.lifetime, 8),
-            },
+            Object.fromEntries(
+                plans.flatMap((plan) => {
+                    const price = diamondPriceE8s(fees, f.token, PLAN_DURATIONS[plan]);
+                    return price === undefined ? [] : [[plan, units(price, 8)]];
+                }),
+            ),
         ]),
     );
 }
@@ -63,9 +73,12 @@ export function diamondMembershipProps(
     return { isDiamond: false };
 }
 
-/** A member whose membership ends opens straight on the plans, to extend it. */
-export function openingPlan(status: DiamondMembershipStatus): PlanKey | null {
-    return status.kind === "active" ? "1m" : null;
+/** A member whose membership ends opens straight on the plans, to extend it: on the shortest one offered. */
+export function openingPlan(
+    status: DiamondMembershipStatus,
+    offered: DiamondMembershipDuration[],
+): PlanKey | null {
+    return status.kind === "active" ? (offeredPlans(offered)[0] ?? null) : null;
 }
 
 /**
