@@ -41,18 +41,22 @@ async function openCommunityMenu({ page }: User, communityId: string) {
     await page.getByRole("button", { name: "More options" }).first().click();
 }
 
-/** Joins the community from its preview, opened by its URL. */
-async function joinCommunity(user: User, communityId: string, name: string) {
-    await user.page.goto(`/community/${communityId}`);
+/** Joins the community from its preview, opened by its URL, agreeing to its rules if it has any. */
+async function joinCommunity(user: User, communityId: string, name: string, rules = false) {
+    const { page } = user;
+    const agree = () => page.getByRole("button", { name: "Agree and join", exact: true }).click();
+    await page.goto(`/community/${communityId}`);
     if (user.tree === "desktop") {
-        await user.page
+        await page
             .getByRole("region", { name: new RegExp(`^Previewing ${name}`) })
             .getByRole("button", { name: "Join community", exact: true })
             .click();
-        await expect(user.page.getByText(`You joined ${name}`).first()).toBeVisible();
+        if (rules) await agree();
+        await expect(page.getByText(`You joined ${name}`).first()).toBeVisible();
     } else {
-        await user.page.getByRole("button", { name: "Join community", exact: true }).click();
-        await expect(user.page.getByRole("button", { name: "Join community" })).toHaveCount(0);
+        await page.getByRole("button", { name: "Join community", exact: true }).click();
+        if (rules) await agree();
+        await expect(page.getByRole("button", { name: "Join community" })).toHaveCount(0);
     }
 }
 
@@ -150,8 +154,8 @@ test("a private community's channel says so to someone invited, and shows its me
     await expect(notice).toHaveCount(0);
 });
 
-// #11224 invariants 1 and 3: with no channel to open, the community's own Join is the only one. On
-// the web its "You joined" comes from the join a channel's bar runs (invariant 2)
+// #11224 invariants 1 and 3: with no channel to open, the community's own Join is the only one. It
+// runs the join a channel's bar runs, which asks them to agree to the rules first (invariant 2)
 test("someone invited to a private community with no channel to open can join it", async ({
     users,
     pair,
@@ -159,10 +163,14 @@ test("someone invited to a private community with no channel to open can join it
     const owner = await users.signedIn("owner", { diamond: true });
     const { b, idB } = pair;
     const name = unique("no channels");
-    const communityId = await createCommunity(owner, name, { public: false, invitees: [idB] });
+    const communityId = await createCommunity(owner, name, {
+        public: false,
+        rules: "Be kind.",
+        invitees: [idB],
+    });
     await deleteChannels(owner, communityId);
 
-    await joinCommunity(b, communityId, name);
+    await joinCommunity(b, communityId, name, true);
     await expect(b.page.getByRole("button", { name: "Join community", exact: true })).toHaveCount(
         0,
     );
