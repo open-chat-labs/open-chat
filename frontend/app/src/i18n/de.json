@@ -295,7 +295,9 @@
         "reinstallTitle": "Bitte installieren Sie OpenChat neu",
         "reinstallMessage": "Diese Kopie von OpenChat kann nicht mehr aktualisiert werden und wird irgendwann nicht mehr funktionieren. Laden Sie die aktuelle Version herunter, um weiterhin Updates zu erhalten.",
         "reinstallUninstallOld": "Deinstallieren Sie diese Version, sobald Sie die neue installiert haben. Wenn beide laufen, kommt jede Benachrichtigung doppelt an.",
-        "reinstallDownload": "Aktuelle Version herunterladen"
+        "reinstallDownload": "Aktuelle Version herunterladen",
+        "failedTitle": "Update fehlgeschlagen",
+        "failedMessage": "Das Update konnte nicht heruntergeladen werden. OpenChat läuft wie bisher weiter und versucht es in einer Minute erneut."
     },
     "fullScreenCalls": {
         "title": "Anrufe im Vollbild",

@@ -295,7 +295,9 @@
         "reinstallTitle": "Vui lòng cài đặt lại OpenChat",
         "reinstallMessage": "Bản OpenChat này không thể cập nhật được nữa và sẽ ngừng hoạt động vào một lúc nào đó. Hãy tải phiên bản hiện tại để tiếp tục nhận cập nhật.",
         "reinstallUninstallOld": "Sau khi cài bản mới, hãy gỡ bản này. Nếu giữ cả hai, mỗi thông báo sẽ đến hai lần.",
-        "reinstallDownload": "Tải phiên bản hiện tại"
+        "reinstallDownload": "Tải phiên bản hiện tại",
+        "failedTitle": "Cập nhật thất bại",
+        "failedMessage": "Không thể tải bản cập nhật. OpenChat vẫn hoạt động như cũ và sẽ thử lại sau một phút."
     },
     "fullScreenCalls": {
         "title": "Cuộc gọi toàn màn hình",

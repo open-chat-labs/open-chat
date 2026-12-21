@@ -5,7 +5,8 @@
      veil or Esc closes it. It's a fixed layer over the native root (the window in the app). Android's system back
      closing it first is the host's. Where the soft keyboard covers the window rather than shrinking it (the host knows:
      `keyboard`), the sheet sits on the keyboard while a field in it has the focus, as tall as it can be under the
-     screen's top. Reduced motion: no slides, fades or spring. -->
+     screen's top. `locked`, for a sheet the host won't close (its `onClose` does nothing): no handle, and it can't be
+     dragged. Reduced motion: no slides, fades or spring. -->
 <script lang="ts">
   import { onDestroy, untrack, type Snippet } from 'svelte';
   import { useT } from '../lib/i18n';
@@ -33,10 +34,12 @@
     /** How much of the window the soft keyboard covers (px; 0 where the window shrinks for it, or it's down): while a
      *  field in the sheet has the focus, the sheet rises above it. */
     keyboard?: number;
+    /** The host won't close it (its `onClose` does nothing): no handle, and it can't be dragged. */
+    locked?: boolean;
     children: Snippet;
   }
 
-  let { open, onClose, title = '', label = '', actionLabel = '', onAction, height, header, keyboard = 0, children }: Props = $props();
+  let { open, onClose, title = '', label = '', actionLabel = '', onAction, height, header, keyboard = 0, locked = false, children }: Props = $props();
   const t = useT();
 
   let sheet = $state<HTMLElement>();
@@ -67,7 +70,7 @@
   const CONTROL = 'button, a, input, textarea, select, [role="button"]';
 
   function grab(e: PointerEvent & { currentTarget: HTMLElement }) {
-    if (e.button > 0 || presence.leaving || !sheet) return;
+    if (locked || e.button > 0 || presence.leaving || !sheet) return;
     const control = (e.target as Element | null)?.closest(CONTROL);
     if (control && control !== e.currentTarget) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -132,7 +135,7 @@
     >
       <!-- the drag is a pointer gesture; Esc and the veil close the sheet -->
       <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="grab" onpointerdown={grab} onpointermove={move} onpointerup={release} onpointercancel={release}>
+      <div class="grab" class:locked onpointerdown={grab} onpointermove={move} onpointerup={release} onpointercancel={release}>
         <div class="handle-row"><span class="handle"></span></div>
         {#if title || onAction}
           <div class="title-row">
@@ -204,6 +207,15 @@
     touch-action: none;
     cursor: grab;
     user-select: none;
+
+    // nothing to drag by: the handle keeps its room, so the content starts where any other sheet's does
+    &.locked {
+      cursor: default;
+
+      .handle {
+        visibility: hidden;
+      }
+    }
   }
 
   .handle-row {

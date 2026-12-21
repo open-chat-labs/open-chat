@@ -151,20 +151,26 @@ export const rows = [
         capability:
             "In the apps a new website release downloads with its progress shown, then offers Reload",
         legacy: [
-            "components_mobile/NativeUpgradeBanner.svelte:137",
+            "components_mobile/NativeUpgradeBanner.svelte:79",
             "components_mobile/onboard/OnboardModal.svelte:107",
             "utils/version.svelte.ts:65",
         ],
         desktop: APPS,
-        mobile: { missing: "#11198" },
+        mobile: {
+            untested:
+                "built: native/shell/AppUpdateSheet.svelte (downloading; utils/version.svelte.spec.ts, native/shell/appUpdate.adapter.spec.ts)",
+        },
     },
     {
         id: "app-ota-incompatible",
         capability:
             "An app that can't run the new release (a major bump) is stopped by an update required sheet that leads to the store",
-        legacy: ["components_mobile/NativeUpgradeBanner.svelte:90", "utils/version.svelte.ts:30"],
+        legacy: ["components_mobile/NativeUpgradeBanner.svelte:32", "utils/version.svelte.ts:30"],
         desktop: APPS,
-        mobile: { missing: "#11198" },
+        mobile: {
+            untested:
+                "built: native/shell/AppUpdateSheet.svelte (required, locked; native/shell/appUpdate.adapter.spec.ts)",
+        },
     },
     {
         id: "app-ota-failed",
@@ -172,26 +178,40 @@ export const rows = [
             "A download that fails is tried again, the app carrying on with the bundle it has",
         legacy: ["utils/version.svelte.ts:85"],
         desktop: APPS,
-        mobile: { missing: "#11198" },
+        mobile: {
+            untested:
+                "built: native/shell/AppUpdateSheet.svelte (failed, with Retry; utils/version.svelte.spec.ts)",
+        },
     },
     {
         id: "app-shell-update",
         capability:
             "The app says when a newer app is published, only when its native side changed, and can be dismissed",
-        legacy: ["components_mobile/NativeUpgradeBanner.svelte:70", "utils/shellUpdate.ts:1"],
+        legacy: [
+            "components_mobile/NativeUpgradeBanner.svelte:58",
+            "logic/appUpdate/updateNotices.svelte.ts:72",
+            "utils/shellUpdate.ts:1",
+        ],
         desktop: APPS,
-        mobile: { missing: "#11198" },
+        mobile: {
+            untested:
+                "built: native/shell/AppUpdateSheet.svelte (available; utils/shellUpdate.spec.ts)",
+        },
     },
     {
         id: "app-legacy-install",
         capability:
             "An Android install from before the package rename is told to reinstall from the new package",
         legacy: [
-            "components_mobile/LegacyInstallBanner.svelte:32",
+            "components_mobile/LegacyInstallBanner.svelte:17",
+            "logic/appUpdate/updateNotices.svelte.ts:146",
             "components_mobile/home/Home.svelte:476",
         ],
         desktop: APPS,
-        mobile: { missing: "#11198" },
+        mobile: {
+            untested:
+                "built: native/shell/AppUpdateSheet.svelte (reinstall; logic/appUpdate/updateNotices.svelte.spec.ts)",
+        },
     },
     {
         // the old tree's back is the browser's history; it asks the shell for no listener

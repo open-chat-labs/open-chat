@@ -26797,6 +26797,17 @@
         "doc": "How much of the window the soft keyboard covers (px; 0 where the window shrinks for it, or it's down): while a field in the sheet has the focus, the sheet rises above it."
       },
       {
+        "name": "locked",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The host won't close it (its `onClose` does nothing): no handle, and it can't be dragged."
+      },
+      {
         "name": "children",
         "type": "Snippet",
         "default": null,

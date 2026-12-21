@@ -192,10 +192,13 @@ export const rows = [
         id: "store-update",
         capability: "In a store build the update notice sends you to the store listing",
         legacy: [
-            "components_mobile/NativeUpgradeBanner.svelte:64",
-            "components_mobile/NativeUpgradeBanner.svelte:78",
+            "components_mobile/NativeUpgradeBanner.svelte:23",
+            "logic/appUpdate/updateNotices.svelte.ts:24",
         ],
         desktop: DESKTOP,
-        mobile: { missing: "#11198" },
+        mobile: {
+            untested:
+                "built: native/shell/AppUpdateSheet.svelte (androidUpgrade: the Play Store listing in a store build)",
+        },
     },
 ];
