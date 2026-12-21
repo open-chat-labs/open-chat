@@ -10,6 +10,7 @@ const CREATE = "a group made in the app reaches the person invited to it";
 const INVITE_CANCEL = "an invite its sender cancels is gone";
 const RENAME = "a group's new name reaches its members";
 const LEAVE = "someone who leaves a group is gone from it, and from its members";
+const MEMBER_PROFILE = "a member clicked in a group's members list opens their profile";
 const DELETE = "a group its owner deletes is gone from its members' chats";
 const PUBLIC = "a public group a Diamond member makes can be found and joined by anyone";
 
@@ -131,7 +132,7 @@ export const rows = [
             "components/home/groupdetails/User.svelte:73",
             "components_mobile/home/User.svelte:106",
         ],
-        desktop: { missing: "#11223" },
+        desktop: MEMBER_PROFILE,
         mobile: { untested: "not yet" },
     },
     {

@@ -4,6 +4,7 @@ import {
     createGroupWithRules,
     createPrivateGroup,
     createPublicGroup,
+    groupMemberRow,
     groupOfTwo,
     openGroupDetails,
     setGroupRules,
@@ -317,6 +318,21 @@ test("someone who leaves a group is gone from it, and from its members", async (
     await b.page.goto("/");
     await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toBeVisible();
     await expect(chatRow(b, name)).toHaveCount(0);
+});
+
+// #11223 invariant 1: a member's row opens their profile card
+test("a member clicked in a group's members list opens their profile", async ({ pair }) => {
+    const { a, b, idB, nameB } = pair;
+    const groupId = await groupOfTwo(a, b, idB, unique("members"));
+    await openGroup(a, groupId);
+
+    await (await groupMemberRow(a, nameB)).click();
+
+    // their card: who they are, and the way to message them
+    const card = a.page
+        .getByRole("dialog")
+        .filter({ has: a.page.getByRole("button", { name: "Message", exact: true }) });
+    await expect(card).toContainText(nameB);
 });
 
 test("a group its owner deletes is gone from its members' chats", async ({ pair }) => {
