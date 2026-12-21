@@ -106,6 +106,22 @@ describe("VersionChecker", () => {
         expect(asked(DOWNLOAD)).toBe(2);
     });
 
+    it("#11198 invariant 4: a checker stopped while it asks for the server's version never downloads", async () => {
+        let answer: (version: string) => void = () => {};
+        tauri.invoke.mockImplementation((command: string) =>
+            command === SERVER
+                ? new Promise<string>((resolve) => (answer = resolve))
+                : Promise.resolve(true),
+        );
+        const c = await checked("patch");
+
+        c.stop();
+        answer("2.0.101");
+        await vi.advanceTimersByTimeAsync(60_000);
+
+        expect(asked(DOWNLOAD)).toBe(0);
+    });
+
     it("#11198 invariant 5: in a browser it never asks the shell for anything", async () => {
         shared.isAndroidTauriApp.mockReturnValue(false);
         shell("2.0.101");
