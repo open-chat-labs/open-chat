@@ -3031,6 +3031,8 @@
                 "muteFailed": "Không thể tắt tiếng các kênh",
                 "mutedEveryone": "Đã tắt tiếng @everyone trong tất cả các kênh",
                 "muteEveryoneFailed": "Không thể tắt tiếng @everyone",
+                "unmutedEveryone": "Đã bật tiếng @everyone trong tất cả các kênh",
+                "unmuteEveryoneFailed": "Không thể bật tiếng @everyone",
                 "left": "Bạn đã rời {name}"
             },
             "switcher": {

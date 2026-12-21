@@ -3031,6 +3031,8 @@
                 "muteFailed": "चैनल म्यूट नहीं हो सके",
                 "mutedEveryone": "सभी चैनलों में @everyone म्यूट किया गया",
                 "muteEveryoneFailed": "@everyone म्यूट नहीं हो सका",
+                "unmutedEveryone": "सभी चैनलों में @everyone अनम्यूट किया गया",
+                "unmuteEveryoneFailed": "@everyone अनम्यूट नहीं हो सका",
                 "left": "आपने {name} छोड़ दिया"
             },
             "switcher": {

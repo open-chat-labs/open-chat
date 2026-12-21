@@ -7,6 +7,7 @@ import {
 } from "@client";
 import type { NativeMenuItem } from "@openchat/ui/src/native/types";
 import type { CommunitySettingsPage } from "../../router/locations";
+import type { MuteAllAction } from "@src/logic/communities/muteAll";
 import { canReadChannel, otherChannels } from "@src/logic/communities/otherChannels";
 import { swatchFor, type Swatch } from "@src/logic/swatch";
 
@@ -14,13 +15,11 @@ import { swatchFor, type Swatch } from "@src/logic/swatch";
 // menu, the channels it lists (the user's, then those they're not in), and the switcher's
 // communities with each one's long-press menu.
 
-/** What the header's kebab and a community's long-press menu do. */
+/** What the header's kebab and a community's long-press menu do (the mutes: logic's muteAll). */
 export type CommunityAction =
     | "move_to_top"
     | "invite"
-    | "mute_all"
-    | "unmute_all"
-    | "mute_everyone"
+    | MuteAllAction
     | "mark_all_read"
     | "manage"
     | "leave"
@@ -35,6 +34,8 @@ export type CommunityMenuState = {
     canLeave: boolean;
     /** Every one of the user's channels in it is muted (the details' rule, allChannelsMuted). */
     muted: boolean;
+    /** @everyone is muted in every one of them (everyoneMutedInAll). */
+    everyoneMuted: boolean;
     /** A platform moderator's: whether it's frozen now. None for anyone else. */
     moderation?: { frozen: boolean };
 };
@@ -45,6 +46,7 @@ const ICONS: Record<CommunityAction, string> = {
     mute_all: "bell-off",
     unmute_all: "bell",
     mute_everyone: "at",
+    unmute_everyone: "at",
     mark_all_read: "check-double",
     manage: "gear",
     leave: "exit",
@@ -58,9 +60,9 @@ function item(action: CommunityAction, label: (a: CommunityAction) => string): N
 
 /**
  * The header's kebab (plan 12 "Header"): Invite people, Mute all channels (or Unmute all channels),
- * Mute @everyone in all channels, Mark all as read, Manage (owners and admins), Leave, each where
- * the user may; last, after a divider, a platform moderator's Freeze or Unfreeze community
- * (#11014; TODO(design): no place for it in the design).
+ * Mute @everyone in all channels (or Unmute @everyone), Mark all as read, Manage (owners and
+ * admins), Leave, each where the user may; last, after a divider, a platform moderator's Freeze or
+ * Unfreeze community (#11014; TODO(design): no place for it in the design).
  */
 export function headerMenuItems(
     state: CommunityMenuState,
@@ -89,7 +91,8 @@ export function freezeMenuItem(
 /**
  * A community's long-press menu, in the strip or the sheet (plan 01 "Long-press row menu"; the
  * prototype's items, the plan having none): Move to top (but the first), Mute all channels (or
- * Unmute all channels), Mute @everyone in all channels, Mark all as read, Manage, Leave.
+ * Unmute all channels), Mute @everyone in all channels (or Unmute @everyone), Mark all as read,
+ * Manage, Leave.
  */
 export function rowMenuItems(
     state: CommunityMenuState,
@@ -107,16 +110,14 @@ function commonItems(
         // every member's (the user's decision, 2026-11-24: joined channels can start muted, and
         // hiding the item left no mute): Unmute all once every channel is, as the details' switch
         item(state.muted ? "unmute_all" : "mute_all", label),
-        // the old menus' and the web's, which offers its unmute too (#11225); this one doesn't yet
-        item("mute_everyone", label),
+        // the old menus' and the web's: its unmute once @everyone is muted in every channel
+        // (#11263)
+        item(state.everyoneMuted ? "unmute_everyone" : "mute_everyone", label),
         item("mark_all_read", label),
         ...(state.canManage ? [item("manage", label)] : []),
         ...(state.canLeave ? [{ ...item("leave", label), danger: true, separator: true }] : []),
     ];
 }
-
-/** The menus' mutes, which logic/communities/muteAll runs. */
-export type MuteAllAction = Extract<CommunityAction, "mute_all" | "unmute_all" | "mute_everyone">;
 
 /** What a picked menu row (by its id) does. */
 export function communityAction(id: string): CommunityAction | undefined {

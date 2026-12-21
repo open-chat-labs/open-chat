@@ -27,6 +27,7 @@ const all: CommunityMenuState = {
     canManage: true,
     canLeave: true,
     muted: false,
+    everyoneMuted: false,
 };
 const label = (a: string) => a;
 
@@ -84,6 +85,29 @@ describe("the community's menus", () => {
             expect(ids).toContain("mute_all");
             expect(ids).not.toContain("unmute_all");
         }
+    });
+
+    // #11263 invariants 1 and 2: a plain member's menus, the header's and the long-press, offer
+    // Unmute @everyone only while @everyone is muted in every one of their channels in the
+    // community (`everyoneMuted`, everyoneMutedInAll), and Mute @everyone otherwise. What the
+    // unmute asks the client for is muteAll.spec's.
+    test("Unmute @everyone in place of Mute @everyone only while it's muted in every channel", () => {
+        const member = { ...all, canInvite: false, canManage: false };
+        const everyone = { ...member, everyoneMuted: true };
+        for (const items of [
+            headerMenuItems(everyone, label),
+            rowMenuItems(everyone, false, label),
+        ]) {
+            const ids = items.map((i) => i.id);
+            expect(ids).toContain("unmute_everyone");
+            expect(ids).not.toContain("mute_everyone");
+        }
+        for (const items of [headerMenuItems(member, label), rowMenuItems(member, false, label)]) {
+            const ids = items.map((i) => i.id);
+            expect(ids).toContain("mute_everyone");
+            expect(ids).not.toContain("unmute_everyone");
+        }
+        expect(communityAction("unmute_everyone")).toBe("unmute_everyone");
     });
 
     /**
