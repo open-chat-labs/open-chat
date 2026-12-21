@@ -561,7 +561,7 @@ test(
 // #11262 invariant 1, for a member, who can't edit the community and so gets its About page, with
 // the switch (that a failed unmute rejects, which rolls the switch back, is muteAll.spec's)
 test(
-    "a community's member mutes and unmutes all its channels from its About page",
+    "a community's member unmutes all its channels from its About page, and mutes them again",
     { tag: "@desktop-only" },
     async ({ users, pair }) => {
         const owner = await users.signedIn("owner", { diamond: true });
@@ -584,6 +584,10 @@ test(
         await page.getByRole("button", { name: "More options" }).first().click();
         await page.getByRole("menuitem", { name: "Members", exact: true }).click();
         await button("About").click();
+        // someone who joins a public community starts with its channels muted (the community
+        // canister's join), so the switch starts on
+        await press("Muted");
+        await expect(button("Mute")).toBeVisible();
         await press("Mute");
         await expect(button("Muted")).toBeVisible();
         await press("Muted");
