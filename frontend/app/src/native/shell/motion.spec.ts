@@ -92,7 +92,7 @@ describe("iOS's edge swipe back", () => {
     });
 
     test("letting go past half the width goes back; a cancelled touch never does", () => {
-        const past = { dx: 300, width: 400, velocity: 0, rtl: false };
+        const past = { dx: 300, width: 400, velocity: 0, rtl: false, overlayOpen: false };
         expect(edgeRelease({ ...past, released: true }, 0.75)).toEqual({
             kind: "settle",
             back: true,
@@ -106,8 +106,21 @@ describe("iOS's edge swipe back", () => {
     });
 
     test("with reduced motion (nothing moved) it goes back at once, or does nothing", () => {
-        const past = { dx: 300, width: 400, velocity: 0, rtl: false };
+        const past = { dx: 300, width: 400, velocity: 0, rtl: false, overlayOpen: false };
         expect(edgeRelease({ ...past, released: true }, undefined)).toEqual({ kind: "back_now" });
+        expect(edgeRelease({ ...past, released: false }, undefined)).toEqual({ kind: "stay" });
+        expect(edgeRelease({ ...past, dx: 40, released: true }, undefined)).toEqual({
+            kind: "stay",
+        });
+    });
+
+    // #11170 invariant 12
+    test("with something open over the screen it closes that, and the screen never goes", () => {
+        const past = { dx: 300, width: 400, velocity: 0, rtl: false, overlayOpen: true };
+        expect(edgeRelease({ ...past, released: true }, undefined)).toEqual({
+            kind: "close_overlay",
+        });
+        expect(edgeRelease({ ...past, released: true }, 0.75)).toEqual({ kind: "close_overlay" });
         expect(edgeRelease({ ...past, released: false }, undefined)).toEqual({ kind: "stay" });
         expect(edgeRelease({ ...past, dx: 40, released: true }, undefined)).toEqual({
             kind: "stay",
