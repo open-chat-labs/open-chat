@@ -961,24 +961,34 @@ export class GlobalLocalState {
         );
     }
 
+    /**
+     * A field passed as `undefined` is left as it is. Each field is written, deduped and undone
+     * on its own, so a mute of a chat and one of its @everyone can be pending together.
+     */
     updateNotificationsMuted(
         id: ChatIdentifier,
         muted: boolean | undefined,
         atEveryoneMuted: boolean | undefined,
     ): UndoLocalUpdate {
-        return this.#modifyChatSummaryUpdates(
-            id,
-            (upd) => {
-                upd.notificationsMuted = muted;
-                upd.atEveryoneMuted = atEveryoneMuted;
-                return (upd) => {
-                    upd.notificationsMuted = undefined;
-                    upd.atEveryoneMuted = undefined;
-                    return upd;
-                };
-            },
-            "updateNotificationsMuted",
-        );
+        const set = (
+            field: "notificationsMuted" | "atEveryoneMuted",
+            value: boolean,
+        ): UndoLocalUpdate =>
+            this.#modifyChatSummaryUpdates(
+                id,
+                (upd) => {
+                    upd[field] = value;
+                    return (upd) => {
+                        upd[field] = undefined;
+                        return upd;
+                    };
+                },
+                `updateNotificationsMuted_${field}`,
+            );
+        const undos: UndoLocalUpdate[] = [];
+        if (muted !== undefined) undos.push(set("notificationsMuted", muted));
+        if (atEveryoneMuted !== undefined) undos.push(set("atEveryoneMuted", atEveryoneMuted));
+        return () => undos.forEach((undo) => undo());
     }
 
     updateArchived(id: ChatIdentifier, archived: boolean): UndoLocalUpdate {
