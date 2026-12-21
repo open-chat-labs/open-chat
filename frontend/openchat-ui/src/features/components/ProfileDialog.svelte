@@ -370,6 +370,7 @@
     emailToLink?: string;
     /** The account has a single way to sign in: said under the lead text. */
     oneSigninMethod?: boolean;
+    /** Unlink this method (the host may confirm first). A rejection puts it back: with a message, or quietly when the user gave it up (CANCELLED). */
     onUnlinkMethod?: (id: string) => Promise<unknown>;
     onReportIssue?: () => void;
   }
@@ -794,7 +795,8 @@
     siStep(() => onLinkMethod(type), 'ui.profileDialog.signin.linkFailed', finishAdding);
   }
 
-  // hidden while it runs, restored with a message if the host rejects
+  // hidden while it runs, restored if the host rejects: with a message, or with nothing said when the user gave it up
+  // (CANCELLED, as siStep)
   async function unlink(x: SigninMethod) {
     if (!onUnlinkMethod) return;
     siRemoved = [...siRemoved, x.id];
@@ -803,6 +805,7 @@
       toast(t('ui.profileDialog.signin.unlinked', { method: x.title }));
     } catch (e) {
       siRemoved = siRemoved.filter((id) => id !== x.id);
+      if (isCancelled(e)) return;
       const reason = reasonOf(e);
       toast(reason ? t(reason) : t('ui.profileDialog.signin.unlinkFailed', { method: x.title }));
     }

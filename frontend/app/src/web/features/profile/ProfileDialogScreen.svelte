@@ -37,7 +37,6 @@
         selectedAuthProviderStore,
         signInLastUsed,
         toDayString,
-        unlinkIdentityFailure,
         type LinkedAuthenticationPrincipal,
         type ResourceKey,
         referralLink,
@@ -123,6 +122,7 @@
         type RecoveryEmailStage,
         recoveryEmailToConfirm,
     } from "@src/logic/auth/recoveryEmail.svelte";
+    import { unlinkOnceSignedInAgain } from "@src/logic/auth/unlinkSignInMethod";
     import { shareLink } from "@src/utils/share";
     import { ABOUT_PAGES } from "@src/logic/profile/aboutPages";
     import { statsProps } from "@src/logic/profile/stats";
@@ -477,14 +477,22 @@
         }
     }
 
-    // the dialog shows the method gone until this settles, and back with a message if it throws
+    // unlinking asks the user to sign in again first, under the old UI's warning (UnlinkAccounts),
+    // as v3 mobile's Account page does (logic/auth/unlinkSignInMethod). The dialog shows the method
+    // gone until this settles, and back if it throws: with a message, or quietly once the user
+    // has given up signing in (CANCELLED)
     async function unlinkMethod(id: string): Promise<void> {
         const identity = unlisted.get(id);
         if (identity !== undefined) await refreshSigninMethods();
         const principal = identity === undefined ? id : linkedAs(linked, identity)?.principal;
         if (principal === undefined) throw new Error("the method isn't listed yet");
-        const reason = unlinkIdentityFailure(await client.removeIdentityLink(principal));
-        if (reason !== undefined) throw failure(reason);
+        const provider = signinMethods.find((m) => m.id === id)?.title ?? "";
+        const warning = $_("identity.linkedAccounts.unlinkAdvice", { values: { provider } });
+        const outcome = await unlinkOnceSignedInAgain(client, principal, (signedIn) =>
+            signInAgain(warning, signedIn),
+        );
+        if (outcome.kind === "given_up") throw CANCELLED;
+        if (outcome.kind === "failed") throw failure(outcome.reason);
         unlisted.delete(id);
         await refreshSigninMethods();
     }
