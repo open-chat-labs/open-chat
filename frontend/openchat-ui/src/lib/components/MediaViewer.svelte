@@ -15,7 +15,7 @@
   import { flushSync, onMount } from 'svelte';
   import { useT } from '../i18n';
   import { modal } from '../behaviours/modal';
-  import { ImageFingers, panSpan, type Point, type View } from '../imageGesture';
+  import { ImageFingers, panSpan, ZOOMED_ABOVE, type Point, type View } from '../imageGesture';
   import type { AVATAR_GRADIENTS } from '../avatarGradients';
   import type { MediaViewerItem } from '../types';
   import Avatar from './Avatar.svelte';
@@ -109,7 +109,7 @@
   const it = $derived(list[idx]);
   const itemKind = $derived(it.kind ?? (kind === 'video' ? 'video' : kind === 'gif' ? 'gif' : 'image'));
   const video = $derived(itemKind === 'video');
-  const zoomed = $derived(zs > 1.01);
+  const zoomed = $derived(zs > ZOOMED_ABOVE);
   const name = $derived(it.sender ?? sender);
   const mine = $derived(it.selected ?? selected);
   const text = $derived(it.caption ?? caption);
@@ -168,7 +168,8 @@
     return { x: cx + (mediaEl?.offsetWidth ?? 0) / 2, y: cy + (mediaEl?.offsetHeight ?? 0) / 2 };
   }
 
-  // how far the image may move on each axis at zoom z: only once it's bigger than the viewport, so it can't drift off-screen
+  // how far the image may move on each axis at zoom z: towards a side only once its other edge is past EDGE in from the
+  // viewer's, so it can't drift off-screen
   function range(z: number): Range {
     if (!mediaEl || !rootEl) return { x0: 0, x1: 0, y0: 0, y1: 0 };
     const c = rest();
@@ -462,10 +463,12 @@
       swipeEnd(e, s);
       return;
     }
-    // a pinch let go at (as good as) 1x goes back to rest
-    if (fingers.count === 2 && !zoomed) zoomTo(1);
     const pn = pan;
-    fingers.up(e.pointerId, view());
+    // a pinch let go at (as good as) 1x goes back to rest
+    const to = fingers.up(e.pointerId, view());
+    zs = to.z;
+    x = to.x;
+    y = to.y;
     grip();
     if (!pn) return;
     if (Math.abs(x - pn.x) > 4 || Math.abs(y - pn.y) > 4) dragEnd = performance.now();
