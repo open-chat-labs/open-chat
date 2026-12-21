@@ -106,6 +106,8 @@ declare global {
                 setBlockedInDirectChat(userId: string, blocked: boolean): Promise<unknown>;
                 createAccountLinkingCode(): Promise<{ value: string } | undefined>;
                 getAuthenticationPrincipals(): Promise<unknown[]>;
+                /** A platform moderator's: whether the user was suspended */
+                suspendUser(userId: string, reason: string): Promise<boolean>;
                 markAllReadForCurrentScope(): void;
             };
         };

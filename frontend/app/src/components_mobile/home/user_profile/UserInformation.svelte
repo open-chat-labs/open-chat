@@ -11,6 +11,7 @@
         OpenChat,
         suspendedUserStore,
     } from "@client";
+    import { ownAccountAccess } from "@src/logic/profile/ownAccountAccess";
     import { ProfileForm } from "@src/logic/profile/profileForm.svelte";
     import { getContext, onDestroy, onMount } from "svelte";
     import Save from "svelte-material-icons/ContentSaveOutline.svelte";
@@ -25,7 +26,7 @@
 
     let user = $derived($allUsersStore.get($currentUserIdStore) ?? client.nullUser("unknown"));
     let diamond = $derived(user?.diamondStatus !== "inactive");
-    let readonly = $derived($suspendedUserStore || $anonUserStore);
+    let readonly = $derived(!ownAccountAccess($anonUserStore, $suspendedUserStore).editProfile);
     // username, display name and bio (app/src/logic/profile), saved as the client keeps them
     const form = new ProfileForm(
         client,

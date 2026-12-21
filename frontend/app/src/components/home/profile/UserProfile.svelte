@@ -31,6 +31,7 @@
         userMetricsStore,
         userWalletAccount,
     } from "@client";
+    import { ownAccountAccess } from "@src/logic/profile/ownAccountAccess";
     import { ProfileForm } from "@src/logic/profile/profileForm.svelte";
     import { clearCacheAndRestart } from "@src/utils/clearCache";
     import { getContext, onDestroy, onMount } from "svelte";
@@ -129,7 +130,7 @@
             communityId: selectedCommunityId,
         }),
     );
-    let readonly = $derived($suspendedUserStore || $anonUserStore);
+    let readonly = $derived(!ownAccountAccess($anonUserStore, $suspendedUserStore).editProfile);
     // username, display name and bio (app/src/logic/profile), saved as the client keeps them
     const form = new ProfileForm(
         client,

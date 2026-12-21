@@ -367,6 +367,59 @@ test(
     },
 );
 
+// #11229 invariants 1 and 2. A suspended user can still add a way to sign in and delete the
+// account, which is how they ask for their data to be erased.
+test(
+    "a suspended user can still link a passkey and delete their account from the profile",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const [moderator, suspended] = await Promise.all([
+            users.signedIn("moderator", { moderator: true }),
+            // their own person: they're suspended, then deleted
+            users.signedIn("suspended"),
+        ]);
+        const idSuspended = (await userIdOf(suspended))!;
+        expect(
+            await moderator.page.evaluate(
+                (id) => window.__ocTest!.client.suspendUser(id, "e2e: spam"),
+                idSuspended,
+            ),
+        ).toBe(true);
+        // the app knows they're suspended before the profile is opened
+        const { page } = suspended;
+        await page.reload();
+        await openDirectChat(suspended, (await userIdOf(moderator))!);
+        await expect(page.getByText("Account suspended").first()).toBeVisible({ timeout: 60_000 });
+
+        // the rail's own-profile button, named by display name and @handle
+        await page.getByRole("button", { name: new RegExp(`@${suspended.username}$`) }).click();
+        const methods = () =>
+            page.evaluate(
+                async () => (await window.__ocTest!.client.getAuthenticationPrincipals()).length,
+            );
+        const before = await methods();
+
+        // a new passkey, confirmed with the one this session signed in with
+        await page.getByRole("button", { name: "Sign-in providers" }).click();
+        await page.getByRole("button", { name: "Add a passkey" }).click();
+        await page.getByRole("button", { name: "Create", exact: true }).click();
+        await page.getByRole("button", { name: "Sign in with Passkey" }).click();
+        await expect.poll(methods, { timeout: 60_000 }).toBe(before + 1);
+
+        // the steps that offer to stay, then the username typed and signing in again
+        await page.getByRole("button", { name: "Delete account", exact: true }).click();
+        await page.getByRole("button", { name: "Delete account…" }).click();
+        for (const next of ["Continue anyway", "Still want to continue", "Keep going"]) {
+            await page.getByRole("button", { name: next }).click();
+        }
+        await page.getByPlaceholder(`@${suspended.username}`).fill(suspended.username!);
+        await page.getByRole("button", { name: "Re-authenticate & delete" }).click();
+        await page.getByRole("button", { name: "Sign in with Passkey" }).click();
+        // the client signs out only once the account is gone
+        await expect.poll(() => userIdOf(suspended), { timeout: 90_000 }).toBeUndefined();
+    },
+);
+
 // #11228 invariants 1 and 2: on v3 desktop, Unlink warns and asks the user to sign in again before
 // anything is removed, and closing that leaves the method linked and listed
 test(

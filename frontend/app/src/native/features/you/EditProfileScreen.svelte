@@ -21,6 +21,7 @@
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
     import { senderColor } from "@src/logic/conversation/messageRow";
+    import { ownAccountAccess } from "@src/logic/profile/ownAccountAccess";
     import { profileAvatarUrl } from "@src/logic/profile/profileAvatar";
     import { ProfileForm } from "@src/logic/profile/profileForm.svelte";
     import {
@@ -45,7 +46,7 @@
     const client = getContext<OpenChat>("client");
     const overlays = untrack(() => context.overlays);
 
-    const readOnly = $derived($suspendedUserStore || $anonUserStore);
+    const readOnly = $derived(!ownAccountAccess($anonUserStore, $suspendedUserStore).editProfile);
     const form = new ProfileForm(
         client,
         () => $currentUserProfileStore,

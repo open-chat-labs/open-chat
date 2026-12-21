@@ -507,7 +507,7 @@ export const rows = [
         id: "bot-config-guide-link",
         capability: "The profile's bot settings link to the bot developer documentation",
         legacy: [
-            "components/home/profile/UserProfile.svelte:632",
+            "components/home/profile/UserProfile.svelte:633",
             "components_mobile/home/user_profile/BotConfig.svelte:42",
         ],
         desktop: { untested: "built: openchat-ui ProfileDialog's bots section (botDocsUrl)" },

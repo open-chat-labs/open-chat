@@ -173,9 +173,9 @@ export const rows = [
         capability: "A suspended user can't send messages or edit their profile",
         legacy: [
             "components/home/CurrentChat.svelte:358",
-            "components/home/profile/UserProfile.svelte:131",
+            "components/home/profile/UserProfile.svelte:133",
             "components_mobile/home/CurrentChat.svelte:304",
-            "components_mobile/home/user_profile/UserInformation.svelte:28",
+            "components_mobile/home/user_profile/UserInformation.svelte:29",
         ],
         desktop: SUSPEND,
         mobile: NOT_YET,
