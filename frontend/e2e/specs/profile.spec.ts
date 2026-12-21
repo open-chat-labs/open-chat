@@ -407,7 +407,11 @@ test(
         await warning.getByRole("button", { name: "Close" }).click();
         await expect(warning).toHaveCount(0);
         await expect(unlink).toBeVisible();
-        // counted at once: a toast goes again well within the time an expect would wait for it
+        // counted once, two frames on: a toast is drawn a frame after the row, and goes again well
+        // within the time an expect would wait for it
+        await page.evaluate(
+            () => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))),
+        );
         expect(await page.getByText(/unlinked|Couldn’t unlink/).count()).toBe(0);
         expect(await methods()).toBe(before + 1);
 
