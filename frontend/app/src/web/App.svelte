@@ -24,6 +24,7 @@
     import { handleUnhandledError } from "@utils/unhandledError";
     import { installConsoleHooks } from "@src/logic/moderation/consoleHooks";
     import { botState, fontScaleStore, identityStateStore, OpenChat } from "@client";
+    import BrowserTab from "@src/core/BrowserTab.svelte";
     import { warmRichTextEditor } from "@src/core/richText/richTextEditorLoader";
     import { onMount, setContext } from "svelte";
     import { MediaQuery } from "svelte/reactivity";
@@ -127,6 +128,9 @@
 </script>
 
 <svelte:window onerror={unhandledError} />
+
+<!-- the tab's title, unread count and unread icon, as the old trees' Head has them (#11220) -->
+<BrowserTab />
 
 <svelte:boundary onerror={boundaryError}>
     <!-- a failed locale load clears isLoading with no locale set, and translating then throws (#9636) -->
