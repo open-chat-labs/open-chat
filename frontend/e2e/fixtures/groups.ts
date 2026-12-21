@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 import { openGroup } from "./routes";
 import type { User } from "./users";
 
@@ -17,7 +17,7 @@ async function createGroup(
     const outcome = await owner.page.evaluate(
         async ({ name, invitees, settings }) => {
             const client = window.__ocTest!.client;
-            // a gate's amounts come as strings of e8s: bigints back
+            // a gate's amounts come as strings of e8s, its expiry as one of milliseconds: bigints back
             const e8s = (value: unknown): unknown =>
                 Array.isArray(value)
                     ? value.map(e8s)
@@ -25,7 +25,8 @@ async function createGroup(
                       ? Object.fromEntries(
                             Object.entries(value).map(([k, v]) => [
                                 k,
-                                ["amount", "fee", "minBalance"].includes(k) && typeof v === "string"
+                                ["amount", "fee", "minBalance", "expiry"].includes(k) &&
+                                typeof v === "string"
                                     ? BigInt(v)
                                     : e8s(v),
                             ]),
@@ -98,18 +99,21 @@ export async function setGroupRules(
 /**
  * Creates a public group owned by `owner`, a Diamond member, through the owner's client, gated by
  * `gate` if given (its amounts as strings of e8s, since a bigint can't cross into the page: see
- * `gates.ts`). Only its members see its messages, unless `messagesVisibleToNonMembers`.
+ * `gates.ts`). Only its members see its messages, unless `messagesVisibleToNonMembers`. The gate is
+ * checked again every `recheckDays`, if given.
  */
 export function createPublicGroup(
     owner: User,
     name: string,
     gate?: Record<string, unknown>,
     messagesVisibleToNonMembers = false,
+    recheckDays?: number,
 ): Promise<string> {
+    const expiry = recheckDays === undefined ? undefined : String(recheckDays * 86_400_000);
     return createGroup(owner, name, [], {
         public: true,
         messagesVisibleToNonMembers,
-        gateConfig: gate && { gate, expiry: undefined },
+        gateConfig: gate && { gate, expiry },
     });
 }
 
@@ -129,6 +133,19 @@ export async function groupOfTwo(
     await member.page.getByRole("button", { name: /^Join/ }).first().click();
     await expect(member.page.getByRole("textbox", { name: /message/i })).toBeVisible();
     return groupId;
+}
+
+/** Opens the open group's members list and gives `username`'s row in it. */
+export async function groupMemberRow(user: User, username: string): Promise<Locator> {
+    await openGroupDetails(user);
+    if (user.tree === "desktop") {
+        const manage = user.page.getByRole("dialog");
+        await manage.getByRole("button", { name: "Members" }).click();
+        // the row holds its own ⋯ button, so the row itself is the first
+        return manage.getByRole("button", { name: new RegExp(username) }).first();
+    }
+    await user.page.getByRole("button", { name: /^Members/ }).click();
+    return user.page.getByRole("button", { name: new RegExp(`@${username}$`) });
 }
 
 /** Opens the open group's details: desktop's Manage dialog, a phone's details screen. */

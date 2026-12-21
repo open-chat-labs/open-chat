@@ -60,8 +60,8 @@ export const rows = [
         id: "thread-list",
         capability: "List the threads followed in a community's channels, and open one",
         legacy: [
-            "components/home/ChatList.svelte:215",
-            "components_mobile/home/ChatList.svelte:139",
+            "components/home/ChatList.svelte:205",
+            "components_mobile/home/ChatList.svelte:129",
         ],
         desktop: { untested: "not yet" },
         mobile: { untested: "not yet (the community page's Threads row)" },
@@ -70,8 +70,8 @@ export const rows = [
         id: "thread-list-chats",
         capability: "List the threads followed in groups and direct chats, and open one",
         legacy: [
-            "components/home/ChatList.svelte:215",
-            "components_mobile/home/ChatList.svelte:139",
+            "components/home/ChatList.svelte:205",
+            "components_mobile/home/ChatList.svelte:129",
         ],
         desktop: { untested: "not yet" },
         mobile: { missing: "#11013" },
@@ -80,7 +80,7 @@ export const rows = [
         id: "thread-unread",
         capability: "Unread thread replies counted on the threads entry, cleared once read",
         legacy: [
-            "components/home/ChatList.svelte:214",
+            "components/home/ChatList.svelte:204",
             "components_mobile/home/ThreadIndicator.svelte:33",
         ],
         desktop: { untested: "not yet" },

@@ -499,8 +499,19 @@
         return installedBots.find((b) => b.id === id) ?? recommended.find((b) => b.id === id);
     }
 
+    // someone's profile card, as a name clicked in a message opens it (DialogHost)
+    function openProfile(userId: string) {
+        document.body.dispatchEvent(profileClickedEvent(userId));
+    }
+
     function onDialog(kind: string, payload?: unknown, tab?: string) {
         if (collection === undefined) return;
+        if (kind === "user") {
+            // a member's row (#11223)
+            const { userId } = (payload ?? {}) as { userId?: string };
+            if (userId !== undefined) openProfile(userId);
+            return;
+        }
         if (kind === "bot") {
             const { id } = (payload ?? {}) as { id?: string };
             const bot = id === undefined ? undefined : knownBot(id);
@@ -665,9 +676,7 @@
         onBlockMember={onPerson((m, id) => m.blockUser(id))}
         onUnblock={onPerson((m, id) => m.unblockUser(id))}
         onSearchMembers={searchMembers}
-        onOpenOwner={owner === undefined
-            ? undefined
-            : () => document.body.dispatchEvent(profileClickedEvent(owner.userId))}
+        onOpenOwner={owner === undefined ? undefined : () => openProfile(owner.userId)}
         onOpenPinned={openPinned}
         onUnpin={unpin}
         {embedded}

@@ -97,6 +97,12 @@
         "paymentFailed": "Pagamento fallito",
         "paymentLeavesBalanceShort": "Il pagamento viene detratto dal tuo saldo, che scenderebbe sotto il saldo minimo richiesto. Ricarica e riprova.",
         "paymentsExceedBalance": "Il tuo portafoglio non contiene abbastanza per effettuare tutti questi pagamenti insieme. Ricarica e riprova.",
+        "recurringPayment": {
+            "minute": "{count, plural, one {Pagamento ricorrente: paghi di nuovo ogni minuto per restare membro.} other {Pagamento ricorrente: paghi di nuovo ogni # minuti per restare membro.}}",
+            "hour": "{count, plural, one {Pagamento ricorrente: paghi di nuovo ogni ora per restare membro.} other {Pagamento ricorrente: paghi di nuovo ogni # ore per restare membro.}}",
+            "day": "{count, plural, one {Pagamento ricorrente: paghi di nuovo ogni giorno per restare membro.} other {Pagamento ricorrente: paghi di nuovo ogni # giorni per restare membro.}}",
+            "week": "{count, plural, one {Pagamento ricorrente: paghi di nuovo ogni settimana per restare membro.} other {Pagamento ricorrente: paghi di nuovo ogni # settimane per restare membro.}}"
+        },
         "predefinedCredentialIssuer": "Emittente di credenziali predefinite",
         "previewGatedHint": "Per unirti ci sono {count, plural, one {# requisito} other {# requisiti}}; li vedrai prima che venga addebitato qualcosa.",
         "previewHint": "Unisciti per inviare messaggi.",

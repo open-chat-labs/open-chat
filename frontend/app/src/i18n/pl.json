@@ -97,6 +97,12 @@
         "paymentFailed": "Płatność nie powiodła się",
         "paymentLeavesBalanceShort": "Płatność zostanie pobrana z Twojego salda, które spadnie wtedy poniżej wymaganego minimum. Doładuj konto i spróbuj ponownie.",
         "paymentsExceedBalance": "Twój portfel nie ma wystarczających środków, aby dokonać wszystkich tych płatności razem. Doładuj go i spróbuj ponownie.",
+        "recurringPayment": {
+            "minute": "{count, plural, one {Płatność cykliczna: aby pozostać członkiem, płacisz ponownie co minutę.} other {Płatność cykliczna: aby pozostać członkiem, płacisz ponownie co # min.}}",
+            "hour": "{count, plural, one {Płatność cykliczna: aby pozostać członkiem, płacisz ponownie co godzinę.} other {Płatność cykliczna: aby pozostać członkiem, płacisz ponownie co # godz.}}",
+            "day": "{count, plural, one {Płatność cykliczna: aby pozostać członkiem, płacisz ponownie codziennie.} other {Płatność cykliczna: aby pozostać członkiem, płacisz ponownie co # dni.}}",
+            "week": "{count, plural, one {Płatność cykliczna: aby pozostać członkiem, płacisz ponownie co tydzień.} few {Płatność cykliczna: aby pozostać członkiem, płacisz ponownie co # tygodnie.} many {Płatność cykliczna: aby pozostać członkiem, płacisz ponownie co # tygodni.} other {Płatność cykliczna: aby pozostać członkiem, płacisz ponownie co # tygodnia.}}"
+        },
         "predefinedCredentialIssuer": "Predefiniowany wystawca danych uwierzytelniających",
         "previewGatedHint": "Dołączenie ma {count, plural, one {# wymaganie} few {# wymagania} other {# wymagań}}; zobaczysz je, zanim cokolwiek zostanie pobrane.",
         "previewHint": "Dołącz, aby wysyłać wiadomości.",

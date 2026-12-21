@@ -4,7 +4,6 @@
         type ChatSummary,
         type CombinedUnreadCounts,
         type CommunitySummary,
-        type OpenChat,
         type UserLookup,
         allUsersStore,
         chatListScopeStore,
@@ -14,10 +13,9 @@
         selectedChatSummaryStore,
         selectedCommunitySummaryStore,
     } from "@client";
-    import { getContext, onMount } from "svelte";
+    import { browserTab } from "@src/logic/chats/browserTab";
+    import { onMount } from "svelte";
     import { mobileOperatingSystem } from "../utils/devices";
-
-    const client = getContext<OpenChat>("client");
 
     let viewPortContent = $state("width=device-width, initial-scale=1");
 
@@ -37,7 +35,6 @@
         community: CommunitySummary | undefined,
     ): Details {
         let canonicalUrl = new URL("/", window.location.origin);
-        let title = "OpenChat";
         let description =
             "OpenChat is a fully featured chat application running end-to-end on the Internet Computer blockchain.";
 
@@ -46,37 +43,20 @@
         }
 
         if (community !== undefined) {
-            title = `${title} - ${community.name}`;
             description = community.description;
             canonicalUrl = new URL(
                 `/community/${community.id.communityId}`,
                 window.location.origin,
             );
         }
-        if (chat !== undefined) {
-            if (chat.kind === "direct_chat") {
-                title = `${title} - 
-                    ${
-                        users.get(chat.them.userId)?.displayName ??
-                        users.get(chat.them.userId)?.username ??
-                        "Direct chat"
-                    }`;
-            } else {
-                title = `${title} - ${chat.name}`;
-                description = chat.description;
-                canonicalUrl = new URL(
-                    routeForChatIdentifier(scope.kind, chat.id),
-                    window.location.origin,
-                );
-            }
+        if (chat !== undefined && chat.kind !== "direct_chat") {
+            description = chat.description;
+            canonicalUrl = new URL(
+                routeForChatIdentifier(scope.kind, chat.id),
+                window.location.origin,
+            );
         }
-        const merged = client.mergeCombinedUnreadCounts(unread);
-        return {
-            title: merged.unmuted > 0 ? `(${merged.unmuted}) ${title}` : title,
-            description,
-            icon: merged.unmuted > 0 ? "/icon-unread.png" : "/icon.png",
-            canonicalUrl,
-        };
+        return { ...browserTab(users, unread, chat, community), description, canonicalUrl };
     }
 
     onMount(() => {

@@ -27,6 +27,13 @@ export const allOf = (...gates: Record<string, unknown>[]) => ({
     gates,
 });
 
+/** Meet any one of `gates`. */
+export const anyOf = (...gates: Record<string, unknown>[]) => ({
+    kind: "composite_gate",
+    operator: "or",
+    gates,
+});
+
 /** Hold at least `icp` to join. */
 export const balanceGate = (icp: number) => ({
     kind: "token_balance_gate",

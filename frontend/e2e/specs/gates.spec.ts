@@ -1,6 +1,7 @@
 import { createChannel, createCommunity } from "../fixtures/communities";
 import {
     allOf,
+    anyOf,
     balanceGate,
     diamondGate,
     lifetimeDiamondGate,
@@ -111,6 +112,31 @@ test("a payment gate charges the joiner its price and pays the owner 98%", async
     await expect.poll(() => icpBalance(b)).toBe(joinerBefore - 100_000_000n);
     await expect.poll(() => icpBalance(owner), { timeout: 60_000 }).toBe(ownerBefore + 98_000_000n);
 });
+
+// #11227: v3 mobile's sheet doesn't say it yet (#11205)
+test(
+    "a payment that recurs says how often before it's paid, on a gate that takes any one requirement",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        // their own person, not a Diamond member, so the payment is their way in
+        const joiner = await users.signedIn("payer");
+        await fundIcp(joiner, 2);
+        const name = unique("pay monthly");
+        const gate = anyOf(paymentGate(1), diamondGate);
+        const groupId = await createPublicGroup(owner, name, gate, false, 30);
+
+        await openGroup(joiner, groupId);
+        await joinButton(joiner, name).click();
+        // nothing is paid yet: the notice is there with the charge, above "Pay and join"
+        await expect(
+            requirements(joiner, name).getByText(
+                "Recurring payment: you pay again every 30 days to stay a member.",
+            ),
+        ).toBeVisible();
+        await expect(joinAction(joiner, name)).toHaveText(/^Pay .*and join$/);
+    },
+);
 
 test("a token balance gate refuses someone short of it, and admits them once they hold it", async ({
     users,

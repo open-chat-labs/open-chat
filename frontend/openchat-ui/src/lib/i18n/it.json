@@ -1867,6 +1867,7 @@
       "leadAll": "Soddisfa tutti i requisiti per unirti.",
       "leadAllRecheck": "Soddisfa tutti i requisiti per unirti. Verificati di nuovo ogni {days} giorni.",
       "leadAny": "Soddisfa almeno uno di questi per unirti. Scegli quello più adatto a te.",
+      "leadAnyRecheck": "Soddisfa almeno uno di questi per unirti. Scegli quello più adatto a te. Verificati di nuovo ogni {days} giorni.",
       "left": "{count, plural, one {Manca # requisito} other {Mancano # requisiti}}",
       "lifetimeDiamond": "Membro Diamond a vita",
       "meta": "Community · ",

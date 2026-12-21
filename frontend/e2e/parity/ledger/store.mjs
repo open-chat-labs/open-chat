@@ -161,7 +161,7 @@ export const rows = [
         capability:
             "In a store build a restricted group or community you're in lists as not available",
         legacy: [
-            "components_mobile/home/ChatList.svelte:151",
+            "components_mobile/home/ChatList.svelte:141",
             "components_mobile/home/communities_sheet/CommunitiesList.svelte:65",
             "components_mobile/home/communities_sheet/CommunitiesScroller.svelte:55",
         ],
