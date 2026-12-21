@@ -1,5 +1,13 @@
 import { createChannel, createCommunity } from "../fixtures/communities";
-import { allOf, anyOf, balanceGate, diamondGate, lockedGate, paymentGate } from "../fixtures/gates";
+import {
+    allOf,
+    anyOf,
+    balanceGate,
+    diamondGate,
+    lifetimeDiamondGate,
+    lockedGate,
+    paymentGate,
+} from "../fixtures/gates";
 import { createPublicGroup } from "../fixtures/groups";
 import { composer, expectMessage, sendText } from "../fixtures/messages";
 import { fundIcp, icpBalance } from "../fixtures/money";
@@ -59,6 +67,30 @@ test("a Diamond-gated group lets a Diamond member in and holds others back", asy
     if (b.tree === "desktop") await expect(action).toHaveAttribute("aria-disabled", "true");
     else await expect(action).toBeDisabled();
 });
+
+// #11226 invariant 1: no plan the gate would still refuse can be bought from it. Nothing is paid
+// here: the plans are listed before any payment
+test(
+    "Diamond bought from a lifetime Diamond gate offers the lifetime plan only",
+    { tag: "@desktop-only" },
+    async ({ users, pair }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { b } = pair; // not a Diamond member
+        const name = unique("lifetime only");
+        const groupId = await createPublicGroup(owner, name, lifetimeDiamondGate);
+
+        await openGroup(b, groupId);
+        await joinButton(b, name).click();
+        await requirements(b, name).getByRole("button", { name: "Get Lifetime Diamond" }).click();
+
+        await b.page.getByRole("button", { name: "Upgrade to Diamond" }).click();
+        // the plans show once the prices are in, all of them at once
+        await expect(b.page.getByRole("button", { name: /^Lifetime/ })).toBeVisible();
+        await expect(
+            b.page.getByRole("button", { name: /^(One month|Three months|One year)/ }),
+        ).toHaveCount(0);
+    },
+);
 
 test("a payment gate charges the joiner its price and pays the owner 98%", async ({
     users,

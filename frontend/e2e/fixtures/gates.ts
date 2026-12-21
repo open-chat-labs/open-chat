@@ -7,6 +7,8 @@ const ICP_FEE = "10000";
 
 export const diamondGate = { kind: "diamond_gate" };
 
+export const lifetimeDiamondGate = { kind: "lifetime_diamond_gate" };
+
 /** No one can join. */
 export const lockedGate = { kind: "locked_gate" };
 

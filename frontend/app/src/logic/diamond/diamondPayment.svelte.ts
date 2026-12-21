@@ -22,6 +22,14 @@ export const DIAMOND_DURATIONS: DiamondMembershipDuration[] = [
     "lifetime",
 ];
 
+/**
+ * The membership lengths a purchase offers (#11226): every one, or lifetime alone when the purchase
+ * is for a requirement only lifetime Diamond meets, so nothing paid for leaves it unmet.
+ */
+export function offeredDurations(lifetimeOnly: boolean): DiamondMembershipDuration[] {
+    return lifetimeOnly ? ["lifetime"] : DIAMOND_DURATIONS;
+}
+
 /** The tokens Diamond can be paid in: the backend has a fixed price in each. */
 export type DiamondToken = DiamondMembershipFees["token"];
 
@@ -124,13 +132,17 @@ type Client = Pick<OpenChat, "payForDiamondMembership" | "diamondMembershipFees"
 /**
  * The Diamond payment for a view: the backend's fees (loaded once), and paying, one payment at a
  * time. A payment asks for the PIN first when paying from the OpenChat wallet; dismissing that
- * prompt cancels it, which isn't a failure.
+ * prompt cancels it, which isn't a failure. It pays only for a length the purchase offers
+ * (`offered`, from `offeredDurations`).
  */
 export class DiamondPayment {
     feesState = $state.raw<DiamondFees>({ kind: "loading" });
     paying = $state(false);
 
-    constructor(private client: Client) {}
+    constructor(
+        private client: Client,
+        private offered: DiamondMembershipDuration[] = DIAMOND_DURATIONS,
+    ) {}
 
     /** The fees once loaded. */
     get fees(): DiamondMembershipFees[] | undefined {
@@ -156,7 +168,10 @@ export class DiamondPayment {
     async pay(request: DiamondPaymentRequest): Promise<DiamondPaymentOutcome> {
         // a second press (or an approval landing) while one is under way: nothing to report
         if (this.paying) return { kind: "already_paying" };
-        const price = this.price(request.token, request.duration);
+        // #11226 invariant 1: a length the purchase doesn't offer is never paid for
+        const price = this.offered.includes(request.duration)
+            ? this.price(request.token, request.duration)
+            : undefined;
         if (price === undefined) return { kind: "failed", message: PAYMENT_FAILED };
         this.paying = true;
         try {

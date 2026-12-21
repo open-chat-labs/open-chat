@@ -10,6 +10,7 @@ import {
     diamondPriceE8s,
     insufficientFunds,
     membershipEnd,
+    offeredDurations,
     recurring,
     walletCostE8s,
 } from "./diamondPayment.svelte";
@@ -84,6 +85,36 @@ describe("paying for Diamond", () => {
             "lifetime",
             false,
             400n * E8S,
+            undefined,
+        );
+    });
+
+    test("#11226 invariants 1 and 2: a purchase for a lifetime Diamond gate pays for the lifetime plan only, and never renews", async () => {
+        const client = fakeClient(success);
+        const payment = new DiamondPayment(client, offeredDurations(true));
+        await payment.loadFees();
+        for (const duration of offeredDurations(false).filter((d) => d !== "lifetime")) {
+            const timed = await payment.pay({
+                ledger: "icp-ledger",
+                token: "ICP",
+                duration,
+                autoRenew: true,
+            });
+            expect(timed.kind).toBe("failed");
+        }
+        expect(client.payForDiamondMembership).not.toHaveBeenCalled();
+
+        await payment.pay({
+            ledger: "icp-ledger",
+            token: "ICP",
+            duration: "lifetime",
+            autoRenew: true,
+        });
+        expect(client.payForDiamondMembership).toHaveBeenCalledExactlyOnceWith(
+            "icp-ledger",
+            "lifetime",
+            false,
+            25n * E8S,
             undefined,
         );
     });

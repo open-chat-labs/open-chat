@@ -2,7 +2,8 @@
      backend's own prices through the shared payment (logic/diamond), from the user's OpenChat wallet. A member whose
      membership ends opens on the plans, to extend it. Opened from another dialog (the profile), its back arrow returns
      to it; from the join gate dialog's "Get Diamond" (`join_diamond`), it hands back to that dialog, the Diamond row
-     re-evaluated, and closing it drops the join. -->
+     re-evaluated, and closing it drops the join. For a join that asks for lifetime Diamond it offers, and pays for,
+     the lifetime plan only (#11226). -->
 <script lang="ts">
     import {
         currentUserIdStore,
@@ -17,12 +18,12 @@
     import DiamondDialog, {
         type DiamondPurchase,
     } from "@openchat/ui/src/features/components/DiamondDialog.svelte";
-    import { DiamondPayment } from "@src/logic/diamond/diamondPayment.svelte";
+    import { DiamondPayment, offeredDurations } from "@src/logic/diamond/diamondPayment.svelte";
     import { userWalletAddress } from "@src/logic/wallet/receiveAddress";
     import { pinNumberErrorMessageStore } from "@src/stores/pinNumber";
     import { toastStore } from "@src/stores/toast";
     import { diamondPaysInChat, disableDiamondPaymentFeature } from "@src/utils/features";
-    import { getContext, onMount } from "svelte";
+    import { getContext, onMount, untrack } from "svelte";
     import { dropJoin } from "@src/logic/join/joinFlow.svelte";
     import type { AppDialog, DialogProps } from "../app/dialogs";
     import { canGoBack, goBack } from "../app/linkedDialogs.svelte";
@@ -58,9 +59,13 @@
 
     const client = getContext<OpenChat>("client");
 
+    // the plans on offer: lifetime alone for a join that asks for lifetime Diamond (read as it opens)
+    const offered = untrack(() =>
+        offeredDurations(dialog.kind === "join_diamond" && dialog.lifetimeOnly),
+    );
     // the backend's fees (loading, or failed: the plans step says so, offering to try again) and the
     // payment
-    const payment = new DiamondPayment(client);
+    const payment = new DiamondPayment(client, offered);
     onMount(() => payment.loadFees());
     const pricing = $derived(
         payment.feesState.kind === "loaded" ? undefined : payment.feesState.kind,
@@ -77,7 +82,7 @@
     const chatBalance = $derived(walletTokens.find((t) => t.symbol === "CHAT")?.held ?? 0);
     const membership = $derived(diamondMembershipProps($diamondStatusStore));
     // opens on the plans for a timed member: read as it opens, so paying doesn't move the step
-    const plan = openingPlan(diamondStatusStore.value);
+    const plan = openingPlan(diamondStatusStore.value, offered);
 
     // where each token can be topped up: the user's ICP account, and their wallet's ICRC account
     const depositAddresses = $derived({
@@ -125,7 +130,7 @@
     tokens={walletTokens}
     balance={chatBalance}
     prices={{}}
-    tokenPrices={payment.fees === undefined ? {} : diamondTokenPrices(payment.fees)}
+    tokenPrices={payment.fees === undefined ? {} : diamondTokenPrices(payment.fees, offered)}
     approvalFees={diamondApprovalFees(tokens)}
     shortfall={payment.fees === undefined ? undefined : diamondShortfall(payment.fees, tokens)}
     {pricing}

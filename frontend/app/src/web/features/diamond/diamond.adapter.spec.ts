@@ -1,4 +1,5 @@
 import type { DiamondMembershipFees, EnhancedTokenDetails } from "@client";
+import { offeredDurations } from "@src/logic/diamond/diamondPayment.svelte";
 import {
     diamondApprovalFees,
     diamondShortfall,
@@ -54,9 +55,15 @@ describe("the Diamond dialog's props", () => {
                 lifetime: 12n * E8S,
             },
         ];
-        expect(diamondTokenPrices(fees)).toEqual({
+        expect(diamondTokenPrices(fees, offeredDurations(false))).toEqual({
             CHAT: { "1m": 15, "3m": 35, "1y": 100, life: 400 },
             ICP: { "1m": 0.5, "3m": 1, "1y": 3, life: 12 },
+        });
+        // #11226 invariant 1: for a lifetime Diamond gate only the lifetime plan has a price, so
+        // the dialog offers no other
+        expect(diamondTokenPrices(fees, offeredDurations(true))).toEqual({
+            CHAT: { life: 400 },
+            ICP: { life: 12 },
         });
     });
 
@@ -86,9 +93,10 @@ describe("the Diamond dialog's props", () => {
             isDiamond: true,
             memberUntil: new Date(until).toISOString(),
         });
-        expect(openingPlan(active)).toBe("1m");
-        expect(openingPlan({ kind: "lifetime" })).toBeNull();
-        expect(openingPlan({ kind: "inactive" })).toBeNull();
+        expect(openingPlan(active, offeredDurations(false))).toBe("1m");
+        expect(openingPlan(active, offeredDurations(true))).toBe("life");
+        expect(openingPlan({ kind: "lifetime" }, offeredDurations(false))).toBeNull();
+        expect(openingPlan({ kind: "inactive" }, offeredDurations(false))).toBeNull();
     });
 
     test("list CHAT and ICP with their balance, fee, price and logo, and the approval fee each costs", () => {

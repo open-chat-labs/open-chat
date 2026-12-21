@@ -169,6 +169,35 @@ describe("evaluating access gates", () => {
     });
 });
 
+describe("Diamond bought for a join", () => {
+    const diamond: LeafGate = { kind: "diamond_gate" };
+    const lifetime: LeafGate = { kind: "lifetime_diamond_gate" };
+    const needed = (...gates: EnhancedAccessGate[]) =>
+        new GateEvaluation(client, gates).lifetimeDiamondNeeded;
+
+    test("#11226 invariant 3: has to be lifetime when a gate still to meet asks for lifetime Diamond", () => {
+        expect(needed(enhanced(diamond))).toBe(false);
+        expect(needed(enhanced(lifetime))).toBe(true);
+        // beside other requirements, and at the level after the one showing
+        expect(
+            needed(
+                enhanced({ kind: "composite_gate", operator: "and", gates: [diamond, lifetime] }),
+            ),
+        ).toBe(true);
+        // as one of several ways in: the Diamond row there is still the lifetime one
+        expect(
+            needed(
+                enhanced({
+                    kind: "composite_gate",
+                    operator: "or",
+                    gates: [lifetime, payment(1n)],
+                }),
+            ),
+        ).toBe(true);
+        expect(needed(enhanced(diamond), enhanced(lifetime, "channel"))).toBe(true);
+    });
+});
+
 describe("a join the backend refused at a gate", () => {
     // the app finds every requirement met, as it does when it sends the join without asking
     const meets = { doesUserMeetAccessGate: () => true };
