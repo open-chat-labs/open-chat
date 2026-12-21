@@ -398,10 +398,7 @@ export const rows = [
             "Join a community you're previewing, or invited to, with none of its channels open",
         legacy: ["components/home/NoChatSelected.svelte:63"],
         desktop: "someone invited to a private community with no channel to open can join it",
-        mobile: {
-            untested:
-                "built: native/features/communities/CommunityPreview.svelte (communityPreviewBar)",
-        },
+        mobile: "someone invited to a private community with no channel to open can join it",
     },
     {
         id: "community-verified",
