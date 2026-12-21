@@ -92,7 +92,12 @@
     import { playableDailyPuzzleRows } from "@src/core/dailyPuzzle/playable";
     import DetailsColumn from "./DetailsColumn.svelte";
     import RegionScreen from "./RegionScreen.svelte";
-    import { closeRightColumn, closeThread, openOnNewPanel } from "./rightPanel";
+    import {
+        closeRightColumn,
+        closeThread,
+        openOnNewPanel,
+        rightColumnShown,
+    } from "./rightPanel";
     import { MessageJumps } from "./messageJumps.svelte";
     import MiddleToolbar from "./MiddleToolbar.svelte";
     import { leftScreens, middleScreens, type ScreenContext } from "./screens";
@@ -295,7 +300,8 @@
     );
 
     // while TermsDialog asks the user to accept the changed terms (#11196), DialogHost shows no
-    // other dialog: one that opened after it would take the keyboard from it
+    // other dialog, and the right column doesn't open as a modal sheet (rightColumnShown): one
+    // that opened after it would take the keyboard from it
     const termsPending = $derived(
         termsToAccept($currentUserStore, $suspendedUserStore) !== undefined,
     );
@@ -363,7 +369,7 @@
     left={regions.left ? leftColumn : undefined}
     right={regions.rightColumn === false ? undefined : detailsColumn}
     narrowView={regions.narrowView}
-    rightOpen={rightColumn.open}
+    rightOpen={rightColumnShown(rightColumn.open, rightMode, termsPending)}
     onCloseRight={closeRight}
     rightLabel="ui.panelCover.info">
     {#snippet rail()}
