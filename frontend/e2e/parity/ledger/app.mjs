@@ -267,8 +267,9 @@ export const rows = [
         id: "app-tab-title",
         capability:
             "The browser tab names the open chat or community, with the unmuted unread count in front and an unread icon",
-        legacy: ["components/Head.svelte:31", "components_mobile/Head.svelte:33"],
-        desktop: { missing: "#11220" },
+        legacy: ["components/Head.svelte:29", "components_mobile/Head.svelte:34"],
+        desktop:
+            "the browser tab counts an unread message with the unread icon, and names the chat once it is read",
         mobile: { missing: "#11218" },
     },
     {

@@ -100,6 +100,7 @@ declare global {
                 setBlockedInDirectChat(userId: string, blocked: boolean): Promise<unknown>;
                 createAccountLinkingCode(): Promise<{ value: string } | undefined>;
                 getAuthenticationPrincipals(): Promise<unknown[]>;
+                markAllReadForCurrentScope(): void;
             };
         };
         /** The app's last call to `setSelectedChat`, where a spec records it */
