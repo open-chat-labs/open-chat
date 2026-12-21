@@ -409,7 +409,8 @@ export const rows = [
             "components/home/profile/UnlinkAccounts.svelte:59",
             "components/home/profile/LinkedAuthAccounts.svelte:62",
         ],
-        desktop: { missing: "#11228" },
+        desktop:
+            "unlinking a sign-in method warns and asks you to sign in again, and closing that leaves it linked",
         mobile: {
             untested:
                 "built: native/features/you/settings/AccountPage.svelte (unlinkAdvice on SignInAgainSheet, signing in again first)",

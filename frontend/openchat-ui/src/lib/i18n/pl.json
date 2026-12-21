@@ -1867,6 +1867,7 @@
       "leadAll": "Spełnij wszystkie wymagania, aby dołączyć.",
       "leadAllRecheck": "Spełnij wszystkie wymagania, aby dołączyć. Ponowne sprawdzanie co {days} dni.",
       "leadAny": "Spełnij dowolne z nich, aby dołączyć. Wybierz to, które ci odpowiada.",
+      "leadAnyRecheck": "Spełnij dowolne z nich, aby dołączyć. Wybierz to, które ci odpowiada. Ponowne sprawdzanie co {days} dni.",
       "left": "{count, plural, one {Zostało # wymaganie} few {Zostały # wymagania} many {Zostało # wymagań} other {Zostało # wymagania}}",
       "lifetimeDiamond": "Dożywotni członek Diamond",
       "meta": "Społeczność · ",

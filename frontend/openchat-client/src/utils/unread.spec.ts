@@ -5,7 +5,7 @@ import {
     type CombinedUnreadCounts,
 } from "@shared";
 import { describe, expect, test } from "vitest";
-import { scopeUnreadCounts, unreadCountShown, unreadMentionCount } from "./unread";
+import { anythingUnread, scopeUnreadCounts, unreadCountShown, unreadMentionCount } from "./unread";
 
 const mentions = [
     { messageIndex: 1, messageId: 11n },
@@ -51,6 +51,19 @@ describe("scopeUnreadCounts", () => {
         const other = { kind: "community", id: { kind: "community", communityId: "c2" } } as const;
         expect(scopeUnreadCounts(other, input)).toEqual(emptyCombinedUnreadCounts());
         expect(scopeUnreadCounts({ kind: "none" }, input)).toEqual(emptyCombinedUnreadCounts());
+    });
+});
+
+describe("anythingUnread", () => {
+    // #11222 invariant 3: "Mark all as read" has something to clear while a chat or a thread is
+    // unread, muted or not, and nothing once none is
+    test("is true for an unread chat or thread, muted or not, and false with none", () => {
+        const none = emptyCombinedUnreadCounts();
+        expect(anythingUnread(none)).toBe(false);
+        expect(anythingUnread({ ...none, chats: { ...none.chats, unmuted: 1 } })).toBe(true);
+        expect(anythingUnread({ ...none, chats: { ...none.chats, muted: 1 } })).toBe(true);
+        expect(anythingUnread({ ...none, threads: { ...none.threads, unmuted: 1 } })).toBe(true);
+        expect(anythingUnread({ ...none, threads: { ...none.threads, muted: 1 } })).toBe(true);
     });
 });
 

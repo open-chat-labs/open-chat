@@ -15,20 +15,20 @@ export const rows = [
     {
         id: "search-chats",
         capability: "Search your chats by name from the chat list",
-        legacy: ["components/home/ChatList.svelte:183"],
+        legacy: ["components/home/ChatList.svelte:173"],
         ...both(CHATS),
     },
     {
         id: "search-archived",
         capability: "A search finds archived chats too",
-        legacy: ["components/home/ChatList.svelte:242"],
+        legacy: ["components/home/ChatList.svelte:232"],
         ...both({ untested: "not yet" }),
     },
     {
         id: "search-people",
         capability: "Find people and bots on OpenChat, and start a direct chat with one",
         legacy: [
-            "components/home/ChatList.svelte:258",
+            "components/home/ChatList.svelte:248",
             "components_mobile/home/NewMessage.svelte:141",
         ],
         ...both({ untested: "not yet" }),

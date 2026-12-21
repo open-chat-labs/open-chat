@@ -1867,6 +1867,7 @@
       "leadAll": "满足所有条件即可加入。",
       "leadAllRecheck": "满足所有条件即可加入。每 {days} 天重新检查一次。",
       "leadAny": "满足其中任意一个即可加入。选择适合你的那一个。",
+      "leadAnyRecheck": "满足其中任意一个即可加入。选择适合你的那一个。每 {days} 天重新检查一次。",
       "left": "{count, plural, other {还剩 # 个条件}}",
       "lifetimeDiamond": "终身 Diamond 会员",
       "meta": "社区 · ",

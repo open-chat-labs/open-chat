@@ -180,6 +180,21 @@ describe("the join gate dialog's props", () => {
         expect(joinGateProps(gate({ expiry }), [], tokens, text, new Map()).recheckDays).toBe(30);
     });
 
+    test("#11227 invariant 1: an any-of gate with a payment that expires hands the dialog the recurring-payment notice", () => {
+        const recurs = gate({
+            operator: "or",
+            gates: [
+                { kind: "diamond_gate" },
+                { kind: "payment_gate", ledgerCanister: icp, amount: 150_000_000n, fee: 0n },
+            ],
+            expiry: BigInt(30 * 24 * 60 * 60 * 1000),
+        });
+        expect(joinGateProps(recurs, [], tokens, text, new Map()).recurring).toBe(
+            "t:access.recurringPayment.day",
+        );
+        expect(joinGateProps(gate(), [], tokens, text, new Map()).recurring).toBeUndefined();
+    });
+
     test("the dialog's payments come back as the leaves they're for", () => {
         expect(paidLeaves([{ id: "2" }, {}, { id: "0" }])).toEqual([2, 0]);
     });

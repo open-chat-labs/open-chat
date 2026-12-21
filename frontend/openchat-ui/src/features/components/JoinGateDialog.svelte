@@ -8,7 +8,8 @@
      ends the spinner and shows an error, with everything left as it was.
      `title` names what's joined ("Join channel"; "Join community" without it). A gate the host tried to join with and
      was refused for (`refused`, the text saying so) shows not met whatever its other figures say, a payment or balance
-     with "Check again" under it. -->
+     with "Check again" under it. `recurring`, the host's text saying the payments recur and how often, shows with the
+     charges, so it is read before paying whatever the rule; the lead says how often the gates are checked again. -->
 <script lang="ts" module>
   export interface Gate {
     kind: 'pay' | 'balance' | 'neuron' | 'diamond' | 'other';
@@ -66,6 +67,8 @@
     isDiamond?: boolean;
     isLifetime?: boolean;
     recheckDays?: number;
+    /** The join's payments recur: the host's text saying so and how often (a resource key or literal text), shown with the charges. */
+    recurring?: string;
     /** Share of payments that goes to the community owner (the rest to the treasury), e.g. 0.98. */
     ownerShare: number;
     z?: number;
@@ -88,6 +91,7 @@
     isDiamond = false,
     isLifetime = false,
     recheckDays,
+    recurring,
     ownerShare,
     z = 70,
     onGetDiamond,
@@ -259,7 +263,7 @@
         </div>
         <span class="rule" class:any>{t(any ? 'ui.joinGateDialog.ruleAny' : 'ui.joinGateDialog.ruleAll', { count: rows.length })}</span>
       </div>
-      <span class="lead">{any ? t('ui.joinGateDialog.leadAny') : recheckDays ? t('ui.joinGateDialog.leadAllRecheck', { days: recheckDays }) : t('ui.joinGateDialog.leadAll')}</span>
+      <span class="lead">{any ? (recheckDays ? t('ui.joinGateDialog.leadAnyRecheck', { days: recheckDays }) : t('ui.joinGateDialog.leadAny')) : recheckDays ? t('ui.joinGateDialog.leadAllRecheck', { days: recheckDays }) : t('ui.joinGateDialog.leadAll')}</span>
       {#if !any}
         <div class="progress">
           <span class="segments">{#each rows as _, i}<span class="segment" class:done={i < nReady}></span>{/each}</span>
@@ -355,6 +359,7 @@
             <span class="charge-label">{t('ui.joinGateDialog.chargedOnJoin')}</span><span class="charge-amount">{pays.map((r) => `${fmt(r.gate.amount ?? 0)} ${r.gate.symbol}`).join(' + ')}</span>
           </div>
           {#each split as part}<div class="charge-split"><span class="split-label">{part.label}</span><span class="split-value">{part.value}</span></div>{/each}
+          {#if recurring}<span class="charge-label">{t(recurring)}</span>{/if}
         </div>
       {/if}
       <div class="action-row">

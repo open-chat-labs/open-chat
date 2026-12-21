@@ -420,6 +420,64 @@ test(
     },
 );
 
+// #11228 invariants 1 and 2: on v3 desktop, Unlink warns and asks the user to sign in again before
+// anything is removed, and closing that leaves the method linked and listed
+test(
+    "unlinking a sign-in method warns and asks you to sign in again, and closing that leaves it linked",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        // their own person: their sign-in methods change
+        const a = await users.signedIn("a");
+        const { page } = a;
+        const methods = () =>
+            page.evaluate(
+                async () => (await window.__ocTest!.client.getAuthenticationPrincipals()).length,
+            );
+        const before = await methods();
+        // the rail's own-profile button, named by display name and @handle
+        await page.getByRole("button", { name: new RegExp(`@${a.username}$`) }).click();
+        await page.getByRole("button", { name: /^Sign-in providers/ }).click();
+        const unlink = page.getByRole("button", { name: "Unlink", exact: true });
+        await expect(unlink).toHaveCount(0);
+
+        // a second passkey to unlink, confirmed with the one this session signed in with
+        const signInAgain = page.getByRole("button", { name: "Sign in with Passkey" });
+        await page.getByRole("button", { name: "Add a passkey" }).click();
+        await page.getByRole("button", { name: "Create", exact: true }).click();
+        await signInAgain.click();
+        await expect(page.getByText("Passkey linked")).toBeVisible();
+        await expect.poll(methods).toBe(before + 1);
+
+        // Unlink warns, in the dialog that asks to sign in again, and removes nothing yet
+        const warning = page
+            .getByRole("dialog")
+            .filter({ hasText: /This will unlink the .+ account you had linked previously/ });
+        await unlink.click();
+        await expect(warning).toBeVisible();
+        expect(await methods()).toBe(before + 1);
+
+        // closed without signing in: still linked, still listed, and nothing said
+        await warning.getByRole("button", { name: "Close" }).click();
+        await expect(warning).toHaveCount(0);
+        await expect(unlink).toBeVisible();
+        // counted once, two frames on: a toast is drawn a frame after the row, and goes again well
+        // within the time an expect would wait for it
+        await page.evaluate(
+            () => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))),
+        );
+        expect(await page.getByText(/unlinked|Couldn’t unlink/).count()).toBe(0);
+        expect(await methods()).toBe(before + 1);
+
+        // signed in again: unlinked
+        await unlink.click();
+        await expect(warning).toBeVisible();
+        await signInAgain.click();
+        await expect(page.getByText("Passkey unlinked")).toBeVisible();
+        await expect.poll(methods).toBe(before);
+        await expect(unlink).toHaveCount(0);
+    },
+);
+
 // #10834: what v2 mobile's profile had that the You tab didn't
 test(
     "your stats, the app's version and its About pages are on the You tab",

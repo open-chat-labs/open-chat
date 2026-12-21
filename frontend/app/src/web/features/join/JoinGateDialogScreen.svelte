@@ -168,6 +168,7 @@
             isDiamond={$isDiamondStore}
             isLifetime={$isLifetimeDiamondStore}
             recheckDays={gateProps.recheckDays}
+            recurring={gateProps.recurring}
             ownerShare={PAYMENT_GATE_OWNER_PERCENT / 100}
             onGetDiamond={getDiamond}
             onJoin={join}

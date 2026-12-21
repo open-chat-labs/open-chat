@@ -2,6 +2,7 @@
     import { scrollLimits, menuCloser } from "component-lib";
     import {
         allUsersStore,
+        anythingUnread,
         chatMatchesSearch,
         type BotMatch,
         chatIdentifiersEqual,
@@ -11,7 +12,6 @@
         chatListScopeStore,
         chatSummariesListStore,
         type ChatSummary as ChatSummaryType,
-        type CombinedUnreadCounts,
         currentUserIdStore,
         type GroupMatch,
         type GroupSearchResponse,
@@ -78,16 +78,6 @@
             onViewChanged();
         }
     });
-
-    function anythingUnread(unread: CombinedUnreadCounts): boolean {
-        return (
-            unread.chats.muted +
-                unread.chats.unmuted +
-                unread.threads.muted +
-                unread.threads.unmuted >
-            0
-        );
-    }
 
     function cancelPreview() {
         if ($selectedCommunitySummaryStore) {

@@ -43,6 +43,7 @@ declare global {
                     candidate: Record<string, unknown>,
                 ): Promise<{ kind: string }>;
                 setSelectedChat(chatId: GroupId, ...rest: unknown[]): Promise<void>;
+                addToFavourites(chatId: GroupId): Promise<boolean>;
                 isPreviewing(chatId: GroupId): boolean;
                 lookupChatSummary(
                     chatId: GroupId,
@@ -86,6 +87,11 @@ declare global {
                     defaultChannels: string[],
                     invitees: string[],
                 ): Promise<{ kind: string; id?: { kind: "community"; communityId: string } }>;
+                getCommunitySummary(id: {
+                    kind: "community";
+                    communityId: string;
+                }): Promise<{ channels: { id: ChannelId }[] } | undefined>;
+                deleteGroup(chatId: ChannelId, narrow: boolean): Promise<boolean>;
                 changeRole(
                     chatId: GroupId,
                     userId: string,
@@ -102,6 +108,7 @@ declare global {
                 getAuthenticationPrincipals(): Promise<unknown[]>;
                 /** A platform moderator's: whether the user was suspended */
                 suspendUser(userId: string, reason: string): Promise<boolean>;
+                markAllReadForCurrentScope(): void;
             };
         };
         /** The app's last call to `setSelectedChat`, where a spec records it */

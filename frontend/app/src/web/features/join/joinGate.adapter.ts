@@ -9,7 +9,7 @@ import {
 import type { Gate } from "@openchat/ui/src/features/components/JoinGateDialog.svelte";
 import type { WalletToken } from "@openchat/ui/src/lib/types";
 import type { EvaluatedLeafGate } from "@src/logic/access/gateEvaluation.svelte";
-import { otherRequirement } from "@src/logic/join/joinGate";
+import { otherRequirement, recurringPaymentNotice } from "@src/logic/join/joinGate";
 import { diamondWalletTokens, units } from "../diamond/diamond.adapter";
 
 // JoinGateDialog's props for the gate being evaluated (one level: the community's, then the
@@ -29,6 +29,8 @@ export type JoinGateProps = {
     gates: Gate[];
     tokens: WalletToken[];
     recheckDays: number | undefined;
+    /** The gate's payments recur: the text saying so and how often (logic/join/joinGate). */
+    recurring: string | undefined;
 };
 
 /** A row's id, for the leaf it shows. */
@@ -122,6 +124,7 @@ export function joinGateProps(
         ),
     );
     const held = [...ledgers].flatMap((ledger) => tokens.get(ledger) ?? []);
+    const recurring = recurringPaymentNotice(gate);
     return {
         community: { name: gate.collectionName },
         title: text(i18nKey("joinGroup", undefined, gate.level, true)),
@@ -130,6 +133,7 @@ export function joinGateProps(
         tokens: diamondWalletTokens(held),
         recheckDays:
             gate.expiry === undefined ? undefined : Math.round(Number(gate.expiry) / DAY_MS),
+        recurring: recurring && text(recurring),
     };
 }
 
