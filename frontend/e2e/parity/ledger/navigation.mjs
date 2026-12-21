@@ -21,7 +21,8 @@ export const rows = [
             "components/home/communities/GroupChatsMenu.svelte:60",
             "components/home/communities/FavouriteChatsHeader.svelte:41",
         ],
-        desktop: { missing: "#11222" },
+        desktop:
+            "Mark all as read clears what's unread in Chats, then in Favourites, and is offered only while something is",
         mobile: {
             untested: "built: native/features/chats/ChatsScreen.svelte (Mark all as read)",
         },
@@ -121,7 +122,7 @@ export const rows = [
         id: "navigation-search-group-description",
         capability: "A public group found by search shows its description under its name",
         legacy: [
-            "components/home/ChatList.svelte:318",
+            "components/home/ChatList.svelte:308",
             "components_mobile/home/NewMessage.svelte:121",
         ],
         desktop: { missing: "#11236" },
@@ -132,7 +133,7 @@ export const rows = [
         capability: "People found by search show their Diamond, streak and CHIT badges",
         legacy: [
             "components/MatchingUser.svelte:50",
-            "components/home/ChatList.svelte:282",
+            "components/home/ChatList.svelte:272",
             "components_mobile/MatchingUser.svelte:71",
         ],
         desktop: { missing: "#11236" },
@@ -152,7 +153,7 @@ export const rows = [
     {
         id: "navigation-search-clears",
         capability: "The chat list's search empties once a result is picked",
-        legacy: ["components/home/ChatList.svelte:117"],
+        legacy: ["components/home/ChatList.svelte:120"],
         desktop: { missing: "#11236" },
         mobile: {
             untested: "built: native/features/chats/ChatsScreen.svelte (closeSearch on a pick)",

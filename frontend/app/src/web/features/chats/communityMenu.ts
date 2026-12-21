@@ -1,8 +1,10 @@
 import {
+    anythingUnread,
     defaultChat,
     ROLE_NONE,
     selectedChatIdStore,
     selectedCommunitySummaryStore,
+    type CombinedUnreadCounts,
     type CommunityIdentifier,
     type CommunitySummary,
     type MessageFormatter,
@@ -31,20 +33,23 @@ import { communityHeaderMenu } from "./chatList.adapter";
 // A community's menu: the chat list header's, and its pin's on the rail (#10801).
 
 /**
- * The community's menu items (communityHeaderMenu), with the user's rights in it and what's muted
- * in all their channels of it (`mutes`).
+ * The community's menu items (communityHeaderMenu), with the user's rights in it, what its
+ * channels have `unread` (none known is nothing unread) and what's muted in all their channels of
+ * it (`mutes`).
  */
 export function communityMenuItems(
     client: OpenChat,
     community: CommunitySummary,
     anon: boolean,
     platformModerator: boolean,
+    unread: CombinedUnreadCounts | undefined,
     mutes: CommunityMutes,
     label: (key: string) => string,
 ): (MenuItem & { id: string })[] {
     return communityHeaderMenu({
         ...communityMenuPermissions(client, community),
         member: community.membership.role !== ROLE_NONE,
+        anyUnread: unread !== undefined && anythingUnread(unread),
         canManageUserGroups: communityDetailsPermissions(client, community, anon)
             .canManageUserGroups,
         mutes,

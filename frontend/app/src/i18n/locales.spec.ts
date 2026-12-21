@@ -139,4 +139,26 @@ describe("translations", () => {
         });
         expect(found).toEqual([]);
     });
+
+    // #11227 invariant 1: the notice gives the period that is charged. A plural form that leaves
+    // the count out reads "daily" for 31 days in a language whose "one" form also covers 21, 31…
+    test("#11227 invariant 1: every locale's recurring-payment notice gives a count over one", () => {
+        const wrong: string[] = [];
+        for (const [code, tree] of Object.entries({ en, ...appLocales })) {
+            const locale = languages[code] ?? code;
+            const strings = flatten(tree);
+            for (const unit of ["minute", "hour", "day", "week"]) {
+                const message = strings.get(`access.recurringPayment.${unit}`) ?? "";
+                for (const count of [21, 31]) {
+                    const said = new IntlMessageFormat(message, locale, undefined, {
+                        ignoreTag: true,
+                    }).format({ count }) as string;
+                    if (!said.includes(new Intl.NumberFormat(locale).format(count))) {
+                        wrong.push(`${code}: ${unit} ${count} reads "${said}"`);
+                    }
+                }
+            }
+        }
+        expect(wrong).toEqual([]);
+    });
 });

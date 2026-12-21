@@ -4,6 +4,7 @@
     import { Container, FloatingButton } from "component-lib";
     import {
         allUsersStore,
+        anythingUnread,
         chatIdentifiersEqual,
         chatIdentifierToString,
         chatRestricted,
@@ -13,7 +14,6 @@
         chatsInitialisedStore,
         chatSummariesListStore,
         type ChatSummary as ChatSummaryType,
-        type CombinedUnreadCounts,
         currentUserIdStore,
         numberOfThreadsStore,
         OpenChat,
@@ -56,16 +56,6 @@
             onScopeChanged();
         }
     });
-
-    function anythingUnread(unread: CombinedUnreadCounts): boolean {
-        return (
-            unread.chats.muted +
-                unread.chats.unmuted +
-                unread.threads.muted +
-                unread.threads.unmuted >
-            0
-        );
-    }
 
     function chatSelected({ id }: ChatSummaryType): void {
         const url = routeForChatIdentifier($chatListScopeStore.kind, id);

@@ -97,6 +97,12 @@
         "paymentFailed": "支付失败",
         "paymentLeavesBalanceShort": "付款将从您的余额中扣除，扣除后余额将低于所需的最低余额。请充值后重试。",
         "paymentsExceedBalance": "您的钱包余额不足以同时支付所有这些款项。请充值后重试。",
+        "recurringPayment": {
+            "minute": "{count, plural, other {定期付款：每 # 分钟需再次付款才能保留成员身份。}}",
+            "hour": "{count, plural, other {定期付款：每 # 小时需再次付款才能保留成员身份。}}",
+            "day": "{count, plural, other {定期付款：每 # 天需再次付款才能保留成员身份。}}",
+            "week": "{count, plural, other {定期付款：每 # 周需再次付款才能保留成员身份。}}"
+        },
         "predefinedCredentialIssuer": "预定义凭证颁发者",
         "previewGatedHint": "加入需要满足 {count} 项条件；在扣款之前你会看到它们。",
         "previewHint": "加入后即可发送消息。",

@@ -1867,6 +1867,7 @@
       "leadAll": "Đáp ứng mọi yêu cầu để tham gia.",
       "leadAllRecheck": "Đáp ứng mọi yêu cầu để tham gia. Kiểm tra lại mỗi {days} ngày.",
       "leadAny": "Đáp ứng bất kỳ một yêu cầu nào để tham gia. Hãy chọn cái phù hợp với bạn.",
+      "leadAnyRecheck": "Đáp ứng bất kỳ một yêu cầu nào để tham gia. Hãy chọn cái phù hợp với bạn. Kiểm tra lại mỗi {days} ngày.",
       "left": "{count, plural, other {Còn # yêu cầu}}",
       "lifetimeDiamond": "Hội viên Diamond trọn đời",
       "meta": "Cộng đồng · ",

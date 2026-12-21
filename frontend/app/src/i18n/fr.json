@@ -97,6 +97,12 @@
         "paymentFailed": "Paiement échoué",
         "paymentLeavesBalanceShort": "Le paiement est prélevé sur votre solde, qui passerait alors sous le solde minimum requis. Rechargez et réessayez.",
         "paymentsExceedBalance": "Votre portefeuille ne contient pas assez pour effectuer tous ces paiements ensemble. Rechargez-le et réessayez.",
+        "recurringPayment": {
+            "minute": "{count, plural, one {Paiement récurrent : vous payez à nouveau chaque minute pour rester membre.} other {Paiement récurrent : vous payez à nouveau toutes les # minutes pour rester membre.}}",
+            "hour": "{count, plural, one {Paiement récurrent : vous payez à nouveau chaque heure pour rester membre.} other {Paiement récurrent : vous payez à nouveau toutes les # heures pour rester membre.}}",
+            "day": "{count, plural, one {Paiement récurrent : vous payez à nouveau chaque jour pour rester membre.} other {Paiement récurrent : vous payez à nouveau tous les # jours pour rester membre.}}",
+            "week": "{count, plural, one {Paiement récurrent : vous payez à nouveau chaque semaine pour rester membre.} other {Paiement récurrent : vous payez à nouveau toutes les # semaines pour rester membre.}}"
+        },
         "predefinedCredentialIssuer": "Émetteur d'identifiants prédéfini",
         "previewGatedHint": "Rejoindre a {count, plural, one {# condition} other {# conditions}} ; vous les verrez avant tout prélèvement.",
         "previewHint": "Rejoignez pour envoyer des messages.",

@@ -160,6 +160,7 @@ export {
     type ChatListSearchResults,
 } from "./utils/chatListSearch";
 export {
+    anythingUnread,
     scopeUnreadCounts,
     unreadCountShown,
     unreadMentionCount,

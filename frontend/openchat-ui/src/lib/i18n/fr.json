@@ -1867,6 +1867,7 @@
       "leadAll": "Remplissez toutes les conditions pour rejoindre.",
       "leadAllRecheck": "Remplissez toutes les conditions pour rejoindre. Revérifiées tous les {days} jours.",
       "leadAny": "Remplissez l'une de ces conditions pour rejoindre. Choisissez celle qui vous convient.",
+      "leadAnyRecheck": "Remplissez l'une de ces conditions pour rejoindre. Choisissez celle qui vous convient. Revérifiées tous les {days} jours.",
       "left": "{count, plural, one {# condition restante} other {# conditions restantes}}",
       "lifetimeDiamond": "Membre Diamond à vie",
       "meta": "Communauté · ",

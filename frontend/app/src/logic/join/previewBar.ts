@@ -7,6 +7,7 @@ import {
     previewHidesChannels,
     stripSuspendedGate,
     type AccessGate,
+    type ChatListScope,
     type CommunityPreviewOrigin,
     type CommunitySummary,
     type EnhancedAccessGate,
@@ -201,6 +202,29 @@ export function communityPreviewBar(
         locked,
         lapsed,
     };
+}
+
+/**
+ * The bar a chat list with no chat open shows (#11224): the community's own (`communityPreviewBar`),
+ * while the list is that of a community being previewed. None otherwise: the open chat's bar offers
+ * Join. A community whose channels are all private gives someone previewing it, or invited to it, no
+ * channel to open, so this is their only Join. `community`: the selected one, if it's known.
+ */
+export function noChatPreviewBar(
+    client: Pick<OpenChat, "accessGatesForCommunity" | "doesUserMeetAccessGate">,
+    chatList: ChatListScope | undefined,
+    community: CommunitySummary | undefined,
+    guest: boolean,
+): PreviewBar | undefined {
+    if (
+        chatList?.kind !== "community" ||
+        community === undefined ||
+        community.id.communityId !== chatList.id.communityId ||
+        !isPreviewingCommunity(community)
+    ) {
+        return undefined;
+    }
+    return communityPreviewBar(client, community, guest);
 }
 
 function barState(guest: boolean, requirements: number, locked: boolean): PreviewBarState {

@@ -188,6 +188,7 @@
                 community,
                 $anonUserStore,
                 $platformModeratorStore,
+                $unreadCommunityChannelCountsStore.get(community.id),
                 mutes.get(community.id.communityId) ?? NOT_MUTED,
                 $_,
             ).map((item) => ({ ...item, onSelect: () => pickPinMenu(community, item.id) })),
