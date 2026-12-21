@@ -26,7 +26,6 @@
         allUsersStore,
         anonUserStore,
         ANON_USER_ID,
-        CURRENT_TERMS_VERSION,
         currentUserStore,
         chatListScopeStore,
         chatsInitialisedStore,
@@ -72,6 +71,7 @@
     import SuspendedModal from "../SuspendedModal.svelte";
     import TermsUpdatedModal from "../TermsUpdatedModal.svelte";
     import { recoveryEmailPrompt } from "@src/logic/auth/recoveryEmail.svelte";
+    import { termsToAccept } from "@src/logic/terms/termsPrompt.svelte";
     import AddRecoveryEmail from "./profile/AddRecoveryEmail.svelte";
     import Toast from "../Toast.svelte";
     import AcceptRulesModal from "./AcceptRulesModal.svelte";
@@ -530,7 +530,7 @@
 
 <!-- Not shown while the suspension notice is up (parity with desktop): the notice explains
      the account state first; the gate re-asserts once it is dismissed -->
-{#if modal.kind !== "suspended" && $currentUserStore.userId !== ANON_USER_ID && ($currentUserStore.acceptedTermsVersion ?? 0) < ($currentUserStore.currentTermsVersion ?? CURRENT_TERMS_VERSION)}
+{#if termsToAccept($currentUserStore, modal.kind === "suspended") !== undefined}
     <TermsUpdatedModal />
 {/if}
 

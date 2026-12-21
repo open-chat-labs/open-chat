@@ -4,7 +4,8 @@
      Android install from before the package rename. The bundle check is VersionChecker's
      (utils/version.svelte.ts), which does nothing in a browser; the notices are logic/appUpdate's,
      the old mobile app's too. Which shows is appUpdate.adapter's. The required and downloading
-     sheets can't be closed: the kit's sheet is locked, and they're registered as busy, so no back
+     sheets can't be closed: the kit's sheet gets no onClose (no handle, no drag, and the veil and
+     Esc do nothing), and they're registered as busy, as useBlockingOverlay's are, so no back
      closes them.
      TODO(design): the download state is plain kit pieces until #10566's design. -->
 <script lang="ts">
@@ -79,7 +80,7 @@
             case "failed":
                 failureClosed = true;
                 break;
-            // required, downloading: they stay (closable)
+            // required, downloading: the sheet has no onClose then (closable)
         }
     }
 
@@ -108,8 +109,7 @@
 
 <BottomSheet
     open={view.kind !== "none"}
-    onClose={close}
-    locked={!closable(shown)}
+    onClose={closable(shown) ? close : undefined}
     title={shown.kind === "none" ? "" : $_(titles[shown.kind])}>
     <div class="body">
         {#if shown.kind === "required"}

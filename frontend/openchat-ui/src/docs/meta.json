@@ -4656,6 +4656,17 @@
         "required": false,
         "componentDefault": "'ui.common.back'",
         "doc": "Resource key (or literal text): the back arrow's label, named for where it goes (\"Back to CHIT\"). Defaults to \"Back\". By hand, #10705."
+      },
+      {
+        "name": "closeButton",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "False for a dialog that can't be dismissed (no `onClose` either): no close button. By hand, #11196."
       }
     ],
     "group": "library"
@@ -26715,9 +26726,9 @@
         "editor": null,
         "options": null,
         "section": null,
-        "required": true,
+        "required": false,
         "componentDefault": null,
-        "doc": "The veil, Esc, a drag or a flick down. The sheet plays its way out once `open` turns false."
+        "doc": "The veil, Esc, a drag or a flick down. The sheet plays its way out once `open` turns false. None for a sheet that can't be dismissed: no handle, no drag, and the veil and Esc do nothing. By hand, #11196."
       },
       {
         "name": "title",
@@ -26795,17 +26806,6 @@
         "required": false,
         "componentDefault": "0",
         "doc": "How much of the window the soft keyboard covers (px; 0 where the window shrinks for it, or it's down): while a field in the sheet has the focus, the sheet rises above it."
-      },
-      {
-        "name": "locked",
-        "type": "boolean",
-        "default": null,
-        "editor": null,
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": "false",
-        "doc": "The host won't close it (its `onClose` does nothing): no handle, and it can't be dragged."
       },
       {
         "name": "children",

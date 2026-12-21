@@ -5,8 +5,9 @@
      veil or Esc closes it. It's a fixed layer over the native root (the window in the app). Android's system back
      closing it first is the host's. Where the soft keyboard covers the window rather than shrinking it (the host knows:
      `keyboard`), the sheet sits on the keyboard while a field in it has the focus, as tall as it can be under the
-     screen's top. `locked`, for a sheet the host won't close (its `onClose` does nothing): no handle, and it can't be
-     dragged. Reduced motion: no slides, fades or spring. -->
+     screen's top. Reduced motion: no slides, fades or spring. Without `onClose` the sheet can't be dismissed: it shows
+     no handle and doesn't drag, and the veil and Esc do nothing, so what's in it is the one way on. The handle keeps
+     its room, so a sheet that can be closed at some times and not at others doesn't shift as it changes. -->
 <script lang="ts">
   import { onDestroy, untrack, type Snippet } from 'svelte';
   import { useT } from '../lib/i18n';
@@ -18,8 +19,9 @@
 
   interface Props {
     open: boolean;
-    /** The veil, Esc, a drag or a flick down. The sheet plays its way out once `open` turns false. */
-    onClose: () => void;
+    /** The veil, Esc, a drag or a flick down. The sheet plays its way out once `open` turns false. None for a sheet
+     *  that can't be dismissed: no handle, no drag, and the veil and Esc do nothing. */
+    onClose?: () => void;
     /** Resource key (or literal text): the header's label, and the sheet's accessible name. */
     title?: string;
     /** Resource key (or literal text): the accessible name when there's no title. */
@@ -34,12 +36,10 @@
     /** How much of the window the soft keyboard covers (px; 0 where the window shrinks for it, or it's down): while a
      *  field in the sheet has the focus, the sheet rises above it. */
     keyboard?: number;
-    /** The host won't close it (its `onClose` does nothing): no handle, and it can't be dragged. */
-    locked?: boolean;
     children: Snippet;
   }
 
-  let { open, onClose, title = '', label = '', actionLabel = '', onAction, height, header, keyboard = 0, locked = false, children }: Props = $props();
+  let { open, onClose, title = '', label = '', actionLabel = '', onAction, height, header, keyboard = 0, children }: Props = $props();
   const t = useT();
 
   let sheet = $state<HTMLElement>();
@@ -70,7 +70,7 @@
   const CONTROL = 'button, a, input, textarea, select, [role="button"]';
 
   function grab(e: PointerEvent & { currentTarget: HTMLElement }) {
-    if (locked || e.button > 0 || presence.leaving || !sheet) return;
+    if (!onClose || e.button > 0 || presence.leaving || !sheet) return;
     const control = (e.target as Element | null)?.closest(CONTROL);
     if (control && control !== e.currentTarget) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -91,9 +91,12 @@
     drag = null;
     dragging = false;
     const velocity = releaseVelocity([...samples, { t: e.timeStamp, y: e.clientY }], e.timeStamp);
-    if (sheetRelease(e.clientY - y0, height, velocity) === 'close') onClose();
+    if (onClose && sheetRelease(e.clientY - y0, height, velocity) === 'close') onClose();
     else offset = 0;
   }
+
+  // a sheet that can't be dismissed is still the topmost dialog: Esc is its own, and does nothing
+  const stay = () => {};
 
   // focus moves into the sheet, and back to what had it once the sheet is gone
   // At rest the sheet has no transform: one would make it the containing block of the fixed layers inside it (a
@@ -130,12 +133,12 @@
       aria-label={t(title || label)}
       tabindex="-1"
       bind:this={sheet}
-      use:modal={presence.leaving ? undefined : onClose}
+      use:modal={presence.leaving ? undefined : (onClose ?? stay)}
       use:focusSheet
     >
       <!-- the drag is a pointer gesture; Esc and the veil close the sheet -->
       <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="grab" class:locked onpointerdown={grab} onpointermove={move} onpointerup={release} onpointercancel={release}>
+      <div class="grab" class:no-close={!onClose} onpointerdown={grab} onpointermove={move} onpointerup={release} onpointercancel={release}>
         <div class="handle-row"><span class="handle"></span></div>
         {#if title || onAction}
           <div class="title-row">
@@ -208,8 +211,9 @@
     cursor: grab;
     user-select: none;
 
-    // nothing to drag by: the handle keeps its room, so the content starts where any other sheet's does
-    &.locked {
+    // a sheet that can't be dismissed has nothing to drag by. The handle keeps its room, so a sheet that can be
+    // closed at some times and not at others (an update on its way) doesn't shift as it changes
+    &.no-close {
       cursor: default;
 
       .handle {

@@ -56,6 +56,7 @@
     import Shell from "../../shell/Shell.svelte";
     import { currentShellLayout } from "../../shell/viewport.svelte";
     import DialogHost from "./DialogHost.svelte";
+    import TermsDialog from "../terms/TermsDialog.svelte";
     import type { LocalDialog } from "./dialogs";
     import {
         dismissedRoute,
@@ -413,6 +414,9 @@
 
 <!-- the dialogs: those the URL opens (?profile …), those the app opened itself, and the rules -->
 <DialogHost stack={dialogStack} {appDialog} onCloseAppDialog={closeAppDialog} />
+<!-- the terms to accept again once they've changed (#11196): over the app and its dialogs, and not
+     dismissible. After DialogHost, so it's above whatever that shows -->
+<TermsDialog />
 <AchievementToastHost />
 <!-- a streak year's celebration, replayed from Streak years, over everything -->
 <YearCelebrationHost {celebration} />
