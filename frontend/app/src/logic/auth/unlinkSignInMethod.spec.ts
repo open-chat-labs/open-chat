@@ -1,7 +1,7 @@
 import { AuthProvider, type LinkedAuthenticationPrincipal } from "@client";
 import { DelegationChain, ECDSAKeyIdentity } from "@icp-sdk/core/identity";
 import type { ReAuthSuccess } from "./reAuthentication.svelte";
-import { unlinkSignInMethod } from "./unlinkSignInMethod";
+import { unlinkOnceSignedInAgain, unlinkSignInMethod } from "./unlinkSignInMethod";
 
 function method(principal: string, isCurrentIdentity: boolean): LinkedAuthenticationPrincipal {
     return {
@@ -54,5 +54,36 @@ describe("unlinking a sign-in method", () => {
         const client = clientWith([method("mine", true), method("other", false)]);
         // @ts-expect-error unlinking needs what signing in again gave
         await unlinkSignInMethod(client, "other");
+    });
+
+    test("#11228 invariant 1: nothing is unlinked until the user, asked to, has signed in again", async () => {
+        const client = clientWith([method("mine", true), method("other", false)]);
+        const again = await signedInAgain();
+        // the host's dialog, open until the user signs in
+        let signIn = (): void => {};
+        const unlinking = unlinkOnceSignedInAgain(
+            client,
+            "other",
+            (signedIn) =>
+                new Promise((resolve) => {
+                    signIn = () => resolve(signedIn(again).then(() => undefined));
+                }),
+        );
+        // asked, and left unanswered for a turn of the event loop
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(client.removeIdentityLink).not.toHaveBeenCalled();
+
+        signIn();
+        expect(await unlinking).toEqual({ kind: "unlinked" });
+        expect(client.removeIdentityLink).toHaveBeenCalledWith("other");
+    });
+
+    test("#11228 invariant 2: giving up signing in again leaves the method linked", async () => {
+        const client = clientWith([method("mine", true), method("other", false)]);
+        const outcome = await unlinkOnceSignedInAgain(client, "other", async () => {
+            throw new Error("Signing in again given up");
+        });
+        expect(outcome).toEqual({ kind: "given_up" });
+        expect(client.removeIdentityLink).not.toHaveBeenCalled();
     });
 });
