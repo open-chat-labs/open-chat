@@ -52,7 +52,7 @@ export const rows = [
         legacy: [
             "components/home/upgrade/Payment.svelte:72",
             "components/home/upgrade/Payment.svelte:123",
-            "components_mobile/home/upgrade/Payment.svelte:90",
+            "components_mobile/home/upgrade/Payment.svelte:93",
             "components_mobile/home/upgrade/Payment.svelte:177",
         ],
         desktop: BUY,
@@ -72,7 +72,7 @@ export const rows = [
         id: "diamond-auto-renew",
         capability: "Have a timed membership renew itself, or not; lifetime never renews",
         legacy: [
-            "components/home/upgrade/Payment.svelte:233",
+            "components/home/upgrade/Payment.svelte:236",
             "components_mobile/home/upgrade/Payment.svelte:318",
         ],
         desktop: NOT_YET,
@@ -173,9 +173,9 @@ export const rows = [
         legacy: [
             "components/home/access/DiamondGateEvaluator.svelte:83",
             "components/home/upgrade/Payment.svelte:72",
-            "components/home/upgrade/Payment.svelte:233",
+            "components/home/upgrade/Payment.svelte:236",
             "components_mobile/home/access/DiamondGateEvaluator.svelte:13",
-            "components_mobile/home/upgrade/Payment.svelte:90",
+            "components_mobile/home/upgrade/Payment.svelte:93",
         ],
         desktop: "Diamond bought from a lifetime Diamond gate offers the lifetime plan only",
         mobile: { missing: "#10994" },

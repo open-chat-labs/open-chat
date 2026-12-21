@@ -184,6 +184,16 @@ describe("Diamond bought for a join", () => {
                 enhanced({ kind: "composite_gate", operator: "and", gates: [diamond, lifetime] }),
             ),
         ).toBe(true);
+        // as one of several ways in: the Diamond row there is still the lifetime one
+        expect(
+            needed(
+                enhanced({
+                    kind: "composite_gate",
+                    operator: "or",
+                    gates: [lifetime, payment(1n)],
+                }),
+            ),
+        ).toBe(true);
         expect(needed(enhanced(diamond), enhanced(lifetime, "channel"))).toBe(true);
     });
 });
