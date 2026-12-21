@@ -82,7 +82,7 @@ export const rows = [
         id: "diamond-extend",
         capability: "Extend a running membership from its end date, the new end shown first",
         legacy: [
-            "components/home/profile/UserProfile.svelte:549",
+            "components/home/profile/UserProfile.svelte:548",
             "components/home/upgrade/Payment.svelte:199",
             "components_mobile/home/upgrade/Upgrade.svelte:110",
         ],
