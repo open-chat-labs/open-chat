@@ -134,6 +134,8 @@ export function popOut(node: Element, { play }: { play: () => boolean }): Transi
 export type EdgeRelease =
     | { kind: "back_now" }
     | { kind: "stay" }
+    /** Something's open over the top screen: it closes and the screen stays. */
+    | { kind: "close_overlay" }
     | { kind: "settle"; back: boolean; ms: number };
 
 /**
@@ -141,12 +143,23 @@ export type EdgeRelease =
  * cancelled touch, which never goes back; `shown` the progress the screens were drawn at, or
  * undefined where nothing moved (reduced motion), where it goes back at once or does nothing.
  * Otherwise the screens settle the rest of the way, back or not (edgeSettleMs).
+ *
+ * With something open over the top screen (`overlayOpen`: a sheet, a menu, a photo full screen) a
+ * swipe that would go back closes that and no screen moves, as Android's back has it (back.ts).
  */
 export function edgeRelease(
-    drag: { released: boolean; dx: number; width: number; velocity: number; rtl: boolean },
+    drag: {
+        released: boolean;
+        dx: number;
+        width: number;
+        velocity: number;
+        rtl: boolean;
+        overlayOpen: boolean;
+    },
     shown: number | undefined,
 ): EdgeRelease {
     const back = drag.released && backRelease(drag.dx, drag.width, drag.velocity, drag.rtl);
+    if (drag.overlayOpen) return back ? { kind: "close_overlay" } : { kind: "stay" };
     if (shown === undefined) return back ? { kind: "back_now" } : { kind: "stay" };
     return { kind: "settle", back, ms: edgeSettleMs(shown, back) };
 }
