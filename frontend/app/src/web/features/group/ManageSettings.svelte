@@ -41,7 +41,7 @@
     import type { GroupSettings } from "@openchat/ui/src/lib/types";
     import { i18nKey, interpolateNewUi, supportedLanguages } from "@i18n/i18n";
     import { muteChat } from "@src/logic/chats/muteChat";
-    import { switchMuteAll } from "@src/logic/communities/muteAll";
+    import { allChannelsMuted, switchMuteAll } from "@src/logic/communities/muteAll";
     import { signInFirstOrCancel } from "@src/logic/auth/guestPass";
     import {
         MAX_NAME_LENGTH as MAX_COMMUNITY_NAME,
@@ -349,10 +349,11 @@
             : value,
     );
 
-    // a community is muted when every one of its channels is (as the old community menu had it)
+    // a community is muted when every one of the user's channels in it is, as its menu has it
+    // (logic/communities/muteAll): with no channel of theirs it isn't
     const muted = $derived(
         target.kind === "community"
-            ? $chatSummariesListStore.every((c) => c.membership.notificationsMuted)
+            ? allChannelsMuted($chatSummariesListStore)
             : target.membership.notificationsMuted,
     );
 
