@@ -13,7 +13,13 @@ import { GateEvaluation } from "@src/logic/access/gateEvaluation.svelte";
 import { recordGateChoice } from "@src/logic/join/joinGate";
 import { previewBar } from "@src/logic/join/previewBar";
 import { afterEach, describe, expect, test } from "vitest";
-import { joinsTogether, sheetChoice, sheetRows, type SheetRow } from "./joinSheet.adapter";
+import {
+    joinsTogether,
+    sheetChoice,
+    sheetCopy,
+    sheetRows,
+    type SheetRow,
+} from "./joinSheet.adapter";
 
 const icp = "ryjl3-tyaaa-aaaaa-aaaba-cai";
 const chat = "2ouva-viaaa-aaaaq-aaamq-cai";
@@ -260,6 +266,53 @@ describe("a requirement the wallet can't cover (#11038)", () => {
 
     test("invariant 2: a store build never offers Receive", () => {
         expect(receives({}, true)).toEqual([]);
+    });
+});
+
+describe("a gate that expires (#11205)", () => {
+    afterEach(() => {
+        cryptoBalanceStore.setBalance(icp, 0n);
+        cryptoBalanceStore.setBalance(chat, 0n);
+    });
+
+    const HOUR = 60 * 60 * 1000;
+    const expiring = (gate: AccessGate, hours: number): EnhancedAccessGate => ({
+        ...enhanced(gate),
+        expiry: BigInt(hours * HOUR),
+    });
+    const payOrDiamond: AccessGate = {
+        kind: "composite_gate",
+        operator: "or",
+        gates: [pay(300_000_000n), diamond],
+    };
+
+    test("#11205 invariant 1: while Join pays through a gate that expires, the sheet says the payment recurs and how often", () => {
+        const monthly = expiring(payOrDiamond, 30 * 24);
+        // not a Diamond member: the payment is their way in
+        const paying = sheet(payOrDiamond, rich);
+        expect(paying.payments).toHaveLength(1);
+        expect(sheetCopy(monthly, paying.payments, false).recurring).toMatchObject({
+            key: "access.recurringPayment.day",
+            params: { count: 30 },
+        });
+        // a Diamond member pays nothing, so nothing recurs for them
+        const member = sheet(payOrDiamond, rich, true);
+        expect(member.payments).toEqual([]);
+        expect(sheetCopy(monthly, member.payments, false).recurring).toBeUndefined();
+        // nor does a payment through a gate that never expires
+        expect(sheetCopy(enhanced(payOrDiamond), paying.payments, false).recurring).toBeUndefined();
+    });
+
+    test("#11205 invariant 2: a gate with an expiry gives its period in the unit that fits it, with or without a payment", () => {
+        expect(sheetCopy(expiring(diamond, 24), [], false).recheck).toMatchObject({
+            key: "native.community.preview.recheck.day",
+            params: { count: 1 },
+        });
+        expect(sheetCopy(expiring(payOrDiamond, 12), [], false).recheck).toMatchObject({
+            key: "native.community.preview.recheck.hour",
+            params: { count: 12 },
+        });
+        expect(sheetCopy(enhanced(diamond), [], false).recheck).toBeUndefined();
     });
 });
 

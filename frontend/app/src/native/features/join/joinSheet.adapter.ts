@@ -14,7 +14,12 @@ import {
     type EvaluatedLeafGate,
 } from "@src/logic/access/gateEvaluation.svelte";
 import type { JoinStart } from "@src/logic/join/joinFlow.svelte";
-import { otherRequirement, type GateChoice } from "@src/logic/join/joinGate";
+import {
+    gatePeriod,
+    otherRequirement,
+    recurringPaymentNotice,
+    type GateChoice,
+} from "@src/logic/join/joinGate";
 import type { PreviewBar } from "@src/logic/join/previewBar";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -280,14 +285,35 @@ export function sheetChoice(
 }
 
 /**
+ * How often a gate that expires checks its members again ("Members are re-checked every 30
+ * days."), for the join sheet and the community preview's card. Undefined for one that doesn't.
+ */
+export function recheckNote(gate: EnhancedAccessGate): ResourceKey | undefined {
+    const period = gatePeriod(gate);
+    return (
+        period &&
+        i18nKey(`native.community.preview.recheck.${period.unit}`, { count: period.count })
+    );
+}
+
+/**
  * The sheet's words around the rows: what to meet (`picking`: which way in is the user's to
- * pick), Join's label and the note under it.
+ * pick), how often a gate that expires is checked again (`recheck`), Join's label and the note
+ * under it. `recurring`: Join pays (`payments`) through a gate that expires, so the payment
+ * recurs, said with how often before it's paid (#11205).
  */
 export function sheetCopy(
     gate: EnhancedAccessGate,
     payments: NonNullable<SheetRow["payment"]>[],
     picking: boolean,
-): { intro: ResourceKey; join: ResourceKey; icon: string; foot: ResourceKey } {
+): {
+    intro: ResourceKey;
+    recheck: ResourceKey | undefined;
+    recurring: ResourceKey | undefined;
+    join: ResourceKey;
+    icon: string;
+    foot: ResourceKey;
+} {
     const any = isCompositeGate(gate) && gate.operator === "or";
     return {
         intro: i18nKey(
@@ -297,6 +323,8 @@ export function sheetCopy(
                   ? "native.join.sheet.introAny"
                   : "native.join.sheet.introAll",
         ),
+        recheck: recheckNote(gate),
+        recurring: payments.length > 0 ? recurringPaymentNotice(gate) : undefined,
         join:
             payments.length === 1
                 ? i18nKey("native.join.sheet.payAndJoin", payments[0])
