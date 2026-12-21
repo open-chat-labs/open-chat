@@ -97,6 +97,12 @@
         "paymentFailed": "Thanh toán không thành công",
         "paymentLeavesBalanceShort": "Khoản thanh toán được trừ vào số dư của bạn, khiến số dư thấp hơn mức tối thiểu yêu cầu. Hãy nạp thêm và thử lại.",
         "paymentsExceedBalance": "Ví của bạn không đủ để thực hiện tất cả các khoản thanh toán này cùng lúc. Hãy nạp thêm và thử lại.",
+        "recurringPayment": {
+            "minute": "{count, plural, other {Thanh toán định kỳ: bạn thanh toán lại mỗi # phút để tiếp tục là thành viên.}}",
+            "hour": "{count, plural, other {Thanh toán định kỳ: bạn thanh toán lại mỗi # giờ để tiếp tục là thành viên.}}",
+            "day": "{count, plural, other {Thanh toán định kỳ: bạn thanh toán lại mỗi # ngày để tiếp tục là thành viên.}}",
+            "week": "{count, plural, other {Thanh toán định kỳ: bạn thanh toán lại mỗi # tuần để tiếp tục là thành viên.}}"
+        },
         "predefinedCredentialIssuer": "Nhà phát hành thông tin xác thực được xác định trước",
         "previewGatedHint": "Tham gia có {count} yêu cầu; bạn sẽ thấy chúng trước khi bị trừ bất kỳ khoản nào.",
         "previewHint": "Tham gia để gửi tin nhắn.",

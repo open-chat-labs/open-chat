@@ -7,7 +7,7 @@ import {
 } from "@client";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { GateEvaluation } from "../access/gateEvaluation.svelte";
-import { otherRequirement, recordGateChoice } from "./joinGate";
+import { otherRequirement, recordGateChoice, recurringPaymentNotice } from "./joinGate";
 
 const icp = "ryjl3-tyaaa-aaaaa-aaaba-cai";
 const chat = "2ouva-viaaa-aaaaq-aaamq-cai";
@@ -325,5 +325,36 @@ describe("a requirement the dialog has no row for", () => {
         expect(otherRequirement(payment(1n, unknown))).toMatchObject({
             detail: { key: "access.unknownTokenPayment" },
         });
+    });
+});
+
+describe("a payment that recurs (#11227)", () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const expiring = (gate: AccessGate, days: number): EnhancedAccessGate => ({
+        ...enhanced(gate),
+        expiry: BigInt(days * DAY),
+    });
+    const set = (operator: "and" | "or"): AccessGate => ({
+        kind: "composite_gate",
+        operator,
+        gates: [neuron, payment(5n)],
+    });
+
+    test("#11227 invariant 1: a payment gate that expires says how often the payment recurs, alone, in an all-of set and in an any-of set", () => {
+        const monthly = { key: "access.recurringPayment.day", params: { count: 30 } };
+        expect(recurringPaymentNotice(expiring(payment(5n), 30))).toMatchObject(monthly);
+        expect(recurringPaymentNotice(expiring(set("and"), 30))).toMatchObject(monthly);
+        expect(recurringPaymentNotice(expiring(set("or"), 30))).toMatchObject(monthly);
+        // a period in whole weeks reads in weeks
+        expect(recurringPaymentNotice(expiring(set("or"), 7))).toMatchObject({
+            key: "access.recurringPayment.week",
+            params: { count: 1 },
+        });
+    });
+
+    test("#11227 invariant 2: a payment gate with no expiry has no recurring-payment notice, nor has an expiring gate that takes no payment", () => {
+        expect(recurringPaymentNotice(enhanced(payment(5n)))).toBeUndefined();
+        expect(recurringPaymentNotice(enhanced(set("or")))).toBeUndefined();
+        expect(recurringPaymentNotice(expiring(neuron, 30))).toBeUndefined();
     });
 });

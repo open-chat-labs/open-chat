@@ -16420,6 +16420,17 @@
         "doc": ""
       },
       {
+        "name": "recurring",
+        "type": "string",
+        "default": null,
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The join's payments recur: the host's text saying so and how often (a resource key or literal text), shown with the charges."
+      },
+      {
         "name": "ownerShare",
         "type": "number",
         "default": 0.98,

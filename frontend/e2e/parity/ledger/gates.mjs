@@ -11,6 +11,8 @@ const DIAMOND = "a Diamond-gated group lets a Diamond member in and holds others
 const PAY = "a payment gate charges the joiner its price and pays the owner 98%";
 const BALANCE =
     "a token balance gate refuses someone short of it, and admits them once they hold it";
+const RECURS =
+    "a payment that recurs says how often before it's paid, on a gate that takes any one requirement";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -374,7 +376,7 @@ export const rows = [
             "components_mobile/home/access/PaymentGateEvaluator.svelte:169",
             "components_mobile/home/access/AccessGateEvaluator.svelte:185",
         ],
-        desktop: { missing: "#11227" },
+        desktop: RECURS,
         mobile: { missing: "#11205" },
     },
     {

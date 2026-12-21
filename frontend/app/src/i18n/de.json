@@ -97,6 +97,12 @@
         "paymentFailed": "Bezahlung fehlgeschlagen",
         "paymentLeavesBalanceShort": "Die Zahlung wird von deinem Guthaben abgebucht, das danach unter dem erforderlichen Mindestguthaben läge. Lade auf und versuche es erneut.",
         "paymentsExceedBalance": "Dein Wallet enthält nicht genug, um alle diese Zahlungen zusammen zu leisten. Lade auf und versuche es erneut.",
+        "recurringPayment": {
+            "minute": "{count, plural, one {Wiederkehrende Zahlung: Du zahlst jede Minute erneut, um Mitglied zu bleiben.} other {Wiederkehrende Zahlung: Du zahlst alle # Minuten erneut, um Mitglied zu bleiben.}}",
+            "hour": "{count, plural, one {Wiederkehrende Zahlung: Du zahlst jede Stunde erneut, um Mitglied zu bleiben.} other {Wiederkehrende Zahlung: Du zahlst alle # Stunden erneut, um Mitglied zu bleiben.}}",
+            "day": "{count, plural, one {Wiederkehrende Zahlung: Du zahlst jeden Tag erneut, um Mitglied zu bleiben.} other {Wiederkehrende Zahlung: Du zahlst alle # Tage erneut, um Mitglied zu bleiben.}}",
+            "week": "{count, plural, one {Wiederkehrende Zahlung: Du zahlst jede Woche erneut, um Mitglied zu bleiben.} other {Wiederkehrende Zahlung: Du zahlst alle # Wochen erneut, um Mitglied zu bleiben.}}"
+        },
         "predefinedCredentialIssuer": "Vordefinierter Anmeldeinformationsaussteller",
         "previewGatedHint": "Der Beitritt hat {count, plural, one {# Voraussetzung} other {# Voraussetzungen}}; du siehst sie, bevor etwas abgebucht wird.",
         "previewHint": "Tritt bei, um Nachrichten zu senden.",

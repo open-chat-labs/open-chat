@@ -1867,6 +1867,7 @@
       "leadAll": "すべての条件を満たすと参加できます。",
       "leadAllRecheck": "すべての条件を満たすと参加できます。{days} 日ごとに再確認されます。",
       "leadAny": "いずれか 1 つを満たせば参加できます。自分に合うものを選んでください。",
+      "leadAnyRecheck": "いずれか 1 つを満たせば参加できます。自分に合うものを選んでください。{days} 日ごとに再確認されます。",
       "left": "{count, plural, other {残り # 個の条件}}",
       "lifetimeDiamond": "生涯 Diamond 会員",
       "meta": "コミュニティ · ",

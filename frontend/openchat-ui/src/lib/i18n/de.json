@@ -1867,6 +1867,7 @@
       "leadAll": "Erfülle jede Bedingung, um beizutreten.",
       "leadAllRecheck": "Erfülle jede Bedingung, um beizutreten. Wird alle {days} Tage erneut geprüft.",
       "leadAny": "Erfülle eine davon, um beizutreten. Wähle die, die zu dir passt.",
+      "leadAnyRecheck": "Erfülle eine davon, um beizutreten. Wähle die, die zu dir passt. Wird alle {days} Tage erneut geprüft.",
       "left": "{count, plural, one {# Bedingung offen} other {# Bedingungen offen}}",
       "lifetimeDiamond": "Lebenslanges Diamond-Mitglied",
       "meta": "Community · ",

@@ -97,6 +97,12 @@
         "paymentFailed": "Payment failed",
         "paymentLeavesBalanceShort": "The payment comes out of your balance, which would then be below the minimum balance required. Top up and try again.",
         "paymentsExceedBalance": "Your wallet doesn't hold enough to make all of these payments together. Top up and try again.",
+        "recurringPayment": {
+            "minute": "{count, plural, one {Recurring payment: you pay again every minute to stay a member.} other {Recurring payment: you pay again every # minutes to stay a member.}}",
+            "hour": "{count, plural, one {Recurring payment: you pay again every hour to stay a member.} other {Recurring payment: you pay again every # hours to stay a member.}}",
+            "day": "{count, plural, one {Recurring payment: you pay again every day to stay a member.} other {Recurring payment: you pay again every # days to stay a member.}}",
+            "week": "{count, plural, one {Recurring payment: you pay again every week to stay a member.} other {Recurring payment: you pay again every # weeks to stay a member.}}"
+        },
         "predefinedCredentialIssuer": "Predefined credential issuer",
         "previewGatedHint": "Joining has {count, plural, one {# requirement} other {# requirements}}; you'll see them before anything is charged.",
         "previewHint": "Join to send messages.",
