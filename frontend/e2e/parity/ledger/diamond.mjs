@@ -19,7 +19,7 @@ export const rows = [
         capability: "Open Diamond from the menu or the profile",
         legacy: [
             "components/home/nav/MainMenu.svelte:53",
-            "components/home/profile/UserProfile.svelte:534",
+            "components/home/profile/UserProfile.svelte:535",
             "components_mobile/home/DiamondUpgradeBox.svelte:22",
             "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:213",
         ],
@@ -39,7 +39,7 @@ export const rows = [
         id: "diamond-status",
         capability: "See your own membership: none, until when, or lifetime",
         legacy: [
-            "components/home/profile/UserProfile.svelte:532",
+            "components/home/profile/UserProfile.svelte:533",
             "components_shared/home/upgrade/Expiry.svelte:43",
             "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:211",
         ],
@@ -82,7 +82,7 @@ export const rows = [
         id: "diamond-extend",
         capability: "Extend a running membership from its end date, the new end shown first",
         legacy: [
-            "components/home/profile/UserProfile.svelte:548",
+            "components/home/profile/UserProfile.svelte:549",
             "components/home/upgrade/Payment.svelte:199",
             "components_mobile/home/upgrade/Upgrade.svelte:110",
         ],
