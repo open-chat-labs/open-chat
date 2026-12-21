@@ -1,7 +1,11 @@
 import { AuthProvider, type LinkedAuthenticationPrincipal } from "@client";
 import { DelegationChain, ECDSAKeyIdentity } from "@icp-sdk/core/identity";
 import type { ReAuthSuccess } from "./reAuthentication.svelte";
-import { unlinkOnceSignedInAgain, unlinkSignInMethod } from "./unlinkSignInMethod";
+import {
+    unlinkOnceSignedInAgain,
+    unlinkSignInMethod,
+    type AskToSignInAgain,
+} from "./unlinkSignInMethod";
 
 function method(principal: string, isCurrentIdentity: boolean): LinkedAuthenticationPrincipal {
     return {
@@ -85,5 +89,27 @@ describe("unlinking a sign-in method", () => {
         });
         expect(outcome).toEqual({ kind: "given_up" });
         expect(client.removeIdentityLink).not.toHaveBeenCalled();
+    });
+
+    test("#11228 invariant 2: a dialog closed once they've signed in again reports how the unlink ended", async () => {
+        const again = await signedInAgain();
+        // the host's dialog, closed with the unlink it started still under way
+        const closedOnceSignedIn: AskToSignInAgain = async (signedIn) => {
+            void signedIn(again);
+            throw new Error("Dialog closed");
+        };
+
+        const two = clientWith([method("mine", true), method("other", false)]);
+        expect(await unlinkOnceSignedInAgain(two, "other", closedOnceSignedIn)).toEqual({
+            kind: "unlinked",
+        });
+        expect(two.removeIdentityLink).toHaveBeenCalledWith("other");
+
+        // refused, as the account's last is: it's still linked, and nobody is told it's gone
+        const one = clientWith([method("mine", true)]);
+        expect(await unlinkOnceSignedInAgain(one, "mine", closedOnceSignedIn)).toMatchObject({
+            kind: "failed",
+        });
+        expect(one.removeIdentityLink).not.toHaveBeenCalled();
     });
 });

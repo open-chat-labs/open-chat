@@ -407,7 +407,8 @@ test(
         await warning.getByRole("button", { name: "Close" }).click();
         await expect(warning).toHaveCount(0);
         await expect(unlink).toBeVisible();
-        await expect(page.getByText(/unlinked|Couldn’t unlink/)).toHaveCount(0);
+        // counted at once: a toast goes again well within the time an expect would wait for it
+        expect(await page.getByText(/unlinked|Couldn’t unlink/).count()).toBe(0);
         expect(await methods()).toBe(before + 1);
 
         // signed in again: unlinked
