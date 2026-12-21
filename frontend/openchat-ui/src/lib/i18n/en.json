@@ -1867,6 +1867,7 @@
       "leadAll": "Meet every requirement to join.",
       "leadAllRecheck": "Meet every requirement to join. Re-checked every {days} days.",
       "leadAny": "Meet any one of these to join. Pick the one that suits you.",
+      "leadAnyRecheck": "Meet any one of these to join. Pick the one that suits you. Re-checked every {days} days.",
       "left": "{count, plural, one {# requirement left} other {# requirements left}}",
       "lifetimeDiamond": "Lifetime Diamond member",
       "meta": "Community · ",

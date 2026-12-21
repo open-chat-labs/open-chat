@@ -97,6 +97,12 @@
         "paymentFailed": "Pago fallido",
         "paymentLeavesBalanceShort": "El pago se descuenta de tu saldo, que quedaría por debajo del saldo mínimo requerido. Recarga e inténtalo de nuevo.",
         "paymentsExceedBalance": "Tu billetera no tiene suficiente para hacer todos estos pagos juntos. Recarga e inténtalo de nuevo.",
+        "recurringPayment": {
+            "minute": "{count, plural, one {Pago recurrente: vuelves a pagar cada minuto para seguir siendo miembro.} other {Pago recurrente: vuelves a pagar cada # minutos para seguir siendo miembro.}}",
+            "hour": "{count, plural, one {Pago recurrente: vuelves a pagar cada hora para seguir siendo miembro.} other {Pago recurrente: vuelves a pagar cada # horas para seguir siendo miembro.}}",
+            "day": "{count, plural, one {Pago recurrente: vuelves a pagar cada día para seguir siendo miembro.} other {Pago recurrente: vuelves a pagar cada # días para seguir siendo miembro.}}",
+            "week": "{count, plural, one {Pago recurrente: vuelves a pagar cada semana para seguir siendo miembro.} other {Pago recurrente: vuelves a pagar cada # semanas para seguir siendo miembro.}}"
+        },
         "predefinedCredentialIssuer": "Emisor de credenciales predefinido",
         "previewGatedHint": "Unirse tiene {count, plural, one {# requisito} other {# requisitos}}; los verás antes de que se cobre nada.",
         "previewHint": "Únete para enviar mensajes.",

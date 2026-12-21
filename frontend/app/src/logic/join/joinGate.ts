@@ -1,11 +1,14 @@
 import {
     i18nKey,
     isCompositeGate,
+    isPaymentGate,
+    type EnhancedAccessGate,
     type GateCheckSucceeded,
     type LeafGate,
     type ResourceKey,
 } from "@client";
 import type { EvaluatedLeafGate, GateEvaluation } from "../access/gateEvaluation.svelte";
+import { durationParts, ttlDurationId } from "../chats/disappearingMessages";
 
 // The join gate dialog's answer, recorded on the gates' evaluation (GateEvaluation), one level at a
 // time: what the user agreed to pay and confirmed. The amounts approved are the gates' own, never
@@ -141,4 +144,18 @@ export function otherRequirement(leaf: EvaluatedLeafGate | LeafGate): Requiremen
         default:
             return { label: i18nKey("access.gate"), detail: undefined, icon: "gate" };
     }
+}
+
+/**
+ * What someone is told before paying to join through `gate`: that the payment recurs, and how
+ * often. A gate with an expiry is checked again each time it passes, and a payment is met again
+ * only by paying again. It covers a payment that stands alone, or in an "all" or an "any" set.
+ * Undefined for a gate that never expires, or that asks for no payment.
+ */
+export function recurringPaymentNotice(gate: EnhancedAccessGate): ResourceKey | undefined {
+    if (gate.expiry === undefined || gate.expiry <= 0n) return undefined;
+    const asked = isCompositeGate(gate) ? gate.gates : [gate];
+    if (!asked.some(isPaymentGate)) return undefined;
+    const period = durationParts(ttlDurationId(gate.expiry));
+    return period && i18nKey(`access.recurringPayment.${period.unit}`, { count: period.count });
 }
