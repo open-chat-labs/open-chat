@@ -61,6 +61,16 @@ export OC_BASE_ORIGIN=https://oc.app
 export OC_APP_STORE=true
 export OC_OTA_UPDATES=patch
 
+# A v3 mobile build (OC_NATIVE_LAYOUT=v4, a layout=v3-mobile dispatch of
+# ios_release.yaml) takes no web code over the air. The OTA zips are cut from
+# the website build (build_prod.sh), which has no v3 mobile in it, and they set
+# OC_MOBILE_LAYOUT=v2 (rollup-plugin-android-bundle.mjs), so the app would
+# restart into the old mobile UI. Remove this at the cutover (#10383), once the
+# website build ships v3 mobile.
+if [ "${OC_NATIVE_LAYOUT:-}" = "v4" ]; then
+    export OC_OTA_UPDATES=none
+fi
+
 echo "DEBUG: OC_APP_STORE is set to: '$OC_APP_STORE'"
 
 npx rollup -c

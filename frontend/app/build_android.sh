@@ -53,6 +53,17 @@ export OC_ONESEC_FORWARDER_CANISTER="${OC_ONESEC_FORWARDER_CANISTER:-this-is-a-f
 export OC_ONESEC_MINTER_CANISTER="${OC_ONESEC_MINTER_CANISTER:-this-is-a-fake-canister-id}"
 export OC_BASE_ORIGIN=https://oc.app
 
+# OC_APP_STORE and OC_OTA_UPDATES come from android_release.yaml, per channel.
+# No workflow builds v3 mobile for Android yet, but OC_NATIVE_LAYOUT=v4 set by
+# hand does, and such a build takes no web code over the air: the OTA zips are
+# cut from the website build (build_prod.sh), which has no v3 mobile in it, and
+# they set OC_MOBILE_LAYOUT=v2 (rollup-plugin-android-bundle.mjs), so the app
+# would restart into the old mobile UI. Remove this at the cutover (#10383),
+# once the website build ships v3 mobile.
+if [ "${OC_NATIVE_LAYOUT:-}" = "v4" ]; then
+    export OC_OTA_UPDATES=none
+fi
+
 echo "DEBUG: OC_APP_STORE is set to: '$OC_APP_STORE'"
 
 npx rollup -c
