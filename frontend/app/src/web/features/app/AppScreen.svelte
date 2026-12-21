@@ -25,6 +25,7 @@
         selectedCommunitySummaryStore,
         sortedCommunitiesStore,
         subscribe,
+        suspendedUserStore,
         unreadCommunityChannelCountsStore,
         unreadDirectAndGroupCountsStore,
         unreadFavouriteCountsStore,
@@ -64,6 +65,7 @@
         type AppEventDialog,
     } from "@src/logic/appEvents/appEvents";
     import { postLoginTarget, type JoinTarget } from "@src/logic/join/joinFlow.svelte";
+    import { termsToAccept } from "@src/logic/terms/termsPrompt.svelte";
     import { askToSignIn } from "@src/logic/auth/guestPass";
     import { mutesByCommunity, NOT_MUTED, sameMutes } from "@src/logic/communities/muteAll";
     import { join } from "../join/join";
@@ -292,6 +294,12 @@
         }),
     );
 
+    // while TermsDialog asks the user to accept the changed terms (#11196), DialogHost shows no
+    // other dialog: one that opened after it would take the keyboard from it
+    const termsPending = $derived(
+        termsToAccept($currentUserStore, $suspendedUserStore) !== undefined,
+    );
+
     function closeAppDialog() {
         const closing = appDialog;
         appDialog = undefined;
@@ -413,9 +421,9 @@
 {/snippet}
 
 <!-- the dialogs: those the URL opens (?profile …), those the app opened itself, and the rules -->
-<DialogHost stack={dialogStack} {appDialog} onCloseAppDialog={closeAppDialog} />
-<!-- the terms to accept again once they've changed (#11196): over the app and its dialogs, and not
-     dismissible. After DialogHost, so it's above whatever that shows -->
+<DialogHost stack={dialogStack} {appDialog} onCloseAppDialog={closeAppDialog} {termsPending} />
+<!-- the terms to accept again once they've changed (#11196): over the app, and not dismissible.
+     DialogHost holds its dialogs back until they're accepted (termsPending) -->
 <TermsDialog />
 <AchievementToastHost />
 <!-- a streak year's celebration, replayed from Streak years, over everything -->

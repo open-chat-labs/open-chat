@@ -17,6 +17,8 @@ import type {
     RulesToAccept,
 } from "@client";
 import type { DialogStack } from "../../shell/dialogStack.svelte";
+import type { AppEventDialog } from "@src/logic/appEvents/appEvents";
+import type { WaitingPrompt } from "@src/logic/composer/sendPrompts";
 import type { FreezeTarget } from "@src/logic/moderation/freeze";
 import type { ReportCardDialog } from "@src/logic/moderation/moderationReportCard.svelte";
 import type { ManageSection } from "@src/logic/groupOrCommunity/manage.svelte";
@@ -487,6 +489,37 @@ export function shownLinkedDialog(
         dialog?.kind === "puzzle_share" ||
         dialog?.kind === "claim_history";
     return chit && chitOff ? undefined : dialog;
+}
+
+/**
+ * Everything DialogHost has open: the dialog the URL opens, the ones the app opened itself, what
+ * the client is waiting on to send, a recovery email to confirm, and what an app event asks to show.
+ */
+export type OpenDialogs = {
+    linked: LinkedDialog | undefined;
+    stack: readonly LocalDialog[];
+    prompt: WaitingPrompt;
+    recoveryEmail: string | undefined;
+    appDialog: AppEventDialog | undefined;
+};
+
+const NO_DIALOGS: OpenDialogs = {
+    linked: undefined,
+    stack: [],
+    prompt: { kind: "none" },
+    recoveryEmail: undefined,
+    appDialog: undefined,
+};
+
+/**
+ * The dialogs DialogHost shows of those open: none while the user has the changed terms to accept
+ * (`termsPending`, #11196). The last dialog to open owns Esc and Tab (DialogShell), and takes
+ * focus, so one that opened after the terms prompt (a link to ?diamond or ?profile as the page
+ * loads, browser Forward to one, a dialog an event opens) could be used from the keyboard without
+ * accepting. They stay open (the URL's param, the stack) and show once the terms are accepted.
+ */
+export function dialogsToShow(open: OpenDialogs, termsPending: boolean): OpenDialogs {
+    return termsPending ? NO_DIALOGS : open;
 }
 
 /**

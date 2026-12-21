@@ -38,6 +38,9 @@ describe("asking again when the terms change", () => {
         const c = client(true);
         await new TermsAcceptance(c).accept(ahead);
         expect(c.acceptTerms).toHaveBeenCalledWith(ahead);
+        // nor the larger of the two: nobody on the canister's version is asked for the frontend's
+        const behind = CURRENT_TERMS_VERSION - 1;
+        expect(termsToAccept(user(behind, behind), false)).toBeUndefined();
     });
 
     // #11196 invariant 4

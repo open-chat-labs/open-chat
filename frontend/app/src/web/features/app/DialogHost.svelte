@@ -7,7 +7,8 @@
      Diamond. And it shows the chat's rules when sending needs them accepted first, and what the
      client's app events ask to show (not found, no access …). Someone who has just signed up with
      a recovery email is asked to confirm it. A guest is asked to sign in for a
-     linked dialog that needs an account, which opens once they have. -->
+     linked dialog that needs an account, which opens once they have. None of them shows while the
+     user has the changed terms to accept (dialogsToShow, #11196): they show once they have. -->
 <script lang="ts">
     import {
         allUsersStore,
@@ -50,6 +51,7 @@
     import { screenLoader } from "./screens";
     import {
         dialogScreensAhead,
+        dialogsToShow,
         linkedDialog,
         linkedDialogNeedsAccount,
         linkedDialogParam,
@@ -63,9 +65,11 @@
         // not on the stack: a navigation doesn't close it, closing it leaves the page
         appDialog: AppEventDialog | undefined;
         onCloseAppDialog: () => void;
+        // the user has the changed terms to accept (TermsDialog): no dialog shows until they have
+        termsPending: boolean;
     }
 
-    let { stack, appDialog, onCloseAppDialog }: Props = $props();
+    let { stack, appDialog, onCloseAppDialog, termsPending }: Props = $props();
 
     const client = getContext<OpenChat>("client");
 
@@ -153,6 +157,14 @@
         recoveryEmailPrompt.email = undefined;
     }
 
+    // what shows of all that's open: nothing while the terms are to be accepted
+    const shown = $derived(
+        dialogsToShow(
+            { linked, stack: stack.items, prompt, recoveryEmail, appDialog },
+            termsPending,
+        ),
+    );
+
     // a back arrow to a CHIT dialog is offered only while CHIT is on (linkedDialogs.svelte.ts)
     $effect(() => disableChit.subscribe(chitTurnedOff, undefined));
 
@@ -207,18 +219,19 @@
     });
 </script>
 
-{#if linked !== undefined}
+{#if shown.linked !== undefined}
+    {@const showing = shown.linked}
     <!-- another linked dialog is another screen -->
-    {#key linked.kind}
+    {#key showing.kind}
         <DialogScreen
-            dialog={linked}
-            claimInPlace={() => (claimInPlace(linked.kind) ? "veil" : undefined)}
-            onClose={() => closeLinked(linked)}
+            dialog={showing}
+            claimInPlace={() => (claimInPlace(showing.kind) ? "veil" : undefined)}
+            onClose={() => closeLinked(showing)}
             dialogs={stack} />
     {/key}
 {/if}
 
-{#each stack.items as dialog (dialog)}
+{#each shown.stack as dialog (dialog)}
     <!-- a bot has no card, checked as its user loads (as the old Home did) -->
     {#if dialog.kind !== "user" || profileCardShows($allUsersStore.get(dialog.userId))}
         <DialogScreen
@@ -232,22 +245,22 @@
 <!-- sending in a chat whose rules the reader hasn't accepted asks for them first, and a transfer
      that needs the PIN asks for it; the client waits for the answer, so neither is one of the
      dialogs a navigation closes (another chat declines them, above) -->
-{#if prompt.kind === "rules"}
+{#if shown.prompt.kind === "rules"}
     <RulesDialog
         rules={client.combineRulesText($selectedChatRulesStore, $selectedCommunityRulesStore)}
-        answer={prompt.request.resolve} />
-{:else if prompt.kind === "pin"}
-    {#key prompt.request}
-        <PinPromptHost request={prompt.request} />
+        answer={shown.prompt.request.resolve} />
+{:else if shown.prompt.kind === "pin"}
+    {#key shown.prompt.request}
+        <PinPromptHost request={shown.prompt.request} />
     {/key}
 {/if}
 
-{#if recoveryEmail !== undefined}
-    <RecoveryEmailDialog email={recoveryEmail} onClose={closeRecoveryEmail} />
+{#if shown.recoveryEmail !== undefined}
+    <RecoveryEmailDialog email={shown.recoveryEmail} onClose={closeRecoveryEmail} />
 {/if}
 
-{#if appDialog?.kind === "suspending"}
-    <SuspendUserDialog userId={appDialog.userId} onClose={onCloseAppDialog} />
-{:else if appDialog !== undefined}
-    <AppEventDialogs dialog={appDialog} onClose={onCloseAppDialog} />
+{#if shown.appDialog?.kind === "suspending"}
+    <SuspendUserDialog userId={shown.appDialog.userId} onClose={onCloseAppDialog} />
+{:else if shown.appDialog !== undefined}
+    <AppEventDialogs dialog={shown.appDialog} onClose={onCloseAppDialog} />
 {/if}
