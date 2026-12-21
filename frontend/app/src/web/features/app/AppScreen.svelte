@@ -2,6 +2,7 @@
      each showing its screen (screens.ts), and the rail wired to the routes. -->
 <script lang="ts">
     import {
+        allChatsStore,
         allUsersStore,
         anonUserStore,
         currentUserChatsLoadedStore,
@@ -63,6 +64,7 @@
     } from "@src/logic/appEvents/appEvents";
     import { postLoginTarget, type JoinTarget } from "@src/logic/join/joinFlow.svelte";
     import { askToSignIn } from "@src/logic/auth/guestPass";
+    import { mutesByCommunity, NOT_MUTED, sameMutes } from "@src/logic/communities/muteAll";
     import { join } from "../join/join";
     import {
         communitiesInOrder,
@@ -174,6 +176,11 @@
     );
     // the communities, each with its own picture (the swatch without one), its unread dot and the
     // chat list header's menu (#10801)
+    // what's muted in all of each community's channels, kept while it's the same: the chats change
+    // with every message
+    const mutes = $derived.by(
+        withEqCheck(() => mutesByCommunity($allChatsStore.values()), sameMutes),
+    );
     const pins = $derived(
         pinsFor($sortedCommunitiesStore, $unreadCommunityChannelCountsStore, (community) =>
             communityMenuItems(
@@ -182,6 +189,7 @@
                 $anonUserStore,
                 $platformModeratorStore,
                 $unreadCommunityChannelCountsStore.get(community.id),
+                mutes.get(community.id.communityId) ?? NOT_MUTED,
                 $_,
             ).map((item) => ({ ...item, onSelect: () => pickPinMenu(community, item.id) })),
         ),

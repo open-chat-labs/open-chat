@@ -48,12 +48,14 @@
         unreadFavouriteCountsStore,
         ownGroupAvatarUrl,
         ownUserAvatarUrl,
+        withEqCheck,
         type ChatSummary,
         type OpenChat,
         anonUserStore,
         anythingUnread,
     } from "@client";
     import ChatListPanel from "@openchat/ui/src/features/components/ChatListPanel.svelte";
+    import { sameFields } from "@openchat/ui/src/lib/keepSame";
     import {
         latestUnsentByChat,
         orderWithUnsent,
@@ -104,6 +106,7 @@
     import { OnlineUsers } from "@src/logic/chats/onlineUsers.svelte";
     import { badgeData, badgeKeeper } from "@src/logic/profile/userBadges";
     import { disableChit } from "@src/stores/settings";
+    import { communityMutes, NOT_MUTED } from "@src/logic/communities/muteAll";
     import { canReadChannel, otherChannels } from "@src/logic/communities/otherChannels";
     import { FoundChannels } from "@src/logic/communities/foundChannels.svelte";
     import { TermSearch } from "@src/logic/chats/termSearch.svelte";
@@ -462,6 +465,14 @@
         }
     }
 
+    // what's muted in all the community's channels (the scope's chats), kept while it's the same:
+    // the list changes with every message
+    const mutes = $derived.by(
+        withEqCheck(
+            () => (community === undefined ? NOT_MUTED : communityMutes($chatSummariesListStore)),
+            sameFields,
+        ),
+    );
     // Chats and Favourites have the list's own menu, a community its own (the library's while
     // the community loads, when it doesn't open)
     const headerMenuItems = $derived(
@@ -472,6 +483,7 @@
                   $anonUserStore,
                   $platformModeratorStore,
                   scopeUnread,
+                  mutes,
                   $_,
               )
             : scope.kind === "community"

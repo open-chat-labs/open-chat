@@ -1,4 +1,4 @@
-import type { ChatSummary, CommunityPermissions, MemberRole, VersionedRules } from "@client";
+import type { CommunityPermissions, MemberRole, VersionedRules } from "@client";
 import { ROLE_NONE } from "@client";
 import type { CommunitySettingsPage } from "../../router/locations";
 import {
@@ -30,20 +30,6 @@ export function communityTiles(
             on: state.muted,
         },
     ];
-}
-
-/**
- * Whether the community is muted: every one of the user's channels in it is (the web's and the
- * old menus' rule), so none muted, or some, reads as not muted. A community with no channels of
- * the user's isn't.
- */
-export function allChannelsMuted(channels: Iterable<Pick<ChatSummary, "membership">>): boolean {
-    let any = false;
-    for (const c of channels) {
-        any = true;
-        if (!c.membership.notificationsMuted) return false;
-    }
-    return any;
 }
 
 /** "You in this community"'s line under Mute all channels, which says what it does now. */

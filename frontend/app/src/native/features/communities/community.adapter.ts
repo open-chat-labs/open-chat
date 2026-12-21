@@ -3,7 +3,6 @@ import {
     type CombinedUnreadCounts,
     type CommunityIdentifier,
     type CommunitySummary,
-    type OpenChat,
     type ReadonlyMap,
 } from "@client";
 import type { NativeMenuItem } from "@openchat/ui/src/native/types";
@@ -108,7 +107,7 @@ function commonItems(
         // every member's (the user's decision, 2026-11-24: joined channels can start muted, and
         // hiding the item left no mute): Unmute all once every channel is, as the details' switch
         item(state.muted ? "unmute_all" : "mute_all", label),
-        // the old menus' and the web's; @everyone can't be unmuted in them all at once
+        // the old menus' and the web's, which offers its unmute too (#11225); this one doesn't yet
         item("mute_everyone", label),
         item("mark_all_read", label),
         ...(state.canManage ? [item("manage", label)] : []),
@@ -116,24 +115,8 @@ function commonItems(
     ];
 }
 
-/** The menus' mutes, each of every one of the user's channels in the community. */
+/** The menus' mutes, which logic/communities/muteAll runs. */
 export type MuteAllAction = Extract<CommunityAction, "mute_all" | "unmute_all" | "mute_everyone">;
-
-/**
- * Runs a menu's mute through the client's muteAllChannels: Mute all mutes every channel, Unmute
- * all unmutes every one, and Mute @everyone mutes only their @everyone (`atEveryone`, which leaves
- * each channel's own mute as it is: the client ignores `muted` then). `muted` is always passed:
- * the client's defaults to true. Whether it went through.
- */
-export function muteAll(
-    client: Pick<OpenChat, "muteAllChannels">,
-    id: CommunityIdentifier,
-    action: MuteAllAction,
-): Promise<boolean> {
-    const atEveryone = action === "mute_everyone";
-    const muted = action !== "unmute_all";
-    return client.muteAllChannels(id, atEveryone, muted);
-}
 
 /** What a picked menu row (by its id) does. */
 export function communityAction(id: string): CommunityAction | undefined {

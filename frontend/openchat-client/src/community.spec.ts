@@ -195,6 +195,22 @@ describe("editing and creating a community", () => {
         expect(communitiesStore.value.get(id)?.localUserIndex).toEqual("lui");
     });
 
+    // #11225 invariant 2: @everyone can be unmuted in all a community's channels, not only muted,
+    // and neither touches the channels' own mute
+    test("muting and unmuting @everyone in all channels sends just that, each way", async () => {
+        const id = { kind: "community" as const, communityId: "rrkah-fqaaa-aaaaa-aaaaq-cai" };
+        await client.createCommunity(community(), ["General"], []);
+        void client.muteAllChannels(id, true);
+        void client.muteAllChannels(id, true, false);
+        void client.muteAllChannels(id, false, false);
+
+        expect(sent.filter((r) => r.kind === "toggleMuteNotifications")).toEqual([
+            { kind: "toggleMuteNotifications", id, mute: undefined, muteAtEveryone: true },
+            { kind: "toggleMuteNotifications", id, mute: undefined, muteAtEveryone: false },
+            { kind: "toggleMuteNotifications", id, mute: false, muteAtEveryone: undefined },
+        ]);
+    });
+
     // Invariant: a new community whose invites fail still opens, and the user is told the invites
     // failed. Both trees dropped the failure.
     test("a new community whose invites fail is created and says the invites failed", async () => {

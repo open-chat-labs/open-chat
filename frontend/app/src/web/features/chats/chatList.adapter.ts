@@ -9,6 +9,7 @@ import {
 import type ChatListPanel from "@openchat/ui/src/features/components/ChatListPanel.svelte";
 import type { MenuItem } from "@openchat/ui/src/lib/types";
 import { swatchFor } from "@src/logic/chats/chatRow";
+import type { CommunityMutes, MuteAllAction } from "@src/logic/communities/muteAll";
 import type { CommunityMenuPermissions } from "@src/logic/groupOrCommunity/detailsPermissions";
 import { freezeLabel } from "@src/logic/moderation/freeze";
 import type { ComponentProps } from "svelte";
@@ -48,6 +49,8 @@ export type CommunityHeaderMenuState = CommunityMenuPermissions & {
     canManageUserGroups: boolean;
     /** Its channels have something unread: Mark all as read is offered only then (#11222). */
     anyUnread: boolean;
+    /** What's muted in all the user's channels of it now: the menu offers the other way. */
+    mutes: CommunityMutes;
     /**
      * A platform moderator's Freeze or Unfreeze community (the old desktop menu's), with whether
      * it's frozen now; undefined for anyone else.
@@ -60,7 +63,9 @@ export type CommunityHeaderMenuState = CommunityMenuPermissions & {
 /**
  * ChatListHeader's community menu, as the design's (`_commMenuAll`): members, invite, edit, new
  * channel, embedded channel, new user group, mark all read, then leave and delete, where the app's rules allow them. Members,
- * invite and edit open Manage. Last, a platform moderator's Freeze or Unfreeze community
+ * invite and edit open Manage. After mark all read, every member's two mutes of all its channels
+ * (their notifications, their @everyone), as the old community menu's and the native one's: each
+ * one's id is its MuteAllAction (TODO(design): the design's menu has no mute items). Last, a platform moderator's Freeze or Unfreeze community
  * (TODO(design): the design has no moderator items). Picking one reports its id (`onMenu`).
  */
 export function communityHeaderMenu(
@@ -103,6 +108,30 @@ export function communityHeaderMenu(
         });
     }
     if (state.anyUnread) items.push(MARK_ALL_READ);
+    items.push(
+        state.mutes.muted
+            ? {
+                  id: "unmute_all" satisfies MuteAllAction,
+                  label: label("native.community.menu.unmuteAll"),
+                  mask: icon("bell"),
+              }
+            : {
+                  id: "mute_all" satisfies MuteAllAction,
+                  label: label("native.communityDetails.muteAll"),
+                  mask: icon("bell-off"),
+              },
+        state.mutes.everyoneMuted
+            ? {
+                  id: "unmute_everyone" satisfies MuteAllAction,
+                  label: label("native.community.menu.unmuteEveryone"),
+                  mask: icon("at"),
+              }
+            : {
+                  id: "mute_everyone" satisfies MuteAllAction,
+                  label: label("native.community.menu.muteEveryone"),
+                  mask: icon("at-off"),
+              },
+    );
     if (state.canLeave) {
         items.push({
             id: "leave",

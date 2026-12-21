@@ -3023,6 +3023,7 @@
                 "invite": "邀请他人",
                 "unmuteAll": "取消所有频道的静音",
                 "muteEveryone": "在所有频道中静音 @everyone",
+                "unmuteEveryone": "在所有频道中取消 @everyone 的静音",
                 "manage": "管理"
             },
             "toast": {

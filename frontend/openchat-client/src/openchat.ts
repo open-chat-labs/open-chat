@@ -2638,8 +2638,8 @@ export class OpenChat {
 
     /**
      * Mutes every channel of the community (or only their @everyone, with `atEveryOne`). With
-     * `muted` false it unmutes them all instead, which the community canister takes as it takes a
-     * mute (its toggle_mute_notifications with no channel applies to them all).
+     * `muted` false it unmutes them all (or their @everyone) instead, which the community canister
+     * takes as it takes a mute (its toggle_mute_notifications with no channel applies to them all).
      */
     muteAllChannels(
         communityId: CommunityIdentifier,
@@ -2652,7 +2652,7 @@ export class OpenChat {
         }
 
         const mute = atEveryOne ? undefined : muted;
-        const muteAtEveryone = atEveryOne ? true : undefined;
+        const muteAtEveryone = atEveryOne ? muted : undefined;
 
         const undos = community.channels.map((c) =>
             localUpdates.updateNotificationsMuted(c.id, mute, muteAtEveryone),

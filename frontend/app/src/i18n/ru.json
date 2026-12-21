@@ -3023,6 +3023,7 @@
                 "invite": "Пригласить людей",
                 "unmuteAll": "Включить звук всех каналов",
                 "muteEveryone": "Отключить звук @everyone во всех каналах",
+                "unmuteEveryone": "Включить звук @everyone во всех каналах",
                 "manage": "Управлять"
             },
             "toast": {

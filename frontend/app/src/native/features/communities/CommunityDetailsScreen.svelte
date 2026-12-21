@@ -57,6 +57,7 @@
         communityDetailsPermissions,
         communityMenuPermissions,
     } from "@src/logic/groupOrCommunity/detailsPermissions";
+    import { allChannelsMuted } from "@src/logic/communities/muteAll";
     import { communityInviteAccess, inviteRole } from "@src/logic/members/invitePeople";
     import { swatchFor } from "@src/logic/swatch";
     import { shareLink } from "@src/utils/share";
@@ -75,7 +76,6 @@
     import { shownGates } from "../groupSettings/settings.adapter";
     import { communityKey, communityManageRows } from "./community.adapter";
     import {
-        allChannelsMuted,
         communityTiles,
         dangerAction,
         detailsSections,

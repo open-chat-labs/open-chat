@@ -3023,6 +3023,7 @@
                 "invite": "دعوة أشخاص",
                 "unmuteAll": "إلغاء كتم كل القنوات",
                 "muteEveryone": "كتم @everyone في كل القنوات",
+                "unmuteEveryone": "إلغاء كتم @everyone في كل القنوات",
                 "manage": "إدارة"
             },
             "toast": {

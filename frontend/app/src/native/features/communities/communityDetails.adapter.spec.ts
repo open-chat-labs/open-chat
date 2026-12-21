@@ -13,7 +13,6 @@ import { communityDetailsPermissions } from "@src/logic/groupOrCommunity/details
 import { defaultCommunityPermissions } from "@src/stores/community";
 import { describe, expect, test } from "vitest";
 import {
-    allChannelsMuted,
     communityTiles,
     dangerAction,
     detailsSections,
@@ -26,8 +25,6 @@ import {
 
 const t = (key: string, values?: Record<string, string | number>) =>
     values === undefined ? key : `${key} ${JSON.stringify(values)}`;
-
-const channel = (muted: boolean) => ({ membership: { notificationsMuted: muted } }) as never;
 
 describe("the tiles", () => {
     test("Invite for someone who may invite, Search, then Mute or Unmute", () => {
@@ -48,12 +45,6 @@ describe("the tiles", () => {
 });
 
 describe("the mute", () => {
-    test("muted when every channel of the user's is", () => {
-        expect(allChannelsMuted([channel(true), channel(true)])).toBe(true);
-        expect(allChannelsMuted([channel(true), channel(false)])).toBe(false);
-        expect(allChannelsMuted([])).toBe(false);
-    });
-
     test("its line says what it does now", () => {
         expect(muteHelp(true, t)).toBe("native.communityDetails.muteHelpOn");
         expect(muteHelp(false, t)).toBe("native.communityDetails.muteHelpOff");

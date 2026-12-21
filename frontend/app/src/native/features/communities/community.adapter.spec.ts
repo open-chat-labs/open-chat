@@ -5,6 +5,7 @@ import type {
     CommunitySummary,
 } from "@client";
 import { CommunityMap } from "@client";
+import { muteAll } from "@src/logic/communities/muteAll";
 import { describe, expect, test } from "vitest";
 import {
     channelsNotJoined,
@@ -13,7 +14,6 @@ import {
     communityManageRows,
     headerMenuItems,
     matchingCommunities,
-    muteAll,
     nextCommunity,
     notJoinedRow,
     rowMenuItems,

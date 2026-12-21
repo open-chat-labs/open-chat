@@ -8,6 +8,7 @@ import {
 } from "@client";
 import { swatchFor } from "@src/logic/swatch";
 import { botAvatarUrl } from "@src/logic/chats/chatSearch";
+import { NOT_MUTED, type CommunityMutes } from "@src/logic/communities/muteAll";
 import { chatsHeaderMenu, communityHeaderMenu, foundRows } from "./chatList.adapter";
 
 describe("the search's rows for what isn't in the list", () => {
@@ -154,6 +155,7 @@ describe("a community's header menu", () => {
             canDelete: false,
             canEdit: true,
             canInvite: true,
+            mutes: NOT_MUTED,
             ...can,
             anyUnread,
             moderation,
@@ -209,10 +211,39 @@ describe("a community's header menu", () => {
                 canCreateChannel: false,
                 canManageUserGroups: false,
                 anyUnread: true,
+                mutes: NOT_MUTED,
                 moderation,
                 label: (key) => key,
             }).map((item) => item.id);
         expect(preview()).toEqual(["members"]);
         expect(preview({ frozen: false })).toEqual(["members", "freezeCommunity"]);
+    });
+
+    // #11225 invariants 1 and 2: an owner (every right) and a plain member (none) are each offered
+    // both mutes of all the channels, and the unmute of whichever is muted in them all now
+    test("offers every member both mutes of all channels, and each one's unmute once muted", () => {
+        for (const can of [true, false]) {
+            const menu = (mutes: CommunityMutes) =>
+                communityHeaderMenu({
+                    member: true,
+                    canLeave: true,
+                    canDelete: can,
+                    canEdit: can,
+                    canInvite: can,
+                    canCreateChannel: can,
+                    canManageUserGroups: can,
+                    anyUnread: false,
+                    mutes,
+                    moderation: undefined,
+                    label: (key) => key,
+                }).map((item) => item.id);
+            expect(menu(NOT_MUTED)).toEqual(expect.arrayContaining(["mute_all", "mute_everyone"]));
+            const muted = menu({ muted: true, everyoneMuted: false });
+            expect(muted).toEqual(expect.arrayContaining(["unmute_all", "mute_everyone"]));
+            expect(muted).not.toContain("mute_all");
+            const everyone = menu({ muted: false, everyoneMuted: true });
+            expect(everyone).toEqual(expect.arrayContaining(["mute_all", "unmute_everyone"]));
+            expect(everyone).not.toContain("mute_everyone");
+        }
     });
 });

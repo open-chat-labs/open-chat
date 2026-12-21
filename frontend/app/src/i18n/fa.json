@@ -3023,6 +3023,7 @@
                 "invite": "دعوت از افراد",
                 "unmuteAll": "باز کردن صدای همه کانال‌ها",
                 "muteEveryone": "بی‌صدا کردن @everyone در همه کانال‌ها",
+                "unmuteEveryone": "باز کردن صدای @everyone در همه کانال‌ها",
                 "manage": "مدیریت"
             },
             "toast": {

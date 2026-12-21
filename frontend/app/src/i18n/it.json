@@ -3023,6 +3023,7 @@
                 "invite": "Invita persone",
                 "unmuteAll": "Riattiva l'audio di tutti i canali",
                 "muteEveryone": "Silenzia @everyone in tutti i canali",
+                "unmuteEveryone": "Riattiva l'audio di @everyone in tutti i canali",
                 "manage": "Gestisci"
             },
             "toast": {
