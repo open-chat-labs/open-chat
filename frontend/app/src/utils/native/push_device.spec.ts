@@ -105,4 +105,30 @@ describe("this device's push switch", () => {
             platform.ios = true;
         }
     });
+
+    test("invariant 2 (#11331) switched back on while still unregistering, the new token is registered, not the deleted one", async () => {
+        platform.ios = false;
+        let removed: () => void = () => undefined;
+        const android = {
+            addFcmToken: vi.fn(async () => undefined),
+            removeFcmToken: vi.fn(() => new Promise<void>((resolve) => (removed = resolve))),
+        } as unknown as OpenChat;
+        let token = "old-token";
+        tauri.invoke.mockImplementation(async (command: string) => {
+            if (command.endsWith("delete_fcm_token")) token = "new-token";
+            return { fcmToken: token };
+        });
+        try {
+            const { switchPush } = await import("./push_device");
+            const off = switchPush(android, false);
+            const on = switchPush(android, true);
+            await vi.waitFor(() => expect(android.removeFcmToken).toHaveBeenCalled());
+            removed();
+            await Promise.all([off, on]);
+            await vi.waitFor(() => expect(android.addFcmToken).toHaveBeenCalled());
+            expect(vi.mocked(android.addFcmToken).mock.calls).toEqual([["new-token"]]);
+        } finally {
+            platform.ios = true;
+        }
+    });
 });
