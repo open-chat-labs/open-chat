@@ -52,6 +52,7 @@
         "gate": "Puerta de acceso",
         "gateCheckFailed": "Puerta de acceso no cumplida",
         "refusedRequirement": "No se cumplía cuando intentaste unirte",
+        "channelTakesLifetimeDiamond": "El canal también acepta la membresía Diamond vitalicia.",
         "confirmNeuron": {
             "any": "Tengo una neurona en {name}.",
             "stake": "Tengo una neurona en {name} con al menos {amount} {symbol} en stake.",

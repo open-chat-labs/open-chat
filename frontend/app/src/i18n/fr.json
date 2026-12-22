@@ -52,6 +52,7 @@
         "gate": "Porte d'accès",
         "gateCheckFailed": "Porte d'accès non rencontrée",
         "refusedRequirement": "Non rempli lors de votre tentative d'adhésion",
+        "channelTakesLifetimeDiamond": "Le canal accepte aussi l'abonnement Diamond à vie.",
         "confirmNeuron": {
             "any": "Je détiens un neurone dans {name}.",
             "stake": "Je détiens un neurone dans {name} avec au moins {amount} {symbol} stakés.",

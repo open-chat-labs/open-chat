@@ -3,7 +3,7 @@
      membership ends opens on the plans, to extend it. Opened from another dialog (the profile), its back arrow returns
      to it; from the join gate dialog's "Get Diamond" (`join_diamond`), it hands back to that dialog, the Diamond row
      re-evaluated, and closing it drops the join. For a join that asks for lifetime Diamond it offers, and pays for,
-     the lifetime plan only (#11226). -->
+     the lifetime plan only (#11226); where the channel also takes something else, every plan, with a note (#11264). -->
 <script lang="ts">
     import {
         currentUserIdStore,
@@ -24,6 +24,7 @@
     import { toastStore } from "@src/stores/toast";
     import { diamondPaysInChat, disableDiamondPaymentFeature } from "@src/utils/features";
     import { getContext, onMount, untrack } from "svelte";
+    import { _ } from "svelte-i18n";
     import { dropJoin } from "@src/logic/join/joinFlow.svelte";
     import type { AppDialog, DialogProps } from "../app/dialogs";
     import { canGoBack, goBack } from "../app/linkedDialogs.svelte";
@@ -61,7 +62,12 @@
 
     // the plans on offer: lifetime alone for a join that asks for lifetime Diamond (read as it opens)
     const offered = untrack(() =>
-        offeredDurations(dialog.kind === "join_diamond" && dialog.lifetimeOnly),
+        offeredDurations(dialog.kind === "join_diamond" && dialog.offer === "lifetime_only"),
+    );
+    const plansNote = untrack(() =>
+        dialog.kind === "join_diamond" && dialog.offer === "lifetime_accepted"
+            ? $_("access.channelTakesLifetimeDiamond")
+            : undefined,
     );
     // the backend's fees (loading, or failed: the plans step says so, offering to try again) and the
     // payment
@@ -138,6 +144,7 @@
     defaultToken={diamondPaysInChat ? "CHAT" : "ICP"}
     autoRenewDefault
     {plan}
+    {plansNote}
     {...membership}
     {depositAddresses}
     onUpgrade={disableDiamondPaymentFeature ? undefined : upgrade}

@@ -24,7 +24,7 @@ import type { WaitingPrompt } from "@src/logic/composer/sendPrompts";
 import type { FreezeTarget } from "@src/logic/moderation/freeze";
 import type { ReportCardDialog } from "@src/logic/moderation/moderationReportCard.svelte";
 import type { ManageSection } from "@src/logic/groupOrCommunity/manage.svelte";
-import type { GateEvaluation } from "@src/logic/access/gateEvaluation.svelte";
+import type { DiamondOffer, GateEvaluation } from "@src/logic/access/gateEvaluation.svelte";
 import type { JoinTarget } from "@src/logic/join/joinFlow.svelte";
 import type { ProfileCard } from "@src/logic/profile/profileCard";
 import type { ProfileCardShown } from "@src/logic/profile/profileCardData.svelte";
@@ -151,9 +151,9 @@ export type LocalDialog =
           evaluation?: GateEvaluation;
       }
     // Diamond, from the join gate dialog's "Get Diamond", in its place over the same backdrop
-    // (DialogStack.handOff), its back arrow handing back to `back`; `lifetimeOnly`, when the
-    // requirement it was pressed on takes lifetime Diamond, so no other plan is offered (#11226)
-    | { kind: "join_diamond"; back: JoinGateDialog; lifetimeOnly: boolean }
+    // (DialogStack.handOff), its back arrow handing back to `back`; `offer`, the plans that suit
+    // the join (#11226, #11264)
+    | { kind: "join_diamond"; back: JoinGateDialog; offer: DiamondOffer }
     // the rules of what's being joined, agreed to before the join (and its gates, which take
     // this dialog's place); `name` as the join gate's
     | { kind: "join_rules"; target: JoinTarget; rules: RulesToAccept; name: string }
