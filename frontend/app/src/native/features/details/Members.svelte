@@ -34,6 +34,7 @@
         memberTabs,
         ROLE_NONE,
         ROLE_OWNER,
+        selectedCommunityMembersStore,
         selectedCommunitySummaryStore,
         usersFromIds,
         ownUserAvatarUrl,
@@ -428,6 +429,17 @@
         () => (profile = undefined),
     );
 
+    // named as their messages are: in a community, or a channel of one, by the name they go by there
+    function openProfile(userId: string) {
+        const communityMembers =
+            target?.kind === "group_chat" ? undefined : selectedCommunityMembersStore.value;
+        profile = {
+            userId,
+            name: client.getDisplayName(userId, communityMembers),
+            isMe: userId === me,
+        };
+    }
+
     function message(userId: string) {
         profile = undefined;
         navigate(
@@ -499,7 +511,7 @@
                     color={senderColor(user.userId)}
                     {isMe}
                     badges={keepBadges(user.userId, badgeData(user, $disableChit))}
-                    onOpen={() => (profile = { userId: user.userId, name, isMe })}
+                    onOpen={() => openProfile(user.userId)}
                     onMore={isMe
                         ? undefined
                         : (anchor) => openListedMenu(on, user.userId, name, anchor)}
@@ -544,8 +556,7 @@
                         color={senderColor(row.userId)}
                         isMe={row.isMe}
                         badges={row.badges}
-                        onOpen={() =>
-                            (profile = { userId: row.userId, name: row.name, isMe: row.isMe })}
+                        onOpen={() => openProfile(row.userId)}
                         onMore={management === undefined ||
                         !memberHasMenu(myRole, { role: row.role, isMe: row.isMe, lastOwner })
                             ? undefined

@@ -96,6 +96,10 @@ declare global {
                     kind: "community";
                     communityId: string;
                 }): Promise<{ channels: { id: ChannelId }[] } | undefined>;
+                setMemberDisplayName(
+                    id: { kind: "community"; communityId: string },
+                    displayName: string | undefined,
+                ): Promise<{ kind: string }>;
                 deleteGroup(chatId: ChannelId, narrow: boolean): Promise<boolean>;
                 changeRole(
                     chatId: GroupId,

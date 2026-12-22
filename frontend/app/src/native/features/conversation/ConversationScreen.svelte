@@ -1195,9 +1195,7 @@
     const typingNames = $derived(
         chat === undefined
             ? []
-            : othersTyping($typersByContext.get(where), me, (userId) =>
-                  client.displayName($allUsersStore.get(userId)),
-              ),
+            : othersTyping($typersByContext.get(where), me, ctx.userName),
     );
     let stripNames = $state<string[]>([]);
     $effect(() => {
@@ -1264,7 +1262,7 @@
             }
             const user = $allUsersStore.get(userId);
             if (!profileCardShows(user)) return;
-            profile = { userId, name: client.displayName(user), isMe: userId === me };
+            profile = { userId, name: ctx.userName(userId), isMe: userId === me };
         };
         el.addEventListener("profile-clicked", opened);
         return () => el.removeEventListener("profile-clicked", opened);
