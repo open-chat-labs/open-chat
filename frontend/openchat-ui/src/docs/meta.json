@@ -456,7 +456,7 @@
         "section": null,
         "required": false,
         "componentDefault": "''",
-        "doc": ""
+        "doc": "Also the verified check's accessible name and tooltip."
       },
       {
         "name": "variant",
@@ -10765,6 +10765,17 @@
         "doc": "Community: its picture, over the `color` swatch (the swatch alone without one)."
       },
       {
+        "name": "verified",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Community: a verified one, with the verified check after its name."
+      },
+      {
         "name": "menuItems",
         "type": "MenuItem[]",
         "default": null,
@@ -10996,6 +11007,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The community header's picture (ChatListHeader's `avatarUrl`)."
+      },
+      {
+        "name": "headerVerified",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The community header's verified check."
       },
       {
         "name": "headerMenuItems",
@@ -14293,6 +14315,17 @@
         "doc": ""
       },
       {
+        "name": "verified",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The verified check after the title."
+      },
+      {
         "name": "isPublic",
         "type": "boolean",
         "default": null,
@@ -16889,6 +16922,17 @@
         "required": true,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "onDelete",
+        "type": "(key: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Delete pressed on a `deleteOnly` channel."
       },
       {
         "name": "onNew",

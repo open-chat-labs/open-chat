@@ -5,18 +5,23 @@
      which pushes the threads followed in its channels (?threads); its channels as ChatRows, the user's (a tap opens
      one, a long-press its menu) and then those they're not in ("Not joined · tap to read": a tap opens it to read
      with the join bar); and the switcher at the bottom (CommunitySwitcher: the strip of the user's communities, which
-     grows into the sheet). All avatars sit 18px from the edge. -->
+     grows into the sheet). All avatars sit 18px from the edge.
+     An owner also gets the private channels they're not in and can't read (#11215): a tap or a long-press on one
+     opens a menu with Delete channel alone, confirmed by typing its name (DeleteByNameSheet), with Undo, as deleting
+     one from its details. TODO(design): no place for these in the design. -->
 <script lang="ts">
     import {
         allChatsStore,
         allUsersStore,
         bridgedUsersStore,
         byContext as typersByContext,
+        canDeleteGroup,
         canRemoveFromList,
         chatIdentifierToString,
         chatListOrder,
         chatsInScope,
         currentUserIdStore,
+        deletedChannelsStore,
         favouritesStore,
         failedMessagesStore,
         followedThreadsByChat,
@@ -41,6 +46,7 @@
     } from "@client";
     import { interpolateNewUi } from "@i18n/i18n";
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
+    import Badge from "@openchat/ui/src/lib/components/Badge.svelte";
     import ChatRow from "@openchat/ui/src/lib/components/ChatRow.svelte";
     import { keepSame } from "@openchat/ui/src/lib/keepSame";
     import { PAGE, pageEnd } from "@openchat/ui/src/lib/pageEnd";
@@ -71,9 +77,10 @@
         rowMenuItems as chatMenuItems,
         type NativeChatRow,
     } from "../chats/chats.adapter";
+    import { removeWithUndo } from "../chats/removeWithUndo";
     import { runRowAction } from "../chats/rowActions";
+    import DeleteByNameSheet from "../details/DeleteByNameSheet.svelte";
     import {
-        channelsNotJoined,
         communityAction,
         headerMenuItems,
         notJoinedRow,
@@ -81,6 +88,7 @@
         switcherCommunities,
         type CommunityAction,
         type CommunityMenuState,
+        type NotJoinedRow,
         type SwitcherCommunity,
     } from "./community.adapter";
     import {
@@ -89,6 +97,7 @@
         muteAll,
         type MuteAllAction,
     } from "@src/logic/communities/muteAll";
+    import { otherChannels } from "@src/logic/communities/otherChannels";
     import CommunitySwitcher from "./CommunitySwitcher.svelte";
     import { removeCommunityWithUndo } from "./leaveCommunity";
 
@@ -170,7 +179,7 @@
         navigate(routeForChatIdentifier("community", chat.id));
     }
 
-    // ---- the channels the user isn't in, which they can read: found once per community (the old
+    // ---- the channels the user isn't in, which they can read, or as an owner delete: found once per community (the old
     // lists' first page), and listed while they're still not in them
 
     // keyed on the id's string: the summary is a new object whenever it's rebuilt (a message in
@@ -190,9 +199,14 @@
         };
     });
     const notJoined = $derived(
-        channelsNotJoined(found, $allChatsStore).map((c) =>
-            notJoinedRow(c, community.avatar.blobUrl),
-        ),
+        otherChannels(
+            found,
+            (id) => {
+                const key = chatIdentifierToString(id);
+                return $allChatsStore.has(id) || $deletedChannelsStore.has(key) || removals.has(key);
+            },
+            canDeleteGroup(community),
+        ).map((c) => notJoinedRow(c, community.avatar.blobUrl)),
     );
     const foundById = $derived(
         new Map(found.map((c) => [notJoinedRow(c, community.avatar.blobUrl).key, c])),
@@ -201,6 +215,24 @@
     function openNotJoined(key: string) {
         const channel = foundById.get(key);
         if (channel !== undefined) navigate(routeForChatIdentifier("community", channel.id));
+    }
+
+    // an owner's delete of one they can't read, once its name is typed
+    let deleting = $state<ChannelMatch>();
+    useOverlay(
+        overlays,
+        () => deleting !== undefined,
+        () => (deleting = undefined),
+    );
+
+    function deleteChannel(channel: ChannelMatch) {
+        removeWithUndo(
+            client,
+            context,
+            chatIdentifierToString(channel.id),
+            { kind: "delete", chatId: channel.id },
+            $_("native.details.deleted", { values: { name: channel.name } }),
+        );
     }
 
     // ---- the Threads row, while the user follows a thread in one of its channels (the user's
@@ -372,6 +404,7 @@
 
     type PressedRow =
         | { kind: "channel"; listed: Listed; target: HTMLElement }
+        | { kind: "delete_only"; row: NotJoinedRow; target: HTMLElement }
         | { kind: "community"; community: SwitcherCommunity; target: HTMLElement };
     let pressed = $state<PressedRow | null>(null);
     let pressOpen = $state(false);
@@ -383,6 +416,11 @@
 
     function pressChannel(item: Listed, target: HTMLElement) {
         pressed = { kind: "channel", listed: item, target };
+        pressOpen = true;
+    }
+
+    function pressDeleteOnly(row: NotJoinedRow, target: HTMLElement) {
+        pressed = { kind: "delete_only", row, target };
         pressOpen = true;
     }
 
@@ -419,6 +457,16 @@
                     : interpolateNewUi($_, chatRowActionLabel(action, chat)),
             );
         }
+        if (pressed.kind === "delete_only") {
+            return [
+                {
+                    id: "delete",
+                    label: $_("native.details.deleteChannel"),
+                    icon: "trash",
+                    danger: true,
+                },
+            ];
+        }
         const held = pressed.community;
         const target = $sortedCommunitiesStore.find(
             (c) => c.id.communityId === held.id.communityId,
@@ -428,14 +476,18 @@
             : rowMenuItems(menuState(target), switcher[0]?.key === held.key, actionLabel);
     });
 
+    const pressedName = $derived.by(() => {
+        switch (pressed?.kind) {
+            case "channel":
+                return pressedRow?.title;
+            case "delete_only":
+                return pressed.row.title;
+            case "community":
+                return pressed.community.name;
+        }
+    });
     const pressedLabel = $derived(
-        pressed === null
-            ? ""
-            : $_("native.chats.rowOptions", {
-                  values: {
-                      name: pressed.kind === "channel" ? pressedRow?.title : pressed.community.name,
-                  },
-              }),
+        pressed === null ? "" : $_("native.chats.rowOptions", { values: { name: pressedName } }),
     );
 
     function onPressMenu(id: string) {
@@ -447,6 +499,10 @@
             if (action !== undefined && pressedRow !== undefined) {
                 void runRowAction(action, { chat, title: pressedRow.title, key }, client, context, $_);
             }
+            return;
+        }
+        if (now.kind === "delete_only") {
+            deleting = foundById.get(now.row.key);
             return;
         }
         const action = communityAction(id);
@@ -530,7 +586,10 @@
                 url={community.avatar.blobUrl}
             />
             <span class="texts">
-                <span class="name">{community.name}</span>
+                <span class="name-line">
+                    <span class="name">{community.name}</span>
+                    {#if community.verified}<Badge variant="verified" label="ui.exploreCommunities.verified" />{/if}
+                </span>
                 <span class="sub">{sub}</span>
             </span>
         </button>
@@ -568,18 +627,22 @@
         {/if}
         <!-- after the last of the channels the user is in -->
         {#each listed.length > limit ? [] : notJoined as channel (channel.key)}
-            <div class="row">
-                <ChatRow
-                    title={channel.title}
-                    preview={$_("native.community.notJoined")}
-                    time=""
-                    kind="channel"
-                    color={channel.color}
-                    avatarUrl={channel.avatarUrl}
-                    locked={channel.locked}
-                    onClick={() => openNotJoined(channel.key)}
-                />
-            </div>
+            {#if channel.readable}
+                <div class="row">
+                    {@render otherRow(channel, () => openNotJoined(channel.key))}
+                </div>
+            {:else}
+                <!-- the row inside is the button: a tap on it comes up to here, which has the
+                     element the menu lifts -->
+                <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+                <div
+                    class="row"
+                    use:longPress={(el) => pressDeleteOnly(channel, el)}
+                    onclick={(e) => pressDeleteOnly(channel, e.currentTarget)}
+                >
+                    {@render otherRow(channel)}
+                </div>
+            {/if}
         {/each}
     </div>
 
@@ -593,6 +656,32 @@
         onCreate={() => context.push({ kind: "new_community" })}
     />
 </div>
+
+<!-- a channel the user isn't in; one that doesn't open says who it's for, not "tap to read" -->
+{#snippet otherRow(channel: NotJoinedRow, onClick?: () => void)}
+    <ChatRow
+        title={channel.title}
+        preview={channel.readable
+            ? $_("native.community.notJoined")
+            : $_("native.conversation.members", {
+                  values: { visibility: $_("access.private"), count: channel.members },
+              })}
+        time=""
+        kind="channel"
+        color={channel.color}
+        avatarUrl={channel.avatarUrl}
+        locked={channel.locked}
+        {onClick}
+    />
+{/snippet}
+
+<DeleteByNameSheet
+    open={deleting !== undefined}
+    name={deleting?.name ?? ""}
+    message={$_("native.details.deleteMessage")}
+    onClose={() => (deleting = undefined)}
+    onDelete={() => deleting !== undefined && deleteChannel(deleting)}
+/>
 
 <FreezeSheet request={freezing} {context} onClose={() => (freezing = undefined)} />
 
@@ -620,6 +709,8 @@
 {#snippet pressedCopy()}
     {#if pressed?.kind === "channel"}
         <ChatRow {...rowProps(pressed.listed)} {previewText} />
+    {:else if pressed?.kind === "delete_only"}
+        {@render otherRow(pressed.row)}
     {:else if pressed?.kind === "community"}
         <div class="community-copy">
             <Avatar
@@ -697,6 +788,18 @@
         display: flex;
         flex-direction: column;
         gap: var(--space-4);
+    }
+
+    // the verified check after the name, which is cut short before it
+    .name-line {
+        display: flex;
+        align-items: center;
+        gap: var(--space-6);
+        min-width: 0;
+
+        .name {
+            min-width: 0;
+        }
     }
 
     .name {

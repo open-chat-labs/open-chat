@@ -185,6 +185,70 @@ test("someone invited to a private community with no channel to open can join it
     );
 });
 
+// #11215, #11235: the backend refuses the owner this channel's messages, so its row only deletes it
+test("a community's owner sees a private channel they aren't in and can delete it, and a member doesn't see it", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { a, b } = pair;
+    const name = unique("private channels");
+    const communityId = await createCommunity(owner, name, { membersMakePrivateChannels: true });
+    await joinCommunity(b, communityId, name);
+    const hidden = `vault-${Date.now().toString(36)}`;
+    await createChannel(b, communityId, hidden, { public: false });
+    // one a member can see, to know the channels they aren't in have loaded
+    const open = `lobby-${Date.now().toString(36)}`;
+    await createChannel(b, communityId, open);
+    const row = ({ page }: User, channel: string) =>
+        page.getByRole("button", { name: new RegExp(`^#?\\s*${channel}\\b`) });
+
+    await joinCommunity(a, communityId, name);
+    await a.page.goto(`/community/${communityId}`);
+    await expect(row(a, open).first()).toBeVisible();
+    await expect(row(a, hidden)).toHaveCount(0);
+
+    const { page } = owner;
+    await page.goto(`/community/${communityId}`);
+    if (owner.tree === "desktop") {
+        await expect(page).toHaveURL(/\/channel\/\d+/);
+        await row(owner, hidden).click({ button: "right" });
+    } else {
+        await row(owner, hidden).click();
+    }
+    await page.getByRole("menuitem", { name: "Delete channel", exact: true }).click();
+    await page.getByPlaceholder(hidden).fill(hidden);
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(row(owner, hidden)).toHaveCount(0);
+
+    // the server's: a phone sends the delete once its Undo has gone
+    await expect(async () => {
+        await b.page.goto(`/community/${communityId}`);
+        await expect(row(b, open).first()).toBeVisible({ timeout: 10_000 });
+        await expect(row(b, hidden)).toHaveCount(0, { timeout: 1_000 });
+    }).toPass({ timeout: 60_000 });
+});
+
+// #11215: Create was only in the switcher, on the page of a community they're in
+test(
+    "someone in no community can create one from Explore",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const { page } = await users.signedIn("owner", { diamond: true });
+        const name = unique("first of all");
+        await page.goto("/communities");
+        await page.getByRole("button", { name: "Create community", exact: true }).click();
+        await page.getByPlaceholder("Community name").fill(name);
+        await page.getByRole("button", { name: "Next" }).click();
+        await page.getByRole("button", { name: "Next" }).click();
+        await page.getByRole("button", { name: "Next" }).click();
+        // the wizard's, over Explore's
+        await page.getByRole("button", { name: "Create community", exact: true }).last().click();
+        // making a community installs its canister, which a busy replica takes its time over
+        await expect(page).toHaveURL(/\/community\/[^/]+/, { timeout: 90_000 });
+    },
+);
+
 // #11088: the app looks the community up as the guest first, and again as the account they make
 test(
     "someone who signs up at the URL of a community they can't see is told so",

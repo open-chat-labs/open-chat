@@ -15,6 +15,7 @@
         allUsersStore,
         botState,
         bridgedUsersStore,
+        canDeleteGroup,
         canRemoveFromList,
         chatIdentifierToString,
         chatsInitialisedStore,
@@ -22,6 +23,7 @@
         chatSummariesListStore,
         chatSummariesStore,
         currentUserIdStore,
+        deletedChannelsStore,
         directChatBotsStore,
         failedMessagesStore,
         queuedMessagesStore,
@@ -49,6 +51,7 @@
         ownGroupAvatarUrl,
         ownUserAvatarUrl,
         withEqCheck,
+        type ChannelMatch,
         type ChatSummary,
         type OpenChat,
         anonUserStore,
@@ -259,7 +262,9 @@
 
     // ---- the community's channels the user isn't in that they can read (public, or invited to),
     // found once per community (FoundChannels), below the joined ones as "Other channels".
-    // Picking one opens it as a preview. A search narrows them by name, as it does the joined ones
+    // Picking one opens it as a preview. A search narrows them by name, as it does the joined ones.
+    // An owner also gets the private ones they can't read, which don't open: their row menu deletes
+    // them (#11235). TODO(design): no place for these in the design
     const communityId = $derived(scope.kind === "community" ? scope.id.communityId : undefined);
     const foundChannels = new FoundChannels(client);
     onDestroy(() => foundChannels.dispose());
@@ -268,7 +273,13 @@
         untrack(() => void foundChannels.load(id));
     });
     const notJoined = $derived(
-        otherChannels(foundChannels.found, $chatSummariesStore).filter(canReadChannel),
+        otherChannels(
+            foundChannels.found,
+            (id) =>
+                $chatSummariesStore.has(id) ||
+                $deletedChannelsStore.has(chatIdentifierToString(id)),
+            community !== undefined && canDeleteGroup(community),
+        ),
     );
     const otherChannelRows = $derived.by((): ChatListPanelRow[] => {
         const term = query.trim().toLowerCase();
@@ -290,9 +301,28 @@
                     color: swatchFor(id),
                     avatarUrl: ownGroupAvatarUrl({ id: c.id, blobUrl: c.avatar.blobUrl }, lookups),
                     locked: !c.public,
+                    menu: canReadChannel(c)
+                        ? undefined
+                        : [
+                              {
+                                  label: $_("ui.manageDialog.delete", {
+                                      values: { noun: "channel" },
+                                  }),
+                                  variant: "danger",
+                                  onSelect: () => deleteChannel(c),
+                              },
+                          ],
                 };
             });
     });
+
+    function deleteChannel({ id, name }: ChannelMatch) {
+        screen.dialogs.open({
+            kind: "leave_or_delete",
+            action: { kind: "delete", chatId: id },
+            name,
+        });
+    }
 
     // the people, bots and public groups the search found that aren't in the list: the panel's
     // People and Groups
@@ -448,7 +478,7 @@
         }
         const chat =
             chats.find((c) => chatIdentifierToString(c.id) === id) ??
-            notJoined.find((c) => chatIdentifierToString(c.id) === id);
+            notJoined.find((c) => canReadChannel(c) && chatIdentifierToString(c.id) === id);
         if (chat !== undefined) navigate(routeForChatIdentifier(scope.kind, chat.id));
     }
 
@@ -522,6 +552,7 @@
         headerVisibility={community?.public === false ? "Private" : "Public"}
         headerMembers={community?.memberCount ?? 0}
         headerAvatarUrl={community?.avatar.blobUrl}
+        headerVerified={community?.verified}
         headerColor={community && swatchFor(community.id.communityId)}
         {headerMenuItems}
         {onHeaderMenu}

@@ -5,16 +5,30 @@ import type { User } from "./users";
  * Creates a community owned by `owner`, a Diamond member, through the owner's client, with one
  * public channel, "general": the setup for specs about something else. Its fields are the app's new
  * community's (app/src/stores/community.ts, createCandidateCommunity). `rules` are switched on, and
- * `invitees` (user ids) invited.
+ * `invitees` (user ids) invited. With `membersMakePrivateChannels`, any member can make one.
  */
 export async function createCommunity(
     owner: User,
     name: string,
-    settings: { public?: boolean; rules?: string; invitees?: string[] } = {},
+    settings: {
+        public?: boolean;
+        rules?: string;
+        invitees?: string[];
+        membersMakePrivateChannels?: boolean;
+    } = {},
 ): Promise<string> {
-    const asked = { name, public: true, rules: "", invitees: [] as string[], ...settings };
-    const outcome = await owner.page.evaluate(async ({ name, public: open, rules, invitees }) => {
+    const asked = {
+        name,
+        public: true,
+        rules: "",
+        invitees: [] as string[],
+        membersMakePrivateChannels: false,
+        ...settings,
+    };
+    const outcome = await owner.page.evaluate(async (asked) => {
+        const { name, public: open, rules, invitees, membersMakePrivateChannels } = asked;
         const client = window.__ocTest!.client;
+        const MEMBER = 1;
         const ADMIN = 3;
         const OWNER = 4;
         const community = {
@@ -33,7 +47,7 @@ export async function createCommunity(
                 inviteUsers: ADMIN,
                 removeMembers: ADMIN,
                 createPublicChannel: ADMIN,
-                createPrivateChannel: ADMIN,
+                createPrivateChannel: membersMakePrivateChannels ? MEMBER : ADMIN,
                 manageUserGroups: ADMIN,
             },
             historyVisible: true,

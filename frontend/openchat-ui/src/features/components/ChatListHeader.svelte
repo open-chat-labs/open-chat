@@ -7,6 +7,7 @@
   import { onMount } from 'svelte';
   import type { MenuItem } from '../../lib/types';
   import Avatar from '../../lib/components/Avatar.svelte';
+  import Badge from '../../lib/components/Badge.svelte';
   import IconButton from '../../lib/components/IconButton.svelte';
   import Menu from '../../lib/components/Menu.svelte';
   import SkeletonText from '../../lib/components/SkeletonText.svelte';
@@ -42,6 +43,8 @@
     color?: 'violet' | 'blue' | 'teal' | 'amber' | 'plum';
     /** Community: its picture, over the `color` swatch (the swatch alone without one). */
     avatarUrl?: string;
+    /** Community: a verified one, with the verified check after its name. */
+    verified?: boolean;
     /** Replaces the default menu; give items an `id` to be told which was picked. */
     menuItems?: ActionItem[];
     /** Community: show Edit community. */
@@ -67,6 +70,7 @@
     meta,
     color = 'teal',
     avatarUrl,
+    verified = false,
     menuItems,
     canEdit = false,
     canCreateChannel = false,
@@ -127,7 +131,10 @@
     <div class="community" onclick={openDetails} role="button" tabindex="0">
       <div class="avatar"><Avatar size={38} shape="squircle" {color} url={avatarUrl} online={false} /></div>
       <div class="names">
-        <span class="name">{title}</span>
+        <div class="name-line">
+          <span class="name">{title}</span>
+          {#if verified}<Badge variant="verified" label="ui.exploreCommunities.verified" />{/if}
+        </div>
         <div class="meta-line">
           <span class="lock" class:private={visibility === 'Private'}></span>
           <span class="meta">{meta ? t(meta) : t('ui.chatListHeader.meta', { visibility, count: memberCount })}</span>
@@ -223,6 +230,19 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .name-line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    min-width: 0;
+    /* the check is a little taller than the name's line: the header stays as tall without it */
+    height: calc(var(--text-base) * 1.2);
+  }
+
+  .name-line .name {
+    min-width: 0;
   }
 
   .meta-line {
