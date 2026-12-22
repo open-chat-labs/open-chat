@@ -288,6 +288,7 @@ async fn check_composite_gate(gate: CompositeGate, args: CheckGateArgs) -> Check
 
     let count = gate.inner.len();
     let mut all_transfers = Vec::new();
+    let mut not_passed = None;
     for (index, inner) in gate.inner.into_iter().enumerate() {
         let last = index + 1 == count;
         match check_non_composite_gate(inner, args.clone()).await {
@@ -297,15 +298,18 @@ async fn check_composite_gate(gate: CompositeGate, args: CheckGateArgs) -> Check
                     return CheckIfPassesGateResult::Success(all_transfers);
                 }
             }
+            result if gate.and => return result,
+            // If a branch of an OR gate couldn't be checked then the user may yet pass the gate, so that
+            // error is returned over the failure of any other branch, which would lapse a member
             result => {
-                if gate.and || last {
-                    return result;
+                if !matches!(not_passed, Some(CheckIfPassesGateResult::Error(_))) {
+                    not_passed = Some(result);
                 }
             }
         }
     }
 
-    CheckIfPassesGateResult::Error(OCErrorCode::Impossible.into())
+    not_passed.unwrap_or(CheckIfPassesGateResult::Error(OCErrorCode::Impossible.into()))
 }
 
 fn check_composite_gate_synchronously(gate: CompositeGate, args: CheckGateArgs) -> Option<CheckIfPassesGateResult> {

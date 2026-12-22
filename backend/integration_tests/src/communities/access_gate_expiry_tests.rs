@@ -1,4 +1,4 @@
-use crate::client::user_index;
+use crate::client::{start_canister, stop_canister, user_index};
 use crate::env::ENV;
 use crate::utils::{now_millis, tick_many};
 use crate::{CanisterIds, TestEnv, User, client};
@@ -346,6 +346,50 @@ fn member_lapses_from_token_balance_gate_and_rejoins_successfully(container_type
         // Assert that user2 is no longer lapsed
         assert!(!has_user_lapsed(env, user, &container));
     }
+}
+
+// A member who may still pass one branch of an OR gate doesn't lapse because it couldn't be checked,
+// even though they fail the other
+#[test_case(ContainerType::Community)]
+#[test_case(ContainerType::Group)]
+fn member_does_not_lapse_if_branch_of_or_gate_cannot_be_checked(container_type: ContainerType) {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let gate_config = AccessGateConfig {
+        gate: AccessGate::Composite(CompositeGate {
+            inner: vec![
+                AccessGateNonComposite::Payment(PaymentGate {
+                    ledger_canister_id: canister_ids.chat_ledger,
+                    amount: 1_0000_0000,
+                    fee: CHAT_TRANSFER_FEE,
+                }),
+                AccessGateNonComposite::TokenBalance(TokenBalanceGate {
+                    ledger_canister_id: canister_ids.icp_ledger,
+                    min_balance: 900_000_000,
+                }),
+            ],
+            and: false,
+        }),
+        expiry: Some(DAY_IN_MS),
+    };
+
+    let TestData { users, container, .. } =
+        init_test_data(env, canister_ids, *controller, gate_config, 1, container_type, false);
+    let user = &users[0];
+
+    stop_canister(env, *controller, canister_ids.icp_ledger);
+    env.advance_time(Duration::from_millis(2 * DAY_IN_MS));
+    tick_many(env, 20);
+    let lapsed = has_user_lapsed(env, user, &container);
+    start_canister(env, *controller, canister_ids.icp_ledger);
+
+    assert!(!lapsed);
 }
 
 // A member's gate checked again as it expires is never paid, even where it could be passed by paying
