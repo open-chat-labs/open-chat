@@ -186,6 +186,7 @@
         isMedia,
         mediaHeld,
         messageStatus,
+        platformRemovalText,
         queuedMessage,
         screenDrawn,
         senderColor,
@@ -1591,6 +1592,7 @@
         evt: EventWrapper<Message>,
         offers: RowOffers,
         preview: import("svelte").Snippet,
+        removal: import("svelte").Snippet | undefined,
     ): GroupMessage[] {
         const key = `${offers.menu}|${offers.swipes.left}|${offers.retry !== undefined}`;
         const kept = groupMessages.get(row);
@@ -1614,6 +1616,7 @@
                 ...retryFor(row.message, offers.retry),
                 ...threadLink(evt),
                 ...quoteFor(quoted, goToQuote),
+                ...(removal === undefined ? {} : { deletedBody: removal }),
                 ...(chat === undefined
                     ? {}
                     : linkedFor(
@@ -2302,6 +2305,12 @@
                                         searchOpen && args.focusIndex === msg.messageIndex && !failed}
                                     {@const quoted = quotedIndex === msg.messageIndex && !failed}
                                     {@const markdown = bodyMarkdown(content, row.message)}
+                                    <!-- the website's page, which the app opens in the browser -->
+                                    {@const removed = platformRemovalText(
+                                        msg,
+                                        "https://oc.app/guidelines?section=3",
+                                        ctx,
+                                    )}
                                     <!-- a text message's text as the old UI renders it: markdown, mentions,
                                          links, custom emoji (a lone emoji is the bubble's own, large); a
                                          kind without a bubble of its own, its words (a reminder's notes,
@@ -2315,6 +2324,11 @@
                                                     : false}
                                             />
                                         {/if}
+                                    {/snippet}
+                                    <!-- removed by the platform's moderators: the old words, with
+                                         their link to the rules, as the web's -->
+                                    {#snippet removal()}
+                                        <Markdown text={removed ?? ""} />
                                     {/snippet}
                                     {#snippet preview()}
                                         {#if content.kind === "daily_result"}
@@ -2440,6 +2454,7 @@
                                                 evt,
                                                 offers,
                                                 preview,
+                                                removed === undefined ? undefined : removal,
                                             )}
                                             customContent={row.message.kind === "custom"
                                                 ? screenDrawn(customCard)

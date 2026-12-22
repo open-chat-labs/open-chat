@@ -2034,7 +2034,7 @@
         "when": "{day} в {time}"
     },
     "messageDeleted": "Сообщение удалено {username} в {timestamp}",
-    "messageDeletedByOpenChatBot": "Об этом сообщении сначала сообщил пользователь OpenChat, затем он был отправлен в [Modclub]({modclub}), где было решено, что сообщение нарушает [правило платформы]({rules}), и наконец удалено пользователем {username} на {xyz }",
+    "messageDeletedByOpenChatBot": "Это сообщение удалено пользователем {username} {timestamp} за нарушение [правила платформы]({rules})",
     "messages": "Сообщения",
     "messageUrlCopiedToClipboard": "Адрес сообщения скопирован в буфер обмена!",
     "maximumAmount": "Максимум: {amount} {symbol}",
@@ -2415,6 +2415,7 @@
                 "forwarded": "Пересланное",
                 "edited": "Изменено",
                 "reactions": "Реакции",
+                "tips": "Чаевые",
                 "sending": "Отправляется",
                 "sent": "Отправлено",
                 "read": "Прочитано",

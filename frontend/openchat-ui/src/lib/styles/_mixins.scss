@@ -99,6 +99,33 @@
   }
 }
 
+/// A media card's caption drawn by the host (`captionBody`, its markdown: the caption is then a `.body`), as ChatBubble's
+/// `body`: it flows inline where it ends (its root, and a paragraph closing it), so the stamp's spacer stays on its last
+/// line, specific enough to win over a host's own block display; its links are a text bubble's.
+@mixin caption-body {
+  &.body {
+    --msg-link: var(--accent-bright);
+
+    :global([data-bubble-sent]) & {
+      --msg-link: var(--bubble-text);
+    }
+
+    > :global(:first-child:not(.stamp)),
+    > :global(:first-child:not(.stamp) > p:last-child) {
+      display: inline;
+    }
+
+    :global(a) {
+      @include message-link;
+    }
+
+    // group mentions are links in the markdown but mentions to the eye
+    :global(a:is([href^='?everyone'], [href^='?usergroup'])) {
+      @include message-link(inherit);
+    }
+  }
+}
+
 /// A type size with no `--text-*` token of its own (the native prototype's 15px, 14.5px …), times `--text-scale` as the
 /// tokens are, so it follows the interface size setting too (web and native).
 @function text-size($px) {

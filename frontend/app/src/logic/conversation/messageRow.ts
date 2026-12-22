@@ -55,6 +55,7 @@ import {
     type FilteredProposals,
     type GiphyContent,
     type ImageContent,
+    type Member,
     type MemeFighterContent,
     type Message,
     type MessageContent,
@@ -118,6 +119,7 @@ export type ConversationContext = {
     me: string;
     /** "You", in the app's language. */
     you: string;
+    /** A user's name here: in a channel, the one they go by in its community (`communityMemberName`). */
     userName: (userId: string) => string;
     /** Who reacted, for a reaction chip's tooltip, as the old trees say it ("Alice, Bob and you";
      *  "You (click to remove)" when it's only the reader). */
@@ -340,6 +342,7 @@ export function quoteAuthor(
 }
 
 type MediaKind = "image" | "video" | "gif";
+type MediaTileItem = { src?: string; fallback?: string; w?: number; h?: number };
 export type MediaContent = ImageContent | VideoContent | GiphyContent | MemeFighterContent;
 
 export function isMedia(content: MessageContent): content is MediaContent {
@@ -352,24 +355,21 @@ export function isMedia(content: MessageContent): content is MediaContent {
 }
 
 /**
- * Whether an image's or GIF's full size is held back (low bandwidth, not yet revealed): its tile
- * doesn't get the full-size URL, and a click reveals it rather than opening the viewer (5a
- * invariant 1). Memes and videos aren't held, as in the old trees.
+ * Whether an image's, GIF's or meme's full size is held back (low bandwidth, not yet revealed): its
+ * tile doesn't get the full-size URL, and a click reveals it rather than opening the viewer (5a
+ * invariant 1). Videos aren't held, as in the old trees.
  */
 export function mediaHeld(content: MediaContent, messageId: bigint, media: MediaView): boolean {
-    return (
-        (content.kind === "image_content" || content.kind === "giphy_content") &&
-        media.lowBandwidth &&
-        !media.revealed(messageId)
-    );
+    return content.kind !== "video_content" && media.lowBandwidth && !media.revealed(messageId);
 }
 
 const MEME_FALLBACK = "/assets/memefighter.svg";
 
 /**
- * An image, video, GIF or meme as MediaMessage's tile. In low bandwidth an image's or GIF's
+ * An image, video, GIF or meme as MediaMessage's tile. In low bandwidth an image's, GIF's or meme's
  * full-size URL isn't handed over until the reader asks for it (5a invariant 1): an image shows
- * its thumbnail, a GIF nothing, until it's revealed.
+ * its thumbnail, a meme its stand-in, a GIF nothing, until it's revealed. An image that fails to
+ * load falls back to those too (`fallback`).
  */
 export function mediaTile(
     content: MediaContent,
@@ -377,7 +377,7 @@ export function mediaTile(
     url: MediaView["url"],
 ): {
     kind: MediaKind;
-    items: { src?: string; w?: number; h?: number }[];
+    items: MediaTileItem[];
     caption: string;
     credit?: MediaCredit;
 } {
@@ -388,6 +388,7 @@ export function mediaTile(
                 items: [
                     {
                         src: hidden ? content.thumbnailData : url(content.blobUrl),
+                        fallback: content.thumbnailData,
                         w: content.width,
                         h: content.height,
                     },
@@ -397,7 +398,14 @@ export function mediaTile(
         case "meme_fighter_content":
             return {
                 kind: "image",
-                items: [{ src: content.url || MEME_FALLBACK, w: content.width, h: content.height }],
+                items: [
+                    {
+                        src: (!hidden && content.url) || MEME_FALLBACK,
+                        fallback: MEME_FALLBACK,
+                        w: content.width,
+                        h: content.height,
+                    },
+                ],
                 caption: "",
             };
         case "giphy_content":
@@ -566,17 +574,9 @@ export function messageRow(
 ): MessageRow {
     const msg = evt.event;
     const mine = msg.sender === ctx.me;
-    const reply = msg.repliesTo;
-    const quoted = reply?.kind === "rehydrated_reply_context" ? reply : undefined;
     const links = linkPreviews(msg);
     // every kind shows the quote at its top, as the text bubble does
-    const quote: QuoteFields = {
-        quoteName:
-            quoted === undefined
-                ? undefined
-                : quoteAuthor(quoted.senderId, quoted.senderContext, ctx),
-        quoteText: quoted === undefined ? undefined : quoteText(quoted.content, ctx),
-    };
+    const quote = replyQuote(msg.repliesTo, ctx);
     const sender = rowSender(msg, ctx);
     const revealed = revealedFields(msg, ctx);
     const kind = kindMessage(msg, status, ctx, {
@@ -668,6 +668,34 @@ type QuoteFields = {
     quoteText: string | undefined;
 };
 
+/**
+ * What a reply's quote shows. A reply whose original can't be loaded still shows that it's one, with
+ * the old trees' words for it (UnresolvedReply) in the author's place. No fields for a message that
+ * isn't a reply.
+ */
+export function replyQuote(
+    reply: Message["repliesTo"],
+    ctx: Pick<
+        ConversationContext,
+        "me" | "you" | "userName" | "relayed" | "contentText" | "mentionsAsTyped" | "text"
+    >,
+): QuoteFields {
+    switch (reply?.kind) {
+        case undefined:
+            return { quoteName: undefined, quoteText: undefined };
+        case "raw_reply_context":
+            return {
+                quoteName: ctx.text(i18nKey("unresolvedReply")),
+                quoteText: undefined,
+            };
+        case "rehydrated_reply_context":
+            return {
+                quoteName: quoteAuthor(reply.senderId, reply.senderContext, ctx),
+                quoteText: quoteText(reply.content, ctx),
+            };
+    }
+}
+
 type KindBase = {
     id: string;
     time: string;
@@ -711,9 +739,26 @@ export type TipChipContext = Pick<ConversationContext, "me" | "you" | "userName"
 };
 
 /**
+ * Who tipped a message in one token, and how much each gave in whole tokens, as the old trees' tip
+ * popover lists them ("You" for the reader).
+ */
+export function tippers(
+    byUser: TipsReceived[string],
+    amount: TransferToken["amount"],
+    ctx: Pick<ConversationContext, "me" | "you" | "userName">,
+): { userId: string; name: string; amount: string }[] {
+    return Object.entries(byUser).map(([userId, e8s]) => ({
+        userId,
+        name: userId === ctx.me ? ctx.you : ctx.userName(userId),
+        amount: amount(e8s),
+    }));
+}
+
+/**
  * The tips a message got, a chip per token (its logo and the total), the reader's own marked, with
- * who tipped as its tooltip, as the old trees' tip thumbnails sum them. A token the registry
- * doesn't carry has no chip. TODO(design): the design has no tips; they go before the reactions.
+ * who tipped and how much as its tooltip (`tippers`), as the old trees' tip thumbnails sum them. A
+ * token the registry doesn't carry has no chip. TODO(design): the design has no tips; they go before
+ * the reactions.
  * The conversation's messages and the activity feed's tip rows both show these.
  */
 export function tipChips(
@@ -723,8 +768,7 @@ export function tipChips(
     const chips: NonNullable<GroupMessage["tips"]> = [];
     for (const [ledger, byUser] of Object.entries(tips)) {
         const token = ctx.token(ledger);
-        const tippers = Object.keys(byUser);
-        if (token === undefined || tippers.length === 0) continue;
+        if (token === undefined || Object.keys(byUser).length === 0) continue;
         const total = Object.values(byUser).reduce((sum, amount) => sum + amount, 0n);
         chips.push({
             amount: token.amount(total),
@@ -732,9 +776,9 @@ export function tipChips(
             logo: `url("${token.logo}") center / cover`,
             // the chip tips again in its token (onTip hands it back)
             id: ledger,
-            mine: tippers.includes(ctx.me),
-            label: tippers
-                .map((userId) => (userId === ctx.me ? ctx.you : ctx.userName(userId)))
+            mine: ctx.me in byUser,
+            label: tippers(byUser, token.amount, ctx)
+                .map((t) => `${t.name} ${t.amount}`)
                 .join(", "),
         });
     }
@@ -817,6 +861,31 @@ export function deletedInfo(
         info.deletedBy = ctx.text(i18nKey("deletedMessage.by", { name: ctx.userName(by) }));
     if (content.timestamp > 0n) info.deletedAt = ctx.dayAndTime(content.timestamp);
     return info;
+}
+
+/**
+ * The words (markdown) for a message the platform's moderators removed (the OpenChat bot's removal
+ * for breaking a platform rule), with a link to the rules (`rulesUrl`, as the tree reaches them), as
+ * the old trees' DeletedContent has them. None for a message anyone else deleted, or while it's
+ * being undeleted, which its placeholder says (`deletedText`).
+ */
+export function platformRemovalText(
+    msg: Pick<Message, "messageId" | "content">,
+    rulesUrl: string,
+    ctx: Pick<ConversationContext, "userName" | "longDate" | "text" | "undeleting">,
+): string | undefined {
+    const content = msg.content;
+    if (content.kind !== "deleted_content" || content.deletedBy !== OPENCHAT_BOT_USER_ID) {
+        return undefined;
+    }
+    if (ctx.undeleting(msg.messageId)) return undefined;
+    return ctx.text(
+        i18nKey("messageDeletedByOpenChatBot", {
+            username: ctx.userName(content.deletedBy),
+            timestamp: ctx.longDate(content.timestamp),
+            rules: rulesUrl,
+        }),
+    );
 }
 
 /** The kinds `kindText` words, shown as a text bubble with their text as markdown. */
@@ -1529,6 +1598,8 @@ export type ConversationContextInput = {
      * the bubble's Markdown looks them up (a forwarded message can name another community's).
      */
     userGroups: MentionLookups["userGroups"];
+    /** The selected community's members, for the names they go by in it (`communityMemberName`). */
+    communityMembers?: ReadonlyMap<string, Pick<Member, "displayName">>;
     /** The chat's webhooks, and the ids of those that have sent messages in it. */
     webhooks: ReadonlyMap<string, WebhookDetails>;
     webhookIds: ReadonlySet<string>;
@@ -1586,14 +1657,31 @@ export function reactorsLabel(
         : buildUsernameList(formatter, userIds, me, users, REACTORS_NAMED);
 }
 
+/**
+ * The name a member goes by in the chat's community, which shows in its channels in place of their
+ * own, as in the old trees (`getDisplayName`). None for one who hasn't set one, or in any other chat.
+ */
+export function communityMemberName(
+    userId: string,
+    chat: ChatSummary | undefined,
+    communityMembers: ReadonlyMap<string, Pick<Member, "displayName">> | undefined,
+): string | undefined {
+    if (chat?.kind !== "channel") return undefined;
+    return communityMembers?.get(userId)?.displayName || undefined;
+}
+
 /** The ConversationContext a conversation's rows are made with. */
 export function conversationContext(input: ConversationContextInput): ConversationContext {
     const { client, chat, formatter, users, webhooks, webhookIds, detailsLoaded } = input;
+    const memberName = (userId: string) =>
+        communityMemberName(userId, chat, input.communityMembers);
+    const sameCommunity = (id: ChatIdentifier) =>
+        chat?.kind === "channel" && id.kind === "channel" && id.communityId === chat.id.communityId;
     // a webhook's messages are sent as it, named as the old timeline names them (findUser)
     const userName = (userId: string) =>
         isDeletedWebhook(userId, webhooks, webhookIds, detailsLoaded)
             ? formatter("webhook.deleted")
-            : client.displayName(findUser(userId, users, webhooks));
+            : (memberName(userId) ?? client.displayName(findUser(userId, users, webhooks)));
     return {
         me: input.me,
         you: formatter("you"),
@@ -1601,7 +1689,8 @@ export function conversationContext(input: ConversationContextInput): Conversati
         linkedUserName: (userId, chatId) =>
             chat !== undefined && chatIdentifiersEqual(chatId, chat.id)
                 ? userName(userId)
-                : client.displayName(users.get(userId)),
+                : ((sameCommunity(chatId) ? memberName(userId) : undefined) ??
+                  client.displayName(users.get(userId))),
         relayed: (senderContext) => {
             const from = bridgedFrom(senderContext);
             if (from === undefined) return undefined;

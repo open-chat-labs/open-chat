@@ -939,6 +939,17 @@
         "doc": ""
       },
       {
+        "name": "deletedBody",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The placeholder as the host renders it (links), in `deletedText`'s place: who deleted it and when are in it, so there's no popover."
+      },
+      {
         "name": "deletedBy",
         "type": "string",
         "default": "Deleted by Alice",
@@ -8619,6 +8630,17 @@
         "doc": "Under the voice note, the stamp at its end (by hand, 2026-12-03)."
       },
       {
+        "name": "captionBody",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The caption as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body`."
+      },
+      {
         "name": "edited",
         "type": "boolean",
         "default": false,
@@ -14068,6 +14090,17 @@
         "doc": ""
       },
       {
+        "name": "captionBody",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The caption as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body`."
+      },
+      {
         "name": "time",
         "type": "string",
         "default": "11:30",
@@ -17488,7 +17521,7 @@
       },
       {
         "name": "items",
-        "type": "{ src?: string; bg?: string; w?: number; h?: number }[]",
+        "type": "{ src?: string; fallback?: string; bg?: string; w?: number; h?: number }[]",
         "default": [],
         "editor": null,
         "options": null,
@@ -17507,6 +17540,17 @@
         "required": false,
         "componentDefault": "''",
         "doc": ""
+      },
+      {
+        "name": "captionBody",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The caption as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body`."
       },
       {
         "name": "time",
@@ -23639,6 +23683,17 @@
         "required": false,
         "componentDefault": "''",
         "doc": ""
+      },
+      {
+        "name": "captionBody",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The caption as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body`."
       },
       {
         "name": "time",
