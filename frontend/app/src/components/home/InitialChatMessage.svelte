@@ -22,6 +22,7 @@
     import Robot from "@shared_components/Robot.svelte";
     import Translatable from "@shared_components/Translatable.svelte";
     import Markdown from "@src/core/Markdown.svelte";
+    import { chatStart } from "@src/logic/conversation/chatStart";
 
     const client = getContext<OpenChat>("client");
 
@@ -70,17 +71,9 @@
             }
             default:
                 return {
-                    title: i18nKey("group.welcome", { groupName: chat.name }),
-                    verified: chat.kind === "group_chat" ? chat.verified : false,
-                    description: chat.description,
+                    ...chatStart(chat),
+                    subtitle: chatStart(chat).members,
                     avatarUrl: client.groupAvatarUrl(chat, $selectedCommunitySummaryStore),
-                    subtitle: i18nKey(
-                        chat.public ? "thisIsPublicGroupWithN" : "thisIsPrivateGroupWithN",
-                        { number: chat.memberCount },
-                        chat.level,
-                        true,
-                    ),
-                    bot: undefined,
                 };
         }
     });

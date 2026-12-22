@@ -3,9 +3,11 @@
      By hand (2026-12-03, #10803): the stamp is MessageStamp: "Edited · " for an `edited` caption, your own's `status` tick
      (it had always been the double tick) and a revealed deleted message's bin (`revealed`, `deletedBy`, `deletedAt`). -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { useT } from '../i18n';
   import MessageStamp, { type MessageStatus } from './MessageStamp.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
+  import type { QuoteThumb } from '../types';
   const TYPE: Record<string, string> = {
     pdf: 'var(--status-danger)',
     doc: 'var(--status-verified)',
@@ -23,6 +25,8 @@
     size?: string;
     side?: 'received' | 'sent';
     caption?: string;
+    /** The caption as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body`. */
+    captionBody?: Snippet;
     time: string;
     /** Your own's tick (MessageStamp); sent messages default to delivered. None while uploading or failed. */
     status?: MessageStatus | null;
@@ -43,6 +47,8 @@
     /** Reply quote (ReplyQuote, as ChatBubble's): who wrote the quoted message ("You" for your own), at the top of the message. */
     quoteName?: string;
     quoteText?: string;
+    /** The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`). */
+    quoteThumb?: QuoteThumb;
     /** The quote tapped: the host goes to the quoted message. Without it the quote is only shown. */
     onQuote?: () => void;
     onDownload?: () => void;
@@ -55,6 +61,7 @@
     size = '',
     side = 'received',
     caption = '',
+    captionBody,
     time,
     status,
     edited = false,
@@ -67,6 +74,7 @@
     mirror = false,
     quoteName = '',
     quoteText = '',
+    quoteThumb,
     onQuote,
     onDownload,
     onCancel,
@@ -96,7 +104,7 @@
 
 <div class="file" class:sent={side === 'sent'} class:mirror>
   <div class="shell" class:last={lastInGroup} class:mirror data-bubble-sent={side === 'sent' ? '' : undefined}>
-    {#if quoteName}<ReplyQuote name={quoteName} text={quoteText} sent={side === 'sent'} tile {mirror} onOpen={onQuote} />{/if}
+    {#if quoteName}<ReplyQuote name={quoteName} text={quoteText} thumb={quoteThumb} sent={side === 'sent'} tile {mirror} onOpen={onQuote} />{/if}
     <div class="row">
       {#if uploading}
         <span class="progress">
@@ -117,7 +125,7 @@
       {/if}
     </div>
     {#if caption}
-      <p class="caption">{caption}<span class="stamp spacer" aria-hidden="true"><MessageStamp {time} sent={ticked} {status} {edited} {revealed} live={false} /></span><span class="stamp corner"><MessageStamp {time} sent={ticked} {status} {edited} {revealed} {deletedBy} {deletedAt} /></span></p>
+      <div class="caption" class:body={!!captionBody}>{#if captionBody}{@render captionBody()}{:else}{caption}{/if}<span class="stamp spacer" aria-hidden="true"><MessageStamp {time} sent={ticked} {status} {edited} {revealed} live={false} /></span><span class="stamp corner"><MessageStamp {time} sent={ticked} {status} {edited} {revealed} {deletedBy} {deletedAt} /></span></div>
     {:else}
       <div class="foot">{#if uploading}{t('ui.fileMessage.sending')}{:else}<MessageStamp {time} sent={ticked} {status} {edited} {revealed} {deletedBy} {deletedAt} />{/if}</div>
     {/if}
@@ -269,6 +277,7 @@
   }
 
   .caption {
+    @include caption-body;
     position: relative;
     margin: 0;
     padding: 10px 10px 8px;

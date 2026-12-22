@@ -516,7 +516,7 @@ export const rows = [
             "components/App.svelte:300",
             "components/home/Home.svelte:330",
             "components/home/LeftPanel.svelte:62",
-            "components_mobile/home/CurrentChatMessages.svelte:289",
+            "components_mobile/home/CurrentChatMessages.svelte:278",
             "components_mobile/home/MiddlePanel.svelte:109",
         ],
         desktop: { missing: "#11239" },

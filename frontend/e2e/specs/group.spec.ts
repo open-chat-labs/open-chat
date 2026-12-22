@@ -30,6 +30,26 @@ test("someone invited to a private group joins it, and the members see what they
     await expectMessage(owner, text);
 });
 
+test(
+    "a group starts with a welcome, and its owner's messages carry their role mark",
+    { tag: "@desktop-only" },
+    async ({ pair }) => {
+        const { a, b, idB } = pair;
+        const name = `welcome ${Date.now().toString(36)}`;
+        const groupId = await groupOfTwo(a, b, idB, name);
+        await openGroup(a, groupId);
+        const text = `from the owner ${Date.now().toString(36)}`;
+        await sendText(a, text);
+
+        const start = b.page.locator(".chat-start");
+        await expect(start.getByRole("heading", { name: `Welcome to ${name}` })).toBeVisible();
+        await expect(start).toContainText("This is a private group with 2 members");
+        await expectMessage(b, text);
+        await expect(b.page.getByRole("img", { name: "Group owner" })).toBeVisible();
+        await expect(b.page.getByRole("img", { name: "Group moderator" })).toHaveCount(0);
+    },
+);
+
 // #11124: nothing else tells someone who isn't in the group about a message sent to it
 test("a message sent while someone previews a public group shows without a reload", async ({
     users,

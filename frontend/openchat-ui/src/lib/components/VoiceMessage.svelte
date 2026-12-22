@@ -7,10 +7,12 @@
      message's bin with `deletedBy` / `deletedAt`); `upload`: { state: 'uploading', progress } → a ring with cancel
      (onCancel) in the play button's place; { state: 'failed' } → retry (onRetry) there and a red line under it. -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { useT } from '../i18n';
   import MessageStamp, { type MessageStatus } from './MessageStamp.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
   import Waveform from './Waveform.svelte';
+  import type { QuoteThumb } from '../types';
 
   const H = [7, 14, 20, 11, 17, 9, 15, 21, 10, 16, 6, 13, 19, 8, 12, 18, 10, 15, 7, 20];
   const LEVELS = H.concat(H, H).slice(0, 48).map((h) => h / 22);
@@ -31,11 +33,15 @@
     /** Reply quote (ReplyQuote, as ChatBubble's): who wrote the quoted message ("You" for your own), at the top of the message. */
     quoteName?: string;
     quoteText?: string;
+    /** The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`). */
+    quoteThumb?: QuoteThumb;
     /** The quote tapped: the host goes to the quoted message. Without it the quote is only shown. */
     onQuote?: () => void;
     lastInGroup?: boolean;
     time: string;
     caption?: string;
+    /** The caption as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body`. */
+    captionBody?: Snippet;
     /** Its caption edited: "Edited · " before the time. */
     edited?: boolean;
     /** Your own's tick (MessageStamp); sent messages default to delivered. None while uploading or failed. */
@@ -59,7 +65,7 @@
     onCancel?: () => void;
   }
 
-  let { progress = 0, levels, elapsed, total, speed = '1x', side = 'received', mirror = false, quoteName = '', quoteText = '', onQuote, lastInGroup = true, time, caption = '', edited = false, status, revealed = false, deletedBy = '', deletedAt = '', upload = null, failedText = 'ui.voiceMessage.failed', cornerBottomLeft = null, playing = false, onPlay, onPause, onSpeedChange, onSeek, onRetry, onCancel }: Props = $props();
+  let { progress = 0, levels, elapsed, total, speed = '1x', side = 'received', mirror = false, quoteName = '', quoteText = '', quoteThumb, onQuote, lastInGroup = true, time, caption = '', captionBody, edited = false, status, revealed = false, deletedBy = '', deletedAt = '', upload = null, failedText = 'ui.voiceMessage.failed', cornerBottomLeft = null, playing = false, onPlay, onPause, onSpeedChange, onSeek, onRetry, onCancel }: Props = $props();
   const t = useT();
 
   // play state, seeking and speed changes stick locally until the parent sends new values
@@ -104,7 +110,7 @@
 
 <div class="row" class:mirror>
   <div class="bubble" class:sent class:mirror data-bubble-sent={sent ? '' : undefined} class:last={lastInGroup} style:border-end-start-radius={bottomLeft}>
-    {#if quoteName}<ReplyQuote name={quoteName} text={quoteText} sent={side === 'sent'} onOpen={onQuote} />{/if}
+    {#if quoteName}<ReplyQuote name={quoteName} text={quoteText} thumb={quoteThumb} sent={side === 'sent'} onOpen={onQuote} />{/if}
     <div class="controls">
       {#if uploading}
         <span class="play progress">
@@ -136,7 +142,7 @@
       {#if !caption}<span class="time">{@render stamp(true)}</span>{/if}
     </div>
     {#if caption}
-      <p class="caption">{caption}<span class="time spacer" aria-hidden="true">{@render stamp(false)}</span><span class="time corner">{@render stamp(true)}</span></p>
+      <div class="caption" class:body={!!captionBody}>{#if captionBody}{@render captionBody()}{:else}{caption}{/if}<span class="time spacer" aria-hidden="true">{@render stamp(false)}</span><span class="time corner">{@render stamp(true)}</span></div>
     {/if}
   </div>
   {#if failed}<span class="failed-line"><span class="failed-icon"></span>{t(failedText)}</span>{/if}
@@ -357,6 +363,7 @@
   }
 
   .caption {
+    @include caption-body;
     position: relative;
     margin: 0;
     font: var(--weight-regular) var(--text-base) / 1.45 var(--font-sans);

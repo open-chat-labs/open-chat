@@ -152,6 +152,29 @@ test("a photo reaches the other person with its caption", async ({ pair }) => {
     await expect(messageRow(b, caption).getByRole("button", { name: /^Open image/ })).toBeVisible();
 });
 
+test(
+    "a photo's caption shows its links, and a reply to the photo shows its picture",
+    { tag: "@desktop-only" },
+    async ({ pair }) => {
+        const { a, b, idA, idB } = pair;
+        const caption = unique("read");
+        const link = `https://example.com/${Date.now().toString(36)}`;
+        await openDirectChat(a, idB);
+        await sendPhoto(a, `${caption} ${link}`);
+
+        await openDirectChat(b, idA);
+        await expect(messageRow(b, caption).getByRole("link", { name: link })).toHaveAttribute(
+            "href",
+            link,
+        );
+
+        const reply = unique("nice photo");
+        await replyTo(b, caption, reply);
+        const quote = messageRow(a, reply).locator(".reply-quote .thumb");
+        await expect(quote).toHaveCSS("background-image", /url\(/);
+    },
+);
+
 test("an emoji suggested for the name being typed goes in the message", async ({ pair }) => {
     const { a, b, idA, idB } = pair;
     const tail = unique("thanks");

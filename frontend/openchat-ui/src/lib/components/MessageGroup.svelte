@@ -18,7 +18,8 @@
      (a bot's reply: who used which command).
      A message of a kind the library doesn't draw (`kind: 'custom'`) is drawn by the host's `customContent` snippet for its
      `customKind`, given the message's index (by hand, 2026-11-25). `avatarBadge`, a small logo over the avatar's
-     bottom end corner (a relayed message's platform, by hand, 2026-12-03). -->
+     bottom end corner (a relayed message's platform, by hand, 2026-12-03). `roleMarks`, the sender's roles in the chat, a
+     small picture each after the name (by hand, 2026-12-22, #11230). -->
 <script lang="ts">
   import { useT } from '../i18n';
   import { onDestroy, tick, type ComponentProps, type Snippet } from 'svelte';
@@ -69,6 +70,9 @@
     showName?: boolean;
     /** The sender is a bot: the bot mark after the name, labelled by this (resource key or literal text). */
     botBadge?: string;
+    /** The sender's roles in the chat (owner, admin …) after the name: a small picture each, named by `label` (resource key or
+     *  literal text). */
+    roleMarks?: { url: string; label: string }[];
     /** With showAvatar off, keeps the avatar's space, so a sender's run split over several groups lines up. */
     avatarSpace?: boolean;
     /** Whether the last message ends the sender's run (the bubble's last-in-group shape); off when the run carries on in the next group. */
@@ -135,6 +139,7 @@
     showAvatar = true,
     showName = true,
     botBadge = '',
+    roleMarks = [],
     avatarSpace = false,
     endsRun = true,
     messages,
@@ -651,11 +656,11 @@
           {@const draw = customContent[m.customKind]}
           {#if draw}
             <div class="custom" data-custom-kind={m.customKind}>
-              {#if m.quoteName}<ReplyQuote name={m.quoteName} text={m.quoteText} sent={side === 'sent'} onOpen={m.onQuote} />{/if}
+              {#if m.quoteName}<ReplyQuote name={m.quoteName} text={m.quoteText} thumb={m.quoteThumb} sent={side === 'sent'} onOpen={m.onQuote} />{/if}
               {@render draw(i)}
             </div>
           {:else}
-            <ChatBubble text={m.fallback ?? ''} time={m.time} quoteName={m.quoteName} quoteText={m.quoteText} onQuote={m.onQuote} {side} lastInGroup={last} mirror={mirrored} />
+            <ChatBubble text={m.fallback ?? ''} time={m.time} quoteName={m.quoteName} quoteText={m.quoteText} quoteThumb={m.quoteThumb} onQuote={m.onQuote} {side} lastInGroup={last} mirror={mirrored} />
           {/if}
         {:else if !m.kind || m.kind === 'text'}
           <ChatBubble {...(m as ComponentProps<typeof ChatBubble>)} {side} lastInGroup={last} mirror={mirrored} onToggleReaction={onReact ? (c) => onReact(i, c) : undefined} onTip={onTip ? (id) => onTip(i, id) : undefined} onDescribeReaction={describeReaction} />
@@ -754,7 +759,7 @@
 </div>
 
 <!-- the bot mark after a bot's name -->
-{#snippet senderMarks()}{#if senderBadges}<span class="sender-badges"><UserBadges {...senderBadges} mine={senderBadgesMine} /></span>{/if}{/snippet}
+{#snippet senderMarks()}{#each roleMarks as r (r.url)}<img class="role-mark" src={r.url} alt={t(r.label)} title={t(r.label)} draggable="false" />{/each}{#if senderBadges}<span class="sender-badges"><UserBadges {...senderBadges} mine={senderBadgesMine} /></span>{/if}{/snippet}
 
 {#snippet botMark()}{#if botBadge}<span class="bot-badge" role="img" aria-label={t(botBadge)} title={t(botBadge)}></span>{/if}{/snippet}
 
@@ -837,6 +842,12 @@
     .name {
       min-width: 0;
     }
+  }
+
+  .role-mark {
+    flex: none;
+    width: 14px;
+    height: 13px;
   }
 
   .sender-badges {

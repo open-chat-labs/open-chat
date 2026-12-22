@@ -10,6 +10,7 @@
   import { useT } from '../i18n';
   import MessageStamp, { type MessageStatus } from './MessageStamp.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
+  import type { QuoteThumb } from '../types';
 
   interface Stat {
     /** The value shown ("1:23", "2"); "–" while it isn't known. */
@@ -55,6 +56,8 @@
     /** Reply quote (ReplyQuote, as ChatBubble's): who wrote the quoted message ("You" for your own), at the top of the message. */
     quoteName?: string;
     quoteText?: string;
+    /** The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`). */
+    quoteThumb?: QuoteThumb;
     /** The quote tapped: the host goes to the quoted message. Without it the quote is only shown. */
     onQuote?: () => void;
   }
@@ -81,6 +84,7 @@
     mirror = false,
     quoteName = '',
     quoteText = '',
+    quoteThumb,
     onQuote,
   }: Props = $props();
   const t = useT();
@@ -89,7 +93,7 @@
 </script>
 
 <div class="shell" class:sent class:last={lastInGroup} class:mirror data-bubble-sent={sent ? '' : undefined}>
-  {#if quoteName}<ReplyQuote name={quoteName} text={quoteText} sent={side === 'sent'} tile {mirror} onOpen={onQuote} />{/if}
+  {#if quoteName}<ReplyQuote name={quoteName} text={quoteText} thumb={quoteThumb} sent={side === 'sent'} tile {mirror} onOpen={onQuote} />{/if}
   <div class="card">
     <div class="head">
       <span class="title">{t(title)}</span>

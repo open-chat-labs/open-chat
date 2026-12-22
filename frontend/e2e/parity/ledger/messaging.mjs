@@ -324,7 +324,7 @@ export const rows = [
             "components_mobile/home/ContentCaption.svelte:16",
             "components_mobile/home/MessageRenderer.svelte:57",
         ],
-        desktop: { missing: "#11230" },
+        desktop: "a photo's caption shows its links, and a reply to the photo shows its picture",
         mobile: { missing: "#11208" },
     },
     {
@@ -336,7 +336,7 @@ export const rows = [
             "components_mobile/home/profile/RoleIcon.svelte:15",
             "components_mobile/home/message/MessageBubble.svelte:263",
         ],
-        desktop: { missing: "#11230" },
+        desktop: "a group starts with a welcome, and its owner's messages carry their role mark",
         mobile: { missing: "#11208" },
     },
     {
@@ -360,7 +360,10 @@ export const rows = [
             "components/home/MessagePreview.svelte:42",
             "components_mobile/home/MessagePreview.svelte:56",
         ],
-        desktop: { missing: "#11230" },
+        desktop: {
+            untested:
+                "built: logic/conversation/messageRow.ts linkedQuotes, openchat-ui ReplyQuote.svelte",
+        },
         mobile: { missing: "#11208" },
     },
     {
@@ -371,7 +374,7 @@ export const rows = [
             "components_mobile/home/RepliesTo.svelte:73",
             "components_mobile/home/ChatMessageReplyContent.svelte:95",
         ],
-        desktop: { missing: "#11230" },
+        desktop: "a photo's caption shows its links, and a reply to the photo shows its picture",
         mobile: { missing: "#11208" },
     },
     {
@@ -383,7 +386,7 @@ export const rows = [
             "components_mobile/home/message/MessageBubble.svelte:294",
             "components_mobile/home/UnresolvedReply.svelte:18",
         ],
-        desktop: { missing: "#11230" },
+        desktop: { untested: "built: logic/conversation/messageRow.ts replyQuote" },
         mobile: { missing: "#11208" },
     },
     {
@@ -403,7 +406,10 @@ export const rows = [
             "components/home/ImageContent.svelte:118",
             "components_mobile/home/ImageContent.svelte:90",
         ],
-        desktop: { missing: "#11230" },
+        desktop: {
+            untested:
+                "built: logic/conversation/messageRow.ts mediaTile, openchat-ui MediaMessage.svelte",
+        },
         mobile: { missing: "#11208" },
     },
     {
@@ -423,7 +429,10 @@ export const rows = [
             "components/home/DeletedContent.svelte:39",
             "components_mobile/home/DeletedContent.svelte:46",
         ],
-        desktop: { missing: "#11230" },
+        desktop: {
+            untested:
+                "built: web/features/conversation/MessageArea.svelte (logic/conversation/messageRow.ts platformRemovalText)",
+        },
         mobile: { missing: "#11208" },
     },
     {
@@ -502,7 +511,7 @@ export const rows = [
             "components/home/ChatMessageContent.svelte:178",
             "components_mobile/home/ImageContent.svelte:70",
         ],
-        desktop: { missing: "#11230" },
+        desktop: { untested: "built: logic/conversation/messageRow.ts mediaHeld" },
         mobile: { missing: "#11208" },
     },
     {
@@ -510,10 +519,13 @@ export const rows = [
         capability:
             "The jump-to-latest button shows whenever messages are unread, with how many (up to 999+)",
         legacy: [
-            "components/home/ChatEventList.svelte:138",
-            "components_mobile/home/ChatEventList.svelte:137",
+            "components/home/ChatEventList.svelte:140",
+            "components_mobile/home/ChatEventList.svelte:139",
         ],
-        desktop: { missing: "#11230" },
+        desktop: {
+            untested:
+                "built: web/features/conversation/MessageArea.svelte (logic/conversation/timeline.ts jumpToLatest)",
+        },
         mobile: { missing: "#11248" },
     },
     {
@@ -521,11 +533,11 @@ export const rows = [
         capability:
             "A group or channel starts with a welcome block: its name, verified badge, picture, description and member count",
         legacy: [
-            "components/home/InitialChatMessage.svelte:48",
-            "components/home/CurrentChatMessages.svelte:218",
-            "components_mobile/home/InitialChatMessage.svelte:47",
+            "components/home/InitialChatMessage.svelte:49",
+            "components/home/CurrentChatMessages.svelte:207",
+            "components_mobile/home/InitialChatMessage.svelte:48",
         ],
-        desktop: { missing: "#11230" },
+        desktop: "a group starts with a welcome, and its owner's messages carry their role mark",
         mobile: { missing: "#11213" },
     },
     {
@@ -535,7 +547,10 @@ export const rows = [
             "components/home/proposals/ProposalVotingProgress.svelte:51",
             "components_mobile/home/proposals/ProposalVotingProgress.svelte:79",
         ],
-        desktop: { missing: "#11230" },
+        desktop: {
+            untested:
+                "built: web/features/conversation/MessageArea.svelte (logic/conversation/messageRow.ts proposalCountdown)",
+        },
         mobile: { missing: "#11212" },
     },
     {

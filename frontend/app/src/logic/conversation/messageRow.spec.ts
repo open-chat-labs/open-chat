@@ -22,10 +22,14 @@ import {
     deletedText,
     revealedFields,
     hasProposals,
+    linkedQuotes,
     nextClockTick,
     mediaHeld,
+    mediaTile,
     messageRow,
     messageStatus,
+    platformRemovalText,
+    proposalCountdown,
     proposalVoting,
     queuedMessage,
     reactionChips,
@@ -37,6 +41,7 @@ import {
     withFields,
     type ConversationContext,
     type DailyResultView,
+    type MediaContent,
     type PlayerProps,
 } from "./messageRow";
 import { RowCache } from "./rowCache";
@@ -1037,7 +1042,7 @@ describe("kinds without a bubble of their own", () => {
 });
 
 describe("tips", () => {
-    test("show a chip per token with its total, the reader's own marked, and who tipped", () => {
+    test("show a chip per token with its total, the reader's own marked, who tipped and how much (#11230 invariant 6)", () => {
         const tipped = message({
             tips: { icp: { alice: 100_000_000n, me: 50_000_000n }, unknown: { bob: 1n } },
         });
@@ -1048,7 +1053,7 @@ describe("tips", () => {
                 logo: 'url("icp.svg") center / cover',
                 id: "icp",
                 mine: true,
-                label: "Alice, You",
+                label: "Alice 1, You 0.5",
             },
         ]);
     });
@@ -1065,7 +1070,7 @@ describe("tips", () => {
         } as Partial<Message>);
         expect(messageRow(file, "sent", ctx).message).toMatchObject({
             kind: "file",
-            tips: [{ amount: "1", mine: false, label: "Bob" }],
+            tips: [{ amount: "1", mine: false, label: "Bob 1" }],
         });
     });
 });
@@ -1512,6 +1517,17 @@ describe("media", () => {
         expect(urls(false, false, gif)).toContain("https://g/full.gif");
     });
 
+    test("a meme's image is held back until revealed too (#11230 invariant 10)", () => {
+        const meme = {
+            kind: "meme_fighter_content",
+            url: "https://meme/full.png",
+            width: 10,
+            height: 10,
+        } as Message["content"];
+        expect(urls(true, false, meme)).not.toContain("https://meme/full.png");
+        expect(urls(true, true, meme)).toContain("https://meme/full.png");
+    });
+
     // 5a invariant 1: a click on a held tile reveals it rather than opening the full-size viewer
     test("an image or GIF is held in low bandwidth until revealed", () => {
         const media = (lowBandwidth: boolean, revealed: boolean) => ({
@@ -1787,5 +1803,134 @@ describe("the cards the screen draws itself: report cards (L6c), price charts an
             expect(shown).toMatchObject({ kind: "custom", customKind: content.kind, id: "42" });
             expect("fallback" in shown && shown.fallback).toBeTruthy();
         }
+    });
+});
+
+describe("what a message shows of others' messages and names (#11230)", () => {
+    const photo = {
+        kind: "image_content",
+        width: 10,
+        height: 10,
+        mimeType: "image/jpeg",
+        thumbnailData: "THUMB",
+        blobUrl: "https://blob/full.jpg",
+    } as Message["content"];
+    const video = {
+        kind: "video_content",
+        width: 10,
+        height: 10,
+        mimeType: "video/mp4",
+        thumbnailData: "THUMB",
+        imageData: { blobUrl: "https://blob/frame.jpg" },
+        videoData: { blobUrl: "https://blob/v.mp4" },
+    } as Message["content"];
+
+    test("invariant 3: a channel's members show by the name they go by in its community, a group's by their own", () => {
+        const users = new Map([
+            ["alice", { userId: "alice", username: "alice" } as UserSummary],
+            ["bob", { userId: "bob", username: "bob" } as UserSummary],
+        ]);
+        const named = (chat: ChatSummary) =>
+            conversationContext({
+                client: {
+                    displayName: (user: UserSummary | undefined) => user?.username ?? "?",
+                    isChatReadOnly: () => false,
+                    canonicalOrigin: () => "",
+                },
+                chat,
+                formatter: (key: string) => key,
+                users,
+                communityMembers: new Map([
+                    ["alice", { displayName: "Captain" }],
+                    ["bob", { displayName: undefined }],
+                ]),
+                webhooks: new Map(),
+                webhookIds: new Set<string>(),
+                detailsLoaded: true,
+                userGroups: new Map(),
+            } as unknown as Parameters<typeof conversationContext>[0]);
+        const channelId = (communityId: string, id: number) =>
+            ({ kind: "channel", communityId, channelId: id }) as const;
+        const channel = named({ kind: "channel", id: channelId("c", 1) } as ChatSummary);
+        expect(channel.userName("alice")).toBe("Captain");
+        expect(channel.userName("bob")).toBe("bob");
+        // a linked message's sender: in the same community, but not in another
+        expect(channel.linkedUserName("alice", channelId("c", 2))).toBe("Captain");
+        expect(channel.linkedUserName("alice", channelId("other", 1))).toBe("alice");
+        const group = named({
+            kind: "group_chat",
+            id: { kind: "group_chat", groupId: "g" },
+        } as ChatSummary);
+        expect(group.userName("alice")).toBe("alice");
+    });
+
+    test("invariant 4: a reply's quote has the quoted photo's picture, a video's first frame", () => {
+        const reply = (content: Message["content"]) =>
+            messageRow(
+                message({
+                    repliesTo: {
+                        kind: "rehydrated_reply_context",
+                        senderId: "bob",
+                        messageId: 9n,
+                        content,
+                    } as Message["repliesTo"],
+                }),
+                "sent",
+                ctx,
+            ).message as { quoteThumb?: { background: string; video?: boolean } };
+        expect(reply(photo).quoteThumb?.background).toContain("https://blob/full.jpg");
+        expect(reply(photo).quoteThumb?.video).toBeUndefined();
+        expect(reply(video).quoteThumb?.background).toContain("https://blob/frame.jpg");
+        expect(reply(video).quoteThumb?.video).toBe(true);
+        expect(reply({ kind: "text_content", text: "hi" }).quoteThumb).toBeUndefined();
+    });
+
+    test("invariant 5: a reply whose original can't be loaded still shows as a reply", () => {
+        const repliesTo = { kind: "raw_reply_context", eventIndex: 1 } as Message["repliesTo"];
+        expect(messageRow(message({ repliesTo }), "sent", ctx).message).toMatchObject({
+            quoteName: "unresolvedReply",
+        });
+    });
+
+    test("invariant 7: a linked message shows its sender's picture and its photo", () => {
+        const [linked] = linkedQuotes(
+            message({
+                messagePreviews: [
+                    {
+                        chatId: { kind: "group_chat", groupId: "g" },
+                        message: { sender: "bob", messageId: 9n, content: photo },
+                    },
+                ] as unknown as Message["messagePreviews"],
+            }).event,
+            { ...ctx, avatar: (id) => `https://blobs/${id}` },
+        );
+        expect(linked.face).toEqual({ color: senderColor("bob"), url: "https://blobs/bob" });
+        expect(linked.thumb?.background).toContain("https://blob/full.jpg");
+    });
+
+    test("invariant 8: a photo's tile falls back to its thumbnail", () => {
+        const tile = mediaTile(photo as MediaContent, false, (u) => u);
+        expect(tile.items[0]).toMatchObject({ src: "https://blob/full.jpg", fallback: "THUMB" });
+    });
+
+    test("invariant 9: a message the platform's moderators removed links to the rules, and no other", () => {
+        const deleted = (deletedBy: string) =>
+            message({ content: { kind: "deleted_content", deletedBy, timestamp: 1n } }).event;
+        const said = {
+            ...ctx,
+            text: (key: ResourceKey) => `${key.key} ${JSON.stringify(key.params)}`,
+        };
+        const url = "/guidelines?section=3";
+        expect(platformRemovalText(deleted(OPENCHAT_BOT_USER_ID), url, said)).toContain(url);
+        expect(platformRemovalText(deleted("bob"), url, said)).toBeUndefined();
+        const undeleting = { ...said, undeleting: () => true };
+        expect(platformRemovalText(deleted(OPENCHAT_BOT_USER_ID), url, undeleting)).toBeUndefined();
+    });
+
+    test("invariant 14: a proposal's countdown goes down to the second, then says voting is over", () => {
+        const left = 2 * 86_400_000 + 3 * 3_600_000 + 4 * 60_000 + 5_000;
+        expect(proposalCountdown(left, 0, ctx)).toContain("02:03:04:05");
+        expect(proposalCountdown(left, 1_000, ctx)).toContain("02:03:04:04");
+        expect(proposalCountdown(left, left, ctx)).toBe("proposal.votingPeriodEnded");
     });
 });

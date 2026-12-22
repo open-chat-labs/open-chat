@@ -578,7 +578,10 @@ export const rows = [
             "components/home/ChatMessage.svelte:421",
             "components_mobile/home/message/MessageBubble.svelte:118",
         ],
-        desktop: { missing: "#11230" },
+        desktop: {
+            untested:
+                "built: logic/conversation/messageRow.ts communityMemberName, web/features/conversation/MessageArea.svelte",
+        },
         mobile: { missing: "#11246" },
     },
     {

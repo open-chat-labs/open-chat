@@ -23,6 +23,7 @@
   import ThreadLink from './ThreadLink.svelte';
   import DeletedPopover from './DeletedPopover.svelte';
   import TypingIndicator from './TypingIndicator.svelte';
+  import type { QuoteThumb } from '../types';
 
   // count grapheme clusters so flags, skin tones and ZWJ families read as one emoji
   const SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
@@ -60,6 +61,8 @@
     edited?: boolean;
     deleted?: boolean;
     deletedText?: string;
+    /** The placeholder as the host renders it (links), in `deletedText`'s place: who deleted it and when are in it, so there's no popover. */
+    deletedBody?: Snippet;
     /** Who deleted it, the popover's first line as the host words it in its language ("Deleted by Alice"). */
     deletedBy?: string;
     /** When it was deleted ("Today at 14:32"), the popover's second line. */
@@ -72,6 +75,8 @@
     /** Reply quote: who wrote the quoted message ("You" for your own). */
     quoteName?: string;
     quoteText?: string;
+    /** The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`). */
+    quoteThumb?: QuoteThumb;
     /** The quote tapped: the host goes to the quoted message. Without it the quote is only shown. */
     onQuote?: () => void;
     reactions?: Reaction[];
@@ -100,8 +105,8 @@
     onRemovePreview?: (index: number) => void;
     /** Video players for the links in the text (a Twitch link's), before the cards; the bubble widens for them. */
     players?: Omit<ComponentProps<typeof PlayerCard>, 'side'>[];
-    /** The OpenChat messages the text links to, each a quote (who wrote it, its text) first in the card area. */
-    linked?: { name: string; text: string }[];
+    /** The OpenChat messages the text links to, each a quote (who wrote it, its text, its photo or video) first in the card area. */
+    linked?: Pick<ComponentProps<typeof ReplyQuote>, 'name' | 'text' | 'thumb' | 'face'>[];
     /** A linked message's quote tapped (by its index in `linked`): the host goes to it. Only shown without it. */
     onOpenLinked?: (index: number) => void;
   }
@@ -122,11 +127,13 @@
     edited = false,
     deleted = false,
     deletedText = 'ui.chatBubble.deleted',
+    deletedBody,
     deletedBy = '',
     deletedAt = '',
     revealed = false,
     quoteName = '',
     quoteText = '',
+    quoteThumb,
     onQuote,
     reactions = [],
     maxReactionRows = 1,
@@ -168,16 +175,16 @@
   {#if typing}
     <TypingIndicator variant="bubble" names={[]} label={text} />
   {:else if deleted}
-    <DeletedPopover variant="placeholder" {deletedBy} {deletedAt} {mirror}>
+    <DeletedPopover variant="placeholder" deletedBy={deletedBody ? '' : deletedBy} deletedAt={deletedBody ? '' : deletedAt} {mirror}>
       <span class="trash"></span>
-      <span class="deleted-text">{t(deletedText)}</span>
+      {#if deletedBody}<div class="deleted-text">{@render deletedBody()}</div>{:else}<span class="deleted-text">{t(deletedText)}</span>{/if}
       <span class="deleted-time">{time}</span>
     </DeletedPopover>
   {:else}
     <div class="column" class:sent class:mirror>
       <div class="bubble" class:last={lastInGroup} class:mirror class:carded class:players={players.length > 0} data-oc-bubble data-bubble-sent={side === 'sent' ? '' : undefined}>
         {#if quoteName}
-          <ReplyQuote name={quoteName} text={quoteText} {sent} onOpen={onQuote} />
+          <ReplyQuote name={quoteName} text={quoteText} thumb={quoteThumb} {sent} onOpen={onQuote} />
         {/if}
         {#if forwarded}
           <div class="forwarded"><span class="forward-icon"></span><span class="forward-label">{t('ui.chatBubble.forwarded')}</span></div>
@@ -193,7 +200,7 @@
         {#if carded}
           <div class="previews">
             {#each linked as l, i}
-              <ReplyQuote name={l.name} text={l.text} {sent} onOpen={onOpenLinked ? () => onOpenLinked(i) : undefined} />
+              <ReplyQuote {...l} {sent} onOpen={onOpenLinked ? () => onOpenLinked(i) : undefined} />
             {/each}
             {#each players as p}
               <PlayerCard {...p} {side} />
@@ -271,6 +278,10 @@
     font: var(--weight-regular) var(--text-base) / 1.4 var(--font-sans);
     font-style: italic;
     color: var(--ink-4);
+
+    :global(a) {
+      @include message-link(var(--accent-bright));
+    }
   }
 
   .deleted-time {

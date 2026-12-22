@@ -53,6 +53,11 @@ export type MessageHandlers = {
     proposalSummary?: (content: ProposalContent) => void;
     /** A collapsed proposal pressed: open it. */
     expandProposal?: (msg: Message) => void;
+    /**
+     * How long a proposal's voting has left (`proposalCountdown`), read as the card renders, so it
+     * ticks without redoing the row. None leaves the row's own words, which move on by the minute.
+     */
+    proposalCountdown?: (content: ProposalContent) => string;
     /** A daily puzzle result card's Play: today's puzzle of its game. None leaves the card without it. */
     playPuzzle?: (gameId: string) => void;
 };
@@ -131,7 +136,8 @@ export function withHandlers(
             const open = handlers.openProposal;
             const summary = handlers.proposalSummary;
             const expand = handlers.expandProposal;
-            return {
+            const countdown = handlers.proposalCountdown;
+            const message = {
                 ...row.message,
                 ...(vote === undefined
                     ? { canVote: false }
@@ -143,6 +149,13 @@ export function withHandlers(
                 ...(summary === undefined ? {} : { onSummary: () => summary(content) }),
                 ...(expand === undefined ? {} : { onExpand: () => expand(msg) }),
             } as GroupMessage;
+            return countdown === undefined
+                ? message
+                : withFields(message, {
+                      get when() {
+                          return countdown(content);
+                      },
+                  });
         }
         case "audio_content": {
             const voice = handlers.voice;
@@ -211,6 +224,25 @@ export function bodyMarkdown(content: MessageContent, message: GroupMessage): st
         return message.text;
     }
     return undefined;
+}
+
+/**
+ * The caption under a photo, video, GIF, file, voice message or transfer, as the markdown it's shown
+ * as (links, mentions, custom emoji), as the old trees' ContentCaption shows it. A swap offer's and a
+ * prize's stay plain text, as the old desktop's. None without a caption, and for anything else.
+ */
+export function captionMarkdown(content: MessageContent): string | undefined {
+    switch (content.kind) {
+        case "image_content":
+        case "video_content":
+        case "giphy_content":
+        case "file_content":
+        case "audio_content":
+        case "crypto_content":
+            return content.caption || undefined;
+        default:
+            return undefined;
+    }
 }
 
 /**

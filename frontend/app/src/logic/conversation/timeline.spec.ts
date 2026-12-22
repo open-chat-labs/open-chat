@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import {
     FirstUnread,
     firstUnreadOnOpen,
+    jumpToLatest,
     MessageLink,
     OpenAtUnread,
     othersTyping,
@@ -183,8 +184,21 @@ describe("whether newer messages are still to load", () => {
 
     test("is none in a DM no one has written in yet, so who's typing is its bubble", () => {
         expect(newerMessagesToLoad(dm, () => true)).toBe(false);
-        expect(typingPlacement("direct_chat", undefined, newerMessagesToLoad(dm, () => true))).toBe(
-            "bubble",
-        );
+        expect(
+            typingPlacement(
+                "direct_chat",
+                undefined,
+                newerMessagesToLoad(dm, () => true),
+            ),
+        ).toBe("bubble");
+    });
+});
+
+describe("the jump-to-latest button (#11230 invariant 11)", () => {
+    test("shows when scrolled up or while messages are unread, with how many, up to 999+", () => {
+        expect(jumpToLatest(false, 0)).toEqual({ shown: false, count: "" });
+        expect(jumpToLatest(true, 0)).toEqual({ shown: true, count: "" });
+        expect(jumpToLatest(false, 3)).toEqual({ shown: true, count: "3" });
+        expect(jumpToLatest(false, 1000).count).toBe("999+");
     });
 });

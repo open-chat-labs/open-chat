@@ -15,6 +15,7 @@
         type ChatEventListArgs,
     } from "@src/core/ChatEventList.svelte";
     import type { FlatChatItem } from "@src/core/flatChatItems";
+    import { jumpToLatest } from "@src/logic/conversation/timeline";
     import { rtlStore } from "../../stores/rtl";
     import { pop } from "../../utils/transition";
     import Fab from "../Fab.svelte";
@@ -108,6 +109,7 @@
         scrollToLast,
         scrollToMention,
     })}
+        {@const jump = jumpToLatest(showGoToBottom, unreadMessages)}
         {#if scrollTopButtonEnabled}
             <div
                 title={$_("scrollToTop")}
@@ -135,17 +137,17 @@
         {/if}
         <div
             title={$_("goToLatestMessage")}
-            class:show={showGoToBottom || unreadMessages > 0}
+            class:show={jump.shown}
             class="fab to-bottom"
             class:footer
             class:rtl={$rtlStore}>
             <Fab on:click={scrollToLast}>
                 {#if loadingFromUserScroll}
                     <div class="spinner"></div>
-                {:else if unreadMessages > 0}
+                {:else if jump.count !== ""}
                     <div in:pop={{ duration: 1500 }} class="unread">
                         <div class="unread-count">
-                            {unreadMessages > 999 ? "999+" : unreadMessages}
+                            {jump.count}
                         </div>
                     </div>
                 {:else}

@@ -18,10 +18,12 @@
     /** md: 34px (--control-md), the default; lg: 38px (--control-header), a 20px icon, where the button stands alone in a header. Not for `overlay`. */
     size?: 'md' | 'lg';
     label?: string;
+    /** A short count over its top corner ("12", "999+"), read out after its label. */
+    badge?: string;
     onClick?: () => void;
   }
 
-  let { icon, variant = 'surface', state: look = 'default', pressed = false, size = 'md', label = '', onClick }: Props = $props();
+  let { icon, variant = 'surface', state: look = 'default', pressed = false, size = 'md', label = '', badge = '', onClick }: Props = $props();
 
   const t = useT();
 
@@ -37,15 +39,33 @@
 </script>
 
 <div class="box" class:accent={variant === 'accent'} class:lg={size === 'lg'}>
-  <div class="button {variant} {look}" class:pressed class:lg={size === 'lg'} onclick={onClick} {onkeydown} role="button" tabindex="0" aria-label={name} title={name}>
+  <div class="button {variant} {look}" class:pressed class:lg={size === 'lg'} onclick={onClick} {onkeydown} role="button" tabindex="0" aria-label={badge ? `${name} (${badge})` : name} title={name}>
     <span class="icon" style:mask="var(--icon-{ALIASES[icon] ?? icon}) center/contain no-repeat" data-oc-flip={DIRECTIONAL.has(icon) ? '' : undefined}></span>
   </div>
+  {#if badge}<span class="count" aria-hidden="true">{badge}</span>{/if}
 </div>
 
 <style lang="scss">
   @use '../styles/mixins' as *;
 
+  .count {
+    position: absolute;
+    top: -6px;
+    inset-inline-end: -6px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    @include flex-center;
+    border-radius: 9px;
+    background: var(--accent);
+    font: var(--weight-bold) 10px / 1 var(--font-sans);
+    color: var(--on-accent);
+    pointer-events: none;
+  }
+
   .box {
+    position: relative;
     flex: none;
     width: 34px;
     height: 34px;

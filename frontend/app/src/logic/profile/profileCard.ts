@@ -1,16 +1,13 @@
 import {
-    i18nKey,
-    roleAsText,
-    ROLE_MEMBER,
     type ChatSummary,
     type DirectChatIdentifier,
     type Member,
-    type MemberRole,
     type ReadonlyMap,
     type ResourceKey,
     type UserSummary,
 } from "@client";
 import type { ProfileLinkClickedEvent } from "@webcomponents/profileLink";
+import { chatRoleLabel, chatRoles } from "./chatRoles";
 
 // A user's profile card, opened by a name clicked in a message (`<profile-link>`): one card at a
 // time, in every tree.
@@ -56,18 +53,5 @@ export function profileCardRoles(
     chatMembers: ReadonlyMap<string, Member>,
     communityMembers: ReadonlyMap<string, Member>,
 ): ResourceKey[] {
-    if (chat === undefined || chat.kind === "direct_chat") return [];
-    const roles: ResourceKey[] = [];
-    const add = (level: "community" | "group" | "channel", role: MemberRole | undefined) => {
-        if (role !== undefined && role > ROLE_MEMBER) {
-            roles.push(i18nKey(`profile.card.role.${level}.${roleAsText(role)}`));
-        }
-    };
-    if (chat.kind === "channel") {
-        add("community", communityMembers.get(userId)?.role);
-        add("channel", chatMembers.get(userId)?.role);
-    } else {
-        add("group", chatMembers.get(userId)?.role);
-    }
-    return roles;
+    return chatRoles(userId, chat, chatMembers, communityMembers).map(chatRoleLabel);
 }
