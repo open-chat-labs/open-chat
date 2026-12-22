@@ -4,7 +4,6 @@ import {
     isCompositeGate,
     isUniquePersonGate,
     type EnhancedAccessGate,
-    type AccessGate,
     type EnhancedLeafGate,
     type GateCheckFailedReason,
     type GateCheckSucceeded,
@@ -58,16 +57,20 @@ export function refusalNamesRequirement(
 }
 
 /**
- * Whether Diamond bought to meet these gates has to be lifetime (#11226 invariant 3): one of them
- * asks for lifetime Diamond, which no membership that ends meets. An "any" gate that asks for it
- * counts too, so no plan that can be paid for leaves the requirement shown unmet.
+ * Which plans Diamond bought from a join offers: lifetime alone, when the join asks for it and a
+ * membership that ends would leave it unmet (#11226), else every plan. `lifetime_accepted`: every
+ * plan, though a later gate takes lifetime Diamond as one of its ways in, which the user is told
+ * (#11264).
  */
-export function lifetimeDiamondNeeded(gates: AccessGate[]): boolean {
-    return gates.some((gate) =>
-        (isCompositeGate(gate) ? gate.gates : [gate]).some(
-            (g) => g.kind === "lifetime_diamond_gate",
-        ),
-    );
+export type DiamondOffer = "every_plan" | "lifetime_accepted" | "lifetime_only";
+
+/** Whether a gate takes lifetime Diamond: not at all, as one of several ways in, or no other way. */
+function lifetimeDiamond(gate: EnhancedAccessGate): "no" | "accepted" | "required" {
+    const leaves = gateLeaves(gate);
+    const lifetime = leaves.filter((l) => l.kind === "lifetime_diamond_gate");
+    if (lifetime.length === 0) return "no";
+    const any = isCompositeGate(gate) && gate.operator === "or";
+    return any && lifetime.length < leaves.length ? "accepted" : "required";
 }
 
 /**
@@ -121,18 +124,21 @@ export class GateEvaluation {
     });
 
     /**
-     * Whether Diamond bought from a requirement of the gate under way (its leaf's `originalIndex`)
-     * has to be lifetime: that gate, or one after it, asks for it. In an "any" gate the plain
-     * Diamond requirement is a way in by itself, so a lifetime one beside it doesn't count (#11264).
+     * The plans for Diamond bought from a requirement of the gate under way (its leaf's
+     * `originalIndex`). In an "any" gate each requirement is a way in by itself, so the one
+     * pressed decides; a later gate counts only when it takes nothing but lifetime.
      */
-    lifetimeDiamondNeeded(originalIndex: number): boolean {
-        const gate = this.gate;
-        const wayIn =
-            gate !== undefined &&
-            isCompositeGate(gate) &&
-            gate.operator === "or" &&
-            gate.gates[originalIndex]?.kind === "diamond_gate";
-        return lifetimeDiamondNeeded(this.#gates.slice(this.#index + (wayIn ? 1 : 0)));
+    diamondOffer(originalIndex: number): DiamondOffer {
+        const pressed = this.#leaves.find((l) => l.originalIndex === originalIndex);
+        const [current, ...later] = this.#gates.slice(this.#index).map(lifetimeDiamond);
+        if (
+            pressed?.kind === "lifetime_diamond_gate" ||
+            current === "required" ||
+            later.includes("required")
+        ) {
+            return "lifetime_only";
+        }
+        return later.includes("accepted") ? "lifetime_accepted" : "every_plan";
     }
 
     /** The current gate's leaves, satisfied ones first */

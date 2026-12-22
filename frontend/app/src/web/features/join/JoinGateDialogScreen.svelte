@@ -9,7 +9,8 @@
      Closing drops the join.
      "Get Diamond" hands over to the Diamond dialog, whose back arrow hands back to this one, the evaluation as it
      was and the Diamond row re-evaluated. For a join that asks for lifetime Diamond it offers the lifetime plan only;
-     in an "any" gate that also takes any Diamond, the row pressed decides. -->
+     in an "any" gate that also takes any Diamond, the row pressed decides. Where the channel after it takes lifetime
+     Diamond or something else, it offers every plan, with a note saying so. -->
 <script lang="ts">
     import {
         currentUserIdStore,
@@ -154,14 +155,14 @@
     }
 
     // Diamond in this dialog's place, for the requirement `row`; its back arrow hands back to this
-    // evaluation. Where that takes lifetime Diamond, it offers that plan only (#11226, #11264)
+    // evaluation. It offers the plans that suit the join (#11226, #11264)
     function getDiamond(row: { id?: string }) {
         dialogs.handOff(
             dialog,
             {
                 kind: "join_diamond",
                 back: { ...dialog, evaluation },
-                lifetimeOnly: evaluation.lifetimeDiamondNeeded(Number(row.id)),
+                offer: evaluation.diamondOffer(Number(row.id)),
             },
             "scrim",
         );

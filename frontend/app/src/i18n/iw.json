@@ -52,6 +52,7 @@
         "gate": "שער גישה",
         "gateCheckFailed": "שער הגישה לא נפגש",
         "refusedRequirement": "לא התקיים כשניסית להצטרף",
+        "channelTakesLifetimeDiamond": "הערוץ מקבל גם חברות Diamond לכל החיים.",
         "confirmNeuron": {
             "any": "יש לי נוירון ב-{name}.",
             "stake": "יש לי נוירון ב-{name} עם לפחות {amount} {symbol} בסטייקינג.",

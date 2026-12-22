@@ -173,7 +173,7 @@ describe("Diamond bought for a join", () => {
     const diamond: LeafGate = { kind: "diamond_gate" };
     const lifetime: LeafGate = { kind: "lifetime_diamond_gate" };
     const neededFrom = (row: number, ...gates: EnhancedAccessGate[]) =>
-        new GateEvaluation(client, gates).lifetimeDiamondNeeded(row);
+        new GateEvaluation(client, gates).diamondOffer(row) === "lifetime_only";
     const needed = (...gates: EnhancedAccessGate[]) => neededFrom(0, ...gates);
 
     test("#11226 invariant 3: has to be lifetime when a gate still to meet asks for lifetime Diamond", () => {
@@ -208,6 +208,24 @@ describe("Diamond bought for a join", () => {
         expect(neededFrom(0, either)).toBe(true);
         // a later level that asks for lifetime still needs it, whichever is pressed
         expect(neededFrom(1, either, enhanced(lifetime, "channel"))).toBe(true);
+    });
+
+    test("#11264 invariants 3 and 4: a later gate that takes lifetime or something else leaves every plan, and says so", () => {
+        const offer = (later: AccessGate) =>
+            new GateEvaluation(client, [
+                enhanced(diamond),
+                enhanced(later, "channel"),
+            ]).diamondOffer(0);
+        const either = [lifetime, payment(1n)];
+
+        expect(offer({ kind: "composite_gate", operator: "or", gates: either })).toBe(
+            "lifetime_accepted",
+        );
+        expect(offer({ kind: "composite_gate", operator: "and", gates: either })).toBe(
+            "lifetime_only",
+        );
+        expect(offer(lifetime)).toBe("lifetime_only");
+        expect(offer(payment(1n))).toBe("every_plan");
     });
 });
 

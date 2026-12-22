@@ -52,6 +52,7 @@
         "gate": "cổng ra vào",
         "gateCheckFailed": "Cổng truy cập không được đáp ứng",
         "refusedRequirement": "Chưa đáp ứng khi bạn thử tham gia",
+        "channelTakesLifetimeDiamond": "Kênh này cũng chấp nhận tư cách thành viên Kim cương trọn đời.",
         "confirmNeuron": {
             "any": "Tôi có một neuron trong {name}.",
             "stake": "Tôi có một neuron trong {name} với ít nhất {amount} {symbol} đã stake.",

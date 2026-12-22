@@ -52,6 +52,7 @@
         "gate": "Въездные ворота",
         "gateCheckFailed": "Въездные ворота не выполнены",
         "refusedRequirement": "Не выполнено при попытке вступить",
+        "channelTakesLifetimeDiamond": "Канал также принимает пожизненное членство Diamond.",
         "confirmNeuron": {
             "any": "У меня есть нейрон в {name}.",
             "stake": "У меня есть нейрон в {name}, в стейкинге не менее {amount} {symbol}.",

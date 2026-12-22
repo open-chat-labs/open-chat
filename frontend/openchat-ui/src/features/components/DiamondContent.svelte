@@ -123,6 +123,8 @@
     autoRenewDefault?: boolean;
     /** Opens straight on the plans step. */
     plan?: PlanKey | null;
+    /** A note over the plans, about what they're bought for (a resource key or literal text). */
+    plansNote?: string;
     /** The user's own deposit address for topping up. Without it the Top up option is hidden. */
     depositAddress?: string;
     /** Shows a back arrow on the first step. */
@@ -172,6 +174,7 @@
     limits = DEFAULT_LIMITS,
     autoRenewDefault = false,
     plan: initialPlan = null,
+    plansNote,
     isDiamond = false,
     lifetime: lifetimeProp = false,
     depositAddress: depositAddressProp,
@@ -464,6 +467,7 @@
           ><Translate key="ui.diamondDialog.extendNote">{#snippet days()}<span class="strong">{t('ui.diamondDialog.days', { count: daysLeft })}</span>{/snippet}{#snippet date()}<span class="strong">{fmtDate(expiry)}</span>{/snippet}</Translate></span
         >
       {/if}
+      {#if plansNote}<span class="extend-note">{t(plansNote)}</span>{/if}
 
       <div class="stack">
         <span class="eyebrow inset">{t('ui.diamondDialog.payWith')}</span>

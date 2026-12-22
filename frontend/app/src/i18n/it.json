@@ -52,6 +52,7 @@
         "gate": "Cancello di accesso",
         "gateCheckFailed": "Cancello di accesso non rispettato",
         "refusedRequirement": "Non soddisfatto quando hai provato a unirti",
+        "channelTakesLifetimeDiamond": "Il canale accetta anche l'abbonamento Diamond a vita.",
         "confirmNeuron": {
             "any": "Possiedo un neurone in {name}.",
             "stake": "Possiedo un neurone in {name} con almeno {amount} {symbol} in stake.",

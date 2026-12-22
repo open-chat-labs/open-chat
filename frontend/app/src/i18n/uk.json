@@ -52,6 +52,7 @@
         "gate": "Під’їздні ворота",
         "gateCheckFailed": "Ворота доступу не зустрічаються",
         "refusedRequirement": "Не виконано під час спроби приєднатися",
+        "channelTakesLifetimeDiamond": "Канал також приймає довічне Діамантове членство.",
         "confirmNeuron": {
             "any": "Я маю нейрон у {name}.",
             "stake": "Я маю нейрон у {name}, у стейкінгу щонайменше {amount} {symbol}.",

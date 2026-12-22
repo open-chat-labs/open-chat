@@ -126,6 +126,39 @@ test(
     },
 );
 
+// #11264 invariant 3. Nothing is paid here either
+test(
+    "Diamond bought for a community offers every plan, with a note, when its channel takes lifetime Diamond or a payment",
+    { tag: "@desktop-only" },
+    async ({ users, pair }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { page } = pair.b; // not a Diamond member
+        const name = unique("later lifetime");
+        const communityId = await createCommunity(owner, name, { gate: diamondGate });
+        const channelId = await createChannel(owner, communityId, "either", {
+            gateConfig: { gate: anyOf(lifetimeDiamondGate, paymentGate(1)), expiry: undefined },
+        });
+        const bar = page.getByRole("region", { name: new RegExp(`^Previewing ${name}`) });
+
+        // the community's preview first, then the channel's, as someone reaches it
+        await page.goto(`/community/${communityId}`);
+        await expect(bar).toBeVisible();
+        await page.goto(`/community/${communityId}/channel/${channelId}`);
+        await bar.getByRole("button", { name: "Review and join", exact: true }).click();
+        await page
+            .getByRole("dialog", { name: "Join community" })
+            .getByRole("button", { name: "Get Diamond" })
+            .click();
+
+        await page.getByRole("button", { name: "Upgrade to Diamond" }).click();
+        await expect(page.getByText("The channel also accepts lifetime Diamond.")).toBeVisible();
+        // (the owner's badge is a button too, "Lifetime Diamond member")
+        for (const plan of [/^One month/, /^Lifetime(?! Diamond member)/]) {
+            await expect(page.getByRole("button", { name: plan })).toBeVisible();
+        }
+    },
+);
+
 test("a payment gate charges the joiner its price and pays the owner 98%", async ({
     users,
     pair,

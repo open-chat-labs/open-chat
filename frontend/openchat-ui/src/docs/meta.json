@@ -13094,6 +13094,17 @@
         "doc": ""
       },
       {
+        "name": "plansNote",
+        "type": "string",
+        "default": null,
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "A note over the plans, about what they're bought for (a resource key or literal text)."
+      },
+      {
         "name": "depositAddress",
         "type": "string",
         "default": null,
