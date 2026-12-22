@@ -10,7 +10,6 @@ import type {
     ChannelMessageTipped,
     ChannelNotification,
     ChannelReaction,
-    CryptoTransferDetails,
     DirectMessageTipped,
     DirectNotification,
     DirectReaction,
@@ -23,25 +22,25 @@ import type {
 // the service worker does not bundle the whole shared package (rollbar, idb, ...).
 import { UnsupportedValueError } from "@shared/domain/error";
 import { isMessageNotification } from "@shared/utils/notifications";
-import { routeForChatIdentifier, routeForMessage, routeForMessageContext } from "@shared/utils/routes";
+import {
+    routeForChatIdentifier,
+    routeForMessage,
+    routeForMessageContext,
+} from "@shared/utils/routes";
 import { isStandalonePagePath } from "@shared/utils/standalonePages";
-import { toTitleCase } from "@shared/utils/string";
 import { buildBlobUrl } from "@shared/utils/blobs";
 import { ExpirationPlugin } from "workbox-expiration";
 import { staticResourceCache } from "workbox-recipes";
 import { registerRoute } from "workbox-routing";
 import { CustomCachePlugin } from "./cache_plugin";
+import { DOCUMENT_CACHE_NAME, handleNavigation } from "./document_navigation";
+import { messageText } from "./message_text";
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-//@ts-expect-error
+declare const self: ServiceWorkerGlobalScope & { __WB_DISABLE_DEV_LOGS: boolean };
+
 self.__WB_DISABLE_DEV_LOGS = true;
 
-declare const self: ServiceWorkerGlobalScope;
-
 const pendingNotificationClicks = new Map<string, string[]>();
-
-const FILE_ICON =
-    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAABmJLR0QA/wD/AP+gvaeTAAAA30lEQVRoge2ZMQ6CQBBFn8baA2jNPS09ig29dyIWcAEtxMRY6Cw7O6Pmv2QLEpj/X4YKQAhhoQN6YAKulecQ3J0OuDgUT5PoncuHS3i8NqkSr6Fecx7nWFuwNNhrTphEhEBTiSiBZhKRAk0kogXcJTIEXCWyBEwSK2Nw6TOWOVbe5q0XDv0aNoFZ1s0VbernNyCBbCSQjQSykUA2EshGAtlIIBsJZCOBbCSQjeWrxARsn65rPm6VMn66wbKBs0ORpbhk74GB+t9JpWcAdh4CzINO3Ffauvg4Z7mVF+KfuQEADATf0SgDdQAAAABJRU5ErkJggg==";
 
 // The dev server builds this worker with NODE_ENV set to "development". There, Workbox caching
 // only gets in the way: every Vite module goes through the static resource cache, and its
@@ -87,185 +86,10 @@ function registerStaticResourceCache() {
 // canister map at /canisters), which must not replace the cached app document below
 const matchCallback = ({ url, request }: { url: URL; request: Request }) =>
     request.mode === "navigate" && !isStandalonePagePath(url.pathname);
-const DOCUMENT_CACHE_NAME = "openchat_network_first";
 
 if (!isDevServer) {
     registerStaticResourceCache();
     registerRoute(matchCallback, handleNavigation);
-}
-const DOCUMENT_CACHE_KEY = "openchat_document";
-const NETWORK_TIMEOUT_MS = 8000;
-
-// A valid document response must be a 200 with a non-empty body. Returns a
-// fully-buffered reconstruction of the response, or undefined if invalid.
-// Note: iOS occasionally returns a synthetic empty 200 for navigation requests
-// (e.g. when the app is backgrounded/foregrounded or on a network blip).
-// content-length cannot be trusted – those synthetic responses can carry a
-// non-zero header with a zero-byte body.
-//
-// The body must be validated by buffering it COMPLETELY and serving the page a
-// response reconstructed from the buffer. Reading just the first chunk of a
-// clone and cancelling the reader stalls the original response's stream on an
-// iOS/WebKit cold service-worker start, so the navigation never finishes and
-// every relaunch of the installed PWA is a white screen. The document is only
-// index.html, so buffering is cheap.
-async function bufferValidDocumentResponse(
-    response: Response | undefined,
-): Promise<Response | undefined> {
-    if (!response || response.status !== 200) return undefined;
-
-    let body: ArrayBuffer;
-    try {
-        // drain a clone in full (a fully-read clone is safe; a partially-read,
-        // cancelled one is not) leaving the original intact for logging
-        body = await response.clone().arrayBuffer();
-    } catch {
-        return undefined;
-    }
-    if (body.byteLength === 0) return undefined;
-
-    // the buffer holds decoded bytes, so drop the headers that describe the
-    // original encoded payload — a stale content-length can truncate the
-    // reconstructed body and a content-encoding can get it decoded twice
-    const headers = new Headers(response.headers);
-    headers.delete("content-encoding");
-    headers.delete("content-length");
-    headers.delete("transfer-encoding");
-
-    return new Response(body, {
-        status: response.status,
-        statusText: response.statusText,
-        headers,
-    });
-}
-
-async function logInvalidDocumentResponse(
-    label: string,
-    response: Response | undefined,
-): Promise<void> {
-    if (!response) {
-        console.warn(`SW: ${label} - response was undefined`);
-        return;
-    }
-
-    let bodyLength = 0;
-    try {
-        const buf = await response.clone().arrayBuffer();
-        bodyLength = buf.byteLength;
-    } catch {
-        bodyLength = -1;
-    }
-
-    const headers: Record<string, string> = {};
-    response.headers.forEach((value, key) => {
-        headers[key] = value;
-    });
-
-    console.warn(`SW: ${label}`, {
-        status: response.status,
-        statusText: response.statusText,
-        url: response.url,
-        type: response.type,
-        redirected: response.redirected,
-        bodyLength,
-        headers,
-    });
-}
-
-// Fetch the document from the network with a timeout, returning undefined on
-// timeout or network error.
-async function fetchWithTimeout(
-    request: Request,
-    timeoutMs: number,
-): Promise<Response | undefined> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-        return await fetch(request, { signal: controller.signal });
-    } catch {
-        return undefined;
-    } finally {
-        clearTimeout(timer);
-    }
-}
-
-// A self-reloading fallback page shown when neither the network nor the cache
-// can provide a valid document. It immediately reloads so the user is not
-// stuck on a blank white screen.
-function makeReloadFallbackResponse(): Response {
-    const html = `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <script>location.reload();</script>
-</head>
-<body></body>
-</html>`;
-    return new Response(html, {
-        status: 200,
-        headers: { "Content-Type": "text/html; charset=utf-8" },
-    });
-}
-
-async function handleNavigation({ request }: { request: Request }): Promise<Response> {
-    const cache = await caches.open(DOCUMENT_CACHE_NAME);
-
-    // Returns a valid cached response, or null (and purges any corrupt entry).
-    async function getCachedDocument(): Promise<Response | null> {
-        const cached = await cache.match(DOCUMENT_CACHE_KEY);
-        if (!cached) return null;
-        const buffered = await bufferValidDocumentResponse(cached);
-        if (buffered) return buffered;
-        await logInvalidDocumentResponse("SW: cached document is invalid/empty – deleting", cached);
-        await cache.delete(DOCUMENT_CACHE_KEY);
-        return null;
-    }
-
-    // Try the network. If iOS returns a synthetic empty 200, retry once.
-    // If the network times out or fails outright there is no point retrying – fall through to the cache.
-    const networkResponse = await fetchWithTimeout(request, NETWORK_TIMEOUT_MS);
-    const bufferedNetwork = await bufferValidDocumentResponse(networkResponse);
-
-    if (!networkResponse) {
-        console.warn("SW: network fetch timed out or failed – falling back to cache");
-    } else if (bufferedNetwork) {
-        await cache.put(DOCUMENT_CACHE_KEY, bufferedNetwork.clone());
-        return bufferedNetwork;
-    } else {
-        await logInvalidDocumentResponse(
-            "SW: invalid/empty network response – retrying",
-            networkResponse,
-        );
-
-        const retryResponse = await fetchWithTimeout(request, NETWORK_TIMEOUT_MS);
-        const bufferedRetry = await bufferValidDocumentResponse(retryResponse);
-
-        if (!retryResponse) {
-            console.warn("SW: retry timed out or failed – falling back to cache");
-        } else if (bufferedRetry) {
-            await cache.put(DOCUMENT_CACHE_KEY, bufferedRetry.clone());
-            return bufferedRetry;
-        } else {
-            await logInvalidDocumentResponse(
-                "SW: invalid/empty network response on retry – falling back to cache",
-                retryResponse,
-            );
-        }
-    }
-
-    // Network failed or kept returning an invalid response – serve the cached document.
-    const cached = await getCachedDocument();
-    if (cached) {
-        console.warn("SW: serving cached document after invalid/failed network response");
-        return cached;
-    }
-
-    // Nothing valid anywhere – return a self-reloading placeholder so the user
-    // is not left on a blank white screen.
-    console.error(
-        "SW: no valid document available from network or cache – serving reload fallback",
-    );
-    return makeReloadFallbackResponse();
 }
 
 // Drop what earlier dev builds cached, along with Workbox's expiration bookkeeping for it
@@ -311,11 +135,8 @@ async function handlePushNotification(event: PushEvent): Promise<void> {
     }
 
     const { t, v }: TimestampedNotification = JSON.parse(event.data.text());
-    const [timestamp, value] = [t, v];
 
-    const bytes = toUint8Array(value);
-
-    const webPushNotification = decodeWebPushNotification(bytes, timestamp);
+    const webPushNotification = decodeWebPushNotification(toUint8Array(v), BigInt(t));
     if (webPushNotification === undefined) {
         return;
     }
@@ -530,14 +351,7 @@ function buildNotification(n: Notification): [string, NotificationOptions] {
 
     const path = notificationPath(n);
 
-    let tag: string | undefined = undefined;
-    if (isMessageNotification(n)) {
-        if (icon === undefined && n.messageType === "File") {
-            icon = FILE_ICON;
-        }
-    } else {
-        tag = path;
-    }
+    const tag = isMessageNotification(n) ? undefined : path;
 
     const notificationBody = {
         body,
@@ -553,35 +367,6 @@ function buildNotification(n: Notification): [string, NotificationOptions] {
     };
 
     return [title, notificationBody];
-}
-
-function messageText(
-    messageText: string | undefined,
-    messageType: string,
-    cryptoTransfer: CryptoTransferDetails | undefined,
-): string {
-    if (messageText !== undefined && messageText.length > 0) {
-        return messageText.replace(/@(?:CustomEmoji|CE)\(([^)]+)\)/g, (_, p1) => {
-            return `:${p1}:`;
-        });
-    }
-
-    if (cryptoTransfer !== undefined) {
-        return `Sent ${Number(cryptoTransfer.amount) / Math.pow(10, 8)} ${cryptoTransfer.symbol}`;
-    }
-
-    return defaultMessage(messageType);
-}
-
-function defaultMessage(messageType: string): string {
-    const messageTypeLower = messageType.toLowerCase();
-    switch (messageTypeLower) {
-        case "poll":
-            return "Created a poll";
-        default: {
-            return `${toTitleCase(messageType.replace("_", " "))} message`;
-        }
-    }
 }
 
 function notificationPath(n: Notification): string {
@@ -685,6 +470,6 @@ function delay(ms: number): Promise<void> {
 }
 
 type TimestampedNotification = {
-    t: bigint; // timestamp
+    t: number; // timestamp
     v: string; // value
 };
