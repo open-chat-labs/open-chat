@@ -1,6 +1,7 @@
 <!-- A chart of token prices which the reader can explore: hovering over it, pressing and dragging
      along it, or with the arrow keys, shows the prices at that time (logic/priceChart). One token's
      line is coloured by whether its price rose, several tokens' by PRICE_CHART_COLOURS.
+     Drawn with the library's tokens, for both new trees.
      TODO(design): no price chart in the design (#11006) -->
 <script lang="ts">
     import {
@@ -154,6 +155,7 @@
         /* a horizontal drag reads the chart, a vertical one still scrolls the page */
         touch-action: pan-y;
         cursor: crosshair;
+        -webkit-user-select: none;
         user-select: none;
         outline-offset: 2px;
     }

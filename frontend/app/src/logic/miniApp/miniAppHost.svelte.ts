@@ -12,6 +12,7 @@
 // it waits for them (`revealed`).
 
 import type {
+    ExternalBot,
     MiniAppContent,
     MiniAppGame,
     MiniAppGameListener,
@@ -21,7 +22,7 @@ import type {
     ResourceKey,
 } from "@client";
 import { i18nKey } from "@src/i18n/i18n";
-import { miniAppMessage, type MiniAppHostMessage } from "@src/utils/miniApp";
+import { miniAppMessage, miniAppUrl, type MiniAppHostMessage } from "@src/utils/miniApp";
 
 // The bot's app shown in a game's card
 export type HostedMiniApp = {
@@ -32,6 +33,19 @@ export type HostedMiniApp = {
     // it changes (`setContent`).
     content: MiniAppContent;
 };
+
+// The app a game's card frames. None until its bot is known, for a bot whose endpoint can't be
+// framed, or in a direct chat, which has no games: the card is then only its words.
+export function hostedMiniApp(
+    bot: Pick<ExternalBot, "name" | "endpoint"> | undefined,
+    game: MiniAppGame | undefined,
+    content: MiniAppContent,
+    ownOrigin: string,
+): HostedMiniApp | undefined {
+    if (bot === undefined || game === undefined) return undefined;
+    const url = miniAppUrl(bot.endpoint, ownOrigin);
+    return url === undefined ? undefined : { url, botName: bot.name, game, content };
+}
 
 export type MiniAppFrameStatus =
     // until the service says how the user has it open

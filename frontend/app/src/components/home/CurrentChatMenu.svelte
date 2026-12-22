@@ -22,6 +22,7 @@
         setRightPanelHistory,
         type VideoCallType,
     } from "@client";
+    import { makeProposalTo } from "@src/logic/proposal/makeProposalOffer";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import AccountMultiple from "svelte-material-icons/AccountMultiple.svelte";
@@ -93,15 +94,7 @@
             ? selectedChatSummary.them.userId
             : undefined,
     );
-    let governanceCanisterId = $derived(
-        selectedChatSummary.kind !== "direct_chat" &&
-            selectedChatSummary.subtype?.kind === "governance_proposals"
-            ? selectedChatSummary.subtype.governanceCanisterId
-            : undefined,
-    );
-    let canMakeProposals = $derived(
-        client.tryGetNervousSystem(governanceCanisterId)?.submittingProposalsEnabled ?? false,
-    );
+    let canMakeProposals = $derived(makeProposalTo(client, selectedChatSummary) !== undefined);
     let userId = $derived(
         selectedChatSummary.kind === "direct_chat" ? selectedChatSummary.them.userId : "",
     );

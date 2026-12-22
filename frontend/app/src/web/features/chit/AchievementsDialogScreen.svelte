@@ -7,6 +7,8 @@
         achievementList,
         achievements,
         achievementsStore,
+        currentUserIdStore,
+        currentUserStore,
         type ExternalAchievement,
         type OpenChat,
     } from "@client";
@@ -45,6 +47,8 @@
                 external?.at ?? Date.now(),
             ),
             (id) => $_(`learnToEarn.${id}`),
+            { userId: $currentUserIdStore, username: $currentUserStore.username },
+            (id) => client.achievementLogo(id),
         ),
     );
 </script>

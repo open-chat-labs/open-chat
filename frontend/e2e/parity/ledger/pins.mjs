@@ -31,9 +31,9 @@ export const rows = [
         id: "pin-list",
         capability: "Open the chat's pinned messages",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:338",
+            "components/home/CurrentChatMenu.svelte:331",
             "components/home/RightPanel.svelte:299",
-            "components_mobile/home/CurrentChatMenu.svelte:178",
+            "components_mobile/home/CurrentChatMenu.svelte:168",
             "components_mobile/home/SlidingModals.svelte:867",
         ],
         desktop: PIN,
@@ -61,7 +61,7 @@ export const rows = [
     {
         id: "pin-unread",
         capability: "New pins marked on the header's pin icon until they're seen",
-        legacy: ["components/home/CurrentChatMenu.svelte:341"],
+        legacy: ["components/home/CurrentChatMenu.svelte:334"],
         desktop: {
             untested:
                 "built: web/features/conversation/ConversationScreen.svelte (unreadPinned dot)",
@@ -84,7 +84,7 @@ export const rows = [
         legacy: [
             "components/home/CurrentChatMessages.svelte:312",
             "components/home/TimeAndTicks.svelte:91",
-            "components_mobile/home/ChatMessage.svelte:111",
+            "components_mobile/home/ChatMessage.svelte:112",
             "components_mobile/home/message/MessageMetadata.svelte:133",
         ],
         desktop: { missing: "#11240" },

@@ -189,11 +189,14 @@
     {/if}
 
     {#snippet failed(_error, reset)}
-        <!-- anything in the app can land here, so not the preset's "Couldn't load messages" -->
+        <!-- anything in the app can land here, so not the preset's "Couldn't load messages". Reload
+             is for a crash that Try again only runs into again (#11218) -->
         <EmptyState
             preset="error"
             title="ui.emptyState.crashTitle"
             body="ui.emptyState.crashBody"
-            actionHandler={reset} />
+            actionHandler={reset}
+            secondaryLabel={$_("layoutSwitch.reload")}
+            secondaryHandler={() => startAgain(client)} />
     {/snippet}
 </svelte:boundary>

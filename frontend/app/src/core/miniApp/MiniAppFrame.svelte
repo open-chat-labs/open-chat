@@ -1,5 +1,5 @@
-<!-- A game's app in its card (MiniAppCard), the old frame ported plainly on library parts: the app
-     itself while the user may open the game, its artwork otherwise, and full screen. The wiring is
+<!-- A game's app in its card (each new tree's MiniAppCard), the old frame ported plainly on library
+     parts: the app itself while the user may open the game, its artwork otherwise, and full screen. The wiring is
      logic/miniApp's (MiniAppHost, MiniAppFullScreen), as in the old trees.
      TODO(design): no MiniApp card in the design; the old frame's layout. -->
 <script lang="ts">
@@ -261,6 +261,9 @@ app (MiniAppFullScreen) -->
             width: 100vw;
             height: 100dvh;
             border-radius: 0;
+            // clear of a phone's status and navigation bars
+            box-sizing: border-box;
+            padding: var(--safe-top, 0px) 0 var(--safe-bottom, 0px);
             // so a scroll over it doesn't scroll the chat behind it
             overscroll-behavior: contain;
         }
@@ -402,16 +405,21 @@ app (MiniAppFullScreen) -->
     }
 
     // over the app, out of its way in a corner, and out of sight until the pointer's over the frame
+    // where there is one
     .corner {
         top: var(--space-8);
         right: var(--space-8);
         padding: var(--space-6);
         border: none;
         cursor: pointer;
-        opacity: 0;
+        opacity: 0.7;
 
-        .frame:hover & {
-            opacity: 0.7;
+        @media (hover: hover) {
+            opacity: 0;
+
+            .frame:hover & {
+                opacity: 0.7;
+            }
         }
 
         &:hover,

@@ -27,6 +27,7 @@
     import type { Prize, PrizeGateKind } from "@openchat/ui/src/lib/types";
     import { BuilderBalances } from "@src/logic/builders/builderBalances.svelte";
     import { PrizeForm } from "@src/logic/prize/prizeForm.svelte";
+    import { offeredTokens } from "@src/logic/wallet/disabledTokens";
     import { toastStore } from "@src/stores/toast";
     import { navigate } from "@src/utils/navigation";
     import { getContext, onMount, untrack } from "svelte";
@@ -72,7 +73,10 @@
     // the tokens held (an edited prize's too, to keep it)
     const tokens = $derived(
         prizeTokens(
-            balances.held($walletTokensSorted, editedLedger),
+            balances.held(
+                offeredTokens($walletTokensSorted, [editedLedger]),
+                editedLedger,
+            ),
             $exchangeRatesLookupStore,
             first,
         ),

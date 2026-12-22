@@ -31,6 +31,7 @@
     import type { Transfer } from "@openchat/ui/src/lib/types";
     import { BuilderBalances } from "@src/logic/builders/builderBalances.svelte";
     import { CryptoTransferForm } from "@src/logic/cryptoTransfer/cryptoTransferForm.svelte";
+    import { offeredTokens } from "@src/logic/wallet/disabledTokens";
     import { toastStore } from "@src/stores/toast";
     import { navigate } from "@src/utils/navigation";
     import { getContext, onMount, untrack } from "svelte";
@@ -71,7 +72,10 @@
     // the tokens held (an edited transfer's too, to keep it)
     const tokens = $derived(
         builderTokens(
-            balances.held($walletTokensSorted, editedLedger),
+            balances.held(
+                offeredTokens($walletTokensSorted, [editedLedger]),
+                editedLedger,
+            ),
             $exchangeRatesLookupStore,
             first,
         ),

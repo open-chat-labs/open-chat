@@ -19,6 +19,7 @@
   import Field from '../../lib/components/Field.svelte';
   import GroupStats from './GroupStats.svelte';
   import IconButton from '../../lib/components/IconButton.svelte';
+  import Badge from '../../lib/components/Badge.svelte';
   import MemberRow from '../../lib/components/MemberRow.svelte';
   import { keepSame } from '../../lib/keepSame';
   import { PAGE, pageEnd } from '../../lib/pageEnd';
@@ -254,6 +255,8 @@
     /** CSS background when neither coverKey nor coverUrl is set. */
     cover?: string;
     avatar?: string;
+    /** Verified: the verified check after the title. */
+    verified?: boolean;
     isPublic?: boolean;
     /** Settings the host knows; anything left out is left out of the settings dialog's starting values too. */
     visibleHistory?: boolean;
@@ -396,6 +399,7 @@
     coverUrl,
     cover,
     avatar = '',
+    verified = false,
     isPublic = false,
     visibleHistory,
     disappearOn,
@@ -1120,6 +1124,7 @@
         <div class="names">
           <div class="title-line">
             <span class="title">{#if loading}<span class="oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="160px" /></span>{:else}{scope === 'channel' ? '#' : ''}{title}{/if}</span>
+            {#if verified && !loading}<Badge variant="verified" label="ui.exploreCommunities.verified" />{/if}
             {#if !quick && isFavourite}
               <span class="fav-heart" title={t('ui.groupPanel.inFavourites')}></span>
             {/if}

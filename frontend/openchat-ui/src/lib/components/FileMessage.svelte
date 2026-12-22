@@ -3,6 +3,7 @@
      By hand (2026-12-03, #10803): the stamp is MessageStamp: "Edited · " for an `edited` caption, your own's `status` tick
      (it had always been the double tick) and a revealed deleted message's bin (`revealed`, `deletedBy`, `deletedAt`). -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { useT } from '../i18n';
   import MessageStamp, { type MessageStatus } from './MessageStamp.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
@@ -23,6 +24,8 @@
     size?: string;
     side?: 'received' | 'sent';
     caption?: string;
+    /** The caption as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body`. */
+    captionBody?: Snippet;
     time: string;
     /** Your own's tick (MessageStamp); sent messages default to delivered. None while uploading or failed. */
     status?: MessageStatus | null;
@@ -55,6 +58,7 @@
     size = '',
     side = 'received',
     caption = '',
+    captionBody,
     time,
     status,
     edited = false,
@@ -117,7 +121,7 @@
       {/if}
     </div>
     {#if caption}
-      <p class="caption">{caption}<span class="stamp spacer" aria-hidden="true"><MessageStamp {time} sent={ticked} {status} {edited} {revealed} live={false} /></span><span class="stamp corner"><MessageStamp {time} sent={ticked} {status} {edited} {revealed} {deletedBy} {deletedAt} /></span></p>
+      <div class="caption" class:body={!!captionBody}>{#if captionBody}{@render captionBody()}{:else}{caption}{/if}<span class="stamp spacer" aria-hidden="true"><MessageStamp {time} sent={ticked} {status} {edited} {revealed} live={false} /></span><span class="stamp corner"><MessageStamp {time} sent={ticked} {status} {edited} {revealed} {deletedBy} {deletedAt} /></span></div>
     {:else}
       <div class="foot">{#if uploading}{t('ui.fileMessage.sending')}{:else}<MessageStamp {time} sent={ticked} {status} {edited} {revealed} {deletedBy} {deletedAt} />{/if}</div>
     {/if}
@@ -269,6 +273,7 @@
   }
 
   .caption {
+    @include caption-body;
     position: relative;
     margin: 0;
     padding: 10px 10px 8px;

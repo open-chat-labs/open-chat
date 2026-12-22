@@ -44,6 +44,20 @@ describe("the group panel adapter", () => {
         expect(panelHeader(summary, "", undefined).memberTotal).toBe(12_345);
     });
 
+    // #11235: groups weren't agreed, so only a community's page has the check
+    test("invariant: a verified community is marked, and a verified group isn't", () => {
+        const marked = (kind: "community" | "group_chat") =>
+            panelHeader(
+                { kind, verified: true, membership: { role: ROLE_MEMBER } } as
+                    | MultiUserChat
+                    | CommunitySummary,
+                "",
+                undefined,
+            ).verified;
+        expect(marked("community")).toBe(true);
+        expect(marked("group_chat")).toBe(false);
+    });
+
     // 4a invariant 2: a member's row offers the roles memberActions allows, and nothing more
     test("a member's row carries exactly the actions it was given", () => {
         const member = { userId: "u", username: "alice", role: ROLE_MEMBER } as FullMember;

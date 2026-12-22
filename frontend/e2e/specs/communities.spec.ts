@@ -6,6 +6,7 @@ import {
 } from "../fixtures/communities";
 import { expectMessage, sendText } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
+import { followLink } from "../fixtures/routes";
 import { freshUsername, signUp, type User } from "../fixtures/users";
 
 // Communities and Explore (#10550 phase 3). Making a community needs a Diamond member: specs about
@@ -184,6 +185,71 @@ test("someone invited to a private community with no channel to open can join it
         0,
     );
 });
+
+// #11215, #11235: the backend refuses the owner this channel's messages, so its row only deletes it
+test("a community's owner sees a private channel they aren't in and can delete it, and a member doesn't see it", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { a, b } = pair;
+    const name = unique("private channels");
+    const communityId = await createCommunity(owner, name, { membersMakePrivateChannels: true });
+    await joinCommunity(b, communityId, name);
+    const hidden = `vault-${Date.now().toString(36)}`;
+    await createChannel(b, communityId, hidden, { public: false });
+    // one a member can see, to know the channels they aren't in have loaded
+    const open = `lobby-${Date.now().toString(36)}`;
+    await createChannel(owner, communityId, open);
+    // a private channel's row is named "Private #vault…", so not from the start
+    const row = ({ page }: User, channel: string) =>
+        page.getByRole("button", { name: new RegExp(`#${channel}\\b`) });
+
+    await joinCommunity(a, communityId, name);
+    await a.page.goto(`/community/${communityId}`);
+    await expect(row(a, open).first()).toBeVisible();
+    await expect(row(a, hidden)).toHaveCount(0);
+
+    const { page } = owner;
+    await page.goto(`/community/${communityId}`);
+    if (owner.tree === "desktop") {
+        await expect(page).toHaveURL(/\/channel\/\d+/);
+        await row(owner, hidden).click({ button: "right" });
+    } else {
+        await row(owner, hidden).click();
+    }
+    await page.getByRole("menuitem", { name: "Delete channel", exact: true }).click();
+    await page.getByPlaceholder(hidden).fill(hidden);
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(row(owner, hidden)).toHaveCount(0);
+
+    // the server's: a phone sends the delete once its Undo has gone
+    await expect(async () => {
+        await b.page.goto(`/community/${communityId}`);
+        await expect(row(b, open).first()).toBeVisible({ timeout: 10_000 });
+        await expect(row(b, hidden)).toHaveCount(0, { timeout: 1_000 });
+    }).toPass({ timeout: 60_000 });
+});
+
+// #11215: Create was only in the switcher, on the page of a community they're in
+test(
+    "someone in no community can create one from Explore",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const { page } = await users.signedIn("owner", { diamond: true });
+        const name = unique("first of all");
+        await page.goto("/communities");
+        await page.getByRole("button", { name: "Create community", exact: true }).click();
+        await page.getByPlaceholder("Community name").fill(name);
+        await page.getByRole("button", { name: "Next" }).click();
+        await page.getByRole("button", { name: "Next" }).click();
+        await page.getByRole("button", { name: "Next" }).click();
+        // the wizard's, over Explore's
+        await page.getByRole("button", { name: "Create community", exact: true }).last().click();
+        // making a community installs its canister, which a busy replica takes its time over
+        await expect(page).toHaveURL(/\/community\/[^/]+/, { timeout: 90_000 });
+    },
+);
 
 // #11088: the app looks the community up as the guest first, and again as the account they make
 test(
@@ -429,12 +495,42 @@ test("a channel with external content shows that page in place of its messages",
     const frame = owner.page.locator('iframe[aria-label="External Content"]');
     await expect(frame).toHaveAttribute("src", url);
     await expect(frame).toHaveAttribute("sandbox", /allow-scripts/);
-    // where the content comes from, in its chat list row
+    // where the content comes from: over the frame on a phone (#11248), and in its chat list row
+    if (owner.tree === "mobile") {
+        await expect(frame.locator("..").getByText("example.com", { exact: true })).toBeVisible();
+    }
     await expect(owner.page.getByText("example.com", { exact: true }).first()).toBeVisible();
     // nothing can be posted to it
     await expect(
         owner.page.getByText("This content is external to OpenChat").first(),
     ).toBeVisible();
+});
+
+// #11236, #11248: Favourites mixes communities' channels, so two called "general" look the same
+// without their community
+test("a channel in Favourites names its community, on its row and in its header", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { page } = owner;
+    const name = unique("town hall");
+    const communityId = await createCommunity(owner, name);
+    const channel = `square-${Date.now().toString(36)}`;
+    const channelId = await createChannel(owner, communityId, channel);
+    const favourite = await page.evaluate(
+        ({ communityId, channelId }) =>
+            window.__ocTest!.client.addToFavourites({ kind: "channel", communityId, channelId }),
+        { communityId, channelId },
+    );
+    expect(favourite).toBe(true);
+
+    // from inside the app, which has it as a favourite already
+    await followLink(owner, "/favourite");
+    const row = page.getByRole("button", { name: new RegExp(`^${name}\\s*›\\s*#${channel}`) });
+    await expect(row).toBeVisible({ timeout: 60_000 });
+    await row.click();
+    await expect(page).toHaveURL(new RegExp(`/favourite/community/${communityId}/channel/`));
+    await expect(page.getByText(`${name} · Public`)).toBeVisible();
 });
 
 // #11094 invariant 1: Manage opened before the rules load doesn't offer them to edit, and once they

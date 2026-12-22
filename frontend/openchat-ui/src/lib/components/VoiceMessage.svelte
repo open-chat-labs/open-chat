@@ -7,6 +7,7 @@
      message's bin with `deletedBy` / `deletedAt`); `upload`: { state: 'uploading', progress } → a ring with cancel
      (onCancel) in the play button's place; { state: 'failed' } → retry (onRetry) there and a red line under it. -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { useT } from '../i18n';
   import MessageStamp, { type MessageStatus } from './MessageStamp.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
@@ -36,6 +37,8 @@
     lastInGroup?: boolean;
     time: string;
     caption?: string;
+    /** The caption as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body`. */
+    captionBody?: Snippet;
     /** Its caption edited: "Edited · " before the time. */
     edited?: boolean;
     /** Your own's tick (MessageStamp); sent messages default to delivered. None while uploading or failed. */
@@ -59,7 +62,7 @@
     onCancel?: () => void;
   }
 
-  let { progress = 0, levels, elapsed, total, speed = '1x', side = 'received', mirror = false, quoteName = '', quoteText = '', onQuote, lastInGroup = true, time, caption = '', edited = false, status, revealed = false, deletedBy = '', deletedAt = '', upload = null, failedText = 'ui.voiceMessage.failed', cornerBottomLeft = null, playing = false, onPlay, onPause, onSpeedChange, onSeek, onRetry, onCancel }: Props = $props();
+  let { progress = 0, levels, elapsed, total, speed = '1x', side = 'received', mirror = false, quoteName = '', quoteText = '', onQuote, lastInGroup = true, time, caption = '', captionBody, edited = false, status, revealed = false, deletedBy = '', deletedAt = '', upload = null, failedText = 'ui.voiceMessage.failed', cornerBottomLeft = null, playing = false, onPlay, onPause, onSpeedChange, onSeek, onRetry, onCancel }: Props = $props();
   const t = useT();
 
   // play state, seeking and speed changes stick locally until the parent sends new values
@@ -136,7 +139,7 @@
       {#if !caption}<span class="time">{@render stamp(true)}</span>{/if}
     </div>
     {#if caption}
-      <p class="caption">{caption}<span class="time spacer" aria-hidden="true">{@render stamp(false)}</span><span class="time corner">{@render stamp(true)}</span></p>
+      <div class="caption" class:body={!!captionBody}>{#if captionBody}{@render captionBody()}{:else}{caption}{/if}<span class="time spacer" aria-hidden="true">{@render stamp(false)}</span><span class="time corner">{@render stamp(true)}</span></div>
     {/if}
   </div>
   {#if failed}<span class="failed-line"><span class="failed-icon"></span>{t(failedText)}</span>{/if}
@@ -357,6 +360,7 @@
   }
 
   .caption {
+    @include caption-body;
     position: relative;
     margin: 0;
     font: var(--weight-regular) var(--text-base) / 1.45 var(--font-sans);
