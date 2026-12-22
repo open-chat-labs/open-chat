@@ -4,6 +4,7 @@ import {
     type CommunitySummary,
     type EnhancedAccessGate,
     type EnhancedTokenDetails,
+    type NervousSystemDetails,
 } from "@client";
 import { describe, expect, test } from "vitest";
 import { channelsNote, requirementCard } from "./communityPreview.adapter";
@@ -46,7 +47,13 @@ describe("a community's preview (#10375)", () => {
             7n * 24n * 60n * 60n * 1000n,
         );
         // a Diamond member holding enough: the gate's met but for the payment
-        const card = requirementCard(gate, (g) => g.kind !== "payment_gate", tokens, false);
+        const card = requirementCard(
+            gate,
+            (g) => g.kind !== "payment_gate",
+            tokens,
+            new Map(),
+            false,
+        );
         expect(card.rows.map((r) => [r.state, r.status.key])).toEqual([
             ["met", "native.community.preview.met"],
             ["met", "native.community.preview.met"],
@@ -58,7 +65,27 @@ describe("a community's preview (#10375)", () => {
         ]);
 
         // all of it met, it still lists them
-        expect(requirementCard(gate, () => true, tokens, false).rows).toHaveLength(3);
+        expect(requirementCard(gate, () => true, tokens, new Map(), false).rows).toHaveLength(3);
+    });
+
+    // #11205: nobody confirms anything on the card, so it doesn't speak for the reader
+    test("a neuron requirement says what the gate asks for, not the words the sheet has confirmed", () => {
+        const nervousSystems = new Map([
+            [
+                "gov",
+                {
+                    token: { name: "OpenChat", symbol: "CHAT", decimals: 8 },
+                } as NervousSystemDetails,
+            ],
+        ]);
+        const gate = community({
+            kind: "neuron_gate",
+            governanceCanister: "gov",
+            minStakeE8s: 20_00000000,
+        });
+        const [row] = requirementCard(gate, () => false, tokens, nervousSystems, false).rows;
+        expect(row.label.key).toBe("access.tokenNeuronHolder");
+        expect(row.details.map((d) => d.key)).toEqual(["native.groupSettings.gates.stakeEntry"]);
     });
 });
 

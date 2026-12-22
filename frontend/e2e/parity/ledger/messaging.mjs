@@ -321,14 +321,13 @@ export const rows = [
     {
         id: "msg-caption-format",
         capability:
-            "A caption on a photo, video, GIF, file, voice message, transfer or prize shows its markdown, links and mentions",
+            "A caption on a photo, video, GIF, file, voice message, transfer, prize or swap offer shows its markdown, links and mentions",
         legacy: [
             "components/home/ContentCaption.svelte:15",
             "components_mobile/home/ContentCaption.svelte:16",
             "components_mobile/home/MessageRenderer.svelte:57",
         ],
-        desktop: "a photo's caption shows its links",
-        mobile: { missing: "#11208" },
+        ...both("a photo's caption shows its links, in the chat and full screen"),
     },
     {
         id: "msg-role-mark",
@@ -480,11 +479,7 @@ export const rows = [
             "components_mobile/home/Home.svelte:179",
             "components_mobile/home/TokenPriceCard.svelte:69",
         ],
-        desktop: {
-            untested:
-                "built: web/features/app/DialogHost.svelte (cashtag-clicked opens cashtag/TokenDialogScreen.svelte)",
-        },
-        mobile: { missing: "#11208" },
+        ...both("a cashtag opens the token's price card"),
     },
     {
         id: "msg-call-no-end",
@@ -494,8 +489,7 @@ export const rows = [
             "components/home/VideoCallContent.svelte",
             "components_mobile/home/VideoCallContent.svelte:56",
         ],
-        desktop: { untested: "built: logic/conversation/callItem.ts (timelineCallState)" },
-        mobile: { missing: "#11208" },
+        ...both({ untested: "built: logic/conversation/callItem.ts (timelineCallState)" }),
     },
     {
         id: "msg-price-chart",
@@ -754,8 +748,8 @@ export const rows = [
             "components/home/MessageEntry.svelte:239",
             "components_mobile/home/MessageEntry.svelte:454",
         ],
-        desktop: { missing: "#11232" },
-        mobile: { missing: "#11210" },
+        desktop: { untested: "built: logic/composer/composer.ts sendComposed" },
+        mobile: { untested: "built: logic/composer/composer.ts sendComposed" },
     },
     {
         id: "msg-snow",
@@ -814,8 +808,8 @@ export const rows = [
             "components/home/ReplyingTo.svelte:37",
             "components_mobile/home/ReplyingTo.svelte:36",
         ],
-        desktop: { missing: "#11232" },
-        mobile: { missing: "#11208" },
+        desktop: { untested: "built: logic/composer/composerProps.ts composerContext" },
+        mobile: { untested: "built: logic/composer/composerProps.ts composerContext" },
     },
     {
         id: "msg-links-note",

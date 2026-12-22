@@ -8,13 +8,15 @@
      unmet starts the requirements again, with the one it named not met (`refusal`) until "Check again" or Diamond.
      Closing drops the join.
      "Get Diamond" hands over to the Diamond dialog, whose back arrow hands back to this one, the evaluation as it
-     was and the Diamond row re-evaluated. For a join that asks for lifetime Diamond it offers the lifetime plan only. -->
+     was and the Diamond row re-evaluated. For a join that asks for lifetime Diamond it offers the lifetime plan only;
+     in an "any" gate that also takes any Diamond, the row pressed decides. -->
 <script lang="ts">
     import {
         currentUserIdStore,
         enhancedCryptoLookup,
         isDiamondStore,
         isLifetimeDiamondStore,
+        nervousSystemLookup,
         PAYMENT_GATE_OWNER_PERCENT,
         i18nKey,
         type OpenChat,
@@ -65,6 +67,7 @@
             evaluation.gate,
             evaluation.leaves,
             $enhancedCryptoLookup,
+            $nervousSystemLookup,
             text,
             evaluation.shortfalls,
         );
@@ -150,15 +153,15 @@
         return refreshed;
     }
 
-    // Diamond in this dialog's place; its back arrow hands back to this evaluation. A join that
-    // asks for lifetime Diamond offers that plan only (#11226)
-    function getDiamond() {
+    // Diamond in this dialog's place, for the requirement `row`; its back arrow hands back to this
+    // evaluation. Where that takes lifetime Diamond, it offers that plan only (#11226, #11264)
+    function getDiamond(row: { id?: string }) {
         dialogs.handOff(
             dialog,
             {
                 kind: "join_diamond",
                 back: { ...dialog, evaluation },
-                lifetimeOnly: evaluation.lifetimeDiamondNeeded,
+                lifetimeOnly: evaluation.lifetimeDiamondNeeded(Number(row.id)),
             },
             "scrim",
         );

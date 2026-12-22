@@ -52,6 +52,12 @@
         "gate": "Puerta de acceso",
         "gateCheckFailed": "Puerta de acceso no cumplida",
         "refusedRequirement": "No se cumplía cuando intentaste unirte",
+        "confirmNeuron": {
+            "any": "Tengo una neurona en {name}.",
+            "stake": "Tengo una neurona en {name} con al menos {amount} {symbol} en stake.",
+            "delay": "Tengo una neurona en {name} con un retraso de disolución de {count, plural, one {# día} other {# días}} o más.",
+            "stakeAndDelay": "Tengo una neurona en {name} con al menos {amount} {symbol} en stake y un retraso de disolución de {count, plural, one {# día} other {# días}} o más."
+        },
         "gateInvalid": "La puerta de acceso no es válida",
         "chitInvalid": "El mínimo de CHIT debe ser un número entero mayor que 0",
         "priceInvalid": "Introduce un precio mayor que 0",
@@ -2619,6 +2625,7 @@
                 "badgeSub": "Junto a tu nombre en todas partes",
                 "communitiesSub": "Crea tus propias comunidades",
                 "gatedSub": "Elige quién puede unirse a tus grupos",
+                "translateSub": "A tu idioma, en cualquier chat",
                 "inviteLink": "Tu enlace de invitación",
                 "inviteNote": "Cuando alguien que se unió con tu enlace se hace Diamond, ganas CHIT.",
                 "shareLink": "Compartir enlace de invitación",
@@ -4871,6 +4878,7 @@
         "speakerOff": "Altavoz desactivado",
         "toggleShare": "Alternar compartir escritorio",
         "viewers": "Espectadores ({count})",
+        "noIosBroadcast": "Todavía no puedes iniciar una transmisión desde la app de iPhone.",
         "unsupported": "Las llamadas no funcionan en este navegador."
     },
     "viewer": "espectador",

@@ -325,11 +325,7 @@ export const rows = [
         id: "perm-public-everyone",
         capability: "A new public group starts with @everyone kept to admins",
         legacy: ["components/home/GroupPermissionsEditor.svelte:37"],
-        desktop: { missing: "#11235" },
-        mobile: {
-            difference: "the old mobile UI never had it",
-            decided: "nothing to carry over (triage, 2026-12-21)",
-        },
+        ...both("a group made in the app reaches the person invited to it"),
     },
     {
         id: "perm-public-calls",

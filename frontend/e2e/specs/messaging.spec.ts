@@ -174,7 +174,8 @@ test("a photo reaches the other person with its caption", async ({ pair }) => {
     await expect(messageRow(b, caption).getByRole("button", { name: /^Open image/ })).toBeVisible();
 });
 
-test("a photo's caption shows its links", { tag: "@desktop-only" }, async ({ pair }) => {
+// #11208 and #11302 invariant 1
+test("a photo's caption shows its links, in the chat and full screen", async ({ pair }) => {
     const { a, b, idA, idB } = pair;
     const caption = unique("read");
     const link = `https://example.com/${Date.now().toString(36)}`;
@@ -182,10 +183,26 @@ test("a photo's caption shows its links", { tag: "@desktop-only" }, async ({ pai
     await sendPhoto(a, `${caption} ${link}`);
 
     await openDirectChat(b, idA);
-    await expect(messageRow(b, caption).getByRole("link", { name: link })).toHaveAttribute(
-        "href",
-        link,
-    );
+    const row = messageRow(b, caption);
+    await expect(row.getByRole("link", { name: link })).toHaveAttribute("href", link);
+
+    await row.getByRole("button", { name: /^Open image/ }).click();
+    const viewer = b.page.getByRole("dialog", { name: /^Image from/ });
+    await expect(viewer.getByRole("link", { name: link })).toHaveAttribute("href", link);
+});
+
+// #11208: v3 mobile's cashtag did nothing
+test("a cashtag opens the token's price card", async ({ pair }) => {
+    const { a, idB } = pair;
+    const text = unique("holding");
+    await openDirectChat(a, idB);
+    await sendText(a, `${text} $ICP`);
+
+    await messageRow(a, text)
+        .getByRole("button", { name: /^\$ICP/ })
+        .click();
+
+    await expect(a.page.getByRole("dialog", { name: "Internet Computer" })).toBeVisible();
 });
 
 test("an emoji suggested for the name being typed goes in the message", async ({ pair }) => {
@@ -336,7 +353,7 @@ test("a chat whose messages disappear says after how long in its header", async 
     await expect(after).toHaveText("1 day", { timeout: 60_000 });
 });
 
-// #11244 invariants 1 and 2
+// #11244 invariants 1 and 2, #11295 invariant 1
 test("a disappearing message counts down, then leaves the open chat and closes its thread", async ({
     pair,
 }) => {
@@ -350,9 +367,25 @@ test("a disappearing message counts down, then leaves the open chat and closes i
     await expect(messageRow(b, text)).toContainText("1m left");
     await expect(messageRow(a, text)).toContainText("1m left");
 
+    // a pins it: desktop's list of pins is open as its time comes, a phone's strip is over the chat
+    await messageAction(a, text, "pin");
+    const pin = a.page.getByRole("button", {
+        name: a.tree === "desktop" ? "Go to message" : "All pinned messages",
+    });
+    if (a.tree === "desktop") {
+        await a.page
+            .getByRole("main")
+            .getByRole("button", { name: "Pinned messages", exact: true })
+            .click();
+    }
+    await expect(pin).toBeVisible();
+    // the chat is hidden while a phone's message menu closes: back, before waiting for it to go
+    await expect(messageRow(a, text)).toBeVisible();
+
     // b has its thread open as its time comes, a the chat; neither reloads
     await messageAction(b, text, "thread");
     await expect(messageRow(a, text)).toHaveCount(0, { timeout: 75_000 });
+    await expect(pin).toHaveCount(0);
     await expect(b.page.getByRole("textbox", { name: /^Reply to/ })).toHaveCount(0);
     await expect(messageRow(b, text)).toHaveCount(0);
 });

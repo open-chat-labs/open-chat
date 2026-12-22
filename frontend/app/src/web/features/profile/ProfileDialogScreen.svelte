@@ -113,6 +113,7 @@
         linkedAs,
         linkingPrincipal,
         newPasskeyForLinking,
+        sessionProvider,
         signInWithAuthClient,
         type LinkingIdentity,
         type LinkOutcome,
@@ -527,7 +528,7 @@
         let outcome: LinkOutcome | undefined;
         let linking: Promise<LinkOutcome> | undefined;
         let givenUp = false;
-        const current = linked.find((p) => p.isCurrentIdentity)?.provider;
+        const current = sessionProvider(linked, selectedAuthProviderStore.value);
         try {
             await signInAgain(
                 $_("identity.signIn_approver"),
@@ -540,7 +541,7 @@
                     linking = flow.link();
                     outcome = await linking;
                 },
-                current ?? selectedAuthProviderStore.value,
+                current,
             );
         } catch {
             // given up: quietly, unless the link had started by then; that goes on regardless, so
@@ -596,7 +597,7 @@
             emailToConfirm = undefined;
         };
         const flow = new RecoveryEmailLinking(client, settled, settled);
-        const current = linked.find((p) => p.isCurrentIdentity)?.provider;
+        const current = sessionProvider(linked, selectedAuthProviderStore.value);
         let confirming: Promise<boolean> | undefined;
         let asking: SigningInAgain | undefined;
         signal.addEventListener("abort", () => {
@@ -627,7 +628,7 @@
                             // not this session's sign-in: the user can try again
                             if (!confirmed && flow.stage.kind === "confirm") return flow.error;
                         },
-                        current ?? selectedAuthProviderStore.value,
+                        current,
                     );
                     asking = signingInAgain;
                     await signedIn;

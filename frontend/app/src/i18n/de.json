@@ -52,6 +52,12 @@
         "gate": "Zugangstor",
         "gateCheckFailed": "Zugangstor nicht erreicht",
         "refusedRequirement": "Beim Beitrittsversuch nicht erfüllt",
+        "confirmNeuron": {
+            "any": "Ich halte ein Neuron in {name}.",
+            "stake": "Ich halte ein Neuron in {name} mit mindestens {amount} {symbol} im Stake.",
+            "delay": "Ich halte ein Neuron in {name} mit einer Auflösungsverzögerung von mindestens {count, plural, one {# Tag} other {# Tagen}}.",
+            "stakeAndDelay": "Ich halte ein Neuron in {name} mit mindestens {amount} {symbol} im Stake und einer Auflösungsverzögerung von mindestens {count, plural, one {# Tag} other {# Tagen}}."
+        },
         "gateInvalid": "Das Zugangstor ist ungültig",
         "chitInvalid": "Das CHIT-Minimum muss eine ganze Zahl über 0 sein",
         "priceInvalid": "Gib einen Preis über 0 ein",
@@ -2619,6 +2625,7 @@
                 "badgeSub": "Überall neben deinem Namen",
                 "communitiesSub": "Gründe eigene Communitys",
                 "gatedSub": "Bestimme, wer deinen Gruppen beitreten kann",
+                "translateSub": "In deine Sprache, in jedem Chat",
                 "inviteLink": "Dein Einladungslink",
                 "inviteNote": "Wenn jemand, der über deinen Link beigetreten ist, Diamond wird, verdienst du CHIT.",
                 "shareLink": "Einladungslink teilen",
@@ -4871,6 +4878,7 @@
         "speakerOff": "Lautsprecher aus",
         "toggleShare": "Desktop-Freigabe umschalten",
         "viewers": "Zuschauer ({count})",
+        "noIosBroadcast": "Du kannst in der iPhone-App noch keine Übertragung starten.",
         "unsupported": "Anrufe funktionieren in diesem Browser nicht."
     },
     "viewer": "Zuschauer",

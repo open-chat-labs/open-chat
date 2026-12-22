@@ -34,15 +34,19 @@
         identityStateStore,
         lastSelectedCommunityIdStore,
         messageActivitySummaryStore,
+        messagesRead,
         OpenChat,
         pathContextStore,
         routeStore,
         selectedChatSummaryStore,
+        serverGroupChatsStore,
         sortedCommunitiesStore,
         identityLoadFailedStore,
         storageUnavailableStore,
         unreadCommunityChannelCountsStore,
-        unreadDirectAndGroupCountsStore,
+        unreadDirectCountsStore,
+        unreadGroupCountsStore,
+        unrestrictedChatsUnread,
         unrestrictedCommunities,
         unrestrictedCommunitiesUnread,
         chatIdentifierToString,
@@ -61,6 +65,7 @@
     import CallHost from "../features/call/CallHost.svelte";
     import AchievementToastHost from "../features/chit/AchievementToastHost.svelte";
     import FullScreenRingAlert from "../features/call/FullScreenRingAlert.svelte";
+    import TokenPriceSheet from "../features/cashtag/TokenPriceSheet.svelte";
     import AppShareSheet from "../features/share/AppShareSheet.svelte";
     import { screenModules, type ScreenContext } from "../features/app/screens";
     import { messagesIn, messagesShown } from "../features/conversation/messagesIn";
@@ -391,10 +396,19 @@
     });
 
     const user = $derived($allUsersStore.get($currentUserIdStore));
+    const chatsUnread = $derived.by(() => {
+        void $messagesRead;
+        return unrestrictedChatsUnread(
+            $unreadDirectCountsStore,
+            $unreadGroupCountsStore,
+            $serverGroupChatsStore,
+            (chats) => messagesRead.combinedUnreadCountForChats(chats),
+        );
+    });
     const tabs = $derived(
         tabBarTabs({
             labels,
-            chatsUnread: $unreadDirectAndGroupCountsStore.chats,
+            chatsUnread,
             communitiesUnread: unrestrictedCommunitiesUnread(
                 $sortedCommunitiesStore,
                 $unreadCommunityChannelCountsStore,
@@ -1041,6 +1055,8 @@
 
         <!-- a share from another app, for the chat the user picks -->
         <AppShareSheet {overlays} />
+        <!-- a cashtag tapped on any screen -->
+        <TokenPriceSheet {overlays} />
         <FullScreenRingAlert {overlays} />
         <!-- the client's PIN prompt, over whatever asked for it (N10b) -->
         <PinSheet {overlays} />
@@ -1093,9 +1109,9 @@
     <div class="outside">
         <EmptyState
             preset="no-results"
-            title="not_found"
-            body={window.location.pathname}
-            actionLabel="Chats"
+            title={$_("pageNotFound")}
+            body=" "
+            actionLabel={$_("native.tabs.chats")}
             actionHandler={() => navigate("/chats")}
         />
     </div>

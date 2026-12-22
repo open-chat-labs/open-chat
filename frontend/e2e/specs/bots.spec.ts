@@ -135,6 +135,8 @@ test("a bot's name on its message opens its profile, which only an owner can cha
             .last()
             .click();
         await expect(user.page.getByText("/echo", { exact: true }).last()).toBeVisible();
+        // whose it is, by name and not by user id
+        await expect(user.page.getByText(/created by @(?![a-z0-9]{5}-)\S+/).last()).toBeVisible();
     };
     await openProfile(a);
     await expect(change(a)).toBeVisible();
@@ -241,8 +243,12 @@ test("a bot's direct chat asks which permissions to give it, reviews them and re
     await goToDirectChat(a, bot);
     await permissions();
     const granted = mobile ? "false" : "true";
+    // with it off, /echo is said to stop working (#11213 invariant 1)
+    const stopping = a.page.getByText(/will stop working/);
+    if (!mobile) await expect(stopping).toBeVisible();
     await sendText.click();
     await expect(sendText).toHaveAttribute("aria-checked", granted);
+    if (mobile) await expect(stopping).toBeVisible();
     await install.click();
     await expect(sendText).toHaveCount(0);
 

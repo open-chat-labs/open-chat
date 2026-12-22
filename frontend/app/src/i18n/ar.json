@@ -52,6 +52,12 @@
         "gate": "بوابة الوصول",
         "gateCheckFailed": "لم يتم الوصول إلى بوابة الدخول",
         "refusedRequirement": "لم يُستوفَ عندما حاولت الانضمام",
+        "confirmNeuron": {
+            "any": "أملك خلية عصبية في {name}.",
+            "stake": "أملك خلية عصبية في {name} مع {amount} {symbol} مخزّنة على الأقل.",
+            "delay": "أملك خلية عصبية في {name} بتأخير حلّ لا يقل عن {count, plural, one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}.",
+            "stakeAndDelay": "أملك خلية عصبية في {name} مع {amount} {symbol} مخزّنة على الأقل وتأخير حلّ لا يقل عن {count, plural, one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}."
+        },
         "gateInvalid": "بوابة الدخول غير صالحة",
         "chitInvalid": "يجب أن يكون الحد الأدنى من CHIT عددًا صحيحًا أكبر من 0",
         "priceInvalid": "أدخل سعرًا أكبر من 0",
@@ -2619,6 +2625,7 @@
                 "badgeSub": "بجانب اسمك في كل مكان",
                 "communitiesSub": "أنشئ مجتمعاتك الخاصة",
                 "gatedSub": "اختر من يمكنه الانضمام إلى مجموعاتك",
+                "translateSub": "إلى لغتك، في أي محادثة",
                 "inviteLink": "رابط دعوتك",
                 "inviteNote": "عندما يشترك في Diamond شخص انضم عبر رابطك، تكسب CHIT.",
                 "shareLink": "مشاركة رابط الدعوة",
@@ -4871,6 +4878,7 @@
         "speakerOff": "مكبر الصوت مغلق",
         "toggleShare": "تبديل مشاركة سطح المكتب",
         "viewers": "المشاهدون ({count})",
+        "noIosBroadcast": "لا يمكنك بدء بث من تطبيق iPhone بعد.",
         "unsupported": "المكالمات لا تعمل في هذا المتصفح."
     },
     "viewer": "مشاهد",

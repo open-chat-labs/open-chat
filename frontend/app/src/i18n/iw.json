@@ -52,6 +52,12 @@
         "gate": "שער גישה",
         "gateCheckFailed": "שער הגישה לא נפגש",
         "refusedRequirement": "לא התקיים כשניסית להצטרף",
+        "confirmNeuron": {
+            "any": "יש לי נוירון ב-{name}.",
+            "stake": "יש לי נוירון ב-{name} עם לפחות {amount} {symbol} בסטייקינג.",
+            "delay": "יש לי נוירון ב-{name} עם עיכוב פירוק של {count, plural, one {יום אחד} two {יומיים} other {# ימים}} לפחות.",
+            "stakeAndDelay": "יש לי נוירון ב-{name} עם לפחות {amount} {symbol} בסטייקינג ועיכוב פירוק של {count, plural, one {יום אחד} two {יומיים} other {# ימים}} לפחות."
+        },
         "gateInvalid": "שער הגישה אינו חוקי",
         "chitInvalid": "מינימום ה-CHIT חייב להיות מספר שלם גדול מ-0",
         "priceInvalid": "הזינו מחיר גדול מ-0",
@@ -2619,6 +2625,7 @@
                 "badgeSub": "ליד השם שלך בכל מקום",
                 "communitiesSub": "פתיחת קהילות משלך",
                 "gatedSub": "בחירה מי יכול להצטרף לקבוצות שלך",
+                "translateSub": "לשפה שלך, בכל צ'אט",
                 "inviteLink": "קישור ההזמנה שלך",
                 "inviteNote": "כשמישהו שהצטרף דרך הקישור שלך עובר ל-Diamond, את/ה מרוויח/ה CHIT.",
                 "shareLink": "שיתוף קישור ההזמנה",
@@ -4871,6 +4878,7 @@
         "speakerOff": "רמקול כבוי",
         "toggleShare": "החלף את שיתוף שולחן העבודה",
         "viewers": "צופים ({count})",
+        "noIosBroadcast": "עדיין אי אפשר להתחיל שידור מאפליקציית iPhone.",
         "unsupported": "שיחות לא עובדות בדפדפן הזה."
     },
     "viewer": "צוֹפֶה",

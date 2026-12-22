@@ -632,7 +632,10 @@ export const rows = [
             untested:
                 "built: logic/conversation/messageRow.ts communityMemberName, web/features/conversation/MessageArea.svelte",
         },
-        mobile: { missing: "#11246" },
+        mobile: {
+            untested:
+                "built: logic/conversation/messageRow.ts communityMemberName, native/features/conversation/ConversationScreen.svelte",
+        },
     },
     {
         id: "community-referred-members",
@@ -682,10 +685,9 @@ export const rows = [
         capability:
             "A new community's channel names are checked as they're typed: 3 to 40 characters, no two the same whatever their case",
         legacy: ["components/home/communities/edit/ChooseChannels.svelte:20"],
-        desktop: { missing: "#11235" },
+        desktop: "a new community's channel names are checked as they're added, and it needs one",
         mobile: {
-            untested:
-                "built: native/features/communitySettings/newCommunity.adapter.ts (channelNameProblems)",
+            untested: "built: logic/communities/channelNames.ts (channelNameProblems)",
         },
     },
     {

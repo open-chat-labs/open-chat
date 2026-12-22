@@ -39,7 +39,12 @@
     import type { ScreenProps } from "../app/screens";
     import { manageRows } from "../details/details.adapter";
     import GeneralPage from "./GeneralPage.svelte";
-    import { holdNewGroup, newChannelCandidate, newChannelVisibility } from "./newGroupDraft";
+    import {
+        holdNewGroup,
+        newChannelCandidate,
+        newChannelVisibility,
+        newGroupCandidate,
+    } from "./newGroupDraft";
     import PeoplePicker from "./PeoplePicker.svelte";
     import {
         draftSavable,
@@ -79,7 +84,7 @@
               channelOf,
               visibility?.isPublic ?? false,
           )
-        : client.createCandidateGroup("group", false);
+        : newGroupCandidate(client.createCandidateGroup("group", false));
     editor.initialise(blank ?? client.createCandidateGroup("group", false));
     onMount(() => {
         if (blank === undefined) context.back?.();

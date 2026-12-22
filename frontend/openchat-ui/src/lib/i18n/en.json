@@ -783,7 +783,8 @@
         "lead": "Everyone who joins the community is added to these channels automatically. You can add private channels, and edit these, once the community exists.",
         "needsName": "Your channel needs a name.",
         "removeAll": "Remove all",
-        "title": "Public channels"
+        "title": "Public channels",
+        "tooShort": "That name is too short. Use at least {min} characters."
       },
       "clearAll": "Clear all",
       "colours": {

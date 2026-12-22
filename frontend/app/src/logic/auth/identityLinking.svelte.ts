@@ -67,6 +67,18 @@ export function confirmsAsSession(
 }
 
 /**
+ * The way to sign in this session used, which is the one to confirm linking with: that of the
+ * linked identity marked as this session's, else the one last used on this device. Not the last used
+ * first: signing up records a passkey (client.signUp), whichever way the session signed in.
+ */
+export function sessionProvider(
+    linked: LinkedAuthenticationPrincipal[],
+    lastUsed: AuthProvider | undefined,
+): AuthProvider | undefined {
+    return linked.find((p) => p.isCurrentIdentity)?.provider ?? lastUsed;
+}
+
+/**
  * The account's linked identity a sign-in for linking became: a passkey by its credential (the
  * identity canister gives it a principal of its own), anything else by its principal.
  */

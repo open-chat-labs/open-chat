@@ -372,7 +372,7 @@ describe("a text bubble's markdown", () => {
 });
 
 describe("a caption's markdown", () => {
-    test("is the caption of a photo, video, GIF, file, voice message or transfer; none without one (#11230 invariant 1)", () => {
+    test("is the caption of a photo, video, GIF, file, voice message, transfer, prize or swap offer; none without one (#11230 invariant 1)", () => {
         const kinds = [
             "image_content",
             "video_content",
@@ -380,6 +380,8 @@ describe("a caption's markdown", () => {
             "file_content",
             "audio_content",
             "crypto_content",
+            "prize_content",
+            "p2p_swap_content",
         ];
         for (const kind of kinds) {
             const caption = "**hi** @UserId(a)";

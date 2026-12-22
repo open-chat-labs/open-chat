@@ -52,6 +52,12 @@
         "gate": "Access gate",
         "gateCheckFailed": "Access gate not met",
         "refusedRequirement": "Not met when you tried to join",
+        "confirmNeuron": {
+            "any": "I hold a neuron in {name}.",
+            "stake": "I hold a neuron in {name} with at least {amount} {symbol} staked.",
+            "delay": "I hold a neuron in {name} with a dissolve delay of {count, plural, one {# day} other {# days}} or more.",
+            "stakeAndDelay": "I hold a neuron in {name} with at least {amount} {symbol} staked and a dissolve delay of {count, plural, one {# day} other {# days}} or more."
+        },
         "gateInvalid": "Access gate is invalid",
         "chitInvalid": "Minimum CHIT must be a whole number above 0",
         "priceInvalid": "Enter a price above 0",
@@ -2512,6 +2518,7 @@
                 "badgeSub": "Next to your name everywhere",
                 "communitiesSub": "Start communities of your own",
                 "gatedSub": "Choose who can join your groups",
+                "translateSub": "Into your language, in any chat",
                 "inviteLink": "Your invite link",
                 "inviteNote": "When someone who joined with your link goes Diamond, you earn CHIT.",
                 "shareLink": "Share invite link",
@@ -4871,6 +4878,7 @@
         "speakerOff": "Speaker off",
         "toggleShare": "Toggle desktop sharing",
         "viewers": "Viewers ({count})",
+        "noIosBroadcast": "You can't start a broadcast from the iPhone app yet.",
         "unsupported": "Calls don't work in this browser."
     },
     "viewer": "viewer",

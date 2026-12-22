@@ -1616,7 +1616,7 @@ export type ConversationContextInput = {
      */
     userGroups: MentionLookups["userGroups"];
     /** The selected community's members, for the names they go by in it (`communityMemberName`). */
-    communityMembers?: ReadonlyMap<string, Pick<Member, "displayName">>;
+    communityMembers: ReadonlyMap<string, Pick<Member, "displayName">>;
     /** The chat's webhooks, and the ids of those that have sent messages in it. */
     webhooks: ReadonlyMap<string, WebhookDetails>;
     webhookIds: ReadonlySet<string>;

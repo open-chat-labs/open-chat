@@ -136,13 +136,12 @@
     import CopyButton from "@openchat/ui/src/lib/components/CopyButton.svelte";
     import CallEvent from "@openchat/ui/src/lib/components/CallEvent.svelte";
     import {
-        callEventProps,
         callLength,
         callMedia,
         callRequest,
         groupCalls,
         isLiveCall,
-        overCallState,
+        overCallProps,
         timelineCallState,
         type CallEventProps,
     } from "@src/logic/conversation/callItem";
@@ -1206,14 +1205,13 @@
     );
     // a disappearing message goes as its time comes, a tick of the clock, unless it was never sent
     // (the failed and unconfirmed messages are inputs of the events' stores)
-    const events = $derived.by(() => {
-        void clock.tick;
-        return unexpired(
+    const events = $derived(
+        unexpired(
             allEvents,
-            Date.now(),
+            clock.now,
             (id) => localUpdates.isFailed(context, id) || localUpdates.isPendingAcceptance(context, id),
-        );
-    });
+        ),
+    );
     // a proposals chat's collapsed proposals run together, and each open one stands alone
     // (groupProposals); made again as its filters change (the same object, changed), so the
     // grouper regroups
@@ -1262,13 +1260,11 @@
     // long it ran, when
     function overCall(evt: EventWrapper<Message<VideoCallContent>>): CallEventProps {
         const msg = evt.event;
-        const length =
-            msg.content.ended === undefined ? undefined : callLength(msg.content, evt.timestamp, 0);
-        return callEventProps(
-            overCallState(msg.content, me),
-            callMedia(msg.content),
+        return overCallProps(
+            msg.content,
+            me,
             msg.sender === me ? { mine: true } : { mine: false, name: ctx.userName(msg.sender) },
-            length === undefined ? "" : formatClock(length / 1000),
+            evt.timestamp,
             ctx.time(evt.timestamp),
         );
     }

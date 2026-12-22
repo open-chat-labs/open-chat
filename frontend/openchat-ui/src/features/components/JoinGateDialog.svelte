@@ -74,7 +74,8 @@
     /** Share of payments that goes to the community owner (the rest to the treasury), e.g. 0.98. */
     ownerShare: number;
     z?: number;
-    onGetDiamond?: () => void;
+    /** Get Diamond, pressed on `gate`'s row. */
+    onGetDiamond?: (gate: Gate) => void;
     /** Join, paying `paid` (ledger + amount each). Reject to keep the dialog open with an error. */
     onJoin?: (r: { paid: { id?: string; ledger: string; symbol: string; amount: number }[]; neuronConfirmed: boolean }) => Promise<unknown> | void;
     /** Fetch fresh balances (the host then passes new `tokens` / `chatBalance`). "Check again" is hidden without it. */
@@ -348,7 +349,7 @@
           {#if active && r.gate.kind === 'diamond' && r.state === 'todo'}
             <div class="extra diamond">
               <span class="diamond-text">{t(r.gate.lifetime === false ? 'ui.joinGateDialog.diamondMemberPitch' : 'ui.joinGateDialog.diamondPitch')}</span>
-              <Button label={t(r.gate.lifetime === false ? 'ui.joinGateDialog.getDiamondMember' : 'ui.joinGateDialog.getDiamond')} variant="secondary" onClick={() => onGetDiamond?.()} />
+              <Button label={t(r.gate.lifetime === false ? 'ui.joinGateDialog.getDiamondMember' : 'ui.joinGateDialog.getDiamond')} variant="secondary" onClick={() => onGetDiamond?.(r.gate)} />
             </div>
           {/if}
         </div>

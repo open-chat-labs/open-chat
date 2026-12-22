@@ -5,6 +5,7 @@
 <script lang="ts">
     import {
         enhancedCryptoLookup,
+        nervousSystemLookup,
         routeForChatIdentifier,
         type CommunitySummary,
         type OpenChat,
@@ -41,6 +42,7 @@
                   gate,
                   (g) => client.doesUserMeetAccessGate(g),
                   $enhancedCryptoLookup,
+                  $nervousSystemLookup,
                   appStoreBuild,
               );
     });

@@ -22,9 +22,10 @@
         type BotInstall as DialogInstall,
     } from "@openchat/ui/src/features/components/BotDialog.svelte";
     import { BotInstall } from "@src/logic/bots/botInstall.svelte";
+    import { loadBotOwner } from "@src/logic/bots/botOwner";
     import { toastStore } from "@src/stores/toast";
     import { i18nKey } from "@src/i18n/i18n";
-    import { getContext, untrack } from "svelte";
+    import { getContext, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
     import { botPermissions, commandNeeds, grantedFromDialog, grantedKeys } from "@src/logic/bots/botPermissions";
@@ -66,6 +67,8 @@
                 )}`,
         }),
     );
+
+    onMount(() => loadBotOwner(client, bot.ownerId));
 
     const definition = $derived({
         id: bot.id,

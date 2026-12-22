@@ -65,6 +65,7 @@
         selectedChatPinnedMessageDetailsStore,
         selectedChatSummaryStore,
         selectedChatWebhooksStore,
+        selectedCommunityMembersStore,
         selectedCommunitySummaryStore,
         userGroupSummariesStore,
         selectedServerChatStore,
@@ -157,17 +158,18 @@
     } from "@src/logic/bots/directBotInstall";
     import { removeDirectBotWithUndo } from "../botsSettings/bots.adapter";
     import {
-        callEventProps,
         callLength,
         callRequest,
         callMedia,
-        callState,
         isLiveCall,
+        overCallProps,
+        timelineCallState,
     } from "@src/logic/conversation/callItem";
     import { ChatSearch } from "@src/logic/conversation/chatSearch.svelte";
     import { editMessage, replyToMessage } from "@src/logic/conversation/draftActions";
     import {
         bodyMarkdown,
+        captionMarkdown,
         linkedFor,
         quoteFor,
         quoteTarget,
@@ -183,6 +185,7 @@
     } from "@src/logic/conversation/firstUnreadMention";
     import { canRemovePreviews, previewLink } from "@src/logic/conversation/linkPreview";
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
+    import { UnexpiredPins } from "@src/logic/pinned/unexpiredPins.svelte";
     import { messageOffer, type MessageOffer } from "@src/logic/conversation/messageOffer";
     import {
         conversationContext,
@@ -326,7 +329,7 @@
     import ConversationComposer from "./ConversationComposer.svelte";
     import { KeyboardSlot } from "./keyboardSlot.svelte";
     import { softKeyboard } from "../../aboveKeyboard.svelte";
-    import { isTauriApp } from "@client";
+    import { isIosTauriApp, isTauriApp } from "@client";
     import { reportsKeyboard, tauriApp } from "../../systemBars";
     import { activeVideoCall } from "@src/stores/video";
     import {
@@ -476,6 +479,7 @@
             formatter: $_,
             users: $allUsersStore,
             userGroups: $userGroupSummariesStore,
+            communityMembers: $selectedCommunityMembersStore,
             webhooks: $selectedChatWebhooksStore,
             webhookIds: $webhookUserIdsStore,
             detailsLoaded: $selectedServerChatStore !== undefined,
@@ -621,6 +625,8 @@
                   isPublic: !client.isChatPrivate(chat),
                   chatCall: chat.videoCallInProgress?.callType,
                   ownCall: ownCall?.callType,
+                  // iOS can watch a broadcast but not start one yet (#10445)
+                  canStartBroadcast: !isIosTauriApp(),
               }),
     );
     const headerActions = $derived(
@@ -1087,6 +1093,8 @@
     });
     const pinHidden = (messageIndex: number) =>
         chatKey !== undefined && context.removals.has(unpinKey(chatKey, messageIndex));
+    // a disappearing message goes from the strip as its time comes
+    const unexpiredPins = new UnexpiredPins(pinnedLoader);
     // held while the screen slides out, as the chat is, so the strip doesn't go from under the header
     const heldPins = new HeldWhileLeaving<number[]>([]);
     const pinOrder = $derived(
@@ -1096,18 +1104,14 @@
                 ? []
                 : stripOrder(
                       $selectedChatPinnedMessagesStore,
-                      pinHidden,
+                      (index) => pinHidden(index) || unexpiredPins.gone(index),
                       $selectedChatPinnedMessageDetailsStore,
                   ),
         ),
     );
     // the pinned messages loaded, by index
     const pinnedEvents = $derived(
-        new Map(
-            pinnedLoader.messages.kind === "success"
-                ? pinnedLoader.messages.data.flat().map((evt) => [evt.event.messageIndex, evt])
-                : [],
-        ),
+        new Map((pinnedLoader.found ?? []).flat().map((evt) => [evt.event.messageIndex, evt])),
     );
     // the pin the strip shows: the newest, until a tap moves it on
     let pinShown = $state<number>();
@@ -1381,14 +1385,13 @@
     );
     // a disappearing message goes as its time comes, a tick of the clock, unless it was never sent
     // (the failed and unconfirmed messages are inputs of the events' stores)
-    const events = $derived.by(() => {
-        void clock.tick;
-        return unexpired(
+    const events = $derived(
+        unexpired(
             allEvents,
-            Date.now(),
+            clock.now,
             (id) => localUpdates.isFailed(where, id) || localUpdates.isPendingAcceptance(where, id),
-        );
-    });
+        ),
+    );
     // a proposals chat's collapsed proposals run together, and each open one stands alone, as the
     // web's: grouped again as its filters change
     const groupInner = $derived.by(() => {
@@ -1631,6 +1634,7 @@
         evt: EventWrapper<Message>,
         offers: RowOffers,
         preview: import("svelte").Snippet,
+        caption: import("svelte").Snippet,
         removal: import("svelte").Snippet | undefined,
     ): GroupMessage[] {
         const key = `${offers.menu}|${offers.swipes.left}|${offers.retry !== undefined}`;
@@ -1655,6 +1659,9 @@
                 ...retryFor(row.message, offers.retry),
                 ...threadLink(evt),
                 ...quoteFor(quoted, goToQuote),
+                ...(captionMarkdown(evt.event.content) === undefined
+                    ? {}
+                    : { captionBody: caption }),
                 ...(removal === undefined ? {} : { deletedBody: removal }),
                 ...(chat === undefined
                     ? {}
@@ -2260,7 +2267,11 @@
                                 {@const msg = evt.event}
                                 {@const failed = args.isFailed($failedMessagesStore, evt)}
                                 {#if isCall(msg)}
-                                    {@const call = callState(msg.content, me)}
+                                    {@const call = timelineCallState(
+                                        msg.content,
+                                        me,
+                                        isLiveCall(liveCall, msg.messageIndex),
+                                    )}
                                     {@const media = callMedia(msg.content)}
                                     <div
                                         class="call"
@@ -2271,7 +2282,7 @@
                                             read: readByMe(evt, args),
                                         }}
                                     >
-                                        {#if call === "live" && isLiveCall(liveCall, msg.messageIndex)}
+                                        {#if call === "live"}
                                             <div class="live-pill">
                                                 <span
                                                     class="live-icon"
@@ -2309,21 +2320,18 @@
                                                     </button>
                                                 {/if}
                                             </div>
-                                        {:else if call !== "live"}
+                                        {:else}
                                             <CallEvent
-                                                {...callEventProps(
-                                                    call,
-                                                    media,
+                                                {...overCallProps(
+                                                    msg.content,
+                                                    me,
                                                     msg.sender === me
                                                         ? { mine: true }
                                                         : {
                                                               mine: false,
                                                               name: ctx.userName(msg.sender),
                                                           },
-                                                    formatClock(
-                                                        (callLength(msg.content, evt.timestamp, 0) ??
-                                                            0) / 1000,
-                                                    ),
+                                                    evt.timestamp,
                                                     ctx.time(evt.timestamp),
                                                 )}
                                                 onCallBack={() => pressCall("call_back", msg.content)}
@@ -2365,6 +2373,12 @@
                                                     : false}
                                             />
                                         {/if}
+                                    {/snippet}
+                                    {#snippet caption()}
+                                        <Markdown
+                                            text={captionMarkdown(content) ?? ""}
+                                            inline={!msg.blockLevelMarkdown}
+                                        />
                                     {/snippet}
                                     <!-- removed by the platform's moderators: the old words, with
                                          their link to the rules, as the web's -->
@@ -2495,6 +2509,7 @@
                                                 evt,
                                                 offers,
                                                 preview,
+                                                caption,
                                                 removed === undefined ? undefined : removal,
                                             )}
                                             customContent={row.message.kind === "custom"
@@ -2734,16 +2749,19 @@
 />
 
 {#if viewing !== undefined}
-    <MediaViewer
-        {events}
-        {ctx}
-        opened={viewing}
-        actions={viewerActions}
-        onClose={() => (viewing = undefined)}
-        touch
-        topInset="var(--safe-top)"
-        onSave={save}
-    />
+    <!-- a mention in its caption opens the profile sheet too -->
+    <div {@attach profileClicks}>
+        <MediaViewer
+            {events}
+            {ctx}
+            opened={viewing}
+            actions={viewerActions}
+            onClose={() => (viewing = undefined)}
+            touch
+            topInset="var(--safe-top)"
+            onSave={save}
+        />
+    </div>
 {/if}
 
 <style lang="scss">

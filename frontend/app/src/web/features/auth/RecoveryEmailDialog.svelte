@@ -1,11 +1,11 @@
 <!-- Confirming the recovery email typed when signing up (logic/auth/recoveryEmail), once the app is
      up: the link is emailed straight away and waited on; once it's followed the address is linked,
      by the passkey sign-in the account was just made with (asked for again only if that can't be
-     used). Leaving it for later says what that means first; the profile's sign-in methods offer
+     used), or by signing in again the way this session did, if that wasn't with a passkey. Leaving it for later says what that means first; the profile's sign-in methods offer
      the address again.
      TODO(design): no design for this dialog. -->
 <script lang="ts">
-    import { currentUserIdStore, type OpenChat } from "@client";
+    import { currentUserIdStore, type AuthProvider, type OpenChat } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
@@ -18,6 +18,8 @@
     } from "@src/logic/auth/recoveryEmail.svelte";
     import { getContext, onDestroy, onMount } from "svelte";
     import { _ } from "svelte-i18n";
+    import SignInAgainDialog from "./SignInAgainDialog.svelte";
+    import { SignInAgain } from "./signInAgain.svelte";
 
     interface Props {
         email: string;
@@ -62,7 +64,7 @@
             return onClose();
         }
         // being linked: it stays up to say how that went
-        if (stage === "linking") return;
+        if (stage === "linking" || linking.confirming) return;
         linking.cancel();
         deferred = true;
     }
@@ -70,15 +72,49 @@
     async function confirm() {
         confirming = true;
         try {
-            await linking.confirmWithPasskey();
+            if (linking.stage.kind === "confirm" && linking.stage.passkey) {
+                await linking.confirmWithPasskey();
+            } else {
+                await signInAgain();
+            }
         } finally {
             confirming = false;
         }
     }
 
+    // a session that didn't sign in with a passkey signs in again the way it did, which links the
+    // address. Closing that dialog leaves the address to confirm
+    let signingInAgain = $state<{ flow: SignInAgain; only: AuthProvider }>();
+
+    async function signInAgain() {
+        const only = await linking.confirmingProvider();
+        // or left for later meanwhile
+        if (only === undefined || linking.stage.kind !== "confirm") return;
+        const flow = new SignInAgain(
+            client,
+            (key) => interpolateNewUi($_, key),
+            async (approver) => {
+                const confirmed = await linking.confirm(approver);
+                // not this session's sign-in: the user can try again
+                if (!confirmed && linking.stage.kind === "confirm") return linking.error;
+                signingInAgain = undefined;
+            },
+            true,
+        );
+        signingInAgain = { flow, only };
+    }
+
+    function closeSignInAgain() {
+        signingInAgain?.flow.dispose();
+        signingInAgain = undefined;
+    }
+
     onMount(() => void linking.send(email));
     // closed, however: the link is no longer waited for
-    onDestroy(() => linking.cancel());
+    onDestroy(() => {
+        closeSignInAgain();
+        linking.cancel();
+    });
 </script>
 
 <DialogShell
@@ -133,19 +169,31 @@
                     label="ui.authDialog.resendLink"
                     variant={stage === "idle" ? "primary" : "secondary"}
                     onClick={() => void linking.send(address)} />
-            {:else if stage === "confirm"}
+            {:else if linking.stage.kind === "confirm"}
                 <Button
                     label={$_("identity.recoveryEmail.later")}
                     variant="secondary"
                     onClick={close} />
                 <Button
-                    label={$_("identity.recoveryEmail.confirmWithPasskey")}
-                    busy={confirming}
+                    label={$_(
+                        linking.stage.passkey
+                            ? "identity.recoveryEmail.confirmWithPasskey"
+                            : "loginDialog.signin",
+                    )}
+                    busy={confirming || linking.confirming}
                     onClick={confirm} />
             {/if}
         </div>
     </div>
 </DialogShell>
+
+{#if signingInAgain !== undefined}
+    <SignInAgainDialog
+        flow={signingInAgain.flow}
+        reason={$_("identity.recoveryEmail.followed")}
+        only={signingInAgain.only}
+        onClose={closeSignInAgain} />
+{/if}
 
 <style lang="scss">
     .body {

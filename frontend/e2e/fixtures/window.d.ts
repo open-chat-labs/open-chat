@@ -47,9 +47,12 @@ declare global {
                 setSelectedChat(chatId: GroupId, ...rest: unknown[]): Promise<void>;
                 addToFavourites(chatId: GroupId | ChannelId): Promise<boolean>;
                 isPreviewing(chatId: GroupId): boolean;
-                lookupChatSummary(
-                    chatId: GroupId,
-                ): { membership?: { latestThreads?: { readUpTo?: number }[] } } | undefined;
+                lookupChatSummary(chatId: GroupId):
+                    | {
+                          membership?: { latestThreads?: { readUpTo?: number }[] };
+                          permissions?: { mentionAllMembers: number };
+                      }
+                    | undefined;
                 reportedMessages(userId: string | undefined): Promise<string>;
                 registerWebhook(
                     chatId: GroupId,

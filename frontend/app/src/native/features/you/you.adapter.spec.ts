@@ -6,6 +6,7 @@ import {
 import en from "@src/i18n/en.json";
 import { describe, expect, test, vi } from "vitest";
 import {
+    DIAMOND_PERKS,
     diamondAction,
     diamondLinkLabel,
     displayNameNote,
@@ -109,6 +110,13 @@ describe("the You tab's lists", () => {
             'native.you.storage.ofLimit {"used":"3.0 MB","limit":"1.0 GB"}',
         );
     });
+});
+
+// #11218: translating a message asks for Diamond (logic/conversation/translateMessage)
+test("the Diamond screen lists translating messages", () => {
+    expect(DIAMOND_PERKS.map((p) => p.label)).toContain(
+        "native.conversation.message.translateTitle",
+    );
 });
 
 describe("the Diamond screen's button", () => {

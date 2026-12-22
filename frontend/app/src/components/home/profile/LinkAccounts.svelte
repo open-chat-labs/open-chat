@@ -13,6 +13,7 @@
     import {
         IdentityLinking,
         linkingPrincipal,
+        sessionProvider,
         signInWithAuthClient,
     } from "@src/logic/auth/identityLinking.svelte";
     import { forgetRecoveryEmail } from "@src/logic/auth/recoveryEmail.svelte";
@@ -77,8 +78,7 @@
     let verificationCode: string | undefined = $state(undefined);
     let accounts: LinkedAuthenticationPrincipal[] = $state([]);
 
-    let currentIdentity = $derived(accounts.find((a) => a.isCurrentIdentity));
-    let currentProvider = $derived(currentIdentity?.provider ?? $selectedAuthProviderStore);
+    let currentProvider = $derived(sessionProvider(accounts, $selectedAuthProviderStore));
     let restrictTo = $derived(
         substep.kind === "approver" && currentProvider !== undefined
             ? new Set<string>([currentProvider])

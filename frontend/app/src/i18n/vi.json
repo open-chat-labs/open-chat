@@ -52,6 +52,12 @@
         "gate": "cổng ra vào",
         "gateCheckFailed": "Cổng truy cập không được đáp ứng",
         "refusedRequirement": "Chưa đáp ứng khi bạn thử tham gia",
+        "confirmNeuron": {
+            "any": "Tôi có một neuron trong {name}.",
+            "stake": "Tôi có một neuron trong {name} với ít nhất {amount} {symbol} đã stake.",
+            "delay": "Tôi có một neuron trong {name} với thời gian trì hoãn giải thể từ {count, plural, other {# ngày}} trở lên.",
+            "stakeAndDelay": "Tôi có một neuron trong {name} với ít nhất {amount} {symbol} đã stake và thời gian trì hoãn giải thể từ {count, plural, other {# ngày}} trở lên."
+        },
         "gateInvalid": "Cổng truy cập không hợp lệ",
         "chitInvalid": "CHIT tối thiểu phải là số nguyên lớn hơn 0",
         "priceInvalid": "Nhập mức giá lớn hơn 0",
@@ -2619,6 +2625,7 @@
                 "badgeSub": "Bên cạnh tên bạn ở mọi nơi",
                 "communitiesSub": "Tạo cộng đồng của riêng bạn",
                 "gatedSub": "Chọn ai có thể tham gia nhóm của bạn",
+                "translateSub": "Sang ngôn ngữ của bạn, trong mọi cuộc trò chuyện",
                 "inviteLink": "Liên kết mời của bạn",
                 "inviteNote": "Khi người tham gia qua liên kết của bạn nâng cấp lên Diamond, bạn sẽ nhận được CHIT.",
                 "shareLink": "Chia sẻ liên kết mời",
@@ -4871,6 +4878,7 @@
         "speakerOff": "Loa đang tắt",
         "toggleShare": "Chuyển đổi chia sẻ máy tính để bàn",
         "viewers": "Người xem ({count})",
+        "noIosBroadcast": "Bạn chưa thể bắt đầu phát sóng từ ứng dụng iPhone.",
         "unsupported": "Cuộc gọi không hoạt động trên trình duyệt này."
     },
     "viewer": "người xem",

@@ -1,6 +1,20 @@
 import { createPrivateGroup } from "../fixtures/groups";
+import { composerText } from "../fixtures/messages";
 import { openGroup } from "../fixtures/routes";
-import { expect, test, userIdOf } from "../fixtures/users";
+import { expect, freshUsername, signUp, test, userIdOf } from "../fixtures/users";
+
+// #11218: desktop's page has the same words over a Home button
+test(
+    "an unknown URL says Page not found, with a way back to the chats",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const { page } = await users.signedIn("lost");
+        await page.goto("/no/such/page/here");
+        await expect(page.getByText("Page not found", { exact: true })).toBeVisible();
+        await page.getByRole("button", { name: "Chats", exact: true }).click();
+        await expect(page).toHaveURL(/\/chats$/);
+    },
+);
 
 // #10557 invariant 1: loading the app at a chat's URL opens that chat, whatever the app selected
 // before. A chat the list doesn't hold yet (here a group the guest is invited to, which has to be
@@ -33,3 +47,48 @@ test("an old whitepaper link with a #section opens at that section", async ({ us
     await expect(page.locator("#landing-download")).toBeAttached();
     await expect(page).toHaveURL(/\/features#landing-download$/);
 });
+
+// The installed web app's share target (public/openchat.webmanifest)
+const shareUrl = (text: string, url: string) => `/share/?${new URLSearchParams({ text, url })}`;
+
+// #11207 invariants 1 and 2
+test(
+    "text shared to the installed web app goes to the chat picked, once",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const user = await users.signedIn("sharer");
+        const { page } = user;
+        const name = `Shared ${Date.now().toString(36)}`;
+        const groupId = await createPrivateGroup(user, name, []);
+        const link = "https://example.com/?a=1&b=2";
+
+        await page.goto(shareUrl("Look at this", link));
+        const picker = page.getByRole("dialog", { name: "Share to chat" });
+        await expect(picker).toBeVisible();
+        await expect(page).toHaveURL(/\/(chats|favourite)$/);
+        await picker.getByRole("option", { name }).click();
+        await expect(page).toHaveURL(new RegExp(groupId));
+        await expect.poll(() => composerText(user)).toContain("Look at this");
+        expect(await composerText(user)).toContain(link);
+
+        await page.goBack();
+        const row = page.getByRole("button", { name: new RegExp(`^Private ${name}`) });
+        await expect(row).toBeVisible();
+        await expect(picker).toHaveCount(0);
+        await page.reload();
+        await expect(row).toBeVisible();
+        await expect(picker).toHaveCount(0);
+    },
+);
+
+// #11207 invariant 3
+test(
+    "text shared to the installed web app while signed out waits for the sign-up",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const user = await users.add("new-sharer");
+        await signUp(user, freshUsername("sharer"), shareUrl("Look at this", ""));
+        const picker = user.page.getByRole("dialog", { name: "Share to chat" });
+        await expect(picker).toContainText("Look at this");
+    },
+);

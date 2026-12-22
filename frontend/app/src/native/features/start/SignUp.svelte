@@ -21,6 +21,7 @@
         i18nKey,
         ownUserAvatarUrl,
         routeForChatIdentifier,
+        routeStore,
         type OpenChat,
         type UserSummary,
     } from "@client";
@@ -36,6 +37,7 @@
     import { swatchFor } from "@src/logic/swatch";
     import type { ReferrerSource } from "@src/logic/auth/signUpForm.svelte";
     import {
+        chatAfterSignUp,
         emailNote,
         referrerCard,
         usernameNote,
@@ -176,13 +178,8 @@
         const outcome = await form.submit(true, controller.signal);
         if (outcome?.kind !== "success") return;
         signedUp = true;
-        // the referrer becomes the first chat, as an invite does
-        const referrer = form.referrer?.user;
-        if (referrer !== undefined) {
-            navigate(
-                routeForChatIdentifier("none", { kind: "direct_chat", userId: referrer.userId }),
-            );
-        }
+        const chat = chatAfterSignUp(routeStore.value.kind, form.referrer?.user);
+        if (chat !== undefined) navigate(routeForChatIdentifier("none", chat));
     }
 </script>
 

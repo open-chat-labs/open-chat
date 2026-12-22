@@ -13,16 +13,16 @@ import {
     refusalNamesRequirement,
     type EvaluatedLeafGate,
 } from "@src/logic/access/gateEvaluation.svelte";
+import type { GateLookups } from "@src/logic/access/gateValues";
 import type { JoinStart } from "@src/logic/join/joinFlow.svelte";
 import {
+    neuronRequirement,
     otherRequirement,
     recheckNotice,
     recurringPaymentNotice,
     type GateChoice,
 } from "@src/logic/join/joinGate";
 import type { PreviewBar } from "@src/logic/join/previewBar";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * What the join sheet opens on: the rules to agree to first, or the requirements to meet (with
@@ -73,6 +73,8 @@ export type SheetRow = {
     icon: string;
     /** The neuron row: only the user can say they hold one, by tapping it. */
     confirmable: boolean;
+    /** The neuron row: the stake and dissolve delay asked for, where nobody confirms it (the requirements card). */
+    limits?: ResourceKey[];
     /** Diamond isn't met: the row offers Get Diamond. */
     getDiamond: boolean;
     /** short: the token to top up, for the row's Receive. */
@@ -133,6 +135,7 @@ function tokenRow(
 export function sheetRows(
     leaves: EvaluatedLeafGate[],
     tokens: ReadonlyMap<string, EnhancedTokenDetails>,
+    nervousSystems: GateLookups["nervousSystems"],
     shortfalls: ReadonlyMap<number, bigint>,
     neuronConfirmed: boolean,
     store: boolean,
@@ -157,21 +160,13 @@ export function sheetRows(
                 break;
             }
             case "neuron_gate": {
-                // the stake asked for, else the dissolve delay (days), as the old trees said them
-                const detail =
-                    leaf.minStakeE8s !== undefined
-                        ? i18nKey("access.minStakeN", {
-                              n: formatTokens(BigInt(leaf.minStakeE8s), 8),
-                          })
-                        : leaf.minDissolveDelay !== undefined
-                          ? i18nKey("access.minDissolveDelayN", {
-                                n: Math.round(leaf.minDissolveDelay / DAY_MS),
-                            })
-                          : undefined;
+                // the row says what confirming it means
+                const { label, limits, confirm } = neuronRequirement(leaf, nervousSystems);
                 return {
                     ...base,
-                    label: i18nKey("access.neuronHolder"),
-                    detail,
+                    label,
+                    detail: confirm ?? limits[0],
+                    limits,
                     state: neuronConfirmed || leaf.satisfied ? "met" : "todo",
                     icon: "lock",
                     confirmable: true,

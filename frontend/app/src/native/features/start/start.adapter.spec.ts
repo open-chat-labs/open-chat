@@ -1,5 +1,6 @@
 import type { UserSummary } from "@client";
 import {
+    chatAfterSignUp,
     emailNote,
     firstName,
     languageRows,
@@ -16,6 +17,13 @@ const lucy = {
     kind: "user",
     suspended: false,
 } as UserSummary;
+
+// #11207 invariant 3
+test("a sign-up opens the referrer's chat, but not over something shared to the app", () => {
+    expect(chatAfterSignUp("home_route", lucy)).toEqual({ kind: "direct_chat", userId: "r1" });
+    expect(chatAfterSignUp("share_route", lucy)).toBeUndefined();
+    expect(chatAfterSignUp("home_route", undefined)).toBeUndefined();
+});
 
 describe("the start's field notes", () => {
     test("the username says the rules until it's checked, then whether it's free", () => {

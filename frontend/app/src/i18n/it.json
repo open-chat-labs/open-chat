@@ -52,6 +52,12 @@
         "gate": "Cancello di accesso",
         "gateCheckFailed": "Cancello di accesso non rispettato",
         "refusedRequirement": "Non soddisfatto quando hai provato a unirti",
+        "confirmNeuron": {
+            "any": "Possiedo un neurone in {name}.",
+            "stake": "Possiedo un neurone in {name} con almeno {amount} {symbol} in stake.",
+            "delay": "Possiedo un neurone in {name} con un ritardo di scioglimento di almeno {count, plural, one {# giorno} other {# giorni}}.",
+            "stakeAndDelay": "Possiedo un neurone in {name} con almeno {amount} {symbol} in stake e un ritardo di scioglimento di almeno {count, plural, one {# giorno} other {# giorni}}."
+        },
         "gateInvalid": "Il cancello di accesso non è valido",
         "chitInvalid": "Il minimo di CHIT deve essere un numero intero maggiore di 0",
         "priceInvalid": "Inserisci un prezzo maggiore di 0",
@@ -2619,6 +2625,7 @@
                 "badgeSub": "Accanto al tuo nome, ovunque",
                 "communitiesSub": "Crea le tue community",
                 "gatedSub": "Scegli chi può entrare nei tuoi gruppi",
+                "translateSub": "Nella tua lingua, in qualsiasi chat",
                 "inviteLink": "Il tuo link di invito",
                 "inviteNote": "Quando qualcuno che si è iscritto con il tuo link passa a Diamond, guadagni CHIT.",
                 "shareLink": "Condividi link di invito",
@@ -4871,6 +4878,7 @@
         "speakerOff": "Altoparlante disattivato",
         "toggleShare": "Attiva/disattiva la condivisione del desktop",
         "viewers": "Spettatori ({count})",
+        "noIosBroadcast": "Non puoi ancora avviare una trasmissione dall'app per iPhone.",
         "unsupported": "Le chiamate non funzionano in questo browser."
     },
     "viewer": "spettatore",
