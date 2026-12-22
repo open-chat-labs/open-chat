@@ -17956,6 +17956,17 @@
         "doc": ""
       },
       {
+        "name": "captionBody",
+        "type": "Snippet<[number]>",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The shown item's caption as the host renders it (markdown, mentions, links), given its index; without it, plain text."
+      },
+      {
         "name": "duration",
         "type": "string",
         "default": "",

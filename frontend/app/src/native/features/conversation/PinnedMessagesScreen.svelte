@@ -28,6 +28,7 @@
         selectedChatPinnedMessageDetailsStore,
         selectedChatSummaryStore,
         selectedChatWebhooksStore,
+        selectedCommunityMembersStore,
         revealedDeletionsStore,
         serverEventsStore,
         undeletingMessagesStore,
@@ -57,7 +58,7 @@
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import type { NativeMenuItem } from "@openchat/ui/src/native/types";
     import Markdown from "@src/core/Markdown.svelte";
-    import { textAsMarkdown } from "@src/logic/conversation/messageHandlers";
+    import { captionMarkdown, textAsMarkdown } from "@src/logic/conversation/messageHandlers";
     import {
         conversationContext,
         messageRow,
@@ -163,6 +164,7 @@
             formatter: $_,
             users: $allUsersStore,
             userGroups: $userGroupSummariesStore,
+            communityMembers: $selectedCommunityMembersStore,
             webhooks: $selectedChatWebhooksStore,
             webhookIds: $webhookUserIdsStore,
             detailsLoaded: $selectedServerChatStore !== undefined,
@@ -354,10 +356,20 @@
                                 />
                             {/if}
                         {/snippet}
+                        {@const caption = captionMarkdown(content)}
+                        {#snippet captionBody()}
+                            <Markdown
+                                text={caption ?? ""}
+                                inline={!evt.event.blockLevelMarkdown}
+                                suppressLinks
+                            />
+                        {/snippet}
                         {@const message = pinnedMessage(
                             content.kind === "text_content" && textAsMarkdown(content.text)
                                 ? ({ ...row.message, body } as GroupMessage)
-                                : row.message,
+                                : caption !== undefined
+                                  ? ({ ...row.message, captionBody } as GroupMessage)
+                                  : row.message,
                         )}
                         {@const by = pinnedBy(
                             $selectedChatPinnedMessageDetailsStore.get(evt.event.messageIndex),

@@ -65,6 +65,7 @@
         selectedChatPinnedMessageDetailsStore,
         selectedChatSummaryStore,
         selectedChatWebhooksStore,
+        selectedCommunityMembersStore,
         selectedCommunitySummaryStore,
         userGroupSummariesStore,
         selectedServerChatStore,
@@ -157,17 +158,18 @@
     } from "@src/logic/bots/directBotInstall";
     import { removeDirectBotWithUndo } from "../botsSettings/bots.adapter";
     import {
-        callEventProps,
         callLength,
         callRequest,
         callMedia,
-        callState,
         isLiveCall,
+        overCallProps,
+        timelineCallState,
     } from "@src/logic/conversation/callItem";
     import { ChatSearch } from "@src/logic/conversation/chatSearch.svelte";
     import { editMessage, replyToMessage } from "@src/logic/conversation/draftActions";
     import {
         bodyMarkdown,
+        captionMarkdown,
         linkedFor,
         quoteFor,
         quoteTarget,
@@ -476,6 +478,7 @@
             formatter: $_,
             users: $allUsersStore,
             userGroups: $userGroupSummariesStore,
+            communityMembers: $selectedCommunityMembersStore,
             webhooks: $selectedChatWebhooksStore,
             webhookIds: $webhookUserIdsStore,
             detailsLoaded: $selectedServerChatStore !== undefined,
@@ -1631,6 +1634,7 @@
         evt: EventWrapper<Message>,
         offers: RowOffers,
         preview: import("svelte").Snippet,
+        caption: import("svelte").Snippet,
         removal: import("svelte").Snippet | undefined,
     ): GroupMessage[] {
         const key = `${offers.menu}|${offers.swipes.left}|${offers.retry !== undefined}`;
@@ -1655,6 +1659,9 @@
                 ...retryFor(row.message, offers.retry),
                 ...threadLink(evt),
                 ...quoteFor(quoted, goToQuote),
+                ...(captionMarkdown(evt.event.content) === undefined
+                    ? {}
+                    : { captionBody: caption }),
                 ...(removal === undefined ? {} : { deletedBody: removal }),
                 ...(chat === undefined
                     ? {}
@@ -2260,7 +2267,11 @@
                                 {@const msg = evt.event}
                                 {@const failed = args.isFailed($failedMessagesStore, evt)}
                                 {#if isCall(msg)}
-                                    {@const call = callState(msg.content, me)}
+                                    {@const call = timelineCallState(
+                                        msg.content,
+                                        me,
+                                        isLiveCall(liveCall, msg.messageIndex),
+                                    )}
                                     {@const media = callMedia(msg.content)}
                                     <div
                                         class="call"
@@ -2271,7 +2282,7 @@
                                             read: readByMe(evt, args),
                                         }}
                                     >
-                                        {#if call === "live" && isLiveCall(liveCall, msg.messageIndex)}
+                                        {#if call === "live"}
                                             <div class="live-pill">
                                                 <span
                                                     class="live-icon"
@@ -2309,21 +2320,18 @@
                                                     </button>
                                                 {/if}
                                             </div>
-                                        {:else if call !== "live"}
+                                        {:else}
                                             <CallEvent
-                                                {...callEventProps(
-                                                    call,
-                                                    media,
+                                                {...overCallProps(
+                                                    msg.content,
+                                                    me,
                                                     msg.sender === me
                                                         ? { mine: true }
                                                         : {
                                                               mine: false,
                                                               name: ctx.userName(msg.sender),
                                                           },
-                                                    formatClock(
-                                                        (callLength(msg.content, evt.timestamp, 0) ??
-                                                            0) / 1000,
-                                                    ),
+                                                    evt.timestamp,
                                                     ctx.time(evt.timestamp),
                                                 )}
                                                 onCallBack={() => pressCall("call_back", msg.content)}
@@ -2365,6 +2373,12 @@
                                                     : false}
                                             />
                                         {/if}
+                                    {/snippet}
+                                    {#snippet caption()}
+                                        <Markdown
+                                            text={captionMarkdown(content) ?? ""}
+                                            inline={!msg.blockLevelMarkdown}
+                                        />
                                     {/snippet}
                                     <!-- removed by the platform's moderators: the old words, with
                                          their link to the rules, as the web's -->
@@ -2495,6 +2509,7 @@
                                                 evt,
                                                 offers,
                                                 preview,
+                                                caption,
                                                 removed === undefined ? undefined : removal,
                                             )}
                                             customContent={row.message.kind === "custom"
@@ -2734,16 +2749,19 @@
 />
 
 {#if viewing !== undefined}
-    <MediaViewer
-        {events}
-        {ctx}
-        opened={viewing}
-        actions={viewerActions}
-        onClose={() => (viewing = undefined)}
-        touch
-        topInset="var(--safe-top)"
-        onSave={save}
-    />
+    <!-- a mention in its caption opens the profile sheet too -->
+    <div {@attach profileClicks}>
+        <MediaViewer
+            {events}
+            {ctx}
+            opened={viewing}
+            actions={viewerActions}
+            onClose={() => (viewing = undefined)}
+            touch
+            topInset="var(--safe-top)"
+            onSave={save}
+        />
+    </div>
 {/if}
 
 <style lang="scss">

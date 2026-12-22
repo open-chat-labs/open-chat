@@ -1,6 +1,7 @@
 import type { ChatEvent, EventWrapper, Message } from "@client";
 import type { MediaViewerItem } from "@openchat/ui/src/lib/types";
 import type { SavableFile } from "@src/utils/native/saveMedia";
+import { captionMarkdown } from "./messageHandlers";
 import {
     isMedia,
     mediaHeld,
@@ -66,7 +67,7 @@ export function mediaGallery(
                 senderColor: senderColor(msg.sender),
                 senderAvatar: ctx.avatar(msg.sender),
                 when: ctx.dayAndTime(evt.timestamp),
-                caption: content.kind === "meme_fighter_content" ? "" : (content.caption ?? ""),
+                caption: captionMarkdown(content) ?? "",
                 selected: msg.reactions.filter((r) => r.userIds.has(ctx.me)).map((r) => r.reaction),
             },
             download: downloadOf(content, msg.messageId, ctx.media.url),

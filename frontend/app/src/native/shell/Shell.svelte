@@ -61,6 +61,7 @@
     import CallHost from "../features/call/CallHost.svelte";
     import AchievementToastHost from "../features/chit/AchievementToastHost.svelte";
     import FullScreenRingAlert from "../features/call/FullScreenRingAlert.svelte";
+    import TokenPriceSheet from "../features/cashtag/TokenPriceSheet.svelte";
     import AppShareSheet from "../features/share/AppShareSheet.svelte";
     import { screenModules, type ScreenContext } from "../features/app/screens";
     import { messagesIn, messagesShown } from "../features/conversation/messagesIn";
@@ -1041,6 +1042,8 @@
 
         <!-- a share from another app, for the chat the user picks -->
         <AppShareSheet {overlays} />
+        <!-- a cashtag tapped on any screen -->
+        <TokenPriceSheet {overlays} />
         <FullScreenRingAlert {overlays} />
         <!-- the client's PIN prompt, over whatever asked for it (N10b) -->
         <PinSheet {overlays} />

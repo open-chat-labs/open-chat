@@ -1,4 +1,9 @@
-import type { VideoCallContent, VideoCallInProgress, VideoCallType } from "@client";
+import {
+    formatClock,
+    type VideoCallContent,
+    type VideoCallInProgress,
+    type VideoCallType,
+} from "@client";
 
 // A call in a chat's timeline: live while it runs, then ended, or missed by someone who never
 // joined it, in every tree.
@@ -80,7 +85,7 @@ export function callEventProps(
 }
 
 /**
- * How a call shows in the web timeline: live only while it's the chat's call in progress
+ * How a call shows in the v3 timelines: live only while it's the chat's call in progress
  * (`videoCallInProgress`); a call that never says it ended but isn't in progress any more is over,
  * ended for those in it and missed for the rest, with no length.
  */
@@ -99,6 +104,27 @@ export function overCallState(
     me: string,
 ): Exclude<CallState, "live"> {
     return content.participants.some((p) => p.userId === me) ? "ended" : "missed";
+}
+
+/**
+ * CallEvent's props for a call that's over: ended or missed, how long it ran (nothing for one that
+ * never said it ended), who started it and when.
+ */
+export function overCallProps(
+    content: Pick<VideoCallContent, "ended" | "participants" | "callType">,
+    me: string,
+    startedBy: { mine: true } | { mine: false; name: string },
+    started: bigint,
+    time: string,
+): CallEventProps {
+    const length = content.ended === undefined ? undefined : callLength(content, started, 0);
+    return callEventProps(
+        overCallState(content, me),
+        callMedia(content),
+        startedBy,
+        length === undefined ? "" : formatClock(length / 1000),
+        time,
+    );
 }
 
 /** Two calls this close together (ms) can go in one group (web/05). */

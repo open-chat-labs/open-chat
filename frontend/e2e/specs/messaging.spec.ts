@@ -174,7 +174,8 @@ test("a photo reaches the other person with its caption", async ({ pair }) => {
     await expect(messageRow(b, caption).getByRole("button", { name: /^Open image/ })).toBeVisible();
 });
 
-test("a photo's caption shows its links", { tag: "@desktop-only" }, async ({ pair }) => {
+// #11208 and #11302 invariant 1
+test("a photo's caption shows its links, in the chat and full screen", async ({ pair }) => {
     const { a, b, idA, idB } = pair;
     const caption = unique("read");
     const link = `https://example.com/${Date.now().toString(36)}`;
@@ -182,10 +183,26 @@ test("a photo's caption shows its links", { tag: "@desktop-only" }, async ({ pai
     await sendPhoto(a, `${caption} ${link}`);
 
     await openDirectChat(b, idA);
-    await expect(messageRow(b, caption).getByRole("link", { name: link })).toHaveAttribute(
-        "href",
-        link,
-    );
+    const row = messageRow(b, caption);
+    await expect(row.getByRole("link", { name: link })).toHaveAttribute("href", link);
+
+    await row.getByRole("button", { name: /^Open image/ }).click();
+    const viewer = b.page.getByRole("dialog", { name: /^Image from/ });
+    await expect(viewer.getByRole("link", { name: link })).toHaveAttribute("href", link);
+});
+
+// #11208: v3 mobile's cashtag did nothing
+test("a cashtag opens the token's price card", async ({ pair }) => {
+    const { a, idB } = pair;
+    const text = unique("holding");
+    await openDirectChat(a, idB);
+    await sendText(a, `${text} $ICP`);
+
+    await messageRow(a, text)
+        .getByRole("button", { name: /^\$ICP/ })
+        .click();
+
+    await expect(a.page.getByRole("dialog", { name: "Internet Computer" })).toBeVisible();
 });
 
 test("an emoji suggested for the name being typed goes in the message", async ({ pair }) => {
