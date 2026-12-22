@@ -182,8 +182,8 @@ export const rows = [
         id: "activity-mention-jump",
         capability: "Jump to your first unread mention in a chat (the @ button)",
         legacy: [
-            "components/home/ChatEventList.svelte:131",
-            "components_mobile/home/ChatEventList.svelte:130",
+            "components/home/ChatEventList.svelte:129",
+            "components_mobile/home/ChatEventList.svelte:128",
         ],
         desktop: { untested: "not yet" },
         mobile: {

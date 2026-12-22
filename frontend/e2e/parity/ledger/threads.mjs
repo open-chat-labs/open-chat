@@ -145,13 +145,16 @@ export const rows = [
         id: "thread-scroll-top",
         capability: "A thread has a button to scroll to its top",
         legacy: [
-            "components/home/ChatEventList.svelte:113",
+            "components/home/ChatEventList.svelte:111",
             "components/home/thread/Thread.svelte:373",
-            "components_mobile/home/ChatEventList.svelte:113",
+            "components_mobile/home/ChatEventList.svelte:111",
             "components_mobile/home/thread/Thread.svelte:329",
         ],
-        desktop: "a long thread's button goes back to its first reply",
-        mobile: { missing: "#11248" },
+        desktop: {
+            difference: "a thread has no such button; its first message stays pinned at the top",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: { difference: "a thread has no such button", decided: "Julian 2026-12-22" },
     },
     {
         id: "thread-root-message",

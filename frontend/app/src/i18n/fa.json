@@ -2034,7 +2034,7 @@
         "when": "{day} ساعت {time}"
     },
     "messageDeleted": "پیام توسط {username} در {timestamp} حذف شد",
-    "messageDeletedByOpenChatBot": "این پیام ابتدا توسط یک کاربر OpenChat گزارش شد، سپس به [Modclub]({modclub}) ارسال شد، جایی که تصمیم بر این شد که پیام [قانون پلتفرم] ({rules}) را زیر پا گذاشته و در نهایت توسط {username} در {xyz حذف شد. }",
+    "messageDeletedByOpenChatBot": "این پیام در {timestamp} توسط {username} به دلیل نقض یکی از [قوانین پلتفرم]({rules}) حذف شد",
     "messages": "پیام ها",
     "messageUrlCopiedToClipboard": "نشانی وب پیام در کلیپ بورد کپی شد!",
     "maximumAmount": "حداکثر: {amount} {symbol}",
@@ -2414,6 +2414,7 @@
                 "forwarded": "هدایت‌شده",
                 "edited": "ویرایش‌شده",
                 "reactions": "واکنش‌ها",
+                "tips": "انعام‌ها",
                 "sending": "در حال ارسال",
                 "sent": "ارسال شد",
                 "read": "خوانده شد",

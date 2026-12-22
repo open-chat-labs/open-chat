@@ -47,12 +47,10 @@ export class RowCache {
         // a quote's mentions are named from the users and user groups, which can load after the row
         // is made; the sender's picture goes with their name: one loading late redoes their rows,
         // as does the profile of the account a relayed message came from (or its linking); so do
-        // the names and pictures in the messages it links to
+        // the names in the messages it links to
         const quote = replyQuote(msg.repliesTo, ctx);
         const sender = rowSender(msg, ctx);
-        const linked = linkedQuotes(msg, ctx).map(
-            (l) => `${l.name}\n${l.text}\n${l.face?.url ?? ""}`,
-        );
+        const linked = linkedQuotes(msg, ctx).map((l) => `${l.name}\n${l.text}`);
         const names = `${sender.side}\n${sender.senderName}\n${quote.quoteName ?? ""}\n${quote.quoteText ?? ""}\n${sender.avatarUrl ?? ""}\n${sender.color}\n${namedInRow(msg, ctx).join("\n")}\n${linked.join("\n")}`;
         // another thread opening, or a thread's replies being read, redoes only the rows it concerns;
         // so does the picture of someone in it loading after the row is made (its link's faces)

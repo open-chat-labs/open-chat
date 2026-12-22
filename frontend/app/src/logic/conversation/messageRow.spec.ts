@@ -22,7 +22,6 @@ import {
     deletedText,
     revealedFields,
     hasProposals,
-    linkedQuotes,
     nextClockTick,
     mediaHeld,
     mediaTile,
@@ -1041,7 +1040,7 @@ describe("kinds without a bubble of their own", () => {
 });
 
 describe("tips", () => {
-    test("show a chip per token with its total, the reader's own marked, who tipped and how much (#11230 invariant 6)", () => {
+    test("show a chip per token with its total, the reader's own marked, who tipped and how much (#11230 invariant 4)", () => {
         const tipped = message({
             tips: { icp: { alice: 100_000_000n, me: 50_000_000n }, unknown: { bob: 1n } },
         });
@@ -1516,7 +1515,7 @@ describe("media", () => {
         expect(urls(false, false, gif)).toContain("https://g/full.gif");
     });
 
-    test("a meme's image is held back until revealed too (#11230 invariant 10)", () => {
+    test("a meme's image is held back until revealed too (#11230 invariant 7)", () => {
         const meme = {
             kind: "meme_fighter_content",
             url: "https://meme/full.png",
@@ -1814,17 +1813,8 @@ describe("what a message shows of others' messages and names (#11230)", () => {
         thumbnailData: "THUMB",
         blobUrl: "https://blob/full.jpg",
     } as Message["content"];
-    const video = {
-        kind: "video_content",
-        width: 10,
-        height: 10,
-        mimeType: "video/mp4",
-        thumbnailData: "THUMB",
-        imageData: { blobUrl: "https://blob/frame.jpg" },
-        videoData: { blobUrl: "https://blob/v.mp4" },
-    } as Message["content"];
 
-    test("invariant 3: a channel's members show by the name they go by in its community, a group's by their own", () => {
+    test("invariant 2: a channel's members show by the name they go by in its community, a group's by their own", () => {
         const users = new Map([
             ["alice", { userId: "alice", username: "alice" } as UserSummary],
             ["bob", { userId: "bob", username: "bob" } as UserSummary],
@@ -1863,56 +1853,19 @@ describe("what a message shows of others' messages and names (#11230)", () => {
         expect(group.userName("alice")).toBe("alice");
     });
 
-    test("invariant 4: a reply's quote has the quoted photo's picture, a video's first frame", () => {
-        const reply = (content: Message["content"]) =>
-            messageRow(
-                message({
-                    repliesTo: {
-                        kind: "rehydrated_reply_context",
-                        senderId: "bob",
-                        messageId: 9n,
-                        content,
-                    } as Message["repliesTo"],
-                }),
-                "sent",
-                ctx,
-            ).message as { quoteThumb?: { background: string; video?: boolean } };
-        expect(reply(photo).quoteThumb?.background).toContain("https://blob/full.jpg");
-        expect(reply(photo).quoteThumb?.video).toBeUndefined();
-        expect(reply(video).quoteThumb?.background).toContain("https://blob/frame.jpg");
-        expect(reply(video).quoteThumb?.video).toBe(true);
-        expect(reply({ kind: "text_content", text: "hi" }).quoteThumb).toBeUndefined();
-    });
-
-    test("invariant 5: a reply whose original can't be loaded still shows as a reply", () => {
+    test("invariant 3: a reply whose original can't be loaded still shows as a reply", () => {
         const repliesTo = { kind: "raw_reply_context", eventIndex: 1 } as Message["repliesTo"];
         expect(messageRow(message({ repliesTo }), "sent", ctx).message).toMatchObject({
             quoteName: "unresolvedReply",
         });
     });
 
-    test("invariant 7: a linked message shows its sender's picture and its photo", () => {
-        const [linked] = linkedQuotes(
-            message({
-                messagePreviews: [
-                    {
-                        chatId: { kind: "group_chat", groupId: "g" },
-                        message: { sender: "bob", messageId: 9n, content: photo },
-                    },
-                ] as unknown as Message["messagePreviews"],
-            }).event,
-            { ...ctx, avatar: (id) => `https://blobs/${id}` },
-        );
-        expect(linked.face).toEqual({ color: senderColor("bob"), url: "https://blobs/bob" });
-        expect(linked.thumb?.background).toContain("https://blob/full.jpg");
-    });
-
-    test("invariant 8: a photo's tile falls back to its thumbnail", () => {
+    test("invariant 5: a photo's tile falls back to its thumbnail", () => {
         const tile = mediaTile(photo as MediaContent, false, (u) => u);
         expect(tile.items[0]).toMatchObject({ src: "https://blob/full.jpg", fallback: "THUMB" });
     });
 
-    test("invariant 9: a message the platform's moderators removed links to the rules, and no other", () => {
+    test("invariant 6: a message the platform's moderators removed links to the rules, and no other", () => {
         const deleted = (deletedBy: string) =>
             message({ content: { kind: "deleted_content", deletedBy, timestamp: 1n } }).event;
         const said = {

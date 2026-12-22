@@ -82,7 +82,7 @@ export const rows = [
         id: "pin-mark",
         capability: "A pinned message carries a pin mark in the chat",
         legacy: [
-            "components/home/CurrentChatMessages.svelte:301",
+            "components/home/CurrentChatMessages.svelte:312",
             "components/home/TimeAndTicks.svelte:91",
             "components_mobile/home/ChatMessage.svelte:111",
             "components_mobile/home/message/MessageMetadata.svelte:133",

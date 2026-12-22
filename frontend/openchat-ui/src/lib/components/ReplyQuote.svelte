@@ -3,22 +3,12 @@
      quoted message. ChatBubble's quote, its own component by hand so every kind of message (media, voice, file, the
      cards) shows the same one at its top. `tile` shapes it as the first tile of a card in a 4px-inset shell (media, file,
      transfer, swap, poll, prize, link): the shell's top corners above (mirrored with `mirror`), 6px below, 4px over the
-     next tile. Without it, rounded all round: the host places it (ChatBubble, VoiceMessage). By hand (2026-12-22, #11230):
-     `thumb`, the quoted photo's, video's or GIF's picture at its end, as the composer's reply strip shows it, and `face`, the
-     author's avatar before their name (a linked message's). -->
+     next tile. Without it, rounded all round: the host places it (ChatBubble, VoiceMessage). -->
 <script lang="ts">
-  import type { ComponentProps } from 'svelte';
-  import type { QuoteThumb } from '../types';
-  import Avatar from './Avatar.svelte';
-
   interface Props {
     /** Who wrote the quoted message ("You" for your own). */
     name: string;
     text?: string;
-    /** The quoted photo, video or GIF, at the quote's end (a video's with a play glyph). */
-    thumb?: QuoteThumb;
-    /** The author's avatar before their name. None without it. */
-    face?: Pick<ComponentProps<typeof Avatar>, 'color' | 'url'>;
     /** On a sent message: the sent bubble's reply shade. */
     sent?: boolean;
     /** The first tile of a card in a 4px-inset shell: the shell's top corners above, 6px below, 4px over the next tile. */
@@ -29,22 +19,15 @@
     onOpen?: () => void;
   }
 
-  let { name, text = '', thumb, face, sent = false, tile = false, mirror = false, onOpen }: Props = $props();
+  let { name, text = '', sent = false, tile = false, mirror = false, onOpen }: Props = $props();
 </script>
 
 {#snippet body()}
   <span class="bar"></span>
   <div class="body">
-    {#if face}
-      <div class="author"><Avatar size={18} {...face} /><div class="name">{name}</div></div>
-    {:else}
-      <div class="name">{name}</div>
-    {/if}
+    <div class="name">{name}</div>
     <div class="text">{text}</div>
   </div>
-  {#if thumb}
-    <span class="thumb" style:background={thumb.background} aria-hidden="true">{#if thumb.video}<span class="thumb-play"><span class="thumb-play-icon"></span></span>{/if}</span>
-  {/if}
 {/snippet}
 
 {#if onOpen}
@@ -128,37 +111,6 @@
 
   .body {
     min-width: 0;
-  }
-
-  .author {
-    display: flex;
-    align-items: center;
-    gap: var(--space-6);
-    min-width: 0;
-    margin-bottom: var(--space-4);
-  }
-
-  /* as the composer's reply strip's (MessageComposer's `.context-thumb`) */
-  .thumb {
-    flex: none;
-    align-self: center;
-    margin-inline-start: auto;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    @include flex-center;
-  }
-
-  .thumb-play {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    @include flex-center;
-    background: rgba(0, 0, 0, 0.5);
-  }
-
-  .thumb-play-icon {
-    @include icon(play, 8px, #fff);
   }
 
   .name {

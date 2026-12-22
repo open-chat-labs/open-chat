@@ -21,11 +21,14 @@ import type {
     ComposerGifs,
     ComposerMention,
 } from "@openchat/ui/src/lib/types";
+import { cssUrl } from "@openchat/ui/src/lib/cssUrl";
 import type { GifFeed } from "@src/logic/composer/gifFeed.svelte";
 import { gameNameKey, tierKey } from "@src/logic/dailyPuzzle/dailyPuzzle.svelte";
 import {
+    isMedia,
+    mediaHeld,
+    mediaTile,
     quoteText,
-    quoteThumb,
     type ConversationContext,
 } from "@src/logic/conversation/messageRow";
 
@@ -100,15 +103,28 @@ export function composerContext(
     };
 }
 
-/** The picture beside the message being replied to (`quoteThumb`), as the strip takes it. */
+/**
+ * The picture beside a reply to a photo, video, GIF or meme, as the old trees' reply strips show
+ * it: the picture the message shows (a video's first frame, with a play glyph). In low bandwidth,
+ * one the reader hasn't revealed shows its thumbnail (a GIF none), as its tile does (`mediaHeld`).
+ * A photo with no full-size picture (a reply whose blob reference is missing) shows its
+ * thumbnail, as a video's frame falls back to its own.
+ */
 export function replyThumb(
     content: EnhancedReplyContext["content"],
     messageId: bigint,
     ctx: Pick<ConversationContext, "media">,
 ): Pick<ComposerContext, "thumb" | "thumbVideo"> {
-    const thumb = quoteThumb(content, messageId, ctx);
-    if (thumb === undefined) return {};
-    return { thumb: thumb.background, ...(thumb.video ? { thumbVideo: true } : {}) };
+    if (!isMedia(content)) return {};
+    const tile = mediaTile(content, mediaHeld(content, messageId, ctx.media), ctx.media.url);
+    const src =
+        tile.items[0]?.src ??
+        (content.kind === "image_content" ? content.thumbnailData : undefined);
+    if (src === undefined || src === "") return {};
+    return {
+        thumb: `center/cover no-repeat ${cssUrl(src)}`,
+        ...(tile.kind === "video" ? { thumbVideo: true } : {}),
+    };
 }
 
 /**

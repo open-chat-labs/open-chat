@@ -83,8 +83,7 @@ import {
     type WebhookDetails,
 } from "@client";
 import { interpolateNewUi } from "@i18n/i18n";
-import type { GroupMessage, QuoteThumb } from "@openchat/ui/src/lib/types";
-import { cssUrl } from "@openchat/ui/src/lib/cssUrl";
+import type { GroupMessage } from "@openchat/ui/src/lib/types";
 import { formatConvertedValue } from "@src/logic/wallet/walletState.svelte";
 import { getProxyAdjustedBlobUrl } from "@src/utils/media";
 import { disableClaimPrizeFeature } from "@src/utils/features";
@@ -430,29 +429,6 @@ export function mediaTile(
     }
 }
 
-/**
- * The picture beside a quoted photo, video, GIF or meme, in a reply's quote, a linked message's and
- * the composer's reply strip, as the old trees show it: the picture the message shows (a video's
- * first frame, with a play glyph). In low bandwidth, one the reader hasn't revealed shows its
- * thumbnail (a GIF none), as its tile does (`mediaHeld`). A photo with no full-size picture (a
- * reply whose blob reference is missing) shows its thumbnail, as a video's frame falls back to its
- * own. None for any other content.
- */
-export function quoteThumb(
-    content: MessageContent,
-    messageId: bigint,
-    ctx: Pick<ConversationContext, "media">,
-): QuoteThumb | undefined {
-    if (!isMedia(content)) return undefined;
-    const tile = mediaTile(content, mediaHeld(content, messageId, ctx.media), ctx.media.url);
-    const src = tile.items[0]?.src ?? tile.items[0]?.fallback;
-    if (src === undefined || src === "") return undefined;
-    return {
-        background: `center/cover no-repeat ${cssUrl(src)}`,
-        ...(tile.kind === "video" ? { video: true } : {}),
-    };
-}
-
 export type PreviewCard = NonNullable<Extract<GroupMessage, { kind?: "text" }>["previews"]>[number];
 
 /**
@@ -633,43 +609,22 @@ export function messageRow(
 /**
  * The OpenChat messages a message links to (`messagePreviews`, which the client fills in), each as
  * a quote in its card area, as the old trees' MessagePreview shows them: who wrote it (as a reply's
- * quote names them, `quoteAuthor`) with their picture, its text and its photo or video.
+ * quote names them, `quoteAuthor`) and its text.
  */
 export function linkedQuotes(
     msg: Pick<Message, "messagePreviews">,
     ctx: Pick<
         ConversationContext,
-        | "me"
-        | "you"
-        | "userName"
-        | "avatar"
-        | "relayed"
-        | "linkedUserName"
-        | "contentText"
-        | "mentionsAsTyped"
-        | "media"
+        "me" | "you" | "userName" | "relayed" | "linkedUserName" | "contentText" | "mentionsAsTyped"
     >,
-): LinkedQuote[] {
+): { name: string; text: string }[] {
     return msg.messagePreviews.map((p) => ({
         name: quoteAuthor(p.message.sender, p.message.senderContext, ctx, (userId) =>
             ctx.linkedUserName(userId, p.chatId),
         ),
         text: quoteText(p.message.content, ctx),
-        thumb: quoteThumb(p.message.content, p.message.messageId, ctx),
-        face: linkedFace(p.message, ctx),
     }));
 }
-
-/** A linked message's sender's picture, over their colour, as their own messages show it. */
-function linkedFace(
-    msg: Pick<Message, "sender" | "senderContext">,
-    ctx: Pick<ConversationContext, "me" | "userName" | "avatar" | "relayed">,
-): LinkedQuote["face"] {
-    const { color, avatarUrl } = rowSender(msg, ctx);
-    return { color, url: avatarUrl };
-}
-
-export type LinkedQuote = NonNullable<Extract<GroupMessage, { kind?: "text" }>["linked"]>[number];
 
 /**
  * Whether a message shows "Edited": a bot's message is edited as it's finalised, which isn't an edit
@@ -684,14 +639,10 @@ export function showsEdited(msg: Pick<Message, "edited" | "senderContext">): boo
     );
 }
 
-/**
- * A reply's quote: who wrote the quoted message ("You" for the reader's own), its text, and its
- * picture if it's a photo, video, GIF or meme (`quoteThumb`).
- */
-export type QuoteFields = {
+/** A reply's quote: who wrote the quoted message ("You" for the reader's own) and its text. */
+type QuoteFields = {
     quoteName: string | undefined;
     quoteText: string | undefined;
-    quoteThumb: QuoteThumb | undefined;
 };
 
 /**
@@ -703,23 +654,21 @@ export function replyQuote(
     reply: Message["repliesTo"],
     ctx: Pick<
         ConversationContext,
-        "me" | "you" | "userName" | "relayed" | "contentText" | "mentionsAsTyped" | "media" | "text"
+        "me" | "you" | "userName" | "relayed" | "contentText" | "mentionsAsTyped" | "text"
     >,
 ): QuoteFields {
     switch (reply?.kind) {
         case undefined:
-            return { quoteName: undefined, quoteText: undefined, quoteThumb: undefined };
+            return { quoteName: undefined, quoteText: undefined };
         case "raw_reply_context":
             return {
                 quoteName: ctx.text(i18nKey("unresolvedReply")),
                 quoteText: undefined,
-                quoteThumb: undefined,
             };
         case "rehydrated_reply_context":
             return {
                 quoteName: quoteAuthor(reply.senderId, reply.senderContext, ctx),
                 quoteText: quoteText(reply.content, ctx),
-                quoteThumb: quoteThumb(reply.content, reply.messageId, ctx),
             };
     }
 }
@@ -784,8 +733,9 @@ export function tippers(
 
 /**
  * The tips a message got, a chip per token (its logo and the total), the reader's own marked, with
- * who tipped and how much as its tooltip (`tippers`), as the old trees' tip thumbnails sum them. A token the registry
- * doesn't carry has no chip. TODO(design): the design has no tips; they go before the reactions.
+ * who tipped and how much as its tooltip (`tippers`), as the old trees' tip thumbnails sum them. A
+ * token the registry doesn't carry has no chip. TODO(design): the design has no tips; they go before
+ * the reactions.
  * The conversation's messages and the activity feed's tip rows both show these.
  */
 export function tipChips(

@@ -477,8 +477,8 @@ export const rows = [
         id: "bot-dm-start-card",
         capability: "The start of a bot's direct chat shows its description and its commands",
         legacy: [
-            "components/home/InitialChatMessage.svelte:100",
-            "components_mobile/home/InitialChatMessage.svelte:99",
+            "components/home/InitialChatMessage.svelte:107",
+            "components_mobile/home/InitialChatMessage.svelte:106",
         ],
         desktop: { missing: "#11233" },
         mobile: { missing: "#11213" },

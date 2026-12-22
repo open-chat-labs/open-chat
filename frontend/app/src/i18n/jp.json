@@ -2034,7 +2034,7 @@
         "when": "{day} {time}"
     },
     "messageDeleted": "このメッセージは{timestamp}に、{username}によって消去されました",
-    "messageDeletedByOpenChatBot": "このメッセージは最初に OpenChat ユーザーによって報告され、その後 [Modclub]({modclub}) に送信され、そこでメッセージが [プラットフォーム ルール]({rules}) に違反していると判断され、最終的には {username} によって {timestamp} によって削除されました。 }",
+    "messageDeletedByOpenChatBot": "このメッセージは[プラットフォームのルール]({rules})に違反したため、{timestamp} に {username} によって削除されました",
     "messages": "メッセージ",
     "messageUrlCopiedToClipboard": "メッセージのURLがクリップボードにコピーされました！",
     "maximumAmount": "最大値: {amount} {symbol}",
@@ -2414,6 +2414,7 @@
                 "forwarded": "転送済み",
                 "edited": "編集済み",
                 "reactions": "リアクション",
+                "tips": "チップ",
                 "sending": "送信中",
                 "sent": "送信済み",
                 "read": "既読",

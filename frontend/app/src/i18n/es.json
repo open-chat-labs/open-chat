@@ -2034,7 +2034,7 @@
         "when": "{day} a las {time}"
     },
     "messageDeleted": "Mensaje eliminado por {username} el {timestamp}",
-    "messageDeletedByOpenChatBot": "Este mensaje fue reportado por primera vez por un usuario de OpenChat, luego enviado a [Modclub]({modclub}) donde se decidió que el mensaje infringía una [regla de plataforma]({rules}) y finalmente eliminado por {username} en {xyz }",
+    "messageDeletedByOpenChatBot": "{username} eliminó este mensaje el {timestamp} por infringir una [regla de la plataforma]({rules})",
     "messages": "Mensajes",
     "messageUrlCopiedToClipboard": "URL del mensaje copiada al portapapeles.",
     "maximumAmount": "Máximo: {amount} {symbol}",
@@ -2414,6 +2414,7 @@
                 "forwarded": "Reenviado",
                 "edited": "Editado",
                 "reactions": "Reacciones",
+                "tips": "Propinas",
                 "sending": "Enviando",
                 "sent": "Enviado",
                 "read": "Leído",

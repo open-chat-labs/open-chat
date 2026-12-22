@@ -1005,17 +1005,6 @@
         "doc": ""
       },
       {
-        "name": "quoteThumb",
-        "type": "QuoteThumb",
-        "default": null,
-        "editor": null,
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": null,
-        "doc": "The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`)."
-      },
-      {
         "name": "onQuote",
         "type": "() => void",
         "default": null,
@@ -1204,14 +1193,14 @@
       },
       {
         "name": "linked",
-        "type": "Pick<ComponentProps<typeof ReplyQuote>, 'name' | 'text' | 'thumb' | 'face'>[]",
+        "type": "{ name: string; text: string }[]",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": "[]",
-        "doc": "The OpenChat messages the text links to, each a quote (who wrote it, its text, its photo or video) first in the card area."
+        "doc": "The OpenChat messages the text links to, each a quote (who wrote it, its text) first in the card area."
       },
       {
         "name": "onOpenLinked",
@@ -1768,28 +1757,6 @@
         "required": false,
         "componentDefault": "''",
         "doc": ""
-      },
-      {
-        "name": "thumb",
-        "type": "QuoteThumb",
-        "default": null,
-        "editor": null,
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": null,
-        "doc": "The quoted photo, video or GIF, at the quote's end (a video's with a play glyph)."
-      },
-      {
-        "name": "face",
-        "type": "Pick<ComponentProps<typeof Avatar>, 'color' | 'url'>",
-        "default": null,
-        "editor": null,
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": null,
-        "doc": "The author's avatar before their name. None without it."
       },
       {
         "name": "sent",
@@ -5200,17 +5167,6 @@
         "doc": ""
       },
       {
-        "name": "badge",
-        "type": "string",
-        "default": null,
-        "editor": null,
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": "''",
-        "doc": "A short count over its top corner (\"12\", \"999+\"), read out after its label."
-      },
-      {
         "name": "onClick",
         "type": "() => void",
         "default": null,
@@ -5859,17 +5815,6 @@
         "required": false,
         "componentDefault": "''",
         "doc": "The sender is a bot: the bot mark after the name, labelled by this (resource key or literal text)."
-      },
-      {
-        "name": "roleMarks",
-        "type": "{ url: string; label: string }[]",
-        "default": null,
-        "editor": null,
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": "[]",
-        "doc": "The sender's roles in the chat (owner, admin …) after the name: a small picture each, named by `label` (resource key or literal text)."
       },
       {
         "name": "avatarSpace",
@@ -8592,17 +8537,6 @@
         "required": false,
         "componentDefault": "''",
         "doc": ""
-      },
-      {
-        "name": "quoteThumb",
-        "type": "QuoteThumb",
-        "default": null,
-        "editor": null,
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": null,
-        "doc": "The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`)."
       },
       {
         "name": "onQuote",
@@ -14236,17 +14170,6 @@
         "doc": ""
       },
       {
-        "name": "quoteThumb",
-        "type": "QuoteThumb",
-        "default": null,
-        "editor": null,
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": null,
-        "doc": "The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`)."
-      },
-      {
         "name": "onQuote",
         "type": "() => void",
         "default": null,
@@ -17417,17 +17340,6 @@
         "doc": ""
       },
       {
-        "name": "quoteThumb",
-        "type": "QuoteThumb",
-        "default": null,
-        "editor": null,
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": null,
-        "doc": "The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`)."
-      },
-      {
         "name": "onQuote",
         "type": "() => void",
         "default": null,
@@ -17685,17 +17597,6 @@
         "required": false,
         "componentDefault": "''",
         "doc": ""
-      },
-      {
-        "name": "quoteThumb",
-        "type": "QuoteThumb",
-        "default": null,
-        "editor": null,
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": null,
-        "doc": "The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`)."
       },
       {
         "name": "onQuote",
@@ -19989,17 +19890,6 @@
         "doc": ""
       },
       {
-        "name": "quoteThumb",
-        "type": "QuoteThumb",
-        "default": null,
-        "editor": null,
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": null,
-        "doc": "The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`)."
-      },
-      {
         "name": "onQuote",
         "type": "() => void",
         "default": null,
@@ -20445,17 +20335,6 @@
         "required": false,
         "componentDefault": "''",
         "doc": ""
-      },
-      {
-        "name": "quoteThumb",
-        "type": "QuoteThumb",
-        "default": null,
-        "editor": null,
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": null,
-        "doc": "The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`)."
       },
       {
         "name": "onQuote",
@@ -22909,17 +22788,6 @@
         "doc": ""
       },
       {
-        "name": "quoteThumb",
-        "type": "QuoteThumb",
-        "default": null,
-        "editor": null,
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": null,
-        "doc": "The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`)."
-      },
-      {
         "name": "onQuote",
         "type": "() => void",
         "default": null,
@@ -23809,17 +23677,6 @@
         "doc": ""
       },
       {
-        "name": "quoteThumb",
-        "type": "QuoteThumb",
-        "default": null,
-        "editor": null,
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": null,
-        "doc": "The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`)."
-      },
-      {
         "name": "onQuote",
         "type": "() => void",
         "default": null,
@@ -24097,17 +23954,6 @@
         "required": false,
         "componentDefault": "''",
         "doc": ""
-      },
-      {
-        "name": "quoteThumb",
-        "type": "QuoteThumb",
-        "default": null,
-        "editor": null,
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": null,
-        "doc": "The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`)."
       },
       {
         "name": "onQuote",

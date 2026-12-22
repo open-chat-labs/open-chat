@@ -23,7 +23,6 @@
   import ThreadLink from './ThreadLink.svelte';
   import DeletedPopover from './DeletedPopover.svelte';
   import TypingIndicator from './TypingIndicator.svelte';
-  import type { QuoteThumb } from '../types';
 
   // count grapheme clusters so flags, skin tones and ZWJ families read as one emoji
   const SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
@@ -75,8 +74,6 @@
     /** Reply quote: who wrote the quoted message ("You" for your own). */
     quoteName?: string;
     quoteText?: string;
-    /** The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`). */
-    quoteThumb?: QuoteThumb;
     /** The quote tapped: the host goes to the quoted message. Without it the quote is only shown. */
     onQuote?: () => void;
     reactions?: Reaction[];
@@ -105,8 +102,8 @@
     onRemovePreview?: (index: number) => void;
     /** Video players for the links in the text (a Twitch link's), before the cards; the bubble widens for them. */
     players?: Omit<ComponentProps<typeof PlayerCard>, 'side'>[];
-    /** The OpenChat messages the text links to, each a quote (who wrote it, its text, its photo or video) first in the card area. */
-    linked?: Pick<ComponentProps<typeof ReplyQuote>, 'name' | 'text' | 'thumb' | 'face'>[];
+    /** The OpenChat messages the text links to, each a quote (who wrote it, its text) first in the card area. */
+    linked?: { name: string; text: string }[];
     /** A linked message's quote tapped (by its index in `linked`): the host goes to it. Only shown without it. */
     onOpenLinked?: (index: number) => void;
   }
@@ -133,7 +130,6 @@
     revealed = false,
     quoteName = '',
     quoteText = '',
-    quoteThumb,
     onQuote,
     reactions = [],
     maxReactionRows = 1,
@@ -184,7 +180,7 @@
     <div class="column" class:sent class:mirror>
       <div class="bubble" class:last={lastInGroup} class:mirror class:carded class:players={players.length > 0} data-oc-bubble data-bubble-sent={side === 'sent' ? '' : undefined}>
         {#if quoteName}
-          <ReplyQuote name={quoteName} text={quoteText} thumb={quoteThumb} {sent} onOpen={onQuote} />
+          <ReplyQuote name={quoteName} text={quoteText} {sent} onOpen={onQuote} />
         {/if}
         {#if forwarded}
           <div class="forwarded"><span class="forward-icon"></span><span class="forward-label">{t('ui.chatBubble.forwarded')}</span></div>
@@ -200,7 +196,7 @@
         {#if carded}
           <div class="previews">
             {#each linked as l, i}
-              <ReplyQuote {...l} {sent} onOpen={onOpenLinked ? () => onOpenLinked(i) : undefined} />
+              <ReplyQuote name={l.name} text={l.text} {sent} onOpen={onOpenLinked ? () => onOpenLinked(i) : undefined} />
             {/each}
             {#each players as p}
               <PlayerCard {...p} {side} />

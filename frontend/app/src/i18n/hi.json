@@ -2034,7 +2034,7 @@
         "when": "{day} {time} बजे"
     },
     "messageDeleted": "{username} द्वारा {timestamp} पर संदेश हटाया गया",
-    "messageDeletedByOpenChatBot": "यह संदेश सबसे पहले एक OpenChat उपयोगकर्ता द्वारा रिपोर्ट किया गया था, फिर [Modclub]({modclub}) को भेजा गया जहां यह निर्णय लिया गया कि संदेश ने [प्लेटफ़ॉर्म नियम]({rules}) को तोड़ा है, और अंततः {username} द्वारा {xyz पर हटा दिया गया }",
+    "messageDeletedByOpenChatBot": "यह संदेश [प्लेटफ़ॉर्म नियम]({rules}) तोड़ने के कारण {username} द्वारा {timestamp} को हटा दिया गया",
     "messages": "संदेशों",
     "messageUrlCopiedToClipboard": "संदेश यूआरएल क्लिपबोर्ड पर कॉपी किया गया!",
     "maximumAmount": "अधिकतम: {amount} {symbol}",
@@ -2414,6 +2414,7 @@
                 "forwarded": "फ़ॉरवर्ड किया गया",
                 "edited": "संपादित",
                 "reactions": "प्रतिक्रियाएँ",
+                "tips": "टिप",
                 "sending": "भेजा जा रहा है",
                 "sent": "भेजा गया",
                 "read": "पढ़ा गया",

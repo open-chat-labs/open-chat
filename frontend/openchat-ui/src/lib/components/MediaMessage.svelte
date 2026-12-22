@@ -14,7 +14,6 @@
   import ReplyQuote from './ReplyQuote.svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { cssUrl } from '../cssUrl';
-  import type { QuoteThumb } from '../types';
   type Status = 'sending' | 'sent' | 'delivered' | 'read';
 
   interface Props {
@@ -43,8 +42,6 @@
     /** Reply quote (ReplyQuote, as ChatBubble's): who wrote the quoted message ("You" for your own), at the top of the message. */
     quoteName?: string;
     quoteText?: string;
-    /** The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`). */
-    quoteThumb?: QuoteThumb;
     /** The quote tapped: the host goes to the quoted message. Without it the quote is only shown. */
     onQuote?: () => void;
     /** A deleted message revealed (by hand, 2026-11-20): a bin in its ticks' place (any side), with who deleted it and when. */
@@ -79,7 +76,6 @@
     compactGif = false,
     quoteName = '',
     quoteText = '',
-    quoteThumb,
     onQuote,
     revealed = false,
     held = false,
@@ -127,7 +123,7 @@
 
 <div class="media-message" class:sent={side === 'sent'} class:mirror>
   <div class="shell" class:last={lastInGroup} class:mirror class:failed data-bubble-sent={side === 'sent' ? '' : undefined} style:width={box.width}>
-    {#if quoteName}<ReplyQuote name={quoteName} text={quoteText} thumb={quoteThumb} sent={side === 'sent'} tile {mirror} onOpen={onQuote} />{/if}
+    {#if quoteName}<ReplyQuote name={quoteName} text={quoteText} sent={side === 'sent'} tile {mirror} onOpen={onQuote} />{/if}
     <div
       class="media"
       class:captioned={!!caption}

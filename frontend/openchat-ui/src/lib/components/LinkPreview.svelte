@@ -3,7 +3,6 @@
 <script lang="ts">
   import LinkCard from './LinkCard.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
-  import type { QuoteThumb } from '../types';
   interface Props {
     /** Message text; URLs inside it render as bold, underlined links. */
     text: string;
@@ -25,8 +24,6 @@
     /** Reply quote (ReplyQuote, as ChatBubble's): who wrote the quoted message ("You" for your own), at the top of the message. */
     quoteName?: string;
     quoteText?: string;
-    /** The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`). */
-    quoteThumb?: QuoteThumb;
     /** The quote tapped: the host goes to the quoted message. Without it the quote is only shown. */
     onQuote?: () => void;
   }
@@ -46,7 +43,6 @@
     mirror = false,
     quoteName = '',
     quoteText = '',
-    quoteThumb,
     onQuote,
   }: Props = $props();
 
@@ -63,7 +59,7 @@
 </script>
 
 <div class="shell" class:sent={side === 'sent'} class:last={lastInGroup} class:mirror data-bubble-sent={side === 'sent' ? '' : undefined}>
-  {#if quoteName}<ReplyQuote name={quoteName} text={quoteText} thumb={quoteThumb} sent={side === 'sent'} tile {mirror} onOpen={onQuote} />{/if}
+  {#if quoteName}<ReplyQuote name={quoteName} text={quoteText} sent={side === 'sent'} tile {mirror} onOpen={onQuote} />{/if}
   <p class="text">{#each parts as part}{#if part.href}<a class="inline" href={part.href} target="_blank" rel="noopener">{part.text}</a>{:else}{part.text}{/if}{/each}</p>
   <LinkCard {url} {domain} {title} {description} {image} {imageBg} {size} {side} />
   <div class="meta">{time}<span class="tick"></span></div>

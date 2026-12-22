@@ -17,7 +17,6 @@
   import RequirementChip from './RequirementChip.svelte';
   import Spinner from './Spinner.svelte';
   import TokenCoin from './TokenCoin.svelte';
-  import type { QuoteThumb } from '../types';
 
   interface Props {
     token: { symbol: string; mark?: string; gradient?: string; edge?: string; edge2?: string };
@@ -53,8 +52,6 @@
     /** Reply quote (ReplyQuote, as ChatBubble's): who wrote the quoted message ("You" for your own), at the top of the message. */
     quoteName?: string;
     quoteText?: string;
-    /** The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`). */
-    quoteThumb?: QuoteThumb;
     /** The quote tapped: the host goes to the quoted message. Without it the quote is only shown. */
     onQuote?: () => void;
     onClaim?: (e: MouseEvent) => void;
@@ -84,7 +81,6 @@
     mirror = false,
     quoteName = '',
     quoteText = '',
-    quoteThumb,
     onQuote,
     onClaim,
   }: Props = $props();
@@ -113,7 +109,7 @@
 </script>
 
 <div class="shell" class:sent={side === 'sent'} class:last={lastInGroup} class:mirror data-bubble-sent={side === 'sent' ? '' : undefined} class:ended>
-  {#if quoteName}<ReplyQuote name={quoteName} text={quoteText} thumb={quoteThumb} sent={side === 'sent'} tile {mirror} onOpen={onQuote} />{/if}
+  {#if quoteName}<ReplyQuote name={quoteName} text={quoteText} sent={side === 'sent'} tile {mirror} onOpen={onQuote} />{/if}
   <div class="stack">
     <div class="hero">
       <span class="coin">

@@ -2034,7 +2034,7 @@
         "when": "{day} o {time}"
     },
     "messageDeleted": "Wiadomość usunięta przez {username} w dniu {timestamp}",
-    "messageDeletedByOpenChatBot": "Ta wiadomość została najpierw zgłoszona przez użytkownika OpenChat, następnie wysłana do [Modclub]({modclub}), gdzie zdecydowano, że wiadomość złamała [zasadę platformy]({rules}), a ostatecznie usunięta przez {username} w dniu {xyz }",
+    "messageDeletedByOpenChatBot": "Ta wiadomość została usunięta przez {username} w dniu {timestamp} za złamanie [zasady platformy]({rules})",
     "messages": "Wiadomości",
     "messageUrlCopiedToClipboard": "Adres URL wiadomości skopiowany do schowka!",
     "maximumAmount": "Maksimum: {amount} {symbol}",
@@ -2414,6 +2414,7 @@
                 "forwarded": "Przekazana dalej",
                 "edited": "Edytowana",
                 "reactions": "Reakcje",
+                "tips": "Napiwki",
                 "sending": "Wysyłanie",
                 "sent": "Wysłana",
                 "read": "Przeczytana",

@@ -2034,7 +2034,7 @@
         "when": "{day} في {time}"
     },
     "messageDeleted": "تم حذف الرسالة بواسطة {username} في {timestamp}",
-    "messageDeletedByOpenChatBot": "تم الإبلاغ عن هذه الرسالة أولاً بواسطة مستخدم OpenChat، ثم تم إرسالها إلى [Modclub]({modclub}) حيث تم تحديد أن الرسالة انتهكت [قاعدة النظام الأساسي]({rules})، وأخيرًا تم حذفها بواسطة {username} على {timestamp}",
+    "messageDeletedByOpenChatBot": "أزال {username} هذه الرسالة لمخالفتها [إحدى قواعد المنصة]({rules}) في {timestamp}",
     "messages": "رسائل",
     "messageUrlCopiedToClipboard": "تم نسخ عنوان الرسالة إلى الحافظة!",
     "maximumAmount": "الحد الأقصى: {amount} {symbol}",
@@ -2414,6 +2414,7 @@
                 "forwarded": "مُعاد توجيهها",
                 "edited": "معدّلة",
                 "reactions": "التفاعلات",
+                "tips": "الإكراميات",
                 "sending": "جارٍ الإرسال",
                 "sent": "أُرسلت",
                 "read": "مقروءة",

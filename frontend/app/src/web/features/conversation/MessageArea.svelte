@@ -146,14 +146,13 @@
         timelineCallState,
         type CallEventProps,
     } from "@src/logic/conversation/callItem";
-    import ChatStart from "./ChatStart.svelte";
     import MessagesSkeleton from "./MessagesSkeleton.svelte";
     import { messageSkeletonRows, messagesLoading } from "./messagesLoading";
     import Toggle from "@openchat/ui/src/lib/components/Toggle.svelte";
     import TypingIndicator from "@openchat/ui/src/lib/components/TypingIndicator.svelte";
     import UnreadDivider from "@openchat/ui/src/lib/components/UnreadDivider.svelte";
     import ChatEventList, { type ChatEventListArgs } from "@src/core/ChatEventList.svelte";
-    import { chatStartItem, TimelineFlattener, type FlatChatItem } from "@src/core/flatChatItems";
+    import { TimelineFlattener, type FlatChatItem } from "@src/core/flatChatItems";
     import Markdown from "@src/core/Markdown.svelte";
     import { groupAvatarLookups } from "@src/logic/chats/chatRow";
     import type {
@@ -304,8 +303,6 @@
         type MessageOffer,
         type OfferedAction,
     } from "@src/logic/conversation/messageOffer";
-    import { chatStartShows } from "@src/logic/conversation/chatStart";
-    import { senderRoleMarks } from "@src/logic/profile/chatRoles";
     import { reminderSubject } from "@src/logic/conversation/reminderSet";
     import { revealedDeletion } from "@src/logic/conversation/revealedDeletion";
     import { toggleReaction } from "@src/logic/conversation/reaction";
@@ -320,7 +317,6 @@
     import {
         FirstUnread,
         firstUnreadOnOpen,
-        jumpToLatest,
         MessageLink,
         newerMessagesToLoad as newerToLoad,
         othersTyping,
@@ -452,17 +448,6 @@
         const users = $allUsersStore;
         const chitOff = $disableChit;
         return (userId: string) => keepBadges(userId, badgeData(users.get(userId), chitOff));
-    });
-
-    // the marks after a sender's name for their roles in the chat and its community
-    const roleMarks = $derived.by(() => {
-        const members = $selectedChatMembersStore;
-        const communityMembers = $selectedCommunityMembersStore;
-        return (userId: string) =>
-            senderRoleMarks(userId, chat, members, communityMembers).map((m) => ({
-                url: m.url,
-                label: interpolateNewUi($_, m.label),
-            }));
     });
 
     const ctx = $derived.by((): ConversationContext => {
@@ -1224,20 +1209,6 @@
         const filters = $filteredProposalsStore;
         return thread === undefined && hasProposals(chat) ? groupProposals(filters) : undefined;
     });
-    // whether the list has its first messages (it says so itself: ChatEventList)
-    let initialised = $state(false);
-    // a group's or channel's welcome block, once the list is loaded back to its start; a DM has
-    // none here (nor its own block for a bot), nor a thread, whose root is over it
-    const showsStart = $derived(
-        thread === undefined &&
-            chat.kind !== "direct_chat" &&
-            chatStartShows({
-                initialised,
-                empty: chat.latestEventIndex <= 0,
-                earliestLoaded: events[0]?.index,
-                earliestAvailable: client.earliestAvailableEventIndex(chat),
-            }),
-    );
     const items = $derived.by((): FlatChatItem[] => {
         const timeline = grouper.group(
             events,
@@ -1247,9 +1218,7 @@
             groupInner,
             true,
         );
-        const flat = flattener.flatten(timeline);
-        // the oldest end of the list: its top
-        return showsStart ? [...flat, chatStartItem(chatIdentifierToString(chat.id))] : flat;
+        return flattener.flatten(timeline);
     });
 
     // ── calls ──
@@ -1341,10 +1310,6 @@
         void $messagesRead;
         return messagesRead.unreadMessageCount(chat.id, chat.latestMessage?.event.messageIndex);
     });
-    // how many the jump-to-latest button counts: none in a thread or a chat only being previewed
-    const unreadToJumpTo = $derived(
-        thread !== undefined || claimant.previewingOrLapsed ? 0 : unreadLeft,
-    );
     $effect(() => {
         const current = chat;
         const selected =
@@ -1368,6 +1333,7 @@
     // Go to the route's message (a deep link), as the old list does: when it changes, and when the
     // chat does. A thread's own deep link (`/:tmi`) is loaded by the client as it opens
     let list: ChatEventList | null | undefined = $state();
+    let initialised = $state(false);
 
     // A new chat's list starts uninitialised, as the old UI's did, unless the chat has nothing to
     // load
@@ -2117,24 +2083,10 @@
                         <div class="typing-room"></div>
                     {/if}
                 {/snippet}
-                {#snippet fabs({
-                    showGoToTop,
-                    showGoToBottom,
-                    scrollToTop,
-                    scrollToLast,
-                    scrollToMention,
-                })}
-                    {@const jump = jumpToLatest(showGoToBottom, unreadToJumpTo)}
+                {#snippet fabs({ showGoToBottom, scrollToLast, scrollToMention })}
                     <!-- TODO(design): no go-to-mention button in the design or web/05; the old
                          lists', as go-to-latest -->
                     <div class="fabs">
-                        {#if thread !== undefined && showGoToTop}
-                            <IconButton
-                                icon="arrow-up"
-                                label="ui.exploreCommunities.backToTop"
-                                onClick={scrollToTop}
-                            />
-                        {/if}
                         {#if firstUnreadMention !== undefined}
                             <IconButton
                                 icon="at"
@@ -2142,11 +2094,10 @@
                                 onClick={() => scrollToMention(firstUnreadMention)}
                             />
                         {/if}
-                        {#if jump.shown}
+                        {#if showGoToBottom}
                             <IconButton
                                 icon="arrow-down"
                                 label={$_("goToLatestMessage")}
-                                badge={jump.count}
                                 onClick={scrollToLast}
                             />
                         {/if}
@@ -2164,8 +2115,6 @@
         <div class="date" class:pinned={stickyDate === item.timestamp}>
             <UnreadDivider tone="neutral" label={dateLabel(item.timestamp)} />
         </div>
-    {:else if item.kind === "chat_start"}
-        {#if chat.kind !== "direct_chat"}<ChatStart {chat} />{/if}
     {:else if item.kind === "event"}
         {@const evt = item.event}
         {#if isCallEvent(evt)}
@@ -2311,9 +2260,6 @@
                         ? senderBadges(ctx.relayed(msg.senderContext)?.userId ?? msg.sender)
                         : null}
                     senderBadgesMine={row.side === "sent"}
-                    roleMarks={showsSenderName(item.first, chat.kind === "direct_chat")
-                        ? roleMarks(msg.sender)
-                        : undefined}
                     botBadge={sentByBot(msg) ? $_("bots.badge") : undefined}
                     avatarSpace
                     endsRun={item.last}

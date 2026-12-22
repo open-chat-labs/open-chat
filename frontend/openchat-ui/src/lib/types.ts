@@ -34,12 +34,6 @@ export interface MenuItem {
   onSelect?: () => void;
 }
 
-/** The picture beside a quoted photo, video, GIF or meme (ReplyQuote's `thumb`): a CSS background, with a play glyph for a video's first frame. */
-export interface QuoteThumb {
-  background: string;
-  video?: boolean;
-}
-
 /** Fields every message in a MessageGroup can carry, whatever its kind. */
 interface GroupMessageBase {
   /** The message's id: keeps its row when messages are added before it, and is written to the row's data-msg. */
@@ -111,7 +105,6 @@ export interface CustomGroupMessage {
   /** Reply quote, as the other kinds': it shows above the host's content. */
   quoteName?: string;
   quoteText?: string;
-  quoteThumb?: QuoteThumb;
   onQuote?: () => void;
 }
 

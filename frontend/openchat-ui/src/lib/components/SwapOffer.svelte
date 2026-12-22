@@ -10,7 +10,6 @@
   import ReplyQuote from './ReplyQuote.svelte';
   import Spinner from './Spinner.svelte';
   import TokenAvatar from './TokenAvatar.svelte';
-  import type { QuoteThumb } from '../types';
 
   interface Leg {
     /** Formatted amount, without sign or symbol. */
@@ -54,8 +53,6 @@
     /** Reply quote (ReplyQuote, as ChatBubble's): who wrote the quoted message ("You" for your own), at the top of the message. */
     quoteName?: string;
     quoteText?: string;
-    /** The quoted photo's, video's or GIF's picture (ReplyQuote's `thumb`). */
-    quoteThumb?: QuoteThumb;
     /** The quote tapped: the host goes to the quoted message. Without it the quote is only shown. */
     onQuote?: () => void;
     onAccept?: () => void;
@@ -64,7 +61,7 @@
     onDetails?: () => void;
   }
 
-  let { side = 'received', state = 'open', give, get, expiresIn = '', doneText = 'ui.swapOffer.swapped', caption = '', canAct = true, sending = false, time, status, revealed = false, deletedBy = '', deletedAt = '', lastInGroup = true, mirror = false, quoteName = '', quoteText = '', quoteThumb, onQuote, onAccept, onCancel, onDetails }: Props = $props();
+  let { side = 'received', state = 'open', give, get, expiresIn = '', doneText = 'ui.swapOffer.swapped', caption = '', canAct = true, sending = false, time, status, revealed = false, deletedBy = '', deletedAt = '', lastInGroup = true, mirror = false, quoteName = '', quoteText = '', onQuote, onAccept, onCancel, onDetails }: Props = $props();
   const t = useT();
 
   const sent = $derived(side === 'sent');
@@ -84,7 +81,7 @@
 </script>
 
 <div class="shell" class:sent class:last={lastInGroup} class:mirror data-bubble-sent={sent ? '' : undefined} class:expired={state === 'expired' || state === 'cancelled'}>
-  {#if quoteName}<ReplyQuote name={quoteName} text={quoteText} thumb={quoteThumb} sent={side === 'sent'} tile {mirror} onOpen={onQuote} />{/if}
+  {#if quoteName}<ReplyQuote name={quoteName} text={quoteText} sent={side === 'sent'} tile {mirror} onOpen={onQuote} />{/if}
   <div class="stack">
     <div class="head"><span class="label"><span class="swap-icon"></span><span class="grow">{t('ui.swapOffer.title')}</span><span class="when">{when}</span></span></div>
     {#if onDetails}

@@ -324,7 +324,7 @@ export const rows = [
             "components_mobile/home/ContentCaption.svelte:16",
             "components_mobile/home/MessageRenderer.svelte:57",
         ],
-        desktop: "a photo's caption shows its links, and a reply to the photo shows its picture",
+        desktop: "a photo's caption shows its links",
         mobile: { missing: "#11208" },
     },
     {
@@ -336,8 +336,14 @@ export const rows = [
             "components_mobile/home/profile/RoleIcon.svelte:15",
             "components_mobile/home/message/MessageBubble.svelte:263",
         ],
-        desktop: "a group starts with a welcome, and its owner's messages carry their role mark",
-        mobile: { missing: "#11208" },
+        desktop: {
+            difference: "roles show on the user card, not beside a sender's name",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "roles show on the user card, not beside a sender's name",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "msg-link-message-open",
@@ -361,10 +367,13 @@ export const rows = [
             "components_mobile/home/MessagePreview.svelte:56",
         ],
         desktop: {
-            untested:
-                "built: logic/conversation/messageRow.ts linkedQuotes, openchat-ui ReplyQuote.svelte",
+            difference: "the preview shows the sender's name and a line of text, no pictures",
+            decided: "Julian 2026-12-22",
         },
-        mobile: { untested: "built: logic/conversation/messageRow.ts, shared with desktop" },
+        mobile: {
+            difference: "the preview shows the sender's name and a line of text, no pictures",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "msg-reply-quote-media",
@@ -374,8 +383,14 @@ export const rows = [
             "components_mobile/home/RepliesTo.svelte:73",
             "components_mobile/home/ChatMessageReplyContent.svelte:95",
         ],
-        desktop: "a photo's caption shows its links, and a reply to the photo shows its picture",
-        mobile: { untested: "built: logic/conversation/messageRow.ts, shared with desktop" },
+        desktop: {
+            difference: "the quote shows the name and one line of text",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the quote shows the name and one line of text",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "msg-reply-unresolved",
@@ -387,7 +402,9 @@ export const rows = [
             "components_mobile/home/UnresolvedReply.svelte:18",
         ],
         desktop: { untested: "built: logic/conversation/messageRow.ts replyQuote" },
-        mobile: { untested: "built: logic/conversation/messageRow.ts, shared with desktop" },
+        mobile: {
+            untested: "built: logic/conversation/messageRow.ts replyQuote, shared with desktop",
+        },
     },
     {
         id: "msg-video-length",
@@ -410,7 +427,9 @@ export const rows = [
             untested:
                 "built: logic/conversation/messageRow.ts mediaTile, openchat-ui MediaMessage.svelte",
         },
-        mobile: { untested: "built: logic/conversation/messageRow.ts, shared with desktop" },
+        mobile: {
+            untested: "built: logic/conversation/messageRow.ts mediaTile, shared with desktop",
+        },
     },
     {
         id: "msg-voice-next",
@@ -433,7 +452,10 @@ export const rows = [
             untested:
                 "built: web/features/conversation/MessageArea.svelte (logic/conversation/messageRow.ts platformRemovalText)",
         },
-        mobile: { missing: "#11208" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationScreen.svelte (logic/conversation/messageRow.ts platformRemovalText)",
+        },
     },
     {
         id: "msg-event-time",
@@ -512,33 +534,45 @@ export const rows = [
             "components_mobile/home/ImageContent.svelte:70",
         ],
         desktop: { untested: "built: logic/conversation/messageRow.ts mediaHeld" },
-        mobile: { untested: "built: logic/conversation/messageRow.ts, shared with desktop" },
+        mobile: {
+            untested: "built: logic/conversation/messageRow.ts mediaHeld, shared with desktop",
+        },
     },
     {
         id: "msg-jump-latest-count",
         capability:
             "The jump-to-latest button shows whenever messages are unread, with how many (up to 999+)",
         legacy: [
-            "components/home/ChatEventList.svelte:140",
-            "components_mobile/home/ChatEventList.svelte:139",
+            "components/home/ChatEventList.svelte:138",
+            "components_mobile/home/ChatEventList.svelte:137",
         ],
         desktop: {
-            untested:
-                "built: web/features/conversation/MessageArea.svelte (logic/conversation/timeline.ts jumpToLatest)",
+            difference: "the button shows when scrolled up, with no count",
+            decided: "Julian 2026-12-22",
         },
-        mobile: { missing: "#11248" },
+        mobile: {
+            difference: "the button shows when scrolled up, with no count",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "msg-chat-start",
         capability:
             "A group or channel starts with a welcome block: its name, verified badge, picture, description and member count",
         legacy: [
-            "components/home/InitialChatMessage.svelte:49",
-            "components/home/CurrentChatMessages.svelte:207",
-            "components_mobile/home/InitialChatMessage.svelte:48",
+            "components/home/InitialChatMessage.svelte:48",
+            "components/home/CurrentChatMessages.svelte:218",
+            "components_mobile/home/InitialChatMessage.svelte:47",
         ],
-        desktop: "a group starts with a welcome, and its owner's messages carry their role mark",
-        mobile: { missing: "#11213" },
+        desktop: {
+            difference:
+                "a group begins with its first messages; the details panel shows the same facts",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "a group begins with its first messages; its details show the same facts",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "msg-proposal-countdown",

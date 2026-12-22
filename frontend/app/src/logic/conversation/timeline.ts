@@ -13,21 +13,6 @@ import {
 // shown typing.
 
 /**
- * The jump-to-latest button, as the old lists have it: shown when scrolled up, and whenever messages
- * are unread, with how many (up to "999+"; "" for none). A thread's and a previewed chat's unread
- * count is 0 (the caller's).
- */
-export function jumpToLatest(
-    scrolledUp: boolean,
-    unread: number,
-): { shown: boolean; count: string } {
-    return {
-        shown: scrolledUp || unread > 0,
-        count: unread > 999 ? "999+" : unread > 0 ? String(unread) : "",
-    };
-}
-
-/**
  * A chat's first unread message as it opens (`firstUnread`: the client's read state's), as the
  * client works it out when it selects the chat: none for a chat being previewed, where nothing has
  * been read, so every message would count as unread from the first.
