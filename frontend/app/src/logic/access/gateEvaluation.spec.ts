@@ -172,8 +172,9 @@ describe("evaluating access gates", () => {
 describe("Diamond bought for a join", () => {
     const diamond: LeafGate = { kind: "diamond_gate" };
     const lifetime: LeafGate = { kind: "lifetime_diamond_gate" };
-    const needed = (...gates: EnhancedAccessGate[]) =>
-        new GateEvaluation(client, gates).lifetimeDiamondNeeded;
+    const neededFrom = (row: number, ...gates: EnhancedAccessGate[]) =>
+        new GateEvaluation(client, gates).lifetimeDiamondNeeded(row);
+    const needed = (...gates: EnhancedAccessGate[]) => neededFrom(0, ...gates);
 
     test("#11226 invariant 3: has to be lifetime when a gate still to meet asks for lifetime Diamond", () => {
         expect(needed(enhanced(diamond))).toBe(false);
@@ -195,6 +196,18 @@ describe("Diamond bought for a join", () => {
             ),
         ).toBe(true);
         expect(needed(enhanced(diamond), enhanced(lifetime, "channel"))).toBe(true);
+    });
+
+    test("#11264 invariants 1 and 2: in an 'any' gate with both, the requirement pressed decides", () => {
+        const either = enhanced({
+            kind: "composite_gate",
+            operator: "or",
+            gates: [lifetime, diamond],
+        });
+        expect(neededFrom(1, either)).toBe(false);
+        expect(neededFrom(0, either)).toBe(true);
+        // a later level that asks for lifetime still needs it, whichever is pressed
+        expect(neededFrom(1, either, enhanced(lifetime, "channel"))).toBe(true);
     });
 });
 

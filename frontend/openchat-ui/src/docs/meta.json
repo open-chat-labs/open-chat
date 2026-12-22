@@ -16633,14 +16633,14 @@
       },
       {
         "name": "onGetDiamond",
-        "type": "() => void",
+        "type": "(gate: Gate) => void",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": ""
+        "doc": "Get Diamond, pressed on `gate`'s row."
       },
       {
         "name": "onJoin",
