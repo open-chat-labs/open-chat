@@ -325,11 +325,11 @@ test("someone removed from the group they have open is taken out of it", async (
     const { a, b, idB } = pair;
     const groupId = await groupOfTwo(a, b, idB, unique("removing"));
     await expect(b.page).toHaveURL(new RegExp(groupId));
-    // B's app has to have synced the group first (#11308), as it has once it shows A's message
+    // B's app has to have synced the group first (#11308), as it has once A's message is confirmed there
     const text = unique("before the removal");
     await openGroup(a, groupId);
     await sendText(a, text);
-    await expectMessage(b, text);
+    await expectConfirmed(b, text);
 
     const outcome = await a.page.evaluate(
         ({ groupId, userId }) =>
