@@ -52,6 +52,7 @@
         "gate": "门禁",
         "gateCheckFailed": "未满足访问门禁",
         "refusedRequirement": "你尝试加入时未满足此要求",
+        "channelTakesLifetimeDiamond": "该频道也接受终身钻石会员。",
         "confirmNeuron": {
             "any": "我在 {name} 中持有神经元。",
             "stake": "我在 {name} 中持有神经元，至少质押了 {amount} {symbol}。",

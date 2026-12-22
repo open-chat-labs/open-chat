@@ -52,6 +52,7 @@
         "gate": "アクセスゲート",
         "gateCheckFailed": "アクセスゲートが満たされていません",
         "refusedRequirement": "参加しようとしたときに満たされていませんでした",
+        "channelTakesLifetimeDiamond": "このチャネルは生涯ダイヤモンド メンバーシップでも参加できます。",
         "confirmNeuron": {
             "any": "{name} のニューロンを保有しています。",
             "stake": "{amount} {symbol} 以上をステークした {name} のニューロンを保有しています。",

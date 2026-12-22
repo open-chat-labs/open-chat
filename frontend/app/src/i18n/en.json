@@ -52,6 +52,7 @@
         "gate": "Access gate",
         "gateCheckFailed": "Access gate not met",
         "refusedRequirement": "Not met when you tried to join",
+        "channelTakesLifetimeDiamond": "The channel also accepts lifetime Diamond.",
         "confirmNeuron": {
             "any": "I hold a neuron in {name}.",
             "stake": "I hold a neuron in {name} with at least {amount} {symbol} staked.",

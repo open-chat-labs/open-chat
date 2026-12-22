@@ -52,6 +52,7 @@
         "gate": "Brama dostępowa",
         "gateCheckFailed": "Brama dostępu nie została spełniona",
         "refusedRequirement": "Niespełnione podczas próby dołączenia",
+        "channelTakesLifetimeDiamond": "Kanał akceptuje też dożywotnie członkostwo Diamentowe.",
         "confirmNeuron": {
             "any": "Mam neuron w {name}.",
             "stake": "Mam neuron w {name} z co najmniej {amount} {symbol} w stakingu.",

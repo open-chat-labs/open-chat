@@ -52,6 +52,7 @@
         "gate": "بوابة الوصول",
         "gateCheckFailed": "لم يتم الوصول إلى بوابة الدخول",
         "refusedRequirement": "لم يُستوفَ عندما حاولت الانضمام",
+        "channelTakesLifetimeDiamond": "تقبل القناة أيضًا عضوية Diamond مدى الحياة.",
         "confirmNeuron": {
             "any": "أملك خلية عصبية في {name}.",
             "stake": "أملك خلية عصبية في {name} مع {amount} {symbol} مخزّنة على الأقل.",
