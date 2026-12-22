@@ -167,8 +167,8 @@ export function diamondLinkLabel(getLabel: string): string {
 
 /**
  * What Diamond gives, as the app's Diamond upgrade lists it (its `upgrade.*` strings): an icon, the
- * feature and Diamond's allowance. The prototype's list (1 GB uploads, 10 GB, unlimited groups,
- * translation) isn't what Diamond gives.
+ * feature and Diamond's allowance, and translating messages from the prototype's list. The rest of
+ * that list (1 GB uploads, 10 GB, unlimited groups) isn't what Diamond gives.
  */
 export const DIAMOND_PERKS: readonly { icon: string; label: string; sub: string }[] = [
     { icon: "diamond", label: "upgrade.diamondBadge", sub: "native.you.diamond.badgeSub" },
@@ -182,6 +182,11 @@ export const DIAMOND_PERKS: readonly { icon: string; label: string; sub: string 
         sub: "native.you.diamond.communitiesSub",
     },
     { icon: "lock", label: "upgrade.gatedGroups", sub: "native.you.diamond.gatedSub" },
+    {
+        icon: "globe",
+        label: "native.conversation.message.translateTitle",
+        sub: "native.you.diamond.translateSub",
+    },
 ];
 
 /** Whether the user is a Diamond member (the pill by their name). */

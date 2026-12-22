@@ -19,7 +19,7 @@ export const rows = [
         capability: "The iOS app offers no Start broadcast, which it can watch but not host",
         legacy: ["components_mobile/home/video/CallButton.svelte:45"],
         desktop: IOS_APP,
-        mobile: { missing: "#11214" },
+        mobile: { untested: "built: native/features/call/call.adapter.ts (canStartBroadcast)" },
     },
     {
         id: "call-broadcast-demote",

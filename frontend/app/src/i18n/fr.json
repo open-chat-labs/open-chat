@@ -2624,6 +2624,7 @@
                 "badgeSub": "À côté de votre nom, partout",
                 "communitiesSub": "Créez vos propres communautés",
                 "gatedSub": "Choisissez qui peut rejoindre vos groupes",
+                "translateSub": "Dans votre langue, dans toutes les discussions",
                 "inviteLink": "Votre lien d'invitation",
                 "inviteNote": "Quand une personne inscrite avec votre lien passe Diamond, vous gagnez des CHIT.",
                 "shareLink": "Partager le lien d'invitation",
@@ -4876,6 +4877,7 @@
         "speakerOff": "Haut-parleur désactivé",
         "toggleShare": "Activer le partage de bureau",
         "viewers": "Téléspectateurs ({count})",
+        "noIosBroadcast": "Vous ne pouvez pas encore lancer une diffusion depuis l'application iPhone.",
         "unsupported": "Les appels ne fonctionnent pas dans ce navigateur."
     },
     "viewer": "téléspectateur",

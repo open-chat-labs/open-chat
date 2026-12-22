@@ -453,6 +453,21 @@ describe("a call", () => {
             shell.invoke.mockImplementation(async () => undefined);
         });
 
+        // #11214 invariant 1
+        test("a broadcast is never started, only joined", async () => {
+            const broadcast = { chatId: group, callType: "broadcast" as const };
+            const outcome = await session.startOrJoin(container, { ...broadcast, join: false });
+            expect(outcome).toMatchObject({
+                kind: "failed",
+                message: { key: "videoCall.noIosBroadcast" },
+            });
+            expect(client.startOrJoinVideoCall).not.toHaveBeenCalled();
+
+            inProgress = { group_chat: "broadcast" };
+            await session.startOrJoin(container, { ...broadcast, join: true });
+            expect(client.startOrJoinVideoCall).toHaveBeenCalledOnce();
+        });
+
         // Every tree that joins a call from inside the app ends the shell's ring for it, so the
         // phone doesn't keep ringing for a call the user has already joined
         test("joining a call from the app ends the native ring for that call", async () => {

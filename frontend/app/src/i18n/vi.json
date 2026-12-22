@@ -2624,6 +2624,7 @@
                 "badgeSub": "Bên cạnh tên bạn ở mọi nơi",
                 "communitiesSub": "Tạo cộng đồng của riêng bạn",
                 "gatedSub": "Chọn ai có thể tham gia nhóm của bạn",
+                "translateSub": "Sang ngôn ngữ của bạn, trong mọi cuộc trò chuyện",
                 "inviteLink": "Liên kết mời của bạn",
                 "inviteNote": "Khi người tham gia qua liên kết của bạn nâng cấp lên Diamond, bạn sẽ nhận được CHIT.",
                 "shareLink": "Chia sẻ liên kết mời",
@@ -4876,6 +4877,7 @@
         "speakerOff": "Loa đang tắt",
         "toggleShare": "Chuyển đổi chia sẻ máy tính để bàn",
         "viewers": "Người xem ({count})",
+        "noIosBroadcast": "Bạn chưa thể bắt đầu phát sóng từ ứng dụng iPhone.",
         "unsupported": "Cuộc gọi không hoạt động trên trình duyệt này."
     },
     "viewer": "người xem",
