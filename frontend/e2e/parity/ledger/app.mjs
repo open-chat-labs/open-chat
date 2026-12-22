@@ -414,7 +414,7 @@ export const rows = [
         desktop: {
             untested: "built: web/router/Router.svelte (isShareRoute opens the chat picker)",
         },
-        mobile: { missing: "#11207" },
+        mobile: "text shared to the installed web app goes to the chat picked, once",
     },
 
     // ── embedded in a partner's site ──

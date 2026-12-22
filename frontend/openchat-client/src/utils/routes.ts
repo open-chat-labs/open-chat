@@ -77,7 +77,9 @@ export function communitesRoute(_ctx: PageJS.Context): RouteParams {
 }
 
 export function shareRoute(ctx: PageJS.Context): RouteParams {
-    const $qs = qs(ctx);
+    // from the path as it came: page.js has already decoded ctx.querystring, so an & or a + in a
+    // shared link would be read as the query's own
+    const $qs = new URLSearchParams(ctx.path.split("?").slice(1).join("?"));
     return {
         kind: "share_route",
         title: $qs.get("title") ?? "",
