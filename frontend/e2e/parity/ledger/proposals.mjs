@@ -35,7 +35,10 @@ export const rows = [
             untested:
                 "built: web/features/conversation/ProposalFiltersScreen.svelte (logic/proposal/proposalFilters.ts)",
         },
-        mobile: { missing: "#11200" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ProposalFiltersScreen.svelte (logic/proposal/proposalFilters.ts)",
+        },
     },
     {
         id: "proposal-collapse",
@@ -48,7 +51,10 @@ export const rows = [
             untested:
                 "built: logic/conversation/messageAction.ts (collapse_proposal), web/features/conversation/MessageArea.svelte (expandProposal)",
         },
-        mobile: { missing: "#11212" },
+        mobile: {
+            untested:
+                "built: logic/conversation/messageAction.ts (collapse_proposal), native/features/conversation/messageMenu.adapter.ts, native/features/conversation/ConversationScreen.svelte (expandProposal)",
+        },
     },
     {
         id: "proposal-vote-until-deadline",
@@ -81,7 +87,11 @@ export const rows = [
             "components/home/proposals/ProposalContent.svelte:196",
             "components_mobile/home/proposals/ProposalContent.svelte:205",
         ],
-        ...both({ missing: "#11212" }),
+        ...both({
+            difference:
+                "a proposal card's title is plain text; Proposal details opens its page on the IC dashboard",
+            decided: "Julian 2026-12-22",
+        }),
     },
     {
         id: "proposal-id-proposer",
@@ -92,7 +102,11 @@ export const rows = [
             "components_mobile/home/proposals/ProposalContent.svelte:376",
             "components_mobile/home/proposals/ProposalContent.svelte:397",
         ],
-        ...both({ missing: "#11212" }),
+        ...both({
+            difference:
+                "a proposal card names its type and proposer as plain text, with no ID; Proposal details opens the page with both",
+            decided: "Julian 2026-12-22",
+        }),
     },
     {
         id: "proposal-voting-ended",
@@ -101,7 +115,10 @@ export const rows = [
             "components/home/proposals/ProposalVotingProgress.svelte:59",
             "components_mobile/home/proposals/ProposalVotingProgress.svelte:77",
         ],
-        ...both({ missing: "#11212" }),
+        ...both({
+            difference: "an ended proposal's card says voting has ended, not when",
+            decided: "Julian 2026-12-22",
+        }),
     },
     {
         id: "proposal-passing-explained",
@@ -111,6 +128,10 @@ export const rows = [
             untested:
                 "built: the kit's ProposalMessage legend names both thresholds (the old desktop card drew two unlabelled marks)",
         },
-        mobile: { missing: "#11212" },
+        mobile: {
+            difference:
+                "the card's legend names both thresholds with their percentages, with no explanation in sentences",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

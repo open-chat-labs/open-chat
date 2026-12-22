@@ -50,6 +50,8 @@ export type MessageOfferState = {
      * an account could do with it (`guestMessageAction` says what asks them to sign in).
      */
     guest: boolean;
+    /** A proposal shown folded to one line (`isCollapsedProposal`): it has no menu, as in the old trees. */
+    collapsed?: boolean;
     /** The chat's pinned messages, by index. */
     pinned: { has(messageIndex: number): boolean };
     /** The messages shown translated, and those being undeleted, by id. */
@@ -129,7 +131,7 @@ export function messageOffer(
         publicGroup: chat.kind !== "direct_chat" && chat.public,
         confirmed: state.confirmed,
         failed: state.failed,
-        collapsed: false,
+        collapsed: state.collapsed ?? false,
         readonly: state.readonly && !state.guest,
         ephemeral: localUpdates.isEphemeral(context, msg.messageId),
         pinned: thread === undefined && state.pinned.has(msg.messageIndex),

@@ -36,6 +36,8 @@ const ITEMS: Entry[] = [
     { id: "undelete", label: "undeleteMessage", icon: "rotate-back" },
     // a revealed deleted message back behind its placeholder (`hideRevealedMessage`)
     { id: "hide", label: "hideRevealedMessage", icon: "eye-off" },
+    // a proposal folded to one line, which a tap on it opens again
+    { id: "collapse_proposal", label: "proposal.collapse", icon: "chevron-up" },
     // last before the danger items, as the web's
     { id: "tip", label: "tip.menu", icon: "coin" },
 ];

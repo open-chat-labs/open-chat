@@ -1529,8 +1529,9 @@ export const PROPOSAL_CLOCK_MS = 60_000;
 /**
  * How long until a conversation's rows' context is next made again (ms), for its cards' clocks:
  * every minute (`PROPOSAL_CLOCK_MS`) in a proposals chat or while one of its polls, prizes, open
- * swap offers or disappearing messages runs, and sooner when one ends sooner, so Claim or Accept,
- * or the message, goes as it ends; none while nothing counts down.
+ * swap offers or disappearing messages runs, and sooner when one ends sooner or a proposal's voting
+ * does, so Claim, Accept, Adopt and Reject, or the message, go as it ends; none while nothing counts
+ * down.
  */
 export function nextClockTick(
     chat: ChatSummary | undefined,
@@ -1549,9 +1550,11 @@ export function nextClockTick(
     return next;
 }
 
-/** When a poll or a prize ends, or an open swap offer runs out. */
-function countsDownTo(content: MessageContent): bigint | undefined {
+/** When a poll, a prize or a proposal's voting ends, or an open swap offer runs out. */
+function countsDownTo(content: MessageContent): bigint | number | undefined {
     switch (content.kind) {
+        case "proposal_content":
+            return content.proposal.deadline;
         case "prize_content":
         case "prize_content_initial":
             return content.endDate;

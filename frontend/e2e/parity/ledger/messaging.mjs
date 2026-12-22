@@ -586,7 +586,11 @@ export const rows = [
             "components/home/proposals/ProposalVotingProgress.svelte:51",
             "components_mobile/home/proposals/ProposalVotingProgress.svelte:79",
         ],
-        ...both({ missing: "#11212" }),
+        ...both({
+            difference:
+                "a proposal card says how long voting has left in its largest unit (3d, 5h, 12m) and doesn't tick",
+            decided: "Julian 2026-12-22",
+        }),
     },
     {
         id: "msg-max-streak-mark",
