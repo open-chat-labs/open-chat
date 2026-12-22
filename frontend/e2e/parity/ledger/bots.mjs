@@ -542,7 +542,8 @@ export const rows = [
             "components/home/ChatMessage.svelte:645",
             "components_mobile/home/message/MessageBubble.svelte:262",
         ],
-        desktop: { missing: "#11233" },
-        mobile: { missing: "#11213" },
+        ...both(
+            "a message posted to a group's webhook reaches its members under the webhook's name",
+        ),
     },
 ];

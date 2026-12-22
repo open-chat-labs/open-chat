@@ -2329,6 +2329,7 @@
                 "none": "未找到 GIF",
                 "unavailable": "无法加载 GIF。请检查网络连接。",
                 "searchHandle": "向下拖动隐藏键盘",
+                "searchKlipy": "搜索 KLIPY",
                 "noMatch": "没有与“{query}”相关的 GIF"
             }
         },

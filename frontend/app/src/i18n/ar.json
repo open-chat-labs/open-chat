@@ -2329,6 +2329,7 @@
                 "none": "لم يتم العثور على صور GIF",
                 "unavailable": "تعذّر تحميل صور GIF. تحقّق من اتصالك.",
                 "searchHandle": "اسحب لأسفل لإخفاء لوحة المفاتيح",
+                "searchKlipy": "ابحث في KLIPY",
                 "noMatch": "لا صور GIF لـ «{query}»"
             }
         },

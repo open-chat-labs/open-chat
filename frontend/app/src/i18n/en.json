@@ -2222,6 +2222,7 @@
                 "none": "No GIFs found",
                 "unavailable": "GIFs couldn't load. Check your connection.",
                 "searchHandle": "Drag down to hide the keyboard",
+                "searchKlipy": "Search KLIPY",
                 "noMatch": "No GIFs for “{query}”"
             }
         },

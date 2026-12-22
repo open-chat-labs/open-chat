@@ -5839,6 +5839,20 @@
         "doc": "The sender is a bot: the bot mark after the name, labelled by this (resource key or literal text)."
       },
       {
+        "name": "botBadgeIcon",
+        "type": "'bot' | 'webhook'",
+        "default": "bot",
+        "editor": "enum",
+        "options": [
+          "bot",
+          "webhook"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "'bot'",
+        "doc": "The mark `botBadge` labels: a bot's, or a webhook's (by hand, #11213)."
+      },
+      {
         "name": "avatarSpace",
         "type": "boolean",
         "default": false,
@@ -17566,6 +17580,17 @@
         "doc": "A GIF at three quarters (native, by choice): 180 × 315 at most, where it's otherwise as big as a photo."
       },
       {
+        "name": "credit",
+        "type": "MediaCredit",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "A GIF's provider, as its logo over the media (by hand, #11211)."
+      },
+      {
         "name": "quoteName",
         "type": "string",
         "default": "",
@@ -18353,7 +18378,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "The GIF tab's results (`{ items, status: 'idle' | 'loading' | 'failed', notFound? }`), for the search `onGifSearch` last asked for: a masonry grid of `ComposerGif`s (`{ key, src, width, height, title }`), a spinner while a page is on its way, \"No GIFs found\" / \"GIFs couldn't load\", and for a search that found none \"No GIFs for …\" with its related terms to search for. Without it, placeholder tiles (docs) (by hand)."
+        "doc": "The GIF tab's results (`{ items, status: 'idle' | 'loading' | 'failed', notFound?, credit? }`), for the search `onGifSearch` last asked for: a masonry grid of `ComposerGif`s (`{ key, src, width, height, title }`), a spinner while a page is on its way, \"No GIFs found\" / \"GIFs couldn't load\", and for a search that found none \"No GIFs for …\" with its related terms to search for. Without it, placeholder tiles (docs) (by hand)."
       },
       {
         "name": "onGifSearch",

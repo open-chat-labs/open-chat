@@ -63,7 +63,7 @@
         messageRow,
         messageStatus,
         senderColor,
-        sentByBot,
+        senderMark,
     } from "@src/logic/conversation/messageRow";
     import { revealedDeletion } from "@src/logic/conversation/revealedDeletion";
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
@@ -381,9 +381,7 @@
                                         avatarUrl={row.avatarUrl}
                                         showAvatar={group && received}
                                         showName={group && received}
-                                        botBadge={sentByBot(evt.event)
-                                            ? $_("bots.badge")
-                                            : undefined}
+                                        {...senderMark(evt.event, $_)}
                                         avatarSize={28}
                                         mirror
                                         hoverBar={false}

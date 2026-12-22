@@ -19,7 +19,7 @@
     import type { CustomEmojiPack } from "@src/logic/composer/customEmoji";
     import { EmojiPickerEmoji } from "@src/logic/composer/emojiPicker.svelte";
     import { GifFeed } from "@src/logic/composer/gifFeed.svelte";
-    import { gifContent } from "@src/logic/composer/gifs";
+    import { gifContent, POWERED_BY_KLIPY } from "@src/logic/composer/gifs";
     import { klipyApiKey } from "@src/utils/features";
     import { onDestroy, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
@@ -267,7 +267,7 @@
         <EmojiSearchField
             bind:field
             value={query}
-            placeholder={$_(tab === "gif" ? "ui.messageComposer.searchGifs" : "ui.emojiPicker.search")}
+            placeholder={$_(tab === "gif" ? "native.composer.gif.searchKlipy" : "ui.emojiPicker.search")}
             aria-label={$_(tab === "gif" ? "ui.messageComposer.searchGifs" : "ui.emojiPicker.search")}
             onInput={typed}
             onClear={clearSearch}
@@ -300,6 +300,7 @@
             {/snippet}
         </EmojiGrid>
     {:else if feed !== undefined}
+        <div class="credit"><img {...POWERED_BY_KLIPY} /></div>
         <div
             class="scroll gifs"
             class:raised={searching}
@@ -430,6 +431,13 @@
         &.raised {
             padding-block-end: var(--space-10);
         }
+    }
+
+    // who the GIFs are from, over them: a logo drawn for a light ground
+    .credit {
+        @include logo-plate;
+        align-self: center;
+        margin-block-end: var(--space-8);
     }
 
     .gif-none {

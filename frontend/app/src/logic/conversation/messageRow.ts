@@ -83,7 +83,8 @@ import {
     type WebhookDetails,
 } from "@client";
 import { interpolateNewUi } from "@i18n/i18n";
-import type { GroupMessage } from "@openchat/ui/src/lib/types";
+import type { GroupMessage, MediaCredit } from "@openchat/ui/src/lib/types";
+import { gifCredit } from "@src/logic/composer/gifs";
 import { formatConvertedValue } from "@src/logic/wallet/walletState.svelte";
 import { getProxyAdjustedBlobUrl } from "@src/utils/media";
 import { disableClaimPrizeFeature } from "@src/utils/features";
@@ -374,7 +375,12 @@ export function mediaTile(
     content: MediaContent,
     hidden: boolean,
     url: MediaView["url"],
-): { kind: MediaKind; items: { src?: string; w?: number; h?: number }[]; caption: string } {
+): {
+    kind: MediaKind;
+    items: { src?: string; w?: number; h?: number }[];
+    caption: string;
+    credit?: MediaCredit;
+} {
     switch (content.kind) {
         case "image_content":
             return {
@@ -406,6 +412,7 @@ export function mediaTile(
                     },
                 ],
                 caption: content.caption ?? "",
+                credit: gifCredit(content),
             };
         case "video_content":
             return {
@@ -509,8 +516,23 @@ export function showsSenderName(runStart: boolean, direct: boolean): boolean {
  * Whether a message's sender shows the bot mark by their name: a bot's, not a message a bridge bot
  * relayed from another platform, whose author isn't a bot (the old trees' BotBadge).
  */
-export function sentByBot(msg: Pick<Message, "senderContext">): boolean {
+function sentByBot(msg: Pick<Message, "senderContext">): boolean {
     return msg.senderContext?.kind === "bot" && msg.senderContext.bridgedFrom === undefined;
+}
+
+/**
+ * The mark by a message's sender's name, as MessageGroup takes it: a bot's (`sentByBot`) or a
+ * webhook's, so neither passes for a person (the old trees' BotBadge). None for anyone else.
+ */
+export function senderMark(
+    msg: Pick<Message, "senderContext">,
+    text: (key: string) => string,
+): { botBadge?: string; botBadgeIcon?: "bot" | "webhook" } {
+    if (sentByBot(msg)) return { botBadge: text("bots.badge") };
+    if (msg.senderContext?.kind === "webhook") {
+        return { botBadge: text("ui.memberRow.webhook"), botBadgeIcon: "webhook" };
+    }
+    return {};
 }
 
 /**
