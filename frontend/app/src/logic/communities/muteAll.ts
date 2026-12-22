@@ -95,6 +95,21 @@ export function muteAll(
     return client.muteAllChannels(id, atEveryone, mutes(action));
 }
 
+/**
+ * A community's mute switch (the web's Manage About page): on mutes every one of the user's
+ * channels in it, off unmutes them (`muteAll`). Rejects when it didn't go through, which rolls the
+ * switch back.
+ */
+export async function switchMuteAll(
+    client: Pick<OpenChat, "muteAllChannels">,
+    id: CommunityIdentifier,
+    on: boolean,
+): Promise<void> {
+    if (!(await muteAll(client, id, on ? "mute_all" : "unmute_all"))) {
+        throw new Error(on ? "can't mute every channel" : "can't unmute every channel");
+    }
+}
+
 /** The message to show when `muteAll` fails. */
 export function muteAllFailureMessage(
     action: MuteAllAction,

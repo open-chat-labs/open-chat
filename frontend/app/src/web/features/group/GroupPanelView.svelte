@@ -64,6 +64,7 @@
     import Markdown from "@src/core/Markdown.svelte";
     import { messageAuthorId, messageAuthorName } from "@src/logic/chats/latestMessagePreview";
     import { muteChat, OFFERED_MUTE_SPANS } from "@src/logic/chats/muteChat";
+    import { switchMuteAll } from "@src/logic/communities/muteAll";
     import { signInFirst, signInFirstOrCancel } from "@src/logic/auth/guestPass";
     import {
         canLeave as canLeaveCollection,
@@ -423,8 +424,8 @@
     }
 
     // A chat mutes without a duration, so the panel offers only "until I turn it back on"
-    // (OFFERED_MUTE_SPANS). A community mutes all its channels, which can't be undone from here (as
-    // in the old menus)
+    // (OFFERED_MUTE_SPANS). A community mutes all its channels, or unmutes them all
+    // (logic/communities/muteAll); their @everyone it mutes, which can't be undone from here
     // a guest is asked to sign in instead (logic/auth/guestPass), for the favourite too: the panel
     // rolls the mute back, saying nothing (a change given up: CANCELLED)
 
@@ -432,10 +433,7 @@
         if (collection === undefined) return;
         signInFirstOrCancel(client);
         if (collection.kind === "community") {
-            if (key === null || !(await client.muteAllChannels(collection.id, false))) {
-                throw new Error("can't unmute every channel");
-            }
-            return;
+            return switchMuteAll(client, collection.id, key !== null);
         }
         const failed = await muteChat(client, collection.id, key !== null, undefined, $_);
         if (failed !== undefined) toastStore.showFailureToast(failed, undefined, toastPanel);

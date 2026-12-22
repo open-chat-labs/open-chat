@@ -41,6 +41,7 @@
     import type { GroupSettings } from "@openchat/ui/src/lib/types";
     import { i18nKey, interpolateNewUi, supportedLanguages } from "@i18n/i18n";
     import { muteChat } from "@src/logic/chats/muteChat";
+    import { allChannelsMuted, switchMuteAll } from "@src/logic/communities/muteAll";
     import { signInFirstOrCancel } from "@src/logic/auth/guestPass";
     import {
         MAX_NAME_LENGTH as MAX_COMMUNITY_NAME,
@@ -348,10 +349,11 @@
             : value,
     );
 
-    // a community is muted when every one of its channels is (as the old community menu had it)
+    // a community is muted when every one of the user's channels in it is, as its menu has it
+    // (logic/communities/muteAll): with no channel of theirs it isn't
     const muted = $derived(
         target.kind === "community"
-            ? $chatSummariesListStore.every((c) => c.membership.notificationsMuted)
+            ? allChannelsMuted($chatSummariesListStore)
             : target.membership.notificationsMuted,
     );
 
@@ -359,18 +361,13 @@
         `${interpolateNewUi($_, visibilityLabel(target))} · ${$_("memberCount", { values: { count: target.memberCount } })}`,
     );
 
-    // a community mutes all its channels, which can't be undone from here (as in the old menus)
+    // a community mutes all its channels, or unmutes them all (logic/communities/muteAll)
     // a guest is asked to sign in instead (logic/auth/guestPass): the About page rolls the change
     // back, saying nothing (a change given up: CANCELLED)
 
     async function mute(mute: "forever" | null) {
         signInFirstOrCancel(client);
-        if (target.kind === "community") {
-            if (mute === null || !(await client.muteAllChannels(target.id, false))) {
-                throw new Error("can't unmute every channel");
-            }
-            return;
-        }
+        if (target.kind === "community") return switchMuteAll(client, target.id, mute !== null);
         const failed = await muteChat(client, target.id, mute !== null, undefined, $_);
         if (failed !== undefined) throw new Error("not muted");
     }
