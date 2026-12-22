@@ -3,8 +3,7 @@ import { timeLeft } from "./timeLeft";
 
 // Disappearing messages in an open conversation: when one is gone, and how long it has left. The
 // conversation's clock (`nextClockTick`) ticks every minute while one is showing and as it goes.
-// The chat's own setting (its header's label, its mark in the chat list) is
-// `logic/chats/disappearingMessages`.
+// The chat's own setting (its header's label) is `logic/chats/disappearingMessages`.
 
 type Expiring = Pick<EventWrapper<ChatEvent>, "expiresAt">;
 

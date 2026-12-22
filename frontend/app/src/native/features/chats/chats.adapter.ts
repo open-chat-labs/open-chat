@@ -53,7 +53,6 @@ export function nativeChatRow(
         unreadCount: row.unreadCount,
         mentions: row.mentions,
         muted: row.muted,
-        disappearing: row.disappearing,
         pinned: row.pinned,
         liveCall: row.liveCall,
         suspended: row.suspended,

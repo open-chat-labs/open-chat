@@ -2845,17 +2845,6 @@
         "doc": ""
       },
       {
-        "name": "disappearing",
-        "type": "boolean",
-        "default": false,
-        "editor": "boolean",
-        "options": null,
-        "section": null,
-        "required": false,
-        "componentDefault": "false",
-        "doc": "Its messages disappear after a while: a timer before the time."
-      },
-      {
         "name": "selected",
         "type": "boolean",
         "default": false,

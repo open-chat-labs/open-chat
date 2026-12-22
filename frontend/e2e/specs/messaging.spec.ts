@@ -290,24 +290,14 @@ test("leaving a chat with the composer focused raises no error", async ({ pair }
 });
 
 // #11209 invariant 1
-test("a chat whose messages disappear says after how long in its header, and is marked in the chat list", async ({
-    pair,
-}) => {
+test("a chat whose messages disappear says after how long in its header", async ({ pair }) => {
     const { a, b, idB } = pair;
-    const name = unique("a day only");
-    const groupId = await groupOfTwo(a, b, idB, name);
+    const groupId = await groupOfTwo(a, b, idB, unique("a day only"));
     await setGroupDisappearing(a, groupId, 24 * 60 * 60 * 1000);
 
     await openGroup(a, groupId);
     const after = a.page.getByTitle("Messages will disappear after 1 day");
     await expect(after).toHaveText("1 day", { timeout: 60_000 });
-
-    await a.page.goto("/chats");
-    await expect(
-        a.page
-            .getByRole("button", { name: new RegExp(name) })
-            .getByRole("img", { name: "Disappearing messages" }),
-    ).toBeVisible();
 });
 
 // #11244 invariants 1 and 2

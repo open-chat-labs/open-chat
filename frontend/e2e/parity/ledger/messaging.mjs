@@ -12,8 +12,7 @@ const MARKDOWN = "markdown in a message reaches the other person formatted";
 const FORWARD = "a forwarded message reaches the chat it was forwarded to, marked as forwarded";
 const MENTION = "someone mentioned in a group sees the mention by their name";
 const PHOTO = "a photo reaches the other person with its caption";
-const DISAPPEARING =
-    "a chat whose messages disappear says after how long in its header, and is marked in the chat list";
+const DISAPPEARING = "a chat whose messages disappear says after how long in its header";
 const EXPIRY =
     "a disappearing message counts down, then leaves the open chat and closes its thread";
 
@@ -616,7 +615,10 @@ export const rows = [
             "components/home/ChatSummary.svelte:315",
             "components_mobile/home/ChatSummary.svelte:408",
         ],
-        ...both(DISAPPEARING),
+        ...both({
+            difference: "the chat list has no mark for it, the open chat's header says so",
+            decided: "Julian 2026-12-22",
+        }),
     },
     {
         id: "msg-disappearing-lengths",
@@ -628,8 +630,10 @@ export const rows = [
             "components/home/groupdetails/DirectChatDetails.svelte:233",
             "components_mobile/home/DisappearingDuration.svelte:26",
         ],
-        desktop: { missing: "#11231" },
-        mobile: { missing: "#11209" },
+        ...both({
+            difference: "eight lengths to choose from, and a chat set to another length shows it",
+            decided: "Julian 2026-12-22",
+        }),
     },
     {
         id: "msg-gif-caption",

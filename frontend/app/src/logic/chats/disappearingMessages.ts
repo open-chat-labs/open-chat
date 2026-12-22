@@ -69,11 +69,6 @@ export function durationLabel(
         : t(`native.details.duration.${parts.unit}`, { count: parts.count });
 }
 
-/** Whether a chat's messages disappear, which its row in a chat list marks. */
-export function messagesDisappear(chat: Pick<ChatSummary, "eventsTTL">): boolean {
-    return chat.eventsTTL !== undefined && chat.eventsTTL > 0n;
-}
-
 /**
  * What a chat's header says of its disappearing messages: after how long ("1 day"), and in full
  * ("Messages will disappear after 1 day"). None while they're off. The length is the chat's own,
@@ -83,7 +78,7 @@ export function disappearingLabel(
     chat: Pick<ChatSummary, "eventsTTL">,
     formatter: MessageFormatter,
 ): { label: string; hint: string } | undefined {
-    if (!messagesDisappear(chat)) return undefined;
+    if (chat.eventsTTL === undefined || chat.eventsTTL <= 0n) return undefined;
     const label = durationLabel(ttlDurationId(chat.eventsTTL), (key, values) =>
         formatter(key, { values }),
     );

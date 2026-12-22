@@ -48,8 +48,6 @@
     /** A favourite: a heart before the time (native). */
     fav?: boolean;
     muted?: boolean;
-    /** Its messages disappear after a while: a timer before the time. */
-    disappearing?: boolean;
     selected?: boolean;
     /** Users only. */
     verified?: boolean;
@@ -87,7 +85,6 @@
     pinned = false,
     fav = false,
     muted = false,
-    disappearing = false,
     selected = false,
     verified = false,
     online = false,
@@ -265,9 +262,6 @@
         {#if muted}
           <span class="flag mute" title={t('ui.chatRow.muted')}></span>
         {/if}
-        {#if disappearing}
-          <span class="flag timer" role="img" aria-label={t('ui.groupSettingsDialog.disappearing')} title={t('ui.groupSettingsDialog.disappearing')}></span>
-        {/if}
         <span class="time">{time}</span>
       </div>
       <div class="line second">
@@ -428,10 +422,6 @@
     width: 12px;
     height: 12px;
     background: var(--ink-4);
-  }
-
-  .timer {
-    mask: var(--icon-timer) center/contain no-repeat;
   }
 
   .pin {

@@ -192,11 +192,6 @@ describe("a chat list row", () => {
         expect(chatRow(dm("bob"), ctx)).toMatchObject({ liveCall: "", muted: false });
     });
 
-    test("#11209, #11231: marks a chat whose messages disappear, and no other", () => {
-        expect(chatRow({ ...dm("bob"), eventsTTL: 86_400_000n }, ctx).disappearing).toBe(true);
-        expect(chatRow(dm("bob"), ctx).disappearing).toBe(false);
-    });
-
     test("has the avatar the context gives the chat", () => {
         expect(chatRow(dm("alice"), ctx).avatarUrl).toBe("avatar:direct_chat");
         expect(chatRow(group("g1", "Hikers"), ctx).avatarUrl).toBe("avatar:group_chat");
