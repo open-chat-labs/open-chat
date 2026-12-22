@@ -1,7 +1,10 @@
 import {
     ChatMap,
+    CommunityMap,
+    emptyCombinedUnreadCounts,
     ModerationFlags,
     type ChannelSummary,
+    type CombinedUnreadCounts,
     type CommunitySummary,
     type GroupChatSummary,
 } from "@shared";
@@ -128,5 +131,29 @@ describe("unrestrictedChats and unrestrictedCommunities", () => {
 
         expect(keys(unrestrictedChats(chats))).toEqual(keys(chats));
         expect(unrestrictedCommunities([adult, offensive, fine])).toEqual([adult, offensive, fine]);
+    });
+
+    /** #11215 invariant 4: the Communities tab's dot could never be cleared otherwise */
+    test("a restricted community's unread messages count in every build but an app store one", async () => {
+        const unread = new CommunityMap<CombinedUnreadCounts>();
+        const counts = (unmuted: number, mentions: boolean) => ({
+            ...emptyCombinedUnreadCounts(),
+            chats: { muted: 0, unmuted, mentions },
+        });
+        unread.set(adult.id, counts(2, true));
+        unread.set(fine.id, counts(1, false));
+
+        const store = await load(true);
+        expect(store.unrestrictedCommunitiesUnread([adult, fine], unread)).toEqual({
+            muted: 0,
+            unmuted: 1,
+            mentions: false,
+        });
+        const web = await load(false);
+        expect(web.unrestrictedCommunitiesUnread([adult, fine], unread)).toEqual({
+            muted: 0,
+            unmuted: 3,
+            mentions: true,
+        });
     });
 });

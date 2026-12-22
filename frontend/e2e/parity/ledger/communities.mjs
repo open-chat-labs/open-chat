@@ -514,7 +514,9 @@ export const rows = [
             untested:
                 "built: each community's pin on the rail has its own dot (web/features/rail/rail.adapter.ts pinsFor)",
         },
-        mobile: { difference: "the Communities tab has no dot", decided: "Julian 2026-12-22" },
+        mobile: {
+            untested: "built: native/shell/tabBar.adapter.ts (logic/chats/unreadMark.ts)",
+        },
     },
     {
         id: "community-unread-kinds",
