@@ -783,7 +783,8 @@
         "lead": "Quien se une a la comunidad se añade automáticamente a estos canales. Podrás añadir canales privados, y editar estos, cuando la comunidad exista.",
         "needsName": "Tu canal necesita un nombre.",
         "removeAll": "Quitar todos",
-        "title": "Canales públicos"
+        "title": "Canales públicos",
+        "tooShort": "Ese nombre es demasiado corto. Usa al menos {min} caracteres."
       },
       "clearAll": "Borrar todo",
       "colours": {

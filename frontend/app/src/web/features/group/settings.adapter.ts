@@ -1,5 +1,4 @@
 import {
-    defaultChatPermissions,
     ROLE_ADMIN,
     ROLE_MEMBER,
     ROLE_MODERATOR,
@@ -25,6 +24,7 @@ import type {
 } from "@openchat/ui/src/lib/types";
 import { messagesVisibleWithGates } from "@src/logic/access/gateRules";
 import { DISAPPEARING_START } from "@src/logic/chats/disappearingMessages";
+import { newChatPermissions } from "@src/logic/groupOrCommunity/newChatPermissions";
 import { defaultCommunityPermissions } from "@src/stores/community";
 import { gateConfig, gatesProblem, gatesState, type GateLookups } from "../access/gates.adapter";
 
@@ -310,14 +310,14 @@ export function communityPermissionsValue(
 }
 
 /**
- * The permissions a new group or channel (`defaultChatPermissions`) or community gets, as
+ * The permissions a new group or channel (`newChatPermissions`) or community gets, as
  * GroupSettingsDialog and GroupPanel show them: what they count changes against, and what the
  * dialog's "Reset to defaults" sets.
  */
 export function defaultPermissionsValue(level: Level): GroupSettings["permissions"] {
     return level === "community"
         ? communityPermissionsValue(defaultCommunityPermissions())
-        : permissionsValue(defaultChatPermissions());
+        : permissionsValue(newChatPermissions());
 }
 
 /** GroupSettingsDialog's value (with `noun: "community"`) for a community being edited. */

@@ -388,8 +388,9 @@ export const rows = [
             "components/home/CurrentChatMenu.svelte:250",
             "components_mobile/home/groupdetails/GroupDetails.svelte:114",
         ],
-        desktop: { missing: "#11235" },
-        mobile: { missing: "#11215" },
+        ...both(
+            "someone without Diamond who asks to convert a group to a community is offered Diamond",
+        ),
     },
     {
         id: "group-public-upgrade",

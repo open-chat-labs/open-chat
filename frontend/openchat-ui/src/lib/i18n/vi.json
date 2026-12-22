@@ -783,7 +783,8 @@
         "lead": "Ai tham gia cộng đồng cũng được tự động thêm vào các kênh này. Bạn có thể thêm kênh riêng tư và sửa các kênh này sau khi cộng đồng được tạo.",
         "needsName": "Kênh của bạn cần có tên.",
         "removeAll": "Xóa tất cả",
-        "title": "Kênh công khai"
+        "title": "Kênh công khai",
+        "tooShort": "Tên này quá ngắn. Hãy dùng ít nhất {min} ký tự."
       },
       "clearAll": "Xóa tất cả",
       "colours": {
