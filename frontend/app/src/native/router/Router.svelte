@@ -19,16 +19,20 @@
     import { coldStartIntents, consumeColdStartIntent } from "@utils/native/coldStart.svelte";
     import { openDeepLink } from "@utils/native/notification_channels";
     import {
+        anonUserStore,
         chatsInitialisedStore,
         notFoundStore,
         OpenChat,
+        routeForScope,
         routerReadyStore,
         routeStore,
         selectedChatIdStore,
         selectedCommunityIdStore,
+        sharedDraftText,
         subscribe,
         type RouteParams,
     } from "@client";
+    import { pendingShareStore } from "@stores/pendingShare";
     import page from "page";
     import { BackEntries, provideBackEntries } from "../shell/backEntries";
     import { getContext, onMount, untrack, type Snippet } from "svelte";
@@ -110,6 +114,17 @@
         if (id !== undefined) untrack(() => missingChats.lookupStarted(id));
     });
 
+    // What was shared to the installed web app (/share?title&text&url, the manifest's share target)
+    // goes where the native apps' shares do: the chat picker (AppShareSheet), over the chat list.
+    // The list takes the link's place in the history, so neither a refresh nor Back shares it
+    // again. Signed out, the link stays in the URL, and this runs once they're signed in.
+    function onRoute(route: RouteParams) {
+        if (!client.isShareRoute(route) || $anonUserStore) return;
+        const { title, text, url } = route;
+        if (sharedDraftText(route) !== "") pendingShareStore.set({ title, text, url, files: [] });
+        navigate(routeForScope(client.getDefaultScope()), "auto");
+    }
+
     function openColdStartIntent() {
         const intent = consumeColdStartIntent();
         switch (intent?.kind) {
@@ -130,6 +145,7 @@
 <RouteEffects
     onCommunityNotFound={(id) => missingCommunities.add(id)}
     onChatNotFound={(id) => missingChats.add(id)}
+    {onRoute}
 />
 
 {@render children()}

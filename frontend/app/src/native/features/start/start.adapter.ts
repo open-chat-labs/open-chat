@@ -1,10 +1,22 @@
-import { type UserSummary } from "@client";
+import { type DirectChatIdentifier, type RouteParams, type UserSummary } from "@client";
 import { languageFlag } from "@openchat/ui/src/lib/languages";
 import type { UsernameStatus } from "@src/logic/profile/usernameCheck.svelte";
 import type { FormReferrer } from "@src/logic/auth/signUpForm.svelte";
 
 // The signed-out start's words and rows from the shared state (logic/auth, the app's languages):
 // what a screen shows, as i18n keys with their values, so the screens only lay them out.
+
+/**
+ * The chat the app opens on after a sign-up: the referrer's, as an invite does. Not over something
+ * shared to the app while signed out, which is offered instead (#11207).
+ */
+export function chatAfterSignUp(
+    route: RouteParams["kind"],
+    referrer: Pick<UserSummary, "userId"> | undefined,
+): DirectChatIdentifier | undefined {
+    if (referrer === undefined || route === "share_route") return undefined;
+    return { kind: "direct_chat", userId: referrer.userId };
+}
 
 /** A line under a field: its i18n key and values, and its tone (a hint, good, or a problem). */
 export type FieldNote = {
