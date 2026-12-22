@@ -29,6 +29,7 @@ import {
     isMedia,
     mediaHeld,
     mediaTile,
+    quoteAuthor,
     quoteText,
     type ConversationContext,
 } from "@src/logic/conversation/messageRow";
@@ -68,7 +69,7 @@ export function composerRestore(
 /**
  * The composer's strip for the chat's draft: the message being edited (with `editText`, the text
  * it starts from: logic/composer's `editStartText`), else the one being replied to, with who
- * wrote it, and its picture when it's a photo, video, GIF or meme (`replyThumb`). The quoted text
+ * wrote it (as the sent reply's quote names them, `quoteAuthor`), and its picture when it's a photo, video, GIF or meme (`replyThumb`). The quoted text
  * shows its mentions as the @names typed (`quoteText`).
  */
 export function composerContext(
@@ -80,7 +81,7 @@ export function composerContext(
         | undefined,
     ctx: Pick<
         ConversationContext,
-        "me" | "you" | "userName" | "contentText" | "mentionsAsTyped" | "media"
+        "me" | "you" | "userName" | "relayed" | "contentText" | "mentionsAsTyped" | "media"
     >,
     editText: string | undefined,
 ): ComposerContext | null {
@@ -98,7 +99,7 @@ export function composerContext(
     return {
         key: `reply:${reply.messageId}`,
         mode: "reply",
-        name: reply.senderId === ctx.me ? ctx.you : ctx.userName(reply.senderId),
+        name: quoteAuthor(reply.senderId, reply.senderContext, ctx),
         quote: quoteText(reply.content, ctx),
         ...replyThumb(reply.content, reply.messageId, ctx),
     };

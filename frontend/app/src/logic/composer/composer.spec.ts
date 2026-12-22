@@ -561,6 +561,16 @@ describe("sending what the composer holds", () => {
         expect(c.sendMessage).not.toHaveBeenCalled();
     });
 
+    // #11210 and #11232, PR invariant 1
+    test("text a bot won't take keeps the draft and says it only takes commands, not to try again", async () => {
+        const c = client({ kind: "posted" }, "bot1");
+        c.sendDirectBotMessage.mockReturnValue({ kind: "no_direct_command" });
+        const sent = await sendComposed(c, chat, { chatId: chat.id }, "hello", none, all);
+        expect(sent.notice?.key).toBe("bots.direct.warning");
+        expect(composerAnswer(sent)).toBe(false);
+        expect(c.sendMessage).not.toHaveBeenCalled();
+    });
+
     test("in a direct chat with a bot, sends the bot its command, but not from a thread", async () => {
         const c = client({ kind: "posted" }, "bot1");
         await sendComposed(c, chat, { chatId: chat.id }, "/go", none, all);
