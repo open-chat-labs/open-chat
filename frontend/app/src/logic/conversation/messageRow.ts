@@ -11,6 +11,7 @@ import {
     customEmojis,
     formatClock,
     formatFileSize,
+    formatTimeRemaining,
     formatTokens,
     getConvertedBalances,
     i18nKey,
@@ -148,6 +149,11 @@ export type ConversationContext = {
     readonly: boolean;
     /** When the rows are made (ms), for how long a poll or prize has left. */
     now: number;
+    /**
+     * The time now (ms), read as a card shows (`now500`): a proposal's countdown ticks by it
+     * without its row being made again.
+     */
+    clock: () => number;
     /** What the reader holds that a prize's requirements ask about, and whether they're only previewing. */
     claimant: Omit<PrizeReader, "mine" | "direct" | "now">;
     /** A resource key in the app's language. */
@@ -1158,8 +1164,8 @@ function pollMessage(
  * A governance proposal's card, as the old trees show it: its type and proposer (a known team's
  * neuron by name), whether it's critical, its tally against the share it needs to pass when voting
  * ends (`minYesPercentageOfTotal`) and to pass at once (`minYesPercentageOfExercised`), how long
- * voting has left, and the reader's vote (cast this session, else the proposal's own). Adopt and
- * Reject until its deadline, whatever its outcome (`proposalVoting`), while the reader hasn't voted
+ * voting has left, ticking (`proposalWhen`), or when it ended, and the reader's vote (cast this session, else the proposal's own). Adopt and
+ * Reject until its deadline, whatever its outcome (`proposalVotingOpen`), while the reader hasn't voted
  * and the chat isn't read-only, as the old cards. Its summary and payload open from the card (Read
  * summary, the screen's dialog or sheet), and in full on its page (Proposal details).
  */
@@ -1172,22 +1178,24 @@ function proposalMessage(
     const proposal = content.proposal;
     const vote = proposalVoteStatus(ctx.proposalVote(msg.messageId), content.myVote);
     const outcome = proposalOutcome(proposal.status);
-    const { open, left } = proposalVoting(proposal.deadline, ctx.now);
+    const open = proposalVotingOpen(proposal.deadline, ctx.now);
     return {
         ...base,
         kind: "proposal",
         title: proposal.title,
         topic: proposalTopicLabel(content, ctx.proposalTopics),
         proposer: neuronLabel(proposal.proposer, NamedNeurons),
+        number: String(proposal.id),
         critical: isCriticalProposal(proposal),
         state: outcome,
         adopt: proposalVotePercent(proposal.tally.yes, proposal.tally),
         reject: proposalVotePercent(proposal.tally.no, proposal.tally),
         softThreshold: proposal.minYesPercentageOfTotal,
         hardThreshold: proposal.minYesPercentageOfExercised,
-        when: open
-            ? `${ctx.text(i18nKey("proposal.votingPeriodRemaining"))}: ${left}`
-            : ctx.text(i18nKey("proposal.votingPeriodEnded")),
+        // read as the card shows, so it ticks
+        get when() {
+            return proposalWhen(proposal.deadline, ctx);
+        },
         myVote:
             vote === undefined
                 ? null
@@ -1370,15 +1378,24 @@ export function sendingSwap(content: P2PSwapContentInitial, now: number): P2PSwa
 }
 
 /**
- * Whether a proposal can still be voted on, and how long it has left ("3d", "5h", "12m"): until its
- * deadline, whatever its outcome, as the old cards (the NNS keeps voting open after a proposal is
- * decided early, for the voting rewards). Rows key on it (`RowCache`), and a proposals chat's
- * screen makes its rows' context again every minute (`PROPOSAL_CLOCK_MS`), so a card stops
- * offering a vote at its deadline and its countdown keeps up.
+ * Whether a proposal can still be voted on: until its deadline, whatever its outcome, as the old
+ * cards (the NNS keeps voting open after a proposal is decided early, for the voting rewards). Rows
+ * key on it (`RowCache`), and the conversation's clock ticks at the deadline (`nextClockTick`), so a
+ * card stops offering a vote then.
  */
-export function proposalVoting(deadline: number, now: number): { open: boolean; left: string } {
-    const ms = deadline - now;
-    return ms > 0 ? { open: true, left: timeLeft(ms) } : { open: false, left: "" };
+export function proposalVotingOpen(deadline: number, now: number): boolean {
+    return deadline > now;
+}
+
+/** How long a proposal's voting has left, as dd:hh:mm:ss by the clock, or when it ended. */
+function proposalWhen(
+    deadline: number,
+    ctx: Pick<ConversationContext, "clock" | "dayAndTime" | "text">,
+): string {
+    const now = ctx.clock();
+    return proposalVotingOpen(deadline, now)
+        ? `${ctx.text(i18nKey("proposal.votingPeriodRemaining"))}: ${formatTimeRemaining(now, deadline)}`
+        : `${ctx.text(i18nKey("proposal.votingPeriodEnded"))}: ${ctx.dayAndTime(BigInt(deadline))}`;
 }
 
 /** How often a proposals chat's rows' context is made again, for its cards' deadlines. */
@@ -1387,7 +1404,8 @@ export const PROPOSAL_CLOCK_MS = 60_000;
 /**
  * How long until a conversation's rows' context is next made again (ms), for its cards' clocks:
  * every minute (`PROPOSAL_CLOCK_MS`) in a proposals chat or while one of its prizes or open swap
- * offers runs, and sooner when one ends sooner, so Claim or Accept goes as it ends; none while
+ * offers runs, and sooner when one ends sooner or a proposal's voting does, so Claim, Accept or
+ * Adopt and Reject go as it ends; none while
  * nothing counts down.
  */
 export function nextClockTick(
@@ -1406,9 +1424,11 @@ export function nextClockTick(
     return next;
 }
 
-/** When a prize ends, or an open swap offer runs out. */
-function countsDownTo(content: MessageContent): bigint | undefined {
+/** When a prize or a proposal's voting ends, or an open swap offer runs out. */
+function countsDownTo(content: MessageContent): bigint | number | undefined {
     switch (content.kind) {
+        case "proposal_content":
+            return content.proposal.deadline;
         case "prize_content":
         case "prize_content_initial":
             return content.endDate;
@@ -1417,7 +1437,7 @@ function countsDownTo(content: MessageContent): bigint | undefined {
     }
 }
 
-/** Whether a chat is a proposals chat, whose cards count down to their deadlines (`proposalVoting`). */
+/** Whether a chat is a proposals chat, whose cards count down to their deadlines (`proposalWhen`). */
 export function hasProposals(chat: ChatSummary | undefined): boolean {
     return (
         chat !== undefined &&
@@ -1507,6 +1527,8 @@ export type ConversationContextInput = {
     proposalVotes: ReadonlyMap<bigint, ProposalVoteStatus>;
     /** A proposals chat's filters (`filteredProposalsStore`); none, every proposal shows open. */
     proposalFilters?: FilteredProposals;
+    /** The time now, ticking (`now500`), for the cards' live countdowns. */
+    clock: () => number;
     /** A daily puzzle result card's state beyond the message (`DailyResultView`). */
     dailyResult: ConversationContext["dailyResult"];
     /** The profiles of the accounts bridge bots relay messages from (`bridgedUsersStore`), by key. */
@@ -1610,6 +1632,7 @@ export function conversationContext(input: ConversationContextInput): Conversati
         direct: chat?.kind === "direct_chat",
         readonly: chat !== undefined && client.isChatReadOnly(chat.id),
         now: Date.now(),
+        clock: input.clock,
         claimant: input.claimant,
         text: (key) => interpolateNewUi(formatter, key),
         openThread: input.openThread,

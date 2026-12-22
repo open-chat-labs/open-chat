@@ -62,6 +62,7 @@
     } from "@src/logic/conversation/messageRow";
     import { revealedDeletion } from "@src/logic/conversation/revealedDeletion";
     import { lowBandwidth } from "@src/stores/settings";
+    import { now500 } from "@src/stores/time";
     import { getContext } from "svelte";
     import { _, locale } from "svelte-i18n";
     import type { NativeScreen } from "../../router/locations";
@@ -149,6 +150,7 @@
             proposalVotes: $proposalVotesStore,
             bridgedUsers: $bridgedUsersStore,
             bridgeAvatarsUrl,
+            clock: () => $now500,
             // a daily puzzle result's card, its numbers checked as the conversation's are; no Play
             dailyResult: (content) => ({
                 verification: resultVerifier.verification(content),

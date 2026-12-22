@@ -19,6 +19,7 @@
         type OpenChat,
         type ProposalContent,
         ProposalDecisionStatus,
+        proposalPassing,
         proposalTopicsStore,
         proposalVotesStore,
     } from "@client";
@@ -116,6 +117,8 @@
             ? criticalSnsProposals.indexOf(content.proposal.action) > -1
             : false,
     );
+
+    let passing = $derived(proposalPassing(proposal));
 
     let showDetails = $state(false);
 
@@ -428,53 +431,25 @@
             </Row>
             <Column gap="lg">
                 <Body fontWeight="semi-bold" colour="textPrimary">
-                    <Translatable
-                        resourceKey={i18nKey(
-                            `proposal.passing.title.${isCritical ? "critical" : "regular"}`,
-                        )} />
+                    <Translatable resourceKey={passing.title} />
                 </Body>
-                <Row gap="lg">
-                    <Row width={{ size: "0.75rem" }}>
-                        <Body width="hug" colour="textSecondary">1.</Body>
+                {#each passing.conditions as { condition, notes }, i (condition.key)}
+                    <Row gap="lg">
+                        <Row width={{ size: "0.75rem" }}>
+                            <Body width="hug" colour="textSecondary">{i + 1}.</Body>
+                        </Row>
+                        <Column gap="sm">
+                            <Body colour="textPrimary">
+                                <Translatable resourceKey={condition} />
+                            </Body>
+                            {#each notes as note (note.key)}
+                                <Body colour="textSecondary">
+                                    <Translatable resourceKey={note} />
+                                </Body>
+                            {/each}
+                        </Column>
                     </Row>
-                    <Column gap="sm">
-                        <Body colour="textPrimary">
-                            <Translatable
-                                resourceKey={i18nKey("proposal.passing.participation.fst", {
-                                    pct: `${proposal.minYesPercentageOfTotal}%`,
-                                })} />
-                        </Body>
-                        <Body colour="textSecondary">
-                            <Translatable
-                                resourceKey={i18nKey("proposal.passing.participation.snd")} />
-                        </Body>
-                    </Column>
-                </Row>
-                <Row gap="lg">
-                    <Row width={{ size: "0.75rem" }}>
-                        <Body width="hug" colour="textSecondary">2.</Body>
-                    </Row>
-                    <Column gap="sm">
-                        <Body colour="textPrimary">
-                            <Translatable
-                                resourceKey={i18nKey(
-                                    `proposal.passing.majority.${isCritical ? "critical" : "regular"}.fst`,
-                                    {
-                                        pct: `${proposal.minYesPercentageOfExercised}%`,
-                                    },
-                                )} />
-                        </Body>
-                        <Body colour="textSecondary">
-                            <Translatable
-                                resourceKey={i18nKey(
-                                    `proposal.passing.majority.${isCritical ? "critical" : "regular"}.snd`,
-                                )} />
-                        </Body>
-                        <Body colour="textSecondary">
-                            <Translatable resourceKey={i18nKey(`proposal.passing.majority.thrd`)} />
-                        </Body>
-                    </Column>
-                </Row>
+                {/each}
             </Column>
         </Column>
     </Sheet>

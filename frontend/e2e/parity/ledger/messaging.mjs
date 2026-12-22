@@ -535,8 +535,7 @@ export const rows = [
             "components/home/proposals/ProposalVotingProgress.svelte:51",
             "components_mobile/home/proposals/ProposalVotingProgress.svelte:79",
         ],
-        desktop: { missing: "#11230" },
-        mobile: { missing: "#11212" },
+        ...both({ untested: "built: logic/conversation/messageRow.ts (proposalWhen)" }),
     },
     {
         id: "msg-max-streak-mark",

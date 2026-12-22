@@ -111,6 +111,24 @@ export function proposalPage(
     return proposalDashboardUrl(content.proposal, rootCanister(client, content));
 }
 
+/** The proposer's neuron on the IC dashboard. */
+export function proposerPage(
+    client: Pick<OpenChat, "tryGetNervousSystem">,
+    content: ProposalContent,
+): string {
+    const { kind, proposer } = content.proposal;
+    return neuronDashboardUrl(proposer, kind === "nns", rootCanister(client, content));
+}
+
+/**
+ * The link its proposer gave the proposal, where it's a web page's: none without one, or for any
+ * other scheme, as the text is whatever they typed.
+ */
+export function proposalLink(content: ProposalContent): string | undefined {
+    const url = content.proposal.url;
+    return /^https?:\/\//i.test(url) ? url : undefined;
+}
+
 function rootCanister(
     client: Pick<OpenChat, "tryGetNervousSystem">,
     content: ProposalContent,

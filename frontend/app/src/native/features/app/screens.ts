@@ -191,6 +191,9 @@ export const screens: Screens = {
     // a group's or channel's pinned messages, from the conversation's pinned strip (plan 04)
     pinned_messages: () => import("../conversation/PinnedMessagesScreen.svelte"),
 
+    // a proposals group's filters, from the conversation's menu
+    proposal_filters: () => import("../conversation/ProposalFiltersScreen.svelte"),
+
     // a community's details, from its page's header and Manage (N8a)
     community_details: () => import("../communities/CommunityDetailsScreen.svelte"),
 

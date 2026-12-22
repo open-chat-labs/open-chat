@@ -18,6 +18,7 @@ const ctx: ConversationContext = {
     direct: false,
     readonly: false,
     now: 0,
+    clock: () => 0,
     claimant: {
         previewingOrLapsed: false,
         diamond: false,
@@ -292,7 +293,7 @@ describe("the rows kept per event", () => {
         expect(rows.row("k", evt, "sent", view(true, true))).not.toBe(checked);
     });
 
-    test("are made again as a proposal's time left changes and as its voting ends", () => {
+    test("are kept as a proposal counts down, and made again as its voting ends", () => {
         const MINUTE = 60_000;
         const rows = new RowCache();
         const evt = message();
@@ -309,12 +310,9 @@ describe("the rows kept per event", () => {
             } as ProposalContent["proposal"],
         };
         const first = rows.row("k", evt, "sent", { ...ctx, now: 0 });
-        // the same time left ("10m"): the same row
-        expect(rows.row("k", evt, "sent", { ...ctx, now: 1000 })).toBe(first);
-        const later = rows.row("k", evt, "sent", { ...ctx, now: 5 * MINUTE });
-        expect(later).not.toBe(first);
+        expect(rows.row("k", evt, "sent", { ...ctx, now: 5 * MINUTE })).toBe(first);
         const ended = rows.row("k", evt, "sent", { ...ctx, now: 10 * MINUTE });
-        expect(ended).not.toBe(later);
+        expect(ended).not.toBe(first);
         expect(ended.message).toMatchObject({ canVote: false });
     });
 

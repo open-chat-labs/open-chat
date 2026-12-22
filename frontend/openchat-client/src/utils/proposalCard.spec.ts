@@ -6,6 +6,7 @@ import {
     neuronLabel,
     proposalDashboardUrl,
     proposalOutcome,
+    proposalPassing,
     proposalTopicLabel,
     proposalVotePercent,
     proposalVoteStatus,
@@ -28,6 +29,21 @@ describe("a proposal's card", () => {
         expect(neuronDashboardUrl("n1", false, "root")).toBe(
             "https://dashboard.internetcomputer.org/sns/root/neuron/n1",
         );
+    });
+
+    // #11212: a proposal explains in words how it passes, at each of its two thresholds
+    test("explains both conditions it passes on, a critical one's in its own words", () => {
+        const at = { minYesPercentageOfTotal: 3, minYesPercentageOfExercised: 50 };
+        const keys = (proposal: Proposal) =>
+            proposalPassing({ ...proposal, ...at }).conditions.map(({ condition }) => [
+                condition.key,
+                condition.params?.pct,
+            ]);
+        expect(keys(nns)).toEqual([
+            ["proposal.passing.participation.fst", "3%"],
+            ["proposal.passing.majority.regular.fst", "50%"],
+        ]);
+        expect(keys(sns)[1]).toEqual(["proposal.passing.majority.critical.fst", "50%"]);
     });
 
     test("names a known neuron, and shortens any other's id", () => {

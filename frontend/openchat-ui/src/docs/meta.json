@@ -21307,6 +21307,17 @@
         "doc": ""
       },
       {
+        "name": "number",
+        "type": "string",
+        "default": "1234",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The proposal's number, shown as \"#1234\" after the proposer; pressed, it opens the details as Proposal details does."
+      },
+      {
         "name": "critical",
         "type": "boolean",
         "default": true,
@@ -21502,6 +21513,28 @@
         "required": false,
         "componentDefault": null,
         "doc": "The folded card's accessible name and tooltip (\"Expand\"). Resource key (or literal text)."
+      },
+      {
+        "name": "onTitle",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The title pressed: open the proposal's own link. None leaves the title as text."
+      },
+      {
+        "name": "onProposer",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The proposer pressed: open their neuron. None leaves the name as text."
       },
       {
         "name": "onDetails",

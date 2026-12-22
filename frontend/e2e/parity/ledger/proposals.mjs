@@ -35,7 +35,10 @@ export const rows = [
             untested:
                 "built: web/features/conversation/ProposalFiltersScreen.svelte (logic/proposal/proposalFilters.ts)",
         },
-        mobile: { missing: "#11200" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ProposalFiltersScreen.svelte (logic/proposal/proposalFilters.ts)",
+        },
     },
     {
         id: "proposal-collapse",
@@ -48,14 +51,17 @@ export const rows = [
             untested:
                 "built: logic/conversation/messageAction.ts (collapse_proposal), web/features/conversation/MessageArea.svelte (expandProposal)",
         },
-        mobile: { missing: "#11212" },
+        mobile: {
+            untested:
+                "built: logic/conversation/messageAction.ts (collapse_proposal), native/features/conversation/messageMenu.adapter.ts, native/features/conversation/ConversationScreen.svelte (expandProposal)",
+        },
     },
     {
         id: "proposal-vote-until-deadline",
         capability: "Vote on a proposal until its deadline, even once it has been decided",
         legacy: [
             "components/home/proposals/ProposalContent.svelte:171",
-            "components_mobile/home/proposals/ProposalContent.svelte:98",
+            "components_mobile/home/proposals/ProposalContent.svelte:99",
         ],
         ...both({
             untested:
@@ -79,9 +85,12 @@ export const rows = [
         capability: "A proposal's title links to the proposal's own page",
         legacy: [
             "components/home/proposals/ProposalContent.svelte:196",
-            "components_mobile/home/proposals/ProposalContent.svelte:205",
+            "components_mobile/home/proposals/ProposalContent.svelte:208",
         ],
-        ...both({ missing: "#11212" }),
+        ...both({
+            untested:
+                "built: logic/conversation/messageHandlers.ts (onTitle), openchat-ui/src/lib/components/ProposalMessage.svelte",
+        }),
     },
     {
         id: "proposal-id-proposer",
@@ -89,10 +98,13 @@ export const rows = [
         legacy: [
             "components/home/proposals/ProposalContent.svelte:274",
             "components/home/proposals/ProposalContent.svelte:278",
-            "components_mobile/home/proposals/ProposalContent.svelte:376",
-            "components_mobile/home/proposals/ProposalContent.svelte:397",
+            "components_mobile/home/proposals/ProposalContent.svelte:379",
+            "components_mobile/home/proposals/ProposalContent.svelte:400",
         ],
-        ...both({ missing: "#11212" }),
+        ...both({
+            untested:
+                "built: logic/conversation/messageRow.ts (number), logic/conversation/proposalVote.ts (proposerPage), openchat-ui/src/lib/components/ProposalMessage.svelte",
+        }),
     },
     {
         id: "proposal-voting-ended",
@@ -101,16 +113,21 @@ export const rows = [
             "components/home/proposals/ProposalVotingProgress.svelte:59",
             "components_mobile/home/proposals/ProposalVotingProgress.svelte:77",
         ],
-        ...both({ missing: "#11212" }),
+        ...both({
+            untested: "built: logic/conversation/messageRow.ts (proposalWhen)",
+        }),
     },
     {
         id: "proposal-passing-explained",
         capability: "A proposal explains in words how it passes, at each of its two thresholds",
-        legacy: ["components_mobile/home/proposals/ProposalContent.svelte:433"],
+        legacy: ["components_mobile/home/proposals/ProposalContent.svelte:434"],
         desktop: {
             untested:
                 "built: the kit's ProposalMessage legend names both thresholds (the old desktop card drew two unlabelled marks)",
         },
-        mobile: { missing: "#11212" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ProposalSummarySheet.svelte (@client proposalPassing)",
+        },
     },
 ];

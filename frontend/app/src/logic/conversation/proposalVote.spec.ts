@@ -6,13 +6,19 @@ import {
     type ProposalVoteOutcome,
 } from "@client";
 import { describe, expect, test, vi } from "vitest";
-import { proposalPage, proposalPayload, proposalVoteResult, voteOnProposal } from "./proposalVote";
+import {
+    proposalPage,
+    proposalPayload,
+    proposalVoteResult,
+    proposerPage,
+    voteOnProposal,
+} from "./proposalVote";
 
 const content = (kind: "nns" | "sns") =>
     ({
         kind: "proposal_content",
         governanceCanisterId: "gov",
-        proposal: { kind, id: 5n },
+        proposal: { kind, id: 5n, proposer: "n1" },
     }) as ProposalContent;
 
 const client: Pick<OpenChat, "OcIdentityPrincipal" | "tryGetNervousSystem"> = {
@@ -83,6 +89,16 @@ describe("a vote on a proposal", () => {
 });
 
 describe("a proposal's page", () => {
+    // #11212: the proposer is linked to their neuron
+    test("has its proposer's neuron's beside it", () => {
+        expect(proposerPage(client, content("nns"))).toBe(
+            "https://dashboard.internetcomputer.org/neuron/n1",
+        );
+        expect(proposerPage(client, content("sns"))).toBe(
+            "https://dashboard.internetcomputer.org/sns/root/neuron/n1",
+        );
+    });
+
     test("is on the IC dashboard, an SNS one under its root canister", () => {
         expect(proposalPage(client, content("nns"))).toBe(
             "https://dashboard.internetcomputer.org/proposal/5",
