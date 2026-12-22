@@ -7,6 +7,8 @@
      - Play: the time, hints and streak as chips, the board, and beside it (under it in a narrow
        window) how far it is (for a game that counts it), the rules, a hint's sentence, Undo, Reset
        and Use a hint; before the puzzle is started, Start with its fee, which only that button pays.
+       A press that only landed on Start or the hint because it took the last button's place doesn't
+       pay (PayGuard).
      - Solved: the trophy, the time, hints and streak, the CHIT it paid, Share to chat (a solve slow
        enough to be carded, `canShare`) and Done, over the next puzzle's countdown.
      Opened on how to play (`how`), the tutorial shows once the game is under way (the demo stands in
@@ -20,6 +22,8 @@
         view: "none" | "tutorial" | "play" | "solved";
         /** The tutorial's step, for the header. */
         step: { index: number; count: number } | undefined;
+        /** Whether the puzzle is under way (or solved), rather than still to start. */
+        started: boolean;
         /** The board beside its rules, in a wide card. */
         wide: boolean;
         /** A paid call or the board's check is under way: nothing closes the dialog. */
@@ -46,6 +50,7 @@
     import { openDailyPuzzle } from "@src/core/dailyPuzzle/registry";
     import { interpolateNewUi, i18nKey } from "@src/i18n/i18n";
     import { formatSolveTime, hintButtonParts } from "@src/logic/dailyPuzzle/dailyPuzzle.svelte";
+    import { PayGuard } from "@src/logic/dailyPuzzle/payGuard";
     import { puzzleHeading } from "@src/logic/dailyPuzzle/puzzleCard";
     import { ruleSentences } from "@src/logic/dailyPuzzle/ruleSentences";
     import { now500 } from "@src/stores/time";
@@ -106,6 +111,36 @@
     const roomy = new MediaQuery(WIDE_QUERY);
     const wide = $derived(view === "play" && roomy.current);
 
+    // What a press on the paid button there now would pay for, if it can be pressed. It changes with
+    // the puzzle, the price and each hint bought, and goes while a call is under way, so whatever
+    // comes after is a new offer.
+    const guard = new PayGuard();
+    const offer = $derived.by(() => {
+        if (game === undefined || view !== "play" || game.busy) return undefined;
+        if (!game.started) {
+            return game.canStart ? `start|${game.puzzle.number}|${game.entryFee}` : undefined;
+        }
+        return game.hintDisabled
+            ? undefined
+            : `hint|${game.puzzle.number}|${game.hintPrice}|${game.hintsUsed}`;
+    });
+    $effect(() => guard.offer(offer, performance.now()));
+
+    // every press in the window, wherever it lands, before the button it lands on hears of it
+    function pointerPress(e: MouseEvent) {
+        // a click from the keyboard or a screen reader has no place
+        const placed = e.type !== "click" || e.detail > 0;
+        guard.press(e.timeStamp, placed ? { x: e.clientX, y: e.clientY } : undefined);
+    }
+
+    function keyPress(e: KeyboardEvent) {
+        if (e.key === "Enter" || e.key === " ") guard.press(e.timeStamp);
+    }
+
+    function pay(charge: () => void) {
+        if (guard.allows()) charge();
+    }
+
     // the tutorial's way out, before Start and over a game under way
     function leaveTutorial() {
         if (game?.tutorialOpen) game.toggleTutorial();
@@ -117,6 +152,7 @@
         const info: PuzzleSessionInfo = {
             puzzle: current,
             view,
+            started: game?.started ?? false,
             step:
                 view === "tutorial" && steps !== undefined
                     ? { index: steps.index, count: steps.count }
@@ -146,6 +182,26 @@
             : formatTimeRemaining($now500, Math.max($now500, Number(current.expiresAt)), true),
     );
 </script>
+
+<svelte:window
+    onpointerdowncapture={pointerPress}
+    onclickcapture={pointerPress}
+    onkeydowncapture={keyPress} />
+
+<!-- a paid call under way, in the label's colour, as the library's Button draws its own -->
+{#snippet spinner()}
+    <svg class="spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity="0.25" />
+        <circle
+            cx="12"
+            cy="12"
+            r="10"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-dasharray="17.6 62.8" />
+    </svg>
+{/snippet}
 
 {#if current === undefined}
     <p class="text">{$_("dailyPuzzle.unavailable")}</p>
@@ -303,12 +359,15 @@
                     </p>
                 {/if}
                 {#if !game.started}
+                    <!-- busy, it keeps its look and focus (aria-disabled), with a spinner -->
                     <button
                         type="button"
                         class="action primary"
-                        disabled={!game.canStart}
+                        disabled={!game.canStart && !game.busy}
+                        aria-disabled={game.busy || undefined}
                         aria-busy={game.busy}
-                        onclick={() => game.start()}>
+                        onclick={() => pay(() => game.start())}>
+                        {#if game.busy}{@render spinner()}{/if}
                         {game.entryFee === 0
                             ? $_("dailyPuzzle.startFree")
                             : tr(i18nKey("dailyPuzzle.startFee", { fee: game.entryFee }))}
@@ -345,10 +404,15 @@
                     <button
                         type="button"
                         class="action hint"
-                        disabled={game.hintDisabled}
+                        disabled={game.hintDisabled && !game.busy}
+                        aria-disabled={game.busy || undefined}
                         aria-busy={game.busy}
-                        onclick={() => game.hint()}>
-                        <span class="hint-icon"></span>
+                        onclick={() => pay(() => game.hint())}>
+                        {#if game.busy}
+                            {@render spinner()}
+                        {:else}
+                            <span class="hint-icon"></span>
+                        {/if}
                         {#if hint !== undefined}
                             {tr(hint.label)}
                             {#if hint.meta.length > 0}
@@ -407,6 +471,10 @@
             cursor: default;
         }
 
+        &[aria-busy="true"] {
+            cursor: progress;
+        }
+
         &.primary {
             background: var(--accent);
             color: var(--on-accent);
@@ -435,6 +503,13 @@
         &.share {
             @include icon(share, 15px);
         }
+    }
+
+    .spin {
+        flex: none;
+        width: 15px;
+        height: 15px;
+        animation: oc-spin 0.9s linear infinite;
     }
 
     .row {

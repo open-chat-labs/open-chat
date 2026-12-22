@@ -913,6 +913,30 @@ describe("undo (the web's puzzle dialog)", () => {
         expect(g.board.filled()).toEqual(before);
     });
 
+    test("a reset taken back shows the mistake these marks were answered with, not a new question", async () => {
+        const mistake: ServedHint = {
+            hint: { technique: 0, focus: [0], target: [], conclusions: [] },
+            level: 1,
+            mistake: true,
+        };
+        const client = hintClient(mistake);
+        const g = build(userState(), client);
+        g.tap(0);
+        await g.hint();
+        expect(g.hintButton.kind).toBe("mistake");
+        g.reset();
+        g.reset();
+        expect(g.mistakes.size).toBe(0);
+        g.undo();
+        expect([...g.mistakes]).toEqual([0]);
+        expect(g.hintButton.kind).toBe("mistake");
+        await g.hint();
+        expect(client.dailyPuzzleHint).toHaveBeenCalledTimes(1);
+        // and not on any other marks
+        g.undo();
+        expect(g.mistakes.size).toBe(0);
+    });
+
     test("a tap that changes nothing is not a move, and undo disarms a reset", () => {
         const g = build(userState());
         g.tap(99);

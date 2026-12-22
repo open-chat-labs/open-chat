@@ -4,20 +4,24 @@
      the tutorial's way out (`leave`) or How to play (`onHowToPlay`), and close. The app adds the
      back arrow to the dialog it was opened from. Closing plays the design's exit first; nothing
      closes it while `locked` (a paid call or the board's check under way), as the other dialogs'
-     calls. The body gets that close, for its Done. Eager-safe: DialogFrame draws it while the
+     calls. The body gets that close, for its Done. When the body changes (`content`) and takes the
+     focused button with it, focus goes to the dialog itself, never to the button that takes its
+     place: a key still held would press it. Eager-safe: DialogFrame draws it while the
      puzzle's code loads, so it imports the library's basics only. -->
 <script lang="ts">
     import { DialogFlow } from "@openchat/ui/src/lib/behaviours/dialog.svelte";
     import { modal } from "@openchat/ui/src/lib/behaviours/modal";
     import IconButton from "@openchat/ui/src/lib/components/IconButton.svelte";
     import { useT } from "@openchat/ui/src/lib/i18n";
-    import { onDestroy, type Snippet } from "svelte";
+    import { onDestroy, untrack, type Snippet } from "svelte";
 
     interface Props {
         title: string;
         sub?: string;
         wide?: boolean;
         locked?: boolean;
+        /** What the body shows, by a key that changes with it. */
+        content?: string;
         /** The tutorial's way out: Skip, or Back to puzzle. */
         leave?: { label: string; run: () => void };
         onHowToPlay?: () => void;
@@ -31,6 +35,7 @@
         sub,
         wide = false,
         locked = false,
+        content,
         leave,
         onHowToPlay,
         onBack,
@@ -41,6 +46,15 @@
     const t = useT();
     const flow = new DialogFlow();
     onDestroy(() => flow.destroy());
+
+    let layer: HTMLDivElement | undefined = $state();
+    let shown = untrack(() => content);
+    $effect(() => {
+        if (content === shown) return;
+        shown = content;
+        const active = document.activeElement;
+        if (active === null || active === document.body) layer?.focus({ preventScroll: true });
+    });
 
     function close() {
         if (!locked) flow.dismiss(onClose);
@@ -57,6 +71,8 @@
     role="dialog"
     aria-modal="true"
     aria-label={title}
+    tabindex="-1"
+    bind:this={layer}
     use:modal={flow.closing ? undefined : close}>
     <div class="oc-veil" onclick={close} aria-hidden="true"></div>
     <div class="card" class:wide>
@@ -96,6 +112,7 @@
 
     .layer {
         z-index: 74;
+        outline: none;
     }
 
     .card {

@@ -78,6 +78,7 @@
     sub={heading.sub}
     wide={session?.wide}
     locked={session?.locked}
+    content={`${session?.view}|${session?.started}`}
     leave={session?.leaveTutorial}
     onHowToPlay={session?.howToPlay}
     onBack={back}

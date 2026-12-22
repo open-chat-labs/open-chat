@@ -247,9 +247,9 @@ export class DailyPuzzleGame {
     // Skip on the demo before Start (the native and web tutorials'): the inert board and Start instead,
     // until how to play is asked for again
     #demoSkipped = $state(false);
-    // The marks before each of the player's latest moves (a tap, a reset), for undo. Of this
-    // session only: nothing saved holds them
-    #undo = $state.raw<[number, number][][]>([]);
+    // The marks before each of the player's latest moves (a tap, a reset), for undo, and the
+    // mistake known then. Of this session only: nothing saved holds them
+    #undo = $state.raw<{ filled: [number, number][]; mistake?: MistakeRecord }[]>([]);
     // the most recent hint step served for this puzzle (a mistake hint is not a step)
     lastHint = $state<ServedHint | undefined>(undefined);
     // The server refused a hint for `max_hints`: it has the last word on which step is next, so
@@ -557,7 +557,8 @@ export class DailyPuzzleGame {
     }
 
     #pushUndo(before: [number, number][]): void {
-        this.#undo = [...this.#undo, before].slice(-MAX_UNDO);
+        const move = { filled: before, mistake: this.#lastMistake };
+        this.#undo = [...this.#undo, move].slice(-MAX_UNDO);
     }
 
     /** A move made in this session to take back (the web's puzzle dialog). */
@@ -571,7 +572,10 @@ export class DailyPuzzleGame {
         const before = this.#undo.at(-1);
         if (before === undefined || !this.canUndo) return;
         this.#undo = this.#undo.slice(0, -1);
-        this.board = this.def.newBoard(this.puzzle.description, before);
+        this.board = this.def.newBoard(this.puzzle.description, before.filled);
+        // a mistake these very marks were answered with (a reset drops it): the server would only
+        // say the same again, for a free check
+        if (before.mistake?.filledKey === this.#filledKey()) this.#lastMistake = before.mistake;
         this.#afterChange();
         this.#trimHint();
     }
