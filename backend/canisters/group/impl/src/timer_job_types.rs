@@ -149,11 +149,11 @@ pub struct MarkP2PSwapExpiredJob {
 #[derive(Serialize, Deserialize, Clone)]
 pub struct MarkVideoCallEndedJob(pub group_canister::end_video_call_v2::Args);
 
-// Retries a payment, after a failed attempt to call into its ledger
+// Retries a payment, after a failed attempt at it
 #[derive(Serialize, Deserialize, Clone)]
 pub struct RetryPaymentJob {
     pub payment: PendingPayment,
-    // The number of attempts at the payment which have failed to call into its ledger so far
+    // The number of attempts at the payment which have failed so far
     pub failures: u32,
 }
 

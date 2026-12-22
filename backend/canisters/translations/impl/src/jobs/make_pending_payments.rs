@@ -38,7 +38,7 @@ pub fn run() {
     }
 }
 
-// Called once a payment whose ledger couldn't be called is due to be retried
+// Called once a payment which failed is due to be retried
 pub(crate) fn retry(pending_payment: PendingPayment, failures: u32) {
     // Clears out the entry which the retry's timer job has left behind, along with any others, whatever
     // the outcome of the retry
