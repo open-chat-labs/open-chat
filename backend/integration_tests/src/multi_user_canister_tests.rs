@@ -6454,19 +6454,19 @@ fn a_message_naming_another_users_file_does_not_get_it_deleted() {
     let canister_id =
         client::user_index::happy_path::create_multi_user_canister(env, *platform_operator, canister_ids, local_user_index);
     let (a_principal, a) = create_user(env, canister_ids, local_user_index, canister_id);
-    let (b_principal, _) = create_user(env, canister_ids, local_user_index, canister_id);
+    let (b_principal, b) = create_user(env, canister_ids, local_user_index, canister_id);
 
-    let blob_reference =
-        client::storage_index::happy_path::upload_file(env, a_principal, canister_ids.storage_index, 100, vec![canister_id]);
-    let file_exists = |env: &PocketIc| {
-        client::storage_bucket::happy_path::file_exists(env, a_principal, blob_reference.canister_id, blob_reference.blob_id)
+    let [file, other_file] = [(); 2].map(|_| {
+        client::storage_index::happy_path::upload_file(env, a_principal, canister_ids.storage_index, 100, vec![canister_id])
+    });
+    let file_exists = |env: &PocketIc, file: &BlobReference| {
+        client::storage_bucket::happy_path::file_exists(env, a_principal, file.canister_id, file.blob_id)
     };
-    // B sends A a message naming A's file as if it were their own
-    let send_message_naming_file = |env: &mut PocketIc| {
+    let send_file = |env: &mut PocketIc, sender: Principal, recipient: UserId, file: &BlobReference| {
         let message_id = random_from_u128();
         let response = client::user::send_message_v2(
             env,
-            b_principal,
+            sender,
             canister_id,
             &multi_user_canister::send_message_v2::Args {
                 content: MessageContentInitial::File(FileContent {
@@ -6474,9 +6474,9 @@ fn a_message_naming_another_users_file_does_not_get_it_deleted() {
                     caption: None,
                     mime_type: random_string(),
                     file_size: 100,
-                    blob_reference: Some(blob_reference.clone()),
+                    blob_reference: Some(file.clone()),
                 }),
-                ..send_message_args(a, "", message_id)
+                ..send_message_args(recipient, "", message_id)
             },
         );
         assert!(
@@ -6486,18 +6486,22 @@ fn a_message_naming_another_users_file_does_not_get_it_deleted() {
         message_id
     };
 
-    let message_id = send_message_naming_file(env);
+    // B sends A a message naming A's file as if it were their own
+    let message_id = send_file(env, b_principal, a, &file);
     delete_messages(env, b_principal, canister_id, a, None, vec![message_id]);
     env.advance_time(Duration::from_secs(301));
     tick_many(env, 5);
-    assert!(file_exists(env));
+    assert!(file_exists(env, &file));
 
-    // Nor does it when the message disappears from both B's and A's copies of the chat
+    // Nor does it when the message disappears from both B's and A's copies of the chat, while that of
+    // a message A sent is deleted
     update_chat_settings(env, b_principal, canister_id, a, OptionUpdate::SetToSome(1000));
-    send_message_naming_file(env);
+    send_file(env, b_principal, a, &file);
+    send_file(env, a_principal, b, &other_file);
     env.advance_time(Duration::from_millis(1000));
     tick_many(env, 5);
-    assert!(file_exists(env));
+    assert!(file_exists(env, &file));
+    assert!(!file_exists(env, &other_file));
 }
 
 // A reply in a direct chat to a message in a group is recorded against the group, in both users'

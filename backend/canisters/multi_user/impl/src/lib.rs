@@ -588,8 +588,9 @@ impl RuntimeState {
             self.garbage_collect_stable_memory_keys(user_index, thread_prefixes);
         }
         // Each copy of the chat deletes the files its expired messages' senders own, if the sender is
-        // in this canister. If not, the canister holding them deletes their files. A file already
-        // deleted from the other copy is simply not found.
+        // in this canister. If not, the canister holding them deletes their files, except that a bot has
+        // no copy of the chat, so its files are deleted here. A file already deleted from the other copy
+        // is simply not found.
         let mut files_by_owner: HashMap<Option<Principal>, Vec<BlobReference>> = HashMap::new();
         for (file, sender, is_bot_chat) in files_to_delete {
             let owner = self
