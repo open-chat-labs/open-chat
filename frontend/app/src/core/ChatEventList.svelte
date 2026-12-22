@@ -676,8 +676,16 @@
             client.markThreadSummaryUpdated(threadRootEvent.event.messageId, summary);
         }
 
+        const own = followOwnMessages && event.event.sender === $currentUserIdStore;
+        if (own) {
+            // already on its way to the latest, for the message sent before this one
+            if (scrollingToMessage && navToken === loadLatestToken) return;
+            // a jump to another message still under way would take the list there instead
+            if (cancelNavigation()) atLiveBottomOnSend = false;
+        }
+
         const next = afterSend(
-            followOwnMessages && event.event.sender === $currentUserIdStore
+            own
                 ? { loaded: isLoaded(event.event.messageId), atLiveBottom: atLiveBottomOnSend }
                 : undefined,
             scrollToBottomOnSend,
@@ -691,24 +699,35 @@
                 scrollToBottomOnSend = false;
                 return;
             case "jump_to_bottom":
-                cancelNavigation();
                 await scrollBottom();
                 return;
             case "load_latest":
-                // already on its way there, for the message sent before this one
-                if (pinToBottom && scrollingToMessage) return;
+                // the window shown may still be loading: what's left of it is no longer wanted
+                if (threadRootEvent === undefined) client.cancelEventWindows(chat.id);
                 pinToBottom = true;
+                loadLatestToken = navToken + 1;
                 await loadIndexThenScrollToBottom(context, latestIndex);
                 return;
         }
     }
 
-    // A jump to a message still under way would take the list back to it
-    function cancelNavigation() {
-        if (!scrollingToMessage) return;
+    // Gives up a jump to a message still under way, the window it's loading included: that would
+    // replace the events, the message just sent among them. False if there was none.
+    function cancelNavigation(): boolean {
+        const windowLoading =
+            pendingWindowFocus !== undefined &&
+            messageContextsEqual(pendingWindowFocus.context, messageContext);
+        if (!scrollingToMessage && !windowLoading) return false;
         navToken++;
         scrollingToMessage = false;
         focusIndex = undefined;
+        if (windowLoading) {
+            pendingWindowFocus = undefined;
+            // the chat's first window may be the one given up
+            initialised = true;
+            if (threadRootEvent === undefined) client.cancelEventWindows(chat.id);
+        }
+        return true;
     }
 
     async function scrollBottom(behavior: ScrollBehavior = "auto"): Promise<void> {
@@ -1049,6 +1068,8 @@
     // second click) cancels an older in-flight one instead of the two loops
     // fighting each other with loads and scrolls.
     let navToken = 0;
+    // The navigation to the latest messages started for a message just sent, if any
+    let loadLatestToken: number | undefined;
 
     export function scrollToMessageIndex(
         context: MessageContext,
@@ -1219,6 +1240,8 @@
                             context.chatId,
                             index,
                             threadRootEvent,
+                            false,
+                            token === loadLatestToken,
                         );
                         vclDebug.log("scroll-to-msg-window", { index, loadedIdx });
                         await tick();

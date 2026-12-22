@@ -986,6 +986,9 @@ type DraftAfterSend = "clear" | "keep" | "clear_reply" | "keep_payment";
 
 // A load of a chat's message window (not a thread's)
 type WindowLoad = {
+    chatId: ChatIdentifier;
+    // Its events are no longer wanted (cancelEventWindows)
+    cancelled: boolean;
     // Whether it may wait for the chats to catch up before deciding where the window goes
     mayAwaitCatchUp: boolean;
     // Called if it does wait
@@ -1151,6 +1154,8 @@ export class OpenChat {
     // The latest message window load of each chat (by its key) still in flight, so that one which
     // waited for the chats to catch up knows whether a newer one has started meanwhile
     readonly #windowLoads = new Map<string, WindowLoad>();
+    // Every one still in flight, the superseded ones too
+    readonly #windowLoadsInFlight = new Set<WindowLoad>();
     // The window load of each chat (by its key) that announced its target last
     // (`loadingMessageWindow`), so that a superseded one knows whether its announcement still
     // stands, for it to end
@@ -4352,6 +4357,7 @@ export class OpenChat {
         messageIndex: number,
         threadRootEvent: EventWrapper<Message>,
         initialLoad = false,
+        replace = false,
     ): Promise<number | undefined> {
         if (threadRootEvent.event.thread === undefined) return undefined;
 
@@ -4371,9 +4377,17 @@ export class OpenChat {
                 latestKnownUpdate: chat.lastUpdated,
             })
             .aggregate(mergeEventStreamResponses, emptyEventsResponse())
-            .mapAsync((resp) =>
-                this.#handleEventsResponse(visit, chat, threadRootMessageIndex, resp),
-            )
+            .mapAsync(async (resp) => {
+                // NB. no await between the clear and the add (see #handleEventsResponse)
+                if (
+                    replace &&
+                    isSuccessfulEventsResponse(resp) &&
+                    !isContiguousInThread(context, resp.events)
+                ) {
+                    visit?.clearEvents();
+                }
+                return this.#handleEventsResponse(visit, chat, threadRootMessageIndex, resp);
+            })
             .toPromise()
             .catch(CommonResponses.failure);
 
@@ -4420,7 +4434,24 @@ export class OpenChat {
         messageIndex: number,
         threadRootEvent?: EventWrapper<Message>,
         initialLoad = false,
+        // a thread's window that doesn't join the replies loaded takes their place, as a chat's
+        // always does, rather than being left out
+        replaceThread = false,
     ): Promise<number | undefined> {
+        if (replaceThread && threadRootEvent?.event.thread !== undefined) {
+            const chat =
+                allServerChatsStore.value.get(chatId) ?? chatSummariesStore.value.get(chatId);
+            if (chat === undefined || this.#isPrivatePreview(chat) || messageIndex < 0) {
+                return Promise.resolve(undefined);
+            }
+            return this.#loadThreadEventWindow(
+                chat,
+                messageIndex,
+                threadRootEvent,
+                initialLoad,
+                true,
+            );
+        }
         return this.#startEventWindow(chatId, messageIndex, threadRootEvent, initialLoad);
     }
 
@@ -4437,8 +4468,15 @@ export class OpenChat {
             return this.#loadEventWindow(chatId, messageIndex, threadRootEvent, initialLoad);
         }
         const key = chatIdentifierToString(chatId);
-        const load: WindowLoad = { mayAwaitCatchUp: true, onAwaitCatchUp, loaded: undefined };
+        const load: WindowLoad = {
+            chatId,
+            cancelled: false,
+            mayAwaitCatchUp: true,
+            onAwaitCatchUp,
+            loaded: undefined,
+        };
         this.#windowLoads.set(key, load);
+        this.#windowLoadsInFlight.add(load);
         const loaded = this.#loadEventWindow(
             chatId,
             messageIndex,
@@ -4449,9 +4487,34 @@ export class OpenChat {
         load.loaded = loaded;
         const done = () => {
             if (this.#windowLoads.get(key) === load) this.#windowLoads.delete(key);
+            this.#windowLoadsInFlight.delete(load);
         };
         loaded.then(done, done);
         return loaded;
+    }
+
+    /**
+     * Gives up the chat's message windows still loading: the events they bring are left out, where
+     * they would replace those loaded, and nothing more is published about them. For when the user
+     * has gone elsewhere in the chat since (sent a message, say). A thread's windows never replace
+     * its events unless asked to, so they need no cancelling.
+     */
+    cancelEventWindows(chatId: ChatIdentifier): void {
+        for (const load of this.#windowLoadsInFlight) {
+            if (chatIdentifiersEqual(load.chatId, chatId)) load.cancelled = true;
+        }
+        const key = chatIdentifierToString(chatId);
+        this.#windowLoads.delete(key);
+        this.#windowAnnounced.delete(key);
+    }
+
+    // A cancelled load ends with the one that took its place, if any, so that what waits on it (the
+    // empty chat check) sees that one's events
+    async #endCancelledWindow(chatId: ChatIdentifier): Promise<undefined> {
+        await this.#windowLoads
+            .get(chatIdentifierToString(chatId))
+            ?.loaded?.catch(() => undefined);
+        return undefined;
     }
 
     // `load`: the chat's window load this is (not for a thread's)
@@ -4498,6 +4561,7 @@ export class OpenChat {
                 this.#windowAnnounced.set(chatIdentifierToString(chatId), load);
                 load.onAwaitCatchUp?.();
                 await this.#catchUp.whenCaughtUp(CATCH_UP_WAIT_MS);
+                if (load.cancelled) return this.#endCancelledWindow(chatId);
                 // The user has moved on: the new selection loads its own window
                 if (selectedChatFor(chatId) !== visit) return undefined;
                 // A newer load of the chat's window has started meanwhile (the user went
@@ -4563,12 +4627,14 @@ export class OpenChat {
                     latestKnownUpdate: serverChat?.lastUpdated,
                 })
                 .aggregate(mergeEventStreamResponses, emptyEventsResponse())
-                .mapAsync((resp, index) =>
-                    this.#handleEventsResponse(visit, clientChat, undefined, resp, index > 0),
+                .mapAsync(async (resp, index) =>
+                    load?.cancelled
+                        ? resp
+                        : this.#handleEventsResponse(visit, clientChat, undefined, resp, index > 0),
                 )
                 .toPromise()
                 .catch((err) => {
-                    if (initialLoad && !this.maskChatMessages(clientChat)) {
+                    if (initialLoad && !load?.cancelled && !this.maskChatMessages(clientChat)) {
                         this.#reportEmptyChat("window_load_failed", {
                             chatId: chatIdentifierToString(chatId),
                             messageIndex,
@@ -4577,6 +4643,8 @@ export class OpenChat {
                     }
                     return CommonResponses.failure();
                 });
+
+            if (load?.cancelled) return this.#endCancelledWindow(chatId);
 
             if (!isSuccessfulEventsResponse(eventsResponse)) {
                 publish("loadedMessageWindow", { context, messageIndex: undefined, initialLoad });
