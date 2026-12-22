@@ -15,6 +15,10 @@ export class SwapAcceptCheck {
     #ledger: string;
     readonly cost: ReturnType<typeof swapAcceptCost>;
     funds = $state<SwapAcceptFunds>("checking");
+    /** The balance last read, in the ledger's units. */
+    balance = $state<bigint>();
+    /** A refresh is on its way. */
+    refreshing = $state(false);
 
     /** `amount` and `fee` are the offer's token1's, on `ledger`. */
     constructor(
@@ -33,8 +37,29 @@ export class SwapAcceptCheck {
     }
 
     async fetch(): Promise<void> {
-        const balance = await this.#client.refreshAccountBalance(this.#ledger);
-        this.funds =
-            balance === undefined ? "unknown" : balance < this.cost.total ? "short" : "covered";
+        if (!this.#read(await this.#client.refreshAccountBalance(this.#ledger))) {
+            this.funds = "unknown";
+        }
+    }
+
+    /**
+     * Reads the balance again, after a top-up; false when the ledger didn't answer, and then the
+     * wallet is as short as it was. Nothing more is asked for while one is on its way.
+     */
+    async refresh(): Promise<boolean> {
+        if (this.refreshing) return true;
+        this.refreshing = true;
+        try {
+            return this.#read(await this.#client.refreshAccountBalance(this.#ledger));
+        } finally {
+            this.refreshing = false;
+        }
+    }
+
+    #read(balance: bigint | undefined): boolean {
+        if (balance === undefined) return false;
+        this.balance = balance;
+        this.funds = balance < this.cost.total ? "short" : "covered";
+        return true;
     }
 }

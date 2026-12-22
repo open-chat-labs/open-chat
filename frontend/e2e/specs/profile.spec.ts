@@ -89,6 +89,18 @@ test("with no streak, streak insurance can't be bought", async ({ users }) => {
     await expect(a.page.getByRole("button", { name: "Start a streak first" })).toBeDisabled();
 });
 
+// #11216 invariant 11
+test("short of CHAT for streak insurance, Receive CHAT opens over it @mobile-only", async ({
+    users,
+}) => {
+    const a = await users.signedIn("short-insured");
+    await openInsurance(a);
+    await a.page.getByRole("button", { name: "Receive CHAT" }).click();
+    await expect(a.page.getByText(/Only send CHAT/)).toBeVisible();
+    await a.page.getByRole("button", { name: "Back" }).last().click();
+    await expect(a.page.getByRole("button", { name: "Receive CHAT" })).toBeVisible();
+});
+
 // #11037 invariant 1: insurance is never bought without the PIN prompt's approval when a PIN is set
 test("with a PIN set, streak insurance asks for it: closed buys nothing, given buys the day", async ({
     users,

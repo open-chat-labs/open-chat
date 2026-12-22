@@ -152,6 +152,6 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11216" },
+        mobile: "short of CHAT for streak insurance, Receive CHAT opens over it @mobile-only",
     },
 ];

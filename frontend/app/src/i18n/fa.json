@@ -3583,7 +3583,9 @@
             "deleteDigit": "حذف",
             "pinSend": "ارسال {amount} به {name}",
             "pinSendAddress": "ارسال {amount} به یک نشانی",
-            "pinSwap": "مبادلهٔ {amount} با {symbol}"
+            "pinSwap": "مبادلهٔ {amount} با {symbol}",
+            "pasteNotPin": "این یک PIN ۶ رقمی نیست.",
+            "stepFailed": "ناموفق"
         },
         "builders": {
             "poll": {

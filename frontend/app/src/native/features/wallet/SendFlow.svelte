@@ -44,6 +44,7 @@
     import { swatchFor } from "@src/logic/swatch";
     import { BtcWithdrawalFees } from "@src/logic/wallet/btcWithdrawalFees.svelte";
     import { MinterAnswer } from "@src/logic/wallet/minterAnswer.svelte";
+    import { userIdAddressRefusal } from "@src/logic/wallet/userIdAddress";
     import { sendContacts, walletRecipients } from "@src/logic/wallet/walletFlows";
     import { oneSecChains, type Minters } from "@src/logic/wallet/walletSend";
     import { sendFromWallet, walletAddressCheck } from "@src/logic/wallet/walletSendFlow";
@@ -244,6 +245,8 @@
             (a) => client.isAccountOfMultiUserCanisterUserId(a),
         ),
     );
+    const refusal = (address: string) =>
+        userIdAddressRefusal(address, (a) => client.isAccountOfMultiUserCanisterUserId(a));
     const takesAddress = (address: string) => details !== undefined && checkAddress(address, details);
 
     const contacts = $derived(sendContacts(directChatUsers($serverDirectChatsStore, $allUsersStore)));
@@ -567,7 +570,6 @@
     open={sheet === "token"}
     {figures}
     title={$_("native.walletFlows.chooseToken")}
-    searchable={false}
     offered={(id) => ($enhancedCryptoLookup.get(id)?.balance ?? 0n) > 0n}
     selected={chosen}
     onClose={() => (sheet = undefined)}
@@ -579,6 +581,7 @@
     {contacts}
     {saved}
     {takesAddress}
+    {refusal}
     selected={to}
     onPick={pickRecipient}
     onRefused={(message) => context.toast(message)}

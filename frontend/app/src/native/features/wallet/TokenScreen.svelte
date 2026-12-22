@@ -33,6 +33,7 @@
     import { i18nKey, interpolateNewUi } from "@src/i18n/i18n";
     import { BalanceRefresh } from "@src/logic/wallet/balanceRefresh.svelte";
     import { hasTransactionHistory } from "@src/logic/wallet/tokenActions";
+    import { transactionPurpose } from "@src/logic/wallet/transactionPurpose";
     import { walletCatalogue } from "@src/logic/wallet/walletCatalogue.svelte";
     import { walletHistories } from "@src/logic/wallet/walletSessionHistories";
     import {
@@ -102,6 +103,10 @@
             users: $allUsersStore,
             saved: $namedAccountsStore,
             unknown: $_("unknownUser"),
+            purpose: (memo) => {
+                const purpose = transactionPurpose(memo);
+                return purpose && interpolateNewUi($_, purpose);
+            },
         });
         const dp = figures.tokens.find((t) => (t.id ?? t.symbol) === ledger)?.dp ?? 4;
         return tokenActivityGroups(activity, { id: ledger, symbol: page.symbol, dp }, filter, figures, {

@@ -1,5 +1,6 @@
 <!-- A swap offer's details in a sheet, as the web's SwapDetailsDialog: how far it got, step by step
-     (who took it, the escrow's transfers in and out), and how it ended.
+     (who took it, the escrow's transfers in and out, each linked to its transaction, #11216), and
+     how it ended.
      TODO(design): the design has no swap details. -->
 <script lang="ts">
     import ProgressTimeline from "@openchat/ui/src/lib/components/ProgressTimeline.svelte";

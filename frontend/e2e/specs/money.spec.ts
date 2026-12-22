@@ -485,11 +485,10 @@ test("Max in the wallet's Send says exactly what it sends (withdrawal stubbed)",
     ]);
 });
 
-// #11082: the button and the result say all of what's paid, which is what's swapped
-test("Swap says all of what it pays (swap stubbed) @mobile-only", async ({ users }) => {
-    const user = await users.signedIn("swapper");
+/** Opens mobile's Swap on SOL for USDC (stubbed), and gets a quote for `amount`, its warning confirmed. */
+async function quoteSolSwap(user: User, amount: string, swaps?: unknown[][]) {
     const { page } = user;
-    await stubMinters(user);
+    await stubMinters(user, swaps);
     // where the user is decides whether they can swap
     await user.context.route("https://api.ip.sb/geoip", (route) =>
         route.fulfill({ json: { country_code: "CH" } }),
@@ -500,15 +499,85 @@ test("Swap says all of what it pays (swap stubbed) @mobile-only", async ({ users
         .getByRole("dialog", { name: "You get" })
         .getByRole("button", { name: /USDC/ })
         .click();
-    await page.getByRole("textbox", { name: "Amount to pay" }).fill("1.23456789");
+    await page.getByRole("textbox", { name: "Amount to pay" }).fill(amount);
+    await requoteSolSwap(user);
+}
+
+async function requoteSolSwap({ page }: User) {
     await page.getByRole("button", { name: "Get quote" }).click();
     // the stand-ins have no dollar price, which is asked about first
     await page.getByRole("checkbox", { name: "I understand, swap anyway" }).check();
+}
+
+// #11082: the button and the result say all of what's paid, which is what's swapped
+test("Swap says all of what it pays (swap stubbed) @mobile-only", async ({ users }) => {
+    const user = await users.signedIn("swapper");
+    const { page } = user;
+    await quoteSolSwap(user, "1.23456789");
     await page.getByRole("button", { name: /^Swap 1\.23456789 SOL for 50(\.00)? USDC$/ }).click();
     await expect(page.getByText("Swap complete")).toBeVisible();
     await expect(page.getByText(/^1\.23456789 SOL → /)).toBeVisible();
 
     expect(await askedWithdrawals(page)).toEqual([{ kind: "swapTokens", amount: 1_234_567_890n }]);
+});
+
+// the backend's error codes (ErrorCode)
+const PIN_INCORRECT = 237;
+const SWAP_FAILED = 325;
+
+// #11216 invariants 1 and 2
+test("a swap that fails says why, and on which step, until it's closed (swap stubbed) @mobile-only", async ({
+    users,
+}) => {
+    const user = await users.signedIn("failed-swapper");
+    const { page } = user;
+    await quoteSolSwap(user, "1", [
+        // the PIN is checked before the first step
+        [{ kind: "error", code: PIN_INCORRECT }],
+        [
+            { kind: "swap_step", step: "approve" },
+            { kind: "swap_step", step: "swap" },
+            { kind: "error", code: SWAP_FAILED },
+        ],
+    ]);
+    const swap = page.getByRole("button", { name: /^Swap 1(\.0+)? SOL for 50(\.00)? USDC$/ });
+    const failedStep = page.getByRole("img", { name: "Failed" });
+
+    await swap.click();
+    await expect(page.getByText("Pin incorrect - please try again")).toBeVisible();
+    await expect(failedStep).toHaveCount(0);
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+
+    // the form again, its quote dropped
+    await requoteSolSwap(user);
+    await swap.click();
+    await expect(page.getByText("Swap failed - the exchange rate has changed")).toBeVisible();
+    await expect(failedStep).toHaveCount(1);
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Get quote" })).toBeVisible();
+});
+
+// #11216 invariant 10
+test("the tokens to send, and to pay a swap with, can be searched @mobile-only", async ({
+    users,
+}) => {
+    const user = await users.signedIn("searcher");
+    const { page } = user;
+    await stubMinters(user);
+    for (const [flow, field, title] of [
+        ["Send", /SOL.*Balance/, "Choose a token"],
+        ["Swap", "You pay", "You pay"],
+    ] as const) {
+        await openWalletSend(user, "SOL", flow);
+        await page.getByRole("button", { name: field }).click();
+        const sheet = page.getByRole("dialog", { name: title });
+        await expect(sheet.getByRole("button", { name: /SOL/ })).toBeVisible();
+        await sheet.getByRole("searchbox").fill("usd");
+        await expect(sheet.getByRole("button", { name: /USDC/ })).toBeVisible();
+        await expect(sheet.getByRole("button", { name: /SOL/ })).toHaveCount(0);
+        await page.keyboard.press("Escape");
+        await expect(sheet).toBeHidden();
+    }
 });
 
 // #11018: the author's own offer has Cancel, anyone else's Accept (both need Diamond members: one to
@@ -550,14 +619,24 @@ test("a swap offer says what accepting it takes, and its author can cancel it", 
 
     // b has none of the token asked for: told what the accept takes, with nothing to confirm
     await b.page.getByRole("button", { name: "Accept swap" }).click();
-    const accept = b.page.getByRole(b.tree === "mobile" ? "alertdialog" : "dialog", {
-        name: "Accept",
+    const accept = b.page.getByRole("dialog", {
+        name: b.tree === "mobile" ? "Insufficient balance" : "Accept",
     });
     await expect(accept).toContainText(/You need at least 10/);
     const confirm = accept.getByRole("button", { name: "Accept", exact: true });
-    if (b.tree === "mobile") await expect(confirm).toHaveCount(0);
-    else await expect(confirm).toHaveAttribute("aria-disabled", "true");
-    await accept.getByRole("button", { name: "Cancel", exact: true }).click();
+    if (b.tree === "mobile") {
+        await expect(confirm).toHaveCount(0);
+        // #11216 invariant 9: the balance, where to deposit, and Refresh, which still finds it short
+        await expect(accept).toContainText(/Balance\s*0(\.0+)? \w+/);
+        await expect(accept.getByRole("button", { name: "Copy address" })).toBeEnabled();
+        await expect(accept).toContainText(/Only send \w+/);
+        await accept.getByRole("button", { name: "Refresh", exact: true }).click();
+        await expect(accept).toContainText(/You need at least 10/);
+        await b.page.keyboard.press("Escape");
+    } else {
+        await expect(confirm).toHaveAttribute("aria-disabled", "true");
+        await accept.getByRole("button", { name: "Cancel", exact: true }).click();
+    }
     await expect(accept).toBeHidden();
 
     // the card opens the offer's details: a's deposit is in escrow, waiting for a taker

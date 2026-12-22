@@ -1,5 +1,6 @@
 <!-- Multi-step progress for on-chain flows: every step always visible (no collapsing). A done step can show how long it
      took (meta, e.g. "0:04"), the active one reads "now" and shows its hint, a failed one shows its error.
+     `parts` is a step's label in pieces, some of them links (a transfer to its transaction).
      showBar (default true) puts a "Step 2 of 5" bar above the list, with `elapsed` on its right; `funds` is one line saying
      where the user's money is right now. density "compact" tightens rows.
      The older grouped `phases` input is flattened into steps (a phase's sub becomes its steps' hint, its error the failed
@@ -11,6 +12,8 @@
   export interface TimelineStep {
     label: string;
     state: TimelineState;
+    /** The label in pieces (literal text), those with an href linked: a transfer to its transaction. Without it, `label`. */
+    parts?: { text: string; href?: string }[];
     /** Shown under the step while it's active (and under a failed one without an error). */
     hint?: string;
     /** Shown under the step when it failed. */
@@ -116,7 +119,7 @@
         </div>
         <div class="body">
           <div class="head">
-            <span class="label">{t(s.label)}</span>
+            <span class="label">{#if s.parts}{#each s.parts as part}{#if part.href}<a class="link" href={part.href} target="_blank" rel="noopener noreferrer">{part.text}</a>{:else}{part.text}{/if}{/each}{:else}{t(s.label)}{/if}</span>
             <span class="meta">{s.state === 'done' ? t(s.meta ?? '') : s.state === 'active' ? t('ui.progressTimeline.now') : ''}</span>
           </div>
           {#if note}<span class="note">{t(note)}</span>{/if}
@@ -326,6 +329,19 @@
 
     .todo & {
       color: var(--ink-4);
+    }
+  }
+
+  .link {
+    color: var(--accent-bright);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
     }
   }
 

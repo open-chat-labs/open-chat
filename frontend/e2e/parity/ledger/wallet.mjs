@@ -293,7 +293,7 @@ export const rows = [
             "components_mobile/home/wallet/SwapCrypto.svelte:60",
         ],
         desktop: { missing: "#11237" },
-        mobile: { missing: "#11216" },
+        mobile: "a swap that fails says why, and on which step, until it's closed (swap stubbed) @mobile-only",
     },
     {
         id: "wallet-pin-paste",
@@ -303,7 +303,7 @@ export const rows = [
             "components_mobile/pincode/Pincode.svelte:95",
         ],
         desktop: { untested: "built: openchat-ui/src/lib/components/PinBoxes.svelte" },
-        mobile: { missing: "#11216" },
+        mobile: { untested: "built: native/shell/PinSheet.svelte" },
     },
     {
         id: "wallet-history-purpose",
@@ -315,7 +315,7 @@ export const rows = [
             "logic/wallet/accountTransactions.ts:99",
         ],
         desktop: { missing: "#11237" },
-        mobile: { missing: "#11216" },
+        mobile: { untested: "built: native/features/wallet/TokenScreen.svelte" },
     },
     {
         id: "wallet-send-user-id-refused",
@@ -326,7 +326,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:133",
         ],
         desktop: { missing: "#11237" },
-        mobile: { missing: "#11216" },
+        mobile: { untested: "built: native/features/wallet/RecipientSheet.svelte" },
     },
     {
         id: "wallet-send-saved-network",
@@ -339,7 +339,10 @@ export const rows = [
             untested:
                 "built: web/features/wallet/SavedAddressPicker.svelte (the network's name, not its icon)",
         },
-        mobile: { missing: "#11216" },
+        mobile: {
+            untested:
+                "built: native/features/wallet/RecipientSheet.svelte (the network's name, not its icon)",
+        },
     },
     {
         id: "wallet-token-search",
@@ -351,7 +354,7 @@ export const rows = [
         desktop: {
             untested: "built: openchat-ui/src/lib/components/TokenPicker.svelte (Swap's pickers)",
         },
-        mobile: { missing: "#11216" },
+        mobile: "the tokens to send, and to pay a swap with, can be searched @mobile-only",
     },
     {
         id: "wallet-disabled-tokens",
@@ -362,7 +365,7 @@ export const rows = [
             "components_mobile/home/wallet/TokenSelector.svelte:36",
         ],
         desktop: { missing: "#11237" },
-        mobile: { missing: "#11216" },
+        mobile: { untested: "built: logic/wallet/enabledTokens.ts" },
     },
     {
         id: "wallet-hide-balances-pickers",

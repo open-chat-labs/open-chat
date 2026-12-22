@@ -3583,7 +3583,9 @@
             "deleteDigit": "Удалить",
             "pinSend": "Отправить {amount}: {name}",
             "pinSendAddress": "Отправить {amount} на адрес",
-            "pinSwap": "Обменять {amount} на {symbol}"
+            "pinSwap": "Обменять {amount} на {symbol}",
+            "pasteNotPin": "Это не 6-значный PIN-код.",
+            "stepFailed": "Ошибка"
         },
         "builders": {
             "poll": {

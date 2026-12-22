@@ -7,13 +7,15 @@
      three steps, Deposit → Swap → Withdraw, and Done lands on the bought token's page. It's the web's
      swap: SwapForm (shared with both old trees) drives it, with the web's rules (6c: no quote where
      swapping is restricted, the minimum output at the fixed slippage, a value warning confirmed
-     first, exact amounts). A dismissed PIN goes back to the quote; a failure says why. -->
+     first, exact amounts). A dismissed PIN goes back to the quote. A failed swap stays on its steps,
+     saying why and on which, until Close goes back to the form to quote again (#11216). -->
 <script lang="ts">
     import {
         dexName,
         enhancedCryptoLookup,
         formatExactTokens,
         formatTokens,
+        pinNumberFailureStore,
         swapMinimumOut,
         SWAP_SLIPPAGE_PCT,
         swappableTokensStore,
@@ -25,7 +27,9 @@
     import TokenAvatar from "@openchat/ui/src/lib/components/TokenAvatar.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
+    import { enabledLedgers } from "@src/logic/wallet/enabledTokens";
     import { canPayWith, SwapForm } from "@src/logic/wallet/swapForm.svelte";
+    import { swapFailureReason } from "@src/logic/wallet/swapPin";
     import { dexesChecked, swapAnswer, swapStepIndex } from "@src/logic/wallet/swapQuote";
     import { amountUnits } from "@src/logic/wallet/walletSend";
     import { TokenState } from "@src/logic/wallet/walletState.svelte";
@@ -43,10 +47,12 @@
         currentQuote,
         decimalPoint,
         displayValue,
+        failedSwap,
         quickAmount,
         showsSwapSteps,
         swapCheck,
         swapRate,
+        swapStepState,
         tokenFace,
         type QuickPick,
         type SwapProgress,
@@ -69,7 +75,7 @@
         return new SwapForm(client, new TokenState(token, "usd"));
     }
     const first = untrack(() => (ledger === undefined ? undefined : $enhancedCryptoLookup.get(ledger)));
-    let form = $state<SwapForm | undefined>(first === undefined ? undefined : formFor(first));
+    let form = $state<SwapForm | undefined>(first?.enabled ? formFor(first) : undefined);
     let amountText = $state("");
 
     const payId = $derived(form?.inToken.ledger);
@@ -79,18 +85,20 @@
     const payFace = $derived(tokenFace(figures, payId));
     const getFace = $derived(tokenFace(figures, getId));
 
-    // what can be paid with (held and swappable), and bought with it (null while that's loading)
+    // what can be paid with (held and swappable), and bought with it (null while that's loading):
+    // never a disabled token
+    const enabled = $derived(enabledLedgers($enhancedCryptoLookup.values()));
     const payable = $derived(
         new Set(
             [...$enhancedCryptoLookup.values()]
-                .filter((t) => canPayWith(t, $swappableTokensStore, undefined))
+                .filter((t) => enabled.has(t.ledger) && canPayWith(t, $swappableTokensStore, undefined))
                 .map((t) => t.ledger),
         ),
     );
     const targets = $derived.by((): Set<string> | null => {
         if (form === undefined || form.swapsFor !== form.inToken.ledger) return null;
         const inLedger = form.inToken.ledger;
-        return new Set(Object.keys(form.swaps).filter((l) => l !== inLedger));
+        return new Set(Object.keys(form.swaps).filter((l) => l !== inLedger && enabled.has(l)));
     });
 
     // only a quote for what the form asks now (one for an amount changed while it was on its way
@@ -245,6 +253,7 @@
         };
         const decimalsOut = get.decimals;
         progress = { kind: "starting" };
+        const pinFailureBefore = pinNumberFailureStore.value;
         const chip = {
             text: $_("native.walletFlows.pinSwap", { values: { amount: payAmount, symbol: get.symbol } }),
             amount: payAmount,
@@ -271,21 +280,31 @@
             case "not_sent":
                 progress = { kind: "form" };
                 return;
-            case "failed":
-                progress = { kind: "form" };
-                f.backToQuote();
-                context.toast(
-                    answer.message === undefined
+            case "failed": {
+                const reason = swapFailureReason(
+                    answer.message,
+                    pinFailureBefore,
+                    pinNumberFailureStore.value,
+                );
+                progress = failedSwap(
+                    progress,
+                    reason === undefined
                         ? $_("native.walletFlows.swapFailed")
-                        : interpolateNewUi($_, answer.message),
+                        : interpolateNewUi($_, reason),
                 );
                 return;
+            }
         }
+    }
+
+    // a failed swap closed: the form again, its quote dropped
+    function closeFailed() {
+        progress = { kind: "form" };
+        form?.backToQuote();
     }
 
     // the steps show once the swap has started, after the PIN (showsSwapSteps)
     const showProgress = $derived(showsSwapSteps(progress));
-    const doneSteps = $derived(progress.kind === "swapped" ? 3 : progress.kind === "swapping" ? progress.step : 0);
     const steps = $derived(
         swapping === undefined
             ? []
@@ -295,6 +314,16 @@
                   $_("native.walletFlows.stepWithdraw", { values: { amount: swapping.get } }),
               ],
     );
+
+    // a failed one names only the swap: its reason says whether it went through, which isn't
+    // always known
+    const resultTitle = $derived.by((): string => {
+        if (progress.kind === "swapped") return $_("native.walletFlows.swapComplete");
+        if (progress.kind !== "failed" || swapping === undefined) return $_("native.walletFlows.swapping");
+        return $_("native.walletFlows.stepSwap", {
+            values: { from: swapping.payToken, to: swapping.getToken },
+        });
+    });
 
     function done() {
         if (swapping !== undefined) navigate(tokenUrl(swapping.outLedger));
@@ -448,22 +477,28 @@
         <div class="progress">
             <FlowResult
                 done={progress.kind === "swapped"}
-                title={$_(progress.kind === "swapped" ? "native.walletFlows.swapComplete" : "native.walletFlows.swapping")}
-                sub={`${swapping.pay} → ${progress.kind === "swapped" ? progress.out : swapping.get}`}
+                failed={progress.kind === "failed"}
+                title={resultTitle}
+                sub={progress.kind === "failed"
+                    ? progress.reason
+                    : `${swapping.pay} → ${progress.kind === "swapped" ? progress.out : swapping.get}`}
                 busyLabel={$_("native.walletFlows.swapping")} />
             <div class="steps">
                 {#each steps as label, i (i)}
+                    {@const state = swapStepState(progress, i)}
                     <div class="step-row">
-                        <span class="step-dot" class:done={doneSteps > i} class:active={doneSteps === i}>
-                            {#if doneSteps > i}
+                        <span class="step-dot" class:done={state === "done"} class:active={state === "active"} class:failed={state === "failed"}>
+                            {#if state === "done"}
                                 <span class="tick"></span>
-                            {:else if doneSteps === i}
+                            {:else if state === "failed"}
+                                <span class="cross" role="img" aria-label={$_("native.walletFlows.stepFailed")}></span>
+                            {:else if state === "active"}
                                 <Spinner size={14} label={label} />
                             {:else}
                                 {i + 1}
                             {/if}
                         </span>
-                        <span class="step-label" class:pending={doneSteps < i}>{label}</span>
+                        <span class="step-label" class:pending={state === "pending"}>{label}</span>
                     </div>
                 {/each}
             </div>
@@ -471,8 +506,12 @@
                 <span class="foot-note">{$_("native.walletFlows.swapDoneNote")}</span>
             {/if}
         </div>
-        <div class="foot done-foot" class:shown={progress.kind === "swapped"} inert={progress.kind !== "swapped"}>
-            <Button label={$_("native.walletFlows.done")} size="lg" fullWidth onClick={done} />
+        <div class="foot done-foot" class:shown={progress.kind !== "swapping"} inert={progress.kind === "swapping"}>
+            {#if progress.kind === "failed"}
+                <Button label={$_("close")} size="lg" fullWidth onClick={closeFailed} />
+            {:else}
+                <Button label={$_("native.walletFlows.done")} size="lg" fullWidth onClick={done} />
+            {/if}
         </div>
     {/if}
 </div>
@@ -481,7 +520,6 @@
     open={sheet === "pay"}
     {figures}
     title={$_("native.walletFlows.youPay")}
-    searchable={false}
     offered={(id) => payable.has(id) && id !== getId}
     selected={payId}
     onClose={() => (sheet = undefined)}
@@ -755,6 +793,17 @@
         &.done {
             background: color-mix(in oklch, var(--status-online) 14%, transparent);
         }
+
+        &.failed {
+            background: color-mix(in oklch, var(--status-danger) 14%, transparent);
+        }
+    }
+
+    .cross {
+        width: 12px;
+        height: 12px;
+        background: var(--status-danger);
+        mask: var(--icon-close) center / contain no-repeat;
     }
 
     .tick {

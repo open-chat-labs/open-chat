@@ -3583,7 +3583,9 @@
             "deleteDigit": "削除",
             "pinSend": "{name} に {amount} を送る",
             "pinSendAddress": "アドレスに {amount} を送る",
-            "pinSwap": "{amount} を {symbol} にスワップ"
+            "pinSwap": "{amount} を {symbol} にスワップ",
+            "pasteNotPin": "6桁のPINではありません。",
+            "stepFailed": "失敗"
         },
         "builders": {
             "poll": {

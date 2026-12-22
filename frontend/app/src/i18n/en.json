@@ -3476,7 +3476,9 @@
             "deleteDigit": "Delete",
             "pinSend": "Send {amount} to {name}",
             "pinSendAddress": "Send {amount} to an address",
-            "pinSwap": "Swap {amount} for {symbol}"
+            "pinSwap": "Swap {amount} for {symbol}",
+            "pasteNotPin": "That isn't a 6-digit PIN.",
+            "stepFailed": "Failed"
         },
         "builders": {
             "poll": {

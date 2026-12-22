@@ -13,11 +13,13 @@
         allUsersStore,
         chatIdentifiersEqual,
         conversionLedgers,
+        cryptoLookup,
         currentUserIdStore,
         exchangeRatesLookupStore,
         formatExactTokens,
         formatTokens,
         lastCryptoSent,
+        LEDGER_CANISTER_ICP,
         selectedChatMembersStore,
         selectedChatSummaryStore,
         validateTokenInput,
@@ -36,6 +38,7 @@
     import { transferStart } from "@src/logic/builders/transfer";
     import { CryptoTransferForm } from "@src/logic/cryptoTransfer/cryptoTransferForm.svelte";
     import { swatchFor } from "@src/logic/swatch";
+    import { payableLedgers, startUnlessDisabled } from "@src/logic/wallet/enabledTokens";
     import { walletCatalogue } from "@src/logic/wallet/walletCatalogue.svelte";
     import { panelSettings } from "@src/logic/wallet/walletTokens";
     import { walletCurrency } from "@src/stores/settings";
@@ -79,7 +82,17 @@
     const host = builderHost();
 
     // the transfer being edited keeps what it holds; a new one starts from the token last sent
-    const start = untrack(() => transferStart(editing, lastCryptoSent.value, defaultReceiver));
+    const start = untrack(() =>
+        transferStart(
+            editing,
+            startUnlessDisabled(
+                lastCryptoSent.value ?? LEDGER_CANISTER_ICP,
+                $cryptoLookup,
+                payableLedgers($walletTokensSorted),
+            ),
+            defaultReceiver,
+        ),
+    );
     const editedLedger = editing === undefined ? undefined : start.ledger;
 
     // the chat it was opened over; another chat being opened takes it away
@@ -120,14 +133,8 @@
         ),
     );
 
-    // the tokens held (the edited transfer's too, to keep it)
-    const held = $derived(
-        new Set(
-            $walletTokensSorted
-                .filter((t) => t.balance > 0n || t.ledger === editedLedger)
-                .map((t) => t.ledger),
-        ),
-    );
+    // the tokens held, but for disabled ones (the edited transfer's too, to keep it)
+    const held = $derived(payableLedgers($walletTokensSorted, editedLedger));
 
     const ledger = $derived(form?.ledger);
     const face = $derived(tokenFace(figures, ledger));

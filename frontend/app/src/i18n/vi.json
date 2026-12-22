@@ -3583,7 +3583,9 @@
             "deleteDigit": "Xóa",
             "pinSend": "Gửi {amount} cho {name}",
             "pinSendAddress": "Gửi {amount} đến một địa chỉ",
-            "pinSwap": "Đổi {amount} lấy {symbol}"
+            "pinSwap": "Đổi {amount} lấy {symbol}",
+            "pasteNotPin": "Đó không phải mã PIN 6 chữ số.",
+            "stepFailed": "Thất bại"
         },
         "builders": {
             "poll": {

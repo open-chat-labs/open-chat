@@ -2,7 +2,13 @@
 // them: what each pinned button says and whether it can go, the amount's quick picks, the address
 // as Receive splits it. The rules are the web wallet's (logic/wallet: walletSend's routes, costs
 // and minimums; the swap's fees), worked out in ledger units, exactly (6b invariant 1).
-import { LEDGER_CANISTER_CKBTC, type EvmChain, type NamedAccount, type SwapQuote } from "@client";
+import {
+    LEDGER_CANISTER_CKBTC,
+    type EvmChain,
+    type NamedAccount,
+    type ResourceKey,
+    type SwapQuote,
+} from "@client";
 import { checkRecipientAddress } from "@src/logic/wallet/addressBook";
 import {
     amountUnits,
@@ -281,18 +287,26 @@ function minterFee(
 /**
  * The recipient sheet (the prototype's "Send to"): an address typed or pasted in the search that
  * the token can be sent to, then the saved addresses and the people (those already DM'd, latest
- * first: "Recent") that match it; all of them with no search.
+ * first: "Recent") that match it; all of them with no search. Something typed that Send refuses by
+ * name (a user id: `userIdAddressRefusal`) says why (`refused`).
  */
 export function recipientSheet(
     query: string,
     contacts: SendContact[],
     saved: Recipient[],
     takesAddress: (address: string) => boolean,
-): { address: string | undefined; saved: Recipient[]; people: SendContact[] } {
+    refusal: (address: string) => ResourceKey | undefined,
+): {
+    address: string | undefined;
+    refused: ResourceKey | undefined;
+    saved: Recipient[];
+    people: SendContact[];
+} {
     const text = query.trim();
     const needle = text.toLowerCase();
     return {
         address: text !== "" && takesAddress(text) ? text : undefined,
+        refused: refusal(text),
         saved:
             needle === ""
                 ? saved
@@ -303,6 +317,11 @@ export function recipientSheet(
                   ),
         people: needle === "" ? contacts : searchContacts(contacts, text),
     };
+}
+
+/** A saved address's second line: the network it's on, as the web's list tags it, then the address. */
+export function savedAddressLine(r: Pick<Recipient, "address" | "networkName">): string {
+    return [r.networkName, shortAddress(r.address)].filter(Boolean).join(" · ");
 }
 
 /** What Send's button says, and so whether it can go (only `send`). */
@@ -502,23 +521,48 @@ export function amountChangeDropsQuote(
 
 /**
  * Where a swap Swap has started is: `starting` until its first step, then the step it's on
- * (Deposit, Swap, Withdraw: 0 to 2), then swapped, with what arrived.
+ * (Deposit, Swap, Withdraw: 0 to 2), then swapped, with what arrived, or failed, with why and the
+ * step it failed on (none when it failed before the first: a wrong PIN, a balance gone short).
  */
 export type SwapProgress =
     | { kind: "form" }
     | { kind: "starting" }
     | { kind: "swapping"; step: number }
-    | { kind: "swapped"; out: string };
+    | { kind: "swapped"; out: string }
+    | { kind: "failed"; step: number | undefined; reason: string };
 
 /**
  * Whether Swap shows its steps rather than the form: only once the swap has started, its first
- * step in, and once it's done. The client refreshes both balances, then asks for the PIN, before
+ * step in, and once it's over, until the user leaves a failed one. The client refreshes both balances, then asks for the PIN, before
  * the first step, so until then the form stays (under the PIN sheet), its button busy: the steps
- * never show before the user has authorised the swap, and a refusal in that window (the balance
- * short) leaves the form as it was.
+ * never show before the user has authorised the swap.
  */
 export function showsSwapSteps(progress: SwapProgress): boolean {
-    return progress.kind === "swapping" || progress.kind === "swapped";
+    return progress.kind !== "form" && progress.kind !== "starting";
+}
+
+/** A swap that didn't go through, from where it had got to: it failed on the step it was on. */
+export function failedSwap(
+    progress: SwapProgress,
+    reason: string,
+): Extract<SwapProgress, { kind: "failed" }> {
+    return {
+        kind: "failed",
+        step: progress.kind === "swapping" ? progress.step : undefined,
+        reason,
+    };
+}
+
+/** How one of Swap's three steps shows. */
+export function swapStepState(
+    progress: SwapProgress,
+    step: number,
+): "done" | "active" | "failed" | "pending" {
+    if (progress.kind === "swapped") return "done";
+    if (progress.kind !== "swapping" && progress.kind !== "failed") return "pending";
+    if (progress.step === undefined || step > progress.step) return "pending";
+    if (step < progress.step) return "done";
+    return progress.kind === "failed" ? "failed" : "active";
 }
 
 /** How many of `out` one whole `in` buys at the quote (for its Rate row). */

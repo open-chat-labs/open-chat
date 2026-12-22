@@ -3583,7 +3583,9 @@
             "deleteDigit": "Cancella",
             "pinSend": "Invia {amount} a {name}",
             "pinSendAddress": "Invia {amount} a un indirizzo",
-            "pinSwap": "Scambia {amount} per {symbol}"
+            "pinSwap": "Scambia {amount} per {symbol}",
+            "pasteNotPin": "Questo non è un PIN di 6 cifre.",
+            "stepFailed": "Non riuscito"
         },
         "builders": {
             "poll": {

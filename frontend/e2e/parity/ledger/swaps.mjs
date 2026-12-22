@@ -221,7 +221,7 @@ export const rows = [
             "components_mobile/home/wallet/SwapProgress.svelte:59",
         ],
         desktop: { missing: "#11237" },
-        mobile: { missing: "#11216" },
+        mobile: "a swap that fails says why, and on which step, until it's closed (swap stubbed) @mobile-only",
     },
     {
         id: "swap-quotes-all",
@@ -241,7 +241,7 @@ export const rows = [
             "components_mobile/home/P2PSwapProgress.svelte:41",
         ],
         desktop: { missing: "#11237" },
-        mobile: { missing: "#11216" },
+        mobile: { untested: "built: native/features/conversation/SwapDetailsSheet.svelte" },
     },
     {
         id: "swap-offer-accept-top-up",
@@ -252,7 +252,7 @@ export const rows = [
             "components_mobile/home/AcceptP2PSwapModal.svelte:93",
         ],
         desktop: { missing: "#11237" },
-        mobile: { missing: "#11216" },
+        mobile: "a swap offer says what accepting it takes, and its author can cancel it",
     },
     {
         id: "swap-offer-taken-by",

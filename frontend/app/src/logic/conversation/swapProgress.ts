@@ -100,21 +100,42 @@ export function swapTimeline(
     }));
 }
 
-/** A progress step's words without their links (`[text](url)` to text), for a view that can't show them. */
-export function withoutLinks(text: string): string {
-    return text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+/** A step's words in pieces, some of them a link. */
+export type LinkedText = { text: string; href?: string }[];
+
+/**
+ * A progress step's words with its links (`[text](url)`), where the url is one of `urls`: the
+ * words have people's names in them, and nothing in a name may become a link. Any other link is its
+ * text alone.
+ */
+export function linkedText(text: string, urls: ReadonlySet<string>): LinkedText {
+    const pieces: LinkedText = [];
+    let from = 0;
+    for (const link of text.matchAll(/\[([^\]]*)\]\(([^)]*)\)/g)) {
+        if (link.index > from) pieces.push({ text: text.slice(from, link.index) });
+        pieces.push(urls.has(link[2]) ? { text: link[1], href: link[2] } : { text: link[1] });
+        from = link.index + link[0].length;
+    }
+    if (from < text.length) pieces.push({ text: text.slice(from) });
+    return pieces;
 }
 
 /** A swap offer's details, ready to show: what it swaps, and its progress step by step. */
 export type SwapOfferDetails = {
     title: string;
-    steps: { label: string; state: "done" | "active" | "todo" | "failed" }[];
+    steps: {
+        label: string;
+        state: "done" | "active" | "todo" | "failed";
+        /** The label in pieces, its transfers linked, for a view that asked for them (`txnUrl`). */
+        parts?: LinkedText;
+    }[];
 };
 
 /**
  * A swap offer's details (who took it, its escrow transfers), as the old trees' P2PSwapProgress,
- * in the app's language (`text`), its words without the links they have there. Its tokens are the
- * registry's, not the message's own.
+ * in the app's language (`text`). Each transfer links to its transaction on its own token's ledger
+ * where `txnUrl` gives its page (the client's buildTransactionUrl); without it there are no links.
+ * Its tokens are the registry's, not the message's own.
  */
 export function swapOfferDetails(
     sender: string,
@@ -123,12 +144,22 @@ export function swapOfferDetails(
         registry: Parameters<typeof swapTokens>[1];
         userName: (userId: string) => string;
         text: (key: string, values?: Record<string, string>) => string;
+        txnUrl?: (txn: TransactionId, ledger: string) => string | undefined;
     },
 ): SwapOfferDetails {
     const progress = swapProgress(content);
     const tokens = swapTokens(content, ctx.registry);
     const leg0 = swapLeg(tokens.token0, content.token0Amount, ctx.text("unknown"));
     const leg1 = swapLeg(tokens.token1, content.token1Amount, ctx.text("unknown"));
+    const url = (txn: TransactionId | undefined, token: { ledger: string }): string =>
+        (txn === undefined ? undefined : ctx.txnUrl?.(txn, token.ledger)) ?? "";
+    const links = {
+        token0TxnIn: url(content.token0TxnIn, content.token0),
+        token0TxnOut: url(progress.token0TxnOut, content.token0),
+        token1TxnIn: url(progress.token1TxnIn, content.token1),
+        token1TxnOut: url(progress.token1TxnOut, content.token1),
+    };
+    const urls = new Set(Object.values(links).filter((u) => u !== ""));
     const values = {
         token0: leg0.symbol,
         token1: leg1.symbol,
@@ -136,17 +167,14 @@ export function swapOfferDetails(
         amount1: leg1.amount,
         user0: ctx.userName(sender),
         user1: progress.takenBy === undefined ? "" : ctx.userName(progress.takenBy),
-        // the links' targets, dropped with the links
-        token0TxnIn: "",
-        token0TxnOut: "",
-        token1TxnIn: "",
-        token1TxnOut: "",
+        ...links,
     };
     return {
         title: ctx.text("p2pSwap.swapTokenTo", values),
-        steps: swapTimeline(progress).map((s) => ({
-            ...s,
-            label: withoutLinks(ctx.text(s.label, values)),
-        })),
+        steps: swapTimeline(progress).map((s) => {
+            const parts = linkedText(ctx.text(s.label, values), urls);
+            const step = { ...s, label: parts.map((p) => p.text).join("") };
+            return urls.size === 0 ? step : { ...step, parts };
+        }),
     };
 }

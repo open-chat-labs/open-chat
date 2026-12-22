@@ -3,21 +3,22 @@
      addresses the token can reach (the address book, as the web's Send offers them) and the people
      already DM'd, latest first ("Recent": mobile's and the web's rule, sendContacts). An address
      typed or pasted is taken only where the token can be sent (walletAddressCheck: never the user's
-     own wallet, nor a MultiUser user id's account). One fixed height, as a sheet whose content
+     own wallet, nor a MultiUser user id's account, which says why). One fixed height, as a sheet whose content
      changes (notes §1 Sheets). With `members` it's Send crypto's (the prototype's same sheet): the
      chat's members only, searched, with no address to send to. -->
 <script lang="ts">
-    import { allUsersStore } from "@client";
+    import { allUsersStore, type ResourceKey } from "@client";
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
     import Field from "@openchat/ui/src/lib/components/Field.svelte";
     import ListSectionLabel from "@openchat/ui/src/lib/components/ListSectionLabel.svelte";
     import { PAGE, pageEnd } from "@openchat/ui/src/lib/pageEnd";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
+    import { interpolateNewUi } from "@src/i18n/i18n";
     import { swatchFor } from "@src/logic/swatch";
     import type { Recipient, SendContact } from "@src/logic/wallet/walletFlows";
     import { _ } from "svelte-i18n";
     import { softKeyboard } from "../../aboveKeyboard.svelte";
-    import { recipientSheet, shortAddress, type SendTo } from "./flows.adapter";
+    import { recipientSheet, savedAddressLine, shortAddress, type SendTo } from "./flows.adapter";
 
     type Props = {
         open: boolean;
@@ -27,6 +28,8 @@
         /** The saved addresses the token can reach. */
         saved: Recipient[];
         takesAddress: (address: string) => boolean;
+        /** Why an address is refused, where there's more to say than that the token can't reach it. */
+        refusal?: (address: string) => ResourceKey | undefined;
         /** Who it goes to now, marked. */
         selected: SendTo | undefined;
         onPick: (to: SendTo) => void;
@@ -43,6 +46,7 @@
         contacts,
         saved,
         takesAddress,
+        refusal = () => undefined,
         selected,
         onPick,
         onRefused,
@@ -52,7 +56,13 @@
 
     let query = $state("");
     const sheet = $derived(
-        recipientSheet(query, contacts, members ? [] : saved, members ? () => false : takesAddress),
+        recipientSheet(
+            query,
+            contacts,
+            members ? [] : saved,
+            members ? () => false : takesAddress,
+            refusal,
+        ),
     );
 
     $effect(() => {
@@ -79,7 +89,12 @@
         if (text !== "" && takesAddress(text)) {
             onPick({ kind: "address", address: text });
         } else {
-            onRefused($_("native.walletFlows.notAnAddress", { values: { symbol } }));
+            const reason = refusal(text);
+            onRefused(
+                reason === undefined
+                    ? $_("native.walletFlows.notAnAddress", { values: { symbol } })
+                    : interpolateNewUi($_, reason),
+            );
         }
     }
 
@@ -140,6 +155,10 @@
             </button>
         {/if}
 
+        {#if sheet.refused !== undefined}
+            <p class="none" role="status">{interpolateNewUi($_, sheet.refused)}</p>
+        {/if}
+
         {#if sheet.saved.length > 0}
             <div class="label"><ListSectionLabel label={$_("native.walletFlows.saved")} /></div>
             {#each sheet.saved as r (r.id)}
@@ -148,7 +167,7 @@
                     <span class="circle"><span class="icon" style:--icon="var(--icon-wallet)"></span></span>
                     <span class="text">
                         <span class="title">{r.name}</span>
-                        <span class="sub mono">{short(r.address)}</span>
+                        <span class="sub mono">{savedAddressLine(r)}</span>
                     </span>
                 </button>
             {/each}
@@ -172,7 +191,7 @@
             {#if sheet.people.length > limit}
                 <div {@attach pageEnd(limit, (next) => (limit = next))}></div>
             {/if}
-        {:else if query.trim() !== "" && sheet.address === undefined && sheet.saved.length === 0}
+        {:else if query.trim() !== "" && sheet.address === undefined && sheet.refused === undefined && sheet.saved.length === 0}
             <p class="none">{$_("native.walletFlows.noRecipients")}</p>
         {/if}
     </div>

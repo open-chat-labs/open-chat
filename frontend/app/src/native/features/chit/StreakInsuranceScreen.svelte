@@ -2,7 +2,8 @@
      (insured for N days, or none and the streak at risk) over a bar a day of cover, Add cover with
      its stepper and what each day added costs (each day of cover costs twice the one before it,
      priced on its place in the cover), and pinned under it the CHAT balance and "Buy N days · X
-     CHAT". Paid
+     CHAT", with Receive CHAT over it while the balance is short of the days picked (#11216;
+     TODO(design): not in the design). Paid
      in CHAT as the web's StreakInsuranceDialog (logic/chit/streakInsurance: the prices, the
      spendable balance and what's sent, worked out from the cover bought, never the screen's
      figure). A user with a PIN gives it in the shell's PIN sheet before anything is bought. Never in
@@ -34,7 +35,7 @@
     import { now500 } from "@src/stores/time";
     import { getContext, onMount } from "svelte";
     import { _, locale } from "svelte-i18n";
-    import type { NativeScreen } from "../../router/locations";
+    import { receiveScreen, type NativeScreen } from "../../router/locations";
     import { pinAction, type PinChip } from "../../shell/pinAction.svelte";
     import type { ScreenProps } from "../app/screens";
 
@@ -67,6 +68,9 @@
             streak,
         ),
     );
+
+    // too little CHAT for the days picked
+    const short = $derived(quote.room > 0 && !quote.affordable);
 
     // a bar a day of cover: held, being added, or still open; seven at least, a row of seven each
     const SLOTS = 7;
@@ -214,10 +218,18 @@
     </div>
 
     <div class="footer">
-        <span class="balance" class:short={quote.room > 0 && !quote.affordable}>
+        <span class="balance" class:short>
             {$_("native.chit.insuranceBalance")}
             <span class="balance-amount">{num(balance)} CHAT</span>
         </span>
+        {#if short}
+            <Button
+                size="lg"
+                fullWidth
+                variant="secondary"
+                label={$_("native.wallet.receiveSymbol", { values: { symbol: "CHAT" } })}
+                onClick={() => context.push(receiveScreen(LEDGER_CANISTER_CHAT))} />
+        {/if}
         <Button
             size="lg"
             fullWidth

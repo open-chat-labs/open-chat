@@ -49,6 +49,7 @@
         stagedPrize,
     } from "@src/logic/builders/prize";
     import { PrizeForm } from "@src/logic/prize/prizeForm.svelte";
+    import { payableLedgers, startLedger } from "@src/logic/wallet/enabledTokens";
     import { walletCatalogue } from "@src/logic/wallet/walletCatalogue.svelte";
     import { panelSettings } from "@src/logic/wallet/walletTokens";
     import { walletCurrency } from "@src/stores/settings";
@@ -111,21 +112,14 @@
         ),
     );
 
-    // the tokens held (an edited prize's too, to keep it)
-    const held = $derived(
-        new Set(
-            $walletTokensSorted
-                .filter((t) => t.balance > 0n || t.ledger === editedLedger)
-                .map((t) => t.ledger),
-        ),
-    );
+    // the tokens held, but for disabled ones (an edited prize's too, to keep it)
+    const held = $derived(payableLedgers($walletTokensSorted, editedLedger));
 
     // the edited prize's token, else the one last sent, else the first held
     let ledger = $state(
-        untrack(() => {
-            const first = editedLedger ?? lastCryptoSent.value ?? LEDGER_CANISTER_ICP;
-            return held.has(first) ? first : ([...held][0] ?? first);
-        }),
+        untrack(() =>
+            startLedger(held, editedLedger ?? lastCryptoSent.value ?? LEDGER_CANISTER_ICP),
+        ),
     );
     let amountText = $state(untrack(() => staged?.draft.amt ?? ""));
 
