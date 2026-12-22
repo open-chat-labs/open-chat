@@ -75,8 +75,8 @@ describe("saysNotMember", () => {
             "c1",
             joined,
         );
-    const refusal = (code: ErrorCode): [string, { kind: "error"; code: ErrorCode }][] => [
-        ["c1", { kind: "error", code }],
+    const refusal = (code: ErrorCode): GroupAndCommunitySummaryUpdatesResponseBatch["errors"] => [
+        ["c1", { kind: "error", code, message: undefined }],
     ];
     const publicCommunity = (role: number) =>
         [
@@ -84,8 +84,10 @@ describe("saysNotMember", () => {
         ] as unknown as GroupAndCommunitySummaryUpdatesResponseBatch["updates"];
 
     // #11308 invariant 1
-    test("is told by a group's refusal, or a public community's answer to a non-member", () => {
+    test("is told by the chat's refusal, its deletion, or a public community's answer to a non-member", () => {
         expect(says({ errors: refusal(ErrorCode.InitiatorNotInChat) })).toBe(true);
+        expect(says({ errors: refusal(ErrorCode.InitiatorNotInCommunity) })).toBe(true);
+        expect(says({ notFound: ["c1"] })).toBe(true);
         expect(says({ updates: publicCommunity(ROLE_NONE) })).toBe(true);
     });
 

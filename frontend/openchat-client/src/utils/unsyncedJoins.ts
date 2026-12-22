@@ -13,12 +13,15 @@ export type UnsyncedJoinsDeps = {
     retryMs: number;
 };
 
+// a minute of asking: past that the chat stays, until another removal is reported or a reload
+const MAX_ATTEMPTS = 12;
+
 /**
  * The groups and communities the user has joined that no chats update has brought in yet (#11308).
  *
  * The user's canister hears of a join after the client does, so a removal it reports of one of
  * these may be an older one, from before the user joined again. The chat itself is asked, until it
- * says the user has gone or an update brings the join in.
+ * says the user has gone, an update brings the join in, or a minute is up.
  */
 export class UnsyncedJoins {
     #joins = new Map<string, Joined & { confirming: boolean }>();
@@ -59,9 +62,9 @@ export class UnsyncedJoins {
         this.#joins.clear();
     }
 
-    async #confirm(join: Joined): Promise<void> {
+    async #confirm(join: Joined & { confirming: boolean }): Promise<void> {
         const key = canisterId(join.id);
-        while (this.#joins.get(key) === join) {
+        for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             const removed = await this.deps.confirmRemoved(join).catch(() => false);
             if (this.#joins.get(key) !== join) return;
             if (removed) {
@@ -70,7 +73,9 @@ export class UnsyncedJoins {
                 return;
             }
             await new Promise((resolve) => setTimeout(resolve, this.deps.retryMs));
+            if (this.#joins.get(key) !== join) return;
         }
+        join.confirming = false;
     }
 }
 

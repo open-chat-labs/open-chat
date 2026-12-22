@@ -110,6 +110,7 @@ describe("a removal from a chat the user has only just joined", () => {
     let updates: Partial<UpdatesResult>;
     // what the chat itself answers when it's asked whether the user has gone
     let gone: boolean;
+    let asked: number;
     let preview: unknown;
     let invalidated: number;
     let unsubscribe: () => void;
@@ -138,6 +139,7 @@ describe("a removal from a chat the user has only just joined", () => {
         localUpdates.clearAll();
         version = 0;
         gone = false;
+        asked = 0;
         preview = { kind: "success", group: group(ROLE_NONE) };
         invalidated = 0;
         unsubscribe = subscribe("selectedChatInvalid", () => invalidated++);
@@ -150,11 +152,22 @@ describe("a removal from a chat the user has only just joined", () => {
         vi.spyOn(WorkerAgent.prototype, "send").mockImplementation(((req: WorkerRequest) => {
             switch (req.kind) {
                 case "joinGroup":
-                    return Promise.resolve({ kind: "success", group: group(ROLE_MEMBER) });
+                    // joining a channel joins its community
+                    return Promise.resolve(
+                        req.chatId.kind === "channel"
+                            ? {
+                                  kind: "success_joined_community",
+                                  community: community(ROLE_MEMBER),
+                              }
+                            : { kind: "success", group: group(ROLE_MEMBER) },
+                    );
                 case "joinCommunity":
                     return Promise.resolve({ kind: "success", community: community(ROLE_MEMBER) });
                 case "confirmRemoved":
+                    asked++;
                     return Promise.resolve(gone);
+                case "getCommunitySummary":
+                    return Promise.resolve(preview);
                 case "getPublicGroupSummary":
                     return Promise.resolve(preview);
                 case "getUsers":
@@ -251,6 +264,56 @@ describe("a removal from a chat the user has only just joined", () => {
         expect(invalidated).toBe(1);
     });
 
+    // invariant 1
+    test("a chat whose replica is behind the removal is asked again, for a minute at most", async () => {
+        await client.joinGroup(group(ROLE_NONE));
+        await chatsUpdate({ groupsRemoved: [chatId.groupId] });
+        expect(chatSummariesStore.value.has(chatId)).toBe(true);
+        gone = true;
+        await vi.advanceTimersByTimeAsync(5_000);
+        expect(chatSummariesStore.value.has(chatId)).toBe(false);
+
+        gone = false;
+        await client.joinGroup(group(ROLE_NONE));
+        await chatsUpdate({ groupsRemoved: [chatId.groupId] });
+        await vi.advanceTimersByTimeAsync(60_000);
+        const askedInAMinute = asked;
+        await vi.advanceTimersByTimeAsync(600_000);
+        expect(asked).toBe(askedInAMinute);
+        expect(chatSummariesStore.value.has(chatId)).toBe(true);
+    });
+
+    // invariant 1: the copy joining makes is held for a minute, over the synced one
+    test("a community removed just after its first sync goes at once", async () => {
+        await client.joinCommunity(community(ROLE_NONE));
+        await chatsUpdate({ communitiesAddedUpdated: [community(ROLE_MEMBER)] });
+        await chatsUpdate({ communitiesRemoved: [communityId.communityId] });
+        expect(communitiesStore.value.has(communityId)).toBe(false);
+        expect(chatSummariesStore.value.has(channelId)).toBe(false);
+    });
+
+    // invariant 2
+    test("a community joined, by itself or through a channel, or found joined, survives an older removal", async () => {
+        const channel = community(ROLE_NONE).channels[0];
+        const joins = [
+            () => client.joinCommunity(community(ROLE_NONE)),
+            () => client.joinGroup(channel),
+            // joined on another device: opening it finds the user in it
+            () => {
+                preview = community(ROLE_MEMBER);
+                return client.setSelectedCommunity(communityId);
+            },
+        ];
+        for (const join of joins) {
+            localUpdates.clearAll();
+            serverCommunitiesStore.set(new CommunityMap<CommunitySummary>());
+            await join();
+            await chatsUpdate({ communitiesRemoved: [communityId.communityId] });
+            await vi.advanceTimersByTimeAsync(10_000);
+            expect(communitiesStore.value.get(communityId)?.membership.role).toBe(ROLE_MEMBER);
+        }
+    });
+
     // invariant 2
     test("a group just joined stays while updates don't list it, or report an older removal", async () => {
         await openGroup();
@@ -284,6 +347,14 @@ describe("a removal from a chat the user has only just joined", () => {
         await vi.advanceTimersByTimeAsync(5_000);
         expect(chatSummariesStore.value.has(chatId)).toBe(false);
         expect(invalidated).toBe(1);
+    });
+
+    // invariant 3
+    test("a community held as a preview goes once the user is removed and it turns them away", async () => {
+        localUpdates.addCommunityPreview(community(ROLE_NONE));
+        preview = CommonResponses.failure();
+        await chatsUpdate({ communitiesRemoved: [communityId.communityId] });
+        expect(communitiesStore.value.has(communityId)).toBe(false);
     });
 
     // invariant 2
