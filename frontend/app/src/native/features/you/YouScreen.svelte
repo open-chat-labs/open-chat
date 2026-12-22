@@ -1,5 +1,5 @@
-<!-- The You tab (native design notes §3.11, §3.10's CHIT card): the cover with Share and Edit, the
-     88px avatar, the name with the Diamond pill and the @username, the CHIT card (balance, streak,
+<!-- The You tab (native design notes §3.11, §3.10's CHIT card): the cover with the invite link's
+     QR code, Share and Edit, the 88px avatar, the name with the Diamond pill and the @username, the CHIT card (balance, streak,
      today's claim) while CHIT is on, About (bio, the user ID to copy, member since), the Account
      and Settings lists, and Sign out. Edit profile and the settings pages are pushed over it;
      Diamond and CHIT's settings have URLs (the web's ?diamond and ?profile=chit). -->
@@ -24,11 +24,13 @@
     import Confetti from "@openchat/ui/src/lib/components/Confetti.svelte";
     import Pill from "@openchat/ui/src/lib/components/Pill.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
+    import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
     import { haptic } from "@openchat/ui/src/native/haptics";
     import NativeAlert from "@openchat/ui/src/native/NativeAlert.svelte";
     import SettingsAction from "@openchat/ui/src/native/SettingsAction.svelte";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
     import SettingsLink from "@openchat/ui/src/native/SettingsLink.svelte";
+    import QRCode from "@src/core/QRCode.svelte";
     import { dailyClaim } from "@src/logic/chit/dailyClaim";
     import { senderColor } from "@src/logic/conversation/messageRow";
     import { themePrefOf } from "@src/logic/profile/appearance";
@@ -122,9 +124,14 @@
         }
     }
 
-    function share() {
-        shareLink(referralLink(client.canonicalOrigin(), userId));
-    }
+    // what Share sends and the QR code says: whoever opens it signs up as invited by this user
+    const inviteLink = $derived(referralLink(client.canonicalOrigin(), userId));
+    let showingQr = $state(false);
+    useOverlay(
+        overlays,
+        () => showingQr,
+        () => (showingQr = false),
+    );
 
     // ---- CHIT: the balance and streak (the user's own, kept up to date as they claim), and today's
     // claim (logic/chit/dailyClaim, as the web's CHIT dialog), known once the first sync is in
@@ -211,9 +218,16 @@
             style:background-image={coverUrl !== undefined ? `url("${coverUrl}")` : undefined}>
             <button
                 type="button"
+                class="cover-button qr"
+                aria-label={$_("ui.profileDialog.invite.qrAlt")}
+                onclick={() => (showingQr = true)}>
+                <span class="cover-icon qr-icon"></span>
+            </button>
+            <button
+                type="button"
                 class="cover-button share"
                 aria-label={$_("native.you.shareProfile")}
-                onclick={share}>
+                onclick={() => shareLink(inviteLink)}>
                 <span class="cover-icon share-icon"></span>
             </button>
             <button
@@ -346,6 +360,16 @@
     </div>
 </div>
 
+<BottomSheet
+    open={showingQr}
+    onClose={() => (showingQr = false)}
+    title={$_("native.you.diamond.inviteLink")}>
+    <div class="invite">
+        <div class="invite-qr"><QRCode text={inviteLink} /></div>
+        <span class="invite-url">{inviteLink.replace(/^https?:\/\//, "")}</span>
+    </div>
+</BottomSheet>
+
 <NativeAlert
     open={signingOut !== "none"}
     title={$_("native.you.signOut.title")}
@@ -415,6 +439,10 @@
             @include focus-ring;
         }
 
+        &.qr {
+            inset-inline-end: calc(2 * var(--touch-target) + 24px);
+        }
+
         &.share {
             inset-inline-end: calc(var(--touch-target) + 16px);
         }
@@ -424,12 +452,42 @@
         }
     }
 
+    .qr-icon {
+        @include icon(qr, 19px, var(--ink));
+    }
+
     .share-icon {
         @include icon(share, 19px, var(--ink));
     }
 
     .edit-icon {
         @include icon(edit, 19px, var(--ink));
+    }
+
+    .invite {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-16);
+        padding: var(--space-4) var(--space-16) var(--space-16);
+    }
+
+    // the QR code on a white tile, whatever the theme, so cameras read it (as Invite people's)
+    .invite-qr {
+        width: 184px;
+        height: 184px;
+        box-sizing: border-box;
+        padding: var(--space-10);
+        border-radius: 14px;
+        background: #fff;
+    }
+
+    .invite-url {
+        max-width: 100%;
+        font: var(--weight-semibold) text-size(13px) / 1.45 var(--font-mono);
+        color: var(--ink);
+        text-align: center;
+        overflow-wrap: anywhere;
     }
 
     .content {
