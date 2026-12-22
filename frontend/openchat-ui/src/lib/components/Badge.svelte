@@ -3,7 +3,8 @@
 <script lang="ts">
   import { useT } from '../i18n';
   interface Props {
-    /** Count / CHIT amount, or a resource key (or literal text) for tag and neutral chips. */
+    /** Count / CHIT amount, or a resource key (or literal text) for tag and neutral chips. The verified check's
+        accessible name and tooltip; without it the check is decoration. */
     label?: string;
     variant?: 'count' | 'tag' | 'neutral' | 'chit' | 'dot' | 'verified';
     short?: boolean;
@@ -28,7 +29,7 @@
       {/if}
     </span>
   {:else if variant === 'verified'}
-    <span class="verified"></span>
+    <span class="verified" role={label ? 'img' : undefined} aria-label={label ? t(label) : undefined} title={label ? t(label) : undefined}></span>
   {:else if variant === 'dot'}
     <span class="dot"></span>
   {/if}

@@ -456,7 +456,7 @@
         "section": null,
         "required": false,
         "componentDefault": "''",
-        "doc": ""
+        "doc": "Also the verified check's accessible name and tooltip."
       },
       {
         "name": "variant",
@@ -937,6 +937,17 @@
         "required": false,
         "componentDefault": "'This message was deleted'",
         "doc": ""
+      },
+      {
+        "name": "deletedBody",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The placeholder as the host renders it (links), in `deletedText`'s place: who deleted it and when are in it, so there's no popover."
       },
       {
         "name": "deletedBy",
@@ -2664,6 +2675,17 @@
         "required": true,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "community",
+        "type": "string",
+        "default": null,
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Channels: their community's name, before the title, where a list mixes communities' channels (Favourites)."
       },
       {
         "name": "preview",
@@ -4866,6 +4888,28 @@
         "required": false,
         "componentDefault": null,
         "doc": ""
+      },
+      {
+        "name": "secondaryLabel",
+        "type": "string",
+        "default": "",
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "A second button after the action. None without it."
+      },
+      {
+        "name": "secondaryHandler",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": ""
       }
     ],
     "group": "library"
@@ -5804,6 +5848,20 @@
         "required": false,
         "componentDefault": "''",
         "doc": "The sender is a bot: the bot mark after the name, labelled by this (resource key or literal text)."
+      },
+      {
+        "name": "botBadgeIcon",
+        "type": "'bot' | 'webhook'",
+        "default": "bot",
+        "editor": "enum",
+        "options": [
+          "bot",
+          "webhook"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "'bot'",
+        "doc": "The mark `botBadge` labels: a bot's, or a webhook's (by hand, #11213)."
       },
       {
         "name": "avatarSpace",
@@ -8572,6 +8630,17 @@
         "doc": "Under the voice note, the stamp at its end (by hand, 2026-12-03)."
       },
       {
+        "name": "captionBody",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The caption as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body`."
+      },
+      {
         "name": "edited",
         "type": "boolean",
         "default": false,
@@ -9405,7 +9474,7 @@
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": "Every achievement with its group, reward and whether it's done."
+        "doc": "Every achievement with its group, reward and whether it's done. A partner's can have an `href` (its name links there until it's done) and a `logo`."
       },
       {
         "name": "unlocked",
@@ -10765,6 +10834,17 @@
         "doc": "Community: its picture, over the `color` swatch (the swatch alone without one)."
       },
       {
+        "name": "verified",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Community: a verified one, with the verified check after its name."
+      },
+      {
         "name": "menuItems",
         "type": "MenuItem[]",
         "default": null,
@@ -10996,6 +11076,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The community header's picture (ChatListHeader's `avatarUrl`)."
+      },
+      {
+        "name": "headerVerified",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The community header's verified check."
       },
       {
         "name": "headerMenuItems",
@@ -11866,6 +11957,17 @@
         "required": false,
         "componentDefault": "''",
         "doc": "Overrides the second line (\"Online\", or \"Public · 248 members\" for groups and channels)."
+      },
+      {
+        "name": "disappearing",
+        "type": "{ label: string; hint: string }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The chat's messages disappear after a while: a timer and `label` (\"1 day\") on the second line, `hint` in full as its tooltip. Resource keys (or literal text)."
       },
       {
         "name": "visibility",
@@ -13999,6 +14101,17 @@
         "doc": ""
       },
       {
+        "name": "captionBody",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The caption as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body`."
+      },
+      {
         "name": "time",
         "type": "string",
         "default": "11:30",
@@ -14291,6 +14404,17 @@
         "required": false,
         "componentDefault": "''",
         "doc": ""
+      },
+      {
+        "name": "verified",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The verified check after the title."
       },
       {
         "name": "isPublic",
@@ -16891,6 +17015,17 @@
         "doc": ""
       },
       {
+        "name": "onDelete",
+        "type": "(key: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Delete pressed on a `deleteOnly` channel."
+      },
+      {
         "name": "onNew",
         "type": "() => void",
         "default": null,
@@ -17397,7 +17532,7 @@
       },
       {
         "name": "items",
-        "type": "{ src?: string; bg?: string; w?: number; h?: number }[]",
+        "type": "{ src?: string; fallback?: string; bg?: string; w?: number; h?: number }[]",
         "default": [],
         "editor": null,
         "options": null,
@@ -17416,6 +17551,17 @@
         "required": false,
         "componentDefault": "''",
         "doc": ""
+      },
+      {
+        "name": "captionBody",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The caption as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body`."
       },
       {
         "name": "time",
@@ -17531,6 +17677,17 @@
         "required": false,
         "componentDefault": false,
         "doc": "A GIF at three quarters (native, by choice): 180 × 315 at most, where it's otherwise as big as a photo."
+      },
+      {
+        "name": "credit",
+        "type": "MediaCredit",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "A GIF's provider, as its logo over the media (by hand, #11211)."
       },
       {
         "name": "quoteName",
@@ -18320,7 +18477,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "The GIF tab's results (`{ items, status: 'idle' | 'loading' | 'failed', notFound? }`), for the search `onGifSearch` last asked for: a masonry grid of `ComposerGif`s (`{ key, src, width, height, title }`), a spinner while a page is on its way, \"No GIFs found\" / \"GIFs couldn't load\", and for a search that found none \"No GIFs for …\" with its related terms to search for. Without it, placeholder tiles (docs) (by hand)."
+        "doc": "The GIF tab's results (`{ items, status: 'idle' | 'loading' | 'failed', notFound?, credit? }`), for the search `onGifSearch` last asked for: a masonry grid of `ComposerGif`s (`{ key, src, width, height, title }`), a spinner while a page is on its way, \"No GIFs found\" / \"GIFs couldn't load\", and for a search that found none \"No GIFs for …\" with its related terms to search for. Without it, placeholder tiles (docs) (by hand)."
       },
       {
         "name": "onGifSearch",
@@ -19725,6 +19882,28 @@
         "required": false,
         "componentDefault": null,
         "doc": "Whether the counts and bars show; defaults to once you've voted or it's closed."
+      },
+      {
+        "name": "resultsAtEnd",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Nobody sees the results until the poll ends: a chip says so, and the footer gives the number of votes."
+      },
+      {
+        "name": "totalVotes",
+        "type": "number",
+        "default": null,
+        "editor": "int",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Votes in all, for a poll whose options don't carry theirs yet; defaults to their sum."
       },
       {
         "name": "side",
@@ -23517,6 +23696,17 @@
         "doc": ""
       },
       {
+        "name": "captionBody",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The caption as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body`."
+      },
+      {
         "name": "time",
         "type": "string",
         "default": "11:15",
@@ -24954,6 +25144,17 @@
         "doc": "Send: the host asks for the PIN itself, and its say on an address (see WalletSend)."
       },
       {
+        "name": "addressRefusal",
+        "type": "(address: string) => string | undefined",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Send: why the host refuses an address (see WalletSend's addressRefusal)."
+      },
+      {
         "name": "chainRoutes",
         "type": "ComponentProps<typeof WalletSend>['chainRoutes']",
         "default": null,
@@ -26012,6 +26213,17 @@
         "doc": "The host's say on an address for a token (its symbol and id; e.g. not the user's own, on a network the send can reach); without it, the detected network and the token's `nets` decide."
       },
       {
+        "name": "addressRefusal",
+        "type": "(address: string) => string | undefined",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Why the host refuses an address (literal text), under it: for one it can explain (e.g. a user's id, not their wallet)."
+      },
+      {
         "name": "chainRoutes",
         "type": "(x: { token: string; chain: AddressNetwork; amount: number }) => SendRoute[]",
         "default": null,
@@ -26266,7 +26478,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Run the swap; call onStep(i) as each of the 3 on-chain steps (0 approve, 1 swap, 2 withdraw) starts. `warningConfirmed`: the user confirmed the quote's `warning`. Resolve (optionally with the actual output) when it's in the wallet; resolve `false` when nothing was sent and there's nothing to say (the host's PIN prompt was dismissed): back to the quote; reject to show an error (a SwapFailed's message, text, else Swap's own)."
+        "doc": "Run the swap; call onStep(i) as each of the 3 on-chain steps (0 approve, 1 swap, 2 withdraw) starts. `warningConfirmed`: the user confirmed the quote's `warning`. Resolve (optionally with the actual output) when it's in the wallet; resolve `false` when nothing was sent and there's nothing to say (the host's PIN prompt was dismissed): back to the quote; reject to show an error: a SwapFailed's message (text) with the steps, the one it stopped at marked, until the user leaves them, else Swap's own over the form."
       },
       {
         "name": "onClose",
@@ -27570,6 +27782,17 @@
         "required": false,
         "componentDefault": "''",
         "doc": "Resource key (or literal text): the line under the name (a status, a member count)."
+      },
+      {
+        "name": "disappearing",
+        "type": "{ label: string; hint: string }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The chat's messages disappear after a while: a timer and `label` (\"1 day\") on the second line, `hint` in full as its tooltip. Resource keys (or literal text)."
       },
       {
         "name": "titleTag",

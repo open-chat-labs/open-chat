@@ -14,7 +14,7 @@ import {
     sendText,
     submit,
 } from "../fixtures/messages";
-import { groupOfTwo, setGroupRules } from "../fixtures/groups";
+import { groupOfTwo, setGroupDisappearing, setGroupRules } from "../fixtures/groups";
 import { expect, test } from "../fixtures/pair";
 import { userIdOf, type User, type Users } from "../fixtures/users";
 import { goToDirectChat, openDirectChat, openGroup } from "../fixtures/routes";
@@ -141,6 +141,28 @@ test("someone mentioned in a group sees the mention by their name", async ({ pai
     await expect(message).not.toContainText(idB);
 });
 
+test("a linked OpenChat message goes to the message when it's pressed", async ({
+    pair,
+    baseURL,
+}) => {
+    const { a, b, idA, idB } = pair;
+    const original = unique("over here");
+    const linking = unique("see");
+    const groupId = await groupOfTwo(a, b, idB, unique("linked"));
+    await openGroup(a, groupId);
+    await sendText(a, original);
+    await expectConfirmed(a, original);
+    await openDirectChat(a, idB);
+    // the group's first message
+    await sendText(a, `${linking} ${baseURL}/chats/group/${groupId}/0`);
+
+    await openDirectChat(b, idA);
+    await messageRow(b, linking).getByRole("button").filter({ hasText: original }).click();
+
+    await expect(b.page).toHaveURL(new RegExp(`/group/${groupId}`));
+    await expectMessage(b, original);
+});
+
 test("a photo reaches the other person with its caption", async ({ pair }) => {
     const { a, b, idA, idB } = pair;
     const caption = unique("look");
@@ -150,6 +172,20 @@ test("a photo reaches the other person with its caption", async ({ pair }) => {
     await openDirectChat(b, idA);
     // the photo is the tile's background; the tile opens it
     await expect(messageRow(b, caption).getByRole("button", { name: /^Open image/ })).toBeVisible();
+});
+
+test("a photo's caption shows its links", { tag: "@desktop-only" }, async ({ pair }) => {
+    const { a, b, idA, idB } = pair;
+    const caption = unique("read");
+    const link = `https://example.com/${Date.now().toString(36)}`;
+    await openDirectChat(a, idB);
+    await sendPhoto(a, `${caption} ${link}`);
+
+    await openDirectChat(b, idA);
+    await expect(messageRow(b, caption).getByRole("link", { name: link })).toHaveAttribute(
+        "href",
+        link,
+    );
 });
 
 test("an emoji suggested for the name being typed goes in the message", async ({ pair }) => {
@@ -287,4 +323,36 @@ test("leaving a chat with the composer focused raises no error", async ({ pair }
     await expect(a.page).toHaveURL(new RegExp(`/user/${idB}`));
     a.page.off("pageerror", onError);
     expect(errors).toEqual([]);
+});
+
+// #11209 invariant 1
+test("a chat whose messages disappear says after how long in its header", async ({ pair }) => {
+    const { a, b, idB } = pair;
+    const groupId = await groupOfTwo(a, b, idB, unique("a day only"));
+    await setGroupDisappearing(a, groupId, 24 * 60 * 60 * 1000);
+
+    await openGroup(a, groupId);
+    const after = a.page.getByTitle("Messages will disappear after 1 day");
+    await expect(after).toHaveText("1 day", { timeout: 60_000 });
+});
+
+// #11244 invariants 1 and 2
+test("a disappearing message counts down, then leaves the open chat and closes its thread", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const text = unique("gone in a minute");
+    const groupId = await groupOfTwo(a, b, idB, unique("disappearing"));
+    await setGroupDisappearing(a, groupId, 60_000);
+    await openGroup(a, groupId);
+    await sendText(a, text);
+    await expectMessage(b, text);
+    await expect(messageRow(b, text)).toContainText("1m left");
+    await expect(messageRow(a, text)).toContainText("1m left");
+
+    // b has its thread open as its time comes, a the chat; neither reloads
+    await messageAction(b, text, "thread");
+    await expect(messageRow(a, text)).toHaveCount(0, { timeout: 75_000 });
+    await expect(b.page.getByRole("textbox", { name: /^Reply to/ })).toHaveCount(0);
+    await expect(messageRow(b, text)).toHaveCount(0);
 });

@@ -2034,7 +2034,7 @@
         "when": "{day} в {time}"
     },
     "messageDeleted": "Сообщение удалено {username} в {timestamp}",
-    "messageDeletedByOpenChatBot": "Об этом сообщении сначала сообщил пользователь OpenChat, затем он был отправлен в [Modclub]({modclub}), где было решено, что сообщение нарушает [правило платформы]({rules}), и наконец удалено пользователем {username} на {xyz }",
+    "messageDeletedByOpenChatBot": "Это сообщение удалено пользователем {username} {timestamp} за нарушение [правила платформы]({rules})",
     "messages": "Сообщения",
     "messageUrlCopiedToClipboard": "Адрес сообщения скопирован в буфер обмена!",
     "maximumAmount": "Максимум: {amount} {symbol}",
@@ -2329,6 +2329,7 @@
                 "none": "GIF не найдены",
                 "unavailable": "Не удалось загрузить GIF. Проверьте подключение.",
                 "searchHandle": "Потяните вниз, чтобы скрыть клавиатуру",
+                "searchKlipy": "Поиск в KLIPY",
                 "noMatch": "Нет GIF для «{query}»"
             }
         },
@@ -2414,6 +2415,7 @@
                 "forwarded": "Пересланное",
                 "edited": "Изменено",
                 "reactions": "Реакции",
+                "tips": "Чаевые",
                 "sending": "Отправляется",
                 "sent": "Отправлено",
                 "read": "Прочитано",
@@ -3583,7 +3585,8 @@
             "deleteDigit": "Удалить",
             "pinSend": "Отправить {amount}: {name}",
             "pinSendAddress": "Отправить {amount} на адрес",
-            "pinSwap": "Обменять {amount} на {symbol}"
+            "pinSwap": "Обменять {amount} на {symbol}",
+            "stepFailed": "Ошибка"
         },
         "builders": {
             "poll": {
@@ -4179,6 +4182,8 @@
             "recipientSubaccount": "Субсчет получателя",
             "recipientSubaccountRules": "должна быть шестнадцатеричной строкой",
             "selectType": "Выберите тип предложения",
+            "submitAgain": "Проверено, отправить ещё раз",
+            "submitAgainWarning": "Если первая попытка удалась, повторная отправка создаст второе предложение и спишет ещё {cost} {token} из вашего кошелька",
             "summary": "Краткое содержание",
             "summaryRules": "поддерживает уценку",
             "title": "Заголовок",
@@ -4187,6 +4192,7 @@
             "transactionUrlFormat": "Формат URL транзакции",
             "treasury": "Токен для перевода из казначейства",
             "type": "Тип предложения",
+            "unconfirmed": "Не удалось подтвердить, создано ли ваше предложение. Поищите его в группе предложений, прежде чем отправлять снова. Оно может появиться там через несколько минут",
             "unexpectedError": "Непредвиденная ошибка при отправке предложения.",
             "url": "URL",
             "urlRules": "ссылка на дополнительную информацию"

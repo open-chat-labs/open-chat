@@ -1,6 +1,6 @@
-import { botId, installBot } from "../fixtures/bots";
+import { botId, forwardPriceChart, installBot } from "../fixtures/bots";
 import { groupOfTwo } from "../fixtures/groups";
-import { composer, expectMessage } from "../fixtures/messages";
+import { composer, expectMessage, messageRow } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import { goToDirectChat, openDirectChat, openGroup } from "../fixtures/routes";
 import type { User } from "../fixtures/users";
@@ -280,6 +280,21 @@ test("a bot's direct chat asks which permissions to give it, reviews them and re
     await turnDown();
 });
 
+// #11201 invariant 1
+test("a bot's price chart message shows its chart and where its prices are from", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const groupId = await groupOfTwo(a, b, idB, unique("prices"));
+    const title = unique("ADA 3 days");
+    await forwardPriceChart(a, groupId, title);
+
+    await openGroup(b, groupId);
+    const message = messageRow(b, title);
+    await expect(message.getByRole("slider", { name: title })).toBeVisible();
+    await expect(message.getByRole("link", { name: "CoinGecko" })).toBeVisible();
+});
+
 test("a message posted to a group's webhook reaches its members under the webhook's name", async ({
     pair,
 }) => {
@@ -294,6 +309,8 @@ test("a message posted to a group's webhook reaches its members under the webhoo
     await openGroup(b, groupId);
     await expectMessage(b, text);
     await expect(b.page.getByText(name).first()).toBeVisible();
+    // marked, so it can't pass for a person's (#11213, #11233)
+    await expect(b.page.getByRole("img", { name: "Webhook", exact: true })).toBeVisible();
 });
 
 test("a webhook registered in Manage posts what's sent to its URL @desktop-only", async ({

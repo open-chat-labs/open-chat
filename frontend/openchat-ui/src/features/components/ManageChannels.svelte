@@ -15,6 +15,8 @@
     color?: string;
     /** The channel that's open now. */
     current?: boolean;
+    /** It can't be opened, only deleted: its row isn't a button, and ends in one that calls `onDelete`. */
+    deleteOnly?: boolean;
   }
 
   const GRADIENTS: Record<string, string> = {
@@ -32,12 +34,14 @@
   interface Props {
     channels: ManageChannel[];
     onSelect: (key: string) => void;
+    /** Delete pressed on a `deleteOnly` channel. */
+    onDelete?: (key: string) => void;
     /** Shows New channel. */
     onNew?: () => void;
     onClose: () => void;
   }
 
-  let { channels, onSelect, onNew, onClose }: Props = $props();
+  let { channels, onSelect, onDelete, onNew, onClose }: Props = $props();
   const t = useT();
 
   const keys = (fn?: () => void) => (e: KeyboardEvent) => {
@@ -57,8 +61,7 @@
     <div class="close"><IconButton label="ui.common.close" icon="close" onClick={onClose} /></div>
   </div>
   <div class="list">
-    {#each channels as c (c.key)}
-      <div class="row" onclick={() => onSelect(c.key)} onkeydown={keys(() => onSelect(c.key))} role="button" tabindex="0">
+    {#snippet content(c: ManageChannel)}
         <span class="avatar" style:background={GRADIENTS[c.color ?? 'teal'] ?? GRADIENTS.teal}>#</span>
         <div class="text">
           <div class="name-line">
@@ -68,8 +71,19 @@
           <span class="sub">{t(c.sub)}</span>
         </div>
         <span class="meta">{c.meta}</span>
-        <span class="chevron" data-oc-flip></span>
-      </div>
+    {/snippet}
+    {#each channels as c (c.key)}
+      {#if c.deleteOnly}
+        <div class="row closed">
+          {@render content(c)}
+          <IconButton label={t('ui.manageDialog.delete', { noun: 'channel' })} icon="trash" onClick={() => onDelete?.(c.key)} />
+        </div>
+      {:else}
+        <div class="row" onclick={() => onSelect(c.key)} onkeydown={keys(() => onSelect(c.key))} role="button" tabindex="0">
+          {@render content(c)}
+          <span class="chevron" data-oc-flip></span>
+        </div>
+      {/if}
     {/each}
   </div>
 </div>
@@ -155,6 +169,11 @@
 
   .row:hover {
     background: var(--overlay-2);
+  }
+
+  .row.closed {
+    background: var(--overlay-1);
+    cursor: default;
   }
 
   .avatar {

@@ -5,8 +5,8 @@ type Watched = { chat: ChatSummary | undefined; events: readonly EventWrapper<Ch
 
 /**
  * A conversation's clock, for its cards' countdowns (every tree's): `tick` moves on when
- * `nextClockTick` says, every minute in a proposals chat or while a prize or an open swap offer
- * runs and as one ends, and stops while nothing counts down. The screen makes its rows' context again on each tick, and
+ * `nextClockTick` says, every minute in a proposals chat or while a prize, an open swap offer or
+ * a disappearing message runs and as one ends, and stops while nothing counts down. The screen makes its rows' context again on each tick, and
  * the rows key on the time left (`RowCache`), so a proposal stops offering a vote at its deadline,
  * a prize Claim at its end and a swap offer Accept as it runs out. Made while the component initialises.
  */

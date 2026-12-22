@@ -4,18 +4,24 @@
      2-column grid, the active speaker in a green ring. Voice: everyone as centred avatars with
      speaking rings. The 52px controls (callControls) hide 4s after the last tap in a video call, and
      the video grows by half their height; a tap on the stage brings them back (CallChrome).
-     A broadcast's host gets the requests to speak as cards under the top bar.
+     A broadcast's host gets the requests to speak as cards under the top bar, and sends a speaker
+     back to the audience from their tile (canDemote).
      With headphones connected, Speaker opens the output menu of what the Android shell lists (N14).
      Flip camera is a 32px button on the user's own tile while their camera is on and the phone has
      another; their camera is mirrored unless it faces away. -->
 <script lang="ts">
     import { allUsersStore, formatClock, type OpenChat } from "@client";
     import { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
+    import RoundIconButton from "@openchat/ui/src/lib/components/RoundIconButton.svelte";
     import SnapFloat from "@openchat/ui/src/lib/components/SnapFloat.svelte";
     import SpeakRequests from "@openchat/ui/src/features/components/SpeakRequests.svelte";
     import VideoTile from "@openchat/ui/src/features/components/VideoTile.svelte";
     import { callFace, callPeople, callSend } from "@src/logic/video/callPeople";
-    import { answerSpeakRequest, speakRequestCards } from "@src/logic/video/speakRequests";
+    import {
+        answerSpeakRequest,
+        demoteSpeaker,
+        speakRequestCards,
+    } from "@src/logic/video/speakRequests";
     import type { CallSession } from "@src/logic/video/callSession.svelte";
     import { activeVideoCall, callOutputs, camera, microphone, speaker } from "@src/stores/video";
     import { now500 } from "@src/stores/time";
@@ -59,6 +65,7 @@
             session.media.activeSpeaker,
             faceOf,
             session.media.streamOf,
+            call?.callType,
         ),
     );
     // a broadcast host's requests to speak (TODO(design): the minimal controls, #11006)
@@ -135,6 +142,14 @@
         e.stopPropagation();
         chrome.wake();
         void session.media.flipCamera();
+    }
+
+    // the host sends a speaker back to the audience (TODO(design): the web's button on their tile,
+    // #11006)
+    function demote(e: Event, id: string) {
+        e.stopPropagation();
+        chrome.wake();
+        demoteSpeaker(session.media.participants, id);
     }
 
     // where the user dropped their own floating tile, for as long as the screen is up
@@ -218,6 +233,18 @@
                         />
                         {#if tile.self && canFlip}
                             {@render flipButton()}
+                        {/if}
+                        {#if tile.demotable}
+                            <span class="demote">
+                                <RoundIconButton
+                                    icon="user-minus"
+                                    label="ui.callPanel.demote"
+                                    variant="overlay"
+                                    size="sm"
+                                    tooltip={false}
+                                    onPress={(e) => demote(e, tile.id)}
+                                />
+                            </span>
                         {/if}
                     </div>
                 {/each}
@@ -474,6 +501,13 @@
         place-items: center;
         background: rgba(0, 0, 0, 0.45);
         cursor: pointer;
+    }
+
+    .demote {
+        position: absolute;
+        top: 6px;
+        inset-inline-end: 6px;
+        z-index: 4;
     }
 
     .flip-glyph {

@@ -14,10 +14,10 @@ export const rows = [
         capability:
             "Make a proposal from a proposals group's menu where its nervous system takes them (a motion, an SNS funds transfer, a token, an achievement, a verification), seeing what it costs first",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:102",
-            "components/home/proposal/MakeProposalModal.svelte:123",
-            "components_mobile/home/CurrentChatMenu.svelte:52",
-            "components_mobile/home/proposal/MakeProposalModal.svelte:101",
+            "components/home/CurrentChatMenu.svelte:97",
+            "components/home/proposal/MakeProposalModal.svelte:124",
+            "components_mobile/home/CurrentChatMenu.svelte:45",
+            "components_mobile/home/proposal/MakeProposalModal.svelte:100",
         ],
         ...both({ missing: "#11199" }),
     },
@@ -26,9 +26,9 @@ export const rows = [
         capability:
             "Filter a proposals group by proposal type, or Enable all and Disable all: a type switched off shows collapsed",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:471",
+            "components/home/CurrentChatMenu.svelte:464",
             "components/home/ProposalGroupFilters.svelte:54",
-            "components_mobile/home/CurrentChatMenu.svelte:172",
+            "components_mobile/home/CurrentChatMenu.svelte:162",
             "components_mobile/home/ProposalGroupFilters.svelte:34",
         ],
         desktop: {
