@@ -1,5 +1,6 @@
 use crate::{State, mutate_state};
 use constants::NANOS_PER_MILLISECOND;
+use cycles_minting_canister::NotifyError;
 use ic_ledger_types::{AccountIdentifier, BlockIndex, Memo, Subaccount, Timestamp, Tokens, TransferArgs};
 use std::time::Duration;
 use tracing::{error, info};
@@ -122,9 +123,54 @@ async fn notify_cmc(notify_details: NotifyTopUpDetails) {
         Ok(Ok(cycles)) => {
             info!(cycles, "Canister topped up with cycles");
         }
-        err => {
-            error!(?err, "Failed to notify the CMC");
+        Ok(Err(error)) if !should_notify_again(&error) => {
+            error!(
+                ?error,
+                block_index = notify_details.block_index,
+                "CMC refused to top up canister"
+            );
+        }
+        error => {
+            error!(?error, "Failed to notify the CMC");
             mutate_state(|state| state.data.cycles_top_up_pending_notification = Some(notify_details.block_index));
+        }
+    }
+}
+
+// No more ICP is burned while there is a transfer to notify the CMC of, so it isn't notified again of
+// one which it will never turn into cycles
+fn should_notify_again(error: &NotifyError) -> bool {
+    match error {
+        NotifyError::Refunded { .. } | NotifyError::InvalidTransaction(_) | NotifyError::TransactionTooOld(_) => false,
+        NotifyError::Processing | NotifyError::Other { .. } => true,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_notifies_again_if_the_cmc_may_yet_top_up_the_canister() {
+        for error in [
+            NotifyError::Refunded {
+                reason: "".to_string(),
+                block_index: None,
+            },
+            NotifyError::InvalidTransaction("".to_string()),
+            NotifyError::TransactionTooOld(1),
+        ] {
+            assert!(!should_notify_again(&error), "{error:?}");
+        }
+
+        for error in [
+            NotifyError::Processing,
+            NotifyError::Other {
+                error_code: 1,
+                error_message: "".to_string(),
+            },
+        ] {
+            assert!(should_notify_again(&error), "{error:?}");
         }
     }
 }
