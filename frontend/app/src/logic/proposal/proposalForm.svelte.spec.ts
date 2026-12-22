@@ -4,6 +4,8 @@ import {
     currentUserStore,
     i18nKey,
     LEDGER_CANISTER_CHAT,
+    pinNumberFailureStore,
+    type MakeProposalOutcome,
     type MultiUserChat,
     type NervousSystemDetails,
     type OpenChat,
@@ -11,6 +13,7 @@ import {
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
     ProposalForm,
+    proposalsInDoubt,
     RESUBMIT_PAUSE_MS,
     type ProposalSubForm,
 } from "@src/logic/proposal/proposalForm.svelte";
@@ -58,6 +61,8 @@ function form(client: OpenChat): ProposalForm {
 describe("making a proposal", () => {
     afterEach(() => {
         vi.useRealTimers();
+        proposalsInDoubt.clear();
+        pinNumberFailureStore.set(undefined);
         cryptoBalanceStore.setBalance(LEDGER_CANISTER_CHAT, 0n);
         currentUserStore.set(anonymousUser());
     });
@@ -252,8 +257,60 @@ describe("making a proposal", () => {
         expect((await f.submit()).kind).toBe("cancelled");
         expect(makeProposal).toHaveBeenCalledTimes(2);
 
+        // a PIN refused on the last attempt doesn't show in place of the warning
+        pinNumberFailureStore.set({ kind: "pin_required" });
         await pressToWarn();
+        expect(pinNumberFailureStore.value).toBeUndefined();
         expect((await f.submit()).kind).toBe("submitted");
         expect(makeProposal).toHaveBeenCalledTimes(3);
+    });
+
+    test("closing the form and opening it again doesn't lose that a proposal may have been made (#11294 invariant 4)", async () => {
+        const { client, makeProposal } = fakeClient();
+        const opened = () => {
+            const f = form(client);
+            f.type = "motion";
+            return f;
+        };
+        // the first is still on its way when its form is closed
+        let settle: (outcome: MakeProposalOutcome) => void = () => {};
+        makeProposal.mockReturnValueOnce(new Promise((resolve) => (settle = resolve)));
+        const first = opened().submit();
+        expect((await opened().submit()).kind).toBe("invalid");
+        settle({ kind: "unconfirmed", message: i18nKey("proposal.maker.unconfirmed") });
+        await first;
+        expect((await opened().submit()).kind).toBe("invalid");
+        expect(makeProposal).toHaveBeenCalledTimes(1);
+    });
+
+    test("a proposal known to have failed leaves nothing to warn of when the form is opened again", async () => {
+        const { client, makeProposal } = fakeClient();
+        makeProposal.mockResolvedValueOnce({ kind: "failed", message: i18nKey("failed") });
+        for (const outcome of ["failed", "submitted"]) {
+            const f = form(client);
+            f.type = "motion";
+            expect((await f.submit()).kind).toBe(outcome);
+        }
+    });
+
+    test("going on to the type's fields after the warning asks again, so a double click on Next pays nothing (#11294 invariant 4)", async () => {
+        vi.useFakeTimers();
+        const { client, makeProposal } = fakeClient();
+        const f = form(client);
+        f.type = "revoke_group_verification";
+        f.subForm = revoke;
+        f.subFormValid = true;
+        f.next();
+        makeProposal.mockResolvedValueOnce({
+            kind: "unconfirmed",
+            message: i18nKey("proposal.maker.unconfirmed"),
+        });
+        await f.submit();
+        await f.submit();
+        f.back();
+        vi.advanceTimersByTime(RESUBMIT_PAUSE_MS);
+        f.next();
+        expect((await f.submit()).kind).toBe("invalid");
+        expect(makeProposal).toHaveBeenCalledTimes(1);
     });
 });

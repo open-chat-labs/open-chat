@@ -62,6 +62,11 @@ const VERIFICATION_TYPES: ProposalType[] = [
     "revoke_group_verification",
 ];
 
+// The governance canisters a proposal may have been made and paid for without this page knowing: a
+// submission still on its way, or one whose outcome was never known. Kept here so that closing the
+// form and opening it again still warns before paying again. Nothing renders it
+export const proposalsInDoubt = new Set<string>();
+
 export class ProposalForm {
     #client: OpenChat;
     #chat: MultiUserChat;
@@ -189,6 +194,9 @@ export class ProposalForm {
         this.#client = client;
         this.#chat = chat;
         this.#nervousSystem = nervousSystem;
+        if (proposalsInDoubt.has(nervousSystem.governanceCanisterId)) {
+            this.#resubmit = { kind: "ask" };
+        }
     }
 
     get step(): ProposalStep {
@@ -385,7 +393,10 @@ export class ProposalForm {
 
     // Moves on from the details to the fields of the proposal's type
     next() {
-        if (this.#step === "details") this.#step = "action";
+        if (this.#step !== "details") return;
+        this.#step = "action";
+        // Submit shows where Next was, so a double click mustn't confirm paying again
+        if (this.#resubmit.kind === "warned") this.#resubmit = { kind: "ask" };
     }
 
     back() {
@@ -423,11 +434,14 @@ export class ProposalForm {
             this.#resubmit = { kind: "ask" };
         }
 
+        const governanceCanisterId = this.#nervousSystem.governanceCanisterId;
+        const earlierInDoubt = this.#resubmit.kind === "ask";
+        proposalsInDoubt.add(governanceCanisterId);
         this.#busy = true;
         this.#error = undefined;
         try {
             const outcome = await this.#client.makeProposal(
-                this.#nervousSystem.governanceCanisterId,
+                governanceCanisterId,
                 {
                     title: this.title,
                     url: this.url === "" ? undefined : this.url,
@@ -436,7 +450,11 @@ export class ProposalForm {
                 },
                 this.#executionPayment,
             );
-            if (outcome.kind === "unconfirmed") this.#resubmit = { kind: "ask" };
+            if (outcome.kind === "unconfirmed") {
+                this.#resubmit = { kind: "ask" };
+            } else if (outcome.kind === "submitted" || !earlierInDoubt) {
+                proposalsInDoubt.delete(governanceCanisterId);
+            }
             if (outcome.kind === "failed" || outcome.kind === "unconfirmed") {
                 this.#error = outcome.message;
             }
