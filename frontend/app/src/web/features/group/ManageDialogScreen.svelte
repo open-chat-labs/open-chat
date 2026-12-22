@@ -145,7 +145,8 @@
     function select(key: string) {
         userGroupId = undefined;
         if (key === "convert" && !$isDiamondStore) {
-            publish("upgrade");
+            // the offer closes Manage, so unsaved edits are asked about first
+            manage.close(() => publish("upgrade"));
             return;
         }
         if (target?.kind === "group_chat" && (key === "convert" || key === "import")) {
