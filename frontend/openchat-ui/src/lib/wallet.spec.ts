@@ -112,7 +112,7 @@ describe("a token page's buttons and menu", () => {
   });
 });
 
-// #11237 invariant 11: Receive's token list asks this
+// #11237 invariant 8: Receive's token list asks this
 test('a token is received only where its host offers Receive', () => {
   expect(tokenOffers({ actions: ['send', 'refresh'] }, 'receive')).toBe(false);
   expect(tokenOffers({ actions: ['send', 'receive'] }, 'receive')).toBe(true);

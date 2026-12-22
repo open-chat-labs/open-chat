@@ -4,16 +4,24 @@
      what it is in dollars and the fee, the balance checked (TipForm, shared with both old dialogs).
      Sent with the PIN where the user has one: the client asks for it (the S3 PIN prompt, a small
      confirm over this dialog); given up, the tip stays here to send. The dialog closes once the tip
-     has gone; a failure is toasted and the dialog stays. An empty account shows where to deposit
-     (DepositScreen: the IC only, where the old desktop dialog also offered the other networks) and a
-     Refresh in Send's place; with a balance, Top up shows the same, and Refresh checks it again. The token list replaces the form in place, with a back arrow. Pays from the OpenChat wallet only (#10978).
+     has gone; a failure is toasted and the dialog stays. An empty account shows its address on the
+     IC (ckBTC, ckSOL, a oneSec token's ICP network: no minter, no network fee, nothing to fetch),
+     named, and a Refresh in Send's place, as the old desktop dialog did (which also offered the
+     other networks). The token list replaces the form in place, with a back arrow. Pays from the OpenChat wallet only (#10978).
      Never in an app store build (`disableTipsFeature`), where the menu and the chips don't offer it.
      TODO(design): the design has no tip dialog; DialogShell with the library's amount card. -->
 <script lang="ts">
-    import { cryptoTokensSorted, formatTokens, type OpenChat } from "@client";
+    import {
+        cryptoTokensSorted,
+        currentUserIdStore,
+        currentUserStore,
+        formatTokens,
+        type OpenChat,
+    } from "@client";
     import AmountCard from "@openchat/ui/src/lib/components/AmountCard.svelte";
     import Banner from "@openchat/ui/src/lib/components/Banner.svelte";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
+    import CopyButton from "@openchat/ui/src/lib/components/CopyButton.svelte";
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
     import TokenPicker from "@openchat/ui/src/lib/components/TokenPicker.svelte";
     import {
@@ -22,15 +30,15 @@
         tipNote,
         type TipIncrement,
     } from "@src/logic/tip/tipForm.svelte";
+    import { ReceiveAccount } from "@src/logic/wallet/receiveAccount.svelte";
+    import { icNetwork } from "@src/logic/wallet/receiveAddress";
     import { pinNumberErrorMessageStore } from "@src/stores/pinNumber";
     import { toastStore } from "@src/stores/toast";
-    import { bounceMoneyMouth } from "@src/utils/moneyMouth";
     import { disableTipsFeature } from "@src/utils/features";
     import { getContext, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
     import { tokenRef } from "@src/logic/builders/payment";
-    import DepositScreen from "../wallet/DepositScreen.svelte";
     import { tipTokenOptions } from "./tip.adapter";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "tip_message" }>> =
@@ -44,6 +52,33 @@
         { onRefreshFailed: (failure) => toastStore.showFailureToast(failure) },
     );
     const tokenState = $derived(form.tokenState);
+
+    // where the chosen token is deposited, for an empty account (the old dialogs' AccountInfo)
+    const receive = new ReceiveAccount(
+        client,
+        () => form.tokenState.token,
+        () => ({
+            cryptoAccount: $currentUserStore.cryptoAccount,
+            userId: $currentUserIdStore,
+            principal: () => client.OcIdentityPrincipal,
+        }),
+    );
+
+    // the token's own account on the IC, never a native BTC / SOL or EVM address, whose network
+    // and fees this dialog doesn't show (TokenPicker's own networks are the wallet's Receive)
+    function depositOnIc() {
+        receive.selectedNetwork = icNetwork(receive.networks);
+    }
+    depositOnIc();
+
+    // what arrives at the address: ckBTC / ckSOL by their names, else the token
+    const depositToken = $derived.by(() => {
+        const network = receive.selectedNetwork;
+        return (
+            (network === undefined ? undefined : receive.arrivingToken(network)) ??
+            tokenState.symbol
+        );
+    });
 
     // an app store build never tips (nothing offers it there)
     onMount(() => {
@@ -73,11 +108,7 @@
         return `$${(increment / 100).toFixed(2)}`;
     }
 
-    let steps = $state<HTMLElement>();
-
-    function add(increment: TipIncrement, i: number) {
-        const button = steps?.children[i];
-        if (button) bounceMoneyMouth(button);
+    function add(increment: TipIncrement) {
         form.add(increment);
         amountText = form.displayDraftAmount;
     }
@@ -95,6 +126,7 @@
         if (ledger !== form.ledger) {
             form.ledger = ledger;
             amountText = "";
+            depositOnIc();
         }
         picking = false;
     }
@@ -109,7 +141,7 @@
     }
 
     async function send() {
-        if (!form.valid || form.sending || form.depositing) return;
+        if (!form.valid || form.sending) return;
         const outcome = await form.tip(dialog.context, dialog.message, dialog.recipient);
         switch (outcome.kind) {
             case "tipped":
@@ -159,44 +191,37 @@
                         text={$_("tokenTransfer.zeroBalance", {
                             values: { token: tokenState.symbol },
                         })} />
-                {/if}
-                {#if form.depositing}
-                    {#key form.ledger}
-                        <DepositScreen token={tokenState.token} />
-                    {/key}
+                    <p class="advice">
+                        {$_("tokenTransfer.yourAccount", { values: { token: depositToken } })}
+                    </p>
+                    {#if receive.address !== undefined}
+                        <div class="address">
+                            <span class="account">{receive.address}</span>
+                            <CopyButton value={receive.address} variant="soft" />
+                        </div>
+                    {:else}
+                        <p class="advice" class:failed={receive.failed}>
+                            {receive.failed
+                                ? $_("cryptoAccount.failedToGenerateAddress")
+                                : $_("generating")}
+                        </p>
+                    {/if}
+                    <p class="advice">{$_("tokenTransfer.makeDeposit")}</p>
                 {:else if form.exchangeRate > 0}
-                    <div class="steps" bind:this={steps}>
-                        {#each TIP_INCREMENTS as increment, i (increment)}
+                    <div class="steps">
+                        {#each TIP_INCREMENTS as increment (increment)}
                             <Button
                                 label={step(increment)}
                                 variant="secondary"
                                 fullWidth
                                 disabled={!form.canAdd(increment)}
-                                onClick={() => add(increment, i)} />
+                                onClick={() => add(increment)} />
                         {/each}
                     </div>
                 {/if}
                 <div class="actions">
-                    {#if !form.zero}
-                        <span class="balance-actions">
-                            {#if !form.depositing}
-                                <Button
-                                    label=""
-                                    icon="refresh"
-                                    ariaLabel={$_("refresh")}
-                                    variant="ghost"
-                                    busy={refreshing}
-                                    disabled={refreshing}
-                                    onClick={refresh} />
-                            {/if}
-                            <Button
-                                label={$_("cryptoAccount.topUp")}
-                                variant="ghost"
-                                onClick={() => form.toggleTopUp()} />
-                        </span>
-                    {/if}
                     <Button label={$_("cancel")} variant="secondary" onClick={onClose} />
-                    {#if form.depositing}
+                    {#if form.zero}
                         <Button
                             label={$_("refresh")}
                             busy={refreshing}
@@ -240,9 +265,31 @@
         gap: var(--space-8);
     }
 
-    .balance-actions {
+    .address {
         display: flex;
-        margin-right: auto;
+        align-items: center;
+        gap: var(--space-8);
+        padding: var(--space-12);
+        border-radius: var(--radius-md);
+        background: var(--overlay-1);
+    }
+
+    .account {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        font: var(--weight-regular) var(--text-sm) / 1.4 var(--font-mono);
+        color: var(--ink-2);
+    }
+
+    .advice {
+        margin: 0;
+        font: var(--weight-regular) var(--text-sm) / 1.5 var(--font-sans);
+        color: var(--ink-3);
+
+        &.failed {
+            color: var(--status-danger);
+        }
     }
 
     .actions {

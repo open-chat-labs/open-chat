@@ -37,8 +37,8 @@ export const rows = [
         id: "tip-token",
         capability: "Choose the token to tip in, starting on the one last sent",
         legacy: [
-            "components/home/TipBuilder.svelte:141",
-            "components_mobile/home/TipBuilder.svelte:99",
+            "components/home/TipBuilder.svelte:196",
+            "components_mobile/home/TipBuilder.svelte:154",
         ],
         desktop: NOT_YET,
         mobile: {
@@ -51,10 +51,10 @@ export const rows = [
         capability:
             "Make the tip up in $0.01, $0.10 and $1 steps where the token has a price, or type an amount in the token",
         legacy: [
-            "components/home/TipBuilder.svelte:180",
-            "components/home/TipBuilder.svelte:229",
-            "components_mobile/home/TipBuilder.svelte:127",
-            "components_mobile/home/TipBuilder.svelte:173",
+            "components/home/TipBuilder.svelte:235",
+            "components/home/TipBuilder.svelte:284",
+            "components_mobile/home/TipBuilder.svelte:182",
+            "components_mobile/home/TipBuilder.svelte:228",
         ],
         desktop: TIP,
         mobile: TIP,
@@ -63,9 +63,9 @@ export const rows = [
         id: "tip-cost",
         capability: "See what the tip is in dollars, the fee on top, and the balance",
         legacy: [
-            "components/home/TipBuilder.svelte:149",
-            "components/home/TipBuilder.svelte:190",
-            "components_mobile/home/TipBuilder.svelte:137",
+            "components/home/TipBuilder.svelte:204",
+            "components/home/TipBuilder.svelte:245",
+            "components_mobile/home/TipBuilder.svelte:192",
         ],
         desktop: NOT_YET,
         mobile: {
@@ -78,10 +78,10 @@ export const rows = [
         capability:
             "A tip and its fees can't be more than the balance: the steps that would go over are disabled",
         legacy: [
-            "components/home/TipBuilder.svelte:184",
-            "components/home/TipBuilder.svelte:233",
-            "components_mobile/home/TipBuilder.svelte:131",
-            "components_mobile/home/TipBuilder.svelte:177",
+            "components/home/TipBuilder.svelte:239",
+            "components/home/TipBuilder.svelte:288",
+            "components_mobile/home/TipBuilder.svelte:186",
+            "components_mobile/home/TipBuilder.svelte:232",
         ],
         desktop: NOT_YET,
         mobile: {
@@ -92,9 +92,9 @@ export const rows = [
         id: "tip-empty",
         capability: "An empty account shows where to deposit the token, with Refresh",
         legacy: [
-            "components/home/TipBuilder.svelte:167",
-            "components/home/TipBuilder.svelte:263",
-            "components_mobile/home/TipBuilder.svelte:107",
+            "components/home/TipBuilder.svelte:222",
+            "components/home/TipBuilder.svelte:318",
+            "components_mobile/home/TipBuilder.svelte:162",
         ],
         desktop: {
             untested: "not yet (the IC address only, no network picker or QR)",
@@ -108,9 +108,9 @@ export const rows = [
         id: "tip-external-wallet",
         capability: "Pay a tip from an external wallet, approved in it first",
         legacy: [
-            "components/home/TipBuilder.svelte:145",
-            "components/home/TipBuilder.svelte:246",
-            "components_mobile/home/TipBuilder.svelte:105",
+            "components/home/TipBuilder.svelte:200",
+            "components/home/TipBuilder.svelte:301",
+            "components_mobile/home/TipBuilder.svelte:160",
         ],
         desktop: { missing: "#10978" },
         mobile: { missing: "#10978" },
@@ -138,8 +138,8 @@ export const rows = [
         capability:
             "The person tipped is paid: the tipper's balance goes down by the tip and its fee",
         legacy: [
-            "components/home/TipBuilder.svelte:112",
-            "components_mobile/home/TipBuilder.svelte:78",
+            "components/home/TipBuilder.svelte:156",
+            "components_mobile/home/TipBuilder.svelte:122",
         ],
         desktop: TIP,
         mobile: TIP,
@@ -186,8 +186,8 @@ export const rows = [
         id: "tip-failed",
         capability: "A tip that fails is taken off the message again, and the failure shown",
         legacy: [
-            "components/home/TipBuilder.svelte:120",
-            "components_mobile/home/TipBuilder.svelte:78",
+            "components/home/TipBuilder.svelte:164",
+            "components_mobile/home/TipBuilder.svelte:122",
         ],
         desktop: { untested: "not yet (needs a tip made to fail; the dialog stays open)" },
         mobile: { untested: "not yet (needs a tip made to fail; the sheet stays open)" },
@@ -218,25 +218,31 @@ export const rows = [
         capability:
             "Refresh the balance from the tip dialog, and see where to deposit while there's still a balance",
         legacy: [
-            "components/home/TipBuilder.svelte:149",
-            "components/home/TipBuilder.svelte:166",
+            "components/home/TipBuilder.svelte:204",
+            "components/home/TipBuilder.svelte:221",
             "components/home/BalanceWithRefresh.svelte:108",
-            "components_mobile/home/TipBuilder.svelte:99",
+            "components_mobile/home/TipBuilder.svelte:154",
             "components_mobile/home/CryptoSelector.svelte:89",
         ],
-        desktop:
-            "the tip dialog shows where to deposit more, and Refresh goes back to the tip with the new balance @desktop-only",
+        desktop: {
+            difference: "Refresh and the deposit address show only when the balance is zero",
+            decided: "Julian 2026-12-22",
+        },
         mobile: { missing: "#11210" },
     },
     {
         id: "tip-empty-deposit-view",
         capability: "An empty account's deposit view has a QR code and a network picker",
         legacy: [
-            "components/home/TipBuilder.svelte:166",
+            "components/home/TipBuilder.svelte:221",
             "components/home/AccountInfo.svelte:60",
-            "components_mobile/home/TipBuilder.svelte:107",
+            "components_mobile/home/TipBuilder.svelte:162",
         ],
-        desktop: { missing: "#11237" },
+        desktop: {
+            difference:
+                "one Internet Computer address, with Copy and Refresh; the Wallet's Receive has the rest",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             untested:
                 "built: holding nothing, NoTokens' Receive opens native/features/wallet/ReceiveFlow.svelte (QR code, networks)",
@@ -246,12 +252,12 @@ export const rows = [
         id: "tip-money-mouth",
         capability: "Adding to a tip sends a money-mouth face bouncing up from the button",
         legacy: [
-            "components/home/TipBuilder.svelte:87",
-            "components_mobile/home/TipBuilder.svelte:53",
+            "components/home/TipBuilder.svelte:108",
+            "components_mobile/home/TipBuilder.svelte:74",
         ],
         desktop: {
-            untested:
-                "built: web/features/conversation/TipDialogScreen.svelte (utils/moneyMouth, the old trees' too)",
+            difference: "no animation",
+            decided: "Julian 2026-12-22",
         },
         mobile: { missing: "#11216" },
     },

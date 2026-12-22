@@ -6475,7 +6475,7 @@
     "name": "ProgressTimeline",
     "source": "lib/ProgressTimeline.dc.html",
     "hash": "d566367a",
-    "description": "Multi-step progress for on-chain flows, every step always visible:\n  steps: [{ label, state: \"done\" | \"active\" | \"todo\" | \"failed\", hint?, error?, meta? }]\nlabelParts: [{ text, href? }] is the label in pieces, some of them links, drawn in its place.\nhint shows under the active step, error under the failed one; meta (e.g. \"0:04\") on the right of done steps.\nfunds: { text, tone: \"active\" | \"done\" | \"warn\" } is one line saying where the user's money is right now.\nshowBar (default true) + elapsed: a \"Step 2 of 5\" bar above the list. The older grouped `phases` input is flattened into steps.",
+    "description": "Multi-step progress for on-chain flows, every step always visible:\n  steps: [{ label, state: \"done\" | \"active\" | \"todo\" | \"failed\", hint?, error?, meta? }]\nhint shows under the active step, error under the failed one; meta (e.g. \"0:04\") on the right of done steps.\nfunds: { text, tone: \"active\" | \"done\" | \"warn\" } is one line saying where the user's money is right now.\nshowBar (default true) + elapsed: a \"Step 2 of 5\" bar above the list. The older grouped `phases` input is flattened into steps.",
     "preview": {
       "width": 360,
       "height": 320
