@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+### Fixed
+
+- Retry Diamond renewals which fail because the user's canister or the ledger is unavailable ([#11313](https://github.com/open-chat-labs/open-chat/pull/11313))
+
 ## [[2.0.2249](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2249-user_index)] - 2026-12-08
 
 ### Changed
