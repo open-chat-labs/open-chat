@@ -171,8 +171,13 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   achievements, the claim calendar), Streak insurance (none in an app store build), the
   Achievements screen, the daily puzzle as its own screen (the "Challenge solved" banner, then the
   solved view, Share to chat), and Play on a result card. On the web's CHIT logic, moved to
-  `logic/chit` and `logic/dailyPuzzle`. What it left: no Undo (the shared game has none), PuzzleDialog's
-  screen layout not ported (#10379), buying with a PIN (#10378), and #11000, #10999, #10986.
+  `logic/chit` and `logic/dailyPuzzle`. Buying with a PIN came later, in the PIN sheet (#11037). An
+  app store build has no way to buy insurance: no row and no screen (`screens.spec.ts`).
+  The design export's `PuzzleDialog` `layout="screen"` (`topInset`, `backIcon`, `backFlip`;
+  `docs/COMPONENT-CHANGES.md`) isn't ported to the library: its dialog plays Bridges only, so
+  neither tree mounts it, and `PuzzlePlay` draws the screen's layout for every game. What it left: no Undo (the shared game has none), the You card's
+  puzzle row (no opt-in yet, #10986), the leaderboard (#10999) and an icon per achievement
+  (#11000).
 - **Built:** N9 the composer's "+" builders
   ([#10376](https://github.com/open-chat-labs/open-chat/issues/10376)), to the plan's 08, one PR
   each (#10922, #10932, #10935, #10938 and Meme fighter's): pushed screens whose pinned button says
