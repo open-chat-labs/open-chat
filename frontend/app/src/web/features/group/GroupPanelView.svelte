@@ -47,6 +47,7 @@
         type ToastPanel,
     } from "@client";
     import { membersLoading, pinnedLoading } from "./membersLoading";
+    import FormattedText from "./FormattedText.svelte";
     import GroupPanelLoading from "./GroupPanelLoading.svelte";
     import type { GroupPanelScope } from "../app/regionSkeleton";
     import Skeleton from "@openchat/ui/src/lib/components/Skeleton.svelte";
@@ -602,6 +603,10 @@
     {/if}
 {/snippet}
 
+{#snippet aboutContent()}
+    <FormattedText text={header?.about ?? ""} />
+{/snippet}
+
 {#if collection !== undefined && header !== undefined && members !== undefined}
     <GroupPanel
         scope={collection.kind === "community"
@@ -610,6 +615,7 @@
               ? "channel"
               : "group"}
         {...header}
+        {aboutContent}
         color={swatchFor(
             collection.kind === "community"
                 ? collection.id.communityId
