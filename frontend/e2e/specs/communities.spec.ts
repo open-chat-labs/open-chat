@@ -607,7 +607,7 @@ test(
         // and from the channel's members
         await page.getByRole("button", { name: "Channel details" }).click();
         await page.getByRole("button", { name: /^Members/ }).click();
-        await page.getByRole("button", { name: new RegExp(`@${nameB}$`) }).click();
+        await page.getByRole("button", { name: new RegExp(`${captain}.*@${nameB}$`) }).click();
         await expect(profile).toContainText(`@${nameB}`);
     },
 );
