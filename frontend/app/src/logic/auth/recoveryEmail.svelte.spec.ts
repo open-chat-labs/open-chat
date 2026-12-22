@@ -1,4 +1,8 @@
-import { AuthProvider, type LinkedAuthenticationPrincipal } from "@client";
+import {
+    AuthProvider,
+    selectedAuthProviderStore,
+    type LinkedAuthenticationPrincipal,
+} from "@client";
 import { DelegationChain, ECDSAKeyIdentity } from "@icp-sdk/core/identity";
 import type { LinkingIdentity } from "./identityLinking.svelte";
 import {
@@ -135,7 +139,33 @@ describe("a recovery email", () => {
 
         expect(client.linkIdentities).not.toHaveBeenCalled();
         expect(onLinked).not.toHaveBeenCalled();
-        expect(linking.stage.kind).toBe("confirm");
+        expect(linking.stage).toEqual({ kind: "confirm", passkey: true });
+    });
+
+    // #11238 invariant 1. Signing up records a passkey as the way last used, however the session
+    // signed in, so that alone would ask for a passkey the account hasn't got
+    test("typed in a session without a passkey is confirmed by the way that session signed in", async () => {
+        const { client, linking, session, followLink } = await setup();
+        selectedAuthProviderStore.set(AuthProvider.PASSKEY);
+        client.getAuthenticationPrincipals.mockResolvedValue([
+            {
+                principal: session.getPrincipal().toString(),
+                originatingCanister: "",
+                isIIPrincipal: true,
+                isCurrentIdentity: true,
+                provider: AuthProvider.II,
+                webAuthnKey: undefined,
+                lastUsed: undefined,
+            },
+        ]);
+        const sending = linking.send("a@b.com");
+        followLink();
+        await sending;
+
+        expect(linking.stage).toEqual({ kind: "confirm", passkey: false });
+        expect(await linking.confirmingProvider()).toBe(AuthProvider.II);
+        expect(await linking.confirm(await signIn(session, AuthProvider.II))).toBe(true);
+        expect(linking.stage.kind).toBe("linked");
     });
 
     test("that already signs in to an account says so, stops, and is no longer remembered", async () => {
