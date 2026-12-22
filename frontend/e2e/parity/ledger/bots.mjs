@@ -397,7 +397,7 @@ export const rows = [
             untested:
                 "built: openchat-ui BotDialog's blocked commands (logic/bots/botPermissions.ts commandNeeds)",
         },
-        mobile: { missing: "#11213" },
+        mobile: BOT_DM,
     },
     {
         id: "bot-command-markers",
@@ -453,7 +453,7 @@ export const rows = [
             untested:
                 "built: openchat-ui BotDialog's Created by (web/features/group/BotDialogScreen.svelte)",
         },
-        mobile: { missing: "#11213" },
+        mobile: PROFILE,
     },
     {
         id: "bot-details-published",

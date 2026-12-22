@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import {
     botPermissions,
     commandNeeds,
+    commandRuns,
     grantedFromDialog,
     grantedKeys,
     permissionToggles,
@@ -108,6 +109,16 @@ describe("a bot's permissions in BotDialog", () => {
         expect(permissionToggles(undefined, asked, {})).toEqual({ [pin]: true, [text]: true });
         expect(permissionToggles(installed, asked, {})).toEqual({ [text]: true });
         expect(permissionToggles(installed, asked, { [text]: false })).toEqual({ [text]: false });
+    });
+
+    test("#11213 invariant 1: a command stops working while any permission it needs is withheld", () => {
+        const needs = definition.commands[0].permissions;
+        const on = { "command:chat:pinMessages": true, "command:message:text": true };
+        expect(commandRuns(needs, group, on)).toBe(true);
+        expect(commandRuns(needs, group, { ...on, "command:message:text": false })).toBe(false);
+        // granted for autonomous use only, the command still can't use it
+        const autonomous = { "command:chat:pinMessages": true, "autonomous:message:text": true };
+        expect(commandRuns(needs, group, autonomous)).toBe(false);
     });
 
     test("asks for community permissions only in a community", () => {
