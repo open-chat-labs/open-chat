@@ -2038,3 +2038,13 @@
 - `NativePageHeader`: `titleMarks`, a snippet right after the title (a person's badges). `meta.json`.
 - Used by the app: native's chat rows, members, sender names, DM header and details, and the profile sheet. The design has no native frames for these: they follow the web's.
 - Not in the design export: to take back to it.
+
+## 2026-12-21 — ProfileDialog: an unlink the user gives up puts the row back quietly (#11228), by hand
+- `ProfileDialog`: a rejection of `onUnlinkMethod` with `CANCELLED` puts the sign-in method's row back with no toast, as the dialog's link steps already do. Any other rejection still puts the row back with the failure toast.
+- Used by the app: the web's profile, which asks the user to sign in again before it unlinks, and rejects with `CANCELLED` when they close that.
+- Not in the design export: to take back to it.
+
+## 2026-12-21 — JoinGateDialog: a payment that recurs says so (#11227), by hand
+- `JoinGateDialog`: `recurring` (optional), the host's text saying the join's payments recur and how often, shown under the charges' split. Without it the dialog is as it was. The lead gives the re-check period for an "any" gate too: new copy `ui.joinGateDialog.leadAnyRecheck`, in every locale. `meta.json` updated.
+- Used by the app: the web's join dialog.
+- Not in the design export: to take back to it.
