@@ -39,7 +39,9 @@ export function externalContentView(
     return {
         kind: "frame",
         frame: {
-            src: chat.externalUrl,
+            // as parsed: a frame resolves "https:/site.com" against the page it's on, so it would
+            // open a path on this site under the other's name
+            src: new URL(chat.externalUrl).href,
             "aria-label": "External Content",
             sandbox: EXTERNAL_CONTENT_SANDBOX,
             referrerpolicy: "no-referrer",

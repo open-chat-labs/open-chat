@@ -61,6 +61,7 @@
         learnPageFor,
         learnPath,
         pinnedLandingCommunity,
+        redirectsSection,
     } from "./marketing";
 
     let { route }: { route: RouteParams } = $props();
@@ -184,12 +185,8 @@
     });
     const loadFailed = $derived(learnLoader.failed || !!legalLoader?.failed);
 
-    // an old link to a Learn page's #section goes on to its ?section=. Not Landing's: its own links
-    // are to its #sections
     onMount(() => {
-        if (learn !== undefined && window.location.hash !== "") {
-            redirectLandingPageLinksIfNecessary();
-        }
+        if (redirectsSection(route, window.location.hash)) redirectLandingPageLinksIfNecessary();
     });
 
     // the page's own path, which a link to one of its sections names
