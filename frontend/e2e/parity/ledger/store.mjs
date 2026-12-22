@@ -90,12 +90,11 @@ export const rows = [
         mobile: WALLET,
     },
     {
-        // native has no Make proposal in any build yet
         id: "store-proposals",
         capability: "In a store build a proposals group offers no Make proposal",
-        legacy: ["components_mobile/home/CurrentChatMenu.svelte:52"],
+        legacy: ["components_mobile/home/CurrentChatMenu.svelte:45"],
         desktop: DESKTOP,
-        mobile: NOT_YET,
+        mobile: { untested: "built: logic/proposal/makeProposalOffer.ts" },
     },
     {
         id: "store-diamond-buy",
