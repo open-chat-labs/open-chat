@@ -135,6 +135,7 @@ export function stopRingingForRemoteCall(messageId: bigint) {
 export const incomingVideoCall = {
     subscribe: (subscriber: Subscriber<IncomingVideoCall | undefined>, invalidate?: () => void) =>
         incomingStore.subscribe(subscriber, invalidate),
+    current: (): IncomingVideoCall | undefined => get(incomingStore),
     set: (call: IncomingVideoCall | undefined) => {
         if (call === undefined) {
             incomingStore.set(undefined);
