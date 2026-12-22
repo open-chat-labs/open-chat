@@ -95,6 +95,37 @@ test(
     },
 );
 
+// #11264 invariant 1. Nothing is paid here either
+test(
+    "Diamond bought from the plain Diamond row of an any-of gate with a lifetime row offers every plan",
+    { tag: "@desktop-only" },
+    async ({ users, pair }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { b } = pair; // not a Diamond member
+        const name = unique("either diamond");
+        const gate = anyOf(lifetimeDiamondGate, diamondGate);
+        const groupId = await createPublicGroup(owner, name, gate);
+
+        await openGroup(b, groupId);
+        await joinButton(b, name).click();
+        await requirements(b, name)
+            .getByRole("radio", { name: /^Diamond member/ })
+            .click();
+        await requirements(b, name).getByRole("button", { name: "Get Diamond" }).click();
+
+        await b.page.getByRole("button", { name: "Upgrade to Diamond" }).click();
+        // (the owner's badge is a button too, "Lifetime Diamond member")
+        for (const plan of [
+            /^One month/,
+            /^Three months/,
+            /^One year/,
+            /^Lifetime(?! Diamond member)/,
+        ]) {
+            await expect(b.page.getByRole("button", { name: plan })).toBeVisible();
+        }
+    },
+);
+
 test("a payment gate charges the joiner its price and pays the owner 98%", async ({
     users,
     pair,
