@@ -1,3 +1,4 @@
+import jsQR from "jsqr-es6";
 import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
 import { composer, expectMessage, sendText } from "../fixtures/messages";
 import { chatBalance, fundChat } from "../fixtures/money";
@@ -591,6 +592,45 @@ test(
         await expect(dialog.getByText("Gets lifetime Diamond").locator("..")).toContainText(
             "15,000",
         );
+    },
+);
+
+// #11218: scanning the code brings someone in as invited by you, as opening the shared link does
+test(
+    "your invite link's QR code on the You tab says the link Share sends",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const a = await users.signedIn("a");
+        const { page } = a;
+        await page.addInitScript(() => {
+            Object.defineProperty(navigator, "share", {
+                value: async ({ url }: ShareData) => {
+                    document.documentElement.dataset.shared = url;
+                },
+            });
+        });
+        await page.goto("/");
+        await page.getByRole("tab", { name: "You" }).click();
+        await page.getByRole("button", { name: "Share profile" }).click();
+        const root = page.locator("html");
+        await expect(root).toHaveAttribute("data-shared", /./);
+        const shared = (await root.getAttribute("data-shared")) ?? "";
+        expect(shared).toContain(await userIdOf(a));
+
+        await page.getByRole("button", { name: "QR code for your invite link" }).click();
+        const code = page
+            .getByRole("dialog", { name: "Your invite link" })
+            .getByRole("img", { name: "QR Code" });
+        await expect(code).toBeVisible();
+        const image = await code.evaluate(async (img: HTMLImageElement) => {
+            await img.decode();
+            const { naturalWidth: width, naturalHeight: height } = img;
+            const context = new OffscreenCanvas(width, height).getContext("2d")!;
+            context.drawImage(img, 0, 0);
+            return { width, height, data: [...context.getImageData(0, 0, width, height).data] };
+        });
+        const scanned = jsQR(Uint8ClampedArray.from(image.data), image.width, image.height);
+        expect(scanned?.data).toBe(shared);
     },
 );
 

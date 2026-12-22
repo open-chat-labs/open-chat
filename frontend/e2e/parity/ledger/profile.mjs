@@ -190,7 +190,7 @@ export const rows = [
             "components_mobile/home/user_profile/Share.svelte:75",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "#11218" },
+        mobile: "your invite link's QR code on the You tab says the link Share sends",
     },
     {
         id: "profile-referred",
