@@ -8245,7 +8245,10 @@ export class OpenChat {
         const timestamp = Date.now();
         const msg = {
             timestamp: BigInt(timestamp),
-            expiresAt: threadRootMessageIndex ? undefined : this.eventExpiry(chat, timestamp),
+            expiresAt:
+                threadRootMessageIndex === undefined
+                    ? this.eventExpiry(chat, timestamp)
+                    : undefined,
             messageId: messageIdIfRetrying ?? random64(),
             sender: currentUserIdStore.value,
             content,

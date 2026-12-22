@@ -336,7 +336,7 @@ test("a chat whose messages disappear says after how long in its header", async 
     await expect(after).toHaveText("1 day", { timeout: 60_000 });
 });
 
-// #11244 invariants 1 and 2
+// #11244 invariants 1 and 2, #11295 invariant 1
 test("a disappearing message counts down, then leaves the open chat and closes its thread", async ({
     pair,
 }) => {
@@ -350,9 +350,25 @@ test("a disappearing message counts down, then leaves the open chat and closes i
     await expect(messageRow(b, text)).toContainText("1m left");
     await expect(messageRow(a, text)).toContainText("1m left");
 
+    // a pins it: desktop's list of pins is open as its time comes, a phone's strip is over the chat
+    await messageAction(a, text, "pin");
+    const pin = a.page.getByRole("button", {
+        name: a.tree === "desktop" ? "Go to message" : "All pinned messages",
+    });
+    if (a.tree === "desktop") {
+        await a.page
+            .getByRole("main")
+            .getByRole("button", { name: "Pinned messages", exact: true })
+            .click();
+    }
+    await expect(pin).toBeVisible();
+    // the chat is hidden while a phone's message menu closes: back, before waiting for it to go
+    await expect(messageRow(a, text)).toBeVisible();
+
     // b has its thread open as its time comes, a the chat; neither reloads
     await messageAction(b, text, "thread");
     await expect(messageRow(a, text)).toHaveCount(0, { timeout: 75_000 });
+    await expect(pin).toHaveCount(0);
     await expect(b.page.getByRole("textbox", { name: /^Reply to/ })).toHaveCount(0);
     await expect(messageRow(b, text)).toHaveCount(0);
 });
