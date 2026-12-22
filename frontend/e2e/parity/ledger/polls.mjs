@@ -87,9 +87,9 @@ export const rows = [
         capability: "Vote on someone's poll; the vote shows at once and reaches the others",
         legacy: [
             "components/home/PollContent.svelte:31",
-            "components/home/ChatMessage.svelte:355",
+            "components/home/ChatMessage.svelte:353",
             "components_mobile/home/PollContent.svelte:57",
-            "components_mobile/home/ChatMessage.svelte:323",
+            "components_mobile/home/ChatMessage.svelte:321",
         ],
         ...both(VOTE),
     },

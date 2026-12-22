@@ -98,6 +98,8 @@ import { typedMentions, type MentionLookups } from "./typedMentions";
 import { linkPreviews } from "./linkPreview";
 import { isRevealedDeleted } from "./messageOffer";
 import { voterFaces } from "./pollVote";
+import { expiryCountdown } from "./disappearing";
+import { timeLeft } from "./timeLeft";
 import { formatSolveTime, gameNameKey, tierKey } from "@src/logic/dailyPuzzle/dailyPuzzle.svelte";
 import { cardNumbers, type CardVerification } from "@src/logic/dailyPuzzle/dailyResultCard";
 
@@ -562,6 +564,25 @@ export function botByline(
 }
 
 /**
+ * A message's time as its bubble shows it, a disappearing one's after how long it has left ("5m
+ * left · 14:32"), as "Edited" goes before it. A deleted message shows its time alone, as in the old
+ * trees, and so does one not sent yet, whose time to go isn't known.
+ */
+function stampTime(
+    evt: EventWrapper<Message>,
+    status: MessageStatus,
+    ctx: ConversationContext,
+): string {
+    const time = ctx.time(evt.timestamp);
+    const counts =
+        evt.event.content.kind !== "deleted_content" && status !== "failed" && status !== "sending";
+    const left = counts ? expiryCountdown(evt, ctx.now) : "";
+    return left === ""
+        ? time
+        : `${ctx.text(i18nKey("ui.swapOffer.timeLeft", { time: left }))} · ${time}`;
+}
+
+/**
  * A message as MessageGroup shows it, with its sender: a kind with a bubble of its own in it
  * (`kindMessage`), any other as a text bubble, with its text (`kindText` in the app's words, else
  * `contentText`).
@@ -581,7 +602,7 @@ export function messageRow(
     const revealed = revealedFields(msg, ctx);
     const kind = kindMessage(msg, status, ctx, {
         id: String(msg.messageId),
-        time: ctx.time(evt.timestamp),
+        time: stampTime(evt, status, ctx),
         deleted: false,
         ...revealed,
         reactions: reactionChips(msg.reactions, ctx),
@@ -602,7 +623,7 @@ export function messageRow(
             typing: msg.content.kind === "bot_placeholder_content",
             byline: botByline(msg, ctx),
             text: kindText(msg.content, ctx) ?? messageText(msg.content, ctx),
-            time: ctx.time(evt.timestamp),
+            time: stampTime(evt, status, ctx),
             status,
             edited: showsEdited(msg),
             forwarded: msg.forwarded,
@@ -1507,9 +1528,9 @@ export const PROPOSAL_CLOCK_MS = 60_000;
 
 /**
  * How long until a conversation's rows' context is next made again (ms), for its cards' clocks:
- * every minute (`PROPOSAL_CLOCK_MS`) in a proposals chat or while one of its polls, prizes or open
- * swap offers runs, and sooner when one ends sooner, so Claim or Accept goes as it ends; none while
- * nothing counts down.
+ * every minute (`PROPOSAL_CLOCK_MS`) in a proposals chat or while one of its polls, prizes, open
+ * swap offers or disappearing messages runs, and sooner when one ends sooner, so Claim or Accept,
+ * or the message, goes as it ends; none while nothing counts down.
  */
 export function nextClockTick(
     chat: ChatSummary | undefined,
@@ -1518,11 +1539,12 @@ export function nextClockTick(
 ): number | undefined {
     let next = hasProposals(chat) ? PROPOSAL_CLOCK_MS : undefined;
     for (const evt of events) {
-        if (evt.event.kind !== "message") continue;
-        const end = countsDownTo(evt.event.content);
-        if (end === undefined) continue;
-        const left = Number(end) - now;
-        if (left > 0) next = Math.min(next ?? PROPOSAL_CLOCK_MS, left);
+        const end = evt.event.kind === "message" ? countsDownTo(evt.event.content) : undefined;
+        for (const at of [end, evt.expiresAt]) {
+            if (at === undefined) continue;
+            const left = Number(at) - now;
+            if (left > 0) next = Math.min(next ?? PROPOSAL_CLOCK_MS, left);
+        }
     }
     return next;
 }
@@ -1547,14 +1569,6 @@ export function hasProposals(chat: ChatSummary | undefined): boolean {
         chat.kind !== "direct_chat" &&
         chat.subtype?.kind === "governance_proposals"
     );
-}
-
-/** Time left as its largest unit: 3d, 5h, 12m (under a minute counts as 1m). */
-function timeLeft(ms: number): string {
-    const minutes = Math.max(1, Math.ceil(ms / 60_000));
-    if (minutes < 60) return `${minutes}m`;
-    const hours = Math.floor(minutes / 60);
-    return hours < 24 ? `${hours}h` : `${Math.floor(hours / 24)}d`;
 }
 
 /** How long until the next local day starts, so labels like "Today" can be redone then. */

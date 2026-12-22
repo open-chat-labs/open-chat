@@ -225,7 +225,7 @@ export const rows = [
     {
         id: "navigation-swipe-forward",
         capability: "Swipe left on someone else's message to forward it",
-        legacy: ["components_mobile/home/ChatMessage.svelte:448"],
+        legacy: ["components_mobile/home/ChatMessage.svelte:446"],
         desktop: {
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",

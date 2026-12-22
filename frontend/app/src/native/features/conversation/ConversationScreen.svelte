@@ -198,6 +198,8 @@
     } from "@src/logic/conversation/messageRow";
     import type { GalleryActions } from "@src/logic/conversation/mediaGallery";
     import { ConversationClock } from "@src/logic/conversation/conversationClock.svelte";
+    import { unexpired } from "@src/logic/conversation/disappearing";
+    import { closeExpiredThread } from "@src/logic/conversation/threadExpiry.svelte";
     import { revealedDeletion } from "@src/logic/conversation/revealedDeletion";
     import {
         proposalPage,
@@ -276,6 +278,7 @@
         type HeaderMenuAction,
     } from "./conversation.adapter";
     import { durationLabel } from "../details/details.adapter";
+    import { disappearingLabel } from "@src/logic/chats/disappearingMessages";
     import { HeldWhileLeaving } from "./heldWhileLeaving";
     import MessageActions from "./MessageActions.svelte";
     import { nativeMessageOffer } from "./messageMenu.adapter";
@@ -411,8 +414,14 @@
     // its rows' context is made again on the clock's ticks, and the rows key on the time left
     const clock = new ConversationClock(() => ({
         chat,
-        events: inThread ? threadReplyEvents(root, $threadEventsStore) : $eventsStore,
+        events: allEvents,
     }));
+
+    // a thread goes with the disappearing message it's on, once nothing is over it
+    closeExpiredThread(
+        () => (inThread && onScreen && context.onTop() ? root : undefined),
+        () => context.back?.(),
+    );
 
     // ---- the rows' context, as the web's conversation makes it (logic/conversation/messageRow)
 
@@ -1354,9 +1363,19 @@
     const flattener = new TimelineFlattener();
     const heldItems = new HeldWhileLeaving<FlatChatItem[]>([]);
     // a thread's: its replies alone, under the panel's card of its root
-    const events = $derived(
+    const allEvents = $derived(
         inThread ? threadReplyEvents(root, $threadEventsStore) : $eventsStore,
     );
+    // a disappearing message goes as its time comes, a tick of the clock, unless it was never sent
+    // (the failed and unconfirmed messages are inputs of the events' stores)
+    const events = $derived.by(() => {
+        void clock.tick;
+        return unexpired(
+            allEvents,
+            Date.now(),
+            (id) => localUpdates.isFailed(where, id) || localUpdates.isPendingAcceptance(where, id),
+        );
+    });
     const items = $derived.by((): FlatChatItem[] => {
         if (!onScreen || chat === undefined) return heldItems.of(false, []);
         const timeline = grouper.group(
@@ -2075,6 +2094,7 @@
             {titleLoading}
             titleMarks={themBadges === null ? undefined : headerBadges}
             {sub}
+            disappearing={chat === undefined ? undefined : disappearingLabel(chat, $_)}
             onBack={context.back}
             onTitleClick={chat === undefined ? undefined : openDetails}
             titleLabel={chat === undefined ? "" : menuLabel("details")}

@@ -581,7 +581,7 @@ export const rows = [
         id: "community-display-name-shown",
         capability: "The name you go by in a community shows on your messages there",
         legacy: [
-            "components/home/ChatMessage.svelte:421",
+            "components/home/ChatMessage.svelte:419",
             "components_mobile/home/message/MessageBubble.svelte:118",
         ],
         desktop: {

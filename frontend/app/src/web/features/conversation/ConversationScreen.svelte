@@ -37,6 +37,7 @@
     import { hasProposals } from "@src/logic/conversation/messageRow";
     import { now } from "@src/stores/time";
     import { chatHeaderAvatar, favouriteCommunity, underCommunity, userLoading } from "@src/logic/chats/chatRow";
+    import { disappearingLabel } from "@src/logic/chats/disappearingMessages";
     import { badgeData, badgeKeeper } from "@src/logic/profile/userBadges";
     import { disableChit } from "@src/stores/settings";
     import {
@@ -366,6 +367,7 @@
                 memberCount={chat.kind === "direct_chat" ? 0 : chat.memberCount}
                 online={dmLine.online}
                 presence={underName}
+                disappearing={disappearingLabel(chat, $_)}
                 statusFav={favourite}
                 statusMuted={chat.membership.notificationsMuted}
                 statusEveryone={chat.membership.atEveryoneMuted}
