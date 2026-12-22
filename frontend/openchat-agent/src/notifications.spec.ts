@@ -26,7 +26,10 @@ const payload = {
 };
 
 function decode(
-    mod: typeof entry,
+    mod: Pick<
+        typeof entry,
+        "deserializeFromMsgPack" | "typeboxValidate" | "Notification" | "notification"
+    >,
     bytes: Uint8Array,
 ): ReturnType<typeof entry.notification> {
     const deserialized = mod.deserializeFromMsgPack(bytes);

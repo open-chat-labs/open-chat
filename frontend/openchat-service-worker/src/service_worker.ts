@@ -1,5 +1,6 @@
 import {
     deserializeFromMsgPack,
+    getCachedTokenDecimals,
     Notification as TNotification,
     notification as toNotification,
     typeboxValidate,
@@ -39,6 +40,8 @@ import { messageText } from "./message_text";
 declare const self: ServiceWorkerGlobalScope & { __WB_DISABLE_DEV_LOGS: boolean };
 
 self.__WB_DISABLE_DEV_LOGS = true;
+
+const TOKEN_DECIMALS_TIMEOUT_MS = 1000;
 
 const pendingNotificationClicks = new Map<string, string[]>();
 
@@ -162,7 +165,10 @@ async function handlePushNotification(event: PushEvent): Promise<void> {
         return;
     }
 
-    const [title, notification] = buildNotification(webPushNotification);
+    const [title, notification] = buildNotification(
+        webPushNotification,
+        await tokenDecimals(webPushNotification),
+    );
 
     console.debug("SW: about to show notification: ", notification, id);
     await self.registration.showNotification(title, notification);
@@ -259,6 +265,24 @@ function dequeueNotificationClick(clientId: string, path: string | undefined): v
     }
 }
 
+// The decimals of the token a notification says was sent, if the app has cached them. The payload has
+// the amount in the ledger's units but not its decimals. The notification must be shown whatever
+// happens here, so neither a failure nor a stuck database may hold it up.
+async function tokenDecimals(n: Notification): Promise<number | undefined> {
+    if (!isMessageNotification(n) || n.cryptoTransfer === undefined) return undefined;
+    // a message's own text is shown instead of the amount
+    if (n.messageText !== undefined && n.messageText.length > 0) return undefined;
+    try {
+        return await Promise.race([
+            getCachedTokenDecimals(n.cryptoTransfer.ledger),
+            delay(TOKEN_DECIMALS_TIMEOUT_MS).then(() => undefined),
+        ]);
+    } catch (err) {
+        console.debug("SW: unable to read the token's decimals", err);
+        return undefined;
+    }
+}
+
 function decodeWebPushNotification(bytes: Uint8Array, timestamp: bigint): Notification | undefined {
     try {
         const deserialized = deserializeFromMsgPack(bytes);
@@ -279,7 +303,10 @@ function toUint8Array(base64String: string): Uint8Array {
     }
 }
 
-function buildNotification(n: Notification): [string, NotificationOptions] {
+function buildNotification(
+    n: Notification,
+    tokenDecimals: number | undefined,
+): [string, NotificationOptions] {
     let icon = "/_/raw/icon.png";
     let image = undefined;
     let title: string;
@@ -292,7 +319,7 @@ function buildNotification(n: Notification): [string, NotificationOptions] {
         }
 
         if (n.kind === "direct_notification") {
-            body = messageText(n.messageText, n.messageType, n.cryptoTransfer);
+            body = messageText(n.messageText, n.messageType, n.cryptoTransfer, tokenDecimals);
             image = n.imageUrl;
         } else if (n.kind === "direct_reaction") {
             body = `${n.displayName ?? n.username} reacted '${n.reaction}' to your message`;
@@ -310,6 +337,7 @@ function buildNotification(n: Notification): [string, NotificationOptions] {
                 n.messageText,
                 n.messageType,
                 n.cryptoTransfer,
+                tokenDecimals,
             )}`;
             image = n.imageUrl;
         } else if (n.kind === "group_reaction") {
@@ -332,6 +360,7 @@ function buildNotification(n: Notification): [string, NotificationOptions] {
                 n.messageText,
                 n.messageType,
                 n.cryptoTransfer,
+                tokenDecimals,
             )}`;
             image = n.imageUrl;
         } else if (n.kind === "channel_reaction") {
