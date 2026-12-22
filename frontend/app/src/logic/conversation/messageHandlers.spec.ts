@@ -175,6 +175,7 @@ describe("a message's controls", () => {
         expect(h.openProposer).toHaveBeenCalledOnce();
         expect(card("", h).onTitle).toBeUndefined();
         expect(card("javascript:alert(1)", h).onTitle).toBeUndefined();
+        expect(card('javascript:alert("https://x")', h).onTitle).toBeUndefined();
     });
 
     test("a swap offer has no button where the conversation takes no swaps", () => {
