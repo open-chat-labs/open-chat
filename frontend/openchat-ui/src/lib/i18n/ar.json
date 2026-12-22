@@ -2417,6 +2417,7 @@
     "pollMessage": {
       "anonymous": "مجهول",
       "canChangeVote": "يمكن تغيير التصويت",
+      "cannotChangeVote": "لا يمكن تغيير التصويت",
       "footClosed": "{count, plural, zero {# صوت} one {صوت واحد} two {صوتان} few {# أصوات} many {# صوتًا} other {# صوت}} · مغلق",
       "footHidden": "صوّت لترى النتائج · {hasEnd, select, yes {ينتهي بعد {endsIn}} other {مفتوح}}",
       "footVoted": "{count, plural, zero {# صوت} one {صوت واحد} two {صوتان} few {# أصوات} many {# صوتًا} other {# صوت}} · {hasEnd, select, yes {ينتهي بعد {endsIn}} other {مفتوح}}",

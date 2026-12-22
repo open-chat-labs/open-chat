@@ -2417,6 +2417,7 @@
     "pollMessage": {
       "anonymous": "Ẩn danh",
       "canChangeVote": "Có thể đổi bình chọn",
+      "cannotChangeVote": "Không thể đổi bình chọn",
       "footClosed": "{count, plural, other {# lượt bình chọn}} · đã đóng",
       "footHidden": "Bình chọn để xem kết quả · {hasEnd, select, yes {kết thúc sau {endsIn}} other {đang mở}}",
       "footVoted": "{count, plural, other {# lượt bình chọn}} · {hasEnd, select, yes {kết thúc sau {endsIn}} other {đang mở}}",

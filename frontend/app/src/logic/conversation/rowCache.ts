@@ -3,6 +3,7 @@ import {
     linkedQuotes,
     messageRow,
     isOpenThread,
+    pollTimeLeft,
     prizeCountdown,
     proposalVoting,
     quoteAuthor,
@@ -64,7 +65,7 @@ export class RowCache {
         const undeleting = msg.content.kind === "deleted_content" && ctx.undeleting(msg.messageId);
         // a proposal's type (the chat's names load late), a vote cast on it this session, how long
         // its voting has left ("" once it's over) and whether it's collapsed; a prize's time left
-        // ("" once it's over, when Claim goes), and an open swap offer's (when Accept goes)
+        // ("" once it's over, when Claim goes), an open swap offer's (when Accept goes), and a poll's
         const content = msg.content;
         const proposal =
             content.kind === "proposal_content"
@@ -73,7 +74,9 @@ export class RowCache {
                   ? prizeKey(prizeCountdown(content.endDate, ctx.now))
                   : content.kind === "p2p_swap_content"
                     ? swapTimeLeft(content, ctx.now)
-                    : "";
+                    : content.kind === "poll_content"
+                      ? pollTimeLeft(content, ctx.now)
+                      : "";
         // a daily puzzle result's check against the results index landing, and whether it still
         // offers today's puzzle
         const result =
