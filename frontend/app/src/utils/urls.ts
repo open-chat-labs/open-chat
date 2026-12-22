@@ -147,11 +147,14 @@ export function copyToClipboard(txt: string): Promise<boolean> {
 
 /**
  * Copies the page's address on the site's own origin (the native app's pages are served from
- * another, which isn't a link anyone else can follow), and says whether it could.
+ * another, which isn't a link anyone else can follow), and says whether it could. `without` names
+ * query params that are the copier's own view, not part of the page they're sharing.
  */
-export async function copyPageUrl(client: OpenChat): Promise<void> {
+export async function copyPageUrl(client: OpenChat, without: string[] = []): Promise<void> {
     const { pathname, search, hash } = window.location;
-    await copyUrl(new URL(`${pathname}${search}${hash}`, client.canonicalOrigin()).toString());
+    const url = new URL(`${pathname}${search}${hash}`, client.canonicalOrigin());
+    for (const param of without) url.searchParams.delete(param);
+    await copyUrl(url.toString());
 }
 
 /**

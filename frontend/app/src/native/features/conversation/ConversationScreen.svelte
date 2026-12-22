@@ -839,7 +839,8 @@
                 break;
             }
             case "copyUrl":
-                void copyPageUrl(client);
+                // a chat opened from the activity feed says so in its address; its link doesn't
+                void copyPageUrl(client, ["panel"]);
                 break;
             case "leave":
                 if (current.kind !== "direct_chat") {

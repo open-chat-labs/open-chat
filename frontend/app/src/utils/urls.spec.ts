@@ -136,6 +136,17 @@ describe("copying the page's link", () => {
         expect(ok).toHaveBeenCalledOnce();
     });
 
+    // #11242 invariant 3: on a phone the activity feed in the address would put the chat on the
+    // recipient's own Activity tab
+    test("leaves out the params that are only the copier's view", async () => {
+        history.replaceState(null, "", "/group/abc/7?panel=activity&open=true");
+        const writeText = vi.fn(async () => {});
+        vi.stubGlobal("navigator", { clipboard: { writeText } });
+        vi.spyOn(toastStore, "showSuccessToast").mockImplementation(() => {});
+        await copyPageUrl(native, ["panel"]);
+        expect(writeText).toHaveBeenCalledWith("https://oc.app/group/abc/7?open=true");
+    });
+
     test("with no clipboard, says which link it couldn't copy", async () => {
         history.replaceState(null, "", "/chats");
         vi.stubGlobal("navigator", {});
