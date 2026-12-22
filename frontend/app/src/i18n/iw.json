@@ -3033,6 +3033,8 @@
                 "muteFailed": "לא ניתן היה להשתיק את הערוצים",
                 "mutedEveryone": "@everyone הושתק בכל הערוצים",
                 "muteEveryoneFailed": "לא ניתן היה להשתיק את @everyone",
+                "unmutedEveryone": "השתקת @everyone בוטלה בכל הערוצים",
+                "unmuteEveryoneFailed": "לא ניתן היה לבטל את השתקת @everyone",
                 "left": "עזבת את {name}"
             },
             "switcher": {

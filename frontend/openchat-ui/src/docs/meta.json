@@ -21412,8 +21412,8 @@
         "options": null,
         "section": null,
         "required": false,
-        "componentDefault": "true",
-        "doc": ""
+        "componentDefault": null,
+        "doc": "Whether the viewer can vote now: the host's, which knows the deadline. Left out, an open proposal can be voted on."
       },
       {
         "name": "time",

@@ -3033,6 +3033,8 @@
                 "muteFailed": "Nie udało się wyciszyć kanałów",
                 "mutedEveryone": "Wyciszono @everyone we wszystkich kanałach",
                 "muteEveryoneFailed": "Nie udało się wyciszyć @everyone",
+                "unmutedEveryone": "Wyłączono wyciszenie @everyone we wszystkich kanałach",
+                "unmuteEveryoneFailed": "Nie udało się wyłączyć wyciszenia @everyone",
                 "left": "Opuszczono {name}"
             },
             "switcher": {

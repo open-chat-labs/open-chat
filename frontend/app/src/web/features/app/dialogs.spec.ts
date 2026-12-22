@@ -1,12 +1,14 @@
 import {
     dialogScreensAhead,
     dialogs,
+    dialogsToShow,
     linkedDialog,
     linkedDialogNeedsAccount,
     linkedDialogParam,
     openLinkedDialog,
     shareQuery,
     shownLinkedDialog,
+    type OpenDialogs,
 } from "./dialogs";
 
 describe("the linked dialogs a guest is asked to sign in for", () => {
@@ -105,6 +107,27 @@ describe("the linked dialog shown", () => {
         expect(shownLinkedDialog({ kind: "puzzle_share", gameId: "tents" }, true)).toBeUndefined();
         expect(shownLinkedDialog({ kind: "claim_history" }, true)).toBeUndefined();
         expect(shownLinkedDialog(undefined, false)).toBeUndefined();
+    });
+});
+
+describe("the dialogs shown of those open", () => {
+    // #11196 invariant 1: a dialog that opened after the terms prompt would own Esc, Tab and focus
+    test("are none while the user has the changed terms to accept, and all of them once they have", () => {
+        const open: OpenDialogs = {
+            linked: { kind: "diamond" },
+            stack: [{ kind: "create_group", level: "group" }],
+            prompt: { kind: "rules", request: { resolve: () => undefined } },
+            recoveryEmail: "someone@example.com",
+            appDialog: { kind: "not_found" },
+        };
+        expect(dialogsToShow(open, true)).toEqual({
+            linked: undefined,
+            stack: [],
+            prompt: { kind: "none" },
+            recoveryEmail: undefined,
+            appDialog: undefined,
+        });
+        expect(dialogsToShow(open, false)).toBe(open);
     });
 });
 

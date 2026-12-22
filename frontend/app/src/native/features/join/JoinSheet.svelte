@@ -15,7 +15,10 @@
      TODO(design): no rules step in the design; the pre-send RulesSheet's look.
      A payment or balance the wallet can't cover offers "Receive ICP": it closes the sheet for the wallet's Receive
      for that token, pushed over what's being joined, and joining again after it arrives finds it covered.
-     TODO(design): "Receive ICP" isn't in the design, which has only Get Diamond; it looks the same. -->
+     TODO(design): "Receive ICP" isn't in the design, which has only Get Diamond; it looks the same.
+     A gate that expires says how often it's checked again, after the intro. While Join pays through one, a banner
+     over Join says the payment recurs and how often (logic/join recurringPaymentNotice, the web dialog's; #11205).
+     TODO(design): neither is in the design; the intro's text and the kit's Banner. -->
 <script lang="ts">
     import {
         enhancedCryptoLookup,
@@ -25,6 +28,7 @@
         type ResourceKey,
     } from "@client";
     import { interpolateNewUi } from "@i18n/i18n";
+    import Banner from "@openchat/ui/src/lib/components/Banner.svelte";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import Icon from "@openchat/ui/src/lib/components/Icon.svelte";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
@@ -304,7 +308,10 @@
         </div>
     {:else if level !== undefined && choice !== undefined && copy !== undefined}
         <div class="body">
-            <span class="intro">{text(copy.intro)}</span>
+            <!-- a gate that expires says how often it's checked again (#11205) -->
+            <span class="intro">
+                {text(copy.intro)}{#if copy.recheck !== undefined}{` ${text(copy.recheck)}`}{/if}
+            </span>
             <div class="list" role="list">
                 {#each level.rows as row (row.id)}
                     {@const met =
@@ -344,6 +351,10 @@
                     {/if}
                 {/each}
             </div>
+            {#if copy.recurring !== undefined}
+                <!-- where the user pays, as the old payment step said it (#11205) -->
+                <Banner text={text(copy.recurring)} />
+            {/if}
             <Button
                 label={text(copy.join)}
                 icon={copy.icon}

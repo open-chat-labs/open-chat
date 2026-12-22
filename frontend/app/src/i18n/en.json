@@ -2926,6 +2926,8 @@
                 "muteFailed": "Couldn't mute the channels",
                 "mutedEveryone": "@everyone muted in all channels",
                 "muteEveryoneFailed": "Couldn't mute @everyone",
+                "unmutedEveryone": "@everyone unmuted in all channels",
+                "unmuteEveryoneFailed": "Couldn't unmute @everyone",
                 "left": "You left {name}"
             },
             "switcher": {

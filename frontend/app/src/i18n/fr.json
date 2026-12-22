@@ -3033,6 +3033,8 @@
                 "muteFailed": "Impossible de mettre les canaux en sourdine",
                 "mutedEveryone": "@everyone en sourdine dans toutes les chaînes",
                 "muteEveryoneFailed": "Impossible de mettre @everyone en sourdine",
+                "unmutedEveryone": "@everyone réactivé dans toutes les chaînes",
+                "unmuteEveryoneFailed": "Impossible de réactiver @everyone",
                 "left": "Vous avez quitté {name}"
             },
             "switcher": {

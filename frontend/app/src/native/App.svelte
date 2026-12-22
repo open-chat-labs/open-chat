@@ -49,6 +49,7 @@
     import { followSystemInsets, tauriApp } from "./systemBars";
     import { followFontScale } from "./fontScale";
     import Router from "./router/Router.svelte";
+    import NewVersionBanner from "./shell/NewVersionBanner.svelte";
     import Shell from "./shell/Shell.svelte";
     import { warmRichTextEditor } from "@src/core/richText/richTextEditorLoader";
 
@@ -184,6 +185,7 @@
                 <Shell />
             {/if}
         </Router>
+        <NewVersionBanner />
     {/if}
 
     {#snippet failed(_error, reset)}

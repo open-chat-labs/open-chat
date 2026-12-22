@@ -3033,6 +3033,8 @@
                 "muteFailed": "تعذر كتم القنوات",
                 "mutedEveryone": "تم كتم @everyone في كل القنوات",
                 "muteEveryoneFailed": "تعذر كتم @everyone",
+                "unmutedEveryone": "تم إلغاء كتم @everyone في كل القنوات",
+                "unmuteEveryoneFailed": "تعذّر إلغاء كتم @everyone",
                 "left": "غادرت {name}"
             },
             "switcher": {

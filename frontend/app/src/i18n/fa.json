@@ -3033,6 +3033,8 @@
                 "muteFailed": "بی‌صدا کردن کانال‌ها ممکن نشد",
                 "mutedEveryone": "@everyone در همه کانال‌ها بی‌صدا شد",
                 "muteEveryoneFailed": "بی‌صدا کردن @everyone ممکن نشد",
+                "unmutedEveryone": "صدای @everyone در همه کانال‌ها باز شد",
+                "unmuteEveryoneFailed": "باز کردن صدای @everyone ممکن نشد",
                 "left": "از {name} خارج شدید"
             },
             "switcher": {
