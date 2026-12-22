@@ -154,7 +154,10 @@ export function clearChatShortcutsOnLogout(client: OpenChat): void {
     });
 }
 
-/** The current user has a new user id, so start again under it: the apps restart, a browser reloads. */
+/**
+ * Starts the app again, for a new user id or from the crash screen: the apps restart, a browser
+ * reloads.
+ */
 export function startAgain(client: OpenChat): void {
     if (client.isNativeApp()) {
         invoke("plugin:oc|restart_app");

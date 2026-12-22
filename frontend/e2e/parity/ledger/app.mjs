@@ -174,7 +174,7 @@ export const rows = [
         desktop: APPS,
         mobile: {
             untested:
-                "built: native/shell/AppUpdateSheet.svelte (required, locked; native/shell/appUpdate.adapter.spec.ts)",
+                "built: native/shell/AppUpdateSheet.svelte (required, locked, with a button to the store or, on iOS, the website: #11277; native/shell/appUpdate.adapter.spec.ts)",
         },
     },
     {
@@ -345,7 +345,10 @@ export const rows = [
         capability: "After a crash the screen shows the error's text and a Reload",
         legacy: ["components/App.svelte:335", "components_mobile/App.svelte:259"],
         desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        mobile: {
+            untested:
+                "built: native/App.svelte (Try again and Reload, without the error's text; utils/native/nativeApp.spec.ts)",
+        },
     },
     {
         id: "app-toast-bug-button",
