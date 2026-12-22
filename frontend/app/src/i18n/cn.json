@@ -2624,6 +2624,7 @@
                 "badgeSub": "在所有地方显示在你的名字旁",
                 "communitiesSub": "创建你自己的社区",
                 "gatedSub": "选择谁可以加入你的群组",
+                "translateSub": "译成你的语言，任何聊天都可用",
                 "inviteLink": "你的邀请链接",
                 "inviteNote": "通过你的链接加入的人成为 Diamond 会员时，你会获得 CHIT。",
                 "shareLink": "分享邀请链接",
@@ -4876,6 +4877,7 @@
         "speakerOff": "扬声器已关闭",
         "toggleShare": "切换桌面共享",
         "viewers": "观看者 ({count})",
+        "noIosBroadcast": "目前还不能从 iPhone 应用发起直播。",
         "unsupported": "此浏览器不支持通话。"
     },
     "viewer": "观众",

@@ -2517,6 +2517,7 @@
                 "badgeSub": "Next to your name everywhere",
                 "communitiesSub": "Start communities of your own",
                 "gatedSub": "Choose who can join your groups",
+                "translateSub": "Into your language, in any chat",
                 "inviteLink": "Your invite link",
                 "inviteNote": "When someone who joined with your link goes Diamond, you earn CHIT.",
                 "shareLink": "Share invite link",
@@ -4876,6 +4877,7 @@
         "speakerOff": "Speaker off",
         "toggleShare": "Toggle desktop sharing",
         "viewers": "Viewers ({count})",
+        "noIosBroadcast": "You can't start a broadcast from the iPhone app yet.",
         "unsupported": "Calls don't work in this browser."
     },
     "viewer": "viewer",

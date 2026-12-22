@@ -2624,6 +2624,7 @@
                 "badgeSub": "どこでも名前の横に表示",
                 "communitiesSub": "自分のコミュニティを作成",
                 "gatedSub": "グループに参加できる人を選べます",
+                "translateSub": "どのチャットでも、あなたの言語に",
                 "inviteLink": "あなたの招待リンク",
                 "inviteNote": "あなたのリンクから参加した人が Diamond になると、CHIT がもらえます。",
                 "shareLink": "招待リンクを共有",
@@ -4876,6 +4877,7 @@
         "speakerOff": "スピーカーオフ",
         "toggleShare": "デスクトップ共有の切り替え",
         "viewers": "視聴者 ({count})",
+        "noIosBroadcast": "iPhoneアプリからはまだ配信を開始できません。",
         "unsupported": "このブラウザでは通話できません。"
     },
     "viewer": "ビューア",

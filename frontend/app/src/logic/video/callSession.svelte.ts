@@ -162,6 +162,17 @@ export class CallSession {
                 message: { kind: "resource_key", key: "videoCall.unsupported", lowercase: false },
             };
         }
+        // iOS can watch a broadcast but not host one yet (#10445): Call back on a missed one, say
+        if (!join && request.callType === "broadcast" && isIosTauriApp()) {
+            return {
+                kind: "failed",
+                message: {
+                    kind: "resource_key",
+                    key: "videoCall.noIosBroadcast",
+                    lowercase: false,
+                },
+            };
+        }
         const inProgress = this.#client.lookupChatSummary(chatId)?.videoCallInProgress;
         if (join && inProgress !== undefined) {
             // Joining from inside the app: the shell's native ring for this call, if any, ends as

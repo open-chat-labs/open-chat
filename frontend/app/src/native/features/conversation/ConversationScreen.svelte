@@ -329,7 +329,7 @@
     import ConversationComposer from "./ConversationComposer.svelte";
     import { KeyboardSlot } from "./keyboardSlot.svelte";
     import { softKeyboard } from "../../aboveKeyboard.svelte";
-    import { isTauriApp } from "@client";
+    import { isIosTauriApp, isTauriApp } from "@client";
     import { reportsKeyboard, tauriApp } from "../../systemBars";
     import { activeVideoCall } from "@src/stores/video";
     import {
@@ -625,6 +625,8 @@
                   isPublic: !client.isChatPrivate(chat),
                   chatCall: chat.videoCallInProgress?.callType,
                   ownCall: ownCall?.callType,
+                  // iOS can watch a broadcast but not start one yet (#10445)
+                  canStartBroadcast: !isIosTauriApp(),
               }),
     );
     const headerActions = $derived(

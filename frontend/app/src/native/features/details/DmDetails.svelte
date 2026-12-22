@@ -171,6 +171,8 @@
             isPublic: false,
             chatCall: chat.videoCallInProgress?.callType,
             ownCall: own,
+            // a direct chat never has one
+            canStartBroadcast: false,
         });
         const button = buttons.find((b) => b.icon === "phone") ?? buttons[0];
         if (button === undefined) return;
