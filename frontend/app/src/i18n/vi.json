@@ -52,6 +52,12 @@
         "gate": "cổng ra vào",
         "gateCheckFailed": "Cổng truy cập không được đáp ứng",
         "refusedRequirement": "Chưa đáp ứng khi bạn thử tham gia",
+        "confirmNeuron": {
+            "any": "Tôi có một neuron trong {name}.",
+            "stake": "Tôi có một neuron trong {name} với ít nhất {amount} {symbol} đã stake.",
+            "delay": "Tôi có một neuron trong {name} với thời gian trì hoãn giải thể từ {count, plural, other {# ngày}} trở lên.",
+            "stakeAndDelay": "Tôi có một neuron trong {name} với ít nhất {amount} {symbol} đã stake và thời gian trì hoãn giải thể từ {count, plural, other {# ngày}} trở lên."
+        },
         "gateInvalid": "Cổng truy cập không hợp lệ",
         "chitInvalid": "CHIT tối thiểu phải là số nguyên lớn hơn 0",
         "priceInvalid": "Nhập mức giá lớn hơn 0",

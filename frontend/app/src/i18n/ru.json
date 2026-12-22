@@ -52,6 +52,12 @@
         "gate": "Въездные ворота",
         "gateCheckFailed": "Въездные ворота не выполнены",
         "refusedRequirement": "Не выполнено при попытке вступить",
+        "confirmNeuron": {
+            "any": "У меня есть нейрон в {name}.",
+            "stake": "У меня есть нейрон в {name}, в стейкинге не менее {amount} {symbol}.",
+            "delay": "У меня есть нейрон в {name} с задержкой роспуска не менее {count, plural, one {# дня} few {# дней} many {# дней} other {# дня}}.",
+            "stakeAndDelay": "У меня есть нейрон в {name}, в стейкинге не менее {amount} {symbol}, задержка роспуска не менее {count, plural, one {# дня} few {# дней} many {# дней} other {# дня}}."
+        },
         "gateInvalid": "Ворота доступа недействительны",
         "chitInvalid": "Минимум CHIT должен быть целым числом больше 0",
         "priceInvalid": "Введите цену больше 0",

@@ -20,6 +20,7 @@
         compareMembers,
         currentUserIdStore,
         enhancedCryptoLookup,
+        nervousSystemLookup,
         favouritesStore,
         groupDescription,
         knownMembers,
@@ -172,6 +173,7 @@
             { ...gate, level: chat.level, expiry, collectionName: chat.name },
             (g) => client.doesUserMeetAccessGate(g),
             $enhancedCryptoLookup,
+            $nervousSystemLookup,
             appStoreBuild,
         );
         return card.rows.length > 0 ? card : undefined;

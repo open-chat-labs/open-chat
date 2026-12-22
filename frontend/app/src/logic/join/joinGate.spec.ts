@@ -3,11 +3,14 @@ import {
     type AccessGate,
     type EnhancedAccessGate,
     type LeafGate,
+    type NervousSystemDetails,
+    type NeuronGate,
     type PaymentGate,
 } from "@client";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { GateEvaluation } from "../access/gateEvaluation.svelte";
 import {
+    neuronRequirement,
     otherRequirement,
     recheckNotice,
     recordGateChoice,
@@ -41,6 +44,54 @@ function indexOf(evaluation: GateEvaluation, amount: bigint): number {
     if (leaf === undefined) throw new Error("no such payment");
     return leaf.originalIndex;
 }
+
+const nervousSystems = new Map([
+    ["gov", { token: { name: "OpenChat", symbol: "CHAT", decimals: 8 } } as NervousSystemDetails],
+]);
+
+// #11205, #11235: the app can't check a neuron, so the words are all the user has to go on
+describe("a neuron requirement's words", () => {
+    const words = (gate: Partial<NeuronGate>, governanceCanister = "gov") => {
+        const { label, limits, confirm } = neuronRequirement(
+            { kind: "neuron_gate", governanceCanister, ...gate },
+            nervousSystems,
+        );
+        return { label, limits: limits.map((l) => l.key), confirm };
+    };
+    const stake = { minStakeE8s: 20_50000000 };
+    const delay = { minDissolveDelay: 100 * 24 * 60 * 60 * 1000 };
+
+    test("name the nervous system, the stake and the dissolve delay, and what confirming means", () => {
+        expect(words({ ...stake, ...delay })).toMatchObject({
+            label: { key: "access.tokenNeuronHolder", params: { token: "OpenChat" } },
+            limits: [
+                "native.groupSettings.gates.stakeEntry",
+                "native.groupSettings.gates.delayEntry",
+            ],
+            confirm: {
+                key: "access.confirmNeuron.stakeAndDelay",
+                params: { name: "OpenChat", amount: "20.50", symbol: "CHAT", count: 100 },
+            },
+        });
+    });
+
+    test("ask for no stake or delay the gate doesn't set", () => {
+        expect(words(stake).confirm?.key).toBe("access.confirmNeuron.stake");
+        expect(words(delay).confirm?.key).toBe("access.confirmNeuron.delay");
+        expect(words({})).toMatchObject({
+            limits: [],
+            confirm: { key: "access.confirmNeuron.any" },
+        });
+    });
+
+    test("claim nothing about a nervous system the registry doesn't carry", () => {
+        expect(words({ ...stake, ...delay }, "unknown")).toMatchObject({
+            label: { key: "access.neuronHolder" },
+            limits: ["native.groupSettings.gates.delayEntry"],
+            confirm: undefined,
+        });
+    });
+});
 
 describe("recording the join gate dialog's choice", () => {
     // a wallet that covers every payment below, unless a test says otherwise

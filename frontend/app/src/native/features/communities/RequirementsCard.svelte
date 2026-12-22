@@ -23,8 +23,8 @@
             <span class="req-icon"><Icon icon={row.icon} size={19} /></span>
             <span class="texts">
                 <span class="label">{text(row.label)}</span>
-                {#if row.detail !== undefined}
-                    <span class="detail">{text(row.detail)}</span>
+                {#if row.details.length > 0}
+                    <span class="detail">{row.details.map(text).join(" · ")}</span>
                 {/if}
             </span>
             {#if status}

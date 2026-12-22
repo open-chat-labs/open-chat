@@ -393,8 +393,8 @@ export const rows = [
             "components/home/access/AccessGateIcon.svelte:186",
             "components/home/access/AccessGateEvaluator.svelte:148",
         ],
-        desktop: { missing: "#11235" },
-        mobile: { missing: "#11205" },
+        desktop: { untested: "built: web/features/join/joinGate.adapter.ts" },
+        mobile: { untested: "built: native/features/join/joinSheet.adapter.ts" },
     },
     {
         id: "gate-join-refresh-balance",

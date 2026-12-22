@@ -52,6 +52,12 @@
         "gate": "アクセスゲート",
         "gateCheckFailed": "アクセスゲートが満たされていません",
         "refusedRequirement": "参加しようとしたときに満たされていませんでした",
+        "confirmNeuron": {
+            "any": "{name} のニューロンを保有しています。",
+            "stake": "{amount} {symbol} 以上をステークした {name} のニューロンを保有しています。",
+            "delay": "解散遅延が {count, plural, other {# 日}}以上の {name} のニューロンを保有しています。",
+            "stakeAndDelay": "{amount} {symbol} 以上をステークし、解散遅延が {count, plural, other {# 日}}以上の {name} のニューロンを保有しています。"
+        },
         "gateInvalid": "アクセスゲートが無効です",
         "chitInvalid": "最低 CHIT は 0 より大きい整数にしてください",
         "priceInvalid": "0 より大きい価格を入力してください",
