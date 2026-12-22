@@ -25,6 +25,8 @@ export function messageText(
     return messageType === "Poll" ? "Created a poll" : `${messageTypeName(messageType)} message`;
 }
 
+// All the amount's figures, as the app shows an amount sent (formatExactTokens). That is in the client,
+// which this worker doesn't bundle.
 function formatAmount(amount: bigint, decimals: number): string {
     const digits = amount.toString().padStart(decimals + 1, "0");
     const point = digits.length - decimals;
