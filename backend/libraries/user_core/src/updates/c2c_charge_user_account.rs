@@ -2,6 +2,7 @@ use icrc_ledger_types::icrc1::account::Account;
 use icrc_ledger_types::icrc2::transfer_from::TransferFromArgs;
 use ledger_utils::Payer;
 use multi_user_canister::c2c_charge_user_account::{Args, Response::*, *};
+use utils::canister::callee_may_have_run;
 
 // Charges the user, paying the UserIndex from `payer`. The caller has already checked the user is
 // one it holds, and chosen the payer: the user's wallet, since they hold their own funds, or the
@@ -43,6 +44,8 @@ pub async fn c2c_charge_user_account(args: Args, payer: Payer, user_index_canist
     {
         Ok(Ok(block_index)) => Success(block_index.0.try_into().unwrap()),
         Ok(Err(transfer_error)) => TransferFromError(transfer_error),
+        // The user may have been charged, so the caller mustn't retry this as it does an `InternalError`
+        Err(error) if callee_may_have_run(&error) => Error(error.into()),
         Err(error) => InternalError(format!("{error:?}")),
     }
 }
