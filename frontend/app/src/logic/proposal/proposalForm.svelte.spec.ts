@@ -2,6 +2,7 @@ import {
     anonymousUser,
     cryptoBalanceStore,
     currentUserStore,
+    i18nKey,
     LEDGER_CANISTER_CHAT,
     type MultiUserChat,
     type NervousSystemDetails,
@@ -31,7 +32,13 @@ const revoke: ProposalSubForm = {
 
 function fakeClient() {
     const makeProposal = vi.fn<OpenChat["makeProposal"]>(async () => ({ kind: "submitted" }));
-    return { client: { makeProposal } as unknown as OpenChat, makeProposal };
+    // the wallet's balance as the ledger has it, or undefined when it can't be reached
+    const refreshAccountBalance = vi.fn<OpenChat["refreshAccountBalance"]>(async () => undefined);
+    return {
+        client: { makeProposal, refreshAccountBalance } as unknown as OpenChat,
+        makeProposal,
+        refreshAccountBalance,
+    };
 }
 
 // A form with enough in the wallet, at the step for the fields of the proposal's type
@@ -125,5 +132,86 @@ describe("making a proposal", () => {
             undefined,
             { kind: "achievement", chitReward: 6000, maxAwards: 300 },
         ]);
+    });
+
+    // #11199 invariant 2: the cost shown before a proposal is sent is all that submitting it takes:
+    // the 4 CHAT fee, the two transfer fees the ProposalsBot is approved for, and the approval's own
+    test("shows what submitting costs at every step, a failed balance check included", () => {
+        const { client } = fakeClient();
+        const f = form(client);
+        const cost = { cost: "4.003", token: "CHAT" };
+        expect(f.costMessage.params).toEqual(cost);
+        f.balanceRefreshFailed();
+        expect(f.balanceError?.key).toBe("unableToRefreshAccountBalance");
+        expect(f.costMessage.params).toEqual(cost);
+    });
+
+    // #11199 invariant 3: submitting is offered only once the wallet has been checked and holds the
+    // whole cost
+    test("submitting isn't offered until the wallet is known to hold the whole cost", async () => {
+        const { client, makeProposal, refreshAccountBalance } = fakeClient();
+        const f = new ProposalForm(client, chat, nervousSystem);
+        f.type = "motion";
+        f.title = "Title";
+        f.summary = "Summary";
+        const holding = (balance: bigint) => {
+            refreshAccountBalance.mockImplementation(async (ledger) => {
+                cryptoBalanceStore.setBalance(ledger, balance);
+                return balance;
+            });
+            return f.refreshBalance();
+        };
+
+        // unreachable: it can only be checked again
+        cryptoBalanceStore.setBalance(LEDGER_CANISTER_CHAT, 400_300_000n);
+        await f.refreshBalance();
+        expect([f.canSubmit, f.primaryLabel.key, f.primaryEnabled]).toEqual([
+            false,
+            "refresh",
+            true,
+        ]);
+
+        await holding(400_299_999n);
+        expect([f.step, f.canSubmit, f.primaryLabel.key]).toEqual(["deposit", false, "refresh"]);
+        expect((await f.submit()).kind).toBe("invalid");
+        expect(makeProposal).not.toHaveBeenCalled();
+
+        await holding(400_300_000n);
+        expect([f.step, f.canSubmit, f.primaryLabel.key, f.primaryEnabled]).toEqual([
+            "details",
+            true,
+            "submit",
+            true,
+        ]);
+    });
+
+    // #11199 invariant 4: one proposal is paid for at a time, however often Submit is pressed
+    test("a proposal on its way isn't sent again", async () => {
+        const { client, makeProposal } = fakeClient();
+        const f = form(client);
+        f.type = "motion";
+        const first = f.submit();
+        expect(f.submitting).toBe(true);
+        expect((await f.submit()).kind).toBe("invalid");
+        await first;
+        expect(makeProposal).toHaveBeenCalledTimes(1);
+    });
+
+    // #11199 invariants 2 and 5: a failure says why, and leaves the proposal as it was written, to
+    // send again
+    test("a failed proposal says why and can be sent again as it was", async () => {
+        const { client, makeProposal } = fakeClient();
+        const f = form(client);
+        f.type = "motion";
+        const message = i18nKey("proposal.maker.approvalError");
+        makeProposal.mockResolvedValueOnce({ kind: "failed", message });
+
+        expect((await f.submit()).kind).toBe("failed");
+        expect(f.error).toEqual(message);
+        expect([f.submitting, f.primaryEnabled, f.canSubmit]).toEqual([false, true, true]);
+
+        expect((await f.submit()).kind).toBe("submitted");
+        expect(f.error).toBeUndefined();
+        expect(makeProposal.mock.calls[1]).toEqual(makeProposal.mock.calls[0]);
     });
 });

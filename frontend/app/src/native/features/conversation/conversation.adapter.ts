@@ -18,6 +18,7 @@ export type HeaderMenuAction =
     | "favourite"
     | "unfavourite"
     | "disappearing"
+    | "make_proposal"
     | ChatMenuAction
     | ModeratorChatAction;
 
@@ -41,6 +42,8 @@ export type HeaderMenuState = {
      * submenu of Off and the lengths. Without it, no item.
      */
     disappearing?: DisappearingSetting;
+    /** A proposal can be made from the chat (`makeProposalTo`). */
+    makeProposal?: boolean;
 };
 
 /** The disappearing submenu's words: Off, and a length ("8 hours") in the app's language. */
@@ -57,6 +60,7 @@ const ICONS: Record<HeaderMenuAction, string> = {
     favourite: "heart",
     unfavourite: "heart",
     disappearing: "clock",
+    make_proposal: "edit",
     leave: "exit",
     delete: "trash",
     block: "ban",
@@ -81,8 +85,8 @@ const DANGER: ReadonlySet<HeaderMenuAction> = new Set<HeaderMenuAction>([
 /**
  * The header's kebab menu (native plan 04): Search in chat (not while previewing), the details,
  * Mute (or Unmute), the favourite, Disappearing messages (a submenu of Off and the lengths the
- * details offer: one setting with the details' switch), then, after a divider, leave, block or
- * unblock, and delete, as the app allows them; last, after a divider of their own, a platform
+ * details offer: one setting with the details' switch), Make proposal in a proposals chat that takes
+ * them, then, after a divider, leave, block or unblock, and delete, as the app allows them; last, after a divider of their own, a platform
  * moderator's Freeze or Unfreeze group, or Suspend or Unsuspend user (#11014), previewing or not:
  * a moderator often looks at a group they're not in (TODO(design): no place for them in the
  * design).
@@ -109,6 +113,8 @@ export function headerMenuItems(
             submenu: disappearingSubmenu(state.disappearing, label("disappearing"), words),
         });
     }
+    // TODO(design): the design has no Make proposal
+    if (state.makeProposal) items.push(item("make_proposal"));
     state.actions.forEach((action, i) => {
         items.push({ ...item(action), separator: i === 0 || undefined });
     });
