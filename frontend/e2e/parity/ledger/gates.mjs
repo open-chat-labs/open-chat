@@ -179,7 +179,7 @@ export const rows = [
         id: "gate-requirements",
         capability: "Review a gate's requirements before joining, met or not, a level at a time",
         legacy: [
-            "components/home/Home.svelte:896",
+            "components/home/Home.svelte:891",
             "components/home/access/AccessGateEvaluator.svelte:129",
             "components_mobile/home/SlidingModals.svelte:924",
         ],
@@ -285,7 +285,7 @@ export const rows = [
             "Join a gated channel of a gated community not yet joined, meeting the community's gates, then the channel's",
         legacy: [
             "../../openchat-client/src/openchat.ts:8592",
-            "components/home/Home.svelte:896",
+            "components/home/Home.svelte:891",
             "components_mobile/home/SlidingModals.svelte:912",
         ],
         ...both(NOT_YET),
@@ -294,7 +294,7 @@ export const rows = [
         id: "gate-refused",
         capability: "Refused by the backend, and told which gates weren't met",
         legacy: [
-            "components/home/Home.svelte:906",
+            "components/home/Home.svelte:901",
             "components_mobile/home/PreviewFooter.svelte:95",
         ],
         ...both({ untested: "not yet" }),

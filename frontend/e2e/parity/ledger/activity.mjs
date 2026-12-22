@@ -20,7 +20,7 @@ export const rows = [
         legacy: [
             "components/home/nav/LeftNav.svelte:193",
             "components/home/activity/ActivityFeed.svelte:74",
-            "components_mobile/home/bottom_bar/BottomBar.svelte:206",
+            "components_mobile/home/bottom_bar/BottomBar.svelte:202",
         ],
         ...both(REACTION),
     },

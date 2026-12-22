@@ -17,6 +17,9 @@ export const USDC_LEDGER = "53nhb-haaaa-aaaar-qbn5q-cai";
 /** A withdrawal as the app asked its worker for it. The amount is in the ledger's units. */
 export type AskedWithdrawal = Record<string, unknown> & { kind: string; amount?: bigint };
 
+/** The backend's code for a wrong PIN (ErrorCode.PinIncorrect). */
+export const PIN_INCORRECT = 237;
+
 /** Withdrawals' replies, kept back while a test looks at what's shown as one runs. */
 type Held = { __e2eHeld?: (() => void)[] };
 
@@ -24,10 +27,11 @@ type Message = Record<string, unknown> & { kind: string; correlationId: number }
 
 /**
  * Puts the stand-ins in `user`'s pages from their next load on. Each holds 100.12346 SOL
- * (more figures than the web shows) and 100 USDC. */
-export async function stubMinters(user: User): Promise<void> {
+ * (more figures than the web shows) and 100 USDC. `swaps` are the worker's replies to each swap in
+ * turn, its steps then its outcome; one after them goes through. */
+export async function stubMinters(user: User, swaps: unknown[][] = []): Promise<void> {
     await user.context.addInitScript(
-        ({ cksol, usdc }) => {
+        ({ cksol, usdc, swaps }) => {
             const token = {
                 index: undefined,
                 logo: "",
@@ -73,7 +77,7 @@ export async function stubMinters(user: User): Promise<void> {
             (window as unknown as { __e2eWithdrawals: unknown[] }).__e2eWithdrawals = asked;
 
             // what's answered here; undefined goes on to the worker
-            function answer(req: Message): { response: unknown } | undefined {
+            function answer(req: Message): { response: unknown; steps?: unknown[] } | undefined {
                 switch (req.kind) {
                     case "cksolMinterWithdrawalInfo":
                         return {
@@ -110,9 +114,13 @@ export async function stubMinters(user: User): Promise<void> {
                         };
                     case "getTokenSwapQuote":
                         return { response: { kind: "quoted", amountOut: 50_000_000n } };
-                    case "swapTokens":
+                    case "swapTokens": {
                         asked.push({ kind: req.kind, amount: req.amountIn });
-                        return { response: { kind: "success", amountOut: 50_000_000n } };
+                        const replies = swaps.shift() ?? [
+                            { kind: "success", amountOut: 50_000_000n },
+                        ];
+                        return { response: replies.at(-1), steps: replies.slice(0, -1) };
+                    }
                     case "withdrawSol":
                     case "withdrawViaOneSec":
                     case "withdrawBtc":
@@ -141,18 +149,22 @@ export async function stubMinters(user: User): Promise<void> {
                         super.postMessage(message, ...(rest as [Transferable[]]));
                         return;
                     }
-                    const reply = () =>
+                    const respond = (response: unknown, final: boolean) =>
                         this.#handler?.(
                             new MessageEvent("message", {
                                 data: {
                                     kind: "worker_response",
                                     requestKind: req.kind,
                                     correlationId: req.correlationId,
-                                    response: stub.response,
-                                    final: true,
+                                    response,
+                                    final,
                                 },
                             }),
                         );
+                    const reply = () => {
+                        stub.steps?.forEach((step) => respond(step, false));
+                        respond(stub.response, true);
+                    };
                     const { __e2eHeld: held } = window as unknown as Held;
                     if (held !== undefined && req.kind.startsWith("withdraw")) held.push(reply);
                     else setTimeout(reply);
@@ -181,7 +193,7 @@ export async function stubMinters(user: User): Promise<void> {
                 }
             };
         },
-        { cksol: CKSOL_LEDGER, usdc: USDC_LEDGER },
+        { cksol: CKSOL_LEDGER, usdc: USDC_LEDGER, swaps },
     );
 }
 

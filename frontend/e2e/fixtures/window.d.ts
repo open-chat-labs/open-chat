@@ -19,6 +19,7 @@ declare global {
                     verification: { kind: "no_verification" },
                     newPin: string,
                 ): Promise<{ kind: string }>;
+                getExternalAchievements(): Promise<Record<string, unknown>[]>;
                 diamondMembershipFees(): Promise<{ token: string; lifetime: bigint }[]>;
                 payForDiamondMembership(
                     ledger: string,
@@ -42,8 +43,9 @@ declare global {
                     original: Record<string, unknown>,
                     candidate: Record<string, unknown>,
                 ): Promise<{ kind: string }>;
+                pinMessage(chatId: GroupId, messageIndex: number): Promise<boolean>;
                 setSelectedChat(chatId: GroupId, ...rest: unknown[]): Promise<void>;
-                addToFavourites(chatId: GroupId): Promise<boolean>;
+                addToFavourites(chatId: GroupId | ChannelId): Promise<boolean>;
                 isPreviewing(chatId: GroupId): boolean;
                 lookupChatSummary(
                     chatId: GroupId,
@@ -98,9 +100,19 @@ declare global {
                     newRole: number,
                     oldRole: number,
                 ): Promise<boolean>;
+                removeMember(chatId: GroupId, userId: string): Promise<{ kind: string }>;
                 sendContent(
                     context: { chatId: GroupId },
                     content: Record<string, unknown>,
+                ): Promise<{ kind: string }>;
+                forwardMessageToChats(
+                    chatIds: GroupId[],
+                    msg: {
+                        content: Record<string, unknown>;
+                        blockLevelMarkdown: boolean;
+                        ogPreviews: [];
+                    },
+                    note: string,
                 ): Promise<{ kind: string }>;
                 setUserAvatar(data: Uint8Array, url: string): Promise<bigint | undefined>;
                 setBlockedInDirectChat(userId: string, blocked: boolean): Promise<unknown>;

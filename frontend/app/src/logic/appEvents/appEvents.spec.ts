@@ -128,6 +128,17 @@ describe("app events", () => {
         expect(outcomes).toEqual([{ kind: "join", chat }]);
     });
 
+    // #11206 invariant 3: a send the client gave up on is said, and one the user can retry (it
+    // stays in the chat, as failed) isn't
+    test("a send that can't be retried says so", () => {
+        publish("sendMessageFailed", false);
+        expect(outcomes).toEqual([]);
+        publish("sendMessageFailed", true);
+        expect(outcomes).toMatchObject([
+            { kind: "failed", message: { key: "errorSendingMessage" } },
+        ]);
+    });
+
     test("unsubscribing stops every handler", () => {
         unsubscribe();
         publish("joinGroup", { kind: "group_chat" } as MultiUserChat);

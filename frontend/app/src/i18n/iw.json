@@ -2034,7 +2034,7 @@
         "when": "{day} בשעה {time}"
     },
     "messageDeleted": "ההודעה נמחקה על ידי {username} ב-{timestamp}",
-    "messageDeletedByOpenChatBot": "הודעה זו דווחה לראשונה על ידי משתמש OpenChat, לאחר מכן נשלחה אל [Modclub]({modclub}), שם הוחלט שההודעה מפרה [כלל פלטפורמה]({rules}), ולבסוף נמחקה על ידי {username} ב-{xyz }",
+    "messageDeletedByOpenChatBot": "הודעה זו הוסרה על ידי {username} ב-{timestamp} בשל הפרת [כלל של הפלטפורמה]({rules})",
     "messages": "הודעות",
     "messageUrlCopiedToClipboard": "כתובת האתר של ההודעה הועתקה ללוח!",
     "maximumAmount": "מקסימום: {amount} {symbol}",
@@ -2329,6 +2329,7 @@
                 "none": "לא נמצאו קובצי GIF",
                 "unavailable": "לא ניתן היה לטעון קובצי GIF. כדאי לבדוק את החיבור.",
                 "searchHandle": "גוררים למטה כדי להסתיר את המקלדת",
+                "searchKlipy": "חיפוש ב-KLIPY",
                 "noMatch": "אין קובצי GIF עבור „{query}”"
             }
         },
@@ -2414,6 +2415,7 @@
                 "forwarded": "הועברה",
                 "edited": "נערכה",
                 "reactions": "תגובות",
+                "tips": "טיפים",
                 "sending": "נשלחת",
                 "sent": "נשלחה",
                 "read": "נקראה",
@@ -3583,7 +3585,8 @@
             "deleteDigit": "מחיקה",
             "pinSend": "שליחת {amount} אל {name}",
             "pinSendAddress": "שליחת {amount} לכתובת",
-            "pinSwap": "החלפת {amount} ב-{symbol}"
+            "pinSwap": "החלפת {amount} ב-{symbol}",
+            "stepFailed": "נכשל"
         },
         "builders": {
             "poll": {
@@ -4179,6 +4182,8 @@
             "recipientSubaccount": "חשבון המשנה של הנמען",
             "recipientSubaccountRules": "חייב להיות מחרוזת משושה",
             "selectType": "בחר סוג הצעה",
+            "submitAgain": "בדקתי, לשלוח שוב",
+            "submitAgainWarning": "אם הניסיון הראשון הצליח, שליחה חוזרת תיצור הצעה שנייה ותיקח עוד {cost} {token} מהארנק שלכם",
             "summary": "סיכום",
             "summaryRules": "תומך ב-markdown",
             "title": "כותרת",
@@ -4187,6 +4192,7 @@
             "transactionUrlFormat": "פורמט כתובת האתר של העסקה",
             "treasury": "אסימון להעברה מאוצר",
             "type": "סוג ההצעה",
+            "unconfirmed": "לא ניתן לאשר אם ההצעה שלכם נוצרה. חפשו אותה בקבוצת ההצעות לפני שתשלחו אותה שוב. ייתכן שיחלפו כמה דקות עד שתופיע שם",
             "unexpectedError": "שגיאה לא צפויה בהגשת ההצעה",
             "url": "כתובת אתר",
             "urlRules": "קישור לפרטים משלימים"

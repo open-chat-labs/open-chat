@@ -21,22 +21,27 @@ import {
     deletedInfo,
     deletedText,
     revealedFields,
+    screenDrawn,
     hasProposals,
     nextClockTick,
     mediaHeld,
+    mediaTile,
     messageRow,
     messageStatus,
+    platformRemovalText,
     proposalVoting,
     queuedMessage,
     reactionChips,
     reactorsLabel,
     REACTORS_NAMED,
     senderColor,
+    senderMark,
     showsSenderName,
     untilNextDay,
     withFields,
     type ConversationContext,
     type DailyResultView,
+    type MediaContent,
     type PlayerProps,
 } from "./messageRow";
 import { RowCache } from "./rowCache";
@@ -816,6 +821,34 @@ describe("polls", () => {
     test("an anonymous poll never shows who voted for what", () => {
         expect(voters(true)).toEqual([[], []]);
     });
+
+    // #11249 invariant 3: the backend sends only a total while a poll hides its results
+    test("a poll that hides its results until it ends says so, with how many have voted", () => {
+        const hidden = (user: number[], ended: boolean) =>
+            messageRow(
+                message({
+                    content: {
+                        kind: "poll_content",
+                        votes: { total: { kind: "hidden_poll_votes", votes: 3 }, user },
+                        config: {
+                            allowMultipleVotesPerUser: false,
+                            allowUserToChangeVote: false,
+                            showVotesBeforeEndDate: false,
+                            endDate: 1_000n,
+                            anonymous: true,
+                            options: ["yes", "no"],
+                        },
+                        ended,
+                    },
+                } as Partial<Message>),
+                "sent",
+                ctx,
+            ).message;
+        const shown = { showResults: false, resultsAtEnd: true, totalVotes: 3 };
+        expect(hidden([], false)).toMatchObject(shown);
+        expect(hidden([0], false)).toMatchObject(shown);
+        expect(hidden([0], true)).toMatchObject({ showResults: true, resultsAtEnd: false });
+    });
 });
 
 describe("deleted messages", () => {
@@ -1037,7 +1070,7 @@ describe("kinds without a bubble of their own", () => {
 });
 
 describe("tips", () => {
-    test("show a chip per token with its total, the reader's own marked, and who tipped", () => {
+    test("show a chip per token with its total, the reader's own marked, who tipped and how much (#11230 invariant 4)", () => {
         const tipped = message({
             tips: { icp: { alice: 100_000_000n, me: 50_000_000n }, unknown: { bob: 1n } },
         });
@@ -1048,7 +1081,7 @@ describe("tips", () => {
                 logo: 'url("icp.svg") center / cover',
                 id: "icp",
                 mine: true,
-                label: "Alice, You",
+                label: "Alice 1, You 0.5",
             },
         ]);
     });
@@ -1065,7 +1098,7 @@ describe("tips", () => {
         } as Partial<Message>);
         expect(messageRow(file, "sent", ctx).message).toMatchObject({
             kind: "file",
-            tips: [{ amount: "1", mine: false, label: "Bob" }],
+            tips: [{ amount: "1", mine: false, label: "Bob 1" }],
         });
     });
 });
@@ -1297,6 +1330,18 @@ describe("a proposal's voting", () => {
         expect(proposalVoting(60_000, 60_000)).toEqual({ open: false, left: "" });
         expect(proposalVoting(0, 60_000)).toEqual({ open: false, left: "" });
     });
+
+    // #11204 invariant 3: the rows are made again as it ends, so the vote goes at the deadline
+    test("ends on a tick of the conversation's clock", () => {
+        const evt = message({
+            content: {
+                kind: "proposal_content",
+                governanceCanisterId: "gov",
+                proposal: { deadline: 10_000 } as ProposalContent["proposal"],
+            },
+        });
+        expect(nextClockTick(undefined, [evt], 4_000)).toBe(6_000);
+    });
 });
 
 describe("a proposals chat", () => {
@@ -1377,6 +1422,33 @@ describe("the conversation's clock", () => {
             canAct: false,
             expiresIn: "",
         });
+    });
+
+    // #11249 invariant 4
+    test("ticks while a poll runs, so its card's time left keeps up", () => {
+        const poll = (ended: boolean) =>
+            message({
+                content: {
+                    kind: "poll_content",
+                    votes: { total: { kind: "hidden_poll_votes", votes: 0 }, user: [] },
+                    config: {
+                        allowMultipleVotesPerUser: false,
+                        allowUserToChangeVote: true,
+                        showVotesBeforeEndDate: false,
+                        endDate: BigInt(10 * MINUTE),
+                        anonymous: true,
+                        options: ["yes", "no"],
+                    },
+                    ended,
+                },
+            } as Partial<Message>);
+        expect(nextClockTick(group, [poll(false)], 0)).toBe(MINUTE);
+        expect(nextClockTick(group, [poll(true)], 0)).toBeUndefined();
+        const rows = new RowCache();
+        const evt = poll(false);
+        const at = (now: number) => rows.row("k", evt, "sent", { ...ctx, now }).message;
+        expect(at(0)).toMatchObject({ endsIn: "10m" });
+        expect(at(5 * MINUTE)).toMatchObject({ endsIn: "5m" });
     });
 
     test("stops once nothing counts down", () => {
@@ -1502,6 +1574,13 @@ describe("media", () => {
         return JSON.stringify(row.message);
     };
 
+    // #11211 invariant 1: a GIF message says it's Klipy's, before its picture is loaded too
+    test("a Klipy GIF carries its credit, held back or not", () => {
+        const klipy = { ...gif, mobile: { ...gif.mobile, url: "https://static.klipy.com/x.gif" } };
+        expect(urls(false, false, klipy)).toContain("Powered by KLIPY");
+        expect(urls(true, false, klipy)).toContain("Powered by KLIPY");
+    });
+
     // 5a invariant 1: in low bandwidth a full-size image or GIF isn't handed to the view until the
     // reader asks for it
     test("in low bandwidth the full-size image or GIF is held back until revealed", () => {
@@ -1510,6 +1589,17 @@ describe("media", () => {
         expect(urls(true, false, gif)).not.toContain("https://g/full");
         expect(urls(true, true, image)).toContain("https://blob/full.jpg");
         expect(urls(false, false, gif)).toContain("https://g/full.gif");
+    });
+
+    test("a meme's image is held back until revealed too (#11230 invariant 7)", () => {
+        const meme = {
+            kind: "meme_fighter_content",
+            url: "https://meme/full.png",
+            width: 10,
+            height: 10,
+        } as Message["content"];
+        expect(urls(true, false, meme)).not.toContain("https://meme/full.png");
+        expect(urls(true, true, meme)).toContain("https://meme/full.png");
     });
 
     // 5a invariant 1: a click on a held tile reveals it rather than opening the full-size viewer
@@ -1777,7 +1867,8 @@ describe("the cards the screen draws itself: report cards (L6c), price charts an
     const chart = { kind: "price_chart_content", title: "CHAT", series: [], sources: [] };
     const game = { kind: "mini_app_content", text: "Play chess" };
 
-    test("are the screen's own kind, keyed by the content's kind, with their words to fall back on", () => {
+    test("are the screen's own kind, which the screen draws (#11201 invariants 1 and 2), with their words to fall back on (invariant 3)", () => {
+        const drawn = screenDrawn("card");
         for (const content of [report, reported, chart, game]) {
             const shown = messageRow(
                 message({ content: content as Message["content"] }),
@@ -1785,7 +1876,99 @@ describe("the cards the screen draws itself: report cards (L6c), price charts an
                 ctx,
             ).message;
             expect(shown).toMatchObject({ kind: "custom", customKind: content.kind, id: "42" });
+            expect(drawn).toHaveProperty(content.kind, "card");
             expect("fallback" in shown && shown.fallback).toBeTruthy();
         }
+    });
+});
+
+describe("what a message shows of others' messages and names (#11230)", () => {
+    const photo = {
+        kind: "image_content",
+        width: 10,
+        height: 10,
+        mimeType: "image/jpeg",
+        thumbnailData: "THUMB",
+        blobUrl: "https://blob/full.jpg",
+    } as Message["content"];
+
+    test("invariant 2: a channel's members show by the name they go by in its community, a group's by their own", () => {
+        const users = new Map([
+            ["alice", { userId: "alice", username: "alice" } as UserSummary],
+            ["bob", { userId: "bob", username: "bob" } as UserSummary],
+        ]);
+        const named = (chat: ChatSummary) =>
+            conversationContext({
+                client: {
+                    displayName: (user: UserSummary | undefined) => user?.username ?? "?",
+                    isChatReadOnly: () => false,
+                    canonicalOrigin: () => "",
+                },
+                chat,
+                formatter: (key: string) => key,
+                users,
+                communityMembers: new Map([
+                    ["alice", { displayName: "Captain" }],
+                    ["bob", { displayName: undefined }],
+                ]),
+                webhooks: new Map(),
+                webhookIds: new Set<string>(),
+                detailsLoaded: true,
+                userGroups: new Map(),
+            } as unknown as Parameters<typeof conversationContext>[0]);
+        const channelId = (communityId: string, id: number) =>
+            ({ kind: "channel", communityId, channelId: id }) as const;
+        const channel = named({ kind: "channel", id: channelId("c", 1) } as ChatSummary);
+        expect(channel.userName("alice")).toBe("Captain");
+        expect(channel.userName("bob")).toBe("bob");
+        // a linked message's sender: in the same community, but not in another
+        expect(channel.linkedUserName("alice", channelId("c", 2))).toBe("Captain");
+        expect(channel.linkedUserName("alice", channelId("other", 1))).toBe("alice");
+        const group = named({
+            kind: "group_chat",
+            id: { kind: "group_chat", groupId: "g" },
+        } as ChatSummary);
+        expect(group.userName("alice")).toBe("alice");
+    });
+
+    test("invariant 3: a reply whose original can't be loaded still shows as a reply", () => {
+        const repliesTo = { kind: "raw_reply_context", eventIndex: 1 } as Message["repliesTo"];
+        expect(messageRow(message({ repliesTo }), "sent", ctx).message).toMatchObject({
+            quoteName: "unresolvedReply",
+        });
+    });
+
+    test("invariant 5: a photo's tile falls back to its thumbnail", () => {
+        const tile = mediaTile(photo as MediaContent, false, (u) => u);
+        expect(tile.items[0]).toMatchObject({ src: "https://blob/full.jpg", fallback: "THUMB" });
+    });
+
+    test("invariant 6: a message the platform's moderators removed links to the rules, and no other", () => {
+        const deleted = (deletedBy: string) =>
+            message({ content: { kind: "deleted_content", deletedBy, timestamp: 1n } }).event;
+        const said = {
+            ...ctx,
+            text: (key: ResourceKey) => `${key.key} ${JSON.stringify(key.params)}`,
+        };
+        const url = "/guidelines?section=3";
+        expect(platformRemovalText(deleted(OPENCHAT_BOT_USER_ID), url, said)).toContain(url);
+        expect(platformRemovalText(deleted("bob"), url, said)).toBeUndefined();
+        const undeleting = { ...said, undeleting: () => true };
+        expect(platformRemovalText(deleted(OPENCHAT_BOT_USER_ID), url, undeleting)).toBeUndefined();
+    });
+});
+
+describe("the mark by a sender's name", () => {
+    const mark = (senderContext: Message["senderContext"]) =>
+        senderMark(message({ senderContext }).event, (key) => key);
+
+    // #11213, #11233: a webhook can't pass for a person, nor for a bot
+    test("a webhook's message is marked as a webhook's, a bot's as a bot's, a person's not at all", () => {
+        expect(mark({ kind: "webhook" })).toEqual({
+            botBadge: "ui.memberRow.webhook",
+            botBadgeIcon: "webhook",
+        });
+        expect(mark({ kind: "bot", finalised: true })).toEqual({ botBadge: "bots.badge" });
+        expect(mark(undefined)).toEqual({});
     });
 });

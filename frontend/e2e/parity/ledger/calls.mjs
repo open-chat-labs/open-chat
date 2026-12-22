@@ -32,7 +32,10 @@ export const rows = [
             untested:
                 "built: web/features/call/CallView.svelte (Demote on a speaker's tile, logic/video/callPeople.ts canDemote)",
         },
-        mobile: { missing: "#11214" },
+        mobile: {
+            untested:
+                "built: native/features/call/CallScreen.svelte (Demote on a speaker's tile, logic/video/callPeople.ts canDemote)",
+        },
     },
     {
         id: "call-participants",
@@ -71,8 +74,8 @@ export const rows = [
         capability:
             "A call's message has the message menu: reply, react, open its thread, pin, and delete it once the call has ended",
         legacy: [
-            "components/home/ChatMessage.svelte:806",
-            "components_mobile/home/ChatMessage.svelte:569",
+            "components/home/ChatMessage.svelte:804",
+            "components_mobile/home/ChatMessage.svelte:567",
         ],
         desktop: {
             difference: "a call shows as a pill with no menu",

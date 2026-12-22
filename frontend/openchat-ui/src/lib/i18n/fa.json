@@ -2417,6 +2417,7 @@
     "pollMessage": {
       "anonymous": "ناشناس",
       "canChangeVote": "امکان تغییر رأی",
+      "cannotChangeVote": "رأی قابل تغییر نیست",
       "footClosed": "{count, plural, one {# رأی} other {# رأی}} · بسته",
       "footHidden": "برای دیدن نتایج رأی دهید · {hasEnd, select, yes {پایان تا {endsIn} دیگر} other {باز}}",
       "footVoted": "{count, plural, one {# رأی} other {# رأی}} · {hasEnd, select, yes {پایان تا {endsIn} دیگر} other {باز}}",

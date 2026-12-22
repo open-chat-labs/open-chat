@@ -179,6 +179,9 @@
     cropImage?: (file: File, kind: 'avatar' | 'cover') => Promise<File | null>;
     /** The Rules page while `value.rules` is null: the host's loading or failed state. */
     rulesPending?: Snippet;
+    /** Draws the description on the About page, and rules that can only be read (the host's formatted text). Without
+     *  it they are plain text. Text being edited is always as typed. */
+    formatted?: Snippet<[string]>;
   }
 
   let {
@@ -215,6 +218,7 @@
     languages,
     cropImage,
     rulesPending,
+    formatted,
   }: Props = $props();
   const t = useT();
 
@@ -716,7 +720,7 @@
 
     <div class="body" onscroll={() => permMenu && (permMenu = null)}>
       <!-- a read-only Permissions page keeps its General / Messages / Threads tabs: its own controls are left out instead -->
-      <div class="body-inner" inert={statusOnly && tabIdx !== 3 ? true : undefined}>
+      <div class="body-inner" inert={statusOnly && tabIdx !== 3 && !(tabIdx === 2 && formatted) ? true : undefined}>
         {#if tabIdx === 0 && !viewOnly}
           <div class="group-page">
             <div class="cover" style:height={isCommunity ? '150px' : '112px'} style:background={coverShown ? `${cssUrl(coverShown)} center/cover no-repeat` : `var(--cover-${COVERS[coverKey] ? coverKey : 'plum'})`}>
@@ -943,7 +947,7 @@
               </div>
               {#if aboutFailed}<span class="about-error" role="alert">{t('ui.groupSettingsDialog.aboutFailed')}</span>{/if}
               {#if about.trim()}
-                <p class="about-text">{about}</p>
+                {#if formatted}<div class="about-text formatted">{@render formatted(about)}</div>{:else}<p class="about-text">{about}</p>{/if}
               {/if}
               <div class="list-block stretch">
                 {@render sectionLabel(t('ui.groupSettingsDialog.howItWorks', { noun }))}
@@ -1029,6 +1033,9 @@
                       >
                     {/if}
                   </div>
+                  {#if statusOnly && formatted}
+                    <div class="rules-text">{@render formatted(rulesText)}</div>
+                  {:else}
                   <div class="cell">
                     <TextArea
                       value={rulesText}
@@ -1041,6 +1048,7 @@
                       errorText={t('ui.groupSettingsDialog.rulesError')}
                     />
                   </div>
+                  {/if}
                   {#if rulesChanged && !statusOnly}
                     <!-- new rules, or a real change (not a typo fix), can ask everyone to accept them -->
                     <div class="cell">
@@ -1973,6 +1981,21 @@
     text-align: center;
     text-wrap: pretty;
     white-space: pre-line;
+  }
+
+  /* the formatted text makes its own line breaks */
+  .about-text.formatted {
+    align-self: stretch;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .rules-text {
+    min-width: 0;
+    font: var(--weight-regular) var(--text-base) / 1.6 var(--font-sans);
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
   }
 
   .gates-page {

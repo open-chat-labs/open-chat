@@ -5,6 +5,8 @@
 const BUILDER = "a poll made in the builder reaches the group with its question, answers and rules";
 const VOTE = "a vote reaches the poll's author, and so does changing it";
 const RULES = "the builder holds a poll back until it has a question and two different answers";
+const FINAL =
+    "a poll says a vote is final and its results wait for its end, before and after a vote";
 const NATIVE_BUILDER = "native/features/builders/PollBuilder.svelte";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
@@ -85,9 +87,9 @@ export const rows = [
         capability: "Vote on someone's poll; the vote shows at once and reaches the others",
         legacy: [
             "components/home/PollContent.svelte:31",
-            "components/home/ChatMessage.svelte:355",
+            "components/home/ChatMessage.svelte:353",
             "components_mobile/home/PollContent.svelte:57",
-            "components_mobile/home/ChatMessage.svelte:323",
+            "components_mobile/home/ChatMessage.svelte:321",
         ],
         ...both(VOTE),
     },
@@ -160,7 +162,10 @@ export const rows = [
             "components_mobile/home/PollBuilder.svelte:219",
             "components_mobile/home/DurationSelector.svelte:30",
         ],
-        ...both({ missing: "#11249" }),
+        ...both({
+            difference: "a poll runs for one of six lengths, from 1 hour to 1 month",
+            decided: "Julian 2026-12-22",
+        }),
     },
     {
         id: "poll-vote-final-note",
@@ -170,7 +175,7 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11249" },
+        mobile: FINAL,
     },
     {
         id: "poll-results-hidden-note",
@@ -181,6 +186,6 @@ export const rows = [
             "components_mobile/home/PollContent.svelte:98",
             "components_mobile/home/PollContent.svelte:185",
         ],
-        ...both({ missing: "#11249" }),
+        ...both(FINAL),
     },
 ];

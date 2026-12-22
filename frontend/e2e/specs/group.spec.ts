@@ -7,6 +7,7 @@ import {
     groupMemberRow,
     groupOfTwo,
     openGroupDetails,
+    setGroupDescription,
     setGroupRules,
 } from "../fixtures/groups";
 import { followLink, openGroup } from "../fixtures/routes";
@@ -318,6 +319,28 @@ test("someone who leaves a group is gone from it, and from its members", async (
     await b.page.goto("/");
     await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toBeVisible();
     await expect(chatRow(b, name)).toHaveCount(0);
+});
+
+// #11206 invariant 2
+test("someone removed from the group they have open is taken out of it", async ({ pair }) => {
+    const { a, b, idB } = pair;
+    const groupId = await groupOfTwo(a, b, idB, unique("removing"));
+    await expect(b.page).toHaveURL(new RegExp(groupId));
+    // B's app has to have synced the group first (#11308), as it has once A's message is confirmed there
+    const text = unique("before the removal");
+    await openGroup(a, groupId);
+    await sendText(a, text);
+    await expectConfirmed(b, text);
+
+    const outcome = await a.page.evaluate(
+        ({ groupId, userId }) =>
+            window.__ocTest!.client.removeMember({ kind: "group_chat", groupId }, userId),
+        { groupId, userId: idB },
+    );
+    expect(outcome.kind).toBe("success");
+
+    await expect(b.page).not.toHaveURL(new RegExp(groupId), { timeout: 60_000 });
+    await expect(b.page.getByRole("textbox", { name: /message/i })).toHaveCount(0);
 });
 
 // #11223 invariant 1: a member's row opens their profile card
@@ -663,5 +686,34 @@ test(
         failing = false;
         await retry.click();
         await expect(page.getByRole("textbox", { name: "Rules" })).toHaveValue("Be kind.");
+    },
+);
+
+// #11235 invariant 1: links in a description and in rules someone can only read are links to follow
+test(
+    "a member can follow links in the group's description and rules",
+    { tag: "@desktop-only" },
+    async ({ pair }) => {
+        const { a: owner, b: member, idB } = pair;
+        const groupId = await groupOfTwo(owner, member, idB, unique("linked details"));
+        await setGroupDescription(owner, groupId, "Read [our guide](https://example.com/guide).");
+        await setGroupRules(owner, groupId, "Keep to https://example.com/rules");
+
+        const dialog = member.page.getByRole("dialog");
+        const guide = dialog.getByRole("link", { name: "our guide" });
+        // a page just loaded can open on what it had cached, from before the changes
+        await expect(async () => {
+            await openGroup(member, groupId);
+            await openGroupDetails(member);
+            await expect(guide).toHaveAttribute("href", "https://example.com/guide", {
+                timeout: 5_000,
+            });
+            await dialog.getByRole("button", { name: /^1 rule\b/ }).click({ timeout: 5_000 });
+        }).toPass({ timeout: 60_000 });
+
+        // the page takes no other input, but its link does
+        const rules = dialog.getByRole("link", { name: "https://example.com/rules" });
+        await expect(rules).toHaveAttribute("href", /^https:\/\/example\.com\/rules/);
+        await rules.click({ trial: true });
     },
 );

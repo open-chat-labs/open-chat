@@ -254,7 +254,7 @@ export const rows = [
         id: "community-channel-leave",
         capability: "Leave a channel, staying in its community",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:636",
+            "components/home/CurrentChatMenu.svelte:629",
             "components_mobile/home/groupdetails/GroupDetails.svelte:426",
         ],
         ...both(NOT_YET),
@@ -405,8 +405,11 @@ export const rows = [
             "components/home/nav/LeftNavItem.svelte:50",
             "components_mobile/home/communities/SelectedCommunityHeader.svelte:55",
         ],
-        desktop: { missing: "#11235" },
-        mobile: { missing: "#11215" },
+        desktop: {
+            untested:
+                "built: openchat-ui ChatListHeader and NavRail (verified; web/features/rail/rail.adapter.ts)",
+        },
+        mobile: { untested: "built: native/features/communities/CommunityHome.svelte" },
     },
     {
         id: "explore-verified",
@@ -416,7 +419,9 @@ export const rows = [
             "components_mobile/home/communities/explore/CommunityMatch.svelte:34",
         ],
         desktop: { untested: "built: web/features/explore/explore.adapter.ts (verified)" },
-        mobile: { missing: "#11215" },
+        mobile: {
+            untested: "built: native/features/explore/explore.adapter.ts (verified)",
+        },
     },
     {
         id: "community-channel-private-owner",
@@ -426,8 +431,9 @@ export const rows = [
             "components/home/communities/details/ChannelCard.svelte:36",
             "components_mobile/home/communities/ChannelCard.svelte:35",
         ],
-        desktop: { missing: "#11235" },
-        mobile: { missing: "#11215" },
+        desktop:
+            "a community's owner sees a private channel they aren't in and can delete it, and a member doesn't see it",
+        mobile: "a community's owner sees a private channel they aren't in and can delete it, and a member doesn't see it",
     },
     {
         id: "community-create-first",
@@ -436,7 +442,7 @@ export const rows = [
         desktop: {
             untested: "built: web/features/explore/ExploreScreen.svelte (Create, from Explore)",
         },
-        mobile: { missing: "#11215" },
+        mobile: "someone in no community can create one from Explore",
     },
     {
         id: "community-channel-browse-details",
@@ -617,10 +623,13 @@ export const rows = [
         id: "community-display-name-shown",
         capability: "The name you go by in a community shows on your messages there",
         legacy: [
-            "components/home/ChatMessage.svelte:421",
+            "components/home/ChatMessage.svelte:419",
             "components_mobile/home/message/MessageBubble.svelte:118",
         ],
-        desktop: { missing: "#11230" },
+        desktop: {
+            untested:
+                "built: logic/conversation/messageRow.ts communityMemberName, web/features/conversation/MessageArea.svelte",
+        },
         mobile: { missing: "#11246" },
     },
     {
@@ -685,7 +694,7 @@ export const rows = [
             "components_mobile/home/ExternalContent.svelte:121",
         ],
         desktop: { missing: "#11236" },
-        mobile: { missing: "#11248" },
+        mobile: "a channel with external content shows that page in place of its messages",
     },
     {
         id: "community-channel-members-toggle",

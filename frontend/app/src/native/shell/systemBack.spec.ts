@@ -42,7 +42,7 @@ describe("Android's system back", () => {
     // for its event: a settings page pushed without a URL went back to the URL before it (Chats)
     test("listens for Tauri's back button, so the WebView doesn't go back by itself", async () => {
         const handler = vi.fn();
-        await listenForSystemBack(handler);
+        await listenForSystemBack("android", handler);
         expect(registered.tauri).toHaveLength(1);
         registered.tauri[0]();
         expect(handler).toHaveBeenCalledTimes(1);
@@ -50,24 +50,38 @@ describe("Android's system back", () => {
 
     test("and for MainActivity's, whichever of the two takes the press", async () => {
         const handler = vi.fn();
-        await listenForSystemBack(handler);
+        await listenForSystemBack("android", handler);
         expect(registered.oc).toHaveLength(1);
         registered.oc[0]();
         expect(handler).toHaveBeenCalledTimes(1);
     });
 
     test("stops listening to both", async () => {
-        const stop = await listenForSystemBack(vi.fn());
+        const stop = await listenForSystemBack("android", vi.fn());
         stop();
         await Promise.resolve();
         expect(registered.unregistered.sort()).toEqual(["oc", "tauri"]);
+    });
+
+    // #11202 invariant 1: the iOS app's shell has no back button command, so asking it failed and
+    // logged an error on every launch
+    test("the iOS app asks the shell for no listener, and neither does a browser", async () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
+        const stopIos = await listenForSystemBack("ios", vi.fn());
+        const stopBrowser = await listenForSystemBack(undefined, vi.fn());
+        expect(registered.tauri).toHaveLength(0);
+        expect(registered.oc).toHaveLength(0);
+        stopIos();
+        stopBrowser();
+        expect(error).not.toHaveBeenCalled();
+        error.mockRestore();
     });
 
     test("still listens to one when the other can't be listened to", async () => {
         registered.ocFails = true;
         const error = vi.spyOn(console, "error").mockImplementation(() => {});
         const handler = vi.fn();
-        const stop = await listenForSystemBack(handler);
+        const stop = await listenForSystemBack("android", handler);
         registered.tauri[0]();
         expect(handler).toHaveBeenCalledTimes(1);
         stop();

@@ -12,6 +12,7 @@
     import {
         allUsersStore,
         conversionLedgers,
+        cryptoLookup,
         exchangeRatesLookupStore,
         formatTokens,
         pinNumberRequiredStore,
@@ -24,6 +25,7 @@
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
     import { TIP_INCREMENTS, TipForm, tipNote } from "@src/logic/tip/tipForm.svelte";
+    import { payableLedgers, startUnlessDisabled } from "@src/logic/wallet/disabledTokens";
     import { walletCatalogue } from "@src/logic/wallet/walletCatalogue.svelte";
     import { panelSettings } from "@src/logic/wallet/walletTokens";
     import { pinNumberErrorMessageStore } from "@src/stores/pinNumber";
@@ -64,10 +66,15 @@
     // the tip it was opened for, while it plays its way out; a new one starts afresh
     let last: TipRequest | undefined = untrack(() => tip);
     const shown = $derived.by(() => (tip === undefined ? last : (last = tip)));
+    // read once, as the tip opens: a balance that changes later doesn't start the tip again
+    const startFor = (ledger: string) =>
+        untrack(() =>
+            startUnlessDisabled(ledger, $cryptoLookup, payableLedgers($walletTokensSorted)),
+        );
     const form = $derived(
         shown === undefined
             ? undefined
-            : new TipForm(client, shown.ledger, {
+            : new TipForm(client, startFor(shown.ledger), {
                   onRefreshFailed: (failure) => toastStore.showFailureToast(failure),
               }),
     );
@@ -95,9 +102,7 @@
             { currency: $walletCurrency, veiled: false, locale: $locale ?? "en" },
         ),
     );
-    const held = $derived(
-        new Set($walletTokensSorted.filter((t) => t.balance > 0n).map((t) => t.ledger)),
-    );
+    const held = $derived(payableLedgers($walletTokensSorted));
     const face = $derived(tokenFace(figures, form?.ledger));
     const symbol = $derived(form?.tokenState.symbol ?? "");
 

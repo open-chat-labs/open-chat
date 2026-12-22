@@ -315,7 +315,16 @@ export interface FileAttachment {
 /** Photos / videos staged in MessageComposer, shown as a thumbnail tray (up to 10). */
 export interface MediaAttachment {
   type: 'media';
-  items: { kind: 'image' | 'video'; src?: string; bg?: string; dur?: string }[];
+  /** `credit`: who a GIF is from, over its thumbnail (by hand, #11211). */
+  items: { kind: 'image' | 'video'; src?: string; bg?: string; dur?: string; credit?: MediaCredit }[];
+}
+
+/** Whose content a GIF is, as the provider's logo (by hand, #11211). */
+export interface MediaCredit {
+  /** The logo, an image URL. */
+  src: string;
+  /** What the logo says ("Powered by …"). */
+  alt: string;
 }
 
 /** One photo, video or GIF in MediaViewer. `src` is an image URL (a video's poster), `bg` a CSS background in its
@@ -445,6 +454,8 @@ export interface ComposerGifs {
   /** The search found none: "No GIFs for …", with related terms to search for; with no terms, `items` are the
    *  trending GIFs shown under it. */
   notFound?: { query: string; terms: string[] };
+  /** Who the GIFs are from (by hand, #11211): the provider's logo under them, and the search field's placeholder. */
+  credit?: MediaCredit & { searchPlaceholder: string };
 }
 
 /** An emoji a host offers in EmojiPicker (its `source`): a character, or an image of the host's own (a custom emoji). */

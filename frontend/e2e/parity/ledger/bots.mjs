@@ -55,8 +55,8 @@ export const rows = [
         id: "bot-profile-from-message",
         capability: "Open a bot's profile, with its commands, from its name on a message",
         legacy: [
-            "components/home/ChatMessage.svelte:502",
-            "components_mobile/home/ChatMessage.svelte:304",
+            "components/home/ChatMessage.svelte:500",
+            "components_mobile/home/ChatMessage.svelte:302",
         ],
         ...both(PROFILE),
     },
@@ -116,7 +116,7 @@ export const rows = [
         capability: "Remove a bot from a group or community",
         legacy: [
             "components/bots/BotMember.svelte:57",
-            "components/home/CurrentChatMenu.svelte:748",
+            "components/home/CurrentChatMenu.svelte:741",
             "components_mobile/bots/BotDetailsPage.svelte:235",
         ],
         desktop: NOT_YET,
@@ -185,8 +185,8 @@ export const rows = [
         id: "bot-command-context",
         capability: "A bot's reply says who used which command, with its arguments",
         legacy: [
-            "components/home/ChatMessage.svelte:560",
-            "components_mobile/home/ChatMessage.svelte:823",
+            "components/home/ChatMessage.svelte:558",
+            "components_mobile/home/ChatMessage.svelte:821",
         ],
         ...both({ missing: "#11013" }),
     },
@@ -194,7 +194,7 @@ export const rows = [
         id: "bot-badge",
         capability: "A bot's messages carry a bot badge",
         legacy: [
-            "components/home/ChatMessage.svelte:642",
+            "components/home/ChatMessage.svelte:640",
             "components_mobile/home/message/MessageBubble.svelte:260",
         ],
         desktop: {
@@ -253,7 +253,7 @@ export const rows = [
         legacy: [
             "components_mobile/home/communities/explore/Explore.svelte:275",
             "components_mobile/bots/BotBuilderModal.svelte:46",
-            "components/home/Home.svelte:820",
+            "components/home/Home.svelte:815",
         ],
         ...both({ missing: "#10984" }),
     },
@@ -261,7 +261,7 @@ export const rows = [
         id: "bot-update",
         capability: "Update your registered bot: reload its definition, change its endpoint",
         legacy: [
-            "components/home/Home.svelte:822",
+            "components/home/Home.svelte:817",
             "components_mobile/home/SlidingModals.svelte:629",
         ],
         ...both({ missing: "#10984" }),
@@ -270,7 +270,7 @@ export const rows = [
         id: "bot-unregister",
         capability: "Remove a bot you registered",
         legacy: [
-            "components/home/Home.svelte:824",
+            "components/home/Home.svelte:819",
             "components_mobile/home/SlidingModals.svelte:635",
         ],
         ...both({ missing: "#10984" }),
@@ -279,8 +279,8 @@ export const rows = [
         id: "bot-proposal",
         capability: "Propose publishing a bot, or removing one, from a governance chat",
         legacy: [
-            "components/home/proposal/MakeProposalModal.svelte:253",
-            "components_mobile/home/proposal/MakeProposalModal.svelte:252",
+            "components/home/proposal/MakeProposalModal.svelte:207",
+            "components_mobile/home/proposal/MakeProposalModal.svelte:234",
         ],
         ...both({ missing: "#10984" }),
     },
@@ -288,8 +288,8 @@ export const rows = [
         id: "webhook-register",
         capability: "Register a webhook in a group or channel, with a name and picture",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:603",
-            "components/home/Home.svelte:826",
+            "components/home/CurrentChatMenu.svelte:596",
+            "components/home/Home.svelte:821",
             "components_mobile/home/membership/BotsList.svelte:139",
             "components_mobile/home/SlidingModals.svelte:827",
         ],
@@ -483,7 +483,7 @@ export const rows = [
             "components/bots/install/BotProperties.svelte:48",
             "components_mobile/bots/BotDetailsPage.svelte:199",
         ],
-        desktop: { missing: "#11233" },
+        desktop: { untested: "built: web/features/group/BotDialogScreen.svelte (avatarUrl)" },
         mobile: { untested: "built: native/features/botsSettings/BotScreen.svelte (avatarUrl)" },
     },
     {
@@ -594,10 +594,11 @@ export const rows = [
         id: "webhook-badge",
         capability: "A webhook's messages carry a webhook mark",
         legacy: [
-            "components/home/ChatMessage.svelte:645",
+            "components/home/ChatMessage.svelte:643",
             "components_mobile/home/message/MessageBubble.svelte:262",
         ],
-        desktop: { missing: "#11233" },
-        mobile: { missing: "#11213" },
+        ...both(
+            "a message posted to a group's webhook reaches its members under the webhook's name",
+        ),
     },
 ];

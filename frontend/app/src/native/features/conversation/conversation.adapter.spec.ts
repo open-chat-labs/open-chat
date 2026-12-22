@@ -76,6 +76,17 @@ describe("the conversation header's menu", () => {
         );
     });
 
+    test("a proposals group's filters follow its details, previewing too (#11200)", () => {
+        const group = { ...dm, kind: "group" as const, actions: [], proposals: true };
+        expect(headerMenuItems(group, label)[2]).toMatchObject({ id: "proposal_filters" });
+        expect(headerMenuItems({ ...group, previewing: true }, label)[1]).toMatchObject({
+            id: "proposal_filters",
+        });
+        expect(
+            headerMenuItems({ ...group, proposals: false }, label).map((i) => i.id),
+        ).not.toContain("proposal_filters");
+    });
+
     test("a bot's DM can't be muted", () => {
         const items = headerMenuItems({ ...dm, isBot: true, actions: [] }, label);
         expect(items.map((i) => i.id)).toEqual(["search", "details", "favourite"]);

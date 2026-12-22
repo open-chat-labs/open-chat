@@ -48,8 +48,8 @@ export const rows = [
         id: "store-tip",
         capability: "In a store build no message offers Tip; tips received still show",
         legacy: [
-            "components/home/ChatMessage.svelte:486",
-            "components_mobile/home/ChatMessage.svelte:505",
+            "components/home/ChatMessage.svelte:484",
+            "components_mobile/home/ChatMessage.svelte:503",
         ],
         desktop: DESKTOP,
         mobile: NOT_YET,
@@ -83,19 +83,18 @@ export const rows = [
             "In a store build there's no Wallet tab and no way to the wallet, its Send, Receive or Swap",
         legacy: [
             "components_mobile/home/bottom_bar/BottomBar.svelte:75",
-            "components_mobile/home/bottom_bar/BottomBar.svelte:207",
+            "components_mobile/home/bottom_bar/BottomBar.svelte:203",
             "components_mobile/home/wallet/BalanceActions.svelte:101",
         ],
         desktop: DESKTOP,
         mobile: WALLET,
     },
     {
-        // native has no Make proposal in any build yet
         id: "store-proposals",
         capability: "In a store build a proposals group offers no Make proposal",
-        legacy: ["components_mobile/home/CurrentChatMenu.svelte:52"],
+        legacy: ["components_mobile/home/CurrentChatMenu.svelte:45"],
         desktop: DESKTOP,
-        mobile: NOT_YET,
+        mobile: { untested: "built: logic/proposal/makeProposalOffer.ts" },
     },
     {
         id: "store-diamond-buy",
@@ -174,7 +173,7 @@ export const rows = [
     {
         id: "store-restricted-notice",
         capability: "In a store build opening restricted content says Content not available",
-        legacy: ["components/home/Home.svelte:842", "components_mobile/home/Home.svelte:514"],
+        legacy: ["components/home/Home.svelte:837", "components_mobile/home/Home.svelte:509"],
         desktop: DESKTOP,
         mobile: { untested: "#10846: the shell shows it for the client's restrictedContent" },
     },
