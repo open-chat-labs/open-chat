@@ -915,6 +915,28 @@ export function threadFields(
 }
 
 /**
+ * The kinds the library leaves to the screen: the moderation channel's report cards, a bot's price
+ * chart and its game (L6c, #10806, #11014, #11201).
+ */
+type ScreenDrawnKind = Extract<
+    MessageContent["kind"],
+    | "moderation_report_content"
+    | "reported_message_content"
+    | "price_chart_content"
+    | "mini_app_content"
+>;
+
+/** MessageGroup's `customContent`, with what draws every one of those kinds. */
+export function screenDrawn<T>(draw: T): Record<ScreenDrawnKind, T> {
+    return {
+        moderation_report_content: draw,
+        reported_message_content: draw,
+        price_chart_content: draw,
+        mini_app_content: draw,
+    };
+}
+
+/**
  * A message of a kind with its own bubble (media, voice, file); undefined for one shown as text.
  * Every kind the reader can send shows its status's tick (a failed upload, media, voice or file,
  * shows its failure instead, with Retry: `retryFor`), and an uploaded kind whether its caption was
@@ -984,9 +1006,8 @@ function kindMessage(
         case "reported_message_content":
         case "price_chart_content":
         case "mini_app_content":
-            // the moderation channel's report cards, a bot's price chart and its game, which the
-            // screen draws itself (MessageGroup's `customContent`; the web's, L6c and #10806);
-            // where it doesn't (native), its words in a text bubble, as before
+            // drawn by the screen itself (`screenDrawn`), or where it doesn't, its words in a text
+            // bubble
             return {
                 ...kindBase,
                 kind: "custom",
