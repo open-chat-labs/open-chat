@@ -26,8 +26,6 @@
         activeVideoCall,
         callPip,
         microphone,
-        ringForRemoteCall,
-        stopRingingForRemoteCall,
     } from "@src/stores/video";
     import { now500 } from "@src/stores/time";
     import { toastCallEndings, toastStartCall as report } from "@src/utils/callToast";
@@ -80,9 +78,6 @@
             subscribe("startVideoCall", (request) => void start(request)),
             subscribe("hangup", () => session.hangup()),
             subscribe("askToSpeak", () => session.askToSpeak()),
-            // a call started elsewhere rings here (in a browser; the apps ring themselves)
-            subscribe("remoteVideoCallStarted", (ev) => ringForRemoteCall(ev)),
-            subscribe("remoteVideoCallEnded", stopRingingForRemoteCall),
         ];
         return () => unsubs.forEach((u) => u());
     });

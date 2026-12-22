@@ -470,8 +470,8 @@ export const rows = [
         id: "msg-cashtag",
         capability: "A cashtag ($CHAT) in a message opens the token's price card",
         legacy: [
-            "components/home/Home.svelte:279",
-            "components_mobile/home/Home.svelte:178",
+            "components/home/Home.svelte:280",
+            "components_mobile/home/Home.svelte:179",
             "components_mobile/home/TokenPriceCard.svelte:69",
         ],
         desktop: {

@@ -253,7 +253,7 @@ export const rows = [
         legacy: [
             "components_mobile/home/communities/explore/Explore.svelte:275",
             "components_mobile/bots/BotBuilderModal.svelte:46",
-            "components/home/Home.svelte:820",
+            "components/home/Home.svelte:815",
         ],
         ...both({ missing: "#10984" }),
     },
@@ -261,7 +261,7 @@ export const rows = [
         id: "bot-update",
         capability: "Update your registered bot: reload its definition, change its endpoint",
         legacy: [
-            "components/home/Home.svelte:822",
+            "components/home/Home.svelte:817",
             "components_mobile/home/SlidingModals.svelte:629",
         ],
         ...both({ missing: "#10984" }),
@@ -270,7 +270,7 @@ export const rows = [
         id: "bot-unregister",
         capability: "Remove a bot you registered",
         legacy: [
-            "components/home/Home.svelte:824",
+            "components/home/Home.svelte:819",
             "components_mobile/home/SlidingModals.svelte:635",
         ],
         ...both({ missing: "#10984" }),
@@ -289,7 +289,7 @@ export const rows = [
         capability: "Register a webhook in a group or channel, with a name and picture",
         legacy: [
             "components/home/CurrentChatMenu.svelte:596",
-            "components/home/Home.svelte:826",
+            "components/home/Home.svelte:821",
             "components_mobile/home/membership/BotsList.svelte:139",
             "components_mobile/home/SlidingModals.svelte:827",
         ],
