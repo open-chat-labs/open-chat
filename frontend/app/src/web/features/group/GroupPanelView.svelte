@@ -60,6 +60,7 @@
         type MemberActionOutcome,
     } from "@src/logic/members/memberManagement.svelte";
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
+    import { UnexpiredPins } from "@src/logic/pinned/unexpiredPins.svelte";
     import { typedMentions } from "@src/logic/conversation/typedMentions";
     import { textAsMarkdown } from "@src/logic/conversation/messageHandlers";
     import Markdown from "@src/core/Markdown.svelte";
@@ -327,9 +328,8 @@
             void pinned.sync();
         }
     });
-    const pinnedEvents = $derived(
-        pinned.messages.kind === "success" ? pinned.messages.data.flat() : [],
-    );
+    const unexpiredPins = new UnexpiredPins(pinned);
+    const pinnedEvents = $derived(unexpiredPins.days.flat());
     // a text pin's markdown, as the conversation renders it (mentions, links), by message id; none
     // for a lone emoji or another kind, which show the panel's plain text
     const pinMarkdown = $derived(
