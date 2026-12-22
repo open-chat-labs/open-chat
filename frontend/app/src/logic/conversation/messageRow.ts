@@ -11,7 +11,6 @@ import {
     customEmojis,
     formatClock,
     formatFileSize,
-    formatTimeRemaining,
     formatTokens,
     getConvertedBalances,
     i18nKey,
@@ -1499,21 +1498,6 @@ export function sendingSwap(content: P2PSwapContentInitial, now: number): P2PSwa
 export function proposalVoting(deadline: number, now: number): { open: boolean; left: string } {
     const ms = deadline - now;
     return ms > 0 ? { open: true, left: timeLeft(ms) } : { open: false, left: "" };
-}
-
-/**
- * How long a proposal's voting has left, to the second, as the old cards count it down
- * ("Voting period remaining: 02:11:45:09": days, hours, minutes, seconds), or that it's over. For a
- * screen that reads it as time passes (MessageHandlers' `proposalCountdown`).
- */
-export function proposalCountdown(
-    deadline: number,
-    now: number,
-    ctx: Pick<ConversationContext, "text">,
-): string {
-    return deadline > now
-        ? `${ctx.text(i18nKey("proposal.votingPeriodRemaining"))}: ${formatTimeRemaining(now, deadline)}`
-        : ctx.text(i18nKey("proposal.votingPeriodEnded"));
 }
 
 /** How often a proposals chat's rows' context is made again, for its cards' deadlines. */

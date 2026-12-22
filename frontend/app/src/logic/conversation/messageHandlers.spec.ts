@@ -365,18 +365,3 @@ describe("a caption's markdown", () => {
         expect(captionMarkdown({ kind: "image_content" } as MessageContent)).toBeUndefined();
     });
 });
-
-describe("a proposal's countdown", () => {
-    test("is read again each time the card reads it, as the time passes (#11230 invariant 14)", () => {
-        let left = "02";
-        const shown = withHandlers(
-            row({ kind: "proposal", time: "", when: "3d" } as GroupMessage),
-            msg({ kind: "proposal_content" } as ProposalContent),
-            handlers({ proposalCountdown: () => left }),
-            new Map(),
-        ) as { when: string };
-        expect(shown.when).toBe("02");
-        left = "01";
-        expect(shown.when).toBe("01");
-    });
-});

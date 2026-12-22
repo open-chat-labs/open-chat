@@ -270,7 +270,6 @@
         mediaHeld,
         messageStatus,
         platformRemovalText,
-        proposalCountdown,
         queuedMessage,
         senderColor,
         showsSenderName,
@@ -1892,8 +1891,6 @@
             openProposal: (content) => window.open(proposalPage(client, content), "_blank", "noopener"),
             proposalSummary: (content) => (proposalSummary = content),
             expandProposal: (m) => client.toggleProposalFilterMessageExpansion(m.messageId, true),
-            proposalCountdown: (content) =>
-                proposalCountdown(content.proposal.deadline, $now500, ctx),
             // a result card's Play: today's puzzle of its game (?chit=puzzle:<gameId>)
             playPuzzle: (gameId) => openLinked({ kind: "puzzle", gameId }),
             download,

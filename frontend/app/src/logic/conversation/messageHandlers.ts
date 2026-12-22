@@ -53,11 +53,6 @@ export type MessageHandlers = {
     proposalSummary?: (content: ProposalContent) => void;
     /** A collapsed proposal pressed: open it. */
     expandProposal?: (msg: Message) => void;
-    /**
-     * How long a proposal's voting has left (`proposalCountdown`), read as the card renders, so it
-     * ticks without redoing the row. None leaves the row's own words, which move on by the minute.
-     */
-    proposalCountdown?: (content: ProposalContent) => string;
     /** A daily puzzle result card's Play: today's puzzle of its game. None leaves the card without it. */
     playPuzzle?: (gameId: string) => void;
 };
@@ -136,8 +131,7 @@ export function withHandlers(
             const open = handlers.openProposal;
             const summary = handlers.proposalSummary;
             const expand = handlers.expandProposal;
-            const countdown = handlers.proposalCountdown;
-            const message = {
+            return {
                 ...row.message,
                 ...(vote === undefined
                     ? { canVote: false }
@@ -149,13 +143,6 @@ export function withHandlers(
                 ...(summary === undefined ? {} : { onSummary: () => summary(content) }),
                 ...(expand === undefined ? {} : { onExpand: () => expand(msg) }),
             } as GroupMessage;
-            return countdown === undefined
-                ? message
-                : withFields(message, {
-                      get when() {
-                          return countdown(content);
-                      },
-                  });
         }
         case "audio_content": {
             const voice = handlers.voice;

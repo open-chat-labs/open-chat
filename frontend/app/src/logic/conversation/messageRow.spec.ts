@@ -29,7 +29,6 @@ import {
     messageRow,
     messageStatus,
     platformRemovalText,
-    proposalCountdown,
     proposalVoting,
     queuedMessage,
     reactionChips,
@@ -1925,12 +1924,5 @@ describe("what a message shows of others' messages and names (#11230)", () => {
         expect(platformRemovalText(deleted("bob"), url, said)).toBeUndefined();
         const undeleting = { ...said, undeleting: () => true };
         expect(platformRemovalText(deleted(OPENCHAT_BOT_USER_ID), url, undeleting)).toBeUndefined();
-    });
-
-    test("invariant 14: a proposal's countdown goes down to the second, then says voting is over", () => {
-        const left = 2 * 86_400_000 + 3 * 3_600_000 + 4 * 60_000 + 5_000;
-        expect(proposalCountdown(left, 0, ctx)).toContain("02:03:04:05");
-        expect(proposalCountdown(left, 1_000, ctx)).toContain("02:03:04:04");
-        expect(proposalCountdown(left, left, ctx)).toBe("proposal.votingPeriodEnded");
     });
 });
