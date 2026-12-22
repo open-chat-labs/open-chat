@@ -105,43 +105,16 @@ export function withoutLinks(text: string): string {
     return text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
 }
 
-/** A piece of a step's words, a link where it has an `href`. */
-export type LabelPart = { text: string; href?: string };
-
-/**
- * A progress step's words in pieces, a transfer's a link to its transaction. Only a link to one of
- * `urls` (the escrow's transactions) is one: the words hold people's display names, which could be
- * written as a link to anywhere.
- */
-export function linkedParts(text: string, urls: ReadonlySet<string>): LabelPart[] {
-    const parts: LabelPart[] = [];
-    let from = 0;
-    for (const match of text.matchAll(/\[([^\]]*)\]\(([^)]*)\)/g)) {
-        if (match.index > from) parts.push({ text: text.slice(from, match.index) });
-        const [all, words, url] = match;
-        parts.push(urls.has(url) ? { text: words, href: url } : { text: words });
-        from = match.index + all.length;
-    }
-    if (from < text.length) parts.push({ text: text.slice(from) });
-    return parts;
-}
-
 /** A swap offer's details, ready to show: what it swaps, and its progress step by step. */
 export type SwapOfferDetails = {
     title: string;
-    steps: {
-        label: string;
-        /** The label with its transfers linked (given `transactionUrl`). */
-        labelParts?: LabelPart[];
-        state: "done" | "active" | "todo" | "failed";
-    }[];
+    steps: { label: string; state: "done" | "active" | "todo" | "failed" }[];
 };
 
 /**
  * A swap offer's details (who took it, its escrow transfers), as the old trees' P2PSwapProgress,
- * in the app's language (`text`), its words without the links they have there; with
- * `transactionUrl`, also in pieces with each transfer linked to its transaction on its own token's
- * ledger (`labelParts`). Its tokens are the registry's, not the message's own.
+ * in the app's language (`text`), its words without the links they have there. Its tokens are the
+ * registry's, not the message's own.
  */
 export function swapOfferDetails(
     sender: string,
@@ -150,22 +123,12 @@ export function swapOfferDetails(
         registry: Parameters<typeof swapTokens>[1];
         userName: (userId: string) => string;
         text: (key: string, values?: Record<string, string>) => string;
-        transactionUrl?: (transaction: TransactionId, ledger: string) => string | undefined;
     },
 ): SwapOfferDetails {
     const progress = swapProgress(content);
     const tokens = swapTokens(content, ctx.registry);
     const leg0 = swapLeg(tokens.token0, content.token0Amount, ctx.text("unknown"));
     const leg1 = swapLeg(tokens.token1, content.token1Amount, ctx.text("unknown"));
-    const url = (transaction: TransactionId | undefined, ledger: string): string =>
-        transaction === undefined ? "" : (ctx.transactionUrl?.(transaction, ledger) ?? "");
-    const links = {
-        token0TxnIn: url(content.token0TxnIn, content.token0.ledger),
-        token0TxnOut: url(progress.token0TxnOut, content.token0.ledger),
-        token1TxnIn: url(progress.token1TxnIn, content.token1.ledger),
-        token1TxnOut: url(progress.token1TxnOut, content.token1.ledger),
-    };
-    const urls = new Set(Object.values(links).filter((u) => u !== ""));
     const values = {
         token0: leg0.symbol,
         token1: leg1.symbol,
@@ -173,16 +136,17 @@ export function swapOfferDetails(
         amount1: leg1.amount,
         user0: ctx.userName(sender),
         user1: progress.takenBy === undefined ? "" : ctx.userName(progress.takenBy),
-        ...links,
+        // the links' targets, dropped with the links
+        token0TxnIn: "",
+        token0TxnOut: "",
+        token1TxnIn: "",
+        token1TxnOut: "",
     };
     return {
         title: ctx.text("p2pSwap.swapTokenTo", values),
-        steps: swapTimeline(progress).map((s) => {
-            const words = ctx.text(s.label, values);
-            const step = { ...s, label: withoutLinks(words) };
-            return ctx.transactionUrl === undefined
-                ? step
-                : { ...step, labelParts: linkedParts(words, urls) };
-        }),
+        steps: swapTimeline(progress).map((s) => ({
+            ...s,
+            label: withoutLinks(ctx.text(s.label, values)),
+        })),
     };
 }

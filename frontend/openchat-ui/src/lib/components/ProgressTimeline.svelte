@@ -1,6 +1,5 @@
 <!-- Multi-step progress for on-chain flows: every step always visible (no collapsing). A done step can show how long it
      took (meta, e.g. "0:04"), the active one reads "now" and shows its hint, a failed one shows its error.
-     `parts` is a step's label in pieces, some of them links (a transfer to its transaction).
      showBar (default true) puts a "Step 2 of 5" bar above the list, with `elapsed` on its right; `funds` is one line saying
      where the user's money is right now. density "compact" tightens rows.
      The older grouped `phases` input is flattened into steps (a phase's sub becomes its steps' hint, its error the failed
@@ -8,17 +7,9 @@
 <script lang="ts" module>
   export type TimelineState = 'done' | 'active' | 'todo' | 'failed';
 
-  /** A piece of a step's label: literal text, a link (opened in a new tab) where it has an `href`. */
-  export interface TimelineLabelPart {
-    text: string;
-    href?: string;
-  }
-
   /** label, hint and error: resource keys (or literal text). */
   export interface TimelineStep {
     label: string;
-    /** The label in pieces, some of them links, drawn in `label`'s place. */
-    labelParts?: TimelineLabelPart[];
     state: TimelineState;
     /** Shown under the step while it's active (and under a failed one without an error). */
     hint?: string;
@@ -125,10 +116,7 @@
         </div>
         <div class="body">
           <div class="head">
-            <span class="label"
-              >{#if s.labelParts}{#each s.labelParts as part}{#if part.href}<a href={part.href} target="_blank" rel="noopener noreferrer">{part.text}</a
-                    >{:else}{part.text}{/if}{/each}{:else}{t(s.label)}{/if}</span
-            >
+            <span class="label">{t(s.label)}</span>
             <span class="meta">{s.state === 'done' ? t(s.meta ?? '') : s.state === 'active' ? t('ui.progressTimeline.now') : ''}</span>
           </div>
           {#if note}<span class="note">{t(note)}</span>{/if}
@@ -338,15 +326,6 @@
 
     .todo & {
       color: var(--ink-4);
-    }
-
-    a {
-      color: var(--accent-bright);
-      text-decoration: underline;
-
-      &:focus-visible {
-        @include focus-ring;
-      }
     }
   }
 

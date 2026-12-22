@@ -60,37 +60,6 @@ test("a tip reaches the message's author, shown on the message and in their wall
     await expect.poll(() => icpBalance(b)).toBe(before + 10_000_000n);
 });
 
-// #11237
-test("the tip dialog shows where to deposit more, and Refresh goes back to the tip with the new balance @desktop-only", async ({
-    pair,
-}) => {
-    const { a, b, idB } = pair;
-    await fundIcp(a, 1);
-    const groupId = await groupOfTwo(a, b, idB, unique("topping up"));
-    const text = unique("tip me more");
-    await openGroup(b, groupId);
-    await sendText(b, text);
-    await openGroup(a, groupId);
-    await expectMessage(a, text);
-
-    await messageAction(a, text, "tip");
-    const dialog = a.page.getByRole("dialog", { name: "Tip" });
-    const amount = dialog.getByRole("textbox", { name: "Amount" });
-    const send = dialog.getByRole("button", { name: "Send" });
-    await amount.fill("0.1");
-    await expect(send).toBeVisible();
-    const before = await icpBalance(a);
-
-    await dialog.getByRole("button", { name: "Top up" }).click();
-    await expect(dialog).toContainText("Your ICP address");
-    await expect(send).toHaveCount(0);
-    await fundIcp(a, 1);
-    await dialog.getByRole("button", { name: "Refresh" }).click();
-    await expect(send).toBeVisible();
-    await expect(amount).toHaveValue(/^0\.10?$/);
-    expect(await icpBalance(a)).toBe(before + 100_000_000n);
-});
-
 test("a prize made in the builder can be claimed by the group's member", async ({ pair }) => {
     const { a, b, idB } = pair;
     await fundIcp(a, 2);
@@ -695,25 +664,9 @@ test("a swap offer says what accepting it takes, and its author can cancel it", 
     });
     await expect(accept).toContainText(/You need at least 10/);
     const confirm = accept.getByRole("button", { name: "Accept", exact: true });
-    if (b.tree === "mobile") {
-        await expect(confirm).toHaveCount(0);
-        // #11216 invariant 9: the balance, where to deposit, and Refresh, which still finds it short
-        await expect(accept).toContainText(/Balance\s*0(\.0+)? \w+/);
-        await expect(accept.getByRole("button", { name: "Copy address" })).toBeEnabled();
-        await expect(accept).toContainText(/Only send \w+/);
-        await accept.getByRole("button", { name: "Refresh", exact: true }).click();
-        await expect(accept).toContainText(/You need at least 10/);
-        await b.page.keyboard.press("Escape");
-    } else {
-        await expect(confirm).toHaveAttribute("aria-disabled", "true");
-        // #11237: where to deposit, and once it's there the offer can be accepted
-        await expect(accept).toContainText("Your CHAT address");
-        await fundChat(b, 20);
-        await accept.getByRole("button", { name: "Refresh" }).click();
-        await expect(accept).toContainText("includes 3 transaction fees");
-        await expect(confirm).not.toHaveAttribute("aria-disabled", "true");
-        await accept.getByRole("button", { name: "Cancel", exact: true }).click();
-    }
+    if (b.tree === "mobile") await expect(confirm).toHaveCount(0);
+    else await expect(confirm).toHaveAttribute("aria-disabled", "true");
+    await accept.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(accept).toBeHidden();
 
     // the card opens the offer's details: a's deposit is in escrow, waiting for a taker
@@ -803,12 +756,6 @@ test("a swap offer cancelled while it's being accepted says so, and one accepted
     await confirm.click();
     await expect(details).toContainText("Completed");
     await expect(details).toContainText(b.username!);
-    if (a.tree === "desktop") {
-        // #11237: b's transfer in, on the CHAT ledger
-        await expect(
-            details.getByRole("link", { name: /^Transfer of 1(\.00)? CHAT/ }).first(),
-        ).toHaveAttribute("href", /\/transactions\/\d+$/);
-    }
     // the CHAT asked for, two deposit fees and the approval's
     await expect.poll(() => chatBalance(b)).toBe(before - 100_000_000n - 300_000n);
 });

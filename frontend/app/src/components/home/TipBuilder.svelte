@@ -1,8 +1,10 @@
 <script lang="ts">
     import type { Message, MessageContext, OpenChat } from "@client";
     import { mobileWidth } from "@client";
-    import { getContext, untrack } from "svelte";
+    import { getContext, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
+    import { quadOut } from "svelte/easing";
+    import { Tween } from "svelte/motion";
     import { fade } from "svelte/transition";
     import { i18nKey } from "../../i18n/i18n";
     import { pinNumberErrorMessageStore } from "../../stores/pinNumber";
@@ -18,7 +20,6 @@
         TipForm,
         type TipIncrement,
     } from "@src/logic/tip/tipForm.svelte";
-    import { bounceMoneyMouth } from "@src/utils/moneyMouth";
     import AccountInfo from "./AccountInfo.svelte";
     import BalanceWithRefresh from "./BalanceWithRefresh.svelte";
     import CryptoSelector from "./CryptoSelector.svelte";
@@ -40,6 +41,11 @@
 
     let { ledger, msg, messageContext, recipient, onClose }: Props = $props();
 
+    const tweenOptions = {
+        duration: 800,
+        easing: quadOut,
+    };
+
     // The balance is refreshed by BalanceWithRefresh, which tells the form when it has been
     const form = new TipForm(
         client,
@@ -52,10 +58,27 @@
     let error: string | undefined = $state(undefined);
     let toppingUp = $state(false);
     let balanceWithRefresh: BalanceWithRefresh;
+    let dollar = $state<HTMLElement | undefined>();
+    const dollarTop = new Tween(-1000, tweenOptions);
+    const dollarOpacity = new Tween(0, tweenOptions);
+    const dollarScale = new Tween(0, tweenOptions);
     let showCustomTip = $state(false);
     let validAmount: boolean = $state(false);
     let approval: ExternalWalletApproval | undefined = $state();
     let approving = $state(false);
+
+    onMount(() => {
+        let d = document.getElementById("tip-dollar");
+        if (!d) {
+            d = document.createElement("div");
+            d.id = "tip-dollar";
+            d.className = "tip-dollar";
+            const t = document.createTextNode("🤑");
+            d.appendChild(t);
+            document.body.appendChild(d);
+        }
+        dollar = d;
+    });
 
     function amountLabel(n: TipIncrement): string {
         return `$${(n / 100).toFixed(2)}`;
@@ -82,9 +105,30 @@
         form.balanceChecked();
     }
 
+    function bounceMoneyMouthFrom(target: HTMLElement) {
+        if (!dollar) return;
+        const buttonRect = target.getBoundingClientRect();
+        const hDiff = buttonRect.height - dollar.clientHeight;
+        const wDiff = buttonRect.width - dollar.clientWidth;
+        const top = buttonRect.top + hDiff / 2;
+        const left = buttonRect.left + wDiff / 2;
+
+        Promise.all([
+            dollarTop.set(top, { duration: 0 }),
+            dollarOpacity.set(1, { duration: 0 }),
+            dollarScale.set(0, { duration: 0 }),
+        ]).then(() => {
+            dollarTop.target = top - 300;
+            dollarOpacity.target = 0;
+            dollarScale.target = 2;
+            dollarOpacity.set(0);
+        });
+        dollar.style.left = `${left}px`;
+    }
+
     function clickAmount(e: MouseEvent, increment: TipIncrement) {
         e.preventDefault();
-        bounceMoneyMouth(e.target as HTMLElement);
+        bounceMoneyMouthFrom(e.target as HTMLElement);
         form.add(increment);
     }
 
@@ -128,6 +172,17 @@
     }
 
     let valid = $derived(form.valid && error === undefined);
+
+    $effect(() => {
+        if (dollar) {
+            dollar.style.setProperty("top", `${dollarTop.current}px`);
+            dollar.style.setProperty("opacity", `${dollarOpacity.current}`);
+            dollar.style.setProperty(
+                "transform",
+                `scale(${dollarScale.current}) rotate(${dollarScale.current}turn)`,
+            );
+        }
+    });
 </script>
 
 <Overlay dismissible>
