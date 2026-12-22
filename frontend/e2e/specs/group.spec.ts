@@ -322,15 +322,11 @@ test("someone who leaves a group is gone from it, and from its members", async (
 });
 
 // #11206 invariant 2
+// #11308 invariant 1: B is removed within seconds of joining, before a sync has the group
 test("someone removed from the group they have open is taken out of it", async ({ pair }) => {
     const { a, b, idB } = pair;
     const groupId = await groupOfTwo(a, b, idB, unique("removing"));
     await expect(b.page).toHaveURL(new RegExp(groupId));
-    // B's app has to have synced the group first (#11308), as it has once A's message is confirmed there
-    const text = unique("before the removal");
-    await openGroup(a, groupId);
-    await sendText(a, text);
-    await expectConfirmed(b, text);
 
     const outcome = await a.page.evaluate(
         ({ groupId, userId }) =>

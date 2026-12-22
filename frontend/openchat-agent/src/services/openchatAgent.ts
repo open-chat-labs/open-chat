@@ -295,7 +295,11 @@ import {
     mergeGroupChats,
 } from "../utils/chat";
 import { ChatsDb } from "../utils/chatsDb";
-import { mergeWaitAllResults, summaryUpdatesArgsByLocalUserIndex } from "../utils/summaryUpdates";
+import {
+    mergeWaitAllResults,
+    saysNotMember,
+    summaryUpdatesArgsByLocalUserIndex,
+} from "../utils/summaryUpdates";
 import { CacheWriteQueue } from "../utils/cacheWriteQueue";
 import { applyRefresh, refreshArgs, refreshTarget } from "../utils/refreshChat";
 import {
@@ -2395,6 +2399,7 @@ export class OpenChatAgent extends EventTarget {
                     updatedEvents,
                     chitEvents: newAchievements.value,
                     suspensionChanged: suspensionChanged !== undefined,
+                    removed: { groupChats: groupsRemoved, communities: communitiesRemoved },
                 });
             } catch (err) {
                 // The cache still holds the previous state, so the next pass fetches these updates
@@ -2636,6 +2641,30 @@ export class OpenChatAgent extends EventTarget {
             return true;
         } catch (err) {
             this._logger.error("Failed to refresh a single chat", err);
+            return false;
+        }
+    }
+
+    /**
+     * Whether the group or community itself says the user is no longer in it, having joined at
+     * `joined`. False if it can't be asked, or the answer is from before they joined.
+     */
+    async confirmRemoved(
+        id: GroupChatIdentifier | CommunityIdentifier,
+        localUserIndex: string,
+        joined: bigint,
+    ): Promise<boolean> {
+        const isCommunity = id.kind === "community";
+        const canisterId = isCommunity ? id.communityId : id.groupId;
+        try {
+            const batch = await this._localUserIndexClient.groupAndCommunitySummaryUpdates(
+                localUserIndex,
+                [{ canisterId, isCommunity, inviteCode: undefined, updatesSince: undefined }],
+                1,
+            );
+            return saysNotMember(batch, canisterId, joined);
+        } catch (err) {
+            console.warn("Unable to confirm the user was removed", err);
             return false;
         }
     }

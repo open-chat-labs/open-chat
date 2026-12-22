@@ -881,6 +881,7 @@ import { resumedSignUpCredentialId, signsOutAsInterruptedSignUp } from "./utils/
 import { jwtExpiryMs } from "./utils/jwt";
 import { MiniAppService, type MiniAppGameListener } from "./utils/miniAppService";
 import { SyncPuller } from "./utils/syncPuller";
+import { UnsyncedJoins } from "./utils/unsyncedJoins";
 import { passkeyProviderName } from "./utils/passkeyProvider";
 import { showTrace } from "./utils/profiling";
 import { indexIsInRanges } from "./utils/range";
@@ -1158,6 +1159,7 @@ export class OpenChat {
     // stands, for it to end
     readonly #windowAnnounced = new Map<string, WindowLoad>();
     readonly #syncPuller: SyncPuller;
+    readonly #unsyncedJoins: UnsyncedJoins;
     #botsPoller: Poller | undefined = undefined;
     #dailyPuzzlePoller: Poller | undefined = undefined;
     #dailyPuzzleRolloverTimer: number | undefined = undefined;
@@ -1209,6 +1211,12 @@ export class OpenChat {
             log: (message, err) => this.#logger.error(message, err as Error),
         });
         this.#worker = new WorkerAgent(config, (head) => this.#syncPuller.onHead(head));
+        this.#unsyncedJoins = new UnsyncedJoins({
+            confirmRemoved: ({ id, localUserIndex, joined }) =>
+                this.#worker.send({ kind: "confirmRemoved", id, localUserIndex, joined }),
+            onRemoved: (id) => this.#dropRemovedChat(id),
+            retryMs: CHAT_UPDATE_INTERVAL,
+        });
         this.#foldUsers = new FoldUsers({
             chatsBeforeUsers: config.chatsBeforeUsers ?? false,
             missing: (userIds) =>
@@ -2051,6 +2059,7 @@ export class OpenChat {
         if (unloaded) chatsInitialisedStore.set(false);
         chatsLoadedForUserStore.set(undefined);
         this.#syncPuller.clear();
+        this.#unsyncedJoins.clear();
     }
 
     onCreatedUser(user: CreatedUser): void {
@@ -3439,6 +3448,7 @@ export class OpenChat {
                     if (resp.kind === "success") {
                         const serverChat = resp.group;
                         if (serverChat.kind === "group_chat") {
+                            this.#unsyncedJoins.add(serverChat);
                             serverGroupChatsStore.update((map) =>
                                 map.set(serverChat.id, serverChat),
                             );
@@ -3468,6 +3478,7 @@ export class OpenChat {
                             undefined,
                         );
                     } else if (resp.kind === "success_joined_community") {
+                        this.#unsyncedJoins.add(resp.community);
                         serverCommunitiesStore.update((map) =>
                             map.set(resp.community.id, resp.community),
                         );
@@ -11728,7 +11739,24 @@ export class OpenChat {
             chatSummariesStore.value.has(selectedIdBeforeFold);
         let kept: ChannelSummary | undefined;
 
+        for (const group of chatsResponse.groupsAddedUpdated) {
+            this.#unsyncedJoins.synced(group.id, group.membership.joined);
+        }
+        for (const community of chatsResponse.communitiesAddedUpdated) {
+            this.#unsyncedJoins.synced(community.id, community.membership.joined);
+        }
+        const groupsRemoved = chatsResponse.groupsRemoved.filter(
+            (groupId) => !this.#unsyncedJoins.defersRemoval({ kind: "group_chat", groupId }),
+        );
+        const communitiesRemoved = chatsResponse.communitiesRemoved.filter(
+            (communityId) => !this.#unsyncedJoins.defersRemoval({ kind: "community", communityId }),
+        );
+
         withPausedStores(() => {
+            for (const communityId of communitiesRemoved) {
+                localUpdates.undoAddCommunity({ kind: "community", communityId });
+            }
+
             this.#updateReadUpToStore(chatsAddedUpdated);
             chatsAddedUpdated.forEach((c) => localUpdates.unfollowedThreadsSynced(c));
 
@@ -11802,8 +11830,8 @@ export class OpenChat {
                 chatsResponse.groupsAddedUpdated,
                 chatsResponse.communitiesAddedUpdated,
                 chatsResponse.directChatsRemoved,
-                chatsResponse.groupsRemoved,
-                chatsResponse.communitiesRemoved,
+                groupsRemoved,
+                communitiesRemoved,
                 chatsResponse.favouriteChats,
                 chatsResponse.pinnedChats,
                 chatsResponse.pinnedChannels,
@@ -11819,6 +11847,12 @@ export class OpenChat {
             );
         });
         if (kept !== undefined && isPreviewing(kept)) void this.#loadKeptChannel(kept);
+        for (const groupId of groupsRemoved) {
+            void this.#dropPreviewIfRefused({ kind: "group_chat", groupId });
+        }
+        for (const communityId of communitiesRemoved) {
+            void this.#dropPreviewIfRefused({ kind: "community", communityId });
+        }
 
         // An archived chat that has unread messages comes out of the archive, whatever the scope.
         // Only the chats in this answer can have gained any
@@ -11929,6 +11963,68 @@ export class OpenChat {
         if (chatsResponse.solanaAddress !== undefined) {
             solanaAddress.set(chatsResponse.solanaAddress);
         }
+    }
+
+    // A chat the user joined just before the app was reloaded is held as a preview (#11308). A
+    // removal reported then may be from before they opened it, and they may preview it still, so it
+    // only goes if it turns them away. Asked again in case a replica is behind the removal
+    async #dropPreviewIfRefused(id: GroupChatIdentifier | CommunityIdentifier): Promise<void> {
+        const held = () =>
+            id.kind === "community"
+                ? localUpdates.isPreviewingCommunity(id)
+                : localUpdates.groupChatPreviews.value.has(id);
+        for (let attempt = 0; attempt < 3 && held(); attempt++) {
+            if (attempt > 0) {
+                await new Promise((resolve) => setTimeout(resolve, CHAT_UPDATE_INTERVAL));
+            }
+            const refused = await this.#previewRefused(id).catch(() => false);
+            if (refused && held()) {
+                this.#dropRemovedChat(id);
+                return;
+            }
+        }
+    }
+
+    async #previewRefused(id: GroupChatIdentifier | CommunityIdentifier): Promise<boolean> {
+        if (id.kind === "community") {
+            const resp = await this.#worker.send({
+                kind: "getCommunitySummary",
+                communityId: id.communityId,
+            });
+            return !("id" in resp);
+        }
+        const resp = await this.#worker.send({ kind: "getPublicGroupSummary", chatId: id });
+        return resp.kind === "error" && resp.code === ErrorCode.InitiatorNotInChat;
+    }
+
+    // Takes a chat the user is no longer in off the list however it's held, and closes it
+    #dropRemovedChat(id: GroupChatIdentifier | CommunityIdentifier): void {
+        const selected = selectedChatIdStore.value;
+        const held = selected !== undefined && chatSummariesStore.value.has(selected);
+        withPausedStores(() => {
+            if (id.kind === "community") {
+                serverCommunitiesStore.update((map) => {
+                    map.delete(id);
+                    return map;
+                });
+                localUpdates.undoAddCommunity(id);
+                localUpdates.removeCommunityPreview(id);
+                for (const chatId of [...localUpdates.groupChatPreviews.value.keys()]) {
+                    if (chatId.kind === "channel" && chatId.communityId === id.communityId) {
+                        localUpdates.removeGroupPreview(chatId);
+                    }
+                }
+                rulesAcceptedInSessionStore.update((s) => withoutCommunity(s, id.communityId));
+            } else {
+                serverGroupChatsStore.update((map) => {
+                    map.delete(id);
+                    return map;
+                });
+                localUpdates.removeGroupPreview(id);
+                rulesAcceptedInSessionStore.update((s) => withoutChat(s, id));
+            }
+        });
+        if (held && !chatSummariesStore.value.has(selected)) publish("selectedChatInvalid");
     }
 
     static setGlobalStateStores(
@@ -15221,6 +15317,8 @@ export class OpenChat {
                 resp.membership.index = nextCommunityIndexStore.value;
                 community = resp;
                 localUpdates.addCommunityPreview(community);
+                // one they're in after all, that the chats updates haven't brought yet
+                if (community.membership.role !== ROLE_NONE) this.#unsyncedJoins.add(community);
                 this.#getLatestMessagesBridgedUsers(community.channels);
                 preview = true;
             } else {
@@ -15438,6 +15536,7 @@ export class OpenChat {
     #addJoinedCommunity(joined: CommunitySummary): void {
         // Make the community appear at the top of the list
         joined.membership.index = nextCommunityIndexStore.value;
+        this.#unsyncedJoins.add(joined);
         const open = this.#keepOpenChannel(joined);
         localUpdates.addCommunity(joined);
         this.#loadCommunityDetails(joined);

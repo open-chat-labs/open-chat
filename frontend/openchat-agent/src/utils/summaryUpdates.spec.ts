@@ -1,6 +1,17 @@
-import type { CommunityIdentifier, GroupChatIdentifier } from "@shared";
+import {
+    ErrorCode,
+    ROLE_MEMBER,
+    ROLE_NONE,
+    type CommunityIdentifier,
+    type GroupAndCommunitySummaryUpdatesResponseBatch,
+    type GroupChatIdentifier,
+} from "@shared";
 import { describe, expect, test } from "vitest";
-import { mergeWaitAllResults, summaryUpdatesArgsByLocalUserIndex } from "./summaryUpdates";
+import {
+    mergeWaitAllResults,
+    saysNotMember,
+    summaryUpdatesArgsByLocalUserIndex,
+} from "./summaryUpdates";
 
 const group = (groupId: string, localUserIndex: string, lastUpdated?: bigint) => ({
     id: { kind: "group_chat", groupId } as GroupChatIdentifier,
@@ -46,5 +57,43 @@ describe("mergeWaitAllResults", () => {
             ]),
         ).toEqual({ success: [1, 2, 3], errors: ["a"] });
         expect(mergeWaitAllResults([undefined, undefined])).toEqual({ success: [], errors: [] });
+    });
+});
+
+describe("saysNotMember", () => {
+    const joined = 10n;
+    const says = (overrides: Partial<GroupAndCommunitySummaryUpdatesResponseBatch>) =>
+        saysNotMember(
+            {
+                timestamp: 11n,
+                updates: [],
+                excessUpdates: [],
+                errors: [],
+                notFound: [],
+                ...overrides,
+            },
+            "c1",
+            joined,
+        );
+    const refusal = (code: ErrorCode): [string, { kind: "error"; code: ErrorCode }][] => [
+        ["c1", { kind: "error", code }],
+    ];
+    const publicCommunity = (role: number) =>
+        [
+            { kind: "community", value: { id: { communityId: "c1" }, membership: { role } } },
+        ] as unknown as GroupAndCommunitySummaryUpdatesResponseBatch["updates"];
+
+    // #11308 invariant 1
+    test("is told by a group's refusal, or a public community's answer to a non-member", () => {
+        expect(says({ errors: refusal(ErrorCode.InitiatorNotInChat) })).toBe(true);
+        expect(says({ updates: publicCommunity(ROLE_NONE) })).toBe(true);
+    });
+
+    // #11308 invariant 2
+    test("isn't told by a replica behind the join, a member's answer or another error", () => {
+        const errors = refusal(ErrorCode.InitiatorNotInChat);
+        expect(says({ timestamp: joined, errors })).toBe(false);
+        expect(says({ updates: publicCommunity(ROLE_MEMBER) })).toBe(false);
+        expect(says({ errors: refusal(ErrorCode.C2CError) })).toBe(false);
     });
 });
