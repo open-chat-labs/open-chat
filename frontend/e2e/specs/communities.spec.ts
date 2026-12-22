@@ -564,6 +564,54 @@ test("a channel in Favourites names its community, on its row and in its header"
     await expect(page.getByText(`${name} · Public`)).toBeVisible();
 });
 
+// #11353 invariant 1, the profile sheet's
+test(
+    "a member's profile opened in a channel has the name they go by in its community",
+    { tag: "@mobile-only" },
+    async ({ users, pair }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { page } = owner;
+        const { b, nameB } = pair;
+        const name = unique("known as");
+        const communityId = await createCommunity(owner, name);
+        await joinCommunity(b, communityId, name);
+        const captain = unique("Captain");
+        const named = await b.page.evaluate(
+            ({ communityId, captain }) =>
+                window.__ocTest!.client.setMemberDisplayName(
+                    { kind: "community", communityId },
+                    captain,
+                ),
+            { communityId, captain },
+        );
+        expect(named.kind).toBe("success");
+        const openGeneral = ({ page }: User) =>
+            page
+                .getByRole("button", { name: /^#?\s*general\b/ })
+                .first()
+                .click();
+        await openGeneral(b);
+        const text = unique("ahoy");
+        await sendText(b, text);
+
+        // from their message, which has the name too
+        await page.goto(`/community/${communityId}`);
+        await openGeneral(owner);
+        await expectMessage(owner, text);
+        await page.getByRole("button", { name: captain, exact: true }).first().click();
+        const profile = page.getByRole("dialog", { name: captain, exact: true });
+        await expect(profile).toContainText(`@${nameB}`);
+        await page.keyboard.press("Escape");
+        await expect(profile).toHaveCount(0);
+
+        // and from the channel's members
+        await page.getByRole("button", { name: "Channel details" }).click();
+        await page.getByRole("button", { name: /^Members/ }).click();
+        await page.getByRole("button", { name: new RegExp(`${captain}.*@${nameB}$`) }).click();
+        await expect(profile).toContainText(`@${nameB}`);
+    },
+);
+
 // #11094 invariant 1: Manage opened before the rules load doesn't offer them to edit, and once they
 // do, an edit of them and one made before are both saved
 test(
