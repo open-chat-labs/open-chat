@@ -30,8 +30,9 @@ describe("an app store build's screens", () => {
 });
 
 // #10379 invariant 1: a store build has no way to buy streak insurance, which is paid in CHAT (the
-// epic's "no purchase paid in tokens"). CHIT's hero has no insurance row and there's no insurance
-// screen to push, whatever pushes it. Run from the build's own flag, as a store build sets it.
+// epic's "no purchase paid in tokens"). Run from OC_APP_STORE, as a store build sets it: there's no
+// insurance screen to push, whatever pushes it, and the flag CHIT's hero hands insuranceRow
+// (ChitScreen) is on, so the row is left out.
 describe("streak insurance in an app store build", () => {
     const insurance = { daysInsured: 5, daysMissed: 2 };
 
@@ -45,6 +46,7 @@ describe("streak insurance in an app store build", () => {
                 import("@src/utils/features"),
             ]);
         return {
+            off: disableStreakInsuranceFeature,
             screen: screens.streak_insurance,
             row: insuranceRow(insurance, disableStreakInsuranceFeature),
         };
@@ -55,14 +57,16 @@ describe("streak insurance in an app store build", () => {
         vi.resetModules();
     });
 
-    test("has neither the row nor the screen", async () => {
-        const { screen, row } = await build(true);
+    test("leaves out the row and the screen", async () => {
+        const { off, screen, row } = await build(true);
+        expect(off).toBe(true);
         expect(screen).toBeUndefined();
         expect(row).toBeUndefined();
     });
 
     test("a full build has both", async () => {
-        const { screen, row } = await build(false);
+        const { off, screen, row } = await build(false);
+        expect(off).toBe(false);
         expect(screen).toBeDefined();
         expect(row).toEqual({ held: 3, used: 2 });
     });
