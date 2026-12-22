@@ -34,15 +34,19 @@
         identityStateStore,
         lastSelectedCommunityIdStore,
         messageActivitySummaryStore,
+        messagesRead,
         OpenChat,
         pathContextStore,
         routeStore,
         selectedChatSummaryStore,
+        serverGroupChatsStore,
         sortedCommunitiesStore,
         identityLoadFailedStore,
         storageUnavailableStore,
         unreadCommunityChannelCountsStore,
-        unreadDirectAndGroupCountsStore,
+        unreadDirectCountsStore,
+        unreadGroupCountsStore,
+        unrestrictedChatsUnread,
         unrestrictedCommunities,
         unrestrictedCommunitiesUnread,
         chatIdentifierToString,
@@ -391,10 +395,19 @@
     });
 
     const user = $derived($allUsersStore.get($currentUserIdStore));
+    const chatsUnread = $derived.by(() => {
+        void $messagesRead;
+        return unrestrictedChatsUnread(
+            $unreadDirectCountsStore,
+            $unreadGroupCountsStore,
+            $serverGroupChatsStore,
+            (chats) => messagesRead.combinedUnreadCountForChats(chats),
+        );
+    });
     const tabs = $derived(
         tabBarTabs({
             labels,
-            chatsUnread: $unreadDirectAndGroupCountsStore.chats,
+            chatsUnread,
             communitiesUnread: unrestrictedCommunitiesUnread(
                 $sortedCommunitiesStore,
                 $unreadCommunityChannelCountsStore,
@@ -1093,9 +1106,9 @@
     <div class="outside">
         <EmptyState
             preset="no-results"
-            title="not_found"
-            body={window.location.pathname}
-            actionLabel="Chats"
+            title={$_("pageNotFound")}
+            body=" "
+            actionLabel={$_("native.tabs.chats")}
             actionHandler={() => navigate("/chats")}
         />
     </div>

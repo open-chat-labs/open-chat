@@ -397,7 +397,7 @@ export const rows = [
         desktop: {
             untested: "built: web/features/app/RouteScreen.svelte (pageNotFound, with Home)",
         },
-        mobile: { missing: "#11218" },
+        mobile: "an unknown URL says Page not found, with a way back to the chats",
     },
 
     // ── shared into the installed web app ──
