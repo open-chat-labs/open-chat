@@ -18,9 +18,10 @@
         chatsInitialisedStore,
         identityStateStore,
         OpenChat,
+        pathContextStore,
         pinNumberResolverStore,
         platformModeratorStore,
-        querystringStore,
+        rawQuery,
         selectedChatIdStore,
         selectedChatRulesStore,
         selectedChatSummaryStore,
@@ -75,7 +76,7 @@
 
     // not the CHIT dialog while CHIT is off: it doesn't open, and closes if CHIT is turned off
     const requested = $derived(
-        shownLinkedDialog(linkedDialog($querystringStore), $disableChit),
+        shownLinkedDialog(linkedDialog(rawQuery($pathContextStore?.path)), $disableChit),
     );
     // nor one for someone with an account while signed out
     const asksSignIn = $derived(
@@ -105,9 +106,9 @@
 
     $effect(() => {
         let shown: LinkedDialog["kind"] | undefined;
-        return querystringStore.subscribe((query) => {
+        return pathContextStore.subscribe((page) => {
             urlChanged(`${window.location.pathname}${window.location.search}`);
-            const kind = linkedDialog(query)?.kind;
+            const kind = linkedDialog(rawQuery(page?.path))?.kind;
             if (kind === shown) return;
             handedOffTo = shown !== undefined && kind !== undefined && !exited ? kind : undefined;
             exited = false;

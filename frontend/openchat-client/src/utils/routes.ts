@@ -76,10 +76,16 @@ export function communitesRoute(_ctx: PageJS.Context): RouteParams {
     };
 }
 
+/**
+ * A path's query as it came. page.js has already decoded its own `querystring`, so an & or a + in a
+ * value, a shared link's say, would be read as the query's own.
+ */
+export function rawQuery(path: string | undefined): URLSearchParams {
+    return new URLSearchParams((path ?? "").split("?").slice(1).join("?"));
+}
+
 export function shareRoute(ctx: PageJS.Context): RouteParams {
-    // from the path as it came: page.js has already decoded ctx.querystring, so an & or a + in a
-    // shared link would be read as the query's own
-    const $qs = new URLSearchParams(ctx.path.split("?").slice(1).join("?"));
+    const $qs = rawQuery(ctx.path);
     return {
         kind: "share_route",
         title: $qs.get("title") ?? "",
