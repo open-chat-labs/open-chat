@@ -45,8 +45,9 @@ function indexOf(evaluation: GateEvaluation, amount: bigint): number {
     return leaf.originalIndex;
 }
 
+// not 8 decimals, so a stake read as if every token had 8 comes out wrong
 const nervousSystems = new Map([
-    ["gov", { token: { name: "OpenChat", symbol: "CHAT", decimals: 8 } } as NervousSystemDetails],
+    ["gov", { token: { name: "OpenChat", symbol: "CHAT", decimals: 6 } } as NervousSystemDetails],
 ]);
 
 // #11205, #11235: the app can't check a neuron, so the words are all the user has to go on
@@ -58,7 +59,7 @@ describe("a neuron requirement's words", () => {
         );
         return { label, limits: limits.map((l) => l.key), confirm };
     };
-    const stake = { minStakeE8s: 20_50000000 };
+    const stake = { minStakeE8s: 20_500000 };
     const delay = { minDissolveDelay: 100 * 24 * 60 * 60 * 1000 };
 
     test("name the nervous system, the stake and the dissolve delay, and what confirming means", () => {
