@@ -486,11 +486,10 @@ test("Max in the wallet's Send says exactly what it sends (withdrawal stubbed)",
     ]);
 });
 
-// #11082: the button and the result say all of what's paid, which is what's swapped
-test("Swap says all of what it pays (swap stubbed) @mobile-only", async ({ users }) => {
-    const user = await users.signedIn("swapper");
+/** Opens mobile's Swap on SOL for USDC (stubbed), and gets a quote for `amount`, its warning confirmed. */
+async function quoteSolSwap(user: User, amount: string, swaps?: unknown[][]) {
     const { page } = user;
-    await stubMinters(user);
+    await stubMinters(user, swaps);
     // where the user is decides whether they can swap
     await user.context.route("https://api.ip.sb/geoip", (route) =>
         route.fulfill({ json: { country_code: "CH" } }),
@@ -501,15 +500,61 @@ test("Swap says all of what it pays (swap stubbed) @mobile-only", async ({ users
         .getByRole("dialog", { name: "You get" })
         .getByRole("button", { name: /USDC/ })
         .click();
-    await page.getByRole("textbox", { name: "Amount to pay" }).fill("1.23456789");
+    await page.getByRole("textbox", { name: "Amount to pay" }).fill(amount);
+    await requoteSolSwap(user);
+}
+
+async function requoteSolSwap({ page }: User) {
     await page.getByRole("button", { name: "Get quote" }).click();
     // the stand-ins have no dollar price, which is asked about first
     await page.getByRole("checkbox", { name: "I understand, swap anyway" }).check();
+}
+
+// #11082: the button and the result say all of what's paid, which is what's swapped
+test("Swap says all of what it pays (swap stubbed) @mobile-only", async ({ users }) => {
+    const user = await users.signedIn("swapper");
+    const { page } = user;
+    await quoteSolSwap(user, "1.23456789");
     await page.getByRole("button", { name: /^Swap 1\.23456789 SOL for 50(\.00)? USDC$/ }).click();
     await expect(page.getByText("Swap complete")).toBeVisible();
     await expect(page.getByText(/^1\.23456789 SOL → /)).toBeVisible();
 
     expect(await askedWithdrawals(page)).toEqual([{ kind: "swapTokens", amount: 1_234_567_890n }]);
+});
+
+// the backend's error code (ErrorCode)
+const SWAP_FAILED = 325;
+
+// #11216 invariants 1 and 2
+test("a swap that fails says why, and on which step, until it's closed (swap stubbed) @mobile-only", async ({
+    users,
+}) => {
+    const user = await users.signedIn("failed-swapper");
+    const { page } = user;
+    await quoteSolSwap(user, "1", [
+        // the PIN is checked before the first step
+        [{ kind: "error", code: PIN_INCORRECT }],
+        [
+            { kind: "swap_step", step: "approve" },
+            { kind: "swap_step", step: "swap" },
+            { kind: "error", code: SWAP_FAILED },
+        ],
+    ]);
+    const swap = page.getByRole("button", { name: /^Swap 1(\.0+)? SOL for 50(\.00)? USDC$/ });
+    const failedStep = page.getByRole("img", { name: "Failed" });
+
+    await swap.click();
+    await expect(page.getByText("Pin incorrect - please try again")).toBeVisible();
+    await expect(failedStep).toHaveCount(0);
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+
+    // the form again, its quote dropped
+    await requoteSolSwap(user);
+    await swap.click();
+    await expect(page.getByText("Swap failed - the exchange rate has changed")).toBeVisible();
+    await expect(failedStep).toHaveCount(1);
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Get quote" })).toBeVisible();
 });
 
 // #11237: nothing is sent, the exchange's refusal is a stand-in's
@@ -518,7 +563,7 @@ test("a swap refused for a wrong PIN says so beside the step it stopped at, unti
 }) => {
     const user = await users.signedIn("refused");
     const { page } = user;
-    await stubMinters(user, PIN_INCORRECT);
+    await stubMinters(user, [[{ kind: "error", code: PIN_INCORRECT }]]);
     await user.context.route("https://api.ip.sb/geoip", (route) =>
         route.fulfill({ json: { country_code: "CH" } }),
     );

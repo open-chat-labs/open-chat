@@ -3584,7 +3584,8 @@
             "deleteDigit": "हटाएँ",
             "pinSend": "{name} को {amount} भेजें",
             "pinSendAddress": "एक पते पर {amount} भेजें",
-            "pinSwap": "{amount} को {symbol} से स्वैप करें"
+            "pinSwap": "{amount} को {symbol} से स्वैप करें",
+            "stepFailed": "विफल"
         },
         "builders": {
             "poll": {

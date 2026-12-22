@@ -222,7 +222,7 @@ export const rows = [
         ],
         desktop:
             "a swap refused for a wrong PIN says so beside the step it stopped at, until it's left (swap stubbed) @desktop-only",
-        mobile: { missing: "#11216" },
+        mobile: "a swap that fails says why, and on which step, until it's closed (swap stubbed) @mobile-only",
     },
     {
         id: "swap-quotes-all",
@@ -235,7 +235,10 @@ export const rows = [
             difference: "the best quote shows, with how many exchanges were checked",
             decided: "Julian 2026-12-22",
         },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference: "the best quote shows, with how many exchanges were checked",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "swap-offer-details-links",
@@ -248,7 +251,10 @@ export const rows = [
             difference: "the details list the same steps as plain text",
             decided: "Julian 2026-12-22",
         },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference: "the details list the same steps as plain text",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "swap-offer-accept-top-up",
@@ -262,7 +268,10 @@ export const rows = [
             difference: "it says the balance is too low, with Accept off; the Wallet has Receive",
             decided: "Julian 2026-12-22",
         },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference: "an alert says the balance is too low; the Wallet has Receive",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "swap-offer-taken-by",
@@ -275,7 +284,10 @@ export const rows = [
             difference: "the card says finished, and the details name who took it",
             decided: "Julian 2026-12-22",
         },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference: "the card says finished, and the details name who took it",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "swap-offer-cancel-store-build",

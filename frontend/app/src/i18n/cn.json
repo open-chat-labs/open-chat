@@ -3584,7 +3584,8 @@
             "deleteDigit": "删除",
             "pinSend": "向 {name} 发送 {amount}",
             "pinSendAddress": "向一个地址发送 {amount}",
-            "pinSwap": "用 {amount} 兑换 {symbol}"
+            "pinSwap": "用 {amount} 兑换 {symbol}",
+            "stepFailed": "失败"
         },
         "builders": {
             "poll": {

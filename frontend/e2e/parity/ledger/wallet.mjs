@@ -294,7 +294,7 @@ export const rows = [
         ],
         desktop:
             "a swap refused for a wrong PIN says so beside the step it stopped at, until it's left (swap stubbed) @desktop-only",
-        mobile: { missing: "#11216" },
+        mobile: "a swap that fails says why, and on which step, until it's closed (swap stubbed) @mobile-only",
     },
     {
         id: "wallet-pin-paste",
@@ -304,7 +304,10 @@ export const rows = [
             "components_mobile/pincode/Pincode.svelte:95",
         ],
         desktop: { untested: "built: openchat-ui/src/lib/components/PinBoxes.svelte" },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference: "the PIN is typed on the keypad",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "wallet-history-purpose",
@@ -319,7 +322,7 @@ export const rows = [
             untested:
                 "built: web/features/wallet/WalletMainScreen.svelte (logic/wallet/transactionPurpose)",
         },
-        mobile: { missing: "#11216" },
+        mobile: { untested: "built: native/features/wallet/TokenScreen.svelte" },
     },
     {
         id: "wallet-send-user-id-refused",
@@ -330,7 +333,10 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:133",
         ],
         desktop: "a user's id is refused as an address to send to, saying why @desktop-only",
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference: "it is refused as an address the token can't be sent to, with no reason",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "wallet-send-saved-network",
@@ -343,7 +349,10 @@ export const rows = [
             untested:
                 "built: web/features/wallet/SavedAddressPicker.svelte (the network's name, not its icon)",
         },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference: "the name and a shortened address show, without the network",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "wallet-token-search",
@@ -355,7 +364,10 @@ export const rows = [
         desktop: {
             untested: "built: openchat-ui/src/lib/components/TokenPicker.svelte (Swap's pickers)",
         },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference: "the lists of held tokens to send or pay with have no search",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "wallet-disabled-tokens",
@@ -369,7 +381,7 @@ export const rows = [
             untested:
                 "built: web/features/wallet/WalletMainScreen.svelte (logic/wallet/disabledTokens)",
         },
-        mobile: { missing: "#11216" },
+        mobile: { untested: "built: logic/wallet/disabledTokens.ts" },
     },
     {
         id: "wallet-hide-balances-pickers",
@@ -383,6 +395,9 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference: "payment forms and pickers still show balances",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];
