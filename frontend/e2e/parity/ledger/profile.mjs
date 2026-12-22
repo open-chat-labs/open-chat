@@ -448,7 +448,7 @@ export const rows = [
             "components/home/Home.svelte:922",
             "components_mobile/home/profile/AddRecoveryEmail.svelte:88",
         ],
-        desktop: { missing: "#11238" },
+        desktop: { untested: "built: web/features/auth/RecoveryEmailDialog.svelte (signInAgain)" },
         mobile: {
             difference: "a recovery email is offered only to sessions signed in with a passkey",
             decided: "Julian 2026-12-22",
