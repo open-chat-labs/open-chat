@@ -150,9 +150,9 @@ export const rows = [
         id: "mod-suspended-notice",
         capability: "A suspended user is told why, until when, and how to appeal",
         legacy: [
-            "components/home/Home.svelte:279",
+            "components/home/Home.svelte:280",
             "components/SuspendedModal.svelte:44",
-            "components_mobile/home/Home.svelte:178",
+            "components_mobile/home/Home.svelte:179",
             "components_mobile/SuspendedModal.svelte:47",
         ],
         desktop: SUSPEND,

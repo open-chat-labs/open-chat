@@ -99,6 +99,7 @@ declare global {
                     newRole: number,
                     oldRole: number,
                 ): Promise<boolean>;
+                removeMember(chatId: GroupId, userId: string): Promise<{ kind: string }>;
                 sendContent(
                     context: { chatId: GroupId },
                     content: Record<string, unknown>,

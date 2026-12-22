@@ -53,6 +53,11 @@ test("someone a moderator suspends can't send, is told why, and can ask for a hu
     const idSuspended = (await userIdOf(suspended))!;
     await openDirectChat(moderator, idSuspended);
 
+    // v3 mobile starts again by itself once it hears of the suspension (#11206)
+    const restarted =
+        suspended.tree === "mobile"
+            ? suspended.page.waitForEvent("load", { timeout: 120_000 })
+            : undefined;
     await chatMenuItem(moderator, "Suspend user");
     const dialog = moderator.page.getByRole("dialog", { name: /Suspend user/ });
     await dialog.getByPlaceholder("reason for suspension").fill("e2e: spam");
@@ -60,7 +65,8 @@ test("someone a moderator suspends can't send, is told why, and can ask for a hu
     // it closes once they're suspended: a client that loads before then never hears of it
     await expect(dialog).toBeHidden({ timeout: 60_000 });
 
-    await suspended.page.reload();
+    if (restarted === undefined) await suspended.page.reload();
+    else await restarted;
     await openDirectChat(suspended, (await userIdOf(moderator))!);
     await expect(suspended.page.getByText("Account suspended").first()).toBeVisible({
         timeout: 60_000,
@@ -74,6 +80,31 @@ test("someone a moderator suspends can't send, is told why, and can ask for a hu
     await notice.getByRole("button", { name: "Request human review" }).click();
     await expect(notice.getByText(/Review requested|No reviewable sanction/)).toBeVisible();
 });
+
+// #11206 invariant 1: a change to the user's own suspension starts the app again
+test(
+    "the app starts again when its user is suspended while it's open",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const [moderator, suspended] = await Promise.all([
+            users.signedIn("moderator", { moderator: true }),
+            // their own person: a suspension lasts the run
+            users.signedIn("suspended"),
+        ]);
+        const { page } = suspended;
+        const idSuspended = (await userIdOf(suspended))!;
+        const restarted = page.waitForEvent("load", { timeout: 90_000 });
+        expect(
+            await moderator.page.evaluate(
+                (id) => window.__ocTest!.client.suspendUser(id, "e2e: spam"),
+                idSuspended,
+            ),
+        ).toBe(true);
+        await restarted;
+
+        await expect(page.getByRole("tab", { name: "Chats" })).toBeVisible({ timeout: 60_000 });
+    },
+);
 
 test("a group a moderator freezes is frozen for its members", async ({ users, pair }) => {
     const { a, b } = pair; // a, a Diamond member, owns a public group, which b joins

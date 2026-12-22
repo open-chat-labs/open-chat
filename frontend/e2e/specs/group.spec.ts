@@ -320,6 +320,28 @@ test("someone who leaves a group is gone from it, and from its members", async (
     await expect(chatRow(b, name)).toHaveCount(0);
 });
 
+// #11206 invariant 2
+test("someone removed from the group they have open is taken out of it", async ({ pair }) => {
+    const { a, b, idB } = pair;
+    const groupId = await groupOfTwo(a, b, idB, unique("removing"));
+    await expect(b.page).toHaveURL(new RegExp(groupId));
+    // B's app has to have synced the group first (#11308), as it has once A's message is confirmed there
+    const text = unique("before the removal");
+    await openGroup(a, groupId);
+    await sendText(a, text);
+    await expectConfirmed(b, text);
+
+    const outcome = await a.page.evaluate(
+        ({ groupId, userId }) =>
+            window.__ocTest!.client.removeMember({ kind: "group_chat", groupId }, userId),
+        { groupId, userId: idB },
+    );
+    expect(outcome.kind).toBe("success");
+
+    await expect(b.page).not.toHaveURL(new RegExp(groupId), { timeout: 60_000 });
+    await expect(b.page.getByRole("textbox", { name: /message/i })).toHaveCount(0);
+});
+
 // #11223 invariant 1: a member's row opens their profile card
 test("a member clicked in a group's members list opens their profile", async ({ pair }) => {
     const { a, b, idB, nameB } = pair;

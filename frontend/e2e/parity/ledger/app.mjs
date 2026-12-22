@@ -22,9 +22,9 @@ export const rows = [
         capability:
             "A signed-in user on older terms must accept the new ones to go on, with the terms and the privacy policy a click away",
         legacy: [
-            "components/home/Home.svelte:919",
+            "components/home/Home.svelte:914",
             "components/TermsUpdatedModal.svelte:48",
-            "components_mobile/home/Home.svelte:533",
+            "components_mobile/home/Home.svelte:528",
             "components_mobile/TermsUpdatedModal.svelte:47",
         ],
         desktop: {
@@ -50,9 +50,12 @@ export const rows = [
     {
         id: "app-suspended-at-start",
         capability: "A suspended user is shown the suspension notice as the app opens",
-        legacy: ["components/home/Home.svelte:281", "components_mobile/home/Home.svelte:180"],
+        legacy: ["components/home/Home.svelte:282", "components_mobile/home/Home.svelte:181"],
         desktop: { missing: "#11238" },
-        mobile: { missing: "#11206" },
+        mobile: {
+            difference: "the notice opens from the message box, not as the app starts",
+            decided: "Julian 2026-12-22",
+        },
     },
 
     // ── the client's app events ──
@@ -61,7 +64,7 @@ export const rows = [
         capability:
             "When your own suspension changes the app starts again, so everything loads under the new state",
         legacy: [
-            "logic/appEvents/appEvents.ts:74",
+            "logic/appEvents/appEvents.ts:78",
             "components/home/Home.svelte:221",
             "components_mobile/home/Home.svelte:151",
         ],
@@ -69,27 +72,24 @@ export const rows = [
             untested:
                 "built: web/features/app/AppScreen.svelte (subscribeAppEvents: userSuspensionChanged reloads)",
         },
-        mobile: { missing: "#11206" },
+        mobile: "the app starts again when its user is suspended while it's open",
     },
     {
         id: "app-removed-from-chat",
         capability: "Removed from the chat you have open, you're taken out of it",
         legacy: [
-            "logic/appEvents/appEvents.ts:63",
+            "logic/appEvents/appEvents.ts:67",
             "components/home/Home.svelte:221",
             "components_mobile/home/Home.svelte:151",
         ],
-        desktop: {
-            untested:
-                "built: web/features/app/AppScreen.svelte (subscribeAppEvents: selectedChatInvalid navigates away)",
-        },
-        mobile: { missing: "#11206" },
+        desktop: "someone removed from the group they have open is taken out of it",
+        mobile: "someone removed from the group they have open is taken out of it",
     },
     {
         id: "app-autojoin",
         capability: "A link with ?autojoin starts the join once the chat's preview has loaded",
         legacy: [
-            "logic/appEvents/appEvents.ts:81",
+            "logic/appEvents/appEvents.ts:85",
             "components/home/Home.svelte:221",
             "components_mobile/home/Home.svelte:151",
         ],
@@ -97,48 +97,59 @@ export const rows = [
             untested:
                 "built: web/features/app/AppScreen.svelte (subscribeAppEvents: the join outcome starts logic/join)",
         },
-        mobile: { missing: "#11206" },
+        mobile: {
+            difference: "the link opens the chat, and the user presses Join",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-send-failed",
         capability: "A poll or swap offer that fails to send says so, rather than vanishing",
         legacy: [
-            "components/home/Home.svelte:263",
-            "components_mobile/home/Home.svelte:173",
-            "components_mobile/home/Home.svelte:199",
+            "logic/appEvents/appEvents.ts:88",
+            "components/home/Home.svelte:221",
+            "components_mobile/home/Home.svelte:151",
         ],
         desktop: {
-            untested: "built: web/features/app/AppScreen.svelte (sendMessageFailed's toast)",
+            untested:
+                "built: web/features/app/AppScreen.svelte (subscribeAppEvents: a failed send's toast)",
         },
-        mobile: { missing: "#11206" },
+        mobile: { untested: "built: native/shell/Shell.svelte (logic/appEvents)" },
     },
     {
         id: "app-unarchive-failed",
         capability: "Told when an archived chat you write in fails to come out of the archive",
         legacy: [
-            "components/home/Home.svelte:254",
-            "components_mobile/home/Home.svelte:169",
-            "components_mobile/home/Home.svelte:251",
+            "components/home/Home.svelte:256",
+            "components_mobile/home/Home.svelte:171",
+            "components_mobile/home/Home.svelte:246",
         ],
         desktop: {
             untested: "built: web/features/app/AppScreen.svelte (unarchiveChatFailed's toast)",
         },
-        mobile: { missing: "#11206" },
+        mobile: {
+            difference:
+                "a chat that fails to come out of the archive as you write in it says nothing",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-mention-profile",
         capability:
             "An @mention opens that person's profile wherever a message shows: pinned messages, message info, details, rules",
         legacy: [
-            "components/home/Home.svelte:278",
-            "components_mobile/home/Home.svelte:177",
-            "components_mobile/home/Home.svelte:353",
+            "components/home/Home.svelte:279",
+            "components_mobile/home/Home.svelte:178",
+            "components_mobile/home/Home.svelte:348",
         ],
         desktop: {
             untested:
                 "built: web/features/app/DialogHost.svelte (profile-clicked, listened for on the body)",
         },
-        mobile: { missing: "#11206" },
+        mobile: {
+            difference: "an @mention opens a profile in a conversation only",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         // the old modal stack is in the browser's history, so back always acts on what shows
@@ -147,7 +158,7 @@ export const rows = [
             "Arriving from outside (a notification tap, a deep link, an answered ring) leaves no sheet behind to take Android's next back",
         legacy: ["components_mobile/home/SlidingModals.svelte:232"],
         desktop: APPS,
-        mobile: { missing: "#11206" },
+        mobile: { untested: "built: native/shell/overlays.svelte.ts (ScreenOverlays)" },
     },
 
     // ── updates in the apps ── (a store build's own notice is store-update, store.mjs)
@@ -210,7 +221,7 @@ export const rows = [
         legacy: [
             "components_mobile/LegacyInstallBanner.svelte:17",
             "logic/appUpdate/updateNotices.svelte.ts:146",
-            "components_mobile/home/Home.svelte:476",
+            "components_mobile/home/Home.svelte:471",
         ],
         desktop: APPS,
         mobile: {
@@ -233,7 +244,7 @@ export const rows = [
         id: "app-push-subscribe",
         capability:
             "A signed-in browser that allows notifications is subscribed to push once the chats are in",
-        legacy: ["components/home/Home.svelte:277", "components_mobile/home/Home.svelte:176"],
+        legacy: ["components/home/Home.svelte:278", "components_mobile/home/Home.svelte:177"],
         desktop: { untested: "built: logic/notifications/webPush.ts" },
         mobile: { untested: "built: logic/notifications/webPush.ts" },
     },
@@ -254,7 +265,7 @@ export const rows = [
     {
         id: "app-push-click",
         capability: "Clicking a notification while a tab is open takes that tab to the chat",
-        legacy: ["components/home/Home.svelte:277", "components_mobile/home/Home.svelte:176"],
+        legacy: ["components/home/Home.svelte:278", "components_mobile/home/Home.svelte:177"],
         desktop: { untested: "built: logic/notifications/webPush.ts" },
         mobile: { untested: "built: logic/notifications/webPush.ts" },
     },
@@ -262,9 +273,9 @@ export const rows = [
         id: "app-push-refresh",
         capability: "A push that arrives brings the chats up to date at once",
         legacy: [
-            "logic/appEvents/appEvents.ts:82",
-            "components/home/Home.svelte:277",
-            "components_mobile/home/Home.svelte:176",
+            "logic/appEvents/appEvents.ts:91",
+            "components/home/Home.svelte:278",
+            "components_mobile/home/Home.svelte:177",
         ],
         desktop: { untested: "built: logic/notifications/webPush.ts" },
         mobile: { untested: "built: native/shell/Shell.svelte" },
@@ -273,7 +284,7 @@ export const rows = [
         id: "app-service-worker-cache",
         capability:
             "A browser new to OpenChat gets the service worker, which caches the app's assets and its page",
-        legacy: ["components/home/Home.svelte:277", "components_mobile/home/Home.svelte:176"],
+        legacy: ["components/home/Home.svelte:278", "components_mobile/home/Home.svelte:177"],
         desktop: "a signed-in browser registers the service worker",
         mobile: "a signed-in browser registers the service worker",
     },
@@ -374,9 +385,9 @@ export const rows = [
         capability:
             "Text or a link shared to the installed web app opens a chat picker, and lands in the chosen chat's draft",
         legacy: [
-            "components/home/Home.svelte:371",
+            "components/home/Home.svelte:366",
             "components_mobile/Router.svelte:207",
-            "components_mobile/home/Home.svelte:229",
+            "components_mobile/home/Home.svelte:224",
             "components_mobile/ShareMessageModal.svelte:28",
         ],
         desktop: {
@@ -517,7 +528,7 @@ export const rows = [
         capability: "The /witch command summons a witch, and Halloween hangs a cobweb",
         legacy: [
             "components/App.svelte:300",
-            "components/home/Home.svelte:330",
+            "components/home/Home.svelte:325",
             "components/home/LeftPanel.svelte:62",
             "components_mobile/home/CurrentChatMessages.svelte:289",
             "components_mobile/home/MiddlePanel.svelte:109",
