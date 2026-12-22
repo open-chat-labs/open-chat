@@ -12,7 +12,7 @@ export type TabBarData = {
     labels: Record<NativeTabId, string>;
     /** The DMs and groups with unread messages, and whether any mentions the user. */
     chatsUnread: UnreadCounts;
-    /** The same for the channels of all the user's communities. */
+    /** The same for the channels of the communities the user can open. */
     communitiesUnread: UnreadCounts;
     /** Unread activity. */
     activityUnread: boolean;
