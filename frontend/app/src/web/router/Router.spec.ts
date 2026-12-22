@@ -35,6 +35,8 @@ function fakeClient() {
         isShareRoute: (r: RouteParams) => r.kind === "share_route",
         setChatListScopeAndRedirect: () => false,
         getDefaultScope: () => ({ kind: "chats" }),
+        isNativeApp: () => false,
+        initialiseNotifications: vi.fn(async () => true),
     };
 }
 
@@ -122,6 +124,16 @@ describe("the web UI's router", () => {
         currentUserStore.set({ ...anonymousUser(), userId: "me" });
         flushSync();
         expect(client.setSelectedCommunity).toHaveBeenCalledTimes(2);
+    });
+
+    // the wiring of logic/notifications/webPush, which every new tree shares
+    test("Invariant 1 (#11203): starts web push once a guest signs in, and not before", async () => {
+        currentUserStore.set(anonymousUser());
+        await open("/chats");
+        expect(client.initialiseNotifications).not.toHaveBeenCalled();
+        currentUserStore.set({ ...anonymousUser(), userId: "me" });
+        flushSync();
+        expect(client.initialiseNotifications).toHaveBeenCalledTimes(1);
     });
 
     test("sends ?wallet to the wallet's own route", async () => {

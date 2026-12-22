@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { notificationSwitch, setNotifications } from "./notifications";
+import { notificationSwitch, offersNotifications, setNotifications } from "./notifications";
 
 function controls(ask: () => Promise<unknown> = async () => "granted") {
     return { ask: vi.fn(ask), softDisable: vi.fn() };
@@ -40,5 +40,18 @@ describe("the notifications switch", () => {
             throw new Error("no");
         });
         await expect(setNotifications(true, "prompt", failing)).resolves.toBeUndefined();
+    });
+
+    /** #11203 invariant 2: a browser that has never been asked is asked, and one that said no,
+     * to the app or to the browser, isn't asked again. Invariant 3: the native apps never offer
+     * the browser's notifications, even if their WebView says it could ask. */
+    test("are offered only to a browser that has never been asked", () => {
+        expect(offersNotifications("prompt", false)).toBe(true);
+        expect(offersNotifications("soft-denied", false)).toBe(false);
+        expect(offersNotifications("hard-denied", false)).toBe(false);
+        expect(offersNotifications("granted", false)).toBe(false);
+        expect(offersNotifications("unsupported", false)).toBe(false);
+        expect(offersNotifications("pending-init", false)).toBe(false);
+        expect(offersNotifications("prompt", true)).toBe(false);
     });
 });

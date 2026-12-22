@@ -32,6 +32,7 @@
     import { guestRouteAccess } from "@src/logic/auth/guestPass";
     import { RouteCommunitySelection } from "@src/logic/communities/selectRouteCommunity";
     import { RouteChatSelection, type ChatRoute } from "@src/logic/conversation/selectRouteChat";
+    import { startWebPush } from "@src/logic/notifications/webPush";
     import { navigate } from "@src/utils/navigation";
     import { removeQueryStringParam } from "@src/utils/urls";
     import { getContext, untrack } from "svelte";
@@ -96,6 +97,13 @@
             onCommunityNotFound?.(id);
         }
     }
+
+    // This browser's web push and service worker (logic/notifications/webPush), once someone is
+    // signed in and the chats are in, as the old trees' Home starts theirs. Never in the apps.
+    $effect(() => {
+        const session = { chatsIn: $chatsInitialisedStore, guest: $anonUserStore };
+        untrack(() => startWebPush(client, session, () => selectedChatIdStore.value));
+    });
 
     $effect(() => {
         if (client.captureReferralCode()) {

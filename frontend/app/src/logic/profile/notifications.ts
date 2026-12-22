@@ -29,6 +29,16 @@ export function notificationSwitch(status: NotificationStatus): NotificationSwit
     }
 }
 
+/**
+ * Whether the app itself offers notifications: only to a signed-in browser that has never been
+ * asked. Declining is the switch's off (soft-denied), which the browser keeps, so it's offered once.
+ * Never in the native apps (`nativeApp`, the client's isNativeApp), whatever their WebView reports:
+ * their notifications are the phone's own.
+ */
+export function offersNotifications(status: NotificationStatus, nativeApp: boolean): boolean {
+    return !nativeApp && status === "prompt";
+}
+
 /** How the switch reaches the browser (askForNotificationPermission, setSoftDisabled). */
 export type NotificationControls = {
     ask: () => Promise<unknown>;

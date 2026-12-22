@@ -1,6 +1,11 @@
 import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
 import { composer, expectMessage, sendText } from "../fixtures/messages";
 import { chatBalance, fundChat } from "../fixtures/money";
+import {
+    declineNotifications,
+    neverAskedAboutNotifications,
+    notificationsOffer,
+} from "../fixtures/notifications";
 import { expect, test } from "../fixtures/pair";
 import { poll, postPoll } from "../fixtures/polls";
 import { openDirectChat, openGroup } from "../fixtures/routes";
@@ -251,6 +256,37 @@ test("a user whose locale is German sees the library's strings in German after a
     await a.page.reload();
     // the composer's ui.messageComposer.addToMessage, which the app's de.json doesn't have
     await expect(a.page.getByRole("button", { name: "Zur Nachricht hinzufügen" })).toBeVisible();
+});
+
+// #11203 invariant 1: the app starts web push for a signed-in browser (core/RouteEffects), and that
+// start is the only thing in the new trees that registers the service worker. The push
+// subscription, a clicked notification's route and the unsubscribe (invariants 4 and 5) all need it
+test("a signed-in browser registers the service worker", async ({ users }) => {
+    const a = await users.signedIn("a");
+    await expect
+        .poll(() =>
+            a.page.evaluate(
+                async () => (await navigator.serviceWorker.getRegistration()) !== undefined,
+            ),
+        )
+        .toBe(true);
+});
+
+// #11203 invariant 2: a browser that has never been asked is asked once, and a no is remembered
+test("a browser that hasn't been asked is offered notifications, and a no is remembered", async ({
+    users,
+}) => {
+    const a = await users.signedIn("a");
+    const chats = a.page.getByRole("button", { name: /^OpenChatBot \S/ });
+    await neverAskedAboutNotifications(a);
+    await a.page.reload();
+    await expect(notificationsOffer(a)).toBeVisible();
+
+    await declineNotifications(a);
+    await a.page.reload();
+    // the offer comes before the chats do, so once they're in it isn't coming
+    await expect(chats).toBeVisible({ timeout: 60_000 });
+    await expect(notificationsOffer(a)).toBeHidden();
 });
 
 /** Sets the largest font size in Appearance. */
