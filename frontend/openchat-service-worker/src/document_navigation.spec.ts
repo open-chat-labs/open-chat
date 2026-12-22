@@ -9,6 +9,14 @@ const put = vi.fn((key: string, response: Response) => {
     return Promise.resolve();
 });
 
+const openCache = vi.fn(() =>
+    Promise.resolve({
+        match: (key: string) => Promise.resolve(cached.get(key)?.clone()),
+        put,
+        delete: (key: string) => Promise.resolve(cached.delete(key)),
+    }),
+);
+
 const navigate = async () => (await handleNavigation({ request })).text();
 const cachedText = () => cached.get("openchat_document")?.clone().text();
 
@@ -18,14 +26,7 @@ describe("handleNavigation", () => {
         fetchMock.mockReset();
         put.mockClear();
         vi.stubGlobal("fetch", fetchMock);
-        vi.stubGlobal("caches", {
-            open: () =>
-                Promise.resolve({
-                    match: (key: string) => Promise.resolve(cached.get(key)?.clone()),
-                    put,
-                    delete: (key: string) => Promise.resolve(cached.delete(key)),
-                }),
-        });
+        vi.stubGlobal("caches", { open: openCache });
         vi.spyOn(console, "warn").mockImplementation(() => {});
         vi.spyOn(console, "error").mockImplementation(() => {});
     });
@@ -74,5 +75,16 @@ describe("handleNavigation", () => {
         put.mockRejectedValueOnce(new DOMException("disk full", "QuotaExceededError"));
         fetchMock.mockResolvedValue(new Response("new"));
         expect(await navigate()).toBe("new");
+    });
+
+    test("works without a cache when it can't be opened", async () => {
+        const broken = () => Promise.reject(new DOMException("broken", "UnknownError"));
+        openCache.mockImplementationOnce(broken);
+        fetchMock.mockResolvedValueOnce(new Response("new"));
+        expect(await navigate()).toBe("new");
+
+        openCache.mockImplementationOnce(broken);
+        fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+        expect(await navigate()).toContain("location.reload()");
     });
 });
