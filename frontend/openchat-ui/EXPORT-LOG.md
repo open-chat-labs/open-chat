@@ -2073,3 +2073,98 @@
 - `BottomSheet`: without `onClose` (#11196) the handle is hidden, not left out, so the title and content start where any other sheet's do. A sheet that can be closed at some times and not at others no longer shifts 12px as it changes. No new prop. The terms sheet gets the same room.
 - Used by the app: v3 mobile's update sheet, which leaves `onClose` out while an update is required or downloading.
 - Not in the design export: to take back to it.
+
+## 2026-12-22 — What a poll says of its votes, by hand (#11249)
+- `lib/pollCard.ts`: the poll card's chips and footer.
+- `PollMessage`: `resultsAtEnd` and `totalVotes` props, and chips for "Can't change vote" and "Results hidden until it ends". A poll hiding its results shows its number of votes in the footer.
+- `PollBuilderDialog`: its preview passes `resultsAtEnd`.
+- Used by the app: the poll card, in v3 desktop and v3 mobile.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — Wallet, swap and send say what went wrong (#11237), by hand
+- `WalletSwap`: a swap rejected with a SwapFailed's message keeps its steps on screen, the one it stopped at marked failed, with the reason, Back and Get new quote. A plain error goes back to the form as before.
+- `WalletSend` / `WalletMain`: `addressRefusal`, the host's reason for refusing an address, under the address box. An address refused on the token's own network is no longer called the wrong network's.
+- `WalletMain`: Receive's token list leaves out tokens whose `actions` lack `receive`.
+- New in `lib`: `swapSteps.ts` (`swapStepState`), `addressProblem` in `networks.ts`, `tokenOffers` in `wallet.ts`.
+- Used by the app: WalletMainScreen.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — AchievementsDialog: a partner's achievement links to their page (#11245), by hand
+- `AchievementsDialog`: an achievement takes `href` (optional), where it's earned. Its name is a link there, in a new tab, in the list and in "next up", until it's done. It also takes `logo` (optional), an image before its name in the list. Without them a row is as it was. `meta.json` updated.
+- Used by the app: the web's ways to earn CHIT, for the partners' achievements.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — EmptyState: a second button (#11218), by hand
+- `EmptyState`: `secondaryLabel` and `secondaryHandler` (optional), a second button beside the action, in the same style. Without them it is as it was. `meta.json`.
+- Used by the app: v3 mobile's crash screen, for Reload beside Try again.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — ChatRow: a channel's community before its name, by hand (#11236)
+- `ChatRow`: `community` (optional), a channel's community's name in grey before its title, with "›" between them. A long one shortens before the title does, down to its first few letters. Nothing changes without it. `ChatListPanel` passes a row's. `meta.json`.
+- Used by the app: Favourites in the web's chat list and native's.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — a GIF's provider credited, and a webhook's mark (#11211, #11213), by hand
+- `MediaMessage`: `credit`, a provider's logo (`{ src, alt }`, the new `MediaCredit`) in the media's bottom left corner.
+- `MessageComposer`: a media attachment's item takes `credit`, over its thumbnail. `gifs.credit` shows the provider's logo under the GIF tab's results, on a white pill, and its `searchPlaceholder` replaces "Search GIFs". Nothing changes without them.
+- `MessageGroup`: `botBadgeIcon` ('bot' by default, or 'webhook'), the mark that `botBadge` labels.
+- `_mixins.scss`: `logo-plate`, the white pill for a dark logo.
+- `meta.json` has the new props.
+- Used by the app: both v3 trees' messages, the web's composer, and native's GIF panel (the mixin).
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — Verified communities, and channels that can only be deleted, by hand (#11215, #11235)
+- `Badge`: the `verified` variant takes `label` as its accessible name and tooltip. `meta.json`.
+- `ChatListHeader`: `verified`, the check after a community's name. `ChatListPanel` passes it on as `headerVerified`. `meta.json`.
+- `GroupPanel`: `verified`, the check after the title. `meta.json`.
+- `NavRail`: a pin's `verified`, the check after its name in the expanded rail, and "Verified" in its accessible name.
+- `ManageChannels`: a channel's `deleteOnly`, whose row isn't a button and ends in a delete button that calls the new `onDelete`. `meta.json`.
+- Used by the app: the web's community header, details, rail and Manage's Channels page. Native uses `Badge` in its community header, details and Explore.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — message captions and removed messages (#11230), by hand
+- `MediaMessage`, `FileMessage`, `VoiceMessage`, `TransferMessage`: `captionBody`, a snippet drawn in place of the plain caption. The caption is a `div` now, styled by the `caption-body` mixin in `_mixins.scss`.
+- `ChatBubble`: `deletedBody`, a snippet in place of the deleted text.
+- `MediaMessage`: `fallback` on an item, shown when its image fails to load.
+- `meta.json` has the new props.
+- Used by the app: v3 desktop's `MessageArea.svelte`, and v3 mobile's `ConversationScreen.svelte` for `deletedBody`.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — disappearing messages, by hand (#11231, #11209)
+- ConversationHeader and NativePageHeader: `disappearing` ({ label, hint }), a timer and the length on the second line. `meta.json`.
+- Used by the app: the web's conversation header and native's.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — ProposalMessage: no vote buttons that don't vote, by hand (#11278)
+- `ProposalMessage`: Adopt and Reject don't show for a host that passes `myVote` but no `onVote`, as pressing them wouldn't vote. A host that passes neither still has the card remember the vote.
+- `lib/proposalCard.ts`: `takesVotes` (new, spec'd), which `offersVote` takes as its fourth argument.
+- Used by the app: both v3 trees' proposal cards.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — panel items: refresh in the payment builders, bot picture, formatted descriptions (#11232, #11233, #11235, #11240), by hand
+- `IconButton`: `spinning`, the icon turns while what it started is going on.
+- `SendCryptoDialog`, `PrizeBuilderDialog`, `SwapOfferDialog`: `onRefresh(id)` and `refreshing`, a refresh button left of Close. Without `onRefresh` there is no button. `SendCryptoDialog` keeps the token it started with when the host's list changes order.
+- `BotDialog`: `bot.avatarUrl`, drawn over the colour in the details, configure and remove steps.
+- `GroupPanel`: `aboutContent`, drawn in place of `about`. The pinned view opens scrolled to its last pin.
+- `GroupSettingsDialog`: `formatted`, draws the description on the About page and rules that can only be read. With it, the read-only Rules page is no longer inert, so its links work.
+- `meta.json` updated. No new copy.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — MediaViewer: the host draws the caption, by hand (#11302)
+- `MediaViewer`: `captionBody` (a snippet, given the shown item's index) draws the caption in place of its plain text, as `MediaMessage`'s does. Its links are underlined in the viewer's ink. Without it the caption is plain text, as before. `meta.json`.
+- `MediaViewer`: a caption hidden with the rest of the chrome takes no taps, so its links can't be opened unseen. A long word in a caption wraps.
+- Used by the app: both v3 trees' viewer (`core/MediaViewer.svelte`), whose captions are markdown.
+- `PrizeMessage`, `SwapOffer`: `captionBody` draws the note or caption in place of its plain text, as `TransferMessage`'s does. Both are now a `div`, since markdown brings its own paragraphs (#11208).
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — CreateGroupDialog: a new community's channel names are checked by the host, by hand (#11235)
+- `CreateGroupDialog`: `checkChannels` (optional) says what's wrong with each channel's name, `length` or `duplicate`. With it, a name it refuses can't be added or saved, and a community with no channels can't be created: Create goes to the Channels tab, whose empty text turns red. Without it only exact duplicates are refused, as before. `ChannelProblem` is exported. `meta.json`.
+- A channel being renamed says why its name is refused, under its row.
+- Strings: `ui.createGroupDialog.channels.tooShort`, in every locale.
+- Used by the app: the web's Create community.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — JoinGateDialog: Get Diamond says which row it was pressed on, by hand (#11264)
+- `JoinGateDialog`: `onGetDiamond` is called with the row's gate, so the host can offer the plans that meet that requirement. A host that takes no argument works as before. `meta.json`.
+- Used by the app: the web's join dialog.
+- Not in the design export: to take back to it.
