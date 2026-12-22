@@ -44,6 +44,8 @@ export type HeaderMenuState = {
      * its filters; none elsewhere.
      */
     proposalFilters?: string;
+    /** "Make proposal", in the app's words, where one can be made (`makeProposalTo`); else none. */
+    makeProposalLabel?: string;
     /**
      * A platform moderator's items (logic/moderation/chatModeration), with the app's words:
      * freeze or unfreeze a group, suspend or unsuspend the person in a DM (none on a channel).
@@ -56,7 +58,7 @@ export type HeaderMenuState = {
  * details), Invite members (not in `_chatMenu`: the old desktop menu's), favourite, mute,
  * @everyone, mark as read, copy link and Share to chat, then leave; for a DM,
  * favourite, mute, chat settings, then block and delete. Leave, delete, block and unblock show only where the
- * app allows them. A proposals chat's filters follow Manage (`proposalFiltersItem`). Last, a platform
+ * app allows them. A proposals chat's filters follow Manage (`proposalFiltersItem`), then Make proposal. Last, a platform
  * moderator's items (`moderationMenuItems`). Picking one reports its id (`onMenu`, or `onLeave`).
  */
 export function headerMenuItems(state: HeaderMenuState): HeaderMenuItem[] {
@@ -74,6 +76,10 @@ export function headerMenuItems(state: HeaderMenuState): HeaderMenuItem[] {
         }
     }
     items.push(...proposalFiltersItem(state));
+    // TODO(design): the design has no Make proposal
+    if (state.makeProposalLabel !== undefined) {
+        items.push({ id: "makeProposal", label: state.makeProposalLabel, mask: icon("edit") });
+    }
     items.push(
         state.favourite
             ? { id: "unfavourite", label: K + "removeFromFavourites", mask: icon("heart") }

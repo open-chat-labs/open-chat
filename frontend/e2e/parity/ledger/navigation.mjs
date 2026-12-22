@@ -112,8 +112,8 @@ export const rows = [
         id: "navigation-direct-link",
         capability: "Copy a direct chat's link from its menu",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:434",
-            "components_mobile/home/CurrentChatMenu.svelte:163",
+            "components/home/CurrentChatMenu.svelte:427",
+            "components_mobile/home/CurrentChatMenu.svelte:153",
         ],
         desktop: { missing: "#11236" },
         mobile: { missing: "#11242" },

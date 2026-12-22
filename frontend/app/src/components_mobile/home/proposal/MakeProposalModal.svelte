@@ -21,13 +21,14 @@
         type OpenChat,
     } from "@client";
     import { isPrincipalValid } from "@shared";
-    import { getContext, untrack } from "svelte";
+    import { getContext, onDestroy, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import EyeIcon from "svelte-material-icons/EyeOutline.svelte";
     import PencilIcon from "svelte-material-icons/PencilOutline.svelte";
     import { i18nKey, interpolate } from "../../../i18n/i18n";
-    import { proposalTypesFor, type ProposalType } from "../../../utils/proposalTypes";
+    import { proposalTypeLabel, proposalTypesFor } from "../../../utils/proposalTypes";
     import { pinNumberErrorMessageStore } from "../../../stores/pinNumber";
+    import { toastStore } from "../../../stores/toast";
     import {
         CANISTER_ID_LENGTH,
         MAX_ACHIEVEMENT_NAME_LENGTH,
@@ -71,14 +72,21 @@
     let balanceWithRefresh: BalanceWithRefresh;
     let summaryPreview = $state(false);
 
+    let closed = false;
+    onDestroy(() => (closed = true));
+
     async function onClickPrimary(): Promise<void> {
-        if (form.step === "deposit") {
+        if (form.needsRefresh) {
             balanceWithRefresh?.refresh();
         } else if (form.canSubmit) {
             const outcome = await form.submit();
             switch (outcome.kind) {
                 case "submitted":
                     onClose();
+                    break;
+                case "unconfirmed":
+                    // it can be closed while the proposal is on its way
+                    if (closed) toastStore.showFailureToast(outcome.message);
                     break;
                 case "cancelled":
                 case "invalid":
@@ -96,29 +104,11 @@
     let symbol = $derived(nervousSystem.token.symbol);
     let [summaryLabel, summaryPlaceholder] = $derived(form.summaryLabels);
 
-    let proposalTypeNames = $derived<Record<ProposalType, string>>({
-        motion: "Motion",
-        transfer_sns_funds: "Transfer SNS funds",
-        advance_sns_target_version: "Advance SNS target version",
-        register_external_achievement: "Register external achievement",
-        add_token: "Add token",
-        update_token: "Update token",
-        publish_bot: "Publish a bot",
-        remove_bot: interpolate($_, i18nKey("bots.manage.remove")),
-        set_community_verification: interpolate(
-            $_,
-            i18nKey("verified.verify", undefined, "community", true),
-        ),
-        set_group_verification: interpolate($_, i18nKey("verified.verify", undefined, "group", true)),
-        revoke_community_verification: interpolate(
-            $_,
-            i18nKey("verified.revoke", undefined, "community", true),
-        ),
-        revoke_group_verification: interpolate($_, i18nKey("verified.revoke", undefined, "group", true)),
-    });
-
     let proposalOptions = $derived(
-        proposalTypesFor(symbol).map((value) => ({ name: proposalTypeNames[value], value })),
+        proposalTypesFor(symbol).map((value) => ({
+            name: interpolate($_, proposalTypeLabel(value)),
+            value,
+        })),
     );
 </script>
 
@@ -467,13 +457,10 @@
                 <CommonButton
                     mode={"active"}
                     size={"medium"}
-                    disabled={form.busy || (form.canSubmit && !form.valid) || form.type === undefined}
+                    disabled={!form.primaryEnabled}
                     loading={form.busy || form.refreshingBalance}
                     onClick={onClickPrimary}
-                    ><Translatable
-                        resourceKey={i18nKey(
-                            form.step === "deposit" ? "refresh" : form.canSubmit ? "submit" : "group.next",
-                        )} /></CommonButton>
+                    ><Translatable resourceKey={form.primaryLabel} /></CommonButton>
             </Row>
         </Column>
     </Column>

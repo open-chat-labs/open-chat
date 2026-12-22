@@ -796,6 +796,7 @@ import {
     PROPOSAL_EXECUTION_WINDOW,
     proposalFailed,
     proposalFee,
+    proposalUnconfirmed,
     submitProposalResult,
 } from "./utils/proposal";
 import {
@@ -13308,7 +13309,8 @@ export class OpenChat {
      * Makes a proposal to an SNS, prompting for the user's PIN if they have one. The ProposalsBot is
      * approved to take the proposal's fee, and the canister that takes the payment the proposal's
      * execution needs, if any, is approved to take that. Nothing is submitted unless every approval
-     * succeeds.
+     * succeeds. Once it is submitted, not hearing how it went is `unconfirmed`, not a failure: each
+     * call pays again, so making it again without looking for the first could pay for two.
      */
     async makeProposal(
         governanceCanisterId: string,
@@ -13371,8 +13373,9 @@ export class OpenChat {
                 transactionFee: transferFee,
             });
         } catch (err) {
+            // it may have reached the ProposalsBot, which may have taken the fee
             this.logError("Unable to submit proposal", err);
-            return proposalFailed();
+            return proposalUnconfirmed();
         }
         if (resp.kind !== "success" && resp.kind !== "retrying") {
             this.logError("Failed to submit proposal", resp);

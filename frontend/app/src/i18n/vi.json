@@ -4179,6 +4179,8 @@
             "recipientSubaccount": "Tài khoản phụ của người nhận",
             "recipientSubaccountRules": "phải là một chuỗi hex",
             "selectType": "Chọn loại đề xuất",
+            "submitAgain": "Tôi đã kiểm tra, gửi lại",
+            "submitAgainWarning": "Nếu lần gửi đầu đã thành công, gửi lại sẽ tạo đề xuất thứ hai và trừ thêm {cost} {token} từ ví của bạn",
             "summary": "Bản tóm tắt",
             "summaryRules": "hỗ trợ đánh dấu",
             "title": "Tiêu đề",
@@ -4187,6 +4189,7 @@
             "transactionUrlFormat": "Định dạng url giao dịch",
             "treasury": "Token để chuyển từ kho bạc",
             "type": "Loại đề xuất",
+            "unconfirmed": "Không thể xác nhận đề xuất của bạn đã được tạo hay chưa. Hãy tìm đề xuất trong nhóm đề xuất trước khi gửi lại. Có thể mất vài phút để đề xuất hiển thị ở đó",
             "unexpectedError": "Lỗi không mong đợi khi gửi đề xuất",
             "url": "Url",
             "urlRules": "liên kết đến chi tiết bổ sung"

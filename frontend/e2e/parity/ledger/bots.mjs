@@ -116,7 +116,7 @@ export const rows = [
         capability: "Remove a bot from a group or community",
         legacy: [
             "components/bots/BotMember.svelte:57",
-            "components/home/CurrentChatMenu.svelte:748",
+            "components/home/CurrentChatMenu.svelte:741",
             "components_mobile/bots/BotDetailsPage.svelte:235",
         ],
         desktop: NOT_YET,
@@ -279,8 +279,8 @@ export const rows = [
         id: "bot-proposal",
         capability: "Propose publishing a bot, or removing one, from a governance chat",
         legacy: [
-            "components/home/proposal/MakeProposalModal.svelte:253",
-            "components_mobile/home/proposal/MakeProposalModal.svelte:252",
+            "components/home/proposal/MakeProposalModal.svelte:207",
+            "components_mobile/home/proposal/MakeProposalModal.svelte:234",
         ],
         ...both({ missing: "#10984" }),
     },
@@ -288,7 +288,7 @@ export const rows = [
         id: "webhook-register",
         capability: "Register a webhook in a group or channel, with a name and picture",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:603",
+            "components/home/CurrentChatMenu.svelte:596",
             "components/home/Home.svelte:826",
             "components_mobile/home/membership/BotsList.svelte:139",
             "components_mobile/home/SlidingModals.svelte:827",

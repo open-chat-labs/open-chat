@@ -4179,6 +4179,8 @@
             "recipientSubaccount": "Unterkonto des Empfängers",
             "recipientSubaccountRules": "muss eine Hex-Zeichenfolge sein",
             "selectType": "Wählen Sie einen Vorschlagstyp aus",
+            "submitAgain": "Ich habe nachgesehen, erneut einreichen",
+            "submitAgainWarning": "Falls dein erster Versuch erfolgreich war, erstellt erneutes Einreichen einen zweiten Vorschlag und zieht weitere {cost} {token} aus deiner Wallet ab",
             "summary": "Zusammenfassung",
             "summaryRules": "unterstützt Markdown",
             "title": "Titel",
@@ -4187,6 +4189,7 @@
             "transactionUrlFormat": "Transaktions-URL-Format",
             "treasury": "Token zur Übertragung aus der Schatzkammer",
             "type": "Vorschlagstyp",
+            "unconfirmed": "Es konnte nicht bestätigt werden, ob dein Vorschlag eingereicht wurde. Suche ihn in der Vorschlagsgruppe, bevor du ihn erneut einreichst. Es kann einige Minuten dauern, bis er dort erscheint",
             "unexpectedError": "Unerwarteter Fehler beim Senden des Angebots",
             "url": "URL",
             "urlRules": "Link zu ergänzenden Details"

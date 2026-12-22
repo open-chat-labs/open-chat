@@ -144,6 +144,7 @@
         ChatDisappearing,
         setChatDisappearing,
     } from "@src/logic/chats/chatDisappearing.svelte";
+    import { makeProposalTo } from "@src/logic/proposal/makeProposalOffer";
     import { chatMenuActions } from "@src/logic/chats/chatMenu";
     import {
         DirectBotInstallPrompt,
@@ -741,6 +742,7 @@
                           isBot,
                       }),
                       disappearing,
+                      makeProposal: makeProposalTo(client, chat) !== undefined,
                   },
                   menuLabel,
                   {
@@ -781,6 +783,8 @@
                 });
             case "disappearing":
                 return $_("native.details.disappearing");
+            case "make_proposal":
+                return $_("proposal.makeProposal");
             case "bot_permissions":
                 return $_("bots.manage.review");
             case "remove_bot":
@@ -856,6 +860,13 @@
                     );
                 }
                 break;
+            case "make_proposal": {
+                const nervousSystem = makeProposalTo(client, current);
+                if (current.kind !== "direct_chat" && nervousSystem !== undefined) {
+                    context.push({ kind: "make_proposal", chat: current, nervousSystem });
+                }
+                break;
+            }
             case "bot_permissions":
                 if (installedBot !== undefined) void openBot(installedBot);
                 break;
