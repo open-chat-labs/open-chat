@@ -708,8 +708,8 @@ export const rows = [
             decided: "Julian 2026-12-22",
         },
         mobile: {
-            difference: "the old mobile UI never had it",
-            decided: "nothing to carry over (triage, 2026-12-21)",
+            difference: "a card goes from the channel's members to the community's",
+            decided: "Julian 2026-12-22",
         },
     },
 ];
