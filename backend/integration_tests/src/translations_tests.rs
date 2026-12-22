@@ -96,3 +96,49 @@ fn payment_failing_to_call_into_ledger_is_retried_with_backoff() {
     // The Translations canister was upgraded, so the env isn't returned to the pool
     wrapper.discard();
 }
+
+// A payment which its ledger refuses is parked rather than dropped, so that it can be made by hand.
+// Here the Translations canister has too little CHAT to make it.
+#[test]
+fn payment_refused_by_ledger_is_parked() {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let ledger = canister_ids.chat_ledger;
+    let translations = canister_ids.translations;
+    let proposer = client::register_user(env, canister_ids);
+    let operator = client::register_user(env, canister_ids);
+    client::user_index::happy_path::add_platform_operator(env, *controller, canister_ids.user_index, operator.user_id);
+    assert!(client::ledger::happy_path::balance_of(env, ledger, translations) < PAYMENT_AMOUNT);
+
+    let parked_payments = |env: &PocketIc| try_metrics(env, translations).unwrap()["parked_payments"].as_u64().unwrap();
+    let parked_before = parked_payments(env);
+
+    let translations_canister::propose::Response::Success(id) = client::translations::propose(
+        env,
+        proposer.principal,
+        translations,
+        &translations_canister::propose::Args {
+            locale: "en".to_string(),
+            key: format!("test.{}", random_string()),
+            value: "Hello".to_string(),
+        },
+    ) else {
+        panic!("Failed to propose translation");
+    };
+    let response = client::translations::approve(
+        env,
+        operator.principal,
+        translations,
+        &translations_canister::approve::Args { id },
+    );
+    assert!(matches!(response, translations_canister::approve::Response::Success));
+
+    tick_many(env, 10);
+    assert_eq!(parked_payments(env), parked_before + 1);
+}
