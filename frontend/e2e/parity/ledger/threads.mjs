@@ -165,7 +165,8 @@ export const rows = [
             "components_mobile/home/thread/Thread.svelte:91",
         ],
         desktop: {
-            difference: "the first message is a small card pinned at the top, which opens the message",
+            difference:
+                "the first message is a small card pinned at the top, which opens the message",
             decided: "Julian 2026-12-22",
         },
         mobile: { missing: "#11208" },
