@@ -1473,8 +1473,8 @@ export class OpenChat {
         return this.#startUp();
     }
 
-    // Every identity load clears identityLoadFailedStore, and sets it if it fails while still the
-    // latest load (`attempt`): one a sign-in has since replaced isn't what's showing.
+    // An identity load clears identityLoadFailedStore, and sets it if it fails, while it's the latest
+    // load (`attempt`): one a sign-in has since replaced isn't what's showing.
     async #loadedAuthenticationIdentity(
         identityKeyAndChain: IdentityKeyAndChain | undefined,
         authProvider: AuthProvider | undefined,
@@ -1482,7 +1482,8 @@ export class OpenChat {
         attempt: number = ++this.#identityLoads,
         fromStorage: boolean = false,
     ): Promise<IdentityLoad> {
-        identityLoadFailedStore.set(false);
+        const overtaken = () => attempt !== this.#identityLoads;
+        if (!overtaken()) identityLoadFailedStore.set(false);
         let result: IdentityLoad | "threw" = "threw";
         try {
             result = await this.#loadIdentity(
@@ -1490,6 +1491,7 @@ export class OpenChat {
                 authProvider,
                 registering,
                 fromStorage,
+                overtaken,
             );
             return result;
         } finally {
@@ -1499,13 +1501,18 @@ export class OpenChat {
         }
     }
 
+    // Whatever a load does it does to the whole client, so one that a newer load has `overtaken` may
+    // do nothing more: it would replace the newer one's user with its own, or sign them out.
     async #loadIdentity(
         identityKeyAndChain: IdentityKeyAndChain | undefined,
         authProvider: AuthProvider | undefined,
         registering: boolean,
         // the session stored from before: the page loading (#loadStoredIdentity)
         fromStorage: boolean,
+        overtaken: () => boolean,
     ): Promise<IdentityLoad> {
+        // the stored session can take longer to read than a sign-in takes to start
+        if (overtaken()) return "overtaken";
         const anon = identityKeyAndChain === undefined;
         const identity = anon
             ? new AnonymousIdentity()
@@ -1541,6 +1548,7 @@ export class OpenChat {
                 : undefined,
             isIIPrincipal: authProvider == AuthProvider.II,
         });
+        if (overtaken()) return "overtaken";
 
         this.#startRegistryPoller();
 
@@ -1552,6 +1560,7 @@ export class OpenChat {
         const resumedCredentialId = await this.#signUpCredentialFor(
             anon ? undefined : authPrincipal,
         );
+        if (overtaken()) return "overtaken";
 
         if (!anon) {
             const ocIdentity = await openChatIdentityOrSignOut(
@@ -1563,6 +1572,7 @@ export class OpenChat {
                             resumedCredentialId ?? this.#webAuthnKey?.credentialId,
                     }),
                 (reason) => {
+                    if (overtaken()) return;
                     const signsOut = loadWithoutOpenChatIdentity(registering) === "sign_out";
                     this.#logger.error(
                         signsOut
@@ -1582,6 +1592,7 @@ export class OpenChat {
                     }
                 },
             );
+            if (overtaken()) return "overtaken";
             if (ocIdentity === undefined) {
                 if (loadWithoutOpenChatIdentity(registering) === "sign_out") return "signed_out";
                 // The sign-up's passkey identity stays, without an account: signUp says the
@@ -1599,6 +1610,7 @@ export class OpenChat {
 
             createdUser = await this.getCurrentUser()
                 .then((user) => {
+                    if (overtaken()) return undefined;
                     switch (user.kind) {
                         case "created_user":
                             void this.#forgetSignUpPasskey();
@@ -1609,6 +1621,7 @@ export class OpenChat {
                     }
                 })
                 .catch((e) => {
+                    if (overtaken()) return undefined;
                     if (e.code === 403) {
                         // This happens locally if you run a new instance of the IC and have an identity based on the
                         // previous version's root key in the cache
@@ -1621,6 +1634,7 @@ export class OpenChat {
                     }
                     return undefined;
                 });
+            if (overtaken()) return "overtaken";
         }
 
         this.onCreatedUser(createdUser ?? anonymousUser());

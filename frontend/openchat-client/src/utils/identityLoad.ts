@@ -8,7 +8,9 @@ export type IdentityLoad =
     // says it failed, and its next try makes one (#10580)
     | "no_oc_identity"
     // the OpenChat identity loaded, but not the user: getCurrentUser failed with nothing cached
-    | "user_load_failed";
+    | "user_load_failed"
+    // a newer load started while this one waited, so it stopped and left everything to that one
+    | "overtaken";
 
 /**
  * Whether an identity load (`attempt`) failed in a way that leaves the identity loading with
