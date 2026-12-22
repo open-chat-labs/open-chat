@@ -997,6 +997,46 @@ fn equal_gate_payments_retried_in_the_same_round_are_both_made() {
     assert_eq!(metric(env, canister_id, "payments_awaiting_retry"), 0);
 }
 
+// A payment which its ledger refuses is parked rather than dropped, so that it can be made by hand.
+// Here the treasury's share of the gate's payment is less than the ledger's fee.
+#[test]
+fn gate_payment_refused_by_ledger_is_parked() {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let ledger = canister_ids.chat_ledger;
+    let owner = client::register_diamond_user(env, canister_ids, *controller);
+    let user = client::register_user(env, canister_ids);
+    let amount = 15_100_000;
+    let fee = 100_000;
+    let (canister_id, _) = create_gated(env, &owner, &Gated::Group, payment_gate(ledger, amount, fee));
+    let owner_balance = client::ledger::happy_path::balance_of(env, ledger, &owner);
+
+    client::ledger::happy_path::transfer(env, *controller, ledger, &user, amount);
+    client::ledger::happy_path::approve(
+        env,
+        user.principal,
+        ledger,
+        member_spender_account(canister_id, &user),
+        amount - fee,
+    );
+    client::group::happy_path::join_group(env, user.principal, canister_id.into());
+    tick_many(env, 10);
+
+    // The owner's share is paid as usual
+    assert_eq!(
+        client::ledger::happy_path::balance_of(env, ledger, &owner) - owner_balance,
+        (amount * 98) / 100
+    );
+    assert_eq!(metric(env, canister_id, "parked_payments"), 1);
+    assert_eq!(metric(env, canister_id, "payments_awaiting_retry"), 0);
+}
+
 // Submits `user`'s request to join the group without waiting for it to complete
 fn submit_join(env: &PocketIc, user: &User, group_id: Principal) -> RawMessageId {
     let args = msgpack::serialize_then_unwrap(&local_user_index_canister::join_group::Args {

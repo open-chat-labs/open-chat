@@ -6,8 +6,8 @@ use types::{CanisterId, TimestampMillis};
 #[derive(Serialize, Deserialize, Default)]
 pub struct PendingPaymentsQueue {
     pending_payments: VecDeque<PendingPayment>,
-    // Payments which can't be made because their ledger has been uninstalled or deleted. They are
-    // kept rather than dropped, in case they need to be made by hand.
+    // Payments which can't be made because their ledger refused them, or has been uninstalled or
+    // deleted. They are kept rather than dropped, in case they need to be made by hand.
     #[serde(default)]
     parked: Vec<PendingPayment>,
 }
