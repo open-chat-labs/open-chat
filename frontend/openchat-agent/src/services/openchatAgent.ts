@@ -745,8 +745,8 @@ export class OpenChatAgent extends EventTarget {
     }
 
     // The message with the crypto it sends or the prize it offers stamped with the time on the IC
-    // (see `icNowNanos`), and a prize's end moved with it. A swap offer carries no stamp, its deposit being stamped by the canister
-    // which makes it.
+    // (see `icNowNanos`), and a prize's end moved with it. A swap offer carries no stamp, its deposit
+    // being stamped by the canister which makes it.
     private async stampTransferWithIcTime(
         event: EventWrapper<Message>,
     ): Promise<EventWrapper<Message>> {

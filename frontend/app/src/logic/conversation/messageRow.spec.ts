@@ -817,7 +817,7 @@ describe("polls", () => {
         expect(voters(true)).toEqual([[], []]);
     });
 
-    // #11249 invariant 6: the backend sends only a total while a poll hides its results
+    // #11249 invariant 3: the backend sends only a total while a poll hides its results
     test("a poll that hides its results until it ends says so, with how many have voted", () => {
         const hidden = (user: number[], ended: boolean) =>
             messageRow(
@@ -1407,7 +1407,7 @@ describe("the conversation's clock", () => {
         });
     });
 
-    // #11249 invariant 7: a poll can run for minutes, so its card can't keep the time it was made with
+    // #11249 invariant 4
     test("ticks while a poll runs, so its card's time left keeps up", () => {
         const poll = (ended: boolean) =>
             message({

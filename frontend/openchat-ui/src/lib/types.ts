@@ -148,7 +148,7 @@ export interface PrizeDraft {
   tok: string;
   amt: string;
   win: string;
-  /** Index into RUN_LENGTHS (lib/durations). */
+  /** Index into the dialog's duration list (1h … 90d). */
   dur: number;
   even: boolean;
   /** Enabled gates by key (auth, diamond, lifetime, chit, streak). */
@@ -229,7 +229,6 @@ export interface SwapOfferDraft {
   get: string;
   amt: string;
   want: string;
-  /** Index into SWAP_LENGTHS (lib/swapOffer). */
   dur: number;
   /** Chosen price premium over market, or null once the ask is typed by hand. */
   prem: number | null;

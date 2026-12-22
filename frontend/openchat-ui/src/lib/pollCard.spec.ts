@@ -5,13 +5,13 @@ const poll = { publicVotes: false, multiple: false, canChange: true, resultsAtEn
 const labels = (rules: Partial<typeof poll>) => pollRules({ ...poll, ...rules }).map((r) => r.label);
 
 describe("a poll's card", () => {
-  // #11249 invariant 5
+  // #11249 invariant 2
   test("says when a vote can't be changed", () => {
     expect(labels({ canChange: false })).toContain('ui.pollMessage.cannotChangeVote');
     expect(labels({ canChange: true })).not.toContain('ui.pollMessage.cannotChangeVote');
   });
 
-  // #11249 invariant 6
+  // #11249 invariant 3
   test('says when its results are hidden until it ends, and never that voting shows them', () => {
     expect(labels({ resultsAtEnd: true })).toContain('ui.pollBuilderDialog.summary.resultsHidden');
     expect(labels({ resultsAtEnd: false })).not.toContain('ui.pollBuilderDialog.summary.resultsHidden');

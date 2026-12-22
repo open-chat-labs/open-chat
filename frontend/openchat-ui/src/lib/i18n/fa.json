@@ -1190,13 +1190,6 @@
       "hours": "{count, plural, one {# ساعت} other {# ساعت}}",
       "minutes": "{count, plural, other {# دقیقه}}",
       "months": "{count, plural, one {# ماه} other {# ماه}}",
-      "short": "{unit, select, minute {{count}د} hour {{count}س} other {{count}ر}}",
-      "unit": {
-        "day": "روز",
-        "hour": "ساعت",
-        "label": "واحد زمان",
-        "minute": "دقیقه"
-      },
       "weeks": "{count, plural, one {# هفته} other {# هفته}}",
       "years": "{count, plural, one {# سال} other {# سال}}"
     },
@@ -2381,6 +2374,14 @@
       "discardTitle": "این نظرسنجی نادیده گرفته شود؟",
       "duration": "مدت",
       "durationLabel": "مدت نظرسنجی",
+      "durations": {
+        "day1": "۱ روز",
+        "days3": "۳ روز",
+        "hour1": "۱ ساعت",
+        "hours6": "۶ ساعت",
+        "month1": "۱ ماه",
+        "week1": "۱ هفته"
+      },
       "keepEditing": "ادامه ویرایش",
       "now": "اکنون",
       "preview": "پیش‌نمایش · ظاهر آن در چت",
@@ -2438,6 +2439,20 @@
       "costPrize": "جایزه",
       "costTotal": "مجموع",
       "customAge": "یا تعداد روزها را بنویسید",
+      "durations": {
+        "ninetyDays": "۹۰ روز",
+        "ninetyDaysShort": "۹۰ر",
+        "oneDay": "۱ روز",
+        "oneDayShort": "۱ر",
+        "oneHour": "۱ ساعت",
+        "oneHourShort": "۱س",
+        "sevenDays": "۷ روز",
+        "sevenDaysShort": "۷ر",
+        "sixHours": "۶ ساعت",
+        "sixHoursShort": "۶س",
+        "thirtyDays": "۳۰ روز",
+        "thirtyDaysShort": "۳۰ر"
+      },
       "editTitle": "ویرایش جایزه",
       "endsAfter": "پایان پس از",
       "enterAmount": "مبلغی وارد کنید",
@@ -3069,6 +3084,7 @@
       "belowMarket": "{pct}٪ پایین‌تر از بازار",
       "createTitle": "ایجاد پیشنهاد مبادله",
       "dontHold": "هیچ {symbol} ندارید",
+      "durationShort": "{unit, select, h {{count}س} other {{count}ر}}",
       "editTitle": "ویرایش پیشنهاد مبادله",
       "enterOffer": "آنچه پیشنهاد می‌دهید را وارد کنید",
       "enterWant": "آنچه در عوض می‌خواهید را وارد کنید",

@@ -3595,6 +3595,14 @@
                 "answer": "תשובה",
                 "endsAfter": "מסתיים בעוד",
                 "durationLabel": "משך הסקר",
+                "durations": {
+                    "hour1": "שעה",
+                    "hours6": "6 שעות",
+                    "day1": "יום",
+                    "days3": "3 ימים",
+                    "week1": "שבוע",
+                    "month1": "חודש"
+                },
                 "settings": "הגדרות",
                 "done": "סיום",
                 "summary": {
@@ -3652,6 +3660,14 @@
                 "equalShare": "כל זוכה מקבל חלק שווה",
                 "endsAfter": "מסתיים אחרי",
                 "durationLabel": "כמה זמן הפרס פעיל",
+                "durations": {
+                    "oneHour": "שעה",
+                    "sixHours": "6 שעות",
+                    "oneDay": "יום",
+                    "sevenDays": "7 ימים",
+                    "thirtyDays": "30 ימים",
+                    "ninetyDays": "90 ימים"
+                },
                 "whoCanClaim": "מי יכול לקבל",
                 "gates": {
                     "diamond": "Diamond",
@@ -3704,6 +3720,8 @@
                 "price": "מחיר",
                 "market": "שוק",
                 "expires": "ההצעה תפוג בעוד",
+                "hours": "{count, plural, one {שעה} other {# שעות}}",
+                "days": "{count, plural, one {יום} other {# ימים}}",
                 "yourRate": "השער שלך",
                 "vsMarket": "לעומת השוק",
                 "atMarket": "במחיר השוק",

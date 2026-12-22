@@ -75,7 +75,8 @@ export const rows = [
             "components/home/PrizeContentBuilder.svelte:401",
             "components_mobile/home/PrizeContentBuilder.svelte:235",
         ],
-        ...both(PRIZE),
+        desktop: { untested: "not yet (six lengths, 1 hour to 90 days)" },
+        mobile: BUILDER,
     },
     {
         id: "prize-gate-diamond",
@@ -241,7 +242,7 @@ export const rows = [
             "components/home/PrizeContent.svelte:225",
             "components_mobile/home/PrizeContent.svelte:155",
         ],
-        ...both({ untested: "not yet (the shortest prize runs a minute)" }),
+        ...both({ untested: "not yet (the shortest prize runs an hour)" }),
     },
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
     {
@@ -251,7 +252,10 @@ export const rows = [
             "components_mobile/home/PrizeContentBuilder.svelte:235",
             "components_mobile/home/DurationSelector.svelte:30",
         ],
-        ...both(PRIZE),
+        ...both({
+            difference: "a prize runs for one of six lengths, from 1 hour to 90 days",
+            decided: "Julian 2026-12-22",
+        }),
     },
     {
         id: "prize-gate-age-day",
@@ -265,7 +269,10 @@ export const rows = [
             untested:
                 "built: openchat-ui/src/features/components/PrizeBuilderDialog.svelte (a typed age)",
         },
-        mobile: { missing: "#11249" },
+        mobile: {
+            difference: "the youngest account a prize can ask for is 7 days old",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "prize-claim-automation",

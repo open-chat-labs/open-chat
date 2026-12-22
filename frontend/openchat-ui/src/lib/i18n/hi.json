@@ -1190,13 +1190,6 @@
       "hours": "{count, plural, one {# घंटा} other {# घंटे}}",
       "minutes": "{count, plural, other {# मिनट}}",
       "months": "{count, plural, one {# महीना} other {# महीने}}",
-      "short": "{unit, select, minute {{count}मि} hour {{count}घं} other {{count}दि}}",
-      "unit": {
-        "day": "दिन",
-        "hour": "घंटे",
-        "label": "समय की इकाई",
-        "minute": "मिनट"
-      },
       "weeks": "{count, plural, one {# सप्ताह} other {# सप्ताह}}",
       "years": "{count, plural, one {# साल} other {# साल}}"
     },
@@ -2381,6 +2374,14 @@
       "discardTitle": "यह पोल छोड़ें?",
       "duration": "अवधि",
       "durationLabel": "पोल की अवधि",
+      "durations": {
+        "day1": "1 दिन",
+        "days3": "3 दिन",
+        "hour1": "1 घंटा",
+        "hours6": "6 घंटे",
+        "month1": "1 महीना",
+        "week1": "1 सप्ताह"
+      },
       "keepEditing": "संपादन जारी रखें",
       "now": "अभी",
       "preview": "प्रीव्यू · चैट में कैसा दिखेगा",
@@ -2438,6 +2439,20 @@
       "costPrize": "इनाम",
       "costTotal": "कुल",
       "customAge": "या दिनों की संख्या लिखें",
+      "durations": {
+        "ninetyDays": "90 दिन",
+        "ninetyDaysShort": "90दि",
+        "oneDay": "1 दिन",
+        "oneDayShort": "1दि",
+        "oneHour": "1 घंटा",
+        "oneHourShort": "1घं",
+        "sevenDays": "7 दिन",
+        "sevenDaysShort": "7दि",
+        "sixHours": "6 घंटे",
+        "sixHoursShort": "6घं",
+        "thirtyDays": "30 दिन",
+        "thirtyDaysShort": "30दि"
+      },
       "editTitle": "इनाम संपादित करें",
       "endsAfter": "इतने समय बाद खत्म",
       "enterAmount": "राशि डालें",
@@ -3069,6 +3084,7 @@
       "belowMarket": "बाज़ार से {pct}% नीचे",
       "createTitle": "स्वैप ऑफ़र बनाएँ",
       "dontHold": "आपके पास कोई {symbol} नहीं है",
+      "durationShort": "{unit, select, h {{count}घं} other {{count}दि}}",
       "editTitle": "स्वैप ऑफ़र संपादित करें",
       "enterOffer": "आप क्या ऑफ़र करते हैं, डालें",
       "enterWant": "बदले में आप क्या चाहते हैं, डालें",

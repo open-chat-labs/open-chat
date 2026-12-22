@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { RUN_LENGTH_DEFAULT } from './durations';
-import { pollBlock, pollDraft, pollQuestion, repeatsAnswer, type PollForm } from './pollDraft';
+import { POLL_DURATIONS, pollBlock, pollDraft, pollQuestion, repeatsAnswer, type PollForm } from './pollDraft';
 
 const limits = {
   questionMax: 250,
@@ -12,7 +11,7 @@ const limits = {
 const form: PollForm = {
   question: ' Lunch? ',
   answers: ['Soup ', '', 'Salad', ''],
-  duration: RUN_LENGTH_DEFAULT,
+  duration: 2,
   publicVotes: false,
   multiple: false,
   locked: true,
@@ -50,7 +49,7 @@ describe('a poll as published', () => {
     const poll = pollDraft(form, '1 day', 1000);
     expect(poll.question).toBe('Lunch?');
     expect(poll.options.map((o) => o.label)).toEqual(['Soup', 'Salad']);
-    expect(poll.durationMs).toBe(86_400_000);
+    expect(poll.durationMs).toBe(POLL_DURATIONS[2][1]);
     expect(poll.endsAt).toBe(1000 + 86_400_000);
   });
 

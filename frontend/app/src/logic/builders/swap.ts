@@ -3,16 +3,27 @@
 // again.
 import {
     formatTokens,
+    ONE_DAY,
+    ONE_HOUR,
+    ONE_WEEK,
     swapOfferCosts,
     type AttachmentContent,
     type P2PSwapContentInitial,
 } from "@client";
-import { runLengthIndex } from "@openchat/ui/src/lib/durations";
-import { SWAP_LENGTHS } from "@openchat/ui/src/lib/swapOffer";
 import type { SwapOffer } from "@openchat/ui/src/lib/types";
 import { formatConvertedValue } from "@src/logic/wallet/walletState.svelte";
 import { wholeTokens } from "@src/logic/wallet/walletTokens";
-import { tokenRef, typedAmount, type TokenFacts, type Translate } from "./payment";
+import { nearest, tokenRef, typedAmount, type TokenFacts, type Translate } from "./payment";
+
+// SwapOfferDialog's expiries, in its order (its `dur` is an index into them)
+export const SWAP_EXPIRIES: [ms: number, count: number, unit: "h" | "d"][] = [
+    [ONE_HOUR, 1, "h"],
+    [6 * ONE_HOUR, 6, "h"],
+    [ONE_DAY, 1, "d"],
+    [ONE_WEEK, 7, "d"],
+    [30 * ONE_DAY, 30, "d"],
+    [90 * ONE_DAY, 90, "d"],
+];
 
 /**
  * What an offer of a token costs on top of the amount offered, in its ledger's units, as
@@ -44,8 +55,11 @@ export function composerSwapOffer(
     prices: { give: number | undefined; get: number | undefined },
     t: Translate,
 ): SwapOffer {
-    const dur = runLengthIndex(Number(content.expiresIn), SWAP_LENGTHS);
-    const { count, unit, ms } = SWAP_LENGTHS[dur];
+    const dur = nearest(
+        SWAP_EXPIRIES.map(([ms]) => ms),
+        Number(content.expiresIn),
+    );
+    const [ms, count, unit] = SWAP_EXPIRIES[dur];
     const giveSide = swapSide(give, content.token0Amount, prices.give);
     const getSide = swapSide(get, content.token1Amount, prices.get);
     const lock = formatTokens(
@@ -54,8 +68,8 @@ export function composerSwapOffer(
         undefined,
         true,
     );
-    const short = t("ui.duration.short", { count, unit });
-    const label = t(`ui.duration.${unit}s`, { count });
+    const short = t("ui.swapOfferDialog.durationShort", { count, unit });
+    const label = t(unit === "h" ? "ui.duration.hours" : "ui.duration.days", { count });
     return {
         type: "swap",
         give: giveSide,
@@ -63,7 +77,7 @@ export function composerSwapOffer(
         pair: [tokenRef(give), tokenRef(get)],
         giveAmount: content.token0Amount,
         getAmount: content.token1Amount,
-        expiresIn: `${count}${unit[0]}`,
+        expiresIn: `${count}${unit}`,
         expiresInMs: ms,
         title: `${giveSide.amount} ${give.symbol} → ${getSide.amount} ${get.symbol}`,
         summary: t("ui.swapOfferDialog.summary", {

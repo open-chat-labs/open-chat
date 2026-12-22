@@ -1190,13 +1190,6 @@
       "hours": "{count, plural, other {# 小时}}",
       "minutes": "{count, plural, other {# 分钟}}",
       "months": "{count, plural, other {# 个月}}",
-      "short": "{unit, select, minute {{count}分钟} hour {{count}小时} other {{count}天}}",
-      "unit": {
-        "day": "天",
-        "hour": "小时",
-        "label": "时长单位",
-        "minute": "分钟"
-      },
       "weeks": "{count, plural, other {# 周}}",
       "years": "{count, plural, other {# 年}}"
     },
@@ -2381,6 +2374,14 @@
       "discardTitle": "放弃此投票？",
       "duration": "时长",
       "durationLabel": "投票时长",
+      "durations": {
+        "day1": "1 天",
+        "days3": "3 天",
+        "hour1": "1 小时",
+        "hours6": "6 小时",
+        "month1": "1 个月",
+        "week1": "1 周"
+      },
       "keepEditing": "继续编辑",
       "now": "现在",
       "preview": "预览 · 在聊天中的样子",
@@ -2438,6 +2439,20 @@
       "costPrize": "奖品",
       "costTotal": "总计",
       "customAge": "或输入天数",
+      "durations": {
+        "ninetyDays": "90 天",
+        "ninetyDaysShort": "90天",
+        "oneDay": "1 天",
+        "oneDayShort": "1天",
+        "oneHour": "1 小时",
+        "oneHourShort": "1小时",
+        "sevenDays": "7 天",
+        "sevenDaysShort": "7天",
+        "sixHours": "6 小时",
+        "sixHoursShort": "6小时",
+        "thirtyDays": "30 天",
+        "thirtyDaysShort": "30天"
+      },
       "editTitle": "编辑奖品",
       "endsAfter": "结束时间",
       "enterAmount": "输入金额",
@@ -3069,6 +3084,7 @@
       "belowMarket": "低于市价 {pct}%",
       "createTitle": "创建兑换报价",
       "dontHold": "你没有持有任何 {symbol}",
+      "durationShort": "{unit, select, h {{count}小时} other {{count}天}}",
       "editTitle": "编辑兑换报价",
       "enterOffer": "输入你提供的数量",
       "enterWant": "输入你想要换取的数量",

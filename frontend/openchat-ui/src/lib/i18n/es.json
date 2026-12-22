@@ -1190,13 +1190,6 @@
       "hours": "{count, plural, one {# hora} other {# horas}}",
       "minutes": "{count, plural, other {# min}}",
       "months": "{count, plural, one {# mes} other {# meses}}",
-      "short": "{unit, select, minute {{count} min} hour {{count} h} other {{count} d}}",
-      "unit": {
-        "day": "Días",
-        "hour": "Horas",
-        "label": "Unidad de tiempo",
-        "minute": "Minutos"
-      },
       "weeks": "{count, plural, one {# semana} other {# semanas}}",
       "years": "{count, plural, one {# año} other {# años}}"
     },
@@ -2381,6 +2374,14 @@
       "discardTitle": "¿Descartar esta encuesta?",
       "duration": "Duración",
       "durationLabel": "Duración de la encuesta",
+      "durations": {
+        "day1": "1 día",
+        "days3": "3 días",
+        "hour1": "1 hora",
+        "hours6": "6 horas",
+        "month1": "1 mes",
+        "week1": "1 semana"
+      },
       "keepEditing": "Seguir editando",
       "now": "ahora",
       "preview": "VISTA PREVIA · ASÍ SE VE EN EL CHAT",
@@ -2438,6 +2439,20 @@
       "costPrize": "Premio",
       "costTotal": "Total",
       "customAge": "O escribe un número de días",
+      "durations": {
+        "ninetyDays": "90 días",
+        "ninetyDaysShort": "90 d",
+        "oneDay": "1 día",
+        "oneDayShort": "1 d",
+        "oneHour": "1 hora",
+        "oneHourShort": "1 h",
+        "sevenDays": "7 días",
+        "sevenDaysShort": "7 d",
+        "sixHours": "6 horas",
+        "sixHoursShort": "6 h",
+        "thirtyDays": "30 días",
+        "thirtyDaysShort": "30 d"
+      },
       "editTitle": "Editar premio",
       "endsAfter": "Termina en",
       "enterAmount": "Introduce una cantidad",
@@ -3069,6 +3084,7 @@
       "belowMarket": "{pct} % por debajo del mercado",
       "createTitle": "Crear oferta de intercambio",
       "dontHold": "No tienes {symbol}",
+      "durationShort": "{unit, select, h {{count} h} other {{count} d}}",
       "editTitle": "Editar oferta de intercambio",
       "enterOffer": "Introduce lo que ofreces",
       "enterWant": "Introduce lo que quieres a cambio",

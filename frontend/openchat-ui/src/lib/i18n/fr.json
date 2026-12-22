@@ -1190,13 +1190,6 @@
       "hours": "{count, plural, one {# heure} other {# heures}}",
       "minutes": "{count, plural, other {# min}}",
       "months": "{count, plural, one {# mois} other {# mois}}",
-      "short": "{unit, select, minute {{count} min} hour {{count} h} other {{count} j}}",
-      "unit": {
-        "day": "Jours",
-        "hour": "Heures",
-        "label": "Unité de temps",
-        "minute": "Minutes"
-      },
       "weeks": "{count, plural, one {# semaine} other {# semaines}}",
       "years": "{count, plural, one {# an} other {# ans}}"
     },
@@ -2381,6 +2374,14 @@
       "discardTitle": "Abandonner ce sondage ?",
       "duration": "Durée",
       "durationLabel": "Durée du sondage",
+      "durations": {
+        "day1": "1 jour",
+        "days3": "3 jours",
+        "hour1": "1 heure",
+        "hours6": "6 heures",
+        "month1": "1 mois",
+        "week1": "1 semaine"
+      },
       "keepEditing": "Continuer à modifier",
       "now": "maintenant",
       "preview": "APERÇU · RENDU DANS LE CHAT",
@@ -2438,6 +2439,20 @@
       "costPrize": "Prix",
       "costTotal": "Total",
       "customAge": "Ou saisissez un nombre de jours",
+      "durations": {
+        "ninetyDays": "90 jours",
+        "ninetyDaysShort": "90 j",
+        "oneDay": "1 jour",
+        "oneDayShort": "1 j",
+        "oneHour": "1 heure",
+        "oneHourShort": "1 h",
+        "sevenDays": "7 jours",
+        "sevenDaysShort": "7 j",
+        "sixHours": "6 heures",
+        "sixHoursShort": "6 h",
+        "thirtyDays": "30 jours",
+        "thirtyDaysShort": "30 j"
+      },
       "editTitle": "Modifier le prix",
       "endsAfter": "Se termine dans",
       "enterAmount": "Saisissez un montant",
@@ -3069,6 +3084,7 @@
       "belowMarket": "{pct} % en dessous du marché",
       "createTitle": "Créer une offre d'échange",
       "dontHold": "Vous ne détenez aucun {symbol}",
+      "durationShort": "{unit, select, h {{count} h} other {{count} j}}",
       "editTitle": "Modifier l'offre d'échange",
       "enterOffer": "Saisissez ce que vous offrez",
       "enterWant": "Saisissez ce que vous voulez en retour",

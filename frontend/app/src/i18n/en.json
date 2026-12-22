@@ -3488,6 +3488,14 @@
                 "answer": "Answer",
                 "endsAfter": "Ends after",
                 "durationLabel": "Poll duration",
+                "durations": {
+                    "hour1": "1 hour",
+                    "hours6": "6 hours",
+                    "day1": "1 day",
+                    "days3": "3 days",
+                    "week1": "1 week",
+                    "month1": "1 month"
+                },
                 "settings": "Settings",
                 "done": "Done",
                 "summary": {
@@ -3545,6 +3553,14 @@
                 "equalShare": "Each winner gets an equal share",
                 "endsAfter": "Ends after",
                 "durationLabel": "How long the prize runs",
+                "durations": {
+                    "oneHour": "1 hour",
+                    "sixHours": "6 hours",
+                    "oneDay": "1 day",
+                    "sevenDays": "7 days",
+                    "thirtyDays": "30 days",
+                    "ninetyDays": "90 days"
+                },
                 "whoCanClaim": "Who can claim",
                 "gates": {
                     "diamond": "Diamond",
@@ -3597,6 +3613,8 @@
                 "price": "Price",
                 "market": "Market",
                 "expires": "Offer expires in",
+                "hours": "{count, plural, one {# hour} other {# hours}}",
+                "days": "{count, plural, one {# day} other {# days}}",
                 "yourRate": "Your rate",
                 "vsMarket": "vs market",
                 "atMarket": "At market",

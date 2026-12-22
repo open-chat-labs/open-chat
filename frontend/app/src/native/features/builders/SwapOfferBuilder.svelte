@@ -3,7 +3,7 @@
      choices (#10376): You offer (an amount, its token from the sheet of tokens held, its balance)
      over You want (any token; the arrow between swaps them when the one asked for is held), the
      price (Market, +2%, +5%, +10%: what's asked follows what's offered until it's typed by hand),
-     how long the offer stays open (RunLengthChips), the rate and how far it is
+     how long the offer stays open (the web's six lengths as 3 × 2 chips), the rate and how far it is
      from the market, what it takes in fees, the escrow note, and, pinned, the button, which says
      what's missing, then Attach offer. Attaching asks first, as the web's does (it locks the
      tokens offered for as long as the offer is open), then the offer goes into the draft and the
@@ -35,17 +35,11 @@
     import ListSectionLabel from "@openchat/ui/src/lib/components/ListSectionLabel.svelte";
     import TokenAvatar from "@openchat/ui/src/lib/components/TokenAvatar.svelte";
     import { capAmount } from "@openchat/ui/src/lib/amount";
-    import { RUN_LENGTH_DEFAULT } from "@openchat/ui/src/lib/durations";
-    import {
-        SWAP_LENGTHS,
-        SWAP_PRICES,
-        swapAsk,
-        swapVsMarket,
-    } from "@openchat/ui/src/lib/swapOffer";
+    import { SWAP_PRICES, swapAsk, swapVsMarket } from "@openchat/ui/src/lib/swapOffer";
     import NativeAlert from "@openchat/ui/src/native/NativeAlert.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
-    import { stagedSwapOffer, swapDepositFees } from "@src/logic/builders/swap";
+    import { stagedSwapOffer, swapDepositFees, SWAP_EXPIRIES } from "@src/logic/builders/swap";
     import { walletCatalogue } from "@src/logic/wallet/walletCatalogue.svelte";
     import { SwapOfferForm, type TypedSwapOffer } from "@src/logic/wallet/swapOfferForm.svelte";
     import { panelSettings } from "@src/logic/wallet/walletTokens";
@@ -63,7 +57,6 @@
     import { builderHost } from "./builderHost";
     import Chip from "./Chip.svelte";
     import NoTokens from "./NoTokens.svelte";
-    import RunLengthChips from "./RunLengthChips.svelte";
 
     type Props = {
         messageContext: MessageContext;
@@ -124,7 +117,7 @@
     );
     let amountText = $state(untrack(() => staged?.draft.amt ?? ""));
     let wantText = $state(untrack(() => staged?.draft.want ?? ""));
-    let dur = $state(untrack(() => staged?.draft.dur ?? RUN_LENGTH_DEFAULT));
+    let dur = $state(untrack(() => staged?.draft.dur ?? 2));
     // the price chosen over the market, or none once what's asked is typed by hand
     let prem = $state<number | null>(untrack(() => (staged === undefined ? 0 : null)));
 
@@ -154,7 +147,7 @@
                   balance,
                   amountText,
                   wantText,
-                  expiresInMs: SWAP_LENGTHS[dur].ms,
+                  expiresInMs: SWAP_EXPIRIES[dur][0],
               },
     );
     const block = $derived(typed === undefined ? "offer" : form.block(typed));
@@ -438,7 +431,7 @@
                     <ListSectionLabel label={$_("native.builders.swap.price")} />
                 </div>
                 <div
-                    class="chips"
+                    class="chips four"
                     role="radiogroup"
                     aria-label={$_("native.builders.swap.price")}
                 >
@@ -460,12 +453,24 @@
                 <div class="label">
                     <ListSectionLabel label={$_("native.builders.swap.expires")} />
                 </div>
-                <RunLengthChips
-                    lengths={SWAP_LENGTHS}
-                    value={dur}
-                    label={$_("native.builders.swap.expires")}
-                    onChange={(i) => (dur = i)}
-                />
+                <div
+                    class="chips"
+                    role="radiogroup"
+                    aria-label={$_("native.builders.swap.expires")}
+                >
+                    {#each SWAP_EXPIRIES as [, count, unit], i}
+                        <Chip on={i === dur} onClick={() => (dur = i)}>
+                            {$_(
+                                unit === "h"
+                                    ? "native.builders.swap.hours"
+                                    : "native.builders.swap.days",
+                                {
+                                    values: { count },
+                                },
+                            )}
+                        </Chip>
+                    {/each}
+                </div>
             </section>
 
             <SummaryRows {rows} />
@@ -662,8 +667,12 @@
 
     .chips {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--space-6);
+
+        &.four {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
     }
 
     .escrow {

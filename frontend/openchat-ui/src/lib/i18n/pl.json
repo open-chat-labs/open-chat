@@ -1190,13 +1190,6 @@
       "hours": "{count, plural, one {# godzina} few {# godziny} many {# godzin} other {# godziny}}",
       "minutes": "{count, plural, other {# min}}",
       "months": "{count, plural, one {# miesiąc} few {# miesiące} many {# miesięcy} other {# miesiąca}}",
-      "short": "{unit, select, minute {{count} min} hour {{count} godz.} other {{count} d}}",
-      "unit": {
-        "day": "Dni",
-        "hour": "Godziny",
-        "label": "Jednostka czasu",
-        "minute": "Minuty"
-      },
       "weeks": "{count, plural, one {# tydzień} few {# tygodnie} many {# tygodni} other {# tygodnia}}",
       "years": "{count, plural, one {# rok} few {# lata} many {# lat} other {# roku}}"
     },
@@ -2381,6 +2374,14 @@
       "discardTitle": "Odrzucić tę ankietę?",
       "duration": "Czas trwania",
       "durationLabel": "Czas trwania ankiety",
+      "durations": {
+        "day1": "1 dzień",
+        "days3": "3 dni",
+        "hour1": "1 godzina",
+        "hours6": "6 godzin",
+        "month1": "1 miesiąc",
+        "week1": "1 tydzień"
+      },
       "keepEditing": "Edytuj dalej",
       "now": "teraz",
       "preview": "PODGLĄD · TAK WYGLĄDA NA CZACIE",
@@ -2438,6 +2439,20 @@
       "costPrize": "Nagroda",
       "costTotal": "Razem",
       "customAge": "Albo wpisz liczbę dni",
+      "durations": {
+        "ninetyDays": "90 dni",
+        "ninetyDaysShort": "90 d",
+        "oneDay": "1 dzień",
+        "oneDayShort": "1 d",
+        "oneHour": "1 godzina",
+        "oneHourShort": "1 godz.",
+        "sevenDays": "7 dni",
+        "sevenDaysShort": "7 d",
+        "sixHours": "6 godzin",
+        "sixHoursShort": "6 godz.",
+        "thirtyDays": "30 dni",
+        "thirtyDaysShort": "30 d"
+      },
       "editTitle": "Edytuj nagrodę",
       "endsAfter": "Kończy się po",
       "enterAmount": "Wpisz kwotę",
@@ -3069,6 +3084,7 @@
       "belowMarket": "{pct}% poniżej rynku",
       "createTitle": "Utwórz ofertę wymiany",
       "dontHold": "Nie masz żadnych {symbol}",
+      "durationShort": "{unit, select, h {{count} godz.} other {{count} d}}",
       "editTitle": "Edytuj ofertę wymiany",
       "enterOffer": "Wpisz, co oferujesz",
       "enterWant": "Wpisz, co chcesz w zamian",

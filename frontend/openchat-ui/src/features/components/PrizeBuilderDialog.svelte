@@ -25,7 +25,7 @@
 </script>
 
 <script lang="ts">
-  import { durationText, getI18n, useT } from '../../lib/i18n';
+  import { getI18n, useT } from '../../lib/i18n';
   import { capAmount, formatUnits, shareUnits, textUnits, unitsInput } from '../../lib/amount';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
@@ -37,9 +37,18 @@
   import QuickAmountChips from '../../lib/components/QuickAmountChips.svelte';
   import Toggle from '../../lib/components/Toggle.svelte';
   import TokenAvatar from '../../lib/components/TokenAvatar.svelte';
-  import { pickRunUnit, RUN_LENGTH_DEFAULT, RUN_LENGTHS, RUN_UNITS } from '../../lib/durations';
   import { PRIZE_GATE_OPTIONS, type PrizeGatePick } from '../../lib/prizeGates';
 
+  // [long label key, short label key, ms]; labels are resolved at render time
+  const D = 'ui.prizeBuilderDialog.durations.';
+  const DURS: [string, string, number][] = [
+    [D + 'oneHour', D + 'oneHourShort', 3600e3],
+    [D + 'sixHours', D + 'sixHoursShort', 6 * 3600e3],
+    [D + 'oneDay', D + 'oneDayShort', 86400e3],
+    [D + 'sevenDays', D + 'sevenDaysShort', 7 * 86400e3],
+    [D + 'thirtyDays', D + 'thirtyDaysShort', 30 * 86400e3],
+    [D + 'ninetyDays', D + 'ninetyDaysShort', 90 * 86400e3],
+  ];
   type GateKey = 'auth' | 'diamond' | 'lifetime' | 'chit' | 'streak' | 'age';
   type Pick = PrizeGatePick;
   const GATES: { k: GateKey; label: string; icon: string; pick?: Pick }[] = [
@@ -95,7 +104,7 @@
   const i18n = getI18n();
   const K = 'ui.prizeBuilderDialog.';
 
-  const start: PrizeDraft = untrack(() => ({ tok: idOf(tokens[0]), amt: '', win: '20', dur: RUN_LENGTH_DEFAULT, even: false, gates: {}, streak: 7, chit: 10000, age: 30, excluded: [], ...defaults, ...initial?.draft }));
+  const start: PrizeDraft = untrack(() => ({ tok: idOf(tokens[0]), amt: '', win: '20', dur: 2, even: false, gates: {}, streak: 7, chit: 10000, age: 30, excluded: [], ...defaults, ...initial?.draft }));
   const offered = $derived(restrictions ? GATES.filter((g) => restrictions.includes(g.k)) : GATES);
   let tok = $state(start.tok);
   let amt = $state(start.amt);
@@ -119,8 +128,6 @@
   let vw = $state(typeof window === 'undefined' ? 1200 : window.innerWidth);
   let amountInput: HTMLInputElement;
 
-  const lengthLabel = $derived(durationText(t, RUN_LENGTHS[dur].id));
-  const lengthShort = $derived(t('ui.duration.short', { count: RUN_LENGTHS[dur].count, unit: RUN_LENGTHS[dur].unit }));
   const T = $derived(tokens.find((t) => idOf(t) === tok) ?? tokens[0]);
   const a = $derived(textUnits(amt, T.decimals));
   const w = $derived(parseInt(win, 10) || 0);
@@ -164,7 +171,7 @@
   );
   const rows = $derived([
     { k: 'win' as const, icon: 'trophy', label: t(K + 'winners'), value: `${w} · ${t(even ? K + 'evenSplit' : K + 'randomAmounts')}` },
-    { k: 'dur' as const, icon: 'timer', label: t(K + 'endsAfter'), value: lengthLabel },
+    { k: 'dur' as const, icon: 'timer', label: t(K + 'endsAfter'), value: t(DURS[dur][0]) },
     { k: 'who' as const, icon: 'shield', label: t(K + 'whoCanClaim'), value: gateOn.length ? gateOn.map(gateLabel).join(' · ') : t(K + 'anyone') },
     ...(exclusions
       ? [{ k: 'out' as const, icon: 'user-minus', label: t(K + 'excluded'), value: excluded.length ? t(K + 'excludedCount', { count: excluded.length }) : t(K + 'nobody') }]
@@ -243,17 +250,17 @@
       amountText: `${F(a)} ${T.symbol}`,
       winners: w,
       even,
-      endsIn: lengthShort,
-      endsInLabel: lengthLabel,
+      endsIn: t(DURS[dur][1]),
+      endsInLabel: t(DURS[dur][0]),
       // provisional: the prize posts later from the composer, so the host sets the real end from durationMs at send time
-      endsAt: Date.now() + RUN_LENGTHS[dur].ms,
-      durationMs: RUN_LENGTHS[dur].ms,
+      endsAt: Date.now() + DURS[dur][2],
+      durationMs: DURS[dur][2],
       gates: gateOn.map((g) => ({ label: gateLabel(g), met: true })),
       rules: gateOn.map((g) => (g.pick ? { kind: g.k, min: pickValue(g.pick) } : { kind: g.k })),
       fee,
       feeText: `${F(fee)} ${T.symbol}`,
       totalText: `${F(total)} ${T.symbol}`,
-      summary: [t(K + 'summaryWinners', { count: w }), lengthShort, ...(gateOn.length ? [t(K + 'summaryRules', { count: gateOn.length })] : [])].join(' · '),
+      summary: [t(K + 'summaryWinners', { count: w }), t(DURS[dur][1]), ...(gateOn.length ? [t(K + 'summaryRules', { count: gateOn.length })] : [])].join(' · '),
       draft: { tok: idOf(T), amt, win, dur, even, gates, streak, chit, age, excluded },
     });
   }
@@ -340,20 +347,10 @@
               {#if r.k === 'dur'}
                 <div class="grow" class:open={row === r.k}>
                   <div class="clip">
-                    <div class="panel column">
-                      <div class="chips" role="group" aria-label={t('ui.duration.unit.label')}>
-                        {#each RUN_UNITS as unit}
-                          {@const on = RUN_LENGTHS[dur].unit === unit}
-                          <button class="choice" class:on onclick={() => (dur = pickRunUnit(dur, unit))} aria-pressed={on}>{t(`ui.duration.unit.${unit}`)}</button>
-                        {/each}
-                      </div>
-                      <div class="chips" role="group" aria-label={t(K + 'endsAfter')}>
-                        {#each RUN_LENGTHS as length, j}
-                          {#if length.unit === RUN_LENGTHS[dur].unit}
-                            <button class="choice" class:on={j === dur} onclick={() => (dur = j)} aria-pressed={j === dur}>{durationText(t, length.id)}</button>
-                          {/if}
-                        {/each}
-                      </div>
+                    <div class="panel wrap">
+                      {#each DURS as d, j}
+                        <button class="choice" class:on={j === dur} onclick={() => (dur = j)} aria-pressed={j === dur}>{t(d[0])}</button>
+                      {/each}
                     </div>
                   </div>
                 </div>
@@ -440,7 +437,7 @@
             token={{ symbol: T.symbol, mark: T.mark, gradient: T.gradient }}
             winners={Math.max(1, w)}
             claimed={0}
-            endsIn={lengthShort}
+            endsIn={t(DURS[dur][1])}
             endingSoon={false}
             gates={gateOn.map((g) => ({ label: gateLabel(g), met: true }))}
             state="open"
@@ -761,6 +758,11 @@
 
   .panel.column.gap10 {
     gap: 10px;
+  }
+
+  .panel.wrap {
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
   .stepper {

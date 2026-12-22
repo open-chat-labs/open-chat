@@ -287,7 +287,9 @@ export const rows = [
             "components_mobile/home/P2PSwapContentBuilder.svelte:258",
             "components_mobile/home/DurationSelector.svelte:30",
         ],
-        desktop: { untested: "built: openchat-ui/src/features/components/SwapOfferDialog.svelte" },
-        mobile: { untested: "built: native/features/builders/RunLengthChips.svelte" },
+        ...both({
+            difference: "an offer stays open for one of six lengths, from 1 hour to 90 days",
+            decided: "Julian 2026-12-22",
+        }),
     },
 ];

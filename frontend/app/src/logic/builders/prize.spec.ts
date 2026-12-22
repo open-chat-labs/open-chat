@@ -4,13 +4,13 @@ import {
     validateTokenInput,
     type EnhancedTokenDetails,
 } from "@client";
-import { RUN_LENGTHS } from "@openchat/ui/src/lib/durations";
 import type { Translate } from "./payment";
 import {
     composerPrize,
     prizeChoices,
     prizeDefaults,
     prizeDistribution,
+    prizeDurationIndex,
     prizePricing,
 } from "./prize";
 
@@ -25,8 +25,6 @@ const icp = {
 
 // the library's copy as its keys and values, so what's built can be checked
 const t: Translate = (key, values) => `${key}${JSON.stringify(values ?? {})}`;
-
-const lengthOf = (id: string) => RUN_LENGTHS.findIndex((l) => l.id === id);
 
 describe("a prize in the builder", () => {
     const content = newPrizeContent(
@@ -79,12 +77,15 @@ describe("a prize in the builder", () => {
             }),
         ).toEqual({
             even: true,
-            dur: lengthOf("30 days"),
+            dur: 4,
             gates: { diamond: true, chit: true, age: true },
             chit: 5000,
             age: 90,
             excluded: ["u1"],
         });
+        expect(prizeDurationIndex(60 * 60 * 1000)).toBe(0);
+        // one the dialog doesn't offer: the nearest
+        expect(prizeDurationIndex(2 * 24 * 60 * 60 * 1000)).toBe(2);
     });
 
     test("reads its split from its prizes, which a prize of one winner can't tell", () => {
@@ -135,7 +136,7 @@ describe("a prize in the builder", () => {
             rules: [{ kind: "lifetime" }, { kind: "streak", min: 30 }, { kind: "age", min: 90 }],
             feeText: `${formatTokens(content.fees, 8)} ICP`,
             summary:
-                'ui.prizeBuilderDialog.summaryWinners{"count":4} · ui.duration.short{"count":7,"unit":"day"} · ui.prizeBuilderDialog.summaryRules{"count":3}',
+                'ui.prizeBuilderDialog.summaryWinners{"count":4} · ui.prizeBuilderDialog.durations.sevenDaysShort{} · ui.prizeBuilderDialog.summaryRules{"count":3}',
         });
     });
 
@@ -146,7 +147,7 @@ describe("a prize in the builder", () => {
             tok: "icp-ledger",
             amt: "2.29",
             win: "4",
-            dur: lengthOf("7 days"),
+            dur: 3,
             even: true,
             gates: { lifetime: true, streak: true, age: true },
             streak: 30,

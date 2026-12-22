@@ -3595,6 +3595,14 @@
                 "answer": "选项",
                 "endsAfter": "结束时间",
                 "durationLabel": "投票时长",
+                "durations": {
+                    "hour1": "1 小时",
+                    "hours6": "6 小时",
+                    "day1": "1 天",
+                    "days3": "3 天",
+                    "week1": "1 周",
+                    "month1": "1 个月"
+                },
                 "settings": "设置",
                 "done": "完成",
                 "summary": {
@@ -3652,6 +3660,14 @@
                 "equalShare": "每位中奖者获得相同份额",
                 "endsAfter": "结束于",
                 "durationLabel": "奖品持续时间",
+                "durations": {
+                    "oneHour": "1 小时",
+                    "sixHours": "6 小时",
+                    "oneDay": "1 天",
+                    "sevenDays": "7 天",
+                    "thirtyDays": "30 天",
+                    "ninetyDays": "90 天"
+                },
                 "whoCanClaim": "谁可以领取",
                 "gates": {
                     "diamond": "Diamond",
@@ -3704,6 +3720,8 @@
                 "price": "价格",
                 "market": "市价",
                 "expires": "报价有效期",
+                "hours": "{count} 小时",
+                "days": "{count} 天",
                 "yourRate": "你的汇率",
                 "vsMarket": "与市价相比",
                 "atMarket": "等于市价",

@@ -1190,13 +1190,6 @@
       "hours": "{count, plural, zero {# ساعة} one {ساعة واحدة} two {ساعتان} few {# ساعات} many {# ساعة} other {# ساعة}}",
       "minutes": "{count, plural, other {# د}}",
       "months": "{count, plural, zero {# شهر} one {شهر واحد} two {شهران} few {# أشهر} many {# شهرًا} other {# شهر}}",
-      "short": "{unit, select, minute {{count}د} hour {{count}س} other {{count}ي}}",
-      "unit": {
-        "day": "أيام",
-        "hour": "ساعات",
-        "label": "وحدة المدة",
-        "minute": "دقائق"
-      },
       "weeks": "{count, plural, zero {# أسبوع} one {أسبوع واحد} two {أسبوعان} few {# أسابيع} many {# أسبوعًا} other {# أسبوع}}",
       "years": "{count, plural, zero {# سنة} one {سنة واحدة} two {سنتان} few {# سنوات} many {# سنة} other {# سنة}}"
     },
@@ -2381,6 +2374,14 @@
       "discardTitle": "تجاهل هذا الاستطلاع؟",
       "duration": "المدة",
       "durationLabel": "مدة الاستطلاع",
+      "durations": {
+        "day1": "يوم واحد",
+        "days3": "3 أيام",
+        "hour1": "ساعة واحدة",
+        "hours6": "6 ساعات",
+        "month1": "شهر واحد",
+        "week1": "أسبوع واحد"
+      },
       "keepEditing": "متابعة التعديل",
       "now": "الآن",
       "preview": "معاينة · كيف يبدو في الدردشة",
@@ -2438,6 +2439,20 @@
       "costPrize": "الجائزة",
       "costTotal": "الإجمالي",
       "customAge": "أو اكتب عدد الأيام",
+      "durations": {
+        "ninetyDays": "90 يومًا",
+        "ninetyDaysShort": "90ي",
+        "oneDay": "يوم واحد",
+        "oneDayShort": "1ي",
+        "oneHour": "ساعة واحدة",
+        "oneHourShort": "1س",
+        "sevenDays": "7 أيام",
+        "sevenDaysShort": "7ي",
+        "sixHours": "6 ساعات",
+        "sixHoursShort": "6س",
+        "thirtyDays": "30 يومًا",
+        "thirtyDaysShort": "30ي"
+      },
       "editTitle": "تعديل الجائزة",
       "endsAfter": "ينتهي بعد",
       "enterAmount": "أدخل مبلغًا",
@@ -3069,6 +3084,7 @@
       "belowMarket": "أقل من السوق بنسبة {pct}%",
       "createTitle": "إنشاء عرض مبادلة",
       "dontHold": "لا تملك أي {symbol}",
+      "durationShort": "{unit, select, h {{count}س} other {{count}ي}}",
       "editTitle": "تعديل عرض المبادلة",
       "enterOffer": "أدخل ما تعرضه",
       "enterWant": "أدخل ما تريده في المقابل",

@@ -95,8 +95,8 @@ describe("stamping what a message pays with the time it's sent", () => {
         prizes: [60n, 40n],
     };
 
-    // #11249 invariant 3: a one-minute prize left in the draft for five would otherwise be sent
-    // already over
+    // #11249 invariant 1: a one-minute prize (the old mobile builder offers one) left in the draft for
+    // five would otherwise be sent already over
     test("a prize runs for the length picked from when it's sent, and nothing else of it changes", () => {
         const sentAt = attachedAt + 5 * minute;
         expect(stampTransfer(prize, nanos(sentAt))).toEqual({

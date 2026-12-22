@@ -1,6 +1,7 @@
 <!-- The composer's "+" → Poll (native plan 08, design notes §3.4), pushed over the chat or thread:
      the question (it grows as it's typed), the answers (SortableInputList: a new empty row once the
-     last is filled), how long it runs (RunLengthChips), and, pinned at the bottom, the Settings row (its sheet: public votes, multiple answers, lock votes, hide results) over the
+     last is filled), how long it runs (six lengths as 3 × 2 chips), and, pinned at the bottom, the
+     Settings row (its sheet: public votes, multiple answers, lock votes, hide results) over the
      button, which says what's missing until the poll can go, then Publish poll. A poll is published
      at once (it doesn't attach), replying to what the draft replies to, and the screen goes back to
      the chat with the attach panel closed. What holds a poll back is the web's dialog's too
@@ -11,6 +12,8 @@
     import ListSectionLabel from "@openchat/ui/src/lib/components/ListSectionLabel.svelte";
     import SortableInputList from "@openchat/ui/src/lib/components/SortableInputList.svelte";
     import {
+        POLL_DEFAULT_DURATION,
+        POLL_DURATIONS,
         pollAnswerRows,
         pollBlock,
         pollCanChange,
@@ -18,8 +21,6 @@
         pollQuestion,
         type PollBlock,
     } from "@openchat/ui/src/lib/pollDraft";
-    import { RUN_LENGTH_DEFAULT, RUN_LENGTHS } from "@openchat/ui/src/lib/durations";
-    import { durationText } from "@openchat/ui/src/lib/i18n";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import SettingsSwitch from "@openchat/ui/src/native/SettingsSwitch.svelte";
@@ -30,7 +31,7 @@
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenContext } from "../app/screens";
     import { builderHost } from "./builderHost";
-    import RunLengthChips from "./RunLengthChips.svelte";
+    import Chip from "./Chip.svelte";
 
     type Props = { messageContext: MessageContext; context: ScreenContext };
 
@@ -42,7 +43,7 @@
 
     let question = $state("");
     let answers = $state<string[]>(["", ""]);
-    let duration = $state(RUN_LENGTH_DEFAULT);
+    let duration = $state(POLL_DEFAULT_DURATION);
     let publicVotes = $state(false);
     let multiple = $state(false);
     let locked = $state(false);
@@ -69,6 +70,10 @@
         $_(block === undefined ? "native.builders.poll.publish" : BLOCKED[block]),
     );
 
+    // the library's lengths, in the app's words: "ui.pollBuilderDialog.durations.day1" → "day1"
+    const durationLabel = (i: number) =>
+        $_(`native.builders.poll.durations.${POLL_DURATIONS[i][0].split(".").pop()}`);
+
     const summary = $derived(
         [
             publicVotes ? "publicVotes" : "anonymous",
@@ -91,11 +96,7 @@
         busy = true;
         const form = { question, answers, duration, publicVotes, multiple, locked, hideResults };
         // stamped as it's sent, not when its length was picked
-        const label = durationText(
-            (key, values) => $_(key, { values }),
-            RUN_LENGTHS[duration].id,
-        );
-        const poll = pollDraft(form, label, Date.now());
+        const poll = pollDraft(form, durationLabel(duration), Date.now());
         const outcome = await client.sendContent(
             messageContext,
             newPollContent(newPoll(poll), Date.now()),
@@ -143,11 +144,11 @@
 
         <section>
             <div class="label"><ListSectionLabel label={$_("native.builders.poll.endsAfter")} /></div>
-            <RunLengthChips
-                lengths={RUN_LENGTHS}
-                value={duration}
-                label={$_("native.builders.poll.durationLabel")}
-                onChange={(i) => (duration = i)} />
+            <div class="durations" role="radiogroup" aria-label={$_("native.builders.poll.durationLabel")}>
+                {#each POLL_DURATIONS as _length, i}
+                    <Chip on={i === duration} onClick={() => (duration = i)}>{durationLabel(i)}</Chip>
+                {/each}
+            </div>
         </section>
     </div>
 
@@ -263,6 +264,12 @@
     // the answers' rows on the same fill as the question (plan 08)
     .answers {
         --field: var(--overlay-1);
+    }
+
+    .durations {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-6);
     }
 
     .foot {

@@ -1190,13 +1190,6 @@
       "hours": "{count, plural, one {שעה אחת} two {שעתיים} other {# שעות}}",
       "minutes": "{count, plural, other {# דק׳}}",
       "months": "{count, plural, one {חודש אחד} two {חודשיים} other {# חודשים}}",
-      "short": "{unit, select, minute {{count} דק׳} hour {{count} ש׳} other {{count} ימ׳}}",
-      "unit": {
-        "day": "ימים",
-        "hour": "שעות",
-        "label": "יחידת זמן",
-        "minute": "דקות"
-      },
       "weeks": "{count, plural, one {שבוע אחד} two {שבועיים} other {# שבועות}}",
       "years": "{count, plural, one {שנה אחת} two {שנתיים} other {# שנים}}"
     },
@@ -2381,6 +2374,14 @@
       "discardTitle": "לבטל את הסקר הזה?",
       "duration": "משך",
       "durationLabel": "משך הסקר",
+      "durations": {
+        "day1": "יום",
+        "days3": "3 ימים",
+        "hour1": "שעה",
+        "hours6": "6 שעות",
+        "month1": "חודש",
+        "week1": "שבוע"
+      },
       "keepEditing": "להמשיך לערוך",
       "now": "עכשיו",
       "preview": "תצוגה מקדימה · כך זה נראה בצ'אט",
@@ -2438,6 +2439,20 @@
       "costPrize": "פרס",
       "costTotal": "סה\"כ",
       "customAge": "או הקלידו מספר ימים",
+      "durations": {
+        "ninetyDays": "90 ימים",
+        "ninetyDaysShort": "90 ימ׳",
+        "oneDay": "יום",
+        "oneDayShort": "יום",
+        "oneHour": "שעה",
+        "oneHourShort": "שעה",
+        "sevenDays": "7 ימים",
+        "sevenDaysShort": "7 ימ׳",
+        "sixHours": "6 שעות",
+        "sixHoursShort": "6 ש׳",
+        "thirtyDays": "30 ימים",
+        "thirtyDaysShort": "30 ימ׳"
+      },
       "editTitle": "עריכת הפרס",
       "endsAfter": "מסתיים בעוד",
       "enterAmount": "יש להזין סכום",
@@ -3069,6 +3084,7 @@
       "belowMarket": "{pct}% מתחת לשוק",
       "createTitle": "יצירת הצעת החלפה",
       "dontHold": "אין לך {symbol}",
+      "durationShort": "{unit, select, h {{count} ש׳} other {{count} ימ׳}}",
       "editTitle": "עריכת הצעת ההחלפה",
       "enterOffer": "יש להזין מה מוצע",
       "enterWant": "יש להזין מה מבוקש בתמורה",

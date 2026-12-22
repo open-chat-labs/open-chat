@@ -1,7 +1,7 @@
 <!-- The composer's "+" → Prize (native plan 08, design notes §3.4), pushed over the group or channel,
      in the design's layout with the web's choices (#10376): the token (its sheet: the tokens held),
      the total prize with its value and 25 / 50 / 75 / Max, the winners (a stepper that can be typed
-     into), how long it runs (RunLengthChips), who can claim (Diamond, Lifetime
+     into), how long it runs (the web's six lengths as 3 × 2 chips), who can claim (Diamond, Lifetime
      Diamond, and CHIT, streak and account age, each with its value from a sheet; all must be met),
      and, pinned at the bottom, More options (its sheet: an equal split, the people who can't claim)
      over the button, which says what's missing, then "Attach 10 ICP prize". The prize goes into the
@@ -35,13 +35,14 @@
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import Field from "@openchat/ui/src/lib/components/Field.svelte";
     import ListSectionLabel from "@openchat/ui/src/lib/components/ListSectionLabel.svelte";
-    import { RUN_LENGTHS, runLengthIndex } from "@openchat/ui/src/lib/durations";
     import { PRIZE_GATE_OPTIONS, type PrizeGatePick } from "@openchat/ui/src/lib/prizeGates";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import SettingsSwitch from "@openchat/ui/src/native/SettingsSwitch.svelte";
     import {
         ageDays,
+        PRIZE_DURATIONS,
+        prizeDurationIndex,
         prizeFundMaximum,
         prizePricing,
         prizeStart,
@@ -71,7 +72,6 @@
     import { builderHost } from "./builderHost";
     import NoTokens from "./NoTokens.svelte";
     import Chip from "./Chip.svelte";
-    import RunLengthChips from "./RunLengthChips.svelte";
     import TokenField from "./TokenField.svelte";
 
     type Props = {
@@ -455,12 +455,20 @@
                 <div class="label">
                     <ListSectionLabel label={$_("native.builders.prize.endsAfter")} />
                 </div>
-                <RunLengthChips
-                    lengths={RUN_LENGTHS}
-                    value={runLengthIndex(form.durationMs)}
-                    label={$_("native.builders.prize.durationLabel")}
-                    onChange={(i) => (form.durationMs = RUN_LENGTHS[i].ms)}
-                />
+                <div
+                    class="durations"
+                    role="radiogroup"
+                    aria-label={$_("native.builders.prize.durationLabel")}
+                >
+                    {#each PRIZE_DURATIONS as [ms, key], i}
+                        <Chip
+                            on={i === prizeDurationIndex(form.durationMs)}
+                            onClick={() => (form.durationMs = ms)}
+                        >
+                            {$_(`native.builders.prize.durations.${key}`)}
+                        </Chip>
+                    {/each}
+                </div>
             </section>
 
             <section>
@@ -714,6 +722,12 @@
 
     .plus {
         @include icon(plus, 16px, var(--ink));
+    }
+
+    .durations {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-6);
     }
 
     .gates {

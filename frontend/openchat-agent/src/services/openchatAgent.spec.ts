@@ -741,7 +741,7 @@ describe("OpenChatAgent paying from the user's wallet", () => {
             },
         );
 
-        // #11249 invariant 3: the end sent moves with the stamp
+        // #11249 invariant 1: the end sent moves with the stamp
         test("a prize runs for the length picked from when it's sent", async () => {
             setup(MULTI_USER_CANISTER_USER);
             const attached = prize();

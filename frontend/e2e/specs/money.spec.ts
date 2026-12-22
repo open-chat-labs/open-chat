@@ -81,16 +81,12 @@ test("a prize made in the builder can be claimed by the group's member", async (
         await builder.getByRole("textbox", { name: "Total prize" }).fill("0.5");
         // one winner, so the whole prize is B's (it starts at 20)
         await builder.getByRole("textbox", { name: "Number of winners" }).fill("1");
-        // #11249: a length under an hour, its unit picked first
-        await builder.getByRole("radio", { name: "Minutes", exact: true }).click();
-        await builder.getByRole("radio", { name: "30 min", exact: true }).click();
         await builder.getByRole("button", { name: /^Attach 0\.50? ICP prize$/ }).click();
         await expect(builder).toBeHidden();
         // N9 invariant 5: the chip's Edit opens the prize with what it holds
         await a.page.getByRole("button", { name: "Edit", exact: true }).click();
         await expect(builder.getByRole("textbox", { name: "Total prize" })).toHaveValue(/^0\.50?$/);
         await expect(builder.getByRole("textbox", { name: "Number of winners" })).toHaveValue("1");
-        await expect(builder.getByRole("radio", { name: "30 min", exact: true })).toBeChecked();
         await builder.getByRole("button", { name: "Back" }).click();
         await expect(builder).toBeHidden();
     } else {
@@ -113,17 +109,12 @@ test("a prize made in the builder can be claimed by the group's member", async (
         // one winner, so the whole prize is B's (it starts at 20, in random amounts)
         await builder.getByRole("button", { name: /^Winners/ }).click();
         await builder.getByLabel("Number of winners").fill("1");
-        // #11249: a length under an hour, its unit picked first
-        await builder.getByRole("button", { name: /^Ends after/ }).click();
-        await builder.getByRole("button", { name: "Minutes", exact: true }).click();
-        await builder.getByRole("button", { name: "30 min", exact: true }).click();
         await builder.getByRole("button", { name: "Attach prize" }).click();
     }
     // N9 invariant 4: attaching funded nothing; the composer's Send does
     await a.page.getByRole("button", { name: "Send message" }).click();
 
     await openGroup(b, groupId);
-    await expect(b.page.getByText(/Ends in (3[01]|2\d)m/).first()).toBeVisible();
     await b.page.getByRole("button", { name: "Claim prize" }).click();
     await expect(b.page.getByText("You won").first()).toBeVisible();
     await expect.poll(() => icpBalance(b)).toBe(before + 50_000_000n);

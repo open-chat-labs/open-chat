@@ -1190,13 +1190,6 @@
       "hours": "{count, plural, one {# ora} other {# ore}}",
       "minutes": "{count, plural, other {# min}}",
       "months": "{count, plural, one {# mese} other {# mesi}}",
-      "short": "{unit, select, minute {{count} min} hour {{count} h} other {{count} g}}",
-      "unit": {
-        "day": "Giorni",
-        "hour": "Ore",
-        "label": "Unità di tempo",
-        "minute": "Minuti"
-      },
       "weeks": "{count, plural, one {# settimana} other {# settimane}}",
       "years": "{count, plural, one {# anno} other {# anni}}"
     },
@@ -2381,6 +2374,14 @@
       "discardTitle": "Scartare questo sondaggio?",
       "duration": "Durata",
       "durationLabel": "Durata del sondaggio",
+      "durations": {
+        "day1": "1 giorno",
+        "days3": "3 giorni",
+        "hour1": "1 ora",
+        "hours6": "6 ore",
+        "month1": "1 mese",
+        "week1": "1 settimana"
+      },
       "keepEditing": "Continua a modificare",
       "now": "ora",
       "preview": "ANTEPRIMA · COME APPARE NELLA CHAT",
@@ -2438,6 +2439,20 @@
       "costPrize": "Premio",
       "costTotal": "Totale",
       "customAge": "Oppure inserisci un numero di giorni",
+      "durations": {
+        "ninetyDays": "90 giorni",
+        "ninetyDaysShort": "90 g",
+        "oneDay": "1 giorno",
+        "oneDayShort": "1 g",
+        "oneHour": "1 ora",
+        "oneHourShort": "1 h",
+        "sevenDays": "7 giorni",
+        "sevenDaysShort": "7 g",
+        "sixHours": "6 ore",
+        "sixHoursShort": "6 h",
+        "thirtyDays": "30 giorni",
+        "thirtyDaysShort": "30 g"
+      },
       "editTitle": "Modifica premio",
       "endsAfter": "Termina dopo",
       "enterAmount": "Inserisci un importo",
@@ -3069,6 +3084,7 @@
       "belowMarket": "{pct}% sotto il mercato",
       "createTitle": "Crea offerta di scambio",
       "dontHold": "Non possiedi {symbol}",
+      "durationShort": "{unit, select, h {{count} h} other {{count} g}}",
       "editTitle": "Modifica offerta di scambio",
       "enterOffer": "Inserisci cosa offri",
       "enterWant": "Inserisci cosa vuoi in cambio",

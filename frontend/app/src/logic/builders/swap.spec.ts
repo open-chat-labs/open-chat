@@ -1,10 +1,4 @@
-import {
-    MAX_SWAP_OFFER_EXPIRY_MS,
-    newSwapOfferContent,
-    validateTokenInput,
-    type EnhancedTokenDetails,
-} from "@client";
-import { SWAP_LENGTHS } from "@openchat/ui/src/lib/swapOffer";
+import { newSwapOfferContent, validateTokenInput, type EnhancedTokenDetails } from "@client";
 import type { Translate } from "./payment";
 import { composerSwapOffer, swapDepositFees } from "./swap";
 
@@ -46,7 +40,7 @@ describe("a swap offer in the builder", () => {
                 expiresIn: "7d",
                 expiresInMs: 7 * 24 * 60 * 60 * 1000,
                 summary:
-                    'ui.swapOfferDialog.summary{"expires":"ui.duration.short{\\"count\\":7,\\"unit\\":\\"day\\"}","amount":"1.2903","symbol":"ICP"}',
+                    'ui.swapOfferDialog.summary{"expires":"ui.swapOfferDialog.durationShort{\\"count\\":7,\\"unit\\":\\"d\\"}","amount":"1.2903","symbol":"ICP"}',
             },
         );
     });
@@ -59,22 +53,10 @@ describe("a swap offer in the builder", () => {
             get: "chat-ledger",
             amt: "1.29",
             want: "50.00",
-            dur: SWAP_LENGTHS.findIndex((l) => l.id === "7 days"),
+            dur: 3,
             prem: null,
         });
         expect(validateTokenInput(offer.draft.amt, 8).amount).toBe(129_000_000n);
-    });
-
-    // #11249 invariant 4
-    test("can stay open from a minute up to the longest the client allows, and no longer", () => {
-        const lengths = SWAP_LENGTHS.map((l) => l.ms);
-        expect(Math.min(...lengths)).toBe(60_000);
-        expect(Math.max(...lengths)).toBe(MAX_SWAP_OFFER_EXPIRY_MS);
-        const short = { ...content, expiresIn: 300_000n };
-        expect(composerSwapOffer(short, icp, chat, { give: 5, get: 1 }, t)).toMatchObject({
-            expiresIn: "5m",
-            expiresInMs: 300_000,
-        });
     });
 
     // N9 invariant 5 (#10376): Edit reads back what's staged; #11082: so do the chip and the PIN prompt

@@ -1,9 +1,11 @@
-// A prize from the composer's Prize builder (both trees): what it costs, and how
+// A prize from the composer's Prize builder (both trees): its durations, what it costs, and how
 // it's staged in the composer, as the composer's chip shows it and as the builder edits it again.
 import {
     formatExactTokens,
     generatePrizes,
     ONE_DAY,
+    ONE_HOUR,
+    ONE_WEEK,
     PRIZE_FEE_PERCENT,
     prizeCosts,
     type AttachmentContent,
@@ -11,10 +13,27 @@ import {
     type PrizeDiamond,
     type PrizeDistribution,
 } from "@client";
-import { RUN_LENGTHS, runLengthIndex } from "@openchat/ui/src/lib/durations";
 import type { Prize, PrizeDraft } from "@openchat/ui/src/lib/types";
 import type { PrizeConfig, PrizeForm } from "@src/logic/prize/prizeForm.svelte";
-import { tokenRef, typedAmount, type TokenFacts, type Translate } from "./payment";
+import { nearest, tokenRef, typedAmount, type TokenFacts, type Translate } from "./payment";
+
+/** A prize's durations, in the builders' order, each with its name (its labels' keys). */
+export const PRIZE_DURATIONS: [ms: number, key: string][] = [
+    [ONE_HOUR, "oneHour"],
+    [6 * ONE_HOUR, "sixHours"],
+    [ONE_DAY, "oneDay"],
+    [ONE_WEEK, "sevenDays"],
+    [30 * ONE_DAY, "thirtyDays"],
+    [90 * ONE_DAY, "ninetyDays"],
+];
+
+/** The index of the dialog's duration nearest `ms`. */
+export function prizeDurationIndex(ms: number): number {
+    return nearest(
+        PRIZE_DURATIONS.map(([d]) => d),
+        ms,
+    );
+}
 
 /**
  * What a prize of `amount` (in the ledger's units, exactly as the dialog holds it) among `winners`
@@ -55,7 +74,7 @@ export function ageDays(ms: number): number {
 export function prizeDefaults(config: PrizeConfig): Partial<PrizeDraft> {
     return {
         even: config.distribution === "equal",
-        dur: runLengthIndex(config.durationMs),
+        dur: prizeDurationIndex(config.durationMs),
         gates: prizeGates(
             config.diamond,
             config.minStreak,
@@ -115,8 +134,8 @@ export function composerPrize(
     if (transfer.kind !== "pending") return undefined;
     const winners = content.prizes.length;
     const durationMs = Number(content.endDate) - Number(transfer.createdAtNanos / 1_000_000n);
-    const dur = runLengthIndex(durationMs);
-    const length = RUN_LENGTHS[dur];
+    const dur = prizeDurationIndex(durationMs);
+    const [ms, key] = PRIZE_DURATIONS[dur];
     const even = prizeDistribution(content, distribution) === "equal";
     const diamond: PrizeDiamond = content.lifetimeDiamondOnly
         ? "lifetime"
@@ -140,7 +159,7 @@ export function composerPrize(
             ? [{ kind: "age" as const, min: ageDays(content.minAccountAgeMs) }]
             : []),
     ];
-    const short = t("ui.duration.short", { count: length.count, unit: length.unit });
+    const short = t(`ui.prizeBuilderDialog.durations.${key}Short`);
     const amountText = formatExactTokens(content.amount, token);
     return {
         token: tokenRef(token),
@@ -149,9 +168,9 @@ export function composerPrize(
         winners,
         even,
         endsIn: short,
-        endsInLabel: t(`ui.duration.${length.unit}s`, { count: length.count }),
+        endsInLabel: t(`ui.prizeBuilderDialog.durations.${key}`),
         endsAt: Number(content.endDate),
-        durationMs: length.ms,
+        durationMs: ms,
         gates: [],
         rules,
         fee: content.fees,
@@ -216,10 +235,10 @@ export function prizeFundMaximum(balance: bigint, winners: number, transferFee: 
  * Where the Prize builder starts: a staged prize being edited keeps what it holds (the web's reading
  * of it); a new one starts from the settings last used. Either way its length is the builder's
  * nearest and its account age whole days, so the prize attached is the one the builder shows (another
- * tree may have remembered a length the builders don't offer).
+ * tree may have remembered a length the builders don't offer: v2's minutes, a year).
  */
 export function prizeStart(form: PrizeForm, staged: Prize | undefined): void {
     if (staged !== undefined) form.choose(prizeChoices(staged));
-    form.durationMs = RUN_LENGTHS[runLengthIndex(form.durationMs)].ms;
+    form.durationMs = PRIZE_DURATIONS[prizeDurationIndex(form.durationMs)][0];
     form.minAccountAgeMs = form.minAccountAgeMs > 0 ? ageDays(form.minAccountAgeMs) * ONE_DAY : 0;
 }

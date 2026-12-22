@@ -73,7 +73,8 @@ export const rows = [
             "components/home/PollBuilder.svelte:275",
             "components_mobile/home/PollBuilder.svelte:219",
         ],
-        ...both(BUILDER),
+        desktop: { untested: "not yet" },
+        mobile: { untested: `built: ${NATIVE_BUILDER} (POLL_DURATIONS)` },
     },
     {
         id: "poll-no-end",
@@ -161,7 +162,10 @@ export const rows = [
             "components_mobile/home/PollBuilder.svelte:219",
             "components_mobile/home/DurationSelector.svelte:30",
         ],
-        ...both(BUILDER),
+        ...both({
+            difference: "a poll runs for one of six lengths, from 1 hour to 1 month",
+            decided: "Julian 2026-12-22",
+        }),
     },
     {
         id: "poll-vote-final-note",
