@@ -1,5 +1,11 @@
 import { flushSync } from "svelte";
-import { Overlays, useBlockingOverlay, useOverlay, useOverlayIn } from "./overlays.svelte";
+import {
+    Overlays,
+    ScreenOverlays,
+    useBlockingOverlay,
+    useOverlay,
+    useOverlayIn,
+} from "./overlays.svelte";
 
 describe("what's open over the screens", () => {
     test("closes the one opened last first", () => {
@@ -119,6 +125,28 @@ describe("what's open over the screens", () => {
         flushSync();
         expect(sheet.open).toBe(false);
         cleanup();
+    });
+
+    // #11206 invariant 8: a sheet left open under a screen that came from outside takes no back
+    test("passes over what's open on a screen that isn't showing, until it is again", () => {
+        const overlays = new Overlays();
+        const closed: string[] = [];
+        let top = "list";
+        const list = new ScreenOverlays(overlays, () => top === "list");
+        const chat = new ScreenOverlays(overlays, () => top === "chat");
+        list.add(() => closed.push("list's menu"));
+        expect(overlays.count).toBe(1);
+        // a notification tap opens a chat over the list
+        top = "chat";
+        expect(overlays.any).toBe(false);
+        expect(overlays.closeTop()).toBe(false);
+        chat.add(() => closed.push("chat's sheet"));
+        expect(overlays.closeTop()).toBe(true);
+        expect(closed).toEqual(["chat's sheet"]);
+        // back on the list
+        top = "list";
+        expect(overlays.closeTop()).toBe(true);
+        expect(closed).toEqual(["chat's sheet", "list's menu"]);
     });
 
     // #11170 invariant 5: every back asks, not only the first (SettingsEditorFrame's guard)

@@ -379,7 +379,7 @@ export const rows = [
             "Verify humanity from your profile (the DecideAI unique person check), and be shown as verified",
         legacy: [
             "components/home/profile/UserProfile.svelte:374",
-            "components/home/Home.svelte:876",
+            "components/home/Home.svelte:866",
             "components_mobile/home/user_profile/Verify.svelte:12",
         ],
         ...both({
@@ -435,7 +435,7 @@ export const rows = [
             "Add or confirm a recovery email when signed in some other way than a passkey, by signing in again that way",
         legacy: [
             "components/home/profile/AddRecoveryEmail.svelte:28",
-            "components/home/Home.svelte:927",
+            "components/home/Home.svelte:917",
             "components_mobile/home/profile/AddRecoveryEmail.svelte:88",
         ],
         desktop: { missing: "#11238" },

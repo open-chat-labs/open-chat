@@ -42,7 +42,8 @@
     let mounted = true;
     onDestroy(() => (mounted = false));
 
-    async function join() {
+    /** Joins, as pressing the button does (a ?autojoin link: JoinBar). */
+    export async function join() {
         const { target, name } = bar;
         // the rules can take a moment to read: nothing is joined or shown once the bar has gone
         const step = await beginJoin(client, target, () => mounted);

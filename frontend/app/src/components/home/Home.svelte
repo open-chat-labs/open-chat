@@ -223,6 +223,8 @@
                     modal = outcome.dialog;
                 } else if (outcome.kind === "join") {
                     join({ kind: "group", chat: outcome.chat });
+                } else if (outcome.kind === "failed") {
+                    toastStore.showFailureToast(outcome.message);
                 } else {
                     if (outcome.closeDialogs) publish("closeModalStack");
                     navigate(outcome.path);
@@ -251,7 +253,6 @@
                 modal = { kind: "select_chat", excludeCurrent: false };
             }),
             subscribe("createCommunity", createCommunity),
-            subscribe("unarchiveChatFailed", unarchiveChatFailed),
             subscribe("forward", forwardMessage),
             subscribe("toggleMuteNotifications", toggleMuteNotifications),
             subscribe("newChannel", newChannel),
@@ -260,7 +261,6 @@
             subscribe("convertGroupToCommunity", convertGroupToCommunity),
             subscribe("clearSelection", () => navigate(routeForScope($chatListScopeStore))),
             subscribe("editGroup", editGroup),
-            subscribe("sendMessageFailed", sendMessageFailed),
             subscribe("summonWitch", summonWitch),
             subscribe("registerBot", registerBot),
             subscribe("updateBot", updateBot),
@@ -299,12 +299,6 @@
             subject: ev.detail,
             alignTo: ev.target ? (ev.target as HTMLElement) : undefined,
         };
-    }
-
-    function sendMessageFailed(alert: boolean) {
-        if (alert) {
-            toastStore.showFailureToast(i18nKey("errorSendingMessage"));
-        }
     }
 
     function registerBot() {
@@ -404,10 +398,6 @@
     function closeNoAccess() {
         closeModal();
         navigate(dismissedRoute(client));
-    }
-
-    function unarchiveChatFailed() {
-        toastStore.showFailureToast(i18nKey("unarchiveChatFailed"));
     }
 
     function getConfirmMessage(

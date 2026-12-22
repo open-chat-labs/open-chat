@@ -20,9 +20,10 @@
     import Icon from "@openchat/ui/src/lib/components/Icon.svelte";
     import { chatPreviewBar } from "@src/logic/join/previewBar";
     import { navigate } from "@src/utils/navigation";
-    import { getContext } from "svelte";
+    import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { Overlays } from "../../shell/overlays.svelte";
+    import { autoJoin } from "./autoJoin.svelte";
     import { joinBarView } from "./joinBar.adapter";
     import JoinButton from "./JoinButton.svelte";
 
@@ -50,6 +51,17 @@
     });
     const view = $derived(joinBarView(bar, chat));
 
+    // a ?autojoin link joins as if Join had been pressed, where it can be
+    let button = $state<ReturnType<typeof JoinButton>>();
+    $effect(() => {
+        const ready = button;
+        if (ready === undefined || !autoJoin.waitingFor(chat.id)) return;
+        untrack(() => {
+            autoJoin.taken();
+            if (!view.disabled) void ready.join();
+        });
+    });
+
     function decline(id: MultiUserChatIdentifier) {
         navigate(client.cancelPreview(id));
     }
@@ -70,7 +82,7 @@
                 fullWidth
                 onClick={() => decline(id)} />
         {/if}
-        <JoinButton {bar} {view} {overlays} {toast} {onDiamond} />
+        <JoinButton bind:this={button} {bar} {view} {overlays} {toast} {onDiamond} />
     </div>
 </div>
 

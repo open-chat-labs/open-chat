@@ -153,6 +153,8 @@
                     modal = outcome.dialog;
                 } else if (outcome.kind === "join") {
                     join({ kind: "group", chat: outcome.chat });
+                } else if (outcome.kind === "failed") {
+                    toastStore.showFailureToast(outcome.message);
                 } else {
                     if (outcome.closeDialogs) publish("closeModalStack");
                     navigate(outcome.path);
@@ -166,11 +168,9 @@
             subscribe("makeProposal", showMakeProposalModal),
             subscribe("leaveGroup", onTriggerConfirm),
             subscribe("deleteGroup", onTriggerConfirm),
-            subscribe("unarchiveChatFailed", unarchiveChatFailed),
             subscribe("toggleMuteNotifications", toggleMuteNotifications),
             subscribe("successfulImport", successfulImport),
             subscribe("clearSelection", () => navigate(routeForScope($chatListScopeStore))),
-            subscribe("sendMessageFailed", sendMessageFailed),
             subscribe("copyUrl", () => copyPageUrl(client)),
         ];
         client.initialiseNotifications();
@@ -194,12 +194,6 @@
 
     function cashtagClicked(event: Event) {
         showTokenCard = { subject: (event as CustomEvent<CashtagClickedEvent>).detail };
-    }
-
-    function sendMessageFailed(alert: boolean) {
-        if (alert) {
-            toastStore.showFailureToast(i18nKey("errorSendingMessage"));
-        }
     }
 
     async function routeChange(initialised: boolean, route: RouteParams): Promise<void> {
@@ -246,10 +240,6 @@
     function closeNoAccess() {
         closeModal();
         navigate(dismissedRoute(client));
-    }
-
-    function unarchiveChatFailed() {
-        toastStore.showFailureToast(i18nKey("unarchiveChatFailed"));
     }
 
     function getConfirmMessage(

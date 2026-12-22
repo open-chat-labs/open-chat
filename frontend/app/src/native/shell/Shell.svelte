@@ -16,7 +16,7 @@
     import NativeAlert from "@openchat/ui/src/native/NativeAlert.svelte";
     import TabBar from "@openchat/ui/src/native/TabBar.svelte";
     import { Presence } from "@openchat/ui/src/native/presence.svelte";
-    import { dismissedRoute } from "@src/logic/appEvents/appEvents";
+    import { dismissedRoute, subscribeAppEvents } from "@src/logic/appEvents/appEvents";
     import { previewingCommunity } from "@src/logic/join/previewBar";
     import { shownAsPreview } from "../features/communities/community.adapter";
     import { disableWalletFeature } from "@src/utils/features";
@@ -37,6 +37,7 @@
         OpenChat,
         pathContextStore,
         routeStore,
+        selectedChatIdStore,
         selectedChatSummaryStore,
         sortedCommunitiesStore,
         identityLoadFailedStore,
@@ -44,7 +45,6 @@
         unreadDirectAndGroupCountsStore,
         unrestrictedCommunities,
         chatIdentifierToString,
-        subscribe,
         ownUserAvatarUrl,
         type ChatIdentifier,
         type CommunityIdentifier,
@@ -60,6 +60,7 @@
     import CallHost from "../features/call/CallHost.svelte";
     import AchievementToastHost from "../features/chit/AchievementToastHost.svelte";
     import FullScreenRingAlert from "../features/call/FullScreenRingAlert.svelte";
+    import { autoJoin } from "../features/join/autoJoin.svelte";
     import AppShareSheet from "../features/share/AppShareSheet.svelte";
     import { screenModules, type ScreenContext } from "../features/app/screens";
     import { messagesIn, messagesShown } from "../features/conversation/messagesIn";
@@ -119,8 +120,10 @@
     import Toasts from "./Toasts.svelte";
     import AppUpdateSheet from "./AppUpdateSheet.svelte";
     import PinSheet from "./PinSheet.svelte";
+    import ProfileHost from "./ProfileHost.svelte";
     import RecoveryEmailPrompt from "./RecoveryEmailPrompt.svelte";
     import NotificationsPrompt from "./NotificationsPrompt.svelte";
+    import SuspensionNotice from "./SuspensionNotice.svelte";
     import TermsSheet from "./TermsSheet.svelte";
 
     const client = getContext<OpenChat>("client");
@@ -139,15 +142,44 @@
     // "Content not available", and closing it goes away from what can't be shown (dismissedRoute,
     // as v2 and the web do)
     let restricted = $state(false);
-    onMount(() => subscribe("restrictedContent", () => (restricted = true)));
     function closeRestricted() {
         restricted = false;
         navigate(dismissedRoute(client));
     }
     useOverlay(overlays, () => restricted, closeRestricted);
-    // a push that arrived (a browser's, from the service worker) brings that chat up to date at
-    // once, as the other trees' app events do (logic/appEvents)
-    onMount(() => subscribe("notification", (n) => client.notificationReceived(n)));
+
+    // The client's app-wide events, as every tree handles them (logic/appEvents): the user's own
+    // suspension changing starts the app again, a push brings its chat up to date, and a call
+    // started elsewhere rings
+    onMount(() =>
+        subscribeAppEvents(client, (outcome) => {
+            switch (outcome.kind) {
+                case "show":
+                    // a chat or community that isn't there, or can't be seen, is said in its place
+                    // (router/missing), and suspending someone is SuspendSheet's
+                    if (outcome.dialog.kind === "restricted_content") restricted = true;
+                    break;
+                case "join":
+                    autoJoin.request(outcome.chat.id);
+                    break;
+                case "failed":
+                    toastStore.showFailureToast(outcome.message);
+                    break;
+                case "navigate":
+                    // the chat that's open has gone (the user was removed from it)
+                    navigate(outcome.path);
+                    break;
+                default:
+                    outcome satisfies never;
+            }
+        }),
+    );
+    // a ?autojoin link's join is its own chat's only
+    $effect(() => {
+        const id = $selectedChatIdStore;
+        untrack(() => autoJoin.selected(id));
+    });
+
     // the offline strip across the top, while the app is offline (#10564): its height, 0 while
     // it's closed, goes on the root as --offline-strip, so the screens under it (the stage's
     // --safe-top) and the call's overlays outside the shell keep clear of it
@@ -1015,12 +1047,16 @@
         <!-- a share from another app, for the chat the user picks -->
         <AppShareSheet {overlays} />
         <FullScreenRingAlert {overlays} />
+        <!-- someone's profile, from a name, an avatar or an @mention in any screen -->
+        <ProfileHost context={shared} />
         <!-- the client's PIN prompt, over whatever asked for it (N10b) -->
         <PinSheet {overlays} />
         <!-- the recovery email a sign-up typed, to confirm -->
         <RecoveryEmailPrompt {overlays} />
         <!-- a browser that hasn't been asked is offered notifications, once -->
         <NotificationsPrompt {overlays} />
+        <!-- a suspended user is told so as the app starts -->
+        <SuspensionNotice {overlays} />
         <!-- the terms to accept again once they've changed (#11196): over every tab and sheet, and
              not dismissible -->
         <TermsSheet {overlays} />
@@ -1152,6 +1188,11 @@
         @include reduced-motion {
             transition: none;
         }
+    }
+
+    // a sheet left open on a tab's root stays under what's pushed over it, with reduced motion too
+    .root.covered {
+        isolation: isolate;
     }
 
     .root.covered,

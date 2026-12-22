@@ -174,7 +174,7 @@ export const rows = [
     {
         id: "store-restricted-notice",
         capability: "In a store build opening restricted content says Content not available",
-        legacy: ["components/home/Home.svelte:842", "components_mobile/home/Home.svelte:514"],
+        legacy: ["components/home/Home.svelte:832", "components_mobile/home/Home.svelte:504"],
         desktop: DESKTOP,
         mobile: { untested: "#10846: the shell shows it for the client's restrictedContent" },
     },

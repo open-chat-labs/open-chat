@@ -65,15 +65,50 @@ test("someone a moderator suspends can't send, is told why, and can ask for a hu
     await expect(suspended.page.getByText("Account suspended").first()).toBeVisible({
         timeout: 60_000,
     });
+    const notice = suspended.page.getByRole("dialog", { name: "Account suspended" });
+    // v3 mobile has told them as it started (#11206); closed, the banner still opens it
+    if (suspended.tree === "mobile") {
+        await expect(notice).toBeVisible();
+        await suspended.page.keyboard.press("Escape");
+        await expect(notice).toHaveCount(0);
+    }
 
     // #10716: the banner opens the notice, with the reason, and a review request gets an answer
     // (a moderator's own suspension has no automated decision to review, so it may be refused)
     await suspended.page.getByRole("button", { name: "See why" }).click();
-    const notice = suspended.page.getByRole("dialog", { name: "Account suspended" });
     await expect(notice.getByText("e2e: spam")).toBeVisible();
     await notice.getByRole("button", { name: "Request human review" }).click();
     await expect(notice.getByText(/Review requested|No reviewable sanction/)).toBeVisible();
 });
+
+// #11206 invariants 1 and 5: the suspension starts the app again, which says so as it opens
+test(
+    "someone suspended while the app is open is told at once, whatever they have open",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const [moderator, suspended] = await Promise.all([
+            users.signedIn("moderator", { moderator: true }),
+            // their own person: a suspension lasts the run
+            users.signedIn("suspended"),
+        ]);
+        const { page } = suspended;
+        const idSuspended = (await userIdOf(suspended))!;
+        const restarted = page.waitForEvent("load", { timeout: 90_000 });
+        expect(
+            await moderator.page.evaluate(
+                (id) => window.__ocTest!.client.suspendUser(id, "e2e: spam"),
+                idSuspended,
+            ),
+        ).toBe(true);
+        await restarted;
+
+        const notice = page.getByRole("dialog", { name: "Account suspended" });
+        await expect(notice.getByText("e2e: spam")).toBeVisible({ timeout: 60_000 });
+        await page.keyboard.press("Escape");
+        await expect(notice).toHaveCount(0);
+        await expect(page.getByRole("tab", { name: "Chats" })).toBeVisible();
+    },
+);
 
 test("a group a moderator freezes is frozen for its members", async ({ users, pair }) => {
     const { a, b } = pair; // a, a Diamond member, owns a public group, which b joins

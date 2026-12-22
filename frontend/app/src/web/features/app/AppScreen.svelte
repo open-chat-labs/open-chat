@@ -24,7 +24,6 @@
         routeStore,
         selectedCommunitySummaryStore,
         sortedCommunitiesStore,
-        subscribe,
         suspendedUserStore,
         unreadCommunityChannelCountsStore,
         unreadDirectAndGroupCountsStore,
@@ -35,7 +34,6 @@
     import NavRail from "@openchat/ui/src/features/components/NavRail.svelte";
     import { sameFields } from "@openchat/ui/src/lib/keepSame";
     import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
-    import { i18nKey } from "@i18n/i18n";
     import { toastStore } from "@src/stores/toast";
     import { navigate } from "@src/utils/navigation";
     import { addQueryStringParam, withQueryStringFlag } from "@src/utils/urls";
@@ -266,21 +264,6 @@
         ),
     );
 
-    // a message that couldn't be sent and can't be retried says so (as the old UI's Home); one that
-    // can shows as failed, with Retry
-    $effect(() =>
-        subscribe("sendMessageFailed", (alert) => {
-            if (alert) toastStore.showFailureToast(i18nKey("errorSendingMessage"));
-        }),
-    );
-
-    // the client couldn't bring an archived chat with unread messages out of the archive
-    $effect(() =>
-        subscribe("unarchiveChatFailed", () =>
-            toastStore.showFailureToast(i18nKey("unarchiveChatFailed")),
-        ),
-    );
-
     // the client's app-wide events, as every tree handles them (app/src/logic/appEvents). Their
     // dialogs stay up through a navigation (the router's own, as a linked page loads, among
     // them), as the old Home's did, until the user closes one, which leaves the page
@@ -292,6 +275,8 @@
             } else if (outcome.kind === "join") {
                 // ?autojoin, once the preview has loaded
                 void join(client, { kind: "group", chat: outcome.chat }, dialogStack);
+            } else if (outcome.kind === "failed") {
+                toastStore.showFailureToast(outcome.message);
             } else {
                 if (outcome.closeDialogs) publish("closeModalStack");
                 navigate(outcome.path);

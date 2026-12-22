@@ -1,6 +1,11 @@
 import type { Locator } from "@playwright/test";
-import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
-import { expectMessage, messageAction, sendText } from "../fixtures/messages";
+import {
+    createPrivateGroup,
+    groupOfTwo,
+    openGroupDetails,
+    setGroupRules,
+} from "../fixtures/groups";
+import { expectMessage, messageAction, messageRow, sendText } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import { openGroup } from "../fixtures/routes";
 import type { User } from "../fixtures/users";
@@ -103,5 +108,62 @@ test(
         await expect(pinnedList(a)).toBeHidden();
         await expectMessage(a, label);
         expect(followed).toBe(0);
+    },
+);
+
+// #11206 invariant 7: a name opens its profile wherever a message or its text shows, not only in
+// the conversation
+test(
+    "a sender or an @mention in pinned messages, a message's info or a group's rules opens their profile",
+    { tag: "@mobile-only" },
+    async ({ pair }) => {
+        const { a, b, idB, nameB } = pair;
+        const label = unique("mentions");
+        const groupId = await groupOfTwo(a, b, idB, unique("names"));
+        await setGroupRules(a, groupId, `Ask @UserId(${idB}) first`);
+        const sent = await b.page.evaluate(
+            ({ groupId, text }) =>
+                window.__ocTest!.client.sendContent(
+                    { chatId: { kind: "group_chat", groupId } },
+                    { kind: "text_content", text },
+                ),
+            { groupId, text: `${label} @UserId(${idB})` },
+        );
+        expect(sent.kind).toBe("success");
+
+        const { page } = a;
+        // the screen on top is the last one in the page: the conversation stays under it
+        const mention = page.locator("profile-link", { hasText: `@${nameB}` }).last();
+        const card = page
+            .getByRole("dialog")
+            .filter({ has: page.getByRole("button", { name: "Message", exact: true }) });
+        const opensProfile = async (tapped: Locator) => {
+            await tapped.click();
+            await expect(card).toContainText(nameB);
+            await page.keyboard.press("Escape");
+            await expect(card).toHaveCount(0);
+        };
+
+        await openGroup(a, groupId);
+        await expectMessage(a, label);
+        await messageAction(a, label, "pin");
+        await pinsIndicator(a).click();
+        await expect(pinnedList(a)).toBeVisible();
+        await opensProfile(page.getByRole("button", { name: nameB, exact: true }).last());
+        await opensProfile(mention);
+        // neither went to the message, as the rest of the bubble does
+        await expect(pinnedList(a)).toBeVisible();
+
+        await openGroup(a, groupId);
+        await expectMessage(a, label);
+        await messageRow(a, label).click({ button: "right" });
+        await page.getByRole("menuitem", { name: "Info", exact: true }).click();
+        await expect(page.getByText("Message info")).toBeVisible();
+        await opensProfile(mention);
+
+        await openGroup(a, groupId);
+        await openGroupDetails(a);
+        await expect(page.getByText("Ask", { exact: false }).last()).toBeVisible();
+        await opensProfile(mention);
     },
 );

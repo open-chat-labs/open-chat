@@ -320,6 +320,35 @@ test("someone who leaves a group is gone from it, and from its members", async (
     await expect(chatRow(b, name)).toHaveCount(0);
 });
 
+// #11206 invariant 2
+test("someone removed from the group they have open is taken out of it", async ({ pair }) => {
+    const { a, b, idB } = pair;
+    const groupId = await groupOfTwo(a, b, idB, unique("removing"));
+    await expect(b.page).toHaveURL(new RegExp(groupId));
+
+    const outcome = await a.page.evaluate(
+        ({ groupId, userId }) =>
+            window.__ocTest!.client.removeMember({ kind: "group_chat", groupId }, userId),
+        { groupId, userId: idB },
+    );
+    expect(outcome.kind).toBe("success");
+
+    await expect(b.page).not.toHaveURL(new RegExp(groupId), { timeout: 60_000 });
+    await expect(b.page.getByRole("textbox", { name: /message/i })).toHaveCount(0);
+});
+
+// #11206 invariant 4
+test("a link with ?autojoin joins the group without Join being pressed", async ({ pair }) => {
+    const { a, b } = pair;
+    const groupId = await createPublicGroup(a, unique("autojoin"));
+
+    await openGroup(b, groupId, "?autojoin");
+
+    await expect(b.page.getByRole("textbox", { name: /message/i })).toBeVisible({
+        timeout: 60_000,
+    });
+});
+
 // #11223 invariant 1: a member's row opens their profile card
 test("a member clicked in a group's members list opens their profile", async ({ pair }) => {
     const { a, b, idB, nameB } = pair;

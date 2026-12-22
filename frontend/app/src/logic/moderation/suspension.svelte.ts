@@ -26,6 +26,24 @@ export function suspensionNotice(details: SuspensionDetails): SuspensionNotice {
     };
 }
 
+/**
+ * The notice a suspended user gets as the app starts, until they close it. It isn't shown again
+ * until the app next starts: after that it's opened from the composer. A suspension that comes
+ * while the app is open starts the app again (logic/appEvents), so it's told here too.
+ */
+export class SuspendedAtStart {
+    #closed = $state(false);
+
+    /** Whether it shows, for a user who is `suspended` or not (reactive). */
+    shows(suspended: boolean): boolean {
+        return suspended && !this.#closed;
+    }
+
+    close(): void {
+        this.#closed = true;
+    }
+}
+
 export type ReviewRequest = "idle" | "requesting" | "requested" | "failed";
 
 /**
