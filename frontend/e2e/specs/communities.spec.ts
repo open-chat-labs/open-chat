@@ -200,8 +200,9 @@ test("a community's owner sees a private channel they aren't in and can delete i
     // one a member can see, to know the channels they aren't in have loaded
     const open = `lobby-${Date.now().toString(36)}`;
     await createChannel(owner, communityId, open);
+    // a private channel's row is named "Private #vault…", so not from the start
     const row = ({ page }: User, channel: string) =>
-        page.getByRole("button", { name: new RegExp(`^#?\\s*${channel}\\b`) });
+        page.getByRole("button", { name: new RegExp(`#${channel}\\b`) });
 
     await joinCommunity(a, communityId, name);
     await a.page.goto(`/community/${communityId}`);
