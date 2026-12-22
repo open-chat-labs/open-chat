@@ -12,6 +12,10 @@ const KEY_STORAGE_AUTH_PRINCIPAL = "auth_principal";
 const KEY_STORAGE_KEY = "identity";
 const KEY_STORAGE_DELEGATION = "delegation";
 
+function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
+    return a.length === b.length && a.every((byte, i) => byte === b[i]);
+}
+
 export class IdentityStorage {
     readonly storage: IdbStorage;
 
@@ -57,6 +61,18 @@ export class IdentityStorage {
         }
 
         const key = await ECDSAKeyIdentity.fromKeyPair(cryptoKey);
+
+        // The replica verifies requests against the key the last delegation targets. A key that
+        // doesn't match it (e.g. a key written after a failed load) can never sign in, so clear it.
+        const lastDelegation = delegationChain.delegations.at(-1)?.delegation;
+        if (
+            lastDelegation === undefined ||
+            !bytesEqual(key.getPublicKey().toDer(), lastDelegation.pubkey)
+        ) {
+            await this.remove();
+            return undefined;
+        }
+
         return {
             key,
             delegation: delegationChain,
