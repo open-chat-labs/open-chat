@@ -15,7 +15,8 @@ vi.mock("@tauri-apps/plugin-notification", () => ({
 const nav = vi.hoisted(() => ({ navigate: vi.fn() }));
 vi.mock("@utils/navigation", () => nav);
 
-const { followWindowInsets, openDeepLink } = await import("./notification_channels");
+const { followWindowInsets, notificationPath, openDeepLink } =
+    await import("./notification_channels");
 
 // Invariant: a landing page link reaching the native app, warm or cold start, opens outside it;
 // an in-app link opens inside. Both starts go through openDeepLink.
@@ -39,6 +40,23 @@ describe("opening a deep link", () => {
         expect(openDeepLink("openchat://oc.app/share-inbox")).toBe(false);
         expect(nav.navigate).not.toHaveBeenCalled();
         expect(oc.openUrl).not.toHaveBeenCalled();
+    });
+});
+
+describe("where a tapped notification goes (#11352)", () => {
+    const group = { id: 1, type: "GROUP", groupId: "g1" } as const;
+    const channel = { id: 2, type: "CHANNEL", communityId: "c1", channelId: 9 } as const;
+
+    test("invariant 1: a thread's message opens its thread, the first message's too", () => {
+        expect(notificationPath({ ...group, threadIndex: 57 })).toBe("/group/g1/57?open=true");
+        expect(notificationPath({ ...channel, threadIndex: 0 })).toBe(
+            "/community/c1/channel/9/0?open=true",
+        );
+    });
+
+    test("invariant 2: a message in no thread opens its chat", () => {
+        expect(notificationPath(group)).toBe("/group/g1");
+        expect(notificationPath(channel)).toBe("/community/c1/channel/9");
     });
 });
 
