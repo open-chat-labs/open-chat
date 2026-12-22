@@ -171,9 +171,10 @@ impl Files {
         })
     }
 
-    pub fn remove(&mut self, caller: Principal, file_id: FileId) -> RemoveFileResult {
+    // If `owner` is given then the file is only removed if it's theirs
+    pub fn remove(&mut self, caller: Principal, file_id: FileId, owner: Option<Principal>) -> RemoveFileResult {
         if let Some(file) = self.get(&file_id) {
-            if file.can_be_removed_by(caller) {
+            if file.can_be_removed_by(caller) && owner.is_none_or(|o| o == file.owner) {
                 let file_removed = self.remove_file(file_id).unwrap();
 
                 RemoveFileResult::Success(file_removed)
@@ -896,8 +897,38 @@ mod tests {
 
         put_as(&mut files, owner, vec![user_id.as_principal()], 1, b"one".to_vec(), None);
 
-        assert!(matches!(files.remove(canister(4), 1), RemoveFileResult::NotAuthorized));
-        assert!(matches!(files.remove(multi_user_canister, 1), RemoveFileResult::Success(_)));
+        assert!(matches!(files.remove(canister(4), 1, None), RemoveFileResult::NotAuthorized));
+        assert!(matches!(
+            files.remove(multi_user_canister, 1, None),
+            RemoveFileResult::Success(_)
+        ));
+    }
+
+    // A MultiUser canister is an accessor of the files of all of its users, so it names the one it
+    // is removing files for
+    #[test]
+    fn a_file_is_not_removed_for_anyone_but_its_owner_if_an_owner_is_named() {
+        let mut files = files();
+        let owner = Principal::from_slice(&[1]);
+        let other_user = Principal::from_slice(&[2]);
+        let multi_user_canister = canister(2);
+
+        put_as(&mut files, owner, vec![multi_user_canister], 1, b"one".to_vec(), None);
+
+        assert!(matches!(
+            files.remove(multi_user_canister, 1, Some(other_user)),
+            RemoveFileResult::NotAuthorized
+        ));
+        assert!(files.get(&1).is_some());
+        // Naming the owner gives no access to a canister which isn't an accessor
+        assert!(matches!(
+            files.remove(canister(4), 1, Some(owner)),
+            RemoveFileResult::NotAuthorized
+        ));
+        assert!(matches!(
+            files.remove(multi_user_canister, 1, Some(owner)),
+            RemoveFileResult::Success(_)
+        ));
     }
 
     #[test]

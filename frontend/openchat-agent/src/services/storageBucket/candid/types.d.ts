@@ -549,6 +549,7 @@ export interface DeleteFileFailure {
 export type DeleteFileFailureReason = { NotFound: null } | { NotAuthorized: null };
 export type DeleteFileResponse = { NotFound: null } | { NotAuthorized: null } | { Success: null };
 export interface DeleteFilesArgs {
+    owner: [] | [Principal];
     file_ids: Array<FileId>;
 }
 export interface DeleteFilesResponse {

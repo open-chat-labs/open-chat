@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - An activity feed event that arrives after a newer one is filed after it, so clients fetch it and it counts as unread ([#11172](https://github.com/open-chat-labs/open-chat/pull/11172))
 - Offering a P2P swap in a direct chat requires the user's PIN ([#11310](https://github.com/open-chat-labs/open-chat/pull/11310))
 - Cancel a P2P swap whose deposit fails, rather than leaving it open ([#11310](https://github.com/open-chat-labs/open-chat/pull/11310))
+- Deleting a direct message no longer deletes a file in it which belongs to someone else ([#11311](https://github.com/open-chat-labs/open-chat/pull/11311))
 
 ## [[2.0.2252](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2252-multi_user)] - 2026-12-08
 
