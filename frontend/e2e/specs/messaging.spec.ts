@@ -362,6 +362,8 @@ test("a disappearing message counts down, then leaves the open chat and closes i
             .click();
     }
     await expect(pin).toBeVisible();
+    // the chat is hidden while a phone's message menu closes: back, before waiting for it to go
+    await expect(messageRow(a, text)).toBeVisible();
 
     // b has its thread open as its time comes, a the chat; neither reloads
     await messageAction(b, text, "thread");
