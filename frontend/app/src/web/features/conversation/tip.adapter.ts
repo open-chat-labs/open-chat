@@ -2,6 +2,7 @@
 import { formatTokens, type EnhancedTokenDetails } from "@client";
 import type { TokenOption } from "@openchat/ui/src/lib/types";
 import { tokenRef } from "@src/logic/builders/payment";
+import { offeredTokens } from "@src/logic/wallet/disabledTokens";
 
 /**
  * The tokens a tip can be paid in, as the old tip dialogs' token selector listed them: every
@@ -10,13 +11,11 @@ import { tokenRef } from "@src/logic/builders/payment";
  * chosen one marked.
  */
 export function tipTokenOptions(tokens: EnhancedTokenDetails[], chosen: string): TokenOption[] {
-    return tokens
-        .filter((t) => t.enabled)
-        .map((t) => ({
-            ...tokenRef(t),
-            id: t.ledger,
-            name: t.name,
-            held: t.balance > 0n ? formatTokens(t.balance, t.decimals) : undefined,
-            current: t.ledger === chosen,
-        }));
+    return offeredTokens(tokens).map((t) => ({
+        ...tokenRef(t),
+        id: t.ledger,
+        name: t.name,
+        held: t.balance > 0n ? formatTokens(t.balance, t.decimals) : undefined,
+        current: t.ledger === chosen,
+    }));
 }
