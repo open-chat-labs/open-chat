@@ -346,11 +346,7 @@ export const rows = [
             "components/home/MessagePreview.svelte:42",
             "components_mobile/home/MessagePreview.svelte:42",
         ],
-        desktop: {
-            untested:
-                "built: web/features/conversation/MessageArea.svelte (logic/conversation/messageHandlers.ts linkedFor)",
-        },
-        mobile: { missing: "#11208" },
+        ...both("a linked OpenChat message goes to the message when it's pressed"),
     },
     {
         id: "msg-link-message-content",
@@ -492,7 +488,14 @@ export const rows = [
             "components_mobile/home/GiphyAttached.svelte:29",
             "components_mobile/home/GiphySelector.svelte:140",
         ],
-        ...both({ missing: "#11211" }),
+        desktop: {
+            untested:
+                "built: logic/composer/gifs.ts gifCredit, web/features/conversation/Composer.svelte",
+        },
+        mobile: {
+            untested:
+                "built: logic/composer/gifs.ts gifCredit, native/features/conversation/EmojiPanel.svelte",
+        },
     },
     {
         id: "msg-low-bandwidth-memes",

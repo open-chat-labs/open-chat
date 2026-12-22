@@ -294,6 +294,8 @@ test("a message posted to a group's webhook reaches its members under the webhoo
     await openGroup(b, groupId);
     await expectMessage(b, text);
     await expect(b.page.getByText(name).first()).toBeVisible();
+    // marked, so it can't pass for a person's (#11213, #11233)
+    await expect(b.page.getByRole("img", { name: "Webhook", exact: true })).toBeVisible();
 });
 
 test("a webhook registered in Manage posts what's sent to its URL @desktop-only", async ({

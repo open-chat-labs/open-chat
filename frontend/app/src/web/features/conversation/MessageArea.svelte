@@ -271,7 +271,7 @@
         queuedMessage,
         senderColor,
         showsSenderName,
-        sentByBot,
+        senderMark,
         untilNextDay,
         withFields,
         type ConversationContext,
@@ -2243,7 +2243,7 @@
                         ? senderBadges(ctx.relayed(msg.senderContext)?.userId ?? msg.sender)
                         : null}
                     senderBadgesMine={row.side === "sent"}
-                    botBadge={sentByBot(msg) ? $_("bots.badge") : undefined}
+                    {...senderMark(msg, $_)}
                     avatarSpace
                     endsRun={item.last}
                     onSenderClick={(el) =>

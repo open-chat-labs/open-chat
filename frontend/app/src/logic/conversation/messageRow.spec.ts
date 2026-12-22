@@ -32,6 +32,7 @@ import {
     reactorsLabel,
     REACTORS_NAMED,
     senderColor,
+    senderMark,
     showsSenderName,
     untilNextDay,
     withFields,
@@ -1502,6 +1503,13 @@ describe("media", () => {
         return JSON.stringify(row.message);
     };
 
+    // #11211 invariant 1: a GIF message says it's Klipy's, before its picture is loaded too
+    test("a Klipy GIF carries its credit, held back or not", () => {
+        const klipy = { ...gif, mobile: { ...gif.mobile, url: "https://static.klipy.com/x.gif" } };
+        expect(urls(false, false, klipy)).toContain("Powered by KLIPY");
+        expect(urls(true, false, klipy)).toContain("Powered by KLIPY");
+    });
+
     // 5a invariant 1: in low bandwidth a full-size image or GIF isn't handed to the view until the
     // reader asks for it
     test("in low bandwidth the full-size image or GIF is held back until revealed", () => {
@@ -1787,5 +1795,20 @@ describe("the cards the screen draws itself: report cards (L6c), price charts an
             expect(shown).toMatchObject({ kind: "custom", customKind: content.kind, id: "42" });
             expect("fallback" in shown && shown.fallback).toBeTruthy();
         }
+    });
+});
+
+describe("the mark by a sender's name", () => {
+    const mark = (senderContext: Message["senderContext"]) =>
+        senderMark(message({ senderContext }).event, (key) => key);
+
+    // #11213, #11233: a webhook can't pass for a person, nor for a bot
+    test("a webhook's message is marked as a webhook's, a bot's as a bot's, a person's not at all", () => {
+        expect(mark({ kind: "webhook" })).toEqual({
+            botBadge: "ui.memberRow.webhook",
+            botBadgeIcon: "webhook",
+        });
+        expect(mark({ kind: "bot", finalised: true })).toEqual({ botBadge: "bots.badge" });
+        expect(mark(undefined)).toEqual({});
     });
 });

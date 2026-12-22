@@ -2329,6 +2329,7 @@
                 "none": "Không tìm thấy GIF",
                 "unavailable": "Không tải được GIF. Hãy kiểm tra kết nối.",
                 "searchHandle": "Kéo xuống để ẩn bàn phím",
+                "searchKlipy": "Tìm trên KLIPY",
                 "noMatch": "Không có GIF cho “{query}”"
             }
         },

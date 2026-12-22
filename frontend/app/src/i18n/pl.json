@@ -2329,6 +2329,7 @@
                 "none": "Nie znaleziono GIF-ów",
                 "unavailable": "Nie udało się wczytać GIF-ów. Sprawdź połączenie.",
                 "searchHandle": "Przeciągnij w dół, aby ukryć klawiaturę",
+                "searchKlipy": "Szukaj w KLIPY",
                 "noMatch": "Brak GIF-ów dla „{query}”"
             }
         },

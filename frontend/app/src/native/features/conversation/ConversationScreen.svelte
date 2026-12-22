@@ -164,6 +164,7 @@
     import { editMessage, replyToMessage } from "@src/logic/conversation/draftActions";
     import {
         bodyMarkdown,
+        linkedFor,
         quoteFor,
         quoteTarget,
         retryFor,
@@ -186,7 +187,7 @@
         messageStatus,
         queuedMessage,
         senderColor,
-        sentByBot,
+        senderMark,
         untilNextDay,
         withFields,
         type ConversationContext,
@@ -1593,6 +1594,15 @@
                 ...retryFor(row.message, offers.retry),
                 ...threadLink(evt),
                 ...quoteFor(quoted, goToQuote),
+                ...(chat === undefined
+                    ? {}
+                    : linkedFor(
+                          evt.event,
+                          chat.id,
+                          $chatListScopeStore.kind,
+                          rootIndex,
+                          goToQuote,
+                      )),
                 menu: offers.menu,
                 swipeLeft: offers.swipes.left,
             }),
@@ -1669,7 +1679,8 @@
         quotedTimer = setTimeout(() => (quotedIndex = undefined), markMs);
     }
 
-    // a reply's quote, tapped: its message in this chat, or the chat or thread it's quoted from
+    // a reply's quote or a linked message, tapped: its message in this chat, or the chat or thread
+    // it's from, as a link to it would go there
     async function goToQuote(target: QuoteTarget) {
         if (target.kind === "elsewhere") {
             navigate(target.url);
@@ -2338,7 +2349,7 @@
                                                           msg.sender,
                                                   )
                                                 : null}
-                                            botBadge={sentByBot(msg) ? $_("bots.badge") : undefined}
+                                            {...senderMark(msg, $_)}
                                             avatarSpace={!direct && received}
                                             avatarSize={28}
                                             endsRun={item.last}
