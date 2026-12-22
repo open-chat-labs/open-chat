@@ -2,6 +2,8 @@ use crate::env::ENV;
 use crate::utils::{chat_token_info, icp_token_info, now_millis, tick_many, try_metrics, wait_for_direct_chat};
 use crate::{TestEnv, User, client};
 use constants::{CHAT_TRANSFER_FEE, DAY_IN_MS, ICP_TRANSFER_FEE, MINUTE_IN_MS};
+use escrow_canister::deposit_subaccount;
+use icrc_ledger_types::icrc1::account::Account;
 use oc_error_codes::OCErrorCode;
 use pocket_ic::PocketIc;
 use std::ops::Deref;
@@ -1084,6 +1086,49 @@ fn swap_cancelled_if_deposit_fails_in_direct_chat() {
 
     assert_eq!(swaps(env, "total"), total_before + 1);
     assert_eq!(swaps(env, "cancelled"), cancelled_before + 1);
+}
+
+// A failed call to take the deposit may still have taken it, so any deposit is refunded
+#[test]
+fn deposit_refunded_if_taking_it_fails_in_direct_chat() {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let user1 = client::register_diamond_user(env, canister_ids, *controller);
+    let user2 = client::register_user(env, canister_ids);
+
+    // The deposit reaches the account of the swap about to be created, whose id is the number of swaps
+    // before it, but the call to take it fails as nothing is approved
+    let swap_id = try_metrics(env, canister_ids.escrow).unwrap()["swaps"]["total"]
+        .as_u64()
+        .unwrap() as u32;
+    let deposit_account = Account {
+        owner: canister_ids.escrow,
+        subaccount: Some(deposit_subaccount(user1.principal, swap_id)),
+    };
+    let deposit = 1_000_000_000 + ICP_TRANSFER_FEE;
+    client::ledger::happy_path::transfer(env, *controller, canister_ids.icp_ledger, deposit_account, deposit);
+    let balance = |env: &PocketIc| client::ledger::happy_path::balance_of(env, canister_ids.icp_ledger, &user1);
+    let balance_before = balance(env);
+
+    let response = client::user::send_message_v2(
+        env,
+        user1.principal,
+        user1.canister(),
+        &direct_swap_offer(user2.user_id, None),
+    );
+    assert!(
+        matches!(response, multi_user_canister::send_message_v2::Response::Error(_)),
+        "{response:?}"
+    );
+    tick_many(env, 10);
+
+    assert_eq!(balance(env), balance_before + deposit - ICP_TRANSFER_FEE);
 }
 
 fn direct_swap_offer(recipient: UserId, pin: Option<&str>) -> multi_user_canister::send_message_v2::Args {
