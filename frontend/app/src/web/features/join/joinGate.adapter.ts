@@ -9,7 +9,13 @@ import {
 import type { Gate } from "@openchat/ui/src/features/components/JoinGateDialog.svelte";
 import type { WalletToken } from "@openchat/ui/src/lib/types";
 import type { EvaluatedLeafGate } from "@src/logic/access/gateEvaluation.svelte";
-import { otherRequirement, recheckNotice, recurringPaymentNotice } from "@src/logic/join/joinGate";
+import type { GateLookups } from "@src/logic/access/gateValues";
+import {
+    neuronRequirement,
+    otherRequirement,
+    recheckNotice,
+    recurringPaymentNotice,
+} from "@src/logic/join/joinGate";
 import { diamondWalletTokens, units } from "../diamond/diamond.adapter";
 
 // JoinGateDialog's props for the gate being evaluated (one level: the community's, then the
@@ -56,6 +62,7 @@ function refusedRow(leaf: EvaluatedLeafGate, gate: Gate, text: (key: ResourceKey
 function row(
     leaf: EvaluatedLeafGate,
     tokens: ReadonlyMap<string, EnhancedTokenDetails>,
+    nervousSystems: GateLookups["nervousSystems"],
     text: (key: ResourceKey) => string,
     shortfalls: ReadonlyMap<number, bigint>,
 ): Gate {
@@ -93,8 +100,16 @@ function row(
                           : { short: units(shortfall, token.decimals) }),
                   };
         }
-        case "neuron_gate":
-            return { kind: "neuron", id };
+        case "neuron_gate": {
+            const { label, limits, confirm } = neuronRequirement(leaf, nervousSystems);
+            return {
+                kind: "neuron",
+                id,
+                label: text(label),
+                detail: limits.length > 0 ? limits.map(text).join(" · ") : undefined,
+                confirm: confirm && text(confirm),
+            };
+        }
         case "lifetime_diamond_gate":
             return { kind: "diamond", id };
         case "diamond_gate":
@@ -105,7 +120,8 @@ function row(
 }
 
 /**
- * The dialog's props for a gate and its leaves (GateEvaluation's), with the user's tokens. A
+ * The dialog's props for a gate and its leaves (GateEvaluation's), with the user's tokens and the
+ * nervous systems a neuron requirement may name. A
  * payment or balance in `shortfalls` (GateEvaluation's: the payments on a ledger counted
  * together, and a balance after them) shows as short by that much, so the dialog doesn't offer a
  * join the wallet can't pay for or that would leave a balance short.
@@ -114,6 +130,7 @@ export function joinGateProps(
     gate: EnhancedAccessGate,
     leaves: EvaluatedLeafGate[],
     tokens: ReadonlyMap<string, EnhancedTokenDetails>,
+    nervousSystems: GateLookups["nervousSystems"],
     text: (key: ResourceKey) => string,
     shortfalls: ReadonlyMap<number, bigint>,
 ): JoinGateProps {
@@ -129,7 +146,9 @@ export function joinGateProps(
         community: { name: gate.collectionName },
         title: text(i18nKey("joinGroup", undefined, gate.level, true)),
         rule: isCompositeGate(gate) && gate.operator === "or" ? "any" : "all",
-        gates: leaves.map((leaf) => refusedRow(leaf, row(leaf, tokens, text, shortfalls), text)),
+        gates: leaves.map((leaf) =>
+            refusedRow(leaf, row(leaf, tokens, nervousSystems, text, shortfalls), text),
+        ),
         tokens: diamondWalletTokens(held),
         recheckNotice: recheck && text(recheck),
         recurring: recurring && text(recurring),

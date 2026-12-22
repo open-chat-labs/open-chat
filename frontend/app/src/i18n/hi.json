@@ -52,6 +52,12 @@
         "gate": "प्रवेश द्वार",
         "gateCheckFailed": "प्रवेश द्वार नहीं मिला",
         "refusedRequirement": "शामिल होने की कोशिश के समय पूरा नहीं हुआ",
+        "confirmNeuron": {
+            "any": "मेरे पास {name} में एक न्यूरॉन है।",
+            "stake": "मेरे पास {name} में एक न्यूरॉन है, जिसमें कम से कम {amount} {symbol} स्टेक है।",
+            "delay": "मेरे पास {name} में एक न्यूरॉन है, जिसका विघटन विलंब कम से कम {count, plural, one {# दिन} other {# दिन}} है।",
+            "stakeAndDelay": "मेरे पास {name} में एक न्यूरॉन है, जिसमें कम से कम {amount} {symbol} स्टेक है और विघटन विलंब कम से कम {count, plural, one {# दिन} other {# दिन}} है।"
+        },
         "gateInvalid": "प्रवेश द्वार अमान्य है",
         "chitInvalid": "न्यूनतम CHIT 0 से बड़ी पूर्ण संख्या होनी चाहिए",
         "priceInvalid": "0 से अधिक मूल्य दर्ज करें",

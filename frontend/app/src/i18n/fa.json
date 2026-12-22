@@ -52,6 +52,12 @@
         "gate": "دروازه دسترسی",
         "gateCheckFailed": "دروازه دسترسی برقرار نشد",
         "refusedRequirement": "هنگام تلاش برای پیوستن برآورده نشده بود",
+        "confirmNeuron": {
+            "any": "یک نورون در {name} دارم.",
+            "stake": "یک نورون در {name} با حداقل {amount} {symbol} استیک‌شده دارم.",
+            "delay": "یک نورون در {name} با تأخیر انحلال حداقل {count, plural, one {# روز} other {# روز}} دارم.",
+            "stakeAndDelay": "یک نورون در {name} با حداقل {amount} {symbol} استیک‌شده و تأخیر انحلال حداقل {count, plural, one {# روز} other {# روز}} دارم."
+        },
         "gateInvalid": "دروازه دسترسی نامعتبر است",
         "chitInvalid": "حداقل CHIT باید عددی صحیح و بزرگ‌تر از ۰ باشد",
         "priceInvalid": "قیمتی بزرگ‌تر از ۰ وارد کنید",

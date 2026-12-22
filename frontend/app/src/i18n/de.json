@@ -52,6 +52,12 @@
         "gate": "Zugangstor",
         "gateCheckFailed": "Zugangstor nicht erreicht",
         "refusedRequirement": "Beim Beitrittsversuch nicht erfüllt",
+        "confirmNeuron": {
+            "any": "Ich halte ein Neuron in {name}.",
+            "stake": "Ich halte ein Neuron in {name} mit mindestens {amount} {symbol} im Stake.",
+            "delay": "Ich halte ein Neuron in {name} mit einer Auflösungsverzögerung von mindestens {count, plural, one {# Tag} other {# Tagen}}.",
+            "stakeAndDelay": "Ich halte ein Neuron in {name} mit mindestens {amount} {symbol} im Stake und einer Auflösungsverzögerung von mindestens {count, plural, one {# Tag} other {# Tagen}}."
+        },
         "gateInvalid": "Das Zugangstor ist ungültig",
         "chitInvalid": "Das CHIT-Minimum muss eine ganze Zahl über 0 sein",
         "priceInvalid": "Gib einen Preis über 0 ein",

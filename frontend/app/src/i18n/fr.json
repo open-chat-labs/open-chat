@@ -52,6 +52,12 @@
         "gate": "Porte d'accès",
         "gateCheckFailed": "Porte d'accès non rencontrée",
         "refusedRequirement": "Non rempli lors de votre tentative d'adhésion",
+        "confirmNeuron": {
+            "any": "Je détiens un neurone dans {name}.",
+            "stake": "Je détiens un neurone dans {name} avec au moins {amount} {symbol} stakés.",
+            "delay": "Je détiens un neurone dans {name} avec un délai de dissolution d'au moins {count, plural, one {# jour} other {# jours}}.",
+            "stakeAndDelay": "Je détiens un neurone dans {name} avec au moins {amount} {symbol} stakés et un délai de dissolution d'au moins {count, plural, one {# jour} other {# jours}}."
+        },
         "gateInvalid": "La porte d'accès n'est pas valide",
         "chitInvalid": "Le minimum de CHIT doit être un nombre entier supérieur à 0",
         "priceInvalid": "Saisissez un prix supérieur à 0",

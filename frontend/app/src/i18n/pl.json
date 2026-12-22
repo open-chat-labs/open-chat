@@ -52,6 +52,12 @@
         "gate": "Brama dostępowa",
         "gateCheckFailed": "Brama dostępu nie została spełniona",
         "refusedRequirement": "Niespełnione podczas próby dołączenia",
+        "confirmNeuron": {
+            "any": "Mam neuron w {name}.",
+            "stake": "Mam neuron w {name} z co najmniej {amount} {symbol} w stakingu.",
+            "delay": "Mam neuron w {name} z opóźnieniem rozwiązania co najmniej {count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}.",
+            "stakeAndDelay": "Mam neuron w {name} z co najmniej {amount} {symbol} w stakingu i opóźnieniem rozwiązania co najmniej {count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}."
+        },
         "gateInvalid": "Brama dostępu jest nieprawidłowa",
         "chitInvalid": "Minimalna liczba CHIT musi być liczbą całkowitą większą od 0",
         "priceInvalid": "Podaj cenę większą od 0",

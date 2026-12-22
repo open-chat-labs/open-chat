@@ -52,6 +52,12 @@
         "gate": "Access gate",
         "gateCheckFailed": "Access gate not met",
         "refusedRequirement": "Not met when you tried to join",
+        "confirmNeuron": {
+            "any": "I hold a neuron in {name}.",
+            "stake": "I hold a neuron in {name} with at least {amount} {symbol} staked.",
+            "delay": "I hold a neuron in {name} with a dissolve delay of {count, plural, one {# day} other {# days}} or more.",
+            "stakeAndDelay": "I hold a neuron in {name} with at least {amount} {symbol} staked and a dissolve delay of {count, plural, one {# day} other {# days}} or more."
+        },
         "gateInvalid": "Access gate is invalid",
         "chitInvalid": "Minimum CHIT must be a whole number above 0",
         "priceInvalid": "Enter a price above 0",

@@ -52,6 +52,12 @@
         "gate": "门禁",
         "gateCheckFailed": "未满足访问门禁",
         "refusedRequirement": "你尝试加入时未满足此要求",
+        "confirmNeuron": {
+            "any": "我在 {name} 中持有神经元。",
+            "stake": "我在 {name} 中持有神经元，至少质押了 {amount} {symbol}。",
+            "delay": "我在 {name} 中持有神经元，解散延迟不少于 {count, plural, other {# 天}}。",
+            "stakeAndDelay": "我在 {name} 中持有神经元，至少质押了 {amount} {symbol}，且解散延迟不少于 {count, plural, other {# 天}}。"
+        },
         "gateInvalid": "访问门无效",
         "chitInvalid": "最低 CHIT 必须是大于 0 的整数",
         "priceInvalid": "请输入大于 0 的价格",
