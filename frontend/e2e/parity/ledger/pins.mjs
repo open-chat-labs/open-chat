@@ -87,8 +87,15 @@ export const rows = [
             "components_mobile/home/ChatMessage.svelte:112",
             "components_mobile/home/message/MessageMetadata.svelte:133",
         ],
-        desktop: { missing: "#11240" },
-        mobile: { missing: "#11208" },
+        desktop: {
+            difference: "a pinned message has no mark in the chat",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference:
+                "pinned messages show in the strip under the header, with no mark on the bubble",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "pin-list-media",
@@ -98,7 +105,10 @@ export const rows = [
             "components/home/pinned/PinnedMessage.svelte:143",
             "components_mobile/home/pinned/PinnedMessage.svelte:121",
         ],
-        desktop: { missing: "#11240" },
+        desktop: {
+            difference: "each pin is a line of text that jumps to the message",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             untested:
                 "built: native/features/conversation/PinnedMessagesScreen.svelte (logic/conversation/messageRow)",
@@ -124,7 +134,10 @@ export const rows = [
             "components/home/pinned/PinnedMessage.svelte:77",
             "components_mobile/home/pinned/PinnedMessage.svelte:54",
         ],
-        desktop: { missing: "#11240" },
+        desktop: {
+            difference: "the sender's name and picture do nothing",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "a tap anywhere on a pinned message goes to it in the chat",
             decided: "Julian 2026-12-22",

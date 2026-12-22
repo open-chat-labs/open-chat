@@ -139,7 +139,10 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11208" },
+        mobile: {
+            difference: "only threads you follow show unread replies",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "thread-scroll-top",
@@ -169,6 +172,9 @@ export const rows = [
                 "the first message is a small card pinned at the top, which opens the message",
             decided: "Julian 2026-12-22",
         },
-        mobile: { missing: "#11208" },
+        mobile: {
+            difference: "the first message is a compact card pinned above the replies",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

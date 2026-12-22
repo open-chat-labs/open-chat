@@ -231,7 +231,10 @@ export const rows = [
             difference: "Refresh and the deposit address show only when the balance is zero",
             decided: "Julian 2026-12-22",
         },
-        mobile: { missing: "#11210" },
+        mobile: {
+            difference: "the tip screen has no refresh button",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "tip-empty-deposit-view",

@@ -39,7 +39,7 @@ export const rows = [
         capability:
             "A browser tab left open across a website release is told, counts down and reloads, with Update now; never during a call",
         legacy: [
-            "logic/version/newVersionNotice.svelte.ts:108",
+            "logic/version/newVersionNotice.svelte.ts:111",
             "components/UpgradeBanner.svelte:7",
             "components/App.svelte:323",
             "components_mobile/App.svelte:246",
@@ -51,7 +51,10 @@ export const rows = [
         id: "app-suspended-at-start",
         capability: "A suspended user is shown the suspension notice as the app opens",
         legacy: ["components/home/Home.svelte:282", "components_mobile/home/Home.svelte:181"],
-        desktop: { missing: "#11238" },
+        desktop: {
+            difference: "the notice opens from the disabled message box",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the notice opens from the message box, not as the app starts",
             decided: "Julian 2026-12-22",
@@ -307,7 +310,10 @@ export const rows = [
         legacy: ["components/Head.svelte:29", "components_mobile/Head.svelte:34"],
         desktop:
             "the browser tab counts an unread message with the unread icon, and names the chat once it is read",
-        mobile: { missing: "#11218" },
+        mobile: {
+            difference: "the tab always reads OpenChat, with the plain icon",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-page-meta",
@@ -318,21 +324,24 @@ export const rows = [
             "components/Head.svelte:84",
             "components_mobile/Head.svelte:83",
         ],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: { difference: "every page has the site's own tags", decided: "Julian 2026-12-22" },
+        mobile: { difference: "every page has the site's own tags", decided: "Julian 2026-12-22" },
     },
     {
         id: "app-input-zoom",
         capability: "On iOS, giving a field the focus doesn't zoom the page",
         legacy: ["components/Head.svelte:62", "components_mobile/Head.svelte:63"],
-        desktop: { missing: "#11239" },
+        desktop: {
+            difference: "v3 desktop sets nothing against the zoom",
+            decided: "Julian 2026-12-22",
+        },
         mobile: { untested: "built: native/viewport.ts (maximum-scale=1 on iOS)" },
     },
     {
         id: "app-install-prompt",
         capability: "A browser is offered Add to home screen, on by default on iOS",
         legacy: ["components/home/InstallPrompt.svelte:11", "components/App.svelte:302"],
-        desktop: { missing: "#11239" },
+        desktop: { difference: "the site makes no offer", decided: "Julian 2026-12-22" },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -343,7 +352,10 @@ export const rows = [
         capability:
             "Drag the right panel between 400 and 900px wide, the width kept and reset by a double click",
         legacy: ["components/Resizable.svelte:39", "components/home/RightPanel.svelte:324"],
-        desktop: { missing: "#11239" },
+        desktop: {
+            difference: "the right panel's width depends on the window",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -355,7 +367,10 @@ export const rows = [
         id: "app-crash-screen",
         capability: "After a crash the screen shows the error's text and a Reload",
         legacy: ["components/App.svelte:335", "components_mobile/App.svelte:259"],
-        desktop: { missing: "#11239" },
+        desktop: {
+            difference: "the crash screen has Try again only",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             untested:
                 "built: native/App.svelte (Try again and Reload, without the error's text; utils/native/nativeApp.spec.ts)",
@@ -366,8 +381,14 @@ export const rows = [
         capability:
             "A failed action's toast has a bug button, which opens the bug report channel with the message and error in the draft",
         legacy: ["components/Toast.svelte:21", "components_mobile/Toast.svelte:21"],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: {
+            difference: "a failure toast has no button, and Report issue is in the profile",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "a failure toast has no button, and Report an issue is in Account settings",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-not-found",
@@ -410,7 +431,10 @@ export const rows = [
             "components_mobile/home/CurrentChatHeader.svelte:163",
         ],
         desktop: { missing: "#11241" },
-        mobile: { missing: "#11218" },
+        mobile: {
+            difference: "v3 mobile ignores a host site's layout and theme requests",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-embed-landing",
@@ -421,7 +445,10 @@ export const rows = [
             "components/landingpages/HostedLandingPage.svelte:7",
             "components/landingpages/Launch.svelte:25",
         ],
-        desktop: { missing: "#11241" },
+        desktop: {
+            difference: "a landing route shows the full marketing page",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -454,15 +481,27 @@ export const rows = [
         id: "app-landing-faq-link",
         capability: "Copy a link to one question of the FAQ",
         legacy: ["components/landingpages/FAQPage.svelte:29"],
-        desktop: { missing: "#11241" },
-        mobile: { missing: "#11241" },
+        desktop: {
+            difference: "the FAQ has no copy button, and a link to a question still opens it",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the FAQ has no copy button, and a link to a question still opens it",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-landing-blog-link",
         capability: "Copy a link to a blog post from the list of posts",
         legacy: ["components/landingpages/blog/BlogSummary.svelte:18"],
-        desktop: { missing: "#11241" },
-        mobile: { missing: "#11241" },
+        desktop: {
+            difference: "the list has no copy button, and the open post's address can be copied",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the list has no copy button, and the open post's address can be copied",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-landing-roadmap-future",
@@ -478,23 +517,41 @@ export const rows = [
             "components/landingpages/MenuItems.svelte:58",
             "components/landingpages/MobileMenuItems.svelte:118",
         ],
-        desktop: { missing: "#11241" },
-        mobile: { missing: "#11241" },
+        desktop: {
+            difference: "the website's pages show Open app, and the app has Log out",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the website's pages show Open app, and the app has Log out",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-landing-android-builds",
         capability:
             "The Android download section says how to move between the Play build and the APK build",
         legacy: ["components/landingpages/MobileBeta.svelte:53"],
-        desktop: { missing: "#11241" },
-        mobile: { missing: "#11241" },
+        desktop: {
+            difference: "the section says to pick one build, with no advice on switching",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the section says to pick one build, with no advice on switching",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-landing-blog-screenshots",
         capability: "A blog post's screenshots switch between desktop and mobile",
         legacy: ["components/landingpages/blog/BlogScreenshot.svelte:14"],
-        desktop: { missing: "#11241" },
-        mobile: { missing: "#11241" },
+        desktop: {
+            difference: "the blog shows desktop screenshots only",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the blog shows desktop screenshots only",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-landing-old-copy",
@@ -506,8 +563,14 @@ export const rows = [
             "components/landingpages/BragBox.svelte:13",
             "components/landingpages/RoadmapOverview.svelte:8",
         ],
-        desktop: { missing: "#11241" },
-        mobile: { missing: "#11241" },
+        desktop: {
+            difference: "one new home page with its own copy replaces both",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "one new home page with its own copy replaces both",
+            decided: "Julian 2026-12-22",
+        },
     },
 
     // ── extras ──
@@ -519,8 +582,14 @@ export const rows = [
             "components/home/ChitEarned.svelte:42",
             "components_mobile/home/ChitEarned.svelte:42",
         ],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: {
+            difference: "each achievement has its own toast, with its CHIT and confetti",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "each achievement has its own toast, with its CHIT and confetti",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         // the snow of the same checklist line is msg-snow (messaging.mjs)
@@ -533,8 +602,8 @@ export const rows = [
             "components_mobile/home/CurrentChatMessages.svelte:289",
             "components_mobile/home/MiddlePanel.svelte:109",
         ],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: { difference: "v3 has neither", decided: "Julian 2026-12-22" },
+        mobile: { difference: "v3 has neither", decided: "Julian 2026-12-22" },
     },
     {
         id: "app-developer-tools",
@@ -545,7 +614,7 @@ export const rows = [
             "components/Profiler.svelte:55",
             "components/App.svelte:317",
         ],
-        desktop: { missing: "#11239" },
+        desktop: { difference: "v3 has neither", decided: "Julian 2026-12-22" },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
