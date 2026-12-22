@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - A composite gate takes its payment last, so a user who fails another of its gates isn't charged ([#11309](https://github.com/open-chat-labs/open-chat/pull/11309))
+- A member who may still pass an "or" gate no longer lapses because one of its gates couldn't be checked ([#11309](https://github.com/open-chat-labs/open-chat/pull/11309))
 - Pay the owners and treasury when a lapsed member pays the gate to rejoin ([#11309](https://github.com/open-chat-labs/open-chat/pull/11309))
 
 ## [[2.0.2265](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2265-group)] - 2026-12-16
