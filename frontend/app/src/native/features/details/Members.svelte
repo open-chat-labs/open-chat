@@ -5,7 +5,8 @@
      sees the members only. It always opens on Members, and switching tabs clears the search (the
      library's Field, with its clear ×, as Invite people's), whose placeholder follows the tab.
      Members: the search (a large group holds only its first page of members, so it finds the others
-     as the web's panel does), Invite people for someone who may invite, then the members in role
+     as the web's panel does), in a channel a card that opens its community's members (as the web's
+     panel has), Invite people for someone who may invite, then the members in role
      sections (Owners, Admins, Moderators, Members). The ⋯ on your own row offers the roles below
      yours, confirmed in an alert, unless you're the last owner. The ⋯ on a member at or below your rank offers
      the roles up to your own where your role meets "Change member roles", and Remove and Block where
@@ -525,6 +526,22 @@
                 </span>
             {/each}
         {:else}
+            {#if community !== undefined}
+                {@const { id, name } = community}
+                <button
+                    type="button"
+                    class="community"
+                    onclick={() => context.push({ kind: "community_members", communityId: id })}>
+                    <span class="community-text">
+                        <span class="community-title">
+                            {t("ui.groupPanel.lookingFor", { community: name })}
+                        </span>
+                        <span class="community-body">{$_("ui.groupPanel.channelOnlyList")}</span>
+                    </span>
+                    <span class="chevron" aria-hidden="true"></span>
+                </button>
+            {/if}
+
             {#if canOpenInvite && target !== undefined}
                 {@const invitingTo = target}
                 <button
@@ -633,6 +650,61 @@
         font: var(--weight-regular) text-size(13.5px) / 1.45 var(--font-sans);
         color: var(--ink-3);
         text-wrap: pretty;
+    }
+
+    // a channel's way to its community's members: the accent's tinted card, as the web's panel
+    .community {
+        flex: none;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        gap: var(--space-12);
+        margin: 0 var(--space-8);
+        padding: var(--space-12) var(--space-14);
+        border: 0;
+        border-radius: 14px;
+        background: color-mix(in oklch, var(--accent) 8%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--accent) 24%, transparent);
+        text-align: start;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+
+        &:active {
+            background: color-mix(in oklch, var(--accent) 13%, transparent);
+        }
+
+        &:focus-visible {
+            @include focus-ring;
+        }
+    }
+
+    .community-text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        overflow-wrap: anywhere;
+    }
+
+    .community-title {
+        font: var(--weight-semibold) text-size(15px) / 1.3 var(--font-sans);
+        color: var(--ink);
+        text-wrap: pretty;
+    }
+
+    .community-body {
+        font: var(--weight-regular) text-size(13.5px) / 1.35 var(--font-sans);
+        color: var(--ink-3);
+    }
+
+    .chevron {
+        @include icon(chevron-right, 14px, var(--accent-bright));
+        flex: none;
+
+        &:dir(rtl) {
+            transform: scaleX(-1);
+        }
     }
 
     // Invite people: a picker row with the accent's invite glyph in place of a face
