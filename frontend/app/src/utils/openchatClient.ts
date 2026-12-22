@@ -9,6 +9,9 @@ export const bridgeAvatarsUrl: string = import.meta.env.OC_BRIDGE_AVATARS_URL ??
 /** This build of the website. */
 export const websiteVersion: string = import.meta.env.OC_WEBSITE_VERSION!;
 
+/** A production build, as against a dev server or a test run. */
+export const productionBuild: boolean = import.meta.env.OC_NODE_ENV === "production";
+
 /** The video bridge, which the native shell tells when the user declines a call from its ring. */
 export const videoBridgeUrl: string | undefined = import.meta.env.OC_VIDEO_BRIDGE_URL || undefined;
 

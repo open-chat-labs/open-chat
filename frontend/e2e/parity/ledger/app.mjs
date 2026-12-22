@@ -35,12 +35,13 @@ export const rows = [
         capability:
             "A browser tab left open across a website release is told, counts down and reloads, with Update now; never during a call",
         legacy: [
-            "components/UpgradeBanner.svelte:42",
+            "logic/version/newVersionNotice.svelte.ts:108",
+            "components/UpgradeBanner.svelte:7",
             "components/App.svelte:323",
             "components_mobile/App.svelte:246",
         ],
-        desktop: { missing: "#11197" },
-        mobile: { missing: "#11197" },
+        desktop: { untested: "built: web/shell/NewVersionBanner.svelte (logic/version)" },
+        mobile: { untested: "built: native/shell/NewVersionBanner.svelte (logic/version)" },
     },
     {
         id: "app-suspended-at-start",
