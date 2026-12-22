@@ -70,13 +70,13 @@ function sheet(
         tokens,
         nervousSystems,
         evaluation.shortfalls,
-        false,
+        [],
         store,
     );
     const gateNow = evaluation.gate;
     if (gateNow === undefined) throw new Error("no gate");
     const how = pick === undefined ? undefined : { ...pick, picked: pick.picked(rows) };
-    return { evaluation, rows, ...sheetChoice(gateNow, rows, false, how) };
+    return { evaluation, rows, ...sheetChoice(gateNow, rows, [], how) };
 }
 
 // an "any" gate with two payments, both affordable, and Diamond (not held)
@@ -128,6 +128,28 @@ describe("the requirements sheet (#10375)", () => {
         const paying = sheet(either, { chat: 10n ** 12n });
         expect(paying.ready).toBe(true);
         expect(paying.payments).toEqual([{ amount: "5.00", symbol: "CHAT" }]);
+    });
+
+    test("#11348 invariant 2: confirming one neuron requirement leaves the other to confirm", () => {
+        const gate = enhanced({
+            kind: "composite_gate",
+            operator: "and",
+            gates: [
+                { kind: "neuron_gate", governanceCanister: "gov" },
+                { kind: "neuron_gate", governanceCanister: "other" },
+            ],
+        });
+        const { leaves } = new GateEvaluation(client(), [gate]);
+        const rows = sheetRows(leaves, new Map(), nervousSystems, new Map(), [1], false);
+
+        expect(rows.map((r) => [r.id, r.state])).toEqual([
+            [0, "todo"],
+            [1, "met"],
+        ]);
+        expect(sheetChoice(gate, rows, [1])).toMatchObject({
+            ready: false,
+            choice: { neurons: [1] },
+        });
     });
 
     // #11205: the user confirms the neuron by tapping its row, so the row says what that means
@@ -370,7 +392,7 @@ describe("the requirements sheet after a refused join (#10815)", () => {
             new Map(),
             nervousSystems,
             evaluation.shortfalls,
-            false,
+            [],
             false,
         );
 
@@ -379,6 +401,6 @@ describe("the requirements sheet after a refused join (#10815)", () => {
             ["diamond", "todo"],
         ]);
         expect(rows[1].detail?.key).toBe("access.refusedRequirement");
-        expect(sheetChoice(gate, rows, false).ready).toBe(false);
+        expect(sheetChoice(gate, rows, []).ready).toBe(false);
     });
 });

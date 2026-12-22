@@ -16530,7 +16530,7 @@
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": "Gates; pay / balance gates carry symbol, ledger (canister id) and amount. By hand: an `id` (handed back in `paid`), `lifetime: false` on a diamond gate for any Diamond membership, and kind `other` (label, detail, met, icon) for a requirement the host checked itself."
+        "doc": "Gates; pay / balance gates carry symbol, ledger (canister id) and amount. By hand: an `id` (handed back in `paid` or `neurons`), `lifetime: false` on a diamond gate for any Diamond membership, and kind `other` (label, detail, met, icon) for a requirement the host checked itself."
       },
       {
         "name": "tokens",
@@ -16644,14 +16644,14 @@
       },
       {
         "name": "onJoin",
-        "type": "(r: { paid: { id?: string; ledger: string; symbol: string; amount: number }[]; neuronConfirmed: boolean }) => Promise<unknown> | void",
+        "type": "(r: { paid: { id?: string; ledger: string; symbol: string; amount: number }[]; neuronConfirmed: boolean; neurons?: string[] }) => Promise<unknown> | void",
         "default": null,
         "editor": null,
         "options": null,
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Join, paying `paid` (each with its gate's `id`, when it has one). Reject to end the spinner and show an error with everything kept."
+        "doc": "Join, paying `paid` (each with its gate's `id`, when it has one). `neurons`: the ids of the neuron gates confirmed, when there are any. Reject to end the spinner and show an error with everything kept."
       },
       {
         "name": "onRecheck",

@@ -126,6 +126,7 @@ function tokenRow(
 
 /**
  * The rows for a gate's leaves (GateEvaluation's), with the user's tokens and their balances. A
+ * neuron requirement is met once the user confirms it (`neurons`: the leaves' `originalIndex`). A
  * payment or balance is short when it's in `shortfalls` (GateEvaluation's: the payments on a
  * ledger counted together, and a balance after them). A requirement the backend refused the join
  * for (the leaf's `refused`) isn't met, saying so. A store build (`appStoreBuild`) moves no crypto and sells no
@@ -137,7 +138,7 @@ export function sheetRows(
     tokens: ReadonlyMap<string, EnhancedTokenDetails>,
     nervousSystems: GateLookups["nervousSystems"],
     shortfalls: ReadonlyMap<number, bigint>,
-    neuronConfirmed: boolean,
+    neurons: readonly number[],
     store: boolean,
 ): SheetRow[] {
     const rows = leaves.map((leaf): SheetRow => {
@@ -167,7 +168,7 @@ export function sheetRows(
                     label,
                     detail: confirm ?? limits[0],
                     limits,
-                    state: neuronConfirmed || leaf.satisfied ? "met" : "todo",
+                    state: neurons.includes(leaf.originalIndex) || leaf.satisfied ? "met" : "todo",
                     icon: "lock",
                     confirmable: true,
                 };
@@ -246,7 +247,7 @@ export function joinsTogether(bar: PreviewBar): boolean {
 export function sheetChoice(
     gate: EnhancedAccessGate,
     rows: SheetRow[],
-    neuronConfirmed: boolean,
+    neurons: readonly number[],
     pick?: { together: boolean; picked: number | undefined },
 ): {
     ready: boolean;
@@ -272,7 +273,7 @@ export function sheetChoice(
     const paying = ready ? chosen.filter((r) => r.state === "pay") : [];
     return {
         ready,
-        choice: { paid: paying.map((r) => r.id), neuronConfirmed },
+        choice: { paid: paying.map((r) => r.id), neurons: [...neurons] },
         payments: paying.flatMap((r) => (r.payment === undefined ? [] : [r.payment])),
         chosen: any ? chosen[0]?.id : undefined,
         pickable,
