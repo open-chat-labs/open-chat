@@ -43,7 +43,7 @@ test(
 
         const start = b.page.locator(".chat-start");
         await expect(start.getByRole("heading", { name: `Welcome to ${name}` })).toBeVisible();
-        await expect(start).toContainText("This is a private group with 2 members");
+        await expect(start).toContainText("Private group with 2 members");
         await expectMessage(b, text);
         await expect(b.page.getByRole("img", { name: "Group owner" })).toBeVisible();
         await expect(b.page.getByRole("img", { name: "Group moderator" })).toHaveCount(0);

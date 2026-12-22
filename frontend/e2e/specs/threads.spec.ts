@@ -69,6 +69,9 @@ test(
         }
         await expect(firstReply).not.toBeInViewport();
 
+        // the button shows once the reader scrolls, as go-to-latest does
+        await a.page.getByText("and more of it").last().hover();
+        await a.page.mouse.wheel(0, -50);
         await toTop.click();
         await expect(firstReply).toBeInViewport();
     },

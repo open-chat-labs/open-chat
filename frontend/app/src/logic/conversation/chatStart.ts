@@ -9,7 +9,7 @@ export type ChatStart = {
     verified: boolean;
     /** Markdown. */
     description: string;
-    /** "This is a public group with 12 members". */
+    /** "Public group with 12 members", for the new UIs: it has a whole phrase for each level. */
     members: ResourceKey;
 };
 
@@ -19,10 +19,9 @@ export function chatStart(chat: MultiUserChat): ChatStart {
         verified: chat.kind === "group_chat" && chat.verified,
         description: chat.description,
         members: i18nKey(
-            chat.public ? "thisIsPublicGroupWithN" : "thisIsPrivateGroupWithN",
+            chat.public ? "publicGroupWithN" : "privateGroupWithN",
             { number: chat.memberCount },
             chat.level,
-            true,
         ),
     };
 }

@@ -71,7 +71,12 @@
             default:
                 return {
                     ...chatStart(chat),
-                    subtitle: chatStart(chat).members,
+                    subtitle: i18nKey(
+                        chat.public ? "thisIsPublicGroupWithN" : "thisIsPrivateGroupWithN",
+                        { number: chat.memberCount },
+                        chat.level,
+                        true,
+                    ),
                     avatarUrl: client.groupAvatarUrl(chat, $selectedCommunitySummaryStore),
                 };
         }

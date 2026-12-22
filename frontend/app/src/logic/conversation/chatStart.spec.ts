@@ -17,7 +17,7 @@ describe("the start of a group or channel (#11230 invariant 13)", () => {
             title: { key: "group.welcome", params: { groupName: "Rust" } },
             verified: true,
             description: "All **things**",
-            members: { key: "thisIsPrivateGroupWithN", params: { number: 12 }, level: "group" },
+            members: { key: "privateGroupWithN", params: { number: 12 }, level: "group" },
         });
     });
 
