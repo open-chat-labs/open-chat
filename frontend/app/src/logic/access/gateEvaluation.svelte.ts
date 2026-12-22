@@ -120,9 +120,19 @@ export class GateEvaluation {
         return gate === undefined ? [] : gateLeaves(gate);
     });
 
-    /** Whether Diamond bought for this join has to be lifetime: the gate under way, or one after it, asks for it. */
-    get lifetimeDiamondNeeded(): boolean {
-        return lifetimeDiamondNeeded(this.#gates.slice(this.#index));
+    /**
+     * Whether Diamond bought from a requirement of the gate under way (its leaf's `originalIndex`)
+     * has to be lifetime: that gate, or one after it, asks for it. In an "any" gate the plain
+     * Diamond requirement is a way in by itself, so a lifetime one beside it doesn't count (#11264).
+     */
+    lifetimeDiamondNeeded(originalIndex: number): boolean {
+        const gate = this.gate;
+        const wayIn =
+            gate !== undefined &&
+            isCompositeGate(gate) &&
+            gate.operator === "or" &&
+            gate.gates[originalIndex]?.kind === "diamond_gate";
+        return lifetimeDiamondNeeded(this.#gates.slice(this.#index + (wayIn ? 1 : 0)));
     }
 
     /** The current gate's leaves, satisfied ones first */
